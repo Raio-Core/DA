@@ -16,10 +16,7 @@ public class DAGameplay : ModuleRules
 			"GameplayAbilities",
 			"GameplayTags",
 			"GameplayTasks",
-		});
-
-		PrivateDependencyModuleNames.AddRange(new string[]
-		{
+			// Public: DAInventoryComponent.h exposes an FFastArraySerializer.
 			"NetCore",
 		});
 	}

@@ -1,0 +1,321 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "Items/DAInventory.h"
+#include "Items/DAItemDefinition.h"
+#include "Items/DARecipeDefinition.h"
+
+namespace DAInventoryPrivate
+{
+	/** Weight comparisons tolerate float rounding from summing many items. */
+	constexpr float WeightTolerance = 1.e-3f;
+}
+
+void FDAInventory::Initialize(int32 NumSlots, float InMaxWeight)
+{
+	Slots.Reset();
+	Slots.SetNum(FMath::Clamp(NumSlots, 0, MaxSlotCount));
+	MaxWeight = FMath::Max(0.f, InMaxWeight);
+}
+
+int32 FDAInventory::CountItem(FName ItemId) const
+{
+	if (ItemId.IsNone())
+	{
+		return 0;
+	}
+	int64 Total = 0;
+	for (const FDAInventorySlot& Slot : Slots)
+	{
+		if (!Slot.IsEmpty() && Slot.ItemId == ItemId)
+		{
+			Total += Slot.Count;
+		}
+	}
+	return static_cast<int32>(FMath::Min<int64>(Total, MAX_int32));
+}
+
+float FDAInventory::GetTotalWeight(const FDAItemCatalog& Catalog) const
+{
+	double Total = 0.0;
+	for (const FDAInventorySlot& Slot : Slots)
+	{
+		if (Slot.IsEmpty())
+		{
+			continue;
+		}
+		if (const UDAItemDefinition* Def = Catalog.FindItemDefinition(Slot.ItemId))
+		{
+			Total += static_cast<double>(Def->Weight) * Slot.Count;
+		}
+	}
+	return static_cast<float>(Total);
+}
+
+bool FDAInventory::HasItems(TConstArrayView<FDAItemAmount> Amounts) const
+{
+	// Sum per item first, so two entries for the same item are checked together.
+	TMap<FName, int64> Needed;
+	for (const FDAItemAmount& Amount : Amounts)
+	{
+		if (Amount.Count <= 0)
+		{
+			return false;
+		}
+		Needed.FindOrAdd(Amount.GetItemId()) += Amount.Count;
+	}
+	for (const TPair<FName, int64>& Pair : Needed)
+	{
+		if (CountItem(Pair.Key) < Pair.Value)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+EDAInventoryResult FDAInventory::CanAddItem(const FDAItemCatalog& Catalog, FName ItemId, int32 Count) const
+{
+	FDAInventory Copy = *this;
+	return Copy.AddItem(Catalog, ItemId, Count);
+}
+
+EDAInventoryResult FDAInventory::CanExchange(const FDAItemCatalog& Catalog, TConstArrayView<FDAItemAmount> ToRemove, TConstArrayView<FDAItemAmount> ToAdd) const
+{
+	FDAInventory Copy = *this;
+	return Copy.Exchange(Catalog, ToRemove, ToAdd);
+}
+
+EDAInventoryResult FDAInventory::CanCraft(const FDAItemCatalog& Catalog, const UDARecipeDefinition& Recipe) const
+{
+	FDAInventory Copy = *this;
+	return Copy.Craft(Catalog, Recipe);
+}
+
+EDAInventoryResult FDAInventory::AddItem(const FDAItemCatalog& Catalog, FName ItemId, int32 Count)
+{
+	if (!IsValidRequestCount(Count))
+	{
+		return EDAInventoryResult::InvalidCount;
+	}
+	const UDAItemDefinition* Def = ItemId.IsNone() ? nullptr : Catalog.FindItemDefinition(ItemId);
+	if (!Def)
+	{
+		return EDAInventoryResult::UnknownItem;
+	}
+	const int32 MaxStack = FMath::Max(1, Def->MaxStack);
+
+	// Check room before touching anything.
+	int64 Room = 0;
+	for (const FDAInventorySlot& Slot : Slots)
+	{
+		if (Slot.IsEmpty())
+		{
+			Room += MaxStack;
+		}
+		else if (Slot.ItemId == ItemId)
+		{
+			Room += FMath::Max(0, MaxStack - Slot.Count);
+		}
+	}
+	if (Room < Count)
+	{
+		return EDAInventoryResult::NotEnoughSpace;
+	}
+
+	if (MaxWeight > 0.f)
+	{
+		const double NewWeight = static_cast<double>(GetTotalWeight(Catalog)) + static_cast<double>(Def->Weight) * Count;
+		if (NewWeight > MaxWeight + DAInventoryPrivate::WeightTolerance)
+		{
+			return EDAInventoryResult::OverWeight;
+		}
+	}
+
+	int32 Remaining = Count;
+
+	// Top up existing stacks first.
+	for (FDAInventorySlot& Slot : Slots)
+	{
+		if (Remaining == 0)
+		{
+			break;
+		}
+		if (!Slot.IsEmpty() && Slot.ItemId == ItemId && Slot.Count < MaxStack)
+		{
+			const int32 Moved = FMath::Min(Remaining, MaxStack - Slot.Count);
+			Slot.Count += Moved;
+			Remaining -= Moved;
+		}
+	}
+
+	// Then fill empty slots in order.
+	for (FDAInventorySlot& Slot : Slots)
+	{
+		if (Remaining == 0)
+		{
+			break;
+		}
+		if (Slot.IsEmpty())
+		{
+			const int32 Moved = FMath::Min(Remaining, MaxStack);
+			Slot.ItemId = ItemId;
+			Slot.Count = Moved;
+			Remaining -= Moved;
+		}
+	}
+
+	check(Remaining == 0);
+	return EDAInventoryResult::Success;
+}
+
+EDAInventoryResult FDAInventory::RemoveItem(FName ItemId, int32 Count)
+{
+	if (!IsValidRequestCount(Count))
+	{
+		return EDAInventoryResult::InvalidCount;
+	}
+	if (ItemId.IsNone() || CountItem(ItemId) < Count)
+	{
+		return EDAInventoryResult::NotEnoughItems;
+	}
+
+	int32 Remaining = Count;
+	for (int32 Index = Slots.Num() - 1; Index >= 0 && Remaining > 0; --Index)
+	{
+		FDAInventorySlot& Slot = Slots[Index];
+		if (Slot.IsEmpty() || Slot.ItemId != ItemId)
+		{
+			continue;
+		}
+		const int32 Taken = FMath::Min(Remaining, Slot.Count);
+		Slot.Count -= Taken;
+		Remaining -= Taken;
+		if (Slot.Count <= 0)
+		{
+			Slot.Clear();
+		}
+	}
+
+	check(Remaining == 0);
+	return EDAInventoryResult::Success;
+}
+
+EDAInventoryResult FDAInventory::RemoveFromSlot(int32 SlotIndex, int32 Count)
+{
+	if (!IsValidSlot(SlotIndex))
+	{
+		return EDAInventoryResult::InvalidSlot;
+	}
+	if (!IsValidRequestCount(Count))
+	{
+		return EDAInventoryResult::InvalidCount;
+	}
+	FDAInventorySlot& Slot = Slots[SlotIndex];
+	if (Slot.IsEmpty() || Slot.Count < Count)
+	{
+		return EDAInventoryResult::NotEnoughItems;
+	}
+
+	Slot.Count -= Count;
+	if (Slot.Count <= 0)
+	{
+		Slot.Clear();
+	}
+	return EDAInventoryResult::Success;
+}
+
+EDAInventoryResult FDAInventory::MoveItem(const FDAItemCatalog& Catalog, int32 FromSlot, int32 ToSlot, int32 Count)
+{
+	if (!IsValidSlot(FromSlot) || !IsValidSlot(ToSlot) || FromSlot == ToSlot)
+	{
+		return EDAInventoryResult::InvalidSlot;
+	}
+	if (!IsValidRequestCount(Count))
+	{
+		return EDAInventoryResult::InvalidCount;
+	}
+
+	FDAInventorySlot& Source = Slots[FromSlot];
+	FDAInventorySlot& Target = Slots[ToSlot];
+	if (Source.IsEmpty() || Source.Count < Count)
+	{
+		return EDAInventoryResult::NotEnoughItems;
+	}
+
+	// Different item in the target: only a whole-stack swap is allowed.
+	if (!Target.IsEmpty() && Target.ItemId != Source.ItemId)
+	{
+		if (Count != Source.Count)
+		{
+			return EDAInventoryResult::SlotOccupied;
+		}
+		Swap(Source, Target);
+		return EDAInventoryResult::Success;
+	}
+
+	const UDAItemDefinition* Def = Catalog.FindItemDefinition(Source.ItemId);
+	if (!Def)
+	{
+		// Retired items can still be removed, but not rearranged into new stacks.
+		return EDAInventoryResult::UnknownItem;
+	}
+	const int32 MaxStack = FMath::Max(1, Def->MaxStack);
+	const int32 TargetCount = Target.IsEmpty() ? 0 : Target.Count;
+	if (TargetCount + Count > MaxStack)
+	{
+		return EDAInventoryResult::NotEnoughSpace;
+	}
+
+	Target.ItemId = Source.ItemId;
+	Target.Count = TargetCount + Count;
+	Source.Count -= Count;
+	if (Source.Count <= 0)
+	{
+		Source.Clear();
+	}
+	return EDAInventoryResult::Success;
+}
+
+EDAInventoryResult FDAInventory::Exchange(const FDAItemCatalog& Catalog, TConstArrayView<FDAItemAmount> ToRemove, TConstArrayView<FDAItemAmount> ToAdd)
+{
+	// Work on a copy and commit only if every step succeeds.
+	FDAInventory Working = *this;
+
+	for (const FDAItemAmount& Amount : ToRemove)
+	{
+		if (Amount.Item.PrimaryAssetType != UDAItemDefinition::ItemAssetType)
+		{
+			return EDAInventoryResult::UnknownItem;
+		}
+		const EDAInventoryResult Result = Working.RemoveItem(Amount.GetItemId(), Amount.Count);
+		if (Result != EDAInventoryResult::Success)
+		{
+			return Result;
+		}
+	}
+
+	for (const FDAItemAmount& Amount : ToAdd)
+	{
+		if (Amount.Item.PrimaryAssetType != UDAItemDefinition::ItemAssetType)
+		{
+			return EDAInventoryResult::UnknownItem;
+		}
+		const EDAInventoryResult Result = Working.AddItem(Catalog, Amount.GetItemId(), Amount.Count);
+		if (Result != EDAInventoryResult::Success)
+		{
+			return Result;
+		}
+	}
+
+	*this = MoveTemp(Working);
+	return EDAInventoryResult::Success;
+}
+
+EDAInventoryResult FDAInventory::Craft(const FDAItemCatalog& Catalog, const UDARecipeDefinition& Recipe)
+{
+	if (!Recipe.IsWellFormed())
+	{
+		return EDAInventoryResult::UnknownRecipe;
+	}
+	return Exchange(Catalog, Recipe.Inputs, Recipe.Outputs);
+}

@@ -9,10 +9,12 @@
 
 class UDAAbilitySystemComponent;
 class UDAAttributeSet;
+class UDAInventoryComponent;
 
 /**
  * Owns the player's Ability System Component so abilities, effects and attributes survive pawn death and respawn.
  * Replication mode is Mixed: full effect info to the owner, minimal to everyone else.
+ * Also owns the player's inventory, replicated to the owner only.
  */
 UCLASS()
 class DAGAMEPLAY_API ADAPlayerState : public APlayerState, public IAbilitySystemInterface
@@ -30,10 +32,17 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Abilities")
 	UDAAttributeSet* GetAttributeSet() const { return AttributeSet; }
 
+	UFUNCTION(BlueprintPure, Category = "Inventory")
+	UDAInventoryComponent* GetInventoryComponent() const { return InventoryComponent; }
+
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Abilities")
 	TObjectPtr<UDAAbilitySystemComponent> AbilitySystemComponent;
 
 	UPROPERTY()
 	TObjectPtr<UDAAttributeSet> AttributeSet;
+
+	/** On the player state, like the ASC, so the inventory survives death and respawn. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDAInventoryComponent> InventoryComponent;
 };

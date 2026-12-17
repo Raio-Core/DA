@@ -1,0 +1,337 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "Items/DAInventoryComponent.h"
+#include "DAGameplay.h"
+#include "Engine/World.h"
+#include "GameFramework/Actor.h"
+#include "Items/DAItemCatalogSubsystem.h"
+#include "Items/DARecipeDefinition.h"
+#include "Net/UnrealNetwork.h"
+#include "TimerManager.h"
+
+// ---- FDAInventorySlotEntry (client callbacks) ----
+
+void FDAInventorySlotEntry::PostReplicatedAdd(const FDAInventoryList& InArraySerializer)
+{
+	if (InArraySerializer.Owner)
+	{
+		InArraySerializer.Owner->HandleReplicatedEntry(*this);
+	}
+}
+
+void FDAInventorySlotEntry::PostReplicatedChange(const FDAInventoryList& InArraySerializer)
+{
+	if (InArraySerializer.Owner)
+	{
+		InArraySerializer.Owner->HandleReplicatedEntry(*this);
+	}
+}
+
+void FDAInventorySlotEntry::PreReplicatedRemove(const FDAInventoryList& InArraySerializer)
+{
+	// Entries are never removed on the server; a removed entry means the slot is gone.
+	if (InArraySerializer.Owner)
+	{
+		FDAInventorySlotEntry Emptied = *this;
+		Emptied.Slot.Clear();
+		InArraySerializer.Owner->HandleReplicatedEntry(Emptied);
+	}
+}
+
+// ---- UDAInventoryComponent ----
+
+UDAInventoryComponent::UDAInventoryComponent(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+	, ReplicatedSlots(this)
+{
+	PrimaryComponentTick.bCanEverTick = false;
+	SetIsReplicatedByDefault(true);
+}
+
+void UDAInventoryComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	// Nobody but the owner sees what is in a player's bags.
+	DOREPLIFETIME_CONDITION(UDAInventoryComponent, ReplicatedSlots, COND_OwnerOnly);
+}
+
+void UDAInventoryComponent::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (HasServerAuthority())
+	{
+		EnsureServerInitialized();
+	}
+	else
+	{
+		// Replicated entries may already have arrived; only grow, never wipe.
+		Inventory.MaxWeight = MaxWeight;
+		if (Inventory.Slots.Num() < SlotCount)
+		{
+			Inventory.Slots.SetNum(SlotCount);
+		}
+	}
+}
+
+void UDAInventoryComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (const UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(CraftTimerHandle);
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
+bool UDAInventoryComponent::HasServerAuthority() const
+{
+	const AActor* Owner = GetOwner();
+	return Owner && Owner->HasAuthority();
+}
+
+const FDAItemCatalog* UDAInventoryComponent::GetCatalog() const
+{
+	return UDAItemCatalogSubsystem::Get(this);
+}
+
+float UDAInventoryComponent::GetTotalWeight() const
+{
+	const FDAItemCatalog* Catalog = GetCatalog();
+	return Catalog ? Inventory.GetTotalWeight(*Catalog) : 0.f;
+}
+
+void UDAInventoryComponent::EnsureServerInitialized()
+{
+	if (bServerInitialized || !HasServerAuthority())
+	{
+		return;
+	}
+	bServerInitialized = true;
+
+	Inventory.Initialize(SlotCount, MaxWeight);
+
+	ReplicatedSlots.Entries.Reset(Inventory.NumSlots());
+	for (int32 Index = 0; Index < Inventory.NumSlots(); ++Index)
+	{
+		FDAInventorySlotEntry& Entry = ReplicatedSlots.Entries.AddDefaulted_GetRef();
+		Entry.SlotIndex = Index;
+		Entry.Slot = Inventory.Slots[Index];
+		ReplicatedSlots.MarkItemDirty(Entry);
+	}
+	ReplicatedSlots.MarkArrayDirty();
+}
+
+void UDAInventoryComponent::SyncReplicatedSlots()
+{
+	check(Inventory.NumSlots() == ReplicatedSlots.Entries.Num());
+
+	for (FDAInventorySlotEntry& Entry : ReplicatedSlots.Entries)
+	{
+		const FDAInventorySlot& Current = Inventory.Slots[Entry.SlotIndex];
+		if (Entry.Slot != Current)
+		{
+			Entry.Slot = Current;
+			ReplicatedSlots.MarkItemDirty(Entry);
+			OnSlotChanged.Broadcast(Entry.SlotIndex);
+		}
+	}
+}
+
+void UDAInventoryComponent::HandleReplicatedEntry(const FDAInventorySlotEntry& Entry)
+{
+	if (Entry.SlotIndex < 0 || Entry.SlotIndex >= FDAInventory::MaxSlotCount)
+	{
+		return;
+	}
+	if (Inventory.Slots.Num() <= Entry.SlotIndex)
+	{
+		Inventory.Slots.SetNum(Entry.SlotIndex + 1);
+	}
+	Inventory.Slots[Entry.SlotIndex] = Entry.Slot;
+	OnSlotChanged.Broadcast(Entry.SlotIndex);
+}
+
+void UDAInventoryComponent::RejectRequest(const TCHAR* What, EDAInventoryResult Reason)
+{
+	UE_LOG(LogDAGameplay, Verbose, TEXT("%s: rejected %s (%s)"), *GetNameSafe(GetOwner()), What, *UEnum::GetValueAsString(Reason));
+	ClientRequestRejected(Reason);
+}
+
+// ---- Server-only mutations ----
+
+EDAInventoryResult UDAInventoryComponent::AddItem(FName ItemId, int32 Count)
+{
+	if (!HasServerAuthority())
+	{
+		return EDAInventoryResult::NoAuthority;
+	}
+	const FDAItemCatalog* Catalog = GetCatalog();
+	if (!Catalog)
+	{
+		return EDAInventoryResult::UnknownItem;
+	}
+	EnsureServerInitialized();
+
+	const EDAInventoryResult Result = Inventory.AddItem(*Catalog, ItemId, Count);
+	if (Result == EDAInventoryResult::Success)
+	{
+		SyncReplicatedSlots();
+	}
+	return Result;
+}
+
+EDAInventoryResult UDAInventoryComponent::RemoveItem(FName ItemId, int32 Count)
+{
+	if (!HasServerAuthority())
+	{
+		return EDAInventoryResult::NoAuthority;
+	}
+	EnsureServerInitialized();
+
+	const EDAInventoryResult Result = Inventory.RemoveItem(ItemId, Count);
+	if (Result == EDAInventoryResult::Success)
+	{
+		SyncReplicatedSlots();
+	}
+	return Result;
+}
+
+// ---- Client requests ----
+
+void UDAInventoryComponent::RequestMoveItem(int32 FromSlot, int32 ToSlot, int32 Count)
+{
+	ServerMoveItem(FromSlot, ToSlot, Count);
+}
+
+void UDAInventoryComponent::RequestDiscardFromSlot(int32 SlotIndex, int32 Count)
+{
+	ServerDiscardFromSlot(SlotIndex, Count);
+}
+
+void UDAInventoryComponent::RequestCraft(const FPrimaryAssetId& RecipeId)
+{
+	ServerRequestCraft(RecipeId);
+}
+
+// ---- Server RPC handlers: the client sent intent only; every value is re-checked here ----
+
+void UDAInventoryComponent::ServerMoveItem_Implementation(int32 FromSlot, int32 ToSlot, int32 Count)
+{
+	const FDAItemCatalog* Catalog = GetCatalog();
+	if (!Catalog)
+	{
+		return RejectRequest(TEXT("move"), EDAInventoryResult::UnknownItem);
+	}
+	EnsureServerInitialized();
+
+	const EDAInventoryResult Result = Inventory.MoveItem(*Catalog, FromSlot, ToSlot, Count);
+	if (Result != EDAInventoryResult::Success)
+	{
+		return RejectRequest(TEXT("move"), Result);
+	}
+	SyncReplicatedSlots();
+}
+
+void UDAInventoryComponent::ServerDiscardFromSlot_Implementation(int32 SlotIndex, int32 Count)
+{
+	EnsureServerInitialized();
+
+	const EDAInventoryResult Result = Inventory.RemoveFromSlot(SlotIndex, Count);
+	if (Result != EDAInventoryResult::Success)
+	{
+		return RejectRequest(TEXT("discard"), Result);
+	}
+	SyncReplicatedSlots();
+}
+
+void UDAInventoryComponent::ServerRequestCraft_Implementation(const FPrimaryAssetId& RecipeId)
+{
+	if (IsCrafting())
+	{
+		return RejectRequest(TEXT("craft"), EDAInventoryResult::Busy);
+	}
+	const FDAItemCatalog* Catalog = GetCatalog();
+	const UDARecipeDefinition* Recipe = (Catalog && RecipeId.PrimaryAssetType == UDARecipeDefinition::RecipeAssetType)
+		? Catalog->FindRecipeDefinition(RecipeId.PrimaryAssetName)
+		: nullptr;
+	if (!Recipe)
+	{
+		return RejectRequest(TEXT("craft"), EDAInventoryResult::UnknownRecipe);
+	}
+	EnsureServerInitialized();
+
+	// Check now so the client gets an immediate answer; checked again when the timer fires.
+	const EDAInventoryResult Check = Inventory.CanCraft(*Catalog, *Recipe);
+	if (Check != EDAInventoryResult::Success)
+	{
+		return RejectRequest(TEXT("craft"), Check);
+	}
+
+	ActiveRecipeId = Recipe->GetRecipeId();
+	const float Seconds = FMath::Max(0.f, Recipe->CraftSeconds);
+	OnCraftStarted.Broadcast(ActiveRecipeId, Seconds);
+	ClientCraftStarted(ActiveRecipeId, Seconds);
+
+	UWorld* World = GetWorld();
+	if (Seconds <= 0.f || !World)
+	{
+		FinishCraft();
+		return;
+	}
+	World->GetTimerManager().SetTimer(CraftTimerHandle, this, &UDAInventoryComponent::FinishCraft, Seconds, false);
+}
+
+void UDAInventoryComponent::FinishCraft()
+{
+	const FName RecipeId = ActiveRecipeId;
+	ActiveRecipeId = NAME_None;
+	CraftTimerHandle.Invalidate();
+
+	if (!HasServerAuthority() || RecipeId.IsNone())
+	{
+		return;
+	}
+
+	// The inventory may have changed while the timer ran, so validate from scratch.
+	EDAInventoryResult Result = EDAInventoryResult::UnknownRecipe;
+	const FDAItemCatalog* Catalog = GetCatalog();
+	if (const UDARecipeDefinition* Recipe = Catalog ? Catalog->FindRecipeDefinition(RecipeId) : nullptr)
+	{
+		Result = Inventory.Craft(*Catalog, *Recipe);
+	}
+	if (Result == EDAInventoryResult::Success)
+	{
+		SyncReplicatedSlots();
+	}
+
+	OnCraftFinished.Broadcast(RecipeId, Result);
+	ClientCraftFinished(RecipeId, Result);
+}
+
+// ---- Client RPC handlers ----
+
+void UDAInventoryComponent::ClientRequestRejected_Implementation(EDAInventoryResult Reason)
+{
+	OnRequestRejected.Broadcast(Reason);
+}
+
+void UDAInventoryComponent::ClientCraftStarted_Implementation(FName RecipeId, float Seconds)
+{
+	if (HasServerAuthority())
+	{
+		return; // Listen-server host already broadcast this.
+	}
+	ActiveRecipeId = RecipeId;
+	OnCraftStarted.Broadcast(RecipeId, Seconds);
+}
+
+void UDAInventoryComponent::ClientCraftFinished_Implementation(FName RecipeId, EDAInventoryResult Result)
+{
+	if (HasServerAuthority())
+	{
+		return;
+	}
+	ActiveRecipeId = NAME_None;
+	OnCraftFinished.Broadcast(RecipeId, Result);
+}
