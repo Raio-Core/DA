@@ -8,6 +8,20 @@
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "Net/UnrealNetwork.h"
+#include "HAL/IConsoleManager.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogDANet, Log, All);
+
+#if !UE_BUILD_SHIPPING
+static TAutoConsoleVariable<bool> CVarDALogMovement(
+	TEXT("da.Debug.LogMovement"), false,
+	TEXT("Log each player character's location and net role once a second."));
+
+static TAutoConsoleVariable<float> CVarDAAutoWalk(
+	TEXT("da.Debug.AutoWalk"), 0.f,
+	TEXT("If > 0, locally controlled player characters walk forward for this many seconds once, 2s after possession (headless net tests)."));
+#endif
 
 
 ADAPlayerCharacter::ADAPlayerCharacter()
@@ -58,6 +72,41 @@ void ADAPlayerCharacter::BeginPlay()
 void ADAPlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+
+#if !UE_BUILD_SHIPPING
+	if (!bDebugAutoWalkDone && IsLocallyControlled() && CVarDAAutoWalk.GetValueOnGameThread() > 0.f)
+	{
+		DebugAutoWalkDelay += DeltaTime;
+		if (DebugAutoWalkDelay >= 2.f)
+		{
+			bDebugAutoWalkDone = true;
+			DebugWalkTimeRemaining = CVarDAAutoWalk.GetValueOnGameThread();
+			UE_LOG(LogDANet, Log, TEXT("%s auto-walk for %.1fs"), *GetName(), DebugWalkTimeRemaining);
+		}
+	}
+
+	if (DebugWalkTimeRemaining > 0.f && IsLocallyControlled())
+	{
+		DebugWalkTimeRemaining -= DeltaTime;
+		AddMovementInput(GetActorForwardVector(), 1.f);
+	}
+
+	DebugLogAccumulator += DeltaTime;
+	if (CVarDALogMovement.GetValueOnGameThread() && DebugLogAccumulator >= 1.f)
+	{
+		DebugLogAccumulator = 0.f;
+		UE_LOG(LogDANet, Log, TEXT("%s NetMode=%d Role=%s Loc=%s Vel=%.0f"),
+			*GetName(), static_cast<int32>(GetNetMode()), *UEnum::GetValueAsString(GetLocalRole()),
+			*GetActorLocation().ToCompactString(), GetVelocity().Size());
+	}
+#endif
+}
+
+void ADAPlayerCharacter::DADebugWalk(float Seconds)
+{
+#if !UE_BUILD_SHIPPING
+	DebugWalkTimeRemaining = Seconds;
+#endif
 }
 
 
@@ -133,20 +182,41 @@ void ADAPlayerCharacter::PlayerJump()
 void ADAPlayerCharacter::TogglePerspective()
 {
 	bInFirstPerson = !bInFirstPerson;
-	if (!bInFirstPerson)
+	ApplyPerspective();
+	if (!HasAuthority())
 	{
-		FirstPersonCamera->Deactivate();
-		ThirdPersonCamera->Activate();
-		bUseControllerRotationPitch = false;
-		bUseControllerRotationYaw = false;
-		bUseControllerRotationRoll = false;
-		GetCharacterMovement()->bOrientRotationToMovement = true;
-		return;
+		ServerSetFirstPerson(bInFirstPerson);
 	}
-	ThirdPersonCamera->Deactivate();
-	FirstPersonCamera->Activate();
+}
+
+void ADAPlayerCharacter::ServerSetFirstPerson_Implementation(bool bNewInFirstPerson)
+{
+	bInFirstPerson = bNewInFirstPerson;
+	ApplyPerspective();
+}
+
+void ADAPlayerCharacter::OnRep_InFirstPerson()
+{
+	ApplyPerspective();
+}
+
+void ADAPlayerCharacter::ApplyPerspective()
+{
 	bUseControllerRotationPitch = false;
-	bUseControllerRotationYaw = true;
 	bUseControllerRotationRoll = false;
-	GetCharacterMovement()->bOrientRotationToMovement = false;
+	bUseControllerRotationYaw = bInFirstPerson;
+	GetCharacterMovement()->bOrientRotationToMovement = !bInFirstPerson;
+
+	if (IsLocallyControlled())
+	{
+		FirstPersonCamera->SetActive(bInFirstPerson);
+		ThirdPersonCamera->SetActive(!bInFirstPerson);
+	}
+}
+
+void ADAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	// The owner already knows (it predicted the change), so only simulated proxies need it.
+	DOREPLIFETIME_CONDITION(ADAPlayerCharacter, bInFirstPerson, COND_SkipOwner);
 }
