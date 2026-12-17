@@ -403,6 +403,14 @@ struct DASIMULATION_API FDANpcRecord
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Needs")
 	FDANeedValues Needs;
 
+	/** The NPC's own coin, kept like a player's purse. Only moved by market trades. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Inventory")
+	int64 Coins = 0;
+
+	/** Sim time of the NPC's next market visit, in sim seconds. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Inventory")
+	double NextTradeSimTime = 0.0;
+
 	/** Same struct and rules as player inventories. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Inventory")
 	FDAInventory Inventory;

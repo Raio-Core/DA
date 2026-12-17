@@ -44,6 +44,7 @@ FDANpcId FDANpcSimulation::AddNpc(const FDANpcSimContext& Context, const FDANpcS
 	}
 
 	Npc.Inventory.Initialize(Archetype->InventorySlots, Archetype->MaxWeight);
+	Npc.Coins = Archetype->TradePolicy.bTrades ? FMath::Max<int64>(0, Archetype->TradePolicy.StartingCoins) : 0;
 	for (const TArray<FDAItemAmount>* List : { &Archetype->StartingItems, &Params.ExtraItems })
 	{
 		for (const FDAItemAmount& Amount : *List)
