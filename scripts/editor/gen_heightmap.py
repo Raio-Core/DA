@@ -1,7 +1,7 @@
 """Writes Saved/Terrain/sundered_reach.r16: a 1009x1009 16-bit heightmap (little endian), deterministic by SEED.
 Plain Python, no numpy. Run:  python scripts/editor/gen_heightmap.py
-Layout (x east, y north, 0..1): rolling lowlands in the middle, a river valley running south-west to north-east,
-a mountain range along the north edge, a rugged highland in the east, and a gentle fall to sea level at the west/south edges.
+Layout (x east, y north, 0..1): rolling lowlands in the middle, a river valley with a flat flood plain, a ridged mountain range along the north edge, a terraced eastern plateau, and a gentle fall to sea
+level at the west/south edges. Lowlands are deliberately subdued: real country is mostly gentle slopes, not rolling sine hills.
 32768 is the landscape's Z origin (the plain); the builder sets the Z scale.
 """
 import array, math, os, random, sys
@@ -27,7 +27,7 @@ def sample(grid, u, v):
     return a * (1 - fy) + b * fy
 
 
-octaves = [(5, 1.0), (11, 0.5), (23, 0.25), (47, 0.125), (97, 0.0625)]
+octaves = [(3, 1.0), (7, 0.5), (17, 0.25), (41, 0.12), (97, 0.05)]
 grids = [(make_grid(s + 1), w) for s, w in octaves]
 total = sum(w for _, w in grids)
 
@@ -41,24 +41,56 @@ def smooth(a, b, t):
     return t * t * (3 - 2 * t)
 
 
-out = array.array('H')
-lo, hi = 1.0, 0.0
+# 1. Raw relief in world-ish units (1.0 = the full +-512 m the landscape can hold at Z scale 200; 0.05 = about 25 m).
+H = [[0.0] * N for _ in range(N)]
 for j in range(N):
     v = j / (N - 1)
     for i in range(N):
         u = i / (N - 1)
-        h = fbm(u, v)                       # 0..1 rolling base
-        h = 0.5 + (h - 0.5) * 0.55          # tame it: the lowlands should be walkable
-        h += 0.55 * smooth(0.70, 1.0, v) * (0.6 + 0.8 * fbm(u * 1.7 + 3, v * 1.7))  # northern range
-        h += 0.30 * smooth(0.65, 1.0, u) * smooth(0.2, 0.7, v) * fbm(u * 2.3 + 7, v * 2.3 + 5)  # eastern highland
-        # River valley: a meandering carve along the diagonal.
-        d = abs((v - 0.22) - 0.62 * u + 0.08 * math.sin(u * 9.0))
-        h -= 0.22 * (1.0 - smooth(0.0, 0.05, d))
-        # Fall to the sea on the west and south edges.
-        h -= 0.45 * (1.0 - smooth(0.0, 0.10, min(u, v)))
+        h = 0.04 * (fbm(u, v) - 0.5)                                 # lowlands: a few tens of metres of relief at most
+        n = fbm(u * 2.1 + 4, v * 2.1 + 9)
+        ridge = (1.0 - abs(2.0 * n - 1.0)) ** 2                      # ridged noise gives crests and spurs, not blobs
+        h += 0.55 * smooth(0.72, 1.0, v) * (0.25 + ridge)            # northern range
+        plateau = fbm(u * 1.6 + 7, v * 1.6 + 2)
+        terr = math.floor(plateau * 7) / 7.0                         # terraces: stepped mesas and benches in the east
+        h += 0.22 * smooth(0.62, 0.95, u) * smooth(0.15, 0.6, v) * (0.6 * terr + 0.4 * plateau)
+        # River: carve a valley, but keep a flat flood plain either side so towns can sit near water.
+        d = abs((v - 0.22) - 0.62 * u + 0.05 * math.sin(u * 7.0))
+        h -= 0.035 * (1.0 - smooth(0.0, 0.012, d))                   # the channel
+        h -= 0.012 * (1.0 - smooth(0.012, 0.06, d))                  # the flood plain
+        h -= 0.20 * (1.0 - smooth(0.0, 0.10, min(u, v)))             # down to the sea on the west and south
+        H[j][i] = h
+
+# 2. Thermal erosion: where a slope is steeper than rock can stand, slump material downhill. A few passes smooth
+# unnatural spikes and leave believable ridges, aprons of scree and gentle valley floors.
+TALUS = 0.0022   # max height difference between neighbours (about 1.1 m over 8 m) before material slides
+for _ in range(6):
+    for j in range(1, N - 1):
+        row, up, dn = H[j], H[j - 1], H[j + 1]
+        for i in range(1, N - 1):
+            c = row[i]
+            lowest = min(row[i - 1], row[i + 1], up[i], dn[i])
+            excess = c - lowest - TALUS
+            if excess > 0:
+                move = excess * 0.35
+                row[i] -= move
+                # give it to the lowest neighbour
+                if row[i - 1] == lowest:
+                    row[i - 1] += move
+                elif row[i + 1] == lowest:
+                    row[i + 1] += move
+                elif up[i] == lowest:
+                    up[i] += move
+                else:
+                    dn[i] += move
+
+out = array.array('H')
+lo, hi = 1e9, -1e9
+for j in range(N):
+    for i in range(N):
+        h = H[j][i]
         lo, hi = min(lo, h), max(hi, h)
-        out.append(0)  # placeholder, normalised below
-        out[-1] = int(max(0, min(65535, 32768 + (h - 0.48) * 60000)))
+        out.append(int(max(0, min(65535, 32768 + h * 32768))))   # 1.0 = 32768 stored units = 512 m
 
 os.makedirs(os.path.join("Saved", "Terrain"), exist_ok=True)
 path = os.path.join("Saved", "Terrain", "sundered_reach.r16")
@@ -66,4 +98,4 @@ if sys.byteorder == "big":
     out.byteswap()
 with open(path, "wb") as f:
     out.tofile(f)
-print("wrote", path, "raw height range %.3f..%.3f" % (lo, hi), "min/max stored", min(out), max(out))
+print("wrote", path, "relief %.3f..%.3f (~%.0f m..%.0f m)" % (lo, hi, lo * 512, hi * 512))
