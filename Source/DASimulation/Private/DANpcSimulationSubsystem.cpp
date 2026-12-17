@@ -53,6 +53,7 @@ void UDANpcSimulationSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 	const UDASimulationSettings* Settings = GetDefault<UDASimulationSettings>();
 	Clock.Configure(Settings->TimeRatio, Settings->StepSimSeconds, Settings->MaxStepsPerFrame);
+	SocialRules = Settings->Social;
 }
 
 void UDANpcSimulationSubsystem::Deinitialize()
@@ -153,7 +154,11 @@ void UDANpcSimulationSubsystem::Tick(float DeltaTime)
 	const FDANpcSimContext Context(*Catalog, ArchetypeSource, Clock.GetTimeRatio());
 	for (int32 Step = 0; Step < Steps; ++Step)
 	{
+		const int32 FirstEvent = PendingEvents.Num();
 		Simulation.Step(Context, Clock.GetStepSimSeconds(), &PendingEvents);
+		// Deaths become memories in the same step; gossip runs on its own, slower clock.
+		Social.HandleEvents(Simulation, SocialRules, PendingEvents, FirstEvent);
+		Social.Advance(Simulation, SocialRules, Clock.GetStepSimSeconds());
 	}
 
 	if (OnNpcEvent.IsBound())
@@ -182,17 +187,90 @@ FDANpcId UDANpcSimulationSubsystem::AddNpc(const FDANpcSpawnParams& Params)
 
 bool UDANpcSimulationSubsystem::KillNpc(FDANpcId Id, EDANpcDeathCause Cause)
 {
+	return KillNpcInternal(Id, Cause, FDAPersonRef(), nullptr);
+}
+
+bool UDANpcSimulationSubsystem::KillNpcBy(FDANpcId Id, const FDAPersonRef& Killer, const FVector& Location, EDANpcDeathCause Cause)
+{
+	return KillNpcInternal(Id, Cause, Killer, &Location);
+}
+
+bool UDANpcSimulationSubsystem::KillNpcInternal(FDANpcId Id, EDANpcDeathCause Cause, const FDAPersonRef& Killer, const FVector* Location)
+{
 	if (!bRunning)
 	{
 		return false;
 	}
 	TArray<FDANpcEvent> Events;
-	const bool bKilled = Simulation.KillNpc(Id, Cause, &Events);
+	const bool bKilled = Simulation.KillNpc(Id, Cause, &Events, Killer, Location);
+	Social.HandleEvents(Simulation, SocialRules, Events);
 	for (const FDANpcEvent& Event : Events)
 	{
 		OnNpcEvent.Broadcast(Event);
 	}
 	return bKilled;
+}
+
+int64 UDANpcSimulationSubsystem::ReportIncident(const FDANpcFact& InFact)
+{
+	if (!bRunning)
+	{
+		return 0;
+	}
+	FDANpcFact Fact = InFact;
+	if (Fact.SimTime <= 0.0)
+	{
+		Fact.SimTime = Simulation.GetSimTimeSeconds();
+	}
+	return Social.ReportIncident(Simulation, SocialRules, Fact);
+}
+
+FDAPersonBeliefs UDANpcSimulationSubsystem::GetBeliefsAbout(FName Region, const FDAPersonRef& Person, EDABeliefRole Role, float MinConfidence) const
+{
+	FDAPersonBeliefs Beliefs;
+	if (bRunning)
+	{
+		FDANpcSocialSystem::QueryBeliefs(Simulation, Region, Person, Role, MinConfidence, Beliefs);
+	}
+	return Beliefs;
+}
+
+bool UDANpcSimulationSubsystem::LinkParentChild(FDANpcId Parent, FDANpcId Child)
+{
+	return bRunning && Simulation.LinkParentChild(Parent, Child);
+}
+
+bool UDANpcSimulationSubsystem::LinkSpouses(FDANpcId A, FDANpcId B)
+{
+	return bRunning && Simulation.LinkSpouses(A, B);
+}
+
+bool UDANpcSimulationSubsystem::LinkSiblings(FDANpcId A, FDANpcId B)
+{
+	return bRunning && Simulation.LinkSiblings(A, B);
+}
+
+EDAKinship UDANpcSimulationSubsystem::GetKinship(FDANpcId Id, FDANpcId Other) const
+{
+	return bRunning ? Simulation.GetKinship(Id, Other) : EDAKinship::None;
+}
+
+TArray<FDANpcId> UDANpcSimulationSubsystem::GetRelatives(FDANpcId Id) const
+{
+	TArray<FDANpcId> Ids;
+	if (bRunning)
+	{
+		Simulation.GatherRelatives(Id, Ids);
+	}
+	return Ids;
+}
+
+void UDANpcSimulationSubsystem::RunGossipTickNow()
+{
+	if (bRunning)
+	{
+		Social.RunGossipTick(Simulation, SocialRules, 0.0);
+	}
 }
 
 bool UDANpcSimulationSubsystem::GetNpc(FDANpcId Id, FDANpcRecord& OutRecord) const
@@ -303,11 +381,87 @@ namespace DANpcSimulationSubsystemPrivate
 		UDANpcSimulationSubsystem* Sim = FindRunningSimulation(World);
 		if (!Sim || Args.IsEmpty())
 		{
-			UE_LOG(LogDASimulation, Display, TEXT("Usage: DA.Sim.Kill <NpcId>"));
+			UE_LOG(LogDASimulation, Display, TEXT("Usage: DA.Sim.Kill <NpcId> [KillerPlayerId]"));
 			return;
 		}
 		const FDANpcId Id(FCString::Atoi64(*Args[0]));
-		UE_LOG(LogDASimulation, Display, TEXT("Kill %lld -> %s"), Id.Value, Sim->KillNpc(Id) ? TEXT("dead") : TEXT("refused"));
+		bool bKilled = false;
+		FDANpcRecord Record;
+		if (Args.Num() > 1 && Sim->GetNpc(Id, Record))
+		{
+			bKilled = Sim->KillNpcBy(Id, FDAPersonRef::FromPlayer(FCString::Atoi64(*Args[1])), Record.HomeLocation);
+		}
+		else
+		{
+			bKilled = Sim->KillNpc(Id);
+		}
+		UE_LOG(LogDASimulation, Display, TEXT("Kill %lld -> %s"), Id.Value, bKilled ? TEXT("dead") : TEXT("refused"));
+	}
+
+	FString DescribePerson(const FDAPersonRef& Person, bool bKnown)
+	{
+		if (!bKnown || !Person.IsValid())
+		{
+			return TEXT("someone");
+		}
+		return FString::Printf(TEXT("%s %lld"), Person.IsNpc() ? TEXT("npc") : TEXT("player"), Person.Id);
+	}
+
+	void DumpMemories(const TArray<FString>& Args, UWorld* World)
+	{
+		const UDANpcSimulationSubsystem* Sim = FindRunningSimulation(World);
+		FDANpcRecord Record;
+		if (!Sim || Args.IsEmpty() || !Sim->GetNpc(FDANpcId(FCString::Atoi64(*Args[0])), Record))
+		{
+			UE_LOG(LogDASimulation, Display, TEXT("Usage: DA.Sim.Memories <NpcId>"));
+			return;
+		}
+		TArray<FString> Family;
+		for (const FDANpcId Relative : Sim->GetRelatives(Record.Id))
+		{
+			Family.Add(FString::Printf(TEXT("%lld:%s"), Relative.Value, *UEnum::GetDisplayValueAsText(Sim->GetKinship(Record.Id, Relative)).ToString()));
+		}
+		UE_LOG(LogDASimulation, Display, TEXT("#%lld %s (%s): family [%s], %d memories"), Record.Id.Value, *Record.DisplayName,
+			Record.bAlive ? TEXT("alive") : TEXT("DEAD"), *FString::Join(Family, TEXT(", ")), Record.Memories.Num());
+		for (const FDANpcMemory& Memory : Record.Memories)
+		{
+			UE_LOG(LogDASimulation, Display, TEXT("  fact %lld %s: %s -> %s in %s  sev %.2f  %s hops %d  conf %.2f sal %.2f%s"),
+				Memory.Fact.FactId, *UEnum::GetDisplayValueAsText(Memory.Fact.Kind).ToString(),
+				*DescribePerson(Memory.Fact.Actor, Memory.bKnowsActor), *DescribePerson(Memory.Fact.Target, Memory.bKnowsTarget),
+				Memory.bKnowsRegion ? *Memory.Fact.Region.ToString() : TEXT("?"), Memory.Fact.Severity,
+				*UEnum::GetDisplayValueAsText(Memory.Source).ToString(), Memory.Hops, Memory.Confidence, Memory.Salience,
+				Memory.bDistorted ? TEXT("  [distorted]") : TEXT(""));
+		}
+	}
+
+	void DumpBeliefs(const TArray<FString>& Args, UWorld* World)
+	{
+		const UDANpcSimulationSubsystem* Sim = FindRunningSimulation(World);
+		if (!Sim || Args.Num() < 2)
+		{
+			UE_LOG(LogDASimulation, Display, TEXT("Usage: DA.Sim.Beliefs <Region> <PlayerId>"));
+			return;
+		}
+		const FDAPersonBeliefs Beliefs = Sim->GetBeliefsAbout(FName(*Args[0]), FDAPersonRef::FromPlayer(FCString::Atoi64(*Args[1])));
+		UE_LOG(LogDASimulation, Display, TEXT("%s: %d of %d living NPCs believe something about player %s."),
+			*Args[0], Beliefs.Believers, Beliefs.LivingNpcs, *Args[1]);
+		for (const FDABelievedFact& Fact : Beliefs.Facts)
+		{
+			UE_LOG(LogDASimulation, Display, TEXT("  fact %lld %s: %d believers (%d first-hand), conf mean %.2f max %.2f, severity %.2f"),
+				Fact.FactId, *UEnum::GetDisplayValueAsText(Fact.Kind).ToString(), Fact.Believers, Fact.FirstHandBelievers,
+				Fact.MeanConfidence, Fact.MaxConfidence, Fact.MeanSeverity);
+		}
+	}
+
+	void GossipNow(const TArray<FString>& Args, UWorld* World)
+	{
+		if (UDANpcSimulationSubsystem* Sim = FindRunningSimulation(World))
+		{
+			Sim->RunGossipTickNow();
+			const FDASocialTickStats& Stats = Sim->GetSocial().GetLastTickStats();
+			UE_LOG(LogDASimulation, Display, TEXT("Gossip: %d conversations, %d stories, %d learned, %d reinforced, %d evicted, %d forgotten."),
+				Stats.Conversations, Stats.StoriesTold, Stats.Learned, Stats.Reinforced, Stats.Evicted, Stats.Forgotten);
+		}
 	}
 
 	FAutoConsoleCommandWithWorldAndArgs DumpCommand(
@@ -319,7 +473,19 @@ namespace DANpcSimulationSubsystemPrivate
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&AddNpcs), ECVF_Cheat);
 
 	FAutoConsoleCommandWithWorldAndArgs KillCommand(
-		TEXT("DA.Sim.Kill"), TEXT("DA.Sim.Kill <NpcId>: kills a simulated NPC permanently."),
+		TEXT("DA.Sim.Kill"), TEXT("DA.Sim.Kill <NpcId> [KillerPlayerId]: kills a simulated NPC permanently, optionally by a player, seen by neighbours."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&KillNpcCommand), ECVF_Cheat);
+
+	FAutoConsoleCommandWithWorldAndArgs MemoriesCommand(
+		TEXT("DA.Sim.Memories"), TEXT("DA.Sim.Memories <NpcId>: logs an NPC's family and memories."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DumpMemories), ECVF_Cheat);
+
+	FAutoConsoleCommandWithWorldAndArgs BeliefsCommand(
+		TEXT("DA.Sim.Beliefs"), TEXT("DA.Sim.Beliefs <Region> <PlayerId>: what a region's NPCs believe a player did."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DumpBeliefs), ECVF_Cheat);
+
+	FAutoConsoleCommandWithWorldAndArgs GossipCommand(
+		TEXT("DA.Sim.Gossip"), TEXT("DA.Sim.Gossip: runs one gossip tick now and logs what happened."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&GossipNow), ECVF_Cheat);
 }
 #endif

@@ -7,8 +7,8 @@ server steps forward at a fixed rate, whether or not a player is anywhere near i
 with the same item definitions, recipes and inventory rules as players, so they produce and consume in the
 same economy.
 
-This is the first slice: needs, eating, resting, crafting, permanent death, and the clock. Memories,
-rumour, families and markets come next (see the end of this page).
+So far: needs, eating, resting, crafting, permanent death, the clock, and NPC memories, family links and
+rumour. Markets and the rest come next (see the end of this page).
 
 ## Why a separate module
 
@@ -37,7 +37,11 @@ The cost is one more entry in `DA.uproject` and in each `*.Target.cs`.
 | `FDASimClock` | `Public/DASimClock.h` | Turns real time into fixed steps at the sim-time ratio. Plain C++. |
 | `FDANpcSimulation` | `Public/DANpcSimulation.h` | All NPC records and the rules. Plain C++, deterministic, no UObject glue. |
 | `UDANpcSimulationSubsystem` | `Public/DANpcSimulationSubsystem.h` | Tickable world subsystem that owns the simulation on the server, loads archetypes and feeds it steps. |
-| `UDASimulationSettings` | `Public/DASimulationSettings.h` | Project Settings > Game > DarkAge Simulation: time ratio, step length, max steps per frame, on/off. |
+| `UDASimulationSettings` | `Public/DASimulationSettings.h` | Project Settings > Game > DarkAge Simulation: time ratio, step length, max steps per frame, on/off, memory and rumour tuning. |
+| `FDAPersonRef`, `FDANpcFact`, `FDANpcMemory`, `FDANpcFamily` | `Public/DANpcTypes.h` | Who (an NPC or a player, by persistent ID), what happened, one NPC's memory of it, and family links. |
+| `FDANpcMemoryBank` | `Public/DANpcMemory.h` | Rules for one NPC's memory list: remember and merge, fade, evict, retell with detail loss. Plain C++. |
+| `FDANpcSocialSystem` | `Public/DANpcSocial.h` | Turns incidents and deaths into memories, runs gossip between NPCs, and answers "what does this region believe about this player". Plain C++. |
+| `FDASimRandom` | `Public/DASimRandom.h` | SplitMix64 generator, seeded per decision, so rumour distortion is the same on every platform. |
 
 The rules live in `FDANpcSimulation` and `FDASimClock`, which take everything they read (item catalog,
 archetype lookup, time ratio) as arguments. The subsystem only wires them to the engine. That split is what
@@ -73,7 +77,8 @@ NPCs are processed in ID order. Dead NPCs are skipped entirely.
    recipe in its `WorkRecipes` list that it has the inputs for. Otherwise it stays idle.
 
 Each of these raises an `FDANpcEvent` (Ate, StartedResting, FinishedResting, StartedWork, Crafted,
-CraftFailed, Died). The subsystem broadcasts them through `OnNpcEvent`. Later they will feed memories and rumour.
+CraftFailed, Died). The subsystem broadcasts them through `OnNpcEvent`, and the social system turns each Died
+event into memories (see below).
 
 Safety has no threat model yet. It decays at its archetype rate (0 by default) and recovers by resting at home.
 
@@ -85,6 +90,120 @@ Safety has no threat model yet. It decays at its archetype rate (0 by default) a
   point at it. IDs are never reused.
 - Dead NPCs don't decay, eat, work or raise events, aren't offered for actor spawning, and their inventory is
   not reachable through the living-NPC inventory API. Looting the dead will be its own explicit server API.
+
+## Memories, families and rumour
+
+### What a memory is
+
+An `FDANpcFact` is something that happened: a kind (Died, Killed, Assaulted, Robbed, Helped, Traded), who did it
+(`Actor`) and to whom (`Target`), each an `FDAPersonRef` holding an NPC ID or a player's persistent ID, plus region,
+location, sim time and severity. Each fact gets a `FactId` when it's reported. Every copy of the story keeps that
+ID however garbled it gets, so an NPC never holds two memories of the same event.
+
+An `FDANpcMemory` is one NPC's version of a fact:
+
+- **Source**: Witnessed, Involved, Family (told of a relative's death), or Rumour. The first three are first-hand.
+- **Hops**: 0 for first-hand, then +1 each retelling. `ToldBy` is the NPC it last came from.
+- **Confidence** (how sure they are, 0 to 1). First-hand is 1. Rumours lose a share each hop and never pass
+  `MaxRumourConfidence` (0.9), however many people repeat them.
+- **Salience** (how much it matters to them, 0 to 1). It fades over sim time with a half-life: 14 sim days for
+  first-hand, 3 for rumours. Below `ForgetBelowSalience` it's forgotten.
+- **Which details they know**: `bKnowsActor`, `bKnowsTarget`, `bKnowsRegion`, `bKnowsLocation`, `bKnowsSeverity`.
+  A lost detail is cleared, not kept hidden, so it can't leak back. `TimeUncertaintySeconds` grows each hop.
+- **bDistorted**: the story was made worse in the telling at some point.
+
+### Bounded memory
+
+Each NPC keeps at most `Capacity` memories (24 by default). When full, a new memory replaces the least salient
+one, and only if it's stronger; ties go to the older memory, then the lower `FactId`, so it's deterministic.
+Hearing the same story again merges into the existing memory:
+
+- A rumour of something you saw yourself changes nothing.
+- Seeing something you'd only heard about replaces the rumour.
+- Two first-hand views (a widow who also saw the killing) keep every detail either one has.
+- Two rumours corroborate (confidence and salience go up) only if the new teller is a different NPC and at
+  least as close to the event in hops. That stops a story going round a loop of NPCs from growing more
+  believable each lap. Each memory remembers only one teller, so several tellers taking turns can still push a rumour
+  up, but never past `MaxRumourConfidence`.
+
+### Who remembers what
+
+- `ReportIncident(Fact)` (subsystem: `ReportIncident`, later called by combat and theft code) gives the fact an
+  ID. Living NPCs in the same region whose home is within `WitnessRadiusCm` of the location remember it as
+  Witnessed, nearest first, up to `MaxWitnessesPerIncident`. Living NPCs named as actor or target remember it as
+  Involved. Witnessing uses home locations until proxy actors give NPCs real positions.
+- When an NPC dies, `HandleEvents` reports it as Killed (if a killer was given) or Died, at the place of death,
+  and every living relative gets a Family memory: they know who died, but not who did it or where, unless they
+  also witnessed it.
+- `KillNpcBy(NpcId, Killer, Location, Cause)` records the killer. Plain `KillNpc` still works.
+
+### Families
+
+`FDANpcFamily` holds up to two parents, a spouse, former spouses, children and explicit siblings, all by NPC ID.
+Links are made only through `LinkParentChild`, `LinkSpouses` and `LinkSiblings` (or the spawn params, which call
+them), and always both ways. They refuse: linking to yourself or an unknown NPC, a third parent, a loop of
+ancestry, a link where any kinship already exists (so no marrying a parent, child or sibling), and marrying
+while either has a living spouse. NPCs who share a parent count as siblings without an explicit link.
+
+Death changes no links. A dead NPC's record keeps its family, so relatives remember them and `GetKinship` still
+answers. When a widow remarries, the dead spouse moves to her `FormerSpouses`; the dead NPC's own record is never
+touched. Births, inheritance and ageing are later work.
+
+### Rumour
+
+Every `GossipIntervalSimMinutes` (60 sim minutes, so every 15 real minutes at 4:1) the social system runs one
+gossip tick:
+
+1. Every living NPC's memories fade by the time since the last tick.
+2. Speakers take turns in ID order, starting after the last speaker of the previous tick, up to
+   `MaxConversationsPerTick` conversations (and `ConversationsPerNpc` each). Each picks a living listener in the
+   same home region: a relative with `FamilyConversationChance`, otherwise anyone there.
+3. The speaker tells up to `StoriesPerConversation` of their most salient memories that are sure enough, salient
+   enough and off cooldown (`RetellCooldownSimHours`). The listener's copy has one more hop, less confidence and
+   salience, and each detail may be dropped (who did it, to whom, where, how bad). Location drifts up to
+   `LocationBlurPerHopCm`, time up to `TimeBlurPerHopSimHours`, and severity may grow. With `DistortionChance` the
+   story gets worse: an assault becomes a killing, a robbery an assault, otherwise it's exaggerated. Distortion
+   never changes who did it, so rumour can't frame an innocent player.
+4. A listener who is related to the victim or culprit gets a salience bonus.
+
+Dead NPCs neither tell nor hear. Rumour stays in its region for now; travellers and market towns can carry it
+across later.
+
+### Determinism
+
+Gossip uses `FDASimRandom`, never `FMath::Rand` or `FRandomStream`. Each conversation seeds its own generator
+from the world seed (`Seed` in settings), the gossip tick number, the speaker's ID and the conversation number,
+and every retelling rolls all its dice in a fixed order. NPCs are visited in ID order and records are never
+removed, so the same world, seed and inputs give the same memories on every run and platform.
+
+### The query hook for infamy and bounties
+
+`GetBeliefsAbout(Region, Player, Role, MinConfidence)` (plain C++: `FDANpcSocialSystem::QueryBeliefs`) returns an
+`FDAPersonBeliefs`: how many living NPCs live in the region, how many believe something about that person, and
+per story the believed kind, believers, mean and max confidence, mean severity and how many saw it themselves.
+Stories are grouped by `FactId` and believed kind, so a distorted "killing" shows apart from the true "assault".
+`CountFacts(Kind, MinMeanConfidence, MinBelievers)` and `GetShareBelieving()` are there for infamy rules to use.
+Nothing uses it yet.
+
+### Cost per tick
+
+- Fading: alive NPCs × `Capacity` memory updates per gossip tick (5,000 NPCs × 24 = 120,000 multiplies), with two
+  `Pow` calls per NPC, once every 15 real minutes.
+- Talking: at most `MaxConversationsPerTick` (2,000) × `StoriesPerConversation` (2) retellings, each a scan of
+  the listener's memories (≤ `Capacity`). About 100,000 small operations at most, per gossip tick.
+- The subsystem runs at most one gossip tick per sim step, so a hitch never stacks them.
+- `QueryBeliefs`: one pass over all records plus the region's memories. Cache the answer if a caller needs it
+  often.
+
+Budget: one gossip tick under 5 ms of server time at 5,000 NPCs, once every 15 real minutes. A stand-in build
+(plain g++ -O2, not Unreal) measured about 5 ms per tick at 5,000 NPCs across five regions with every NPC's memory
+full, and about 0.5 ms per belief query. Profile it in the real server build. If it's too slow, lower
+`MaxConversationsPerTick` or spread fading and talking across steps; both keep it deterministic.
+
+### Saving
+
+Memories and family links live on the records. When world saving lands, also save the social system's
+`NextFactId` (or fact IDs could repeat), `PendingGossipSeconds`, `GossipTicks` and `LastSpeakerId`.
 
 ## Authority
 
@@ -115,13 +234,17 @@ the actor only shows it.
 4. In a server or standalone session, use the console:
    - `DA.Sim.AddNpc Npc_Baker 5` adds five bakers.
    - `DA.Sim.Dump` logs every NPC's needs, action and inventory.
-   - `DA.Sim.Kill 3` kills NPC 3 for good.
+   - `DA.Sim.Kill 3` kills NPC 3 for good. `DA.Sim.Kill 3 42` records player 42 as the killer.
+   - `DA.Sim.Memories 3` logs what NPC 3 remembers.
+   - `DA.Sim.Beliefs Region_Heartland 42` logs what that region believes about player 42.
+   - `DA.Sim.Gossip` runs a gossip tick now.
    These are cheat commands and are compiled out of shipping builds.
 
 ## Tests
 
-`Source/DASimulation/Private/Tests/DANpcSimulationTests.cpp`, under `DA.Simulation`. They need no world:
-items, recipes and archetypes are transient objects.
+`Source/DASimulation/Private/Tests/DANpcSimulationTests.cpp` and `DANpcSocialTests.cpp`, under `DA.Simulation`,
+with the shared fixture in `DANpcSimTestData.h`. They need no world: items, recipes and archetypes are transient
+objects.
 
 | Test | Checks |
 |------|--------|
@@ -135,7 +258,20 @@ items, recipes and archetypes are transient objects.
 | `Death.DeadNpcsNeverAct` | No decay, eating, work, events, spawning or inventory access after death; second kill refused; IDs not reused. |
 | `Death.StarvationIsPermanent` | Starves after the allowance and stays dead when conditions improve. |
 | `Determinism.SameInputsSameWorld` | Two runs of 20 NPCs over 3000 steps give identical records and events. |
-| `Spawn.ArchetypeSetsTheStart` | Unknown archetype refused; slots, starting items, home and family copied. |
+| `Spawn.ArchetypeSetsTheStart` | Unknown archetype refused; slots, starting items and home copied; spawn family links made both ways; links to unknown NPCs dropped. |
+| `Memory.FadesOverSimTime` | Half-life fading, rumours faster, forgetting below the threshold, half-life 0 never fades. |
+| `Memory.EvictsLeastSalientWhenFull` | Never over capacity, weaker memories ignored when full, least salient then oldest evicted, capacity lowered later. |
+| `Memory.SameStoryMergesNotDuplicates` | One memory per fact; first-hand beats rumour; corroboration only from a new, closer teller; loops don't inflate; rumour confidence capped; first-hand views combine. |
+| `Memory.WitnessesRememberIncidents` | Witnesses in range and region only, nearest first up to the cap; the target remembers as involved; the dead see nothing. |
+| `Family.LinksAreTwoWay` | Parent, child, spouse and sibling links both ways; refusals (third parent, loops, marrying family, second living spouse); relatives list. |
+| `Family.LinksSurviveDeath` | Links kept after death; relatives remember the death without the killer; a witness knows the killer; a dead relative learns nothing; remarriage; the dead record never changes. |
+| `Rumour.FidelityDropsEachHop` | Each hop: confidence ×0.8, salience ×0.85, growing time doubt, bounded drift; lost details stay lost; same seed same copy; distortion escalates but keeps the culprit. |
+| `Rumour.SpreadsWithinRegionLosingDetail` | A story reaches several NPCs in its region and none outside, second- and third-hand, never certain. |
+| `Rumour.DeadNpcsDoNotSpread` | The only witness dies before telling: nobody ever hears it, while the living keep talking. |
+| `Rumour.BudgetIsBounded` | Conversations capped per tick; speakers take turns so everyone gets a turn. |
+| `Rumour.RetellWaitsForCooldown` | A story is retold once, then not again until the cooldown ends. |
+| `Rumour.SameSeedSameRumours` | Two runs with one seed give identical memories; another seed differs. |
+| `Rumour.RegionBeliefsAboutAPlayer` | Region query: believers grow as word spreads, confidence filter, other region and innocent player see nothing. |
 
 Run them:
 
@@ -151,17 +287,17 @@ In rough order:
 
 1. **Save and load.** Serialize the records and `NextId` with the world save. Records are USTRUCTs, so this is
    mostly plumbing; the ID counter must persist or IDs could repeat.
-2. **Memories.** Write `FDANpcMemory` entries from events an NPC witnesses or takes part in (a death in the
-   family, a player robbing them, a good trade). Cap the list per NPC, fade `Strength` over sim time and forget
-   the weakest.
-3. **Rumour.** When NPCs in the same region meet, copy memories as rumours at reduced `Strength`, with details
-   degrading at each hop (who, where, how bad). Rumours about players feed infamy and bounties.
-4. **Families.** Pair NPCs, births that create new records with `Mother` and `Father` set, inheritance of a dead
-   NPC's inventory, and grief memories. Ageing (`EDANpcDeathCause::OldAge`) goes with this.
-5. **Markets.** Regional buy and sell orders so NPC production reaches players and NPCs buy food and inputs,
+   Save the social system's `NextFactId` and gossip state too.
+2. **Report incidents from gameplay.** Call `ReportIncident` from server combat, theft and trade code, with the
+   player's persistent ID, and `KillNpcBy` when a player kills an NPC.
+3. **Infamy and bounties.** Read `GetBeliefsAbout` per region to set a player's infamy there.
+4. **Families, part two.** Pairing NPCs, births that create new records linked with `LinkParentChild`,
+   inheritance of a dead NPC's inventory, ageing (`EDANpcDeathCause::OldAge`).
+5. **Rumour across regions.** Travellers and market towns carrying stories between regions.
+6. **Markets.** Regional buy and sell orders so NPC production reaches players and NPCs buy food and inputs,
    using `FDAInventory::Exchange` for each trade.
-6. **Item fragments for consumables.** Move "what this item restores" from the archetype onto the item
+7. **Item fragments for consumables.** Move "what this item restores" from the archetype onto the item
    definition once the equipment work in `DAGameplay` settles, so players and NPCs eat by the same data.
-7. **Proxy actors** near players, as described above.
-8. **Scale.** Profile at a few thousand NPCs; if a step gets expensive, spread NPCs across steps (each NPC
+8. **Proxy actors** near players, as described above.
+9. **Scale.** Profile at a few thousand NPCs; if a step gets expensive, spread NPCs across steps (each NPC
    steps every Nth tick with N × the time) while staying deterministic.

@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
+#include "DANpcMemory.h"
 #include "DASimulationSettings.generated.h"
 
 /**
@@ -35,4 +36,8 @@ public:
 	/** Turn the simulation off without removing anything, e.g. for combat test maps. */
 	UPROPERTY(Config, EditAnywhere, Category = "Simulation")
 	bool bSimulationEnabled = true;
+
+	/** Memory capacity and fading, witnesses, and how rumours spread and degrade. Read when the world starts. */
+	UPROPERTY(Config, EditAnywhere, Category = "Memory and Rumour", meta = (ShowOnlyInnerProperties))
+	FDANpcSocialRules Social;
 };

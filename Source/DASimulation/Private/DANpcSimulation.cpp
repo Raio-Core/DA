@@ -37,7 +37,6 @@ FDANpcId FDANpcSimulation::AddNpc(const FDANpcSimContext& Context, const FDANpcS
 	Npc.DisplayName = Params.DisplayName;
 	Npc.HomeRegion = Params.HomeRegion;
 	Npc.HomeLocation = Params.HomeLocation;
-	Npc.Family = Params.Family;
 
 	for (const EDANeed Need : DANpcSimulationPrivate::AllNeeds)
 	{
@@ -60,7 +59,33 @@ FDANpcId FDANpcSimulation::AddNpc(const FDANpcSimContext& Context, const FDANpcS
 
 	const FDANpcId Id = Npc.Id;
 	IndexById.Add(Id, Npcs.Add(MoveTemp(Npc)));
+	ApplySpawnFamily(Id, Params.Family);
 	return Id;
+}
+
+void FDANpcSimulation::ApplySpawnFamily(FDANpcId Id, const FDANpcFamily& Requested)
+{
+	auto Warn = [Id](const TCHAR* What, FDANpcId Other)
+	{
+		UE_LOG(LogDASimulation, Warning, TEXT("AddNpc: NPC %lld: %s link to %lld refused (unknown NPC or family rule)."), Id.Value, What, Other.Value);
+	};
+	for (const FDANpcId Parent : Requested.Parents)
+	{
+		if (!LinkParentChild(Parent, Id)) { Warn(TEXT("parent"), Parent); }
+	}
+	if (Requested.Spouse.IsValid() && !LinkSpouses(Id, Requested.Spouse))
+	{
+		Warn(TEXT("spouse"), Requested.Spouse);
+	}
+	for (const FDANpcId Child : Requested.Children)
+	{
+		if (!LinkParentChild(Id, Child)) { Warn(TEXT("child"), Child); }
+	}
+	for (const FDANpcId Sibling : Requested.Siblings)
+	{
+		if (!LinkSiblings(Id, Sibling)) { Warn(TEXT("sibling"), Sibling); }
+	}
+	// FormerSpouses only come from a death followed by a new marriage; they can't be requested.
 }
 
 void FDANpcSimulation::Step(const FDANpcSimContext& Context, double StepSimSeconds, TArray<FDANpcEvent>* OutEvents)
@@ -225,18 +250,18 @@ double FDANpcSimulation::CraftDurationSimSeconds(const FDANpcSimContext& Context
 	return FMath::IsFinite(Seconds) ? Seconds : 0.0;
 }
 
-bool FDANpcSimulation::KillNpc(FDANpcId Id, EDANpcDeathCause Cause, TArray<FDANpcEvent>* OutEvents)
+bool FDANpcSimulation::KillNpc(FDANpcId Id, EDANpcDeathCause Cause, TArray<FDANpcEvent>* OutEvents, const FDAPersonRef& Killer, const FVector* Location)
 {
 	FDANpcRecord* Npc = FindMutableNpc(Id);
 	if (!Npc || !Npc->IsAlive())
 	{
 		return false;
 	}
-	Die(*Npc, Cause == EDANpcDeathCause::None ? EDANpcDeathCause::Killed : Cause, OutEvents);
+	Die(*Npc, Cause == EDANpcDeathCause::None ? EDANpcDeathCause::Killed : Cause, OutEvents, Killer, Location);
 	return true;
 }
 
-void FDANpcSimulation::Die(FDANpcRecord& Npc, EDANpcDeathCause Cause, TArray<FDANpcEvent>* OutEvents) const
+void FDANpcSimulation::Die(FDANpcRecord& Npc, EDANpcDeathCause Cause, TArray<FDANpcEvent>* OutEvents, const FDAPersonRef& Killer, const FVector* Location) const
 {
 	Npc.bAlive = false;
 	Npc.DeathCause = Cause;
@@ -244,7 +269,182 @@ void FDANpcSimulation::Die(FDANpcRecord& Npc, EDANpcDeathCause Cause, TArray<FDA
 	Npc.Action = EDANpcAction::Idle;
 	Npc.CurrentRecipeId = NAME_None;
 	Npc.ActionRemainingSeconds = 0.0;
-	DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, EDANpcEventType::Died, SimTimeSeconds);
+	if (OutEvents)
+	{
+		FDANpcEvent& Event = OutEvents->Emplace_GetRef(Npc.Id, EDANpcEventType::Died, SimTimeSeconds);
+		// An NPC can't be recorded as its own killer.
+		Event.Instigator = Killer != FDAPersonRef::FromNpc(Npc.Id) ? Killer : FDAPersonRef();
+		Event.Location = Location ? *Location : Npc.HomeLocation;
+	}
+}
+
+// ---- Families ----
+
+bool FDANpcSimulation::IsAncestorOf(FDANpcId Ancestor, FDANpcId Descendant) const
+{
+	// Breadth-first up the parent links. Bounded: each record has at most two parents and we stop after
+	// visiting a fixed number of records, which is far deeper than any family tree the sim will build.
+	constexpr int32 MaxVisited = 256;
+	TArray<FDANpcId, TInlineAllocator<16>> Queue;
+	Queue.Add(Descendant);
+	for (int32 Index = 0; Index < Queue.Num() && Index < MaxVisited; ++Index)
+	{
+		const FDANpcRecord* Record = FindNpc(Queue[Index]);
+		if (!Record)
+		{
+			continue;
+		}
+		for (const FDANpcId Parent : Record->Family.Parents)
+		{
+			if (Parent == Ancestor)
+			{
+				return true;
+			}
+			Queue.AddUnique(Parent);
+		}
+	}
+	return false;
+}
+
+bool FDANpcSimulation::ShareAParent(const FDANpcRecord& A, const FDANpcRecord& B) const
+{
+	for (const FDANpcId Parent : A.Family.Parents)
+	{
+		if (B.Family.Parents.Contains(Parent))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool FDANpcSimulation::LinkParentChild(FDANpcId Parent, FDANpcId Child)
+{
+	FDANpcRecord* ParentRecord = FindMutableNpc(Parent);
+	FDANpcRecord* ChildRecord = FindMutableNpc(Child);
+	if (!ParentRecord || !ChildRecord || Parent == Child)
+	{
+		return false;
+	}
+	if (GetKinship(Child, Parent) != EDAKinship::None)
+	{
+		return false; // already linked as something (parent, spouse, sibling...)
+	}
+	if (ChildRecord->Family.Parents.Num() >= FDANpcFamily::MaxParents || IsAncestorOf(Child, Parent))
+	{
+		return false;
+	}
+	ChildRecord->Family.Parents.Add(Parent);
+	ParentRecord->Family.Children.Add(Child);
+	return true;
+}
+
+bool FDANpcSimulation::LinkSpouses(FDANpcId A, FDANpcId B)
+{
+	FDANpcRecord* RecordA = FindMutableNpc(A);
+	FDANpcRecord* RecordB = FindMutableNpc(B);
+	if (!RecordA || !RecordB || A == B || !RecordA->IsAlive() || !RecordB->IsAlive())
+	{
+		return false;
+	}
+	if (GetKinship(A, B) != EDAKinship::None)
+	{
+		return false; // no marrying parents, children, siblings, or the same spouse twice
+	}
+	auto HasLivingSpouse = [this](const FDANpcRecord& Record)
+	{
+		const FDANpcRecord* Spouse = Record.Family.Spouse.IsValid() ? FindNpc(Record.Family.Spouse) : nullptr;
+		return Spouse && Spouse->IsAlive();
+	};
+	if (HasLivingSpouse(*RecordA) || HasLivingSpouse(*RecordB))
+	{
+		return false;
+	}
+	for (FDANpcRecord* Record : { RecordA, RecordB })
+	{
+		if (Record->Family.Spouse.IsValid())
+		{
+			Record->Family.FormerSpouses.AddUnique(Record->Family.Spouse);
+		}
+	}
+	RecordA->Family.Spouse = B;
+	RecordB->Family.Spouse = A;
+	return true;
+}
+
+bool FDANpcSimulation::LinkSiblings(FDANpcId A, FDANpcId B)
+{
+	FDANpcRecord* RecordA = FindMutableNpc(A);
+	FDANpcRecord* RecordB = FindMutableNpc(B);
+	if (!RecordA || !RecordB || A == B || GetKinship(A, B) != EDAKinship::None)
+	{
+		return false;
+	}
+	RecordA->Family.Siblings.Add(B);
+	RecordB->Family.Siblings.Add(A);
+	return true;
+}
+
+EDAKinship FDANpcSimulation::GetKinship(FDANpcId Id, FDANpcId Other) const
+{
+	const FDANpcRecord* Record = FindNpc(Id);
+	const FDANpcRecord* OtherRecord = FindNpc(Other);
+	if (!Record || !OtherRecord || Id == Other)
+	{
+		return EDAKinship::None;
+	}
+	const FDANpcFamily& Family = Record->Family;
+	if (Family.Parents.Contains(Other))       { return EDAKinship::Parent; }
+	if (Family.Children.Contains(Other))      { return EDAKinship::Child; }
+	if (Family.Spouse == Other)               { return EDAKinship::Spouse; }
+	if (Family.FormerSpouses.Contains(Other)) { return EDAKinship::FormerSpouse; }
+	if (Family.Siblings.Contains(Other) || ShareAParent(*Record, *OtherRecord))
+	{
+		return EDAKinship::Sibling;
+	}
+	return EDAKinship::None;
+}
+
+void FDANpcSimulation::GatherRelatives(FDANpcId Id, TArray<FDANpcId>& OutIds) const
+{
+	OutIds.Reset();
+	const FDANpcRecord* Record = FindNpc(Id);
+	if (!Record)
+	{
+		return;
+	}
+	const FDANpcFamily& Family = Record->Family;
+	OutIds.Append(Family.Parents);
+	OutIds.Append(Family.Children);
+	if (Family.Spouse.IsValid())
+	{
+		OutIds.Add(Family.Spouse);
+	}
+	OutIds.Append(Family.FormerSpouses);
+	OutIds.Append(Family.Siblings);
+	for (const FDANpcId Parent : Family.Parents)
+	{
+		if (const FDANpcRecord* ParentRecord = FindNpc(Parent))
+		{
+			OutIds.Append(ParentRecord->Family.Children); // half and full siblings
+		}
+	}
+	OutIds.RemoveAll([Id](const FDANpcId Other) { return Other == Id || !Other.IsValid(); });
+	OutIds.Sort();
+	// Drop repeats (the list is sorted).
+	for (int32 Index = OutIds.Num() - 1; Index > 0; --Index)
+	{
+		if (OutIds[Index] == OutIds[Index - 1])
+		{
+			OutIds.RemoveAt(Index);
+		}
+	}
+}
+
+TArray<FDANpcMemory>* FDANpcSimulation::GetMutableMemories(FDANpcId Id)
+{
+	FDANpcRecord* Npc = FindMutableNpc(Id);
+	return Npc && Npc->IsAlive() ? &Npc->Memories : nullptr;
 }
 
 const FDANpcRecord* FDANpcSimulation::FindNpc(FDANpcId Id) const
