@@ -1,0 +1,654 @@
+{
+ "seed": 17,
+ "sites": [
+  {
+   "id": "city_01",
+   "kind": "city",
+   "x": 195200,
+   "y": -35200,
+   "z": 1305,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 45
+  },
+  {
+   "id": "city_02",
+   "kind": "city",
+   "x": 339200,
+   "y": -208000,
+   "z": 675,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 45
+  },
+  {
+   "id": "hold_01",
+   "kind": "hold",
+   "x": 214400,
+   "y": -68800,
+   "z": 1600,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 14
+  },
+  {
+   "id": "hold_02",
+   "kind": "hold",
+   "x": 257600,
+   "y": 137600,
+   "z": 2655,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 14
+  },
+  {
+   "id": "town_01",
+   "kind": "town",
+   "x": 238400,
+   "y": -64000,
+   "z": 1662,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 22
+  },
+  {
+   "id": "town_02",
+   "kind": "town",
+   "x": 315200,
+   "y": 195200,
+   "z": 3498,
+   "faction": "Faction_Wyrdkin",
+   "buildings": 22
+  },
+  {
+   "id": "town_03",
+   "kind": "town",
+   "x": 252800,
+   "y": -88000,
+   "z": 1561,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 22
+  },
+  {
+   "id": "town_04",
+   "kind": "town",
+   "x": 180800,
+   "y": -73600,
+   "z": 828,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 22
+  },
+  {
+   "id": "town_05",
+   "kind": "town",
+   "x": 224000,
+   "y": 166400,
+   "z": 1594,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 22
+  },
+  {
+   "id": "village_01",
+   "kind": "village",
+   "x": 243200,
+   "y": 80000,
+   "z": 3853,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 8
+  },
+  {
+   "id": "village_02",
+   "kind": "village",
+   "x": 104000,
+   "y": 204800,
+   "z": 644,
+   "faction": "Faction_Wyrdkin",
+   "buildings": 8
+  },
+  {
+   "id": "village_03",
+   "kind": "village",
+   "x": 291200,
+   "y": 204800,
+   "z": 3730,
+   "faction": "Faction_Wyrdkin",
+   "buildings": 8
+  },
+  {
+   "id": "village_04",
+   "kind": "village",
+   "x": 324800,
+   "y": -49600,
+   "z": 3912,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 8
+  },
+  {
+   "id": "village_05",
+   "kind": "village",
+   "x": 171200,
+   "y": 56000,
+   "z": 855,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 8
+  },
+  {
+   "id": "village_06",
+   "kind": "village",
+   "x": 363200,
+   "y": 80000,
+   "z": 6917,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 8
+  },
+  {
+   "id": "village_07",
+   "kind": "village",
+   "x": 329600,
+   "y": 46400,
+   "z": 4950,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 8
+  },
+  {
+   "id": "village_08",
+   "kind": "village",
+   "x": 329600,
+   "y": 171200,
+   "z": 3570,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 8
+  },
+  {
+   "id": "village_09",
+   "kind": "village",
+   "x": 329600,
+   "y": -11200,
+   "z": 4344,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 8
+  },
+  {
+   "id": "village_10",
+   "kind": "village",
+   "x": 281600,
+   "y": -25600,
+   "z": 3305,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 8
+  },
+  {
+   "id": "village_11",
+   "kind": "village",
+   "x": 334400,
+   "y": -54400,
+   "z": 3844,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 8
+  },
+  {
+   "id": "village_12",
+   "kind": "village",
+   "x": 320000,
+   "y": 36800,
+   "z": 4558,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 8
+  },
+  {
+   "id": "village_13",
+   "kind": "village",
+   "x": 339200,
+   "y": -44800,
+   "z": 4067,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 8
+  },
+  {
+   "id": "village_14",
+   "kind": "village",
+   "x": 329600,
+   "y": -73600,
+   "z": 3377,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 8
+  },
+  {
+   "id": "hamlet_01",
+   "kind": "hamlet",
+   "x": -169600,
+   "y": 238400,
+   "z": 5883,
+   "faction": "Faction_Wyrdkin",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_02",
+   "kind": "hamlet",
+   "x": 368000,
+   "y": -126400,
+   "z": 2117,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_03",
+   "kind": "hamlet",
+   "x": 219200,
+   "y": -6400,
+   "z": 1445,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_04",
+   "kind": "hamlet",
+   "x": 209600,
+   "y": 41600,
+   "z": 1955,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_05",
+   "kind": "hamlet",
+   "x": 296000,
+   "y": -16000,
+   "z": 3781,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_06",
+   "kind": "hamlet",
+   "x": 353600,
+   "y": 8000,
+   "z": 5094,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_07",
+   "kind": "hamlet",
+   "x": 305600,
+   "y": 80000,
+   "z": 4800,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_08",
+   "kind": "hamlet",
+   "x": 368000,
+   "y": -6400,
+   "z": 4678,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_09",
+   "kind": "hamlet",
+   "x": 305600,
+   "y": -20800,
+   "z": 3881,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_10",
+   "kind": "hamlet",
+   "x": 219200,
+   "y": 108800,
+   "z": 1617,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_11",
+   "kind": "hamlet",
+   "x": 113600,
+   "y": 204800,
+   "z": 769,
+   "faction": "Faction_Wyrdkin",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_12",
+   "kind": "hamlet",
+   "x": 363200,
+   "y": 32000,
+   "z": 6650,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_13",
+   "kind": "hamlet",
+   "x": 238400,
+   "y": 176000,
+   "z": 1728,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_14",
+   "kind": "hamlet",
+   "x": 8000,
+   "y": 200000,
+   "z": 786,
+   "faction": "Faction_Wyrdkin",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_15",
+   "kind": "hamlet",
+   "x": 267200,
+   "y": -107200,
+   "z": 1380,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_16",
+   "kind": "hamlet",
+   "x": 257600,
+   "y": -54400,
+   "z": 2494,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_17",
+   "kind": "hamlet",
+   "x": 200000,
+   "y": 17600,
+   "z": 1630,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_18",
+   "kind": "hamlet",
+   "x": 300800,
+   "y": 75200,
+   "z": 4644,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_19",
+   "kind": "hamlet",
+   "x": 368000,
+   "y": 22400,
+   "z": 6552,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 3
+  },
+  {
+   "id": "hamlet_20",
+   "kind": "hamlet",
+   "x": 320000,
+   "y": 75200,
+   "z": 4934,
+   "faction": "Faction_SteppeHosts",
+   "buildings": 3
+  }
+ ],
+ "roads": [
+  {
+   "from": "city_01",
+   "to": "hamlet_03",
+   "length_m": 375
+  },
+  {
+   "from": "hamlet_03",
+   "to": "hamlet_17",
+   "length_m": 307
+  },
+  {
+   "from": "hamlet_17",
+   "to": "hamlet_04",
+   "length_m": 258
+  },
+  {
+   "from": "city_01",
+   "to": "hold_01",
+   "length_m": 387
+  },
+  {
+   "from": "hold_01",
+   "to": "town_01",
+   "length_m": 245
+  },
+  {
+   "from": "town_01",
+   "to": "hamlet_16",
+   "length_m": 215
+  },
+  {
+   "from": "town_01",
+   "to": "town_03",
+   "length_m": 280
+  },
+  {
+   "from": "town_03",
+   "to": "hamlet_15",
+   "length_m": 240
+  },
+  {
+   "from": "hold_01",
+   "to": "town_04",
+   "length_m": 339
+  },
+  {
+   "from": "hamlet_16",
+   "to": "village_10",
+   "length_m": 375
+  },
+  {
+   "from": "village_10",
+   "to": "hamlet_05",
+   "length_m": 173
+  },
+  {
+   "from": "hamlet_05",
+   "to": "hamlet_09",
+   "length_m": 107
+  },
+  {
+   "from": "hamlet_09",
+   "to": "village_09",
+   "length_m": 258
+  },
+  {
+   "from": "village_09",
+   "to": "hamlet_06",
+   "length_m": 307
+  },
+  {
+   "from": "hamlet_06",
+   "to": "hamlet_08",
+   "length_m": 204
+  },
+  {
+   "from": "hamlet_06",
+   "to": "hamlet_19",
+   "length_m": 204
+  },
+  {
+   "from": "hamlet_19",
+   "to": "hamlet_12",
+   "length_m": 107
+  },
+  {
+   "from": "hamlet_09",
+   "to": "village_04",
+   "length_m": 346
+  },
+  {
+   "from": "village_04",
+   "to": "village_11",
+   "length_m": 107
+  },
+  {
+   "from": "village_11",
+   "to": "village_13",
+   "length_m": 107
+  },
+  {
+   "from": "village_11",
+   "to": "village_14",
+   "length_m": 198
+  },
+  {
+   "from": "hamlet_12",
+   "to": "village_07",
+   "length_m": 366
+  },
+  {
+   "from": "village_07",
+   "to": "village_12",
+   "length_m": 136
+  },
+  {
+   "from": "village_07",
+   "to": "hamlet_20",
+   "length_m": 304
+  },
+  {
+   "from": "hamlet_20",
+   "to": "hamlet_07",
+   "length_m": 152
+  },
+  {
+   "from": "hamlet_07",
+   "to": "hamlet_18",
+   "length_m": 68
+  },
+  {
+   "from": "hamlet_04",
+   "to": "village_05",
+   "length_m": 410
+  },
+  {
+   "from": "hamlet_20",
+   "to": "village_06",
+   "length_m": 435
+  },
+  {
+   "from": "hamlet_04",
+   "to": "village_01",
+   "length_m": 510
+  },
+  {
+   "from": "village_01",
+   "to": "hamlet_10",
+   "length_m": 375
+  },
+  {
+   "from": "hamlet_10",
+   "to": "hold_02",
+   "length_m": 480
+  },
+  {
+   "from": "hold_02",
+   "to": "hamlet_13",
+   "length_m": 429
+  },
+  {
+   "from": "hamlet_13",
+   "to": "town_05",
+   "length_m": 173
+  },
+  {
+   "from": "hamlet_13",
+   "to": "village_03",
+   "length_m": 601
+  },
+  {
+   "from": "village_03",
+   "to": "town_02",
+   "length_m": 258
+  },
+  {
+   "from": "town_02",
+   "to": "village_08",
+   "length_m": 280
+  },
+  {
+   "from": "village_14",
+   "to": "hamlet_02",
+   "length_m": 653
+  },
+  {
+   "from": "hamlet_02",
+   "to": "city_02",
+   "length_m": 865
+  },
+  {
+   "from": "town_05",
+   "to": "hamlet_11",
+   "length_m": 1169
+  },
+  {
+   "from": "hamlet_11",
+   "to": "village_02",
+   "length_m": 96
+  },
+  {
+   "from": "village_02",
+   "to": "hamlet_14",
+   "length_m": 961
+  },
+  {
+   "from": "hamlet_14",
+   "to": "hamlet_01",
+   "length_m": 1817
+  },
+  {
+   "from": "city_01",
+   "to": "town_04",
+   "length_m": 410
+  },
+  {
+   "from": "town_03",
+   "to": "hamlet_16",
+   "length_m": 339
+  },
+  {
+   "from": "village_06",
+   "to": "village_07",
+   "length_m": 475
+  },
+  {
+   "from": "village_09",
+   "to": "hamlet_05",
+   "length_m": 339
+  },
+  {
+   "from": "village_10",
+   "to": "hamlet_09",
+   "length_m": 245
+  },
+  {
+   "from": "village_13",
+   "to": "village_04",
+   "length_m": 152
+  },
+  {
+   "from": "hamlet_03",
+   "to": "hamlet_04",
+   "length_m": 490
+  },
+  {
+   "from": "hamlet_05",
+   "to": "village_04",
+   "length_m": 443
+  },
+  {
+   "from": "hamlet_08",
+   "to": "hamlet_19",
+   "length_m": 288
+  },
+  {
+   "from": "hamlet_18",
+   "to": "hamlet_20",
+   "length_m": 192
+  }
+ ]
+}
