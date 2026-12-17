@@ -1,0 +1,325 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "DANpcSimulationSubsystem.h"
+#include "DANpcArchetype.h"
+#include "DASimulation.h"
+#include "DASimulationSettings.h"
+#include "Engine/AssetManager.h"
+#include "Engine/Engine.h"
+#include "Engine/StreamableManager.h"
+#include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
+#include "Items/DAItemCatalogSubsystem.h"
+#include "UObject/Class.h"
+
+namespace DANpcSimulationSubsystemPrivate
+{
+	/** Serves the subsystem's loaded archetypes to the simulation core. */
+	class FSubsystemArchetypes final : public FDANpcArchetypeSource
+	{
+	public:
+		explicit FSubsystemArchetypes(const UDANpcSimulationSubsystem& InOwner) : Owner(InOwner) {}
+
+		virtual const UDANpcArchetype* FindArchetype(FName ArchetypeId) const override
+		{
+			return Owner.FindArchetype(ArchetypeId);
+		}
+
+	private:
+		const UDANpcSimulationSubsystem& Owner;
+	};
+}
+
+UDANpcSimulationSubsystem* UDANpcSimulationSubsystem::Get(const UObject* WorldContextObject)
+{
+	UWorld* World = GEngine ? GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::ReturnNull) : nullptr;
+	return World ? World->GetSubsystem<UDANpcSimulationSubsystem>() : nullptr;
+}
+
+bool UDANpcSimulationSubsystem::ShouldCreateSubsystem(UObject* Outer) const
+{
+	if (!Super::ShouldCreateSubsystem(Outer))
+	{
+		return false;
+	}
+	// Game worlds only (PIE, standalone, server). Net mode is not known yet; OnWorldBeginPlay checks authority.
+	const UWorld* World = Cast<UWorld>(Outer);
+	return World && World->IsGameWorld();
+}
+
+void UDANpcSimulationSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+
+	const UDASimulationSettings* Settings = GetDefault<UDASimulationSettings>();
+	Clock.Configure(Settings->TimeRatio, Settings->StepSimSeconds, Settings->MaxStepsPerFrame);
+}
+
+void UDANpcSimulationSubsystem::Deinitialize()
+{
+	bRunning = false;
+	PendingEvents.Reset();
+	Archetypes.Reset();
+	Super::Deinitialize();
+}
+
+void UDANpcSimulationSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+
+	if (InWorld.GetNetMode() == NM_Client)
+	{
+		return; // Clients never simulate. They will see NPCs only through replicated proxy actors, later.
+	}
+	if (!GetDefault<UDASimulationSettings>()->bSimulationEnabled)
+	{
+		UE_LOG(LogDASimulation, Log, TEXT("NPC simulation is turned off in Project Settings."));
+		return;
+	}
+
+	LoadArchetypes();
+	bRunning = true;
+	UE_LOG(LogDASimulation, Log, TEXT("NPC simulation running: %d archetypes, ratio %.2f, step %.0f sim s."),
+		Archetypes.Num(), Clock.GetTimeRatio(), Clock.GetStepSimSeconds());
+}
+
+void UDANpcSimulationSubsystem::LoadArchetypes()
+{
+	Archetypes.Reset();
+	if (!UAssetManager::IsInitialized())
+	{
+		UE_LOG(LogDASimulation, Error, TEXT("NPC simulation: Asset Manager is not initialized; no archetypes loaded."));
+		return;
+	}
+
+	UAssetManager& AssetManager = UAssetManager::Get();
+	TArray<FPrimaryAssetId> Ids;
+	AssetManager.GetPrimaryAssetIdList(UDANpcArchetype::ArchetypeAssetType, Ids);
+	if (Ids.IsEmpty())
+	{
+		return;
+	}
+
+	// Synchronous on purpose, like the item catalog: archetypes are small and the first step needs them.
+	const TSharedPtr<FStreamableHandle> Handle = AssetManager.LoadPrimaryAssets(Ids);
+	if (Handle.IsValid())
+	{
+		Handle->WaitUntilComplete();
+	}
+	for (const FPrimaryAssetId& Id : Ids)
+	{
+		if (UDANpcArchetype* Archetype = Cast<UDANpcArchetype>(AssetManager.GetPrimaryAssetObject(Id)))
+		{
+			Archetypes.Add(Id.PrimaryAssetName, Archetype);
+		}
+		else
+		{
+			UE_LOG(LogDASimulation, Warning, TEXT("NPC simulation: %s did not load."), *Id.ToString());
+		}
+	}
+}
+
+bool UDANpcSimulationSubsystem::IsTickable() const
+{
+	return bRunning;
+}
+
+TStatId UDANpcSimulationSubsystem::GetStatId() const
+{
+	RETURN_QUICK_DECLARE_CYCLE_STAT(UDANpcSimulationSubsystem, STATGROUP_Tickables);
+}
+
+void UDANpcSimulationSubsystem::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	if (!bRunning)
+	{
+		return;
+	}
+
+	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
+	if (!Catalog)
+	{
+		return;
+	}
+
+	const int32 Steps = Clock.Advance(DeltaTime);
+	if (Steps <= 0)
+	{
+		return;
+	}
+
+	const DANpcSimulationSubsystemPrivate::FSubsystemArchetypes ArchetypeSource(*this);
+	const FDANpcSimContext Context(*Catalog, ArchetypeSource, Clock.GetTimeRatio());
+	for (int32 Step = 0; Step < Steps; ++Step)
+	{
+		Simulation.Step(Context, Clock.GetStepSimSeconds(), &PendingEvents);
+	}
+
+	if (OnNpcEvent.IsBound())
+	{
+		// Copy first: a listener may call back into the subsystem.
+		const TArray<FDANpcEvent> Events = MoveTemp(PendingEvents);
+		PendingEvents.Reset();
+		for (const FDANpcEvent& Event : Events)
+		{
+			OnNpcEvent.Broadcast(Event);
+		}
+	}
+	PendingEvents.Reset();
+}
+
+FDANpcId UDANpcSimulationSubsystem::AddNpc(const FDANpcSpawnParams& Params)
+{
+	const UDAItemCatalogSubsystem* Catalog = bRunning ? UDAItemCatalogSubsystem::Get(this) : nullptr;
+	if (!Catalog)
+	{
+		return FDANpcId();
+	}
+	const DANpcSimulationSubsystemPrivate::FSubsystemArchetypes ArchetypeSource(*this);
+	return Simulation.AddNpc(FDANpcSimContext(*Catalog, ArchetypeSource, Clock.GetTimeRatio()), Params);
+}
+
+bool UDANpcSimulationSubsystem::KillNpc(FDANpcId Id, EDANpcDeathCause Cause)
+{
+	if (!bRunning)
+	{
+		return false;
+	}
+	TArray<FDANpcEvent> Events;
+	const bool bKilled = Simulation.KillNpc(Id, Cause, &Events);
+	for (const FDANpcEvent& Event : Events)
+	{
+		OnNpcEvent.Broadcast(Event);
+	}
+	return bKilled;
+}
+
+bool UDANpcSimulationSubsystem::GetNpc(FDANpcId Id, FDANpcRecord& OutRecord) const
+{
+	const FDANpcRecord* Record = bRunning ? Simulation.FindNpc(Id) : nullptr;
+	if (!Record)
+	{
+		return false;
+	}
+	OutRecord = *Record;
+	return true;
+}
+
+TArray<FDANpcId> UDANpcSimulationSubsystem::GetAliveNpcsNear(FVector Origin, float Radius) const
+{
+	TArray<FDANpcId> Ids;
+	if (bRunning)
+	{
+		Simulation.GatherAliveNpcsNear(Origin, Radius, Ids);
+	}
+	return Ids;
+}
+
+const UDANpcArchetype* UDANpcSimulationSubsystem::FindArchetype(FName ArchetypeId) const
+{
+	const TObjectPtr<UDANpcArchetype>* Found = Archetypes.Find(ArchetypeId);
+	return Found ? Found->Get() : nullptr;
+}
+
+FDAInventory* UDANpcSimulationSubsystem::GetMutableNpcInventory(FDANpcId Id)
+{
+	return bRunning ? Simulation.GetMutableInventory(Id) : nullptr;
+}
+
+// ---- Debug console commands (not in shipping builds) ----
+
+#if !UE_BUILD_SHIPPING
+namespace DANpcSimulationSubsystemPrivate
+{
+	/** The running (server) simulation: the command's world first, else any running one (PIE clients type into their own world). */
+	UDANpcSimulationSubsystem* FindRunningSimulation(UWorld* World)
+	{
+		if (UDANpcSimulationSubsystem* Sim = World ? World->GetSubsystem<UDANpcSimulationSubsystem>() : nullptr; Sim && Sim->IsSimulationRunning())
+		{
+			return Sim;
+		}
+		if (GEngine)
+		{
+			for (const FWorldContext& Context : GEngine->GetWorldContexts())
+			{
+				UWorld* Candidate = Context.World();
+				UDANpcSimulationSubsystem* Sim = Candidate ? Candidate->GetSubsystem<UDANpcSimulationSubsystem>() : nullptr;
+				if (Sim && Sim->IsSimulationRunning())
+				{
+					return Sim;
+				}
+			}
+		}
+		UE_LOG(LogDASimulation, Warning, TEXT("No running NPC simulation (start PIE as a listen or dedicated server, or standalone)."));
+		return nullptr;
+	}
+
+	void DumpNpcs(const TArray<FString>& Args, UWorld* World)
+	{
+		const UDANpcSimulationSubsystem* Sim = FindRunningSimulation(World);
+		if (!Sim)
+		{
+			return;
+		}
+		UE_LOG(LogDASimulation, Display, TEXT("Sim time %.0f s, %d NPCs (%d alive)."), Sim->GetSimTimeSeconds(), Sim->NumNpcs(), Sim->NumAliveNpcs());
+		for (const FDANpcRecord& Npc : Sim->GetSimulation().GetNpcs())
+		{
+			UE_LOG(LogDASimulation, Display, TEXT("  #%lld %s [%s] %s  hunger %.2f rest %.2f safety %.2f  %s %s"),
+				Npc.Id.Value, *Npc.DisplayName, *Npc.ArchetypeId.ToString(), Npc.bAlive ? TEXT("alive") : TEXT("DEAD"),
+				Npc.Needs.Hunger, Npc.Needs.Rest, Npc.Needs.Safety,
+				*UEnum::GetValueAsString(Npc.Action), *Npc.CurrentRecipeId.ToString());
+			for (const FDAInventorySlot& Slot : Npc.Inventory.Slots)
+			{
+				if (!Slot.IsEmpty())
+				{
+					UE_LOG(LogDASimulation, Display, TEXT("      %d x %s"), Slot.Count, *Slot.ItemId.ToString());
+				}
+			}
+		}
+	}
+
+	void AddNpcs(const TArray<FString>& Args, UWorld* World)
+	{
+		UDANpcSimulationSubsystem* Sim = FindRunningSimulation(World);
+		if (!Sim || Args.IsEmpty())
+		{
+			UE_LOG(LogDASimulation, Display, TEXT("Usage: DA.Sim.AddNpc <ArchetypeAssetName> [Count]"));
+			return;
+		}
+		const int32 Count = Args.Num() > 1 ? FMath::Clamp(FCString::Atoi(*Args[1]), 1, 1000) : 1;
+		FDANpcSpawnParams Params;
+		Params.ArchetypeId = FName(*Args[0]);
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			Params.DisplayName = FString::Printf(TEXT("%s %d"), *Args[0], Index + 1);
+			const FDANpcId Id = Sim->AddNpc(Params);
+			UE_LOG(LogDASimulation, Display, TEXT("AddNpc %s -> %lld"), *Args[0], Id.Value);
+		}
+	}
+
+	void KillNpcCommand(const TArray<FString>& Args, UWorld* World)
+	{
+		UDANpcSimulationSubsystem* Sim = FindRunningSimulation(World);
+		if (!Sim || Args.IsEmpty())
+		{
+			UE_LOG(LogDASimulation, Display, TEXT("Usage: DA.Sim.Kill <NpcId>"));
+			return;
+		}
+		const FDANpcId Id(FCString::Atoi64(*Args[0]));
+		UE_LOG(LogDASimulation, Display, TEXT("Kill %lld -> %s"), Id.Value, Sim->KillNpc(Id) ? TEXT("dead") : TEXT("refused"));
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs DumpCommand(
+		TEXT("DA.Sim.Dump"), TEXT("Logs every simulated NPC: needs, action and inventory."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&DumpNpcs), ECVF_Cheat);
+
+	FAutoConsoleCommandWithWorldAndArgs AddCommand(
+		TEXT("DA.Sim.AddNpc"), TEXT("DA.Sim.AddNpc <ArchetypeAssetName> [Count]: adds NPCs to the server simulation."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&AddNpcs), ECVF_Cheat);
+
+	FAutoConsoleCommandWithWorldAndArgs KillCommand(
+		TEXT("DA.Sim.Kill"), TEXT("DA.Sim.Kill <NpcId>: kills a simulated NPC permanently."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&KillNpcCommand), ECVF_Cheat);
+}
+#endif

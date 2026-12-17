@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `UDAInventoryComponent` on `ADAPlayerState`: server-only changes, owner-only fast-array replication, validated client request RPCs and timed crafting
 - `UDAItemCatalogSubsystem` for ID lookups, and automation tests under `DA.Gameplay.Inventory`
 - Equipment with three Tether slots: actor-free `FDAEquipment` rules, `UDAEquipmentComponent` on `ADAPlayerState` (server-only changes, gear stats as Infinite gameplay effects, owner-only contents plus visible-gear IDs for others), tunable `UDAEquipmentLayoutAsset`, and tests under `DA.Gameplay.Equipment`. Tether gear grants stats only when it stands in for an empty regular slot; lowering a max vital clamps the current value (tests under `DA.Gameplay.Vitals`)
+- `DASimulation` module: actor-free NPC records (needs, shared-item inventory, permanent death, family and memory placeholders), `UDANpcArchetype` data assets, and a server-only `UDANpcSimulationSubsystem` that steps the living world at a 4:1 sim-time ratio in fixed steps
+- NPCs eat, rest and craft from the shared recipes through `FDAInventory`; `DA.Sim.*` debug console commands; automation tests under `DA.Simulation`; docs in `Docs/TDD/07-NPC-Simulation.md`
 - Comprehensive README.md with architecture diagrams, setup guides, and contributing guidelines
 - CONTRIBUTING.md with detailed development workflow and coding standards
 - GitHub Actions CI/CD pipeline (`.github/workflows/ci.yml`)

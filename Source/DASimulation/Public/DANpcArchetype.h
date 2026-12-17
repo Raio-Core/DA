@@ -1,0 +1,154 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DataAsset.h"
+#include "DANpcTypes.h"
+#include "Items/DAItemTypes.h"
+#include "DANpcArchetype.generated.h"
+
+/** How one need behaves for an archetype. All rates are per simulation hour. */
+USTRUCT(BlueprintType)
+struct DASIMULATION_API FDANeedRule
+{
+	GENERATED_BODY()
+
+	FDANeedRule() = default;
+	FDANeedRule(float InDecayPerSimHour, float InStartValue, float InActBelow)
+		: DecayPerSimHour(InDecayPerSimHour), StartValue(InStartValue), ActBelow(InActBelow)
+	{
+	}
+
+	/** How much the need drops each sim hour (0..1 scale). 1/24 empties it in one sim day. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Need", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float DecayPerSimHour = 1.f / 24.f;
+
+	/** Level a new NPC starts at. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Need", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float StartValue = 1.f;
+
+	/** Below this the NPC acts on the need (eats, goes home to rest). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Need", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float ActBelow = 0.4f;
+};
+
+/** An item this archetype eats or uses to restore a need. */
+USTRUCT(BlueprintType)
+struct DASIMULATION_API FDANpcConsumable
+{
+	GENERATED_BODY()
+
+	/** Shared item definition, by ID. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Consumable", meta = (AllowedTypes = "DAItem"))
+	FPrimaryAssetId Item;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Consumable")
+	EDANeed Need = EDANeed::Hunger;
+
+	/** How much one item restores (0..1 scale). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Consumable", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float Restore = 0.5f;
+
+	FName GetItemId() const { return Item.PrimaryAssetName; }
+};
+
+/**
+ * The rules for a kind of NPC: a baker, a miner, a guard. Records point at an archetype by ID, so a balance
+ * change here applies to every NPC of that kind on the next step. Tuning lives here; logic lives in C++.
+ */
+UCLASS(BlueprintType, Const)
+class DASIMULATION_API UDANpcArchetype : public UPrimaryDataAsset
+{
+	GENERATED_BODY()
+
+public:
+	/** Primary asset type registered in DefaultGame.ini. */
+	static const FPrimaryAssetType ArchetypeAssetType;
+
+	UDANpcArchetype();
+
+	virtual FPrimaryAssetId GetPrimaryAssetId() const override;
+
+	UFUNCTION(BlueprintPure, Category = "NPC")
+	FName GetArchetypeId() const { return GetFName(); }
+
+	const FDANeedRule& GetNeedRule(EDANeed Need) const;
+
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Display")
+	FText DisplayName;
+
+	// ---- Needs ----
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Needs")
+	FDANeedRule Hunger;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Needs")
+	FDANeedRule Rest;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Needs")
+	FDANeedRule Safety;
+
+	/** Rest recovered per sim hour while resting at home. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Needs", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float RestRecoveryPerSimHour = 1.f / 8.f;
+
+	/** Safety recovered per sim hour while resting at home. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Needs", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float SafetyRecoveryPerSimHour = 0.25f;
+
+	/** Resting stops once Rest and Safety are both at or above this. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Needs", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float RestUntil = 0.95f;
+
+	/**
+	 * Sim hours Hunger can sit at 0 before the NPC starves to death, permanently. 0 = never starves.
+	 * Off by default so a missing food chain doesn't empty a town; turn it on per archetype when the economy can feed them.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Needs", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "Hours"))
+	float StarvationDeathSimHours = 0.f;
+
+	/** Items this archetype eats or uses, in order of preference. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Needs")
+	TArray<FDANpcConsumable> Consumables;
+
+	// ---- Work ----
+
+	/** Shared recipes this archetype works on when its needs are met, in order of preference. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Work", meta = (AllowedTypes = "DARecipe"))
+	TArray<FPrimaryAssetId> WorkRecipes;
+
+	/**
+	 * Multiplies a recipe's CraftSeconds. 1 = the NPC crafts at a player's real-time pace
+	 * (the simulation converts the time into sim seconds with its time ratio).
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Work", meta = (ClampMin = "0.01", UIMin = "0.01"))
+	float WorkTimeMultiplier = 1.f;
+
+	// ---- Inventory ----
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Inventory", meta = (ClampMin = "1", UIMin = "1"))
+	int32 InventorySlots = 12;
+
+	/** 0 = no weight limit. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Inventory", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float MaxWeight = 0.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Inventory")
+	TArray<FDAItemAmount> StartingItems;
+};
+
+/**
+ * Read-only lookup from archetype IDs to archetypes, so the simulation core works the same in game
+ * (UDANpcSimulationSubsystem) and in tests (transient archetypes).
+ */
+class DASIMULATION_API FDANpcArchetypeSource
+{
+public:
+	virtual ~FDANpcArchetypeSource() = default;
+	virtual const UDANpcArchetype* FindArchetype(FName ArchetypeId) const = 0;
+};
