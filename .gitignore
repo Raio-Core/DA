@@ -56,10 +56,7 @@ Desktop.ini
 *~
 
 # Unreal specific
-*.uproject
-!*.uproject
-*.uplugin
-!*.uplugin
+# (.uproject and .uplugin files must be committed: they define modules and plugins)
 
 # Generated files
 *.generated.h

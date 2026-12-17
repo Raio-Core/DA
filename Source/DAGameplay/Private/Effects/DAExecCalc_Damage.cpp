@@ -1,0 +1,73 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "Effects/DAExecCalc_Damage.h"
+#include "DAAttributeSet.h"
+#include "DAGameplayEffectContext.h"
+#include "DAGameplayTags.h"
+
+namespace
+{
+	struct FDADamageStatics
+	{
+		DECLARE_ATTRIBUTE_CAPTUREDEF(CritChance);
+		DECLARE_ATTRIBUTE_CAPTUREDEF(CritDamage);
+		DECLARE_ATTRIBUTE_CAPTUREDEF(DamageReduction);
+
+		FDADamageStatics()
+		{
+			DEFINE_ATTRIBUTE_CAPTUREDEF(UDAAttributeSet, CritChance, Source, true);
+			DEFINE_ATTRIBUTE_CAPTUREDEF(UDAAttributeSet, CritDamage, Source, true);
+			DEFINE_ATTRIBUTE_CAPTUREDEF(UDAAttributeSet, DamageReduction, Target, false);
+		}
+	};
+
+	const FDADamageStatics& DamageStatics()
+	{
+		static FDADamageStatics Statics;
+		return Statics;
+	}
+}
+
+UDAExecCalc_Damage::UDAExecCalc_Damage()
+{
+	RelevantAttributesToCapture.Add(DamageStatics().CritChanceDef);
+	RelevantAttributesToCapture.Add(DamageStatics().CritDamageDef);
+	RelevantAttributesToCapture.Add(DamageStatics().DamageReductionDef);
+}
+
+void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecutionParameters& ExecutionParams,
+	FGameplayEffectCustomExecutionOutput& OutExecutionOutput) const
+{
+	const FGameplayEffectSpec& Spec = ExecutionParams.GetOwningSpec();
+
+	FAggregatorEvaluateParameters EvalParams;
+	EvalParams.SourceTags = Spec.CapturedSourceTags.GetAggregatedTags();
+	EvalParams.TargetTags = Spec.CapturedTargetTags.GetAggregatedTags();
+
+	float Damage = FMath::Max(Spec.GetSetByCallerMagnitude(DAGameplayTags::Data_Damage, false, 0.f), 0.f);
+
+	float CritChance = 0.f;
+	ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(DamageStatics().CritChanceDef, EvalParams, CritChance);
+	float CritDamage = 0.f;
+	ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(DamageStatics().CritDamageDef, EvalParams, CritDamage);
+	float DamageReduction = 0.f;
+	ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(DamageStatics().DamageReductionDef, EvalParams, DamageReduction);
+
+	const bool bCritical = FMath::FRandRange(0.f, 100.f) < FMath::Clamp(CritChance, 0.f, 100.f);
+	if (bCritical)
+	{
+		Damage *= 1.f + FMath::Max(CritDamage, 0.f) / 100.f;
+	}
+	if (FDAGameplayEffectContext* Context = FDAGameplayEffectContext::Get(Spec.GetContext()))
+	{
+		Context->SetIsCriticalHit(bCritical);
+	}
+
+	Damage *= 1.f - FMath::Clamp(DamageReduction, 0.f, 100.f) / 100.f;
+
+	if (Damage > 0.f)
+	{
+		OutExecutionOutput.AddOutputModifier(FGameplayModifierEvaluatedData(
+			UDAAttributeSet::GetIncomingDamageAttribute(), EGameplayModOp::Additive, Damage));
+	}
+}

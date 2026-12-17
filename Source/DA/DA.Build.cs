@@ -18,13 +18,28 @@ public class DA : ModuleRules
 			"StateTreeModule",
 			"GameplayStateTreeModule",
 			"UMG",
-			"Slate"
+			"Slate",
+			"GameplayAbilities",
+			"DAGameplay"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });
 
 		PublicIncludePaths.AddRange(new string[] {
 			"DA",
+			"DA/Variant_Combat",
+			"DA/Variant_Combat/AI",
+			"DA/Variant_Combat/Animation",
+			"DA/Variant_Combat/Gameplay",
+			"DA/Variant_Combat/Interfaces",
+			"DA/Variant_Combat/UI",
+			"DA/Variant_Platforming",
+			"DA/Variant_Platforming/Animation",
+			"DA/Variant_SideScrolling",
+			"DA/Variant_SideScrolling/AI",
+			"DA/Variant_SideScrolling/Gameplay",
+			"DA/Variant_SideScrolling/Interfaces",
+			"DA/Variant_SideScrolling/UI",
 		});
 
 		// Uncomment if you are using Slate UI

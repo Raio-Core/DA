@@ -13,6 +13,9 @@ public class DACharacters : ModuleRules
             {
                 "Core",
                 "EnhancedInput",
+                "GameplayAbilities",
+                "GameplayTags",
+                "DAGameplay",
             }
         );
 
@@ -21,6 +24,8 @@ public class DACharacters : ModuleRules
             {
                 "CoreUObject",
                 "Engine",
+                "GameplayTasks",
+                "InputCore",
             }
         );
     }
