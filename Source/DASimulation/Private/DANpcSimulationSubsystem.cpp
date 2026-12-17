@@ -14,6 +14,8 @@
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "Items/DAItemCatalogSubsystem.h"
+#include "GameFramework/PlayerState.h"
+#include "Market/DAMarketComponent.h"
 #include "Market/DAMarketSubsystem.h"
 #include "Persistence/DAPersistenceSubsystem.h"
 #include "UObject/Class.h"
@@ -141,6 +143,43 @@ void UDANpcSimulationSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	else if (bNpcTrading)
 	{
 		UE_LOG(LogDASimulation, Warning, TEXT("NPC trading is on but saving is not running: NPC orders would be lost on restart."));
+	}
+	// Which person number each player is to NPC memory. Saved beside the NPC records, so a grudge outlives a restart.
+	if (UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(this))
+	{
+		TWeakObjectPtr<UDANpcSimulationSubsystem> WeakThis(this);
+		Persistence->RegisterWorldSection(DAPlayerPersonPersistence::SectionId, DAPlayerPersonPersistence::SectionVersion,
+			[WeakThis](TArray<uint8>& OutData)
+			{
+				const UDANpcSimulationSubsystem* Self = WeakThis.Get();
+				if (!Self)
+				{
+					return false;
+				}
+				DAPlayerPersonPersistence::Write(Self->PlayerPersons, OutData);
+				return true;
+			},
+			[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+			{
+				UDANpcSimulationSubsystem* Self = WeakThis.Get();
+				FDAPlayerPersonRegistry Loaded;
+				if (!Self || !DAPlayerPersonPersistence::Read(SavedVersion, Data, Loaded, OutError))
+				{
+					return false;
+				}
+				// Anyone given a number before the save arrived keeps a fresh one after the saved range.
+				int64 Next = Loaded.GetNextId();
+				TMap<FName, int64> Merged = Loaded.GetAll();
+				for (const TPair<FName, int64>& Pair : Self->PlayerPersons.GetAll())
+				{
+					if (!Merged.Contains(Pair.Key))
+					{
+						Merged.Add(Pair.Key, Next++);
+					}
+				}
+				Self->PlayerPersons.Reset(MoveTemp(Merged), Next);
+				return true;
+			});
 	}
 
 	bRunning = true;
@@ -664,4 +703,13 @@ bool UDANpcSimulationSubsystem::ImportSaved(uint32 SavedVersion, const TArray<ui
 	Social.RestoreClocks(State.NextFactId, State.PendingGossipSeconds, State.GossipTicks, State.LastSpeakerId);
 	UE_LOG(LogDASimulation, Log, TEXT("NPC simulation: restored %d NPCs from the save"), Simulation.NumNpcs());
 	return true;
+}
+
+FDAPersonRef UDANpcSimulationSubsystem::GetPlayerPerson(const APlayerState* PlayerState)
+{
+	if (!PlayerState)
+	{
+		return FDAPersonRef();
+	}
+	return FDAPersonRef::FromPlayer(PlayerPersons.FindOrAssign(UDAMarketComponent::MakeTraderId(PlayerState).Key));
 }

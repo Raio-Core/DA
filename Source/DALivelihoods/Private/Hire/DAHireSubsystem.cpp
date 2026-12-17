@@ -136,9 +136,10 @@ bool UDAHireSubsystem::ImportSaved(uint32 SavedVersion, const TArray<uint8>& Dat
 	return true;
 }
 
-FDAPersonRef UDAHireSubsystem::EmployerRef(const ADAPlayerState& Employer)
+FDAPersonRef UDAHireSubsystem::EmployerRef(const ADAPlayerState& Employer) const
 {
-	return FDAPersonRef::FromPlayer(Employer.GetPlayerId());
+	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	return Sim ? Sim->GetPlayerPerson(&Employer) : FDAPersonRef();
 }
 
 bool UDAHireSubsystem::IsHired(FDANpcId Npc) const

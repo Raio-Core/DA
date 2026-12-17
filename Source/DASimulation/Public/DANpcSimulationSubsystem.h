@@ -5,11 +5,14 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DANpcNaming.h"
+#include "DAPlayerPersons.h"
 #include "DANpcSimulation.h"
 #include "DANpcSocial.h"
 #include "DANpcTypes.h"
 #include "DASimClock.h"
 #include "DANpcSimulationSubsystem.generated.h"
+
+class APlayerState;
 
 class UDANpcArchetype;
 
@@ -149,6 +152,16 @@ public:
 	/** Runs a gossip tick now (debug). Server only. */
 	void RunGossipTickNow();
 
+	/**
+	 * Who this player is to NPC memory: a person number tied to their online-ID key for good, so NPCs remember the
+	 * same player across reconnects and restarts. Use it for every fact, memory or belief about a player; never the
+	 * per-session APlayerState::GetPlayerId. Server only; an invalid ref for null.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Memory")
+	FDAPersonRef GetPlayerPerson(const APlayerState* PlayerState);
+
+	const FDAPlayerPersonRegistry& GetPlayerPersons() const { return PlayerPersons; }
+
 private:
 	void LoadArchetypes();
 	/** Adds DANpcArchetypePresets for every preset ID no asset claimed. */
@@ -165,6 +178,8 @@ private:
 	TArray<FDANamingProfile> NamingOverrides;
 	FDASimClock Clock;
 	bool bRunning = false;
+	/** Player key -> person number, saved as its own world section. */
+	FDAPlayerPersonRegistry PlayerPersons;
 
 	/** Copied from UDASimulationSettings at Initialize. */
 	bool bNpcTrading = false;

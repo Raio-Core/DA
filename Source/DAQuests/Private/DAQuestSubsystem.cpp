@@ -483,13 +483,14 @@ void UDAQuestSubsystem::HandleEnemyKilled(const FDAEnemyKillEvent& Event)
 
 bool UDAQuestSubsystem::BuildDialogue(const ADAPlayerState* Player, FDANpcId Npc, FDADialogueResult& Out) const
 {
-	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
 	const FDANpcRecord* Record = Sim ? Sim->GetSimulation().FindNpc(Npc) : nullptr;
 	if (!Player || !Record || !Record->IsAlive())
 	{
 		return false;
 	}
-	FDADialogueContext Context(Sim->GetSimulation(), Npc, FDAPersonRef::FromPlayer(Player->GetPlayerId()));
+	// The player's lasting person number, so the NPC talks to whoever they remember, across reconnects.
+	FDADialogueContext Context(Sim->GetSimulation(), Npc, Sim->GetPlayerPerson(Player));
 	// Different words each visit, but repeatable from the log: the seed is the sim hour the player asks in.
 	Context.Seed = static_cast<uint64>(Sim->GetSimTimeSeconds() / 3600.0);
 	if (const TArray<FDAQuest>* Board = Boards.Find(Record->HomeRegion))

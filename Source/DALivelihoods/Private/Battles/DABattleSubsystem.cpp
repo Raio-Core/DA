@@ -625,7 +625,7 @@ void UDABattleSubsystem::HandleEnemyKilled(const FDAEnemyKillEvent& Event)
 	{
 		if (Killer)
 		{
-			Sim->KillNpcBy(Soldier->GetNpc(), FDAPersonRef::FromPlayer(Killer->GetPlayerId()), Event.Location);
+			Sim->KillNpcBy(Soldier->GetNpc(), Sim->GetPlayerPerson(Killer), Event.Location);
 		}
 		else
 		{

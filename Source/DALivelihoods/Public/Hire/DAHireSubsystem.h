@@ -45,7 +45,8 @@ public:
 	void Tick();
 
 private:
-	static FDAPersonRef EmployerRef(const ADAPlayerState& Employer);
+	/** The employer as NPC memory knows them (their lasting person number). */
+	FDAPersonRef EmployerRef(const ADAPlayerState& Employer) const;
 	FDAHireContract* FindContract(FName EmployerKey, int64 ContractId);
 	void RefreshView(FName EmployerKey);
 	bool ImportSaved(uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError);
