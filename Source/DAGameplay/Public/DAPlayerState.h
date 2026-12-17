@@ -13,6 +13,7 @@ class UDAInventoryComponent;
 class UDAEquipmentComponent;
 class UDAMarketComponent;
 class UDAWalletComponent;
+class UDALooterComponent;
 
 /**
  * Owns the player's Ability System Component so abilities, effects and attributes survive pawn death and respawn.
@@ -47,6 +48,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Market")
 	UDAMarketComponent* GetMarketComponent() const { return MarketComponent; }
 
+	UFUNCTION(BlueprintPure, Category = "Loot")
+	UDALooterComponent* GetLooterComponent() const { return LooterComponent; }
+
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Abilities")
 	TObjectPtr<UDAAbilitySystemComponent> AbilitySystemComponent;
@@ -66,4 +70,8 @@ private:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Market", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDAMarketComponent> MarketComponent;
+
+	/** Sends this player's validated loot requests; on the player state because the client owns it. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Loot", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDALooterComponent> LooterComponent;
 };

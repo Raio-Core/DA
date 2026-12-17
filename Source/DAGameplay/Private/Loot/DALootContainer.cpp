@@ -1,0 +1,224 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "Loot/DALootContainer.h"
+#include "Components/SceneComponent.h"
+#include "DAAbilitySystemComponent.h"
+#include "DAGameplay.h"
+#include "DAGameplayTags.h"
+#include "DAPlayerState.h"
+#include "Engine/World.h"
+#include "GameFramework/GameStateBase.h"
+#include "GameFramework/Pawn.h"
+#include "Items/DAInventoryComponent.h"
+#include "Items/DAItemCatalogSubsystem.h"
+#include "Loot/DADeathDrop.h"
+#include "Net/UnrealNetwork.h"
+
+ADALootContainer::ADALootContainer(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+{
+	PrimaryActorTick.bCanEverTick = false;
+	bReplicates = true;
+	SetNetUpdateFrequency(10.f);
+	// Relevant to players nearby only, like any dropped object.
+	SetNetCullDistanceSquared(FMath::Square(5000.f));
+
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+}
+
+void ADALootContainer::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME(ADALootContainer, Contents);
+	DOREPLIFETIME_CONDITION(ADALootContainer, Tier, COND_InitialOnly);
+	DOREPLIFETIME_CONDITION(ADALootContainer, ExclusiveUntilServerTime, COND_InitialOnly);
+}
+
+void ADALootContainer::InitializeLoot(TConstArrayView<FDADroppedStack> Drops, ADAPlayerState* InVictim, ADAPlayerState* InKiller,
+	EDAZoneRiskTier InTier, const FDADeathDropRules& Rules)
+{
+	if (!HasAuthority() || bLootInitialized)
+	{
+		return;
+	}
+	bLootInitialized = true;
+
+	// One slot per dropped stack, so stacks never merge or exceed what they were in the bag.
+	// A container is capped at MaxSlotCount; past that (a full 512-slot bag plus gear) extra stacks join a slot holding
+	// the same item, which is safe because taking a slot re-stacks it in the looter's bag.
+	Contents.Initialize(FMath::Min(Drops.Num(), FDAInventory::MaxSlotCount), 0.f);
+	for (int32 Index = 0; Index < Drops.Num(); ++Index)
+	{
+		const FDADroppedStack& Drop = Drops[Index];
+		if (Index < Contents.NumSlots())
+		{
+			Contents.Slots[Index] = FDAInventorySlot(Drop.ItemId, Drop.Count);
+			continue;
+		}
+		FDAInventorySlot* Same = Contents.Slots.FindByPredicate([&Drop](const FDAInventorySlot& Slot) { return Slot.ItemId == Drop.ItemId; });
+		if (Same && Same->Count <= MAX_int32 - Drop.Count)
+		{
+			Same->Count += Drop.Count;
+		}
+		else
+		{
+			UE_LOG(LogDAGameplay, Error, TEXT("%s has no room for %s x%d; it is lost"), *GetName(), *Drop.ItemId.ToString(), Drop.Count);
+		}
+	}
+
+	Tier = InTier;
+	Victim = InVictim;
+	Killer = InKiller;
+	ExclusiveUntilServerTime = GetServerNow() + FMath::Max(0.f, Rules.ExclusiveLootSeconds);
+	// AActor::BeginPlay calls SetLifeSpan(InitialLifeSpan), so before a deferred spawn finishes set InitialLifeSpan instead.
+	const float LifeSpan = FMath::Max(10.f, Rules.ContainerLifetimeSeconds);
+	if (HasActorBegunPlay())
+	{
+		SetLifeSpan(LifeSpan);
+	}
+	else
+	{
+		InitialLifeSpan = LifeSpan;
+	}
+}
+
+bool ADALootContainer::IsEmpty() const
+{
+	for (const FDAInventorySlot& Slot : Contents.Slots)
+	{
+		if (!Slot.IsEmpty())
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+double ADALootContainer::GetServerNow() const
+{
+	const UWorld* World = GetWorld();
+	if (!World)
+	{
+		return 0.0;
+	}
+	const AGameStateBase* GameState = World->GetGameState();
+	return GameState ? GameState->GetServerWorldTimeSeconds() : World->GetTimeSeconds();
+}
+
+EDALootResult ADALootContainer::CheckAccess(const ADAPlayerState* Looter) const
+{
+	if (!HasAuthority())
+	{
+		return EDALootResult::NoAuthority;
+	}
+
+	FDALootAccessContext Context;
+	Context.bContainerExists = IsValid(this) && bLootInitialized;
+	Context.MaxRange = LootRange;
+	Context.Now = GetServerNow();
+	Context.ExclusiveUntil = ExclusiveUntilServerTime;
+
+	if (Looter)
+	{
+		const APawn* Body = Looter->GetPawn();
+		Context.bLooterHasBody = IsValid(Body);
+		if (Context.bLooterHasBody)
+		{
+			Context.DistanceSquared = FVector::DistSquared(Body->GetActorLocation(), GetActorLocation());
+		}
+		const UDAAbilitySystemComponent* ASC = Looter->GetDAAbilitySystemComponent();
+		Context.bLooterAlive = ASC && !ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dead);
+		Context.bLooterIsVictim = Victim.IsValid() && Victim.Get() == Looter;
+		Context.bLooterIsKiller = Killer.IsValid() && Killer.Get() == Looter;
+	}
+	return FDALootRules::CheckAccess(Context);
+}
+
+EDALootResult ADALootContainer::ServerTakeSlot(ADAPlayerState* Looter, int32 SlotIndex)
+{
+	const EDALootResult Access = CheckAccess(Looter);
+	if (Access != EDALootResult::Success)
+	{
+		return Access;
+	}
+	UDAInventoryComponent* Inventory = Looter->GetInventoryComponent();
+	const FDAItemCatalog* Catalog = UDAItemCatalogSubsystem::Get(this);
+	if (!Inventory || !Catalog)
+	{
+		return EDALootResult::NotEnoughSpace;
+	}
+
+	FDAInventory WorkingContents = Contents;
+	FDAInventory WorkingLooter = Inventory->GetInventory();
+	const EDALootResult Result = FDALootRules::TakeSlot(*Catalog, WorkingContents, WorkingLooter, SlotIndex);
+	if (Result != EDALootResult::Success)
+	{
+		return Result;
+	}
+	// The looter's side first: if it is refused nothing has changed anywhere.
+	if (Inventory->CommitServerInventory(WorkingLooter) != EDAInventoryResult::Success)
+	{
+		return EDALootResult::NotEnoughSpace;
+	}
+	UE_LOG(LogDAGameplay, Log, TEXT("%s looted %s x%d from %s"), *GetNameSafe(Looter),
+		*Contents.Slots[SlotIndex].ItemId.ToString(), Contents.Slots[SlotIndex].Count, *GetName());
+	CommitContents(WorkingContents);
+	return EDALootResult::Success;
+}
+
+EDALootResult ADALootContainer::ServerTakeAll(ADAPlayerState* Looter)
+{
+	const EDALootResult Access = CheckAccess(Looter);
+	if (Access != EDALootResult::Success)
+	{
+		return Access;
+	}
+	UDAInventoryComponent* Inventory = Looter->GetInventoryComponent();
+	const FDAItemCatalog* Catalog = UDAItemCatalogSubsystem::Get(this);
+	if (!Inventory || !Catalog)
+	{
+		return EDALootResult::NotEnoughSpace;
+	}
+
+	FDAInventory WorkingContents = Contents;
+	FDAInventory WorkingLooter = Inventory->GetInventory();
+	int32 StacksTaken = 0;
+	const EDALootResult Result = FDALootRules::TakeAll(*Catalog, WorkingContents, WorkingLooter, &StacksTaken);
+	if (Result != EDALootResult::Success)
+	{
+		return Result;
+	}
+	if (Inventory->CommitServerInventory(WorkingLooter) != EDAInventoryResult::Success)
+	{
+		return EDALootResult::NotEnoughSpace;
+	}
+	UE_LOG(LogDAGameplay, Log, TEXT("%s looted %d stacks from %s"), *GetNameSafe(Looter), StacksTaken, *GetName());
+	CommitContents(WorkingContents);
+	return EDALootResult::Success;
+}
+
+void ADALootContainer::CommitContents(const FDAInventory& Updated)
+{
+	check(Updated.NumSlots() == Contents.NumSlots());
+	Contents = Updated;
+	OnContentsChanged.Broadcast();
+	if (IsEmpty())
+	{
+		Destroy();
+	}
+}
+
+void ADALootContainer::LifeSpanExpired()
+{
+	if (HasAuthority() && !IsEmpty())
+	{
+		UE_LOG(LogDAGameplay, Log, TEXT("%s expired with items still inside; they are gone"), *GetName());
+	}
+	Super::LifeSpanExpired();
+}
+
+void ADALootContainer::OnRep_Contents()
+{
+	OnContentsChanged.Broadcast();
+}

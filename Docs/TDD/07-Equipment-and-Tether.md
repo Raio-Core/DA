@@ -1,6 +1,6 @@
 # Equipment and Tether Slots
 
-[← Items and Inventory](06-Items-and-Inventory.md) | [TDD Overview](00-Overview.md)
+[← Items and Inventory](06-Items-and-Inventory.md) | [TDD Overview](00-Overview.md) | [Zone Risk and Death Loot →](08-Zone-Risk-and-Death-Loot.md)
 
 Worn gear in `DAGameplay`, built on the shared item foundation. DarkAge is classless: what a character
 wears decides its role, so equipment is where gear stats enter the ability system. Three of the slots are
@@ -84,14 +84,10 @@ gear stats survive death and respawn until a drop rule takes the gear.
 for example when gear comes off or a debuff lands. Raising a max never refills the current value. MaxHealth
 and MaxStamina never go below 1 (`DAVitalRules`), so removing gear can never kill a character.
 
-## Death drops (future)
+## Death drops
 
-Zone-tier loot rules are not built yet. They should use:
-
-- `FDAEquipment::IsProtectedSlot` / `GetProtectedItems`: Tether contents, never dropped in any tier.
-- `FDAEquipment::GetUnprotectedOccupiedSlots`: the candidates a tier may drop.
-- `UDAEquipmentComponent::RemoveFromSlot`: empties a slot (and removes its effects) and returns the item ID.
-  It refuses Tether slots unless the caller passes `bAllowProtected`.
+Zone-tier drop rules are in [Zone Risk and Death Loot](08-Zone-Risk-and-Death-Loot.md). They drop only
+from `GetUnprotectedOccupiedSlots` and remove gear with `RemoveFromSlot` without `bAllowProtected`.
 
 ## NPC simulation
 

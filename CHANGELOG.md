@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `DASimulation` module: actor-free NPC records (needs, shared-item inventory, permanent death, family and memory placeholders), `UDANpcArchetype` data assets, and a server-only `UDANpcSimulationSubsystem` that steps the living world at a 4:1 sim-time ratio in fixed steps
 - NPCs eat, rest and craft from the shared recipes through `FDAInventory`; `DA.Sim.*` debug console commands; automation tests under `DA.Simulation`; docs in `Docs/TDD/07-NPC-Simulation.md`
 - Regional markets in `DAGameplay`: coin purses (`FDACoinPurse`, `UDAWalletComponent`), per-region order books (`FDARegionalMarket`) with escrow, price/time matching, partial fills, cancels and claims, a `DAMarketRegion` data asset for per-region fees and tax, `UDAMarketSubsystem` on the server, `UDAMarketComponent` for player requests, `ADAMarketRegionVolume`, and automation tests under `DA.Gameplay.Market`
+- Zone risk tiers and death loot: `ADAZoneRiskVolume` and `UDAZoneRiskProfile` data assets, `UDAZoneRiskSubsystem` tier lookup and server-only death drops (Safe nothing, Partial a seeded share, Full everything but Tether), server-owned `ADALootContainer` with validated loot RPCs, a player death event for infamy, and tests under `DA.Gameplay.ZoneRisk`
 - Comprehensive README.md with architecture diagrams, setup guides, and contributing guidelines
 - CONTRIBUTING.md with detailed development workflow and coding standards
 - GitHub Actions CI/CD pipeline (`.github/workflows/ci.yml`)
