@@ -211,6 +211,16 @@ struct DAGAMEPLAY_API FDAInfamyRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Anti-abuse", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
 	float ClaimCooldownSeconds = 1800.f;
 
+	// ---- Self-defence ----
+
+	/**
+	 * How long a fight remembers who started it, counted from the last hit between the two players. The first player
+	 * to land a hostile hit is the aggressor; hitting back doesn't change that. Killing the aggressor inside this
+	 * window gives no infamy, however weak they were. 0 turns self-defence off.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Self-defence", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
+	float AggressionExpirySeconds = 300.f;
+
 	// ---- Helpers ----
 
 	const FDAInfamyZoneRules& GetZoneRules(EDAZoneRiskTier Tier) const;

@@ -8,6 +8,11 @@ namespace DAInfamyLedgerPrivate
 	{
 		return FMath::IsFinite(Value) ? FMath::Max(0.f, Value) : 0.f;
 	}
+
+	double AggressionExpiry(const FDAInfamyRules& Rules)
+	{
+		return SafeNonNegative(Rules.AggressionExpirySeconds);
+	}
 }
 
 // ---- Pure rules ----
@@ -204,9 +209,13 @@ FDAKillResolution FDAInfamyLedger::ResolveKill(const FDAKillReport& Report, cons
 
 	RecordKill(Report.Killer, Report.Victim, Report.Time);
 
-	// 2. Infamy for the killer. Judged on the victim's tier before this death's claims.
+	// 2. Infamy for the killer. Judged on the victim's tier before this death's claims. Killing someone who started
+	//    the fight is self-defence. The death ends the fight either way, so an old first hit can't cover a later hunt.
+	Result.bSelfDefence = WasAggressor(Report.Victim, Report.Killer, Report.Time, Rules);
+	Aggressions.RemoveAll([&Report](const FAggressionEntry& Entry) { return Entry.IsBetween(Report.Killer, Report.Victim); });
+
 	const bool bAssociated = AreAssociated(Association, Report.Killer, Report.Victim);
-	const float Gain = ComputeKillInfamy(Rules, Season, Report, Result.VictimTierBefore, bAssociated);
+	const float Gain = Result.bSelfDefence ? 0.f : ComputeKillInfamy(Rules, Season, Report, Result.VictimTierBefore, bAssociated);
 	if (Gain > 0.f)
 	{
 		FDAInfamyRecord& KillerRecord = Records.FindOrAdd(Report.Killer);
@@ -316,4 +325,54 @@ void FDAInfamyLedger::Expire(double Now, const FDAInfamyRules& Rules, TArray<FDA
 
 	const double ClaimHorizon = FMath::Max(0.f, Rules.ClaimCooldownSeconds);
 	RecentClaims.RemoveAll([Now, ClaimHorizon](const FClaimEntry& Entry) { return Now - Entry.Time >= ClaimHorizon; });
+
+	const double FightHorizon = DAInfamyLedgerPrivate::AggressionExpiry(Rules);
+	Aggressions.RemoveAll([Now, FightHorizon](const FAggressionEntry& Entry) { return Now - Entry.LastHitAt >= FightHorizon; });
+}
+
+// ---- Self-defence ----
+
+const FDAInfamyLedger::FAggressionEntry* FDAInfamyLedger::FindLiveFight(const FDAPlayerKey& A, const FDAPlayerKey& B, double Now,
+	const FDAInfamyRules& Rules) const
+{
+	const double Expiry = DAInfamyLedgerPrivate::AggressionExpiry(Rules);
+	if (Expiry <= 0.0)
+	{
+		return nullptr;
+	}
+	const FAggressionEntry* Entry = Aggressions.FindByPredicate([&A, &B](const FAggressionEntry& E) { return E.IsBetween(A, B); });
+	return Entry && Now - Entry->LastHitAt < Expiry ? Entry : nullptr;
+}
+
+bool FDAInfamyLedger::WasAggressor(const FDAPlayerKey& Aggressor, const FDAPlayerKey& Against, double Now, const FDAInfamyRules& Rules) const
+{
+	const FAggressionEntry* Fight = FindLiveFight(Aggressor, Against, Now, Rules);
+	return Fight && Fight->Aggressor == Aggressor;
+}
+
+bool FDAInfamyLedger::NoteHostileHit(const FDAPlayerKey& Attacker, const FDAPlayerKey& Defender, double Now, const FDAInfamyRules& Rules)
+{
+	if (!Attacker.IsValid() || !Defender.IsValid() || Attacker == Defender || !FMath::IsFinite(Now)
+		|| DAInfamyLedgerPrivate::AggressionExpiry(Rules) <= 0.0)
+	{
+		return false;
+	}
+
+	FAggressionEntry* Entry = Aggressions.FindByPredicate([&Attacker, &Defender](const FAggressionEntry& E) { return E.IsBetween(Attacker, Defender); });
+	if (Entry && FindLiveFight(Attacker, Defender, Now, Rules))
+	{
+		// Same fight: whoever started it stays the aggressor.
+		Entry->LastHitAt = FMath::Max(Entry->LastHitAt, Now);
+		return false;
+	}
+
+	if (!Entry)
+	{
+		Entry = &Aggressions.AddDefaulted_GetRef();
+	}
+	Entry->Aggressor = Attacker;
+	Entry->Defender = Defender;
+	Entry->StartedAt = Now;
+	Entry->LastHitAt = Now;
+	return true;
 }

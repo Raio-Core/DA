@@ -55,6 +55,9 @@ struct DAGAMEPLAY_API FDAKillResolution
 
 	/** The killer's automatic bounty when this kill posted or raised it; 0 otherwise. */
 	int64 PostedOrRaisedBountyId = 0;
+
+	/** True when the victim started the fight with the killer, so the kill gave no infamy. */
+	bool bSelfDefence = false;
 };
 
 /**
@@ -72,6 +75,20 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 		double Time = 0.0;
 	};
 
+	/** One fight between two players, kept for self-defence: who landed the first hostile hit, and the latest hit. */
+	struct FAggressionEntry
+	{
+		FDAPlayerKey Aggressor;
+		FDAPlayerKey Defender;
+		double StartedAt = 0.0;
+		double LastHitAt = 0.0;
+
+		bool IsBetween(const FDAPlayerKey& A, const FDAPlayerKey& B) const
+		{
+			return (Aggressor == A && Defender == B) || (Aggressor == B && Defender == A);
+		}
+	};
+
 	/** One claim, kept for the claim cooldown. */
 	struct FClaimEntry
 	{
@@ -84,6 +101,8 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	FDABountyBoard Board;
 	TArray<FKillEntry> RecentKills;
 	TArray<FClaimEntry> RecentClaims;
+	/** Live fights. Small: entries go when a fight goes quiet past AggressionExpirySeconds or ends in a kill. */
+	TArray<FAggressionEntry> Aggressions;
 
 	// ---- Pure rules ----
 
@@ -112,15 +131,29 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	EDABountyClaimBlock CheckClaim(const FDABounty& Bounty, const FDAPlayerKey& Hunter, double Now, const FDAInfamyRules& Rules,
 		const FDAPlayerAssociationQuery& Association) const;
 
+	/** True when Aggressor started a fight with Against that is still live at Now (self-defence). */
+	bool WasAggressor(const FDAPlayerKey& Aggressor, const FDAPlayerKey& Against, double Now, const FDAInfamyRules& Rules) const;
+
+	/** The live fight between A and B at Now, in either order; null when none or it went quiet. */
+	const FAggressionEntry* FindLiveFight(const FDAPlayerKey& A, const FDAPlayerKey& B, double Now, const FDAInfamyRules& Rules) const;
+
 	/** Kills of Victim by Killer inside the repeat-kill window ending at Now. */
 	int32 CountRecentKills(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, double Now, const FDAInfamyRules& Rules) const;
 
 	// ---- Changes ----
 
 	/**
+	 * Attacker landed a hostile hit on Defender (server-side damage, shield hits included). Starts a fight with
+	 * Attacker as the aggressor when the two have no live fight; otherwise only keeps the fight alive, so hitting back
+	 * never makes the defender the aggressor. Returns true when this hit started a new fight.
+	 */
+	bool NoteHostileHit(const FDAPlayerKey& Attacker, const FDAPlayerKey& Defender, double Now, const FDAInfamyRules& Rules);
+
+	/**
 	 * A player killed another: claims eligible bounties on the victim (and cuts the victim's infamy), then gives the
-	 * killer infamy and posts or raises their automatic bounty when they crossed a tier. A report with no killer, or
-	 * the victim as killer, changes nothing and claims nothing.
+	 * killer infamy and posts or raises their automatic bounty when they crossed a tier. No infamy when the victim
+	 * started a live fight with the killer (self-defence). The kill ends the fight between the two. A report with no
+	 * killer, or the victim as killer, changes nothing and claims nothing.
 	 */
 	FDAKillResolution ResolveKill(const FDAKillReport& Report, const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season,
 		const FDAPlayerAssociationQuery& Association);
@@ -138,7 +171,7 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	/** Adds a player-funded bounty whose coins are already escrowed. Returns its ID, 0 when CanPostPlayerBounty fails. */
 	int64 AddPlayerBounty(const FDAPlayerKey& Funder, const FDAPlayerKey& Target, int64 EscrowedCoins, double Now, const FDAInfamyRules& Rules);
 
-	/** Removes expired player bounties (for refunds) and forgets kills and claims too old to matter. */
+	/** Removes expired player bounties (for refunds) and forgets kills, claims and fights too old to matter. */
 	void Expire(double Now, const FDAInfamyRules& Rules, TArray<FDABounty>& OutExpired);
 
 private:

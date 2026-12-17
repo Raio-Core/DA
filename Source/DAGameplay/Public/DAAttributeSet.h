@@ -16,6 +16,9 @@
 /** Fired on the server when Health reaches zero. Instigator may be null. */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FDAOnOutOfHealth, AActor* /*Instigator*/, float /*DamageTaken*/);
 
+/** Fired on the server for every hit that dealt damage, on any attribute set. Victim is the ASC owner; Instigator may be null. */
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnAnyDamageTaken, AActor* /*Victim*/, AActor* /*Instigator*/, float /*Damage*/);
+
 /**
  * Core combat attributes. Ported from the earlier DarkAge project, with fixes:
  *  - CritDamage OnRep now notifies CritDamage (was CritChance).
@@ -36,6 +39,9 @@ public:
 	virtual void PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data) override;
 
 	mutable FDAOnOutOfHealth OnOutOfHealth;
+
+	/** One hook for every damage hit in every world (infamy uses it to see who started a fight). Filter by world. */
+	static FDAOnAnyDamageTaken OnAnyDamageTakenNative;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Vital", ReplicatedUsing = OnRep_Health)
 	FGameplayAttributeData Health;

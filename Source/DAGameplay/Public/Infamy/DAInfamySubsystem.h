@@ -78,6 +78,12 @@ public:
 	/** Server, C++: alt and guildmate detection. Empty means no two players count as associated. */
 	void SetAssociationProvider(FDAPlayerAssociationQuery InProvider) { AssociationProvider = MoveTemp(InProvider); }
 
+	/**
+	 * Server only: Attacker landed a hostile hit on Defender. GAS damage reports itself through the attribute set;
+	 * call this for any other kind of hostile act (a trap, a push off a ledge) so self-defence sees who started a fight.
+	 */
+	void ReportHostileHit(const ADAPlayerState* Attacker, const ADAPlayerState* Defender);
+
 	/** Coins owed per player because no bank was set or a payment failed. Paid on the next tick a bank accepts them. */
 	int64 GetOwedCoins(const FDAPlayerKey& Player) const;
 
@@ -112,6 +118,7 @@ private:
 
 	bool IsServerWorld() const;
 	void HandlePlayerDied(const FDAPlayerDeathEvent& Event);
+	void HandleDamageTaken(AActor* Victim, AActor* InstigatorActor, float Damage);
 	void TickInfamy();
 	void Pay(const FDAPlayerKey& Player, int64 Amount, EDABountyCoinReason Reason);
 	void PayOwed();
@@ -129,5 +136,6 @@ private:
 
 	FTimerHandle TickHandle;
 	FDelegateHandle DeathHandle;
+	FDelegateHandle DamageHandle;
 	double LastTickTime = 0.0;
 };

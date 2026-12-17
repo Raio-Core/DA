@@ -120,6 +120,11 @@ bool FDAInfamyRules::Validate(FString& OutError) const
 		OutError = TEXT("FullRelativeGap must be at least MinRelativeGap.");
 		return false;
 	}
+	if (!FMath::IsFinite(AggressionExpirySeconds) || AggressionExpirySeconds < 0.f)
+	{
+		OutError = TEXT("AggressionExpirySeconds must be 0 (self-defence off) or more.");
+		return false;
+	}
 	return true;
 }
 

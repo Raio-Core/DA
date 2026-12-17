@@ -33,7 +33,9 @@ automation tests that run in a second (`DA.Gameplay.Infamy`).
    claims on the victim first, then infamy for the killer, then the killer's automatic bounty if they crossed a tier.
 4. The subsystem carries out the coin movements the result asks for, logs everything and updates both
    players' `UDAInfamyComponent`.
-5. Every `TickIntervalSeconds` (5 s) the subsystem decays infamy of online players, expires player bounties
+5. Every damage hit between players is seen through `UDAAttributeSet::OnAnyDamageTakenNative` and noted in the
+   ledger, so the server knows who started each fight (see Self-defence).
+6. Every `TickIntervalSeconds` (5 s) the subsystem decays infamy of online players, expires player bounties
    (refunding funders), retries owed payments and refreshes nameplates.
 
 Deaths with no player killer (creatures, falls, suicide) change nothing: no infamy, and bounties stay up.
@@ -49,7 +51,8 @@ gain         = (gap part + zone.FlatInfamyPerKill + season zone flat bonus) x se
 ```
 
 No gain at all when the victim was already Wanted or worse (hunting outlaws is never a crime), when killer
-and victim are associated (alts, guildmates), or for a suicide. Non-finite power values are ignored.
+and victim are associated (alts, guildmates), when the victim started the fight (self-defence, below), or for a
+suicide. Non-finite power values are ignored.
 
 Default tuning (placeholders until playtests):
 
@@ -68,6 +71,31 @@ Infamy waits `DecayDelaySeconds` (30 min) after the last gain, then drops `Decay
 time counts by default (`bDecayWhileOffline = false`), so logging out is not a way to wait it out. The delay is
 stored as remaining decaying seconds, not as a timestamp, so it survives restarts once records are saved.
 At zero the player is forgotten.
+
+## Self-defence
+
+The server remembers who started each fight between two players, so a weaker player who attacks first and loses
+doesn't hand the winner infamy.
+
+- **First hostile hit wins.** When a player lands a damage hit (shield hits included) on another player and the two
+  have no live fight, a fight starts with the attacker as the aggressor. Hitting back never changes who started it.
+- **Expiry.** A fight stays live while hits keep landing between the two. It is forgotten once no hit has landed for
+  `AggressionExpirySeconds` (300 s). The next hit after that starts a new fight with whoever landed it as aggressor.
+- **Killing the aggressor** inside a live fight gives no infamy at all, in any zone (the heartland's flat crime
+  included). It is logged as self-defence.
+- **A kill ends the fight.** After the death, the old first hit is gone, so a defender who hunts the respawned
+  aggressor later is judged as a new fight.
+- Bounties are unaffected: an eligible hunter still claims a bounty on an aggressor they kill.
+- `AggressionExpirySeconds = 0` turns self-defence off.
+
+Hits come from `UDAAttributeSet::OnAnyDamageTakenNative`, a server-only static hook fired for every hit that dealt
+damage; the subsystem keeps only hits in its own world and resolves both actors to player states. Hostile acts that
+don't go through GAS damage (traps, knock-offs) can call `UDAInfamySubsystem::ReportHostileHit`. Fights live in a
+small array that the tick prunes; it can move to a map if profiling ever shows it in big battles.
+
+Known limits: helping a guildmate doesn't count as self-defence (the aggression is between the two players only),
+and a hit on a Wanted player starts a fight like any other, which doesn't matter because killing them gives no
+infamy anyway.
 
 ## Bounties
 
@@ -142,6 +170,8 @@ TickIntervalSeconds=5
 bInstallGearScorePowerRating=True
 ```
 
+`AggressionExpirySeconds` and every other rule live on the rules asset, not in config.
+
 Neither asset is required; without them the built-in rules and a neutral season apply. Invalid rules
 (thresholds out of order and the like) are rejected at load with an error, and the asset validator flags them
 in the editor.
@@ -167,12 +197,13 @@ classless skill totals should be added once progression exists. Anything else ca
   system can listen to, so NPCs near a crime hear of it and the news degrades as it spreads.
 - **Persistence:** `GetLedger()` is plain data. Save records, the board (escrow is real coin) and owed
   payments. Bounty expiry and anti-abuse history use world time; save remaining seconds, not absolute times.
-- **Self-defence:** there is no combat flagging yet, so a weaker player who attacks first and loses still gives
-  the stronger player infamy. Add an aggressor check to `FDAKillReport` when flagging exists.
+- **Defending allies:** extend self-defence so killing someone who attacked your guildmate or party counts too,
+  once groups exist (use the association provider).
 
 ## Tests
 
-`DA.Gameplay.Infamy.*` (17 tests in `Private/Tests/DAInfamyTests.cpp`, plain data) cover gain by gap and tier,
+`DA.Gameplay.Infamy.*` (20 tests in `Private/Tests/DAInfamyTests.cpp`, plain data) cover gain by gap and tier,
 outlaws and associates, season modifiers, the cap, tier thresholds and validation, decay and its delay,
 threshold bounties and raises, distinct-victim scaling, claims, funder and target blocks, associates, repeat
-kills, the claim cooldown, player bounty validation and expiry. `DA.Gameplay.Infamy.Power` covers the gear score.
+kills, the claim cooldown, self-defence (a weaker attacker who loses gives no infamy, fights expire when quiet,
+a kill ends the fight), player bounty validation and expiry. `DA.Gameplay.Infamy.Power` covers the gear score.

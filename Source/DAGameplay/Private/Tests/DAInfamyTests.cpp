@@ -71,6 +71,7 @@ namespace DAInfamyTests
 		R.RepeatKillWindowSeconds = 600.f;
 		R.RepeatKillLimit = 1;
 		R.ClaimCooldownSeconds = 1800.f;
+		R.AggressionExpirySeconds = 300.f;
 		return R;
 	}
 
@@ -102,6 +103,13 @@ namespace DAInfamyTests
 		const FDAPvPSeasonModifiers& Season = NeutralSeason)
 	{
 		return Ledger.ResolveKill(Kill(Killer, Victim, EDAZoneRiskTier::Partial, 20.f, 10.f, Time), Rules(), Season, NoAssociation);
+	}
+
+	/** Strong (power 20) kills Weak (power 10) in the heartland at Time: 300 infamy unless it was self-defence. */
+	FDAKillResolution StrongKillsWeak(FDAInfamyLedger& Ledger, const FDAPlayerKey& Strong, const FDAPlayerKey& Weak, double Time,
+		const FDAInfamyRules& R = Rules())
+	{
+		return Ledger.ResolveKill(Kill(Strong, Weak, EDAZoneRiskTier::Safe, 20.f, 10.f, Time), R, NeutralSeason, NoAssociation);
 	}
 }
 
@@ -559,6 +567,125 @@ bool FDAInfamyClaimCooldownTest::RunTest(const FString& Parameters)
 	TArray<FDABounty> Expired;
 	Ledger.Expire(5000.0, R, Expired);
 	TestEqual(TEXT("Old claims and kills forgotten"), Ledger.RecentClaims.Num() + Ledger.RecentKills.Num(), 0);
+	return true;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Self-defence
+// ---------------------------------------------------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamySelfDefenceTest, "DA.Gameplay.Infamy.SelfDefence.WeakerAttackerWhoLosesGivesNoInfamy", DAInfamyTests::TestFlags)
+bool FDAInfamySelfDefenceTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FDAPlayerKey Strong = DAInfamyTests::Key(TEXT("Strong"));
+	const FDAPlayerKey Weak = DAInfamyTests::Key(TEXT("Weak"));
+
+	{
+		FDAInfamyLedger Ledger;
+		TestTrue(TEXT("Weak's first hit starts a fight"), Ledger.NoteHostileHit(Weak, Strong, 0.0, R));
+		TestFalse(TEXT("Strong hitting back doesn't start a new one"), Ledger.NoteHostileHit(Strong, Weak, 1.0, R));
+		TestTrue(TEXT("Weak is the aggressor"), Ledger.WasAggressor(Weak, Strong, 2.0, R));
+		TestFalse(TEXT("Strong is not, even after hitting back"), Ledger.WasAggressor(Strong, Weak, 2.0, R));
+
+		const FDAKillResolution Result = DAInfamyTests::StrongKillsWeak(Ledger, Strong, Weak, 5.0);
+		TestTrue(TEXT("Marked as self-defence"), Result.bSelfDefence);
+		TestEqual(TEXT("No infamy, not even the heartland's flat crime"), Result.InfamyGained, 0.f, DAInfamyTests::Tolerance);
+		TestEqual(TEXT("No record for the defender"), Ledger.GetInfamy(Strong), 0.f, DAInfamyTests::Tolerance);
+		TestEqual(TEXT("No bounty on the defender"), Ledger.Board.Bounties.Num(), 0);
+	}
+	{
+		FDAInfamyLedger Ledger;
+		TestTrue(TEXT("Strong's first hit starts a fight"), Ledger.NoteHostileHit(Strong, Weak, 0.0, R));
+		Ledger.NoteHostileHit(Weak, Strong, 1.0, R);
+		const FDAKillResolution Result = DAInfamyTests::StrongKillsWeak(Ledger, Strong, Weak, 5.0);
+		TestFalse(TEXT("Weak fighting back doesn't make it self-defence for Strong"), Result.bSelfDefence);
+		TestEqual(TEXT("Full heartland infamy"), Result.InfamyGained, 300.f, DAInfamyTests::Tolerance);
+	}
+	{
+		FDAInfamyLedger Ledger;
+		const FDAPlayerKey Other = DAInfamyTests::Key(TEXT("Other"));
+		Ledger.NoteHostileHit(Weak, Other, 0.0, R);
+		const FDAKillResolution Result = DAInfamyTests::StrongKillsWeak(Ledger, Strong, Weak, 5.0);
+		TestFalse(TEXT("Attacking someone else doesn't cover Strong"), Result.bSelfDefence);
+		TestEqual(TEXT("Full infamy"), Result.InfamyGained, 300.f, DAInfamyTests::Tolerance);
+	}
+
+	FDAInfamyLedger Ledger;
+	TestFalse(TEXT("No hit on yourself"), Ledger.NoteHostileHit(Weak, Weak, 0.0, R));
+	TestFalse(TEXT("No hit without an attacker"), Ledger.NoteHostileHit(FDAPlayerKey(), Weak, 0.0, R));
+	TestEqual(TEXT("Neither kept"), Ledger.Aggressions.Num(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyAggressionExpiryTest, "DA.Gameplay.Infamy.SelfDefence.FightExpiresWhenQuiet", DAInfamyTests::TestFlags)
+bool FDAInfamyAggressionExpiryTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FDAPlayerKey Strong = DAInfamyTests::Key(TEXT("Strong"));
+	const FDAPlayerKey Weak = DAInfamyTests::Key(TEXT("Weak"));
+
+	{
+		FDAInfamyLedger Ledger;
+		Ledger.NoteHostileHit(Weak, Strong, 0.0, R);
+		Ledger.NoteHostileHit(Strong, Weak, 200.0, R);
+		Ledger.NoteHostileHit(Strong, Weak, 400.0, R);
+		TestTrue(TEXT("A running fight keeps who started it"), Ledger.WasAggressor(Weak, Strong, 450.0, R));
+		TestTrue(TEXT("Killing the aggressor late in a long fight is still self-defence"), DAInfamyTests::StrongKillsWeak(Ledger, Strong, Weak, 450.0).bSelfDefence);
+	}
+	{
+		FDAInfamyLedger Ledger;
+		Ledger.NoteHostileHit(Weak, Strong, 0.0, R);
+		TestTrue(TEXT("A second early: still live"), Ledger.WasAggressor(Weak, Strong, 299.0, R));
+		TestFalse(TEXT("Quiet for the whole window: forgotten"), Ledger.WasAggressor(Weak, Strong, 300.0, R));
+		TestTrue(TEXT("Strong attacking later starts a new fight"), Ledger.NoteHostileHit(Strong, Weak, 300.0, R));
+		TestTrue(TEXT("with Strong as the aggressor"), Ledger.WasAggressor(Strong, Weak, 301.0, R));
+		const FDAKillResolution Result = DAInfamyTests::StrongKillsWeak(Ledger, Strong, Weak, 301.0);
+		TestFalse(TEXT("An old first hit is no excuse"), Result.bSelfDefence);
+		TestEqual(TEXT("Full infamy"), Result.InfamyGained, 300.f, DAInfamyTests::Tolerance);
+	}
+	{
+		FDAInfamyLedger Ledger;
+		Ledger.NoteHostileHit(Weak, Strong, 0.0, R);
+		Ledger.NoteHostileHit(Strong, Weak, 10.0, R);
+		TArray<FDABounty> Expired;
+		Ledger.Expire(309.0, R, Expired);
+		TestEqual(TEXT("Expire keeps a fight still in its window"), Ledger.Aggressions.Num(), 1);
+		Ledger.Expire(310.0, R, Expired);
+		TestEqual(TEXT("and forgets it once quiet"), Ledger.Aggressions.Num(), 0);
+	}
+	{
+		FDAInfamyRules Off = R;
+		Off.AggressionExpirySeconds = 0.f;
+		FDAInfamyLedger Ledger;
+		TestFalse(TEXT("Self-defence off: no fights kept"), Ledger.NoteHostileHit(Weak, Strong, 0.0, Off));
+		TestFalse(TEXT("and nobody is the aggressor"), DAInfamyTests::StrongKillsWeak(Ledger, Strong, Weak, 1.0, Off).bSelfDefence);
+
+		FString Error;
+		TestTrue(TEXT("0 is valid"), Off.Validate(Error));
+		Off.AggressionExpirySeconds = -1.f;
+		TestFalse(TEXT("Negative expiry is rejected"), Off.Validate(Error));
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyKillEndsFightTest, "DA.Gameplay.Infamy.SelfDefence.KillEndsTheFight", DAInfamyTests::TestFlags)
+bool FDAInfamyKillEndsFightTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FDAPlayerKey Strong = DAInfamyTests::Key(TEXT("Strong"));
+	const FDAPlayerKey Weak = DAInfamyTests::Key(TEXT("Weak"));
+	FDAInfamyLedger Ledger;
+
+	Ledger.NoteHostileHit(Weak, Strong, 0.0, R);
+	TestTrue(TEXT("First kill is self-defence"), DAInfamyTests::StrongKillsWeak(Ledger, Strong, Weak, 10.0).bSelfDefence);
+	TestEqual(TEXT("The death ends the fight"), Ledger.Aggressions.Num(), 0);
+
+	// Weak respawns and Strong hunts them down inside the old window.
+	TestTrue(TEXT("Strong's next hit starts a new fight"), Ledger.NoteHostileHit(Strong, Weak, 20.0, R));
+	const FDAKillResolution Second = DAInfamyTests::StrongKillsWeak(Ledger, Strong, Weak, 30.0);
+	TestFalse(TEXT("Hunting the old aggressor is not self-defence"), Second.bSelfDefence);
+	TestEqual(TEXT("Full infamy"), Second.InfamyGained, 300.f, DAInfamyTests::Tolerance);
 	return true;
 }
 

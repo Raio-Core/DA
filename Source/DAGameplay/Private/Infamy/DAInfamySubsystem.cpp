@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Infamy/DAInfamySubsystem.h"
+#include "DAAttributeSet.h"
 #include "DAGameplay.h"
 #include "DAPlayerState.h"
 #include "Engine/World.h"
@@ -122,6 +123,7 @@ void UDAInfamySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		UE_LOG(LogDAGameplay, Error, TEXT("Infamy: no zone risk subsystem, so no deaths will be seen"));
 	}
+	DamageHandle = UDAAttributeSet::OnAnyDamageTakenNative.AddUObject(this, &UDAInfamySubsystem::HandleDamageTaken);
 
 	LastTickTime = InWorld.GetTimeSeconds();
 	InWorld.GetTimerManager().SetTimer(TickHandle, this, &UDAInfamySubsystem::TickInfamy, FMath::Max(0.5f, TickIntervalSeconds), true);
@@ -140,6 +142,8 @@ void UDAInfamySubsystem::Deinitialize()
 		}
 	}
 	DeathHandle.Reset();
+	UDAAttributeSet::OnAnyDamageTakenNative.Remove(DamageHandle);
+	DamageHandle.Reset();
 	CoinBank.Reset();
 	AssociationProvider = nullptr;
 	OnBountyClaimedNative.Clear();
@@ -232,6 +236,31 @@ EDAPostBountyResult UDAInfamySubsystem::PostPlayerBounty(ADAPlayerState* Funder,
 	return EDAPostBountyResult::Success;
 }
 
+void UDAInfamySubsystem::HandleDamageTaken(AActor* Victim, AActor* InstigatorActor, float Damage)
+{
+	// The hook is shared by every world (PIE runs several): only this world's hits count.
+	if (!Victim || Victim->GetWorld() != GetWorld())
+	{
+		return;
+	}
+	ReportHostileHit(UDAZoneRiskSubsystem::ResolvePlayerState(InstigatorActor), UDAZoneRiskSubsystem::ResolvePlayerState(Victim));
+}
+
+void UDAInfamySubsystem::ReportHostileHit(const ADAPlayerState* Attacker, const ADAPlayerState* Defender)
+{
+	const UWorld* World = GetWorld();
+	if (!Attacker || !Defender || Attacker == Defender || !World || !IsServerWorld())
+	{
+		return;
+	}
+	const FDAPlayerKey AttackerKey = FDAPlayerKey::FromPlayerState(Attacker);
+	const FDAPlayerKey DefenderKey = FDAPlayerKey::FromPlayerState(Defender);
+	if (Ledger.NoteHostileHit(AttackerKey, DefenderKey, World->GetTimeSeconds(), Rules))
+	{
+		UE_LOG(LogDAGameplay, Verbose, TEXT("Infamy: %s started a fight with %s"), *AttackerKey.ToString(), *DefenderKey.ToString());
+	}
+}
+
 void UDAInfamySubsystem::HandlePlayerDied(const FDAPlayerDeathEvent& Event)
 {
 	UWorld* World = GetWorld();
@@ -300,6 +329,10 @@ void UDAInfamySubsystem::HandlePlayerDied(const FDAPlayerDeathEvent& Event)
 			*Report.Killer.ToString(), DAInfamySubsystemPrivate::BlockToString(Blocked.Reason));
 	}
 
+	if (Result.bSelfDefence)
+	{
+		UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s killed %s in self-defence; no infamy"), *Report.Killer.ToString(), *Report.Victim.ToString());
+	}
 	if (Result.InfamyGained > 0.f)
 	{
 		UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s +%.1f (now %.1f) for killing %s in %s zone, power %.1f vs %.1f"),
