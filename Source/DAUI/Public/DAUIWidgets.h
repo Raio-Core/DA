@@ -1,0 +1,104 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Blueprint/UserWidget.h"
+#include "Components/Button.h"
+#include "DAUIWidgets.generated.h"
+
+class ADAPlayerState;
+class UPanelWidget;
+class UTextBlock;
+class UWidgetTree;
+class UDAUISlotButton;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAUISlotButtonClicked, UDAUISlotButton*, Button);
+
+/**
+ * A button that remembers which slot or row it stands for, so one handler on a panel can serve a whole grid
+ * (dynamic delegates cannot carry a payload). Group tells the handler which grid it came from.
+ */
+UCLASS()
+class DAUI_API UDAUISlotButton : public UButton
+{
+	GENERATED_BODY()
+
+public:
+	UDAUISlotButton();
+
+	/** Index in whatever list this button draws (inventory slot, equipment slot, order row). */
+	UPROPERTY(Transient)
+	int32 Index = INDEX_NONE;
+
+	/** Which grid or list. Each panel defines its own values. */
+	UPROPERTY(Transient)
+	int32 Group = 0;
+
+	/** Same as OnClicked, but says which button. */
+	UPROPERTY(Transient)
+	FDAUISlotButtonClicked OnSlotClicked;
+
+	virtual void PostInitProperties() override;
+
+private:
+	UFUNCTION()
+	void HandleClicked();
+};
+
+/**
+ * Base for the DarkAge screens. Panels build their own layout in C++ (no Blueprint asset needed to see
+ * them), read replicated state from the local player's ADAPlayerState, and only ever call the components'
+ * Request* functions, so the server decides everything. Blueprint subclasses may replace the layout by
+ * providing their own widget tree; the C++ layout is used only when the tree is empty.
+ */
+UCLASS(Abstract)
+class DAUI_API UDAUIPanel : public UUserWidget
+{
+	GENERATED_BODY()
+
+public:
+	/** Shown in the tab bar. */
+	UFUNCTION(BlueprintPure, Category = "DA|UI")
+	virtual FText GetTabTitle() const PURE_VIRTUAL(UDAUIPanel::GetTabTitle, return FText::GetEmpty(););
+
+	/** Called when the panel's tab opens; ask the server for fresh data here. */
+	virtual void OnPanelShown() {}
+
+	/** Called when the panel's tab closes. */
+	virtual void OnPanelHidden() {}
+
+protected:
+	virtual TSharedRef<SWidget> RebuildWidget() override;
+
+	/** Build the layout and return its root. Called once, only when the widget tree has no root. */
+	virtual UWidget* BuildLayout(UWidgetTree& Tree) PURE_VIRTUAL(UDAUIPanel::BuildLayout, return nullptr;);
+
+	/** The local player's state, or null before it has replicated. */
+	ADAPlayerState* GetDAPlayerState() const;
+};
+
+/** Layout helpers shared by the panels. They build ordinary UMG widgets inside a widget tree. */
+namespace DAUIBuild
+{
+	DAUI_API FLinearColor PanelColor();
+	DAUI_API FLinearColor SlotColor();
+	DAUI_API FLinearColor SelectedColor();
+	DAUI_API FLinearColor AccentColor();
+	DAUI_API FLinearColor BadColor();
+	DAUI_API FLinearColor DimTextColor();
+
+	DAUI_API UTextBlock* Text(UWidgetTree& Tree, const FText& Content, int32 Size = 14, const FLinearColor& Color = FLinearColor::White);
+
+	/** A plain button with a text label. */
+	DAUI_API UButton* TextButton(UWidgetTree& Tree, const FText& Label, int32 Size = 14);
+
+	/** A slot-style button whose label text is returned through OutLabel so the panel can change it later. */
+	DAUI_API UDAUISlotButton* SlotButton(UWidgetTree& Tree, int32 Group, int32 Index, UTextBlock*& OutLabel, float MinWidth = 96.f, float MinHeight = 56.f);
+
+	/** Removes every child of Panel. */
+	DAUI_API void Clear(UPanelWidget* Panel);
+
+	/** Tint a button's background (normal, hover and press all use the colour so selection is visible). */
+	DAUI_API void SetButtonColor(UButton* Button, const FLinearColor& Color);
+}
