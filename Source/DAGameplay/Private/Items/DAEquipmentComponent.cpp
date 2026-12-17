@@ -10,6 +10,8 @@
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
+#include "Items/DAEquipmentTags.h"
+#include "Items/DAWeaponTypes.h"
 #include "Net/UnrealNetwork.h"
 
 UDAEquipmentComponent::UDAEquipmentComponent(const FObjectInitializer& ObjectInitializer)
@@ -278,6 +280,10 @@ void UDAEquipmentComponent::CommitEquipment(const FDAEquipment& NewEquipment)
 		}
 	}
 	RemoveEffectHandles(OldHandles);
+	if (!StatsChanged.IsEmpty())
+	{
+		UpdateArmourTag();
+	}
 
 	for (const int32 Index : Changed)
 	{
@@ -440,5 +446,53 @@ void UDAEquipmentComponent::OnRep_AppearanceItems(const TArray<FName>& OldAppear
 		{
 			OnSlotChanged.Broadcast(Index);
 		}
+	}
+}
+
+FName UDAEquipmentComponent::GetWieldedWeaponItem() const
+{
+	const FDAItemCatalog* Catalog = GetCatalog();
+	if (!Catalog || Equipment.NumSlots() == 0)
+	{
+		return NAME_None;
+	}
+	TArray<bool> Active;
+	Equipment.GetStatActiveSlots(*Catalog, GetLayout(), Active);
+	for (int32 Index = 0; Index < Equipment.NumSlots(); ++Index)
+	{
+		if (!Active.IsValidIndex(Index) || !Active[Index])
+		{
+			continue;
+		}
+		const FName ItemId = Equipment.GetItem(Index);
+		const UDAItemDefinition* Def = ItemId.IsNone() ? nullptr : Catalog->FindItemDefinition(ItemId);
+		if (Def && Def->bIsWeapon && Def->EquipSlot.MatchesTag(DAEquipmentTags::Equip_Slot_MainHand))
+		{
+			return ItemId;
+		}
+	}
+	return NAME_None;
+}
+
+void UDAEquipmentComponent::UpdateArmourTag()
+{
+	UAbilitySystemComponent* ASC = GetAbilitySystem();
+	const FDAItemCatalog* Catalog = GetCatalog();
+	if (!ASC || !Catalog || !HasServerAuthority())
+	{
+		return;
+	}
+	TArray<FName> Worn;
+	for (int32 Index = 0; Index < Equipment.NumSlots(); ++Index)
+	{
+		if (StatActiveSlots.IsValidIndex(Index) && StatActiveSlots[Index])
+		{
+			Worn.Add(Equipment.GetItem(Index));
+		}
+	}
+	const EDAArmourClass Heaviest = FDAWeaponRules::HeaviestArmour(*Catalog, Worn);
+	for (const EDAArmourClass Armour : {EDAArmourClass::Cloth, EDAArmourClass::Leather, EDAArmourClass::Mail, EDAArmourClass::Plate})
+	{
+		ASC->SetLooseGameplayTagCount(FDAWeaponRules::ArmourClassTag(Armour), Armour == Heaviest ? 1 : 0, EGameplayTagReplicationState::TagOnly);
 	}
 }

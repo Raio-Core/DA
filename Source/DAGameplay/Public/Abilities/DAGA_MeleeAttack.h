@@ -4,14 +4,19 @@
 
 #include "CoreMinimal.h"
 #include "Abilities/DAGameplayAbility.h"
+#include "Items/DAWeaponTypes.h"
 #include "DAGA_MeleeAttack.generated.h"
 
 class UAnimMontage;
 class UGameplayEffect;
 
 /**
- * Server-authoritative melee swing.
- * The owning client predicts activation and the montage; only the server sweeps for hits and applies damage.
+ * Server-authoritative weapon attack: a melee swing, or a shot for ranged weapons (bow).
+ * The owning client predicts activation and the montage; only the server sweeps or traces for hits and applies damage.
+ *
+ * The wielded main-hand weapon (UDAEquipmentComponent::GetWieldedWeaponItem) decides reach, timing, stamina cost and
+ * damage type, read from the server's own item catalog. With no weapon the defaults below are the unarmed attack.
+ * Ranged weapons take their ammo from the wielder's inventory on the server; no ammo, no shot.
  */
 UCLASS()
 class DAGAMEPLAY_API UDAGA_MeleeAttack : public UDAGameplayAbility
@@ -32,6 +37,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Melee")
 	TSubclassOf<UGameplayEffect> DamageEffect;
 
+	/** Unarmed damage (a weapon replaces this). */
 	UPROPERTY(EditDefaultsOnly, Category = "Melee")
 	float BaseDamage = 20.f;
 
@@ -50,6 +56,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Melee")
 	float Radius = 60.f;
 
+	/** The stats this activation fights with: the wielded weapon's, or the unarmed defaults above. */
+	FDAWeaponStats ResolveWeapon() const;
+
 private:
 	UFUNCTION()
 	void OnHitFrame();
@@ -58,4 +67,11 @@ private:
 	void OnSwingFinished();
 
 	void ServerSweepAndApplyDamage();
+	void ServerShootAndApplyDamage();
+
+	/** Server: one hit of ActiveWeapon's damage, tagged with its damage type. */
+	bool ApplyHit(class UAbilitySystemComponent& SourceASC, class UAbilitySystemComponent& TargetASC, const FHitResult& Hit);
+
+	/** Resolved at activation; the hit frame uses the same numbers even if gear changes mid-swing. */
+	FDAWeaponStats ActiveWeapon;
 };

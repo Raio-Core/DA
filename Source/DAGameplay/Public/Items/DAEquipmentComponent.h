@@ -66,6 +66,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Equipment")
 	FName GetAppearanceItem(int32 SlotIndex) const;
 
+	/**
+	 * The weapon item that is wielded now: the first main-hand weapon among the slots that grant stats (a Tether slot
+	 * stands in for an empty main hand). None = fighting unarmed. Server and owning client agree, so a predicted swing
+	 * uses the same numbers the server checks.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Equipment")
+	FName GetWieldedWeaponItem() const;
+
 	/** Server: items in Tether slots, which death-drop rules must never take in any zone tier. */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Equipment")
 	TArray<FName> GetProtectedItems() const;
@@ -162,6 +170,9 @@ private:
 
 	/** Server: removes the given gear effects. */
 	void RemoveEffectHandles(TArray<FActiveGameplayEffectHandle>& Handles);
+
+	/** Server: sets the wearer's Armour.Class.* loose tag to the heaviest armour in the stat-granting slots. */
+	void UpdateArmourTag();
 
 	/** Server: removes every gear effect this component granted. */
 	void RemoveAllSlotEffects();

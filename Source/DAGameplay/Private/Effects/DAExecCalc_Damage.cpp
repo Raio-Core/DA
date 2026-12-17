@@ -4,6 +4,7 @@
 #include "DAAttributeSet.h"
 #include "DAGameplayEffectContext.h"
 #include "DAGameplayTags.h"
+#include "Items/DAWeaponTypes.h"
 
 namespace
 {
@@ -67,6 +68,15 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 	if (FDAGameplayEffectContext* Context = FDAGameplayEffectContext::Get(Spec.GetContext()))
 	{
 		Context->SetIsCriticalHit(bCritical);
+	}
+
+	// Weapon against armour: the blow's damage type (a dynamic asset tag on the spec) against the target's heaviest
+	// armour (an Armour.Class.* tag the server sets from worn gear or the enemy definition). No type tag = no change.
+	EDADamageType DamageType;
+	if (FDAWeaponRules::FindDamageType(Spec.GetDynamicAssetTags(), DamageType))
+	{
+		const EDAArmourClass Armour = EvalParams.TargetTags ? FDAWeaponRules::ArmourFromTags(*EvalParams.TargetTags) : EDAArmourClass::None;
+		Damage *= FDAWeaponRules::ArmourMultiplier(DamageType, Armour);
 	}
 
 	Damage *= 1.f - FMath::Clamp(DamageReduction, 0.f, 100.f) / 100.f;
