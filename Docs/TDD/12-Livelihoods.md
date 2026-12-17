@@ -1,0 +1,77 @@
+# 12 · Livelihoods: weapons, hunting, jobs, hirelings, battles
+
+Status: **UNBUILT**. Written in the cloud without an Unreal compiler; nothing here has been compiled or run.
+Branch `feature/livelihoods`. Everything is server-authoritative C++; Blueprints and Project Settings only tune.
+
+## What it adds
+
+| Piece | Where | In one line |
+|---|---|---|
+| Weapons | `DAGameplay/Items/DAWeaponTypes`, `DAGA_MeleeAttack`, `DAExecCalc_Damage` | The wielded weapon's data sets reach, radius, hit delay, swing time, stamina and damage type; armour class scales damage by type. Bow shoots a server line trace and spends an arrow. |
+| Item and recipe presets | `DAGameplay/Items/DAItemPresets` | Code items and recipes (meat, hides, ore, planks, ingots, arrows, every weapon, four armours). A real asset with the same ID wins. |
+| Server interaction | `DAGameplay/Interaction/DAServerInteraction` | `IDAServerInteractable` + `UDAInteractionComponent` on the player state: the client asks, the server checks alive, range and rate. |
+| Hunting | `DAEncounters/Enemies/DAAnimalBrain`, `DAHerdSubsystem`, presets | Deer, hare, boar, bear, wolf. Herds graze together, startle and flee as one, cornered animals fight. Corpses are butchered (E) into hides, meat, bone, sinew, antler; the killer gets first right for a while. |
+| Spoilage | `DALivelihoods/Perishables` | Raw meat, cooked meat, salted meat, herbs go off on the world clock (world hours, 4:1 today). Spoiled meat replaces raw meat. |
+| Gathering | `DALivelihoods/Gathering` | Trees, rock, iron veins, herb patches, salt deposits with charges that regrow in world hours; axe and pickaxe gate wood and ore. |
+| Working NPCs | `DASimulation/DANpcArchetypePresets`, `DALivelihoods/Settlements` | Per-faction carpenter, smith, tanner, cook, soldier, labourer archetypes in code. `ADASettlement` founds a region with them if nobody lives there. |
+| Job board | `DAQuests` work orders, `ADAJobBoard` | NPCs who are short of their trade's inputs post "Wanted: N x item" for coin from their own purse (no minted coin). The NPC purse adapter is now live, so all quests can be offered. |
+| Hirelings | `DALivelihoods/Hire` | Hire any working NPC for 1–14 world days. Wage from calling and wealth; paid up front from the wallet into the NPC's purse. NPCs who remember you harming someone refuse. Labour piles up logs and stone each world day; soldiers can be hired as guards. |
+| Battles | `DALivelihoods/Battles` | Each war front musters both factions' living soldiers at the defender's settlement on a world-time schedule. Players join a side at a war banner and bring their guards. The enemy's soldiers get bodies that fight only players on the other side; everyone else fights as seeded dice. The fallen die for good. Outcomes move standing and region influence. |
+
+## Rules worth knowing
+
+- **No client authority.** Every request carries an ID (actor, NPC, contract, battle side). Prices, yields, items and
+  outcomes are computed on the server from server state.
+- **No minted coin.** Quest rewards and work orders come out of the asking NPC's purse. Hireling wages go from the
+  player into the NPC's purse. Battle soldiers carry no coin; a war pays standing and ground.
+- **Raw materials come from the land**, never from an NPC's stock: gather nodes, butchery, a labourer's daily haul.
+- **World time.** Spoilage, regrowth, hire durations and battle intervals are world hours, read through
+  `DALivelihoodTime::GetWorldHours`, never baked. Muster and dice rounds are real seconds, because they pace play.
+- **Gear defines role.** No classes; the weapon in the main hand decides the attack.
+
+## Tuning (Project Settings → Game → DarkAge Livelihoods)
+
+Perishables (on/off, check interval, NPC stock spoils), Hirelings (wages per calling, wealth premium, discount for
+past kindness, grudge threshold, days, max hirelings, hire range, labour yield and pile cap), Battles (who is at war,
+interval, first battle, soldiers per side, bodies per side, muster and round seconds, lethality, break share, soldier
+and player strength, field radius, standing and influence changes, soldier and banner classes). Quest work orders
+are under DarkAge Quests. Weapons, items, recipes and animals are data; presets only fill gaps.
+
+Proposals Raioix has not settled: who is at war with whom (Ember Crown vs Steppe Hosts and Wyrdkin, Grey Cloister vs
+Wyrdkin, Free Companies at war with nobody), every number above.
+
+## Known gaps
+
+- **Not saved yet:** perishable ledgers, hire contracts, faction standing, region influence, battle schedule. All end
+  with the server. Player keys are `APlayerState::GetPlayerId()`, the same as quests, until a persistent character ID exists.
+- **Hirelings have no body.** Deals are struck within `HireRangeCm` of the NPC's home; a guard only counts in battles.
+- **Only the enemy side gets bodies.** A player's own side fights as dice; friendly soldiers never stand next to them.
+- **Dice deaths of bodied soldiers** only happen when no unbodied soldier is left on that side; the body is removed.
+- **Pre-activation stamina check** uses the ability's default cost (10) before the weapon cost is set at commit.
+- **The plain C++ enemy, banner and job board have no mesh.** The banner has a capsule that blocks Visibility so E works;
+  the job board needs a mesh before it can be traced. Corpses must block Visibility for the butcher prompt.
+- Battle soldiers from a hostile faction can be hit by players on their own side; there is no friendly-fire rule yet.
+- Faction display names do not exist; banners show the ID without the `Faction_` prefix.
+- Nav mesh is still missing; animals and soldiers need one to move.
+
+## What the build thread must verify
+
+1. Compile `DAEditor`, `DA` (Development) and the server target. New module `DALivelihoods` is registered in
+   `DA.uproject` and every `Target.cs`.
+2. Run automation tests: `DA.Gameplay.Weapons`, `DA.Gameplay.ItemPresets`, `DA.Encounters` (animals and the new
+   `Enemy_Soldier` preset), `DA.Quests` (including `DA.Quests.Work`), `DA.Livelihoods` (Perishables, Gathering,
+   Settlements, Hire, Battles). The full existing suite must still pass.
+3. PIE, dedicated server + 2 clients, on a map with a nav mesh:
+   - Equip each preset weapon; swing cost, reach and damage change; the bow spends `Item_Arrow` and hits at range.
+   - Place an `ADAEnemySpawnRegion` with the hunting-grounds table. Deer flee in herds, boar turn when hit, wolves
+     attack. Kill one, press E on the corpse: hides, meat and bone go to the bag; raw meat turns to spoiled meat after
+     24 world hours (6 real hours at 4:1; lower `SpoilsAfterWorldHours` on a test copy to watch it).
+   - Place gather nodes (Tree, Rock, IronVein). Wood needs an axe, ore a pickaxe; charges run out and regrow.
+   - Place two `ADASettlement`s with warring factions (e.g. `Faction_EmberCrown` and `Faction_SteppeHosts`, different
+     `Region`s) and an `ADAJobBoard`. After a few seconds the log shows each founded; the board lists work orders once
+     a smith or tanner runs short.
+   - Hire a labourer at their home (Blueprint or console: `UDAHireComponent::RequestHire`); coin leaves the wallet,
+     logs and stone are collectable after a world day.
+   - `DA.Battle.Muster Faction_SteppeHosts Faction_EmberCrown` on the server: two banners appear; press E on one, the
+     other side's soldiers spawn and attack only you. The other client, who did not join, is ignored. Kill some; the
+     log shows the battle end, and `GetStanding` / `GetPressure` change.
