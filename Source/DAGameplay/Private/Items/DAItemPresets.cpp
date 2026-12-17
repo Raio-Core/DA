@@ -67,9 +67,10 @@ namespace DAItemPresetsPrivate
 			// ---- Weapons ----
 			{TEXT("Item_Dagger"), TEXT("Dagger"), TEXT("Quick and cheap on stamina; short reach. Good for skinning."), 1, 1.f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Dagger},
 			{TEXT("Item_Sword"), TEXT("Arming Sword"), TEXT("The all-rounder. Struggles against mail and plate."), 1, 3.f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Sword},
-			{TEXT("Item_Axe"), TEXT("Bearded Axe"), TEXT("Slow, heavy blows. Fells trees as well as men."), 1, 4.f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Axe},
+			{TEXT("Item_Axe"), TEXT("Bearded Axe"), TEXT("Slow, heavy blows. Fells trees as well as men."), 1, 4.f, {Item_Gear_Weapon, Item_Tool_Woodcutting}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Axe},
 			{TEXT("Item_Spear"), TEXT("Boar Spear"), TEXT("Long reach; finds the gaps in leather and mail."), 1, 3.5f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Spear},
 			{TEXT("Item_Bow"), TEXT("Hunting Bow"), TEXT("Shoots arrows from your pack. The hunter's weapon."), 1, 1.5f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Bow},
+			{TEXT("Item_Pickaxe"), TEXT("Pickaxe"), TEXT("For rock and ore. A poor weapon, but a weapon."), 1, 4.f, {Item_Gear_Weapon, Item_Tool_Mining}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Axe},
 			{TEXT("Item_Staff"), TEXT("Quarterstaff"), TEXT("Ash, iron-shod. Blunt blows that ring plate."), 1, 2.5f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Staff},
 
 			// ---- Armour ----
@@ -93,6 +94,7 @@ namespace DAItemPresetsPrivate
 			{TEXT("Recipe_Dagger"), TEXT("Forge Dagger"), {{TEXT("Item_IronIngot"), 1}, {TEXT("Item_Leather"), 1}}, {{TEXT("Item_Dagger"), 1}}, 10.f},
 			{TEXT("Recipe_Sword"), TEXT("Forge Arming Sword"), {{TEXT("Item_IronIngot"), 3}, {TEXT("Item_Leather"), 1}}, {{TEXT("Item_Sword"), 1}}, 20.f},
 			{TEXT("Recipe_Axe"), TEXT("Forge Bearded Axe"), {{TEXT("Item_IronIngot"), 2}, {TEXT("Item_Plank"), 1}}, {{TEXT("Item_Axe"), 1}}, 15.f},
+			{TEXT("Recipe_Pickaxe"), TEXT("Forge Pickaxe"), {{TEXT("Item_IronIngot"), 2}, {TEXT("Item_Plank"), 1}}, {{TEXT("Item_Pickaxe"), 1}}, 15.f},
 			{TEXT("Recipe_Spear"), TEXT("Make Boar Spear"), {{TEXT("Item_IronIngot"), 1}, {TEXT("Item_Plank"), 2}}, {{TEXT("Item_Spear"), 1}}, 12.f},
 			{TEXT("Recipe_Bow"), TEXT("Make Hunting Bow"), {{TEXT("Item_Plank"), 2}, {TEXT("Item_Sinew"), 2}}, {{TEXT("Item_Bow"), 1}}, 12.f},
 			{TEXT("Recipe_Staff"), TEXT("Make Quarterstaff"), {{TEXT("Item_Plank"), 2}, {TEXT("Item_Antler"), 1}}, {{TEXT("Item_Staff"), 1}}, 8.f},
@@ -157,6 +159,12 @@ UDAItemDefinition* DAItemPresets::CreateItem(FName Id, UObject* Outer)
 	if (Spec->bWeapon)
 	{
 		Def->Weapon = FDAWeaponRules::MakePreset(Spec->WeaponKind);
+		if (Id == FName(TEXT("Item_Pickaxe")))
+		{
+			// A tool first: an axe's timing, a point's damage type, less of it.
+			Def->Weapon.DamageType = EDADamageType::Pierce;
+			Def->Weapon.BaseDamage = 20.f;
+		}
 	}
 	Def->ArmourClass = Spec->Armour;
 	Def->SpoilsAfterWorldHours = Spec->SpoilHours;

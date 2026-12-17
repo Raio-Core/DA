@@ -24,6 +24,10 @@ namespace DAItemTags
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Gear_Weapon);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Gear_Armour);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Spoiled);
+	// Tools: a wielded item with one of these may work the matching gathering node.
+	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Tool);
+	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Tool_Woodcutting);
+	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Tool_Mining);
 
 	// Put on a damage spec as a dynamic asset tag; UDAExecCalc_Damage reads it.
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Type);

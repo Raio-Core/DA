@@ -2,6 +2,7 @@
 
 #include "Perishables/DAPerishablesSubsystem.h"
 #include "DALivelihoodSettings.h"
+#include "DALivelihoodTime.h"
 #include "DALivelihoods.h"
 #include "DANpcSimulationSubsystem.h"
 #include "DAPlayerState.h"
@@ -48,14 +49,7 @@ void UDAPerishablesSubsystem::Deinitialize()
 
 double UDAPerishablesSubsystem::GetWorldHours() const
 {
-	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
-	if (Sim && Sim->IsSimulationRunning())
-	{
-		return Sim->GetSimTimeSeconds() / 3600.0;
-	}
-	const UWorld* World = GetWorld();
-	const double Ratio = GetDefault<UDALivelihoodSettings>()->FallbackTimeRatio;
-	return World ? World->GetTimeSeconds() * Ratio / 3600.0 : 0.0;
+	return DALivelihoodTime::GetWorldHours(this);
 }
 
 void UDAPerishablesSubsystem::RunPass()
