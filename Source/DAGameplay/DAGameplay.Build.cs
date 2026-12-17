@@ -19,5 +19,8 @@ public class DAGameplay : ModuleRules
 			// Public: DAInventoryComponent.h exposes an FFastArraySerializer.
 			"NetCore",
 		});
+
+		// FUniqueNetIdWrapper::ToString (stable trader IDs) lives in CoreOnline.
+		PrivateDependencyModuleNames.Add("CoreOnline");
 	}
 }
