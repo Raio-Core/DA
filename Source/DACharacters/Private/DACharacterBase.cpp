@@ -16,7 +16,8 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogDACharacter, Log, All);
 
-ADACharacterBase::ADACharacterBase()
+ADACharacterBase::ADACharacterBase(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
 {
 	PrimaryActorTick.bCanEverTick = true;
 

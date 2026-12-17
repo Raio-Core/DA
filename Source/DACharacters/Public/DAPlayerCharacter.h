@@ -62,6 +62,10 @@ private:
 	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputAction> DodgeAction;
 
+	/** Hold to sprint. If unset (and AbilityMappingContext is unset), a runtime action is mapped to Left Shift. */
+	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UInputAction> SprintAction;
+
 	/** Mapping for ability inputs. If unset, a runtime context maps MeleeAction to the left mouse button and DodgeAction to Left Alt. */
 	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputMappingContext> AbilityMappingContext;
@@ -90,6 +94,8 @@ protected:
 	void MeleeReleased();
 	void DodgePressed();
 	void DodgeReleased();
+	void SprintOn();
+	void SprintOff();
 
 	/** Debug (non-Shipping): server moves this pawn in front of the nearest other player, facing it. */
 	UFUNCTION(Server, Reliable)
@@ -106,7 +112,18 @@ protected:
 	
 public:
 
-	ADAPlayerCharacter();
+	ADAPlayerCharacter(const FObjectInitializer& ObjectInitializer);
+
+	/** Stamina paid on the server each time the player jumps. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Stamina", meta = (ClampMin = "0"))
+	float JumpStaminaCost = 12.f;
+
+	/** Stamina paid on the server every second of sprinting (moving fast on the ground). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Stamina", meta = (ClampMin = "0"))
+	float SprintStaminaPerSecond = 10.f;
+
+	virtual bool CanJumpInternal_Implementation() const override;
+	virtual void OnJumped_Implementation() override;
 	
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;

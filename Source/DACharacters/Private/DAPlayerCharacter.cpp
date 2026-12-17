@@ -10,6 +10,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "Net/UnrealNetwork.h"
 #include "DAAbilitySystemComponent.h"
+#include "DACharacterMovementComponent.h"
 #include "DAAttributeSet.h"
 #include "DAGameplayTags.h"
 #include "EngineUtils.h"
@@ -34,7 +35,8 @@ static TAutoConsoleVariable<int32> CVarDAAutoEngage(
 #endif
 
 
-ADAPlayerCharacter::ADAPlayerCharacter()
+ADAPlayerCharacter::ADAPlayerCharacter(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer.SetDefaultSubobjectClass<UDACharacterMovementComponent>(ACharacter::CharacterMovementComponentName))
 {
 
 	PrimaryActorTick.bCanEverTick = true;
@@ -82,6 +84,18 @@ void ADAPlayerCharacter::BeginPlay()
 void ADAPlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+
+	if (HasAuthority())
+	{
+		const UDACharacterMovementComponent* Movement = Cast<UDACharacterMovementComponent>(GetCharacterMovement());
+		if (Movement && Movement->IsSprintingNow())
+		{
+			if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+			{
+				ASC->SpendStamina(SprintStaminaPerSecond * DeltaTime);
+			}
+		}
+	}
 
 #if !UE_BUILD_SHIPPING
 	if (!bDebugAutoWalkDone && IsLocallyControlled() && CVarDAAutoWalk.GetValueOnGameThread() > 0.f)
@@ -215,6 +229,45 @@ void ADAPlayerCharacter::DodgeReleased()
 	}
 }
 
+void ADAPlayerCharacter::SprintOn()
+{
+	if (UDACharacterMovementComponent* Movement = Cast<UDACharacterMovementComponent>(GetCharacterMovement()))
+	{
+		Movement->SetWantsToSprint(true);
+	}
+}
+
+void ADAPlayerCharacter::SprintOff()
+{
+	if (UDACharacterMovementComponent* Movement = Cast<UDACharacterMovementComponent>(GetCharacterMovement()))
+	{
+		Movement->SetWantsToSprint(false);
+	}
+}
+
+bool ADAPlayerCharacter::CanJumpInternal_Implementation() const
+{
+	if (!Super::CanJumpInternal_Implementation())
+	{
+		return false;
+	}
+	// Each side checks the stamina it can see (the owning client sees the replicated value), so a jump you can't pay for never starts.
+	const UDAAttributeSet* Attributes = GetAttributeSet();
+	return !Attributes || Attributes->GetStamina() >= JumpStaminaCost;
+}
+
+void ADAPlayerCharacter::OnJumped_Implementation()
+{
+	Super::OnJumped_Implementation();
+	if (HasAuthority())
+	{
+		if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+		{
+			ASC->SpendStamina(JumpStaminaCost);
+		}
+	}
+}
+
 void ADAPlayerCharacter::DADebugWalk(float Seconds)
 {
 #if !UE_BUILD_SHIPPING
@@ -253,6 +306,11 @@ void ADAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 					AbilityMappingContext->MapKey(MeleeAction, EKeys::LeftMouseButton);
 				}
 				AbilityMappingContext->MapKey(DodgeAction, EKeys::LeftAlt);
+				if (!SprintAction)
+				{
+					SprintAction = NewObject<UInputAction>(this, TEXT("IA_Sprint_Runtime"));
+				}
+				AbilityMappingContext->MapKey(SprintAction, EKeys::LeftShift);
 			}
 			if (AbilityMappingContext)
 			{
@@ -279,9 +337,13 @@ void ADAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 			EnhancedInputComponent->BindAction(DodgeAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::DodgeReleased);
 		}
 		
+		if (SprintAction)
+		{
+			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::SprintOn);
+			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::SprintOff);
+		}
+
 		/* Reminder for future implementation
-		EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::SprintOn);
-		EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::SprintOff);
 		EnhancedInputComponent->BindAction(SneakAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::SneakOn);
 		EnhancedInputComponent->BindAction(SneakAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::SneakOff);
 		EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::OnInteract);

@@ -34,6 +34,12 @@ public:
 	 * (ability costs, blocking, a lower MaxStamina) restarts the delay. Paused while State.Dead or
 	 * State.Stamina.RegenBlocked is present.
 	 */
+	/**
+	 * Server only. Removes up to Amount from Stamina (never below 0) and restarts the regen delay, like any other spend.
+	 * Returns true only if the whole Amount was available. Used for costs that aren't abilities: jumping, sprinting.
+	 */
+	bool SpendStamina(float Amount);
+
 	void StartStaminaRegen();
 	void StopStaminaRegen();
 

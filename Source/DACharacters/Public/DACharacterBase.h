@@ -22,7 +22,7 @@ class DACHARACTERS_API ADACharacterBase : public ACharacter, public IAbilitySyst
 	GENERATED_BODY()
 
 public:
-	ADACharacterBase();
+	ADACharacterBase(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	UDAAbilitySystemComponent* GetDAAbilitySystemComponent() const { return AbilitySystemComponent.Get(); }

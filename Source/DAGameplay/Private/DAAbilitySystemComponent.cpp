@@ -106,6 +106,20 @@ void UDAAbilitySystemComponent::AbilityInputReleased(const FGameplayTag& InputTa
 	}
 }
 
+bool UDAAbilitySystemComponent::SpendStamina(float Amount)
+{
+	const UDAAttributeSet* Attributes = GetSet<UDAAttributeSet>();
+	if (!IsOwnerActorAuthoritative() || !Attributes || !(Amount > 0.f))
+	{
+		return false;
+	}
+	const FGameplayAttribute StaminaAttribute = UDAAttributeSet::GetStaminaAttribute();
+	const float Base = GetNumericAttributeBase(StaminaAttribute);
+	const bool bAffordable = DAStaminaRules::CanAfford(Base, Amount);
+	SetNumericAttributeBase(StaminaAttribute, FMath::Max(0.f, Base - Amount));
+	return bAffordable;
+}
+
 void UDAAbilitySystemComponent::StartStaminaRegen()
 {
 	UWorld* World = GetWorld();
