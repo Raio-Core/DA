@@ -41,7 +41,7 @@ namespace DAStaminaTests
 
 using namespace DAStaminaTests;
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaRegenDelayTest, "DA.Gameplay.Stamina.Regen.WaitsForDelay", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaRegenDelayTest, "DA.Gameplay.Stamina.Regen.WaitsForDelay", DAStaminaTests::TestFlags)
 bool FDAStaminaRegenDelayTest::RunTest(const FString& Parameters)
 {
 	// Spent 0.5s ago with a 1s delay: nothing yet.
@@ -56,7 +56,7 @@ bool FDAStaminaRegenDelayTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaRegenClampTest, "DA.Gameplay.Stamina.Regen.Clamps", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaRegenClampTest, "DA.Gameplay.Stamina.Regen.Clamps", DAStaminaTests::TestFlags)
 bool FDAStaminaRegenClampTest::RunTest(const FString& Parameters)
 {
 	TestEqual(TEXT("Stops at Max"), DAStaminaRules::ComputeRegen(99.5f, 100.f, 15.f, 0.f, 5.f, 1.f), 100.f);
@@ -67,7 +67,7 @@ bool FDAStaminaRegenClampTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaAffordTest, "DA.Gameplay.Stamina.CanAfford", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaAffordTest, "DA.Gameplay.Stamina.CanAfford", DAStaminaTests::TestFlags)
 bool FDAStaminaAffordTest::RunTest(const FString& Parameters)
 {
 	TestTrue(TEXT("Exact amount is affordable"), DAStaminaRules::CanAfford(20.f, 20.f));
@@ -77,7 +77,7 @@ bool FDAStaminaAffordTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaAttributeClampTest, "DA.Gameplay.Stamina.Attributes.Clamp", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaAttributeClampTest, "DA.Gameplay.Stamina.Attributes.Clamp", DAStaminaTests::TestFlags)
 bool FDAStaminaAttributeClampTest::RunTest(const FString& Parameters)
 {
 	TStrongObjectPtr<UDAAttributeSet> Set(NewObject<UDAAttributeSet>(GetTransientPackage(), NAME_None, RF_Transient));
@@ -104,7 +104,7 @@ bool FDAStaminaAttributeClampTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaDefaultEffectTest, "DA.Gameplay.Stamina.DefaultAttributesEffect", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaDefaultEffectTest, "DA.Gameplay.Stamina.DefaultAttributesEffect", DAStaminaTests::TestFlags)
 bool FDAStaminaDefaultEffectTest::RunTest(const FString& Parameters)
 {
 	const UGameplayEffect* Defaults = GetDefault<UDAGE_PlayerDefaultAttributes>();
@@ -114,7 +114,7 @@ bool FDAStaminaDefaultEffectTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaCostEffectTest, "DA.Gameplay.Stamina.CostEffect", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaCostEffectTest, "DA.Gameplay.Stamina.CostEffect", DAStaminaTests::TestFlags)
 bool FDAStaminaCostEffectTest::RunTest(const FString& Parameters)
 {
 	const UGameplayEffect* Cost = GetDefault<UDAGE_StaminaCost>();
@@ -131,7 +131,7 @@ bool FDAStaminaCostEffectTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaAbilityCostTest, "DA.Gameplay.Stamina.AbilityCosts", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaAbilityCostTest, "DA.Gameplay.Stamina.AbilityCosts", DAStaminaTests::TestFlags)
 bool FDAStaminaAbilityCostTest::RunTest(const FString& Parameters)
 {
 	const UDAGA_MeleeAttack* Melee = GetDefault<UDAGA_MeleeAttack>();
@@ -147,7 +147,7 @@ bool FDAStaminaAbilityCostTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaDodgeTagsTest, "DA.Gameplay.Stamina.Dodge.Tags", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaDodgeTagsTest, "DA.Gameplay.Stamina.Dodge.Tags", DAStaminaTests::TestFlags)
 bool FDAStaminaDodgeTagsTest::RunTest(const FString& Parameters)
 {
 	const UDAGA_Dodge* Dodge = GetDefault<UDAGA_Dodge>();
@@ -156,7 +156,7 @@ bool FDAStaminaDodgeTagsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaDodgeDirectionTest, "DA.Gameplay.Stamina.Dodge.Direction", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaDodgeDirectionTest, "DA.Gameplay.Stamina.Dodge.Direction", DAStaminaTests::TestFlags)
 bool FDAStaminaDodgeDirectionTest::RunTest(const FString& Parameters)
 {
 	const FVector Forward(1.f, 0.f, 0.f);
