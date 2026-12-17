@@ -37,13 +37,36 @@ interval, first battle, soldiers per side, bodies per side, muster and round sec
 and player strength, field radius, standing and influence changes, soldier and banner classes). Quest work orders
 are under DarkAge Quests. Weapons, items, recipes and animals are data; presets only fill gaps.
 
-Proposals Raioix has not settled: who is at war with whom (Ember Crown vs Steppe Hosts and Wyrdkin, Grey Cloister vs
-Wyrdkin, Free Companies at war with nobody), every number above.
+The war map is data: `+FactionWars=(A=...,B=...)` lines under `[/Script/DALivelihoods.DALivelihoodSettings]` in
+`Config/DefaultGame.ini` (also editable in Project Settings). The code declares no wars. The Free Companies are neutral
+by design: mercenaries sell to whoever pays, so a pair naming them is ignored and they fight only as hirelings.
+
+Proposals Raioix has not settled: the war map (Ember Crown vs Steppe Hosts and Wyrdkin, Grey Cloister vs Wyrdkin) and
+every number above.
+
+## Saving
+
+Everything below rides the existing server checkpoint (`UDAPersistenceSubsystem`), with the same rules as every other
+system: players are keyed by their online ID, and players with only a per-session ID are never saved.
+
+| Section | Kind | Holds |
+|---|---|---|
+| `DAHireContracts` | world | every contract (employer key, NPC, task, wage, days, times, labour owed) and the next contract ID |
+| `DAFactions` | world | standing per player per faction, influence per region per faction, next battle per war front |
+| `DANpcPerishables` | world | NPC stock spoil ledgers |
+| `DAPerishables` | player | the player's spoil ledger, in their file next to the inventory it describes |
+
+All times are on the world clock, which is saved too, so food keeps ageing and contracts keep running across a
+restart. A battle in progress is not saved: a restart ends it with no result and its soldiers are home, alive. Each
+section's codec is deterministic, checks every value, and refuses a bad section without touching live state (the
+checkpoint then keeps the bad section unchanged, as for every other system). Hire contracts and battle sides are
+keyed by the same stable player key as saving and the market (`DALivelihoodKeys::PlayerKey`). NPC memories (grudges)
+still use the session player ID, as quests do.
 
 ## Known gaps
 
-- **Not saved yet:** perishable ledgers, hire contracts, faction standing, region influence, battle schedule. All end
-  with the server. Player keys are `APlayerState::GetPlayerId()`, the same as quests, until a persistent character ID exists.
+- A battle in progress is lost on restart (see Saving).
+- NPC grudge memories are keyed by the session player ID, so after a reconnect an NPC forgets who wronged them.
 - **Hirelings have no body.** Deals are struck within `HireRangeCm` of the NPC's home; a guard only counts in battles.
 - **Only the enemy side gets bodies.** A player's own side fights as dice; friendly soldiers never stand next to them.
 - **Dice deaths of bodied soldiers** only happen when no unbodied soldier is left on that side; the body is removed.
@@ -60,7 +83,7 @@ Wyrdkin, Free Companies at war with nobody), every number above.
    `DA.uproject` and every `Target.cs`.
 2. Run automation tests: `DA.Gameplay.Weapons`, `DA.Gameplay.ItemPresets`, `DA.Encounters` (animals and the new
    `Enemy_Soldier` preset), `DA.Quests` (including `DA.Quests.Work`), `DA.Livelihoods` (Perishables, Gathering,
-   Settlements, Hire, Battles). The full existing suite must still pass.
+   Settlements, Hire, Battles, Saving). The full existing suite must still pass.
 3. PIE, dedicated server + 2 clients, on a map with a nav mesh:
    - Equip each preset weapon; swing cost, reach and damage change; the bow spends `Item_Arrow` and hits at range.
    - Place an `ADAEnemySpawnRegion` with the hunting-grounds table. Deer flee in herds, boar turn when hit, wolves
@@ -75,3 +98,7 @@ Wyrdkin, Free Companies at war with nobody), every number above.
    - `DA.Battle.Muster Faction_SteppeHosts Faction_EmberCrown` on the server: two banners appear; press E on one, the
      other side's soldiers spawn and attack only you. The other client, who did not join, is ignored. Kill some; the
      log shows the battle end, and `GetStanding` / `GetPressure` change.
+4. Saving, with saving on and a player who has an online ID: hire a labourer, win a battle, carry raw meat; stop and
+   restart the server. The contract (and its labour pile), the standing and the meat's age all come back; the log shows
+   "Hire: restored N contract(s)" and no "could not be applied" error for the four livelihood sections. Also check the
+   spoil ledger is still there when a player's logout capture runs (it is dropped from memory on the next pass).
