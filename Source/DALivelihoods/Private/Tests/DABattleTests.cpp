@@ -18,7 +18,7 @@ namespace
 	/** The war map as Config/DefaultGame.ini ships it, plus a pair naming the mercenaries, which must be ignored. */
 	FDABattleRules MakeRules()
 	{
-		FDABattleRules Rules = MakeRules();
+		FDABattleRules Rules;
 		Rules.Wars = {
 			FDAFactionWar(Crown, Steppe),
 			FDAFactionWar(Crown, TEXT("Faction_Wyrdkin")),

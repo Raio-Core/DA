@@ -4,9 +4,9 @@
 
 #include "CoreMinimal.h"
 #include "DANpcTypes.h"
-#include "UObject/WeakObjectPtr.h"
 
-class UDANpcSimulationSubsystem;
+
+#include "DANpcSimulationSubsystem.h"
 
 /**
  * Where quest coin comes from: the asking NPC's own purse. A quest is only offered if its giver can afford the reward,

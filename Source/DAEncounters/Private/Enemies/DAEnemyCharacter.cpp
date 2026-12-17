@@ -808,7 +808,7 @@ EDAInteractResult ADAEnemyCharacter::ServerInteract(ADAPlayerState& Player, APaw
 	// Same courtesy as loot: during the exclusive window only those who helped kill it may butcher it.
 	const bool bExclusive = GetServerNow() - DeathTime < Definition->LootExclusiveSeconds;
 	if (bExclusive && !CarcassOwners.IsEmpty()
-		&& !CarcassOwners.ContainsByPredicate([&Player](const TWeakObjectPtr<ADAPlayerState>& Owner) { return Owner.Get() == &Player; }))
+		&& !CarcassOwners.ContainsByPredicate([&Player](const TWeakObjectPtr<ADAPlayerState>& CarcassOwner) { return CarcassOwner.Get() == &Player; }))
 	{
 		return EDAInteractResult::NotAvailable;
 	}
