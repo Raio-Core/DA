@@ -12,6 +12,9 @@ class ADAPlayerState;
 class APlayerState;
 struct FDAPlayerDeathEvent;
 
+/** Answers "was this kill part of a sanctioned war at this spot?" (a guild siege). May be empty. */
+using FDASanctionedKillQuery = TFunction<bool(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, const FVector& Location)>;
+
 DECLARE_MULTICAST_DELEGATE_TwoParams(FDAOnBountyClaimedNative, const FDABountyClaim& /*Claim*/, int64 /*TotalCoinsPaid*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnBountyPostedNative, const FDABounty& /*Bounty*/);
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnInfamyTierChangedNative, const FDAPlayerKey& /*Player*/, EDAInfamyTier /*OldTier*/, EDAInfamyTier /*NewTier*/);
@@ -78,6 +81,9 @@ public:
 	/** Server, C++: alt and guildmate detection. Empty means no two players count as associated. */
 	void SetAssociationProvider(FDAPlayerAssociationQuery InProvider) { AssociationProvider = MoveTemp(InProvider); }
 
+	/** Server, C++: siege detection. A kill it approves gives no infamy (bounties can still be claimed). Empty means none. */
+	void SetSanctionedKillProvider(FDASanctionedKillQuery InProvider) { SanctionedKillProvider = MoveTemp(InProvider); }
+
 	/**
 	 * Server only: Attacker landed a hostile hit on Defender. GAS damage reports itself through the attribute set;
 	 * call this for any other kind of hostile act (a trap, a push off a ledge) so self-defence sees who started a fight.
@@ -132,6 +138,7 @@ private:
 
 	TSharedPtr<IDABountyCoinBank> CoinBank;
 	FDAPlayerAssociationQuery AssociationProvider;
+	FDASanctionedKillQuery SanctionedKillProvider;
 	TArray<FOwedPayment> Owed;
 
 	FTimerHandle TickHandle;

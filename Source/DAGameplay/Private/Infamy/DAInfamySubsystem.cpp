@@ -146,6 +146,7 @@ void UDAInfamySubsystem::Deinitialize()
 	DamageHandle.Reset();
 	CoinBank.Reset();
 	AssociationProvider = nullptr;
+	SanctionedKillProvider = nullptr;
 	OnBountyClaimedNative.Clear();
 	OnBountyPostedNative.Clear();
 	OnInfamyTierChangedNative.Clear();
@@ -289,7 +290,13 @@ void UDAInfamySubsystem::HandlePlayerDied(const FDAPlayerDeathEvent& Event)
 		return;
 	}
 
+	Report.bSanctionedWar = SanctionedKillProvider && SanctionedKillProvider(Report.Killer, Report.Victim, Event.Location);
+
 	const FDAKillResolution Result = Ledger.ResolveKill(Report, Rules, Season, AssociationProvider);
+	if (Result.bSanctionedWar)
+	{
+		UE_LOG(LogDAGameplay, Verbose, TEXT("Infamy: %s killed %s in a siege; no infamy"), *Report.Killer.ToString(), *Report.Victim.ToString());
+	}
 
 	// Pay the claims. A kill has one hunter, so the forfeit goes with the first automatic bounty claimed.
 	bool bForfeitDone = Result.TargetForfeitBasisPoints <= 0;
