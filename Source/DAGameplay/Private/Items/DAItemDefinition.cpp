@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Items/DAItemDefinition.h"
+#include "GameplayEffect.h"
 
 #if WITH_EDITOR
 #include "Misc/DataValidation.h"
@@ -41,6 +42,31 @@ EDataValidationResult UDAItemDefinition::IsDataValid(FDataValidationContext& Con
 	if (DisplayName.IsEmpty())
 	{
 		Context.AddWarning(LOCTEXT("NoDisplayName", "Item has no DisplayName."));
+	}
+
+	if (bTetherEligible && !EquipSlot.IsValid())
+	{
+		Context.AddWarning(LOCTEXT("TetherNotGear", "Item is Tether eligible but has no EquipSlot, so it can never go in a Tether slot."));
+	}
+	if (!EquipSlot.IsValid() && !EquippedEffects.IsEmpty())
+	{
+		Context.AddWarning(LOCTEXT("EffectsNotGear", "Item has EquippedEffects but no EquipSlot, so they never apply."));
+	}
+	for (int32 Index = 0; Index < EquippedEffects.Num(); ++Index)
+	{
+		const TSubclassOf<UGameplayEffect>& EffectClass = EquippedEffects[Index];
+		const UGameplayEffect* Effect = EffectClass ? EffectClass->GetDefaultObject<UGameplayEffect>() : nullptr;
+		if (!Effect)
+		{
+			Context.AddError(FText::Format(LOCTEXT("NullEffect", "EquippedEffects[{0}] is empty."), Index));
+			Result = EDataValidationResult::Invalid;
+		}
+		else if (Effect->DurationPolicy != EGameplayEffectDurationType::Infinite)
+		{
+			// An instant or timed effect would apply again on every equip, which players could farm.
+			Context.AddError(FText::Format(LOCTEXT("NotInfinite", "EquippedEffects[{0}] ({1}) must be an Infinite effect."), Index, FText::FromString(EffectClass->GetName())));
+			Result = EDataValidationResult::Invalid;
+		}
 	}
 	return Result;
 }

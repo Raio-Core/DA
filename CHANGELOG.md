@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `FDAInventory`, an actor-free inventory struct shared by players and the server NPC simulation, with all-or-nothing add, remove, move/split/merge/swap, exchange and craft
 - `UDAInventoryComponent` on `ADAPlayerState`: server-only changes, owner-only fast-array replication, validated client request RPCs and timed crafting
 - `UDAItemCatalogSubsystem` for ID lookups, and automation tests under `DA.Gameplay.Inventory`
+- Equipment with three Tether slots: actor-free `FDAEquipment` rules, `UDAEquipmentComponent` on `ADAPlayerState` (server-only changes, gear stats as Infinite gameplay effects, owner-only contents plus visible-gear IDs for others), tunable `UDAEquipmentLayoutAsset`, and tests under `DA.Gameplay.Equipment`
 - Comprehensive README.md with architecture diagrams, setup guides, and contributing guidelines
 - CONTRIBUTING.md with detailed development workflow and coding standards
 - GitHub Actions CI/CD pipeline (`.github/workflows/ci.yml`)

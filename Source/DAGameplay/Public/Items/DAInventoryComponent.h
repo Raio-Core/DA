@@ -112,6 +112,13 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Inventory")
 	EDAInventoryResult RemoveItem(FName ItemId, int32 Count);
 
+	/**
+	 * Server only, C++ only. Replaces the inventory with Updated, a copy another server system (equipment) has
+	 * already changed with the FDAInventory rules as part of a combined, all-or-nothing operation.
+	 * Refused unless Updated has the same slots and weight limit. Not exposed to Blueprints or clients.
+	 */
+	EDAInventoryResult CommitServerInventory(const FDAInventory& Updated);
+
 	// ---- Client requests (sent to the server, validated there) ----
 
 	/** Move, split, merge or swap. Count must not exceed what the source slot holds. */

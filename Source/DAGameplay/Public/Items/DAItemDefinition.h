@@ -8,6 +8,7 @@
 #include "DAItemDefinition.generated.h"
 
 class UTexture2D;
+class UGameplayEffect;
 
 /**
  * One kind of item. Players and NPCs share these definitions; nothing about an item lives on an actor.
@@ -61,4 +62,24 @@ public:
 	/** Can be placed in one of the three Tether slots, which never drop on death. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Rules")
 	bool bTetherEligible = false;
+
+	// ---- Equipment ----
+
+	/** What kind of gear this is (Equip.Slot.Head, Equip.Slot.MainHand, ...). Empty means it cannot be worn. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Equipment", meta = (Categories = "Equip.Slot"))
+	FGameplayTag EquipSlot;
+
+	/**
+	 * Gear stats. Each must be an Infinite gameplay effect; the server applies them to the wearer's ability system
+	 * when the item is equipped and removes them when it comes off. Gear, not class, defines a character's role.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Equipment")
+	TArray<TSubclassOf<UGameplayEffect>> EquippedEffects;
+
+	/** Level passed to EquippedEffects, for curve-driven magnitudes. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Equipment", meta = (ClampMin = "1.0", UIMin = "1.0"))
+	float EquippedEffectLevel = 1.f;
+
+	UFUNCTION(BlueprintPure, Category = "Item")
+	bool IsEquippable() const { return EquipSlot.IsValid(); }
 };

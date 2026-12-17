@@ -197,6 +197,23 @@ EDAInventoryResult UDAInventoryComponent::RemoveItem(FName ItemId, int32 Count)
 	return Result;
 }
 
+EDAInventoryResult UDAInventoryComponent::CommitServerInventory(const FDAInventory& Updated)
+{
+	if (!HasServerAuthority())
+	{
+		return EDAInventoryResult::NoAuthority;
+	}
+	EnsureServerInitialized();
+
+	if (Updated.NumSlots() != Inventory.NumSlots() || !FMath::IsNearlyEqual(Updated.MaxWeight, Inventory.MaxWeight))
+	{
+		return EDAInventoryResult::InvalidSlot;
+	}
+	Inventory.Slots = Updated.Slots;
+	SyncReplicatedSlots();
+	return EDAInventoryResult::Success;
+}
+
 // ---- Client requests ----
 
 void UDAInventoryComponent::RequestMoveItem(int32 FromSlot, int32 ToSlot, int32 Count)

@@ -1,0 +1,418 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "Items/DAEquipmentComponent.h"
+#include "AbilitySystemComponent.h"
+#include "AbilitySystemGlobals.h"
+#include "DAGameplay.h"
+#include "GameFramework/Actor.h"
+#include "GameplayEffect.h"
+#include "Items/DAInventory.h"
+#include "Items/DAInventoryComponent.h"
+#include "Items/DAItemCatalogSubsystem.h"
+#include "Items/DAItemDefinition.h"
+#include "Net/UnrealNetwork.h"
+
+UDAEquipmentComponent::UDAEquipmentComponent(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+{
+	PrimaryComponentTick.bCanEverTick = false;
+	SetIsReplicatedByDefault(true);
+}
+
+void UDAEquipmentComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	// Full contents, Tether slots included, go to the owner only.
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAEquipmentComponent, Equipment, COND_OwnerOnly, REPNOTIFY_Always);
+	// Everyone else gets appearance IDs for visible slots. The owner already has the full copy.
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAEquipmentComponent, AppearanceItems, COND_SkipOwner, REPNOTIFY_Always);
+}
+
+void UDAEquipmentComponent::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (HasServerAuthority())
+	{
+		EnsureServerInitialized();
+	}
+}
+
+void UDAEquipmentComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (HasServerAuthority())
+	{
+		RemoveAllSlotEffects();
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
+const FDAEquipmentLayout& UDAEquipmentComponent::GetLayout() const
+{
+	if (!CachedLayout.IsSet())
+	{
+		const bool bUseAsset = LayoutAsset && LayoutAsset->Layout.NumSlots() > 0 && LayoutAsset->Layout.NumSlots() <= FDAEquipmentLayout::MaxSlots;
+		CachedLayout = bUseAsset ? LayoutAsset->Layout : FDAEquipmentLayout::MakeDefault();
+	}
+	return CachedLayout.GetValue();
+}
+
+FDAEquipmentSlotDefinition UDAEquipmentComponent::GetSlotDefinition(int32 SlotIndex) const
+{
+	const FDAEquipmentLayout& Layout = GetLayout();
+	return Layout.IsValidSlot(SlotIndex) ? Layout.Slots[SlotIndex] : FDAEquipmentSlotDefinition();
+}
+
+FName UDAEquipmentComponent::GetAppearanceItem(int32 SlotIndex) const
+{
+	const FDAEquipmentLayout& Layout = GetLayout();
+	if (!Layout.IsValidSlot(SlotIndex))
+	{
+		return NAME_None;
+	}
+	if (HasServerAuthority() || bHasOwnerContents)
+	{
+		return Layout.Slots[SlotIndex].bVisibleToOthers ? Equipment.GetItem(SlotIndex) : NAME_None;
+	}
+	return AppearanceItems.IsValidIndex(SlotIndex) ? AppearanceItems[SlotIndex] : NAME_None;
+}
+
+TArray<FName> UDAEquipmentComponent::GetProtectedItems() const
+{
+	TArray<FName> Result;
+	if (HasServerAuthority())
+	{
+		Equipment.GetProtectedItems(GetLayout(), Result);
+	}
+	return Result;
+}
+
+TArray<int32> UDAEquipmentComponent::GetUnprotectedOccupiedSlots() const
+{
+	TArray<int32> Result;
+	if (HasServerAuthority())
+	{
+		Equipment.GetUnprotectedOccupiedSlots(GetLayout(), Result);
+	}
+	return Result;
+}
+
+bool UDAEquipmentComponent::HasServerAuthority() const
+{
+	const AActor* Owner = GetOwner();
+	return Owner && Owner->HasAuthority();
+}
+
+const FDAItemCatalog* UDAEquipmentComponent::GetCatalog() const
+{
+	return UDAItemCatalogSubsystem::Get(this);
+}
+
+UDAInventoryComponent* UDAEquipmentComponent::GetInventoryComponent() const
+{
+	const AActor* Owner = GetOwner();
+	return Owner ? Owner->FindComponentByClass<UDAInventoryComponent>() : nullptr;
+}
+
+UAbilitySystemComponent* UDAEquipmentComponent::GetAbilitySystem() const
+{
+	return UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(GetOwner());
+}
+
+void UDAEquipmentComponent::EnsureServerInitialized()
+{
+	if (bServerInitialized || !HasServerAuthority())
+	{
+		return;
+	}
+	bServerInitialized = true;
+
+	const FDAEquipmentLayout& Layout = GetLayout();
+	Equipment.Initialize(Layout);
+	AppearanceItems.Init(NAME_None, Equipment.NumSlots());
+	SlotEffectHandles.Reset();
+	SlotEffectHandles.SetNum(Equipment.NumSlots());
+}
+
+// ---- Server-only changes ----
+
+EDAEquipmentResult UDAEquipmentComponent::RunServerChange(bool bUsesInventory, TFunctionRef<EDAEquipmentResult(const FDAItemCatalog&, FDAEquipment&, FDAInventory&)> Op)
+{
+	if (!HasServerAuthority())
+	{
+		return EDAEquipmentResult::NoAuthority;
+	}
+	const FDAItemCatalog* Catalog = GetCatalog();
+	if (!Catalog)
+	{
+		return EDAEquipmentResult::UnknownItem;
+	}
+	EnsureServerInitialized();
+
+	UDAInventoryComponent* InventoryComponent = bUsesInventory ? GetInventoryComponent() : nullptr;
+	if (bUsesInventory && !InventoryComponent)
+	{
+		return EDAEquipmentResult::InvalidInventorySlot;
+	}
+
+	// Work on copies; commit only if the whole operation succeeds.
+	FDAEquipment WorkingEquipment = Equipment;
+	FDAInventory WorkingInventory = InventoryComponent ? InventoryComponent->GetInventory() : FDAInventory();
+	const EDAEquipmentResult Result = Op(*Catalog, WorkingEquipment, WorkingInventory);
+	if (Result != EDAEquipmentResult::Success)
+	{
+		return Result;
+	}
+
+	if (InventoryComponent)
+	{
+		// Validates shape only; the rules already ran on the copy. Nothing has changed yet if this fails.
+		if (InventoryComponent->CommitServerInventory(WorkingInventory) != EDAInventoryResult::Success)
+		{
+			return EDAEquipmentResult::InvalidInventorySlot;
+		}
+	}
+	CommitEquipment(WorkingEquipment);
+	return EDAEquipmentResult::Success;
+}
+
+EDAEquipmentResult UDAEquipmentComponent::EquipFromInventory(int32 InventorySlot, int32 EquipSlot)
+{
+	const FDAEquipmentLayout& Layout = GetLayout();
+	return RunServerChange(true, [&](const FDAItemCatalog& Catalog, FDAEquipment& Equip, FDAInventory& Inv)
+	{
+		return Equip.EquipFromInventory(Catalog, Layout, Inv, InventorySlot, EquipSlot);
+	});
+}
+
+EDAEquipmentResult UDAEquipmentComponent::UnequipToInventory(int32 EquipSlot, int32 InventorySlot)
+{
+	const FDAEquipmentLayout& Layout = GetLayout();
+	const int32 Target = InventorySlot < 0 ? INDEX_NONE : InventorySlot;
+	return RunServerChange(true, [&](const FDAItemCatalog& Catalog, FDAEquipment& Equip, FDAInventory& Inv)
+	{
+		return Equip.UnequipToInventory(Catalog, Layout, Inv, EquipSlot, Target);
+	});
+}
+
+EDAEquipmentResult UDAEquipmentComponent::MoveEquipped(int32 FromSlot, int32 ToSlot)
+{
+	const FDAEquipmentLayout& Layout = GetLayout();
+	return RunServerChange(false, [&](const FDAItemCatalog& Catalog, FDAEquipment& Equip, FDAInventory&)
+	{
+		return Equip.MoveEquipped(Catalog, Layout, FromSlot, ToSlot);
+	});
+}
+
+EDAEquipmentResult UDAEquipmentComponent::RemoveFromSlot(int32 SlotIndex, FName& OutItemId, bool bAllowProtected)
+{
+	OutItemId = NAME_None;
+	if (!bAllowProtected && FDAEquipment::IsProtectedSlot(GetLayout(), SlotIndex))
+	{
+		return EDAEquipmentResult::Protected;
+	}
+	FName Removed;
+	const EDAEquipmentResult Result = RunServerChange(false, [&](const FDAItemCatalog&, FDAEquipment& Equip, FDAInventory&)
+	{
+		return Equip.RemoveFromSlot(SlotIndex, Removed);
+	});
+	if (Result == EDAEquipmentResult::Success)
+	{
+		OutItemId = Removed;
+	}
+	return Result;
+}
+
+void UDAEquipmentComponent::CommitEquipment(const FDAEquipment& NewEquipment)
+{
+	check(NewEquipment.NumSlots() == Equipment.NumSlots());
+
+	const FDAEquipmentLayout& Layout = GetLayout();
+	TArray<int32, TInlineAllocator<4>> Changed;
+	for (int32 Index = 0; Index < NewEquipment.NumSlots(); ++Index)
+	{
+		if (NewEquipment.Items[Index] != Equipment.Items[Index])
+		{
+			Changed.Add(Index);
+		}
+	}
+	Equipment = NewEquipment;
+
+	for (const int32 Index : Changed)
+	{
+		RefreshSlotEffects(Index);
+		if (AppearanceItems.IsValidIndex(Index))
+		{
+			AppearanceItems[Index] = Layout.Slots[Index].bVisibleToOthers ? Equipment.Items[Index] : NAME_None;
+		}
+		OnSlotChanged.Broadcast(Index);
+	}
+}
+
+void UDAEquipmentComponent::RefreshSlotEffects(int32 SlotIndex)
+{
+	if (!SlotEffectHandles.IsValidIndex(SlotIndex))
+	{
+		return;
+	}
+	UAbilitySystemComponent* ASC = GetAbilitySystem();
+	TArray<FActiveGameplayEffectHandle>& Handles = SlotEffectHandles[SlotIndex];
+
+	if (ASC)
+	{
+		for (const FActiveGameplayEffectHandle& Handle : Handles)
+		{
+			if (Handle.IsValid())
+			{
+				ASC->RemoveActiveGameplayEffect(Handle);
+			}
+		}
+	}
+	Handles.Reset();
+
+	const FName ItemId = Equipment.GetItem(SlotIndex);
+	const FDAItemCatalog* Catalog = GetCatalog();
+	const UDAItemDefinition* Def = (Catalog && !ItemId.IsNone()) ? Catalog->FindItemDefinition(ItemId) : nullptr;
+	if (!Def || Def->EquippedEffects.IsEmpty())
+	{
+		return;
+	}
+	if (!ASC)
+	{
+		UE_LOG(LogDAGameplay, Warning, TEXT("%s: no ability system, so gear stats for %s were not applied"), *GetNameSafe(GetOwner()), *ItemId.ToString());
+		return;
+	}
+
+	for (const TSubclassOf<UGameplayEffect>& EffectClass : Def->EquippedEffects)
+	{
+		const UGameplayEffect* EffectCDO = EffectClass ? EffectClass->GetDefaultObject<UGameplayEffect>() : nullptr;
+		if (!EffectCDO)
+		{
+			continue;
+		}
+		if (EffectCDO->DurationPolicy != EGameplayEffectDurationType::Infinite)
+		{
+			// Instant or timed effects would re-apply on every equip and could be farmed. Data validation flags these too.
+			UE_LOG(LogDAGameplay, Warning, TEXT("%s: %s is not Infinite; skipped as gear stats"), *ItemId.ToString(), *EffectClass->GetName());
+			continue;
+		}
+
+		FGameplayEffectContextHandle Context = ASC->MakeEffectContext();
+		Context.AddSourceObject(Def);
+		const FGameplayEffectSpecHandle Spec = ASC->MakeOutgoingSpec(EffectClass, FMath::Max(1.f, Def->EquippedEffectLevel), Context);
+		if (Spec.IsValid())
+		{
+			const FActiveGameplayEffectHandle Handle = ASC->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+			if (Handle.IsValid())
+			{
+				Handles.Add(Handle);
+			}
+		}
+	}
+}
+
+void UDAEquipmentComponent::RemoveAllSlotEffects()
+{
+	UAbilitySystemComponent* ASC = GetAbilitySystem();
+	for (TArray<FActiveGameplayEffectHandle>& Handles : SlotEffectHandles)
+	{
+		if (ASC)
+		{
+			for (const FActiveGameplayEffectHandle& Handle : Handles)
+			{
+				if (Handle.IsValid())
+				{
+					ASC->RemoveActiveGameplayEffect(Handle);
+				}
+			}
+		}
+		Handles.Reset();
+	}
+}
+
+void UDAEquipmentComponent::RejectRequest(const TCHAR* What, EDAEquipmentResult Reason)
+{
+	UE_LOG(LogDAGameplay, Verbose, TEXT("%s: rejected %s (%s)"), *GetNameSafe(GetOwner()), What, *UEnum::GetValueAsString(Reason));
+	ClientRequestRejected(Reason);
+}
+
+// ---- Client requests ----
+
+void UDAEquipmentComponent::RequestEquip(int32 InventorySlot, int32 EquipSlot)
+{
+	ServerEquip(InventorySlot, EquipSlot);
+}
+
+void UDAEquipmentComponent::RequestUnequip(int32 EquipSlot, int32 InventorySlot)
+{
+	ServerUnequip(EquipSlot, InventorySlot);
+}
+
+void UDAEquipmentComponent::RequestMoveEquipped(int32 FromSlot, int32 ToSlot)
+{
+	ServerMoveEquipped(FromSlot, ToSlot);
+}
+
+// ---- Server RPC handlers: the client sent slot indices only; everything is re-checked here ----
+
+void UDAEquipmentComponent::ServerEquip_Implementation(int32 InventorySlot, int32 EquipSlot)
+{
+	const EDAEquipmentResult Result = EquipFromInventory(InventorySlot, EquipSlot);
+	if (Result != EDAEquipmentResult::Success)
+	{
+		RejectRequest(TEXT("equip"), Result);
+	}
+}
+
+void UDAEquipmentComponent::ServerUnequip_Implementation(int32 EquipSlot, int32 InventorySlot)
+{
+	const EDAEquipmentResult Result = UnequipToInventory(EquipSlot, InventorySlot);
+	if (Result != EDAEquipmentResult::Success)
+	{
+		RejectRequest(TEXT("unequip"), Result);
+	}
+}
+
+void UDAEquipmentComponent::ServerMoveEquipped_Implementation(int32 FromSlot, int32 ToSlot)
+{
+	const EDAEquipmentResult Result = MoveEquipped(FromSlot, ToSlot);
+	if (Result != EDAEquipmentResult::Success)
+	{
+		RejectRequest(TEXT("move equipment"), Result);
+	}
+}
+
+// ---- Client side ----
+
+void UDAEquipmentComponent::ClientRequestRejected_Implementation(EDAEquipmentResult Reason)
+{
+	OnRequestRejected.Broadcast(Reason);
+}
+
+void UDAEquipmentComponent::OnRep_Equipment(const FDAEquipment& OldEquipment)
+{
+	bHasOwnerContents = true;
+	const int32 Num = FMath::Max(OldEquipment.NumSlots(), Equipment.NumSlots());
+	for (int32 Index = 0; Index < Num; ++Index)
+	{
+		if (OldEquipment.GetItem(Index) != Equipment.GetItem(Index))
+		{
+			OnSlotChanged.Broadcast(Index);
+		}
+	}
+}
+
+void UDAEquipmentComponent::OnRep_AppearanceItems(const TArray<FName>& OldAppearanceItems)
+{
+	const int32 Num = FMath::Max(OldAppearanceItems.Num(), AppearanceItems.Num());
+	for (int32 Index = 0; Index < Num; ++Index)
+	{
+		const FName Old = OldAppearanceItems.IsValidIndex(Index) ? OldAppearanceItems[Index] : NAME_None;
+		const FName New = AppearanceItems.IsValidIndex(Index) ? AppearanceItems[Index] : NAME_None;
+		if (Old != New)
+		{
+			OnSlotChanged.Broadcast(Index);
+		}
+	}
+}

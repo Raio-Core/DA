@@ -3,6 +3,7 @@
 #include "DAPlayerState.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
+#include "Items/DAEquipmentComponent.h"
 #include "Items/DAInventoryComponent.h"
 
 ADAPlayerState::ADAPlayerState()
@@ -18,6 +19,7 @@ ADAPlayerState::ADAPlayerState()
 	AttributeSet = CreateDefaultSubobject<UDAAttributeSet>(TEXT("AttributeSet"));
 
 	InventoryComponent = CreateDefaultSubobject<UDAInventoryComponent>(TEXT("InventoryComponent"));
+	EquipmentComponent = CreateDefaultSubobject<UDAEquipmentComponent>(TEXT("EquipmentComponent"));
 }
 
 UAbilitySystemComponent* ADAPlayerState::GetAbilitySystemComponent() const

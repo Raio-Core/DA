@@ -1,6 +1,6 @@
 # Items, Recipes and Inventory
 
-[← Networking](04-Networking.md) | [TDD Overview](00-Overview.md)
+[← Networking](04-Networking.md) | [TDD Overview](00-Overview.md) | [Equipment and Tether →](07-Equipment-and-Tether.md)
 
 The shared item foundation in `DAGameplay`. Players and NPCs use the same item definitions, the same
 recipes and the same inventory rules, so markets, loot tiers, Tether slots and the NPC economy can all
