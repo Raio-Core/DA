@@ -1,0 +1,567 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "DAQuestSubsystem.h"
+#include "DANpcArchetype.h"
+#include "DANpcSimulationSubsystem.h"
+#include "DAPlayerState.h"
+#include "DAQuestComponent.h"
+#include "DAQuestGenerator.h"
+#include "DAQuestPurse.h"
+#include "DAQuestSettings.h"
+#include "DAQuests.h"
+#include "Economy/DAWalletComponent.h"
+#include "Enemies/DAEnemyCharacter.h"
+#include "Enemies/DAEnemyDefinition.h"
+#include "Enemies/DAEnemyPresets.h"
+#include "Engine/World.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/GameStateBase.h"
+#include "Items/DAInventoryComponent.h"
+#include "Items/DAItemCatalogSubsystem.h"
+#include "Items/DAItemDefinition.h"
+#include "TimerManager.h"
+
+namespace
+{
+	/** Adapts the simulation subsystem to the archetype lookup the generator takes. */
+	class FSubsystemArchetypes : public FDANpcArchetypeSource
+	{
+	public:
+		explicit FSubsystemArchetypes(const UDANpcSimulationSubsystem& InSim) : Sim(InSim) {}
+		virtual const UDANpcArchetype* FindArchetype(FName ArchetypeId) const override { return Sim.FindArchetype(ArchetypeId); }
+
+	private:
+		const UDANpcSimulationSubsystem& Sim;
+	};
+}
+
+UDAQuestSubsystem* UDAQuestSubsystem::Get(const UObject* WorldContextObject)
+{
+	const UWorld* World = WorldContextObject ? WorldContextObject->GetWorld() : nullptr;
+	return World ? World->GetSubsystem<UDAQuestSubsystem>() : nullptr;
+}
+
+bool UDAQuestSubsystem::ShouldCreateSubsystem(UObject* Outer) const
+{
+	const UWorld* World = Cast<UWorld>(Outer);
+	return World && World->IsGameWorld() && World->GetNetMode() != NM_Client;
+}
+
+void UDAQuestSubsystem::SetPurse(TSharedPtr<IDAQuestNpcPurse> InPurse)
+{
+	Purse = InPurse;
+}
+
+void UDAQuestSubsystem::RefundEscrow(const FDAQuest& Quest)
+{
+	if (Quest.RewardCoins > 0 && Purse.IsValid() && !Purse->Give(Quest.Giver, Quest.RewardCoins))
+	{
+		UE_LOG(LogDAQuests, Warning, TEXT("Quest %lld: giver is gone, %lld coin of escrow is lost with them"), Quest.QuestId, Quest.RewardCoins);
+	}
+}
+
+const FDAQuestRules& UDAQuestSubsystem::GetRules() const
+{
+	return GetDefault<UDAQuestSettings>()->Rules;
+}
+
+void UDAQuestSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	if (!Purse.IsValid())
+	{
+		Purse = MakeShared<FDAQuestNullPurse>();
+		UE_LOG(LogDAQuests, Warning, TEXT("No NPC purse adapter set: every NPC is broke, so no quest will be offered"));
+	}
+	const UDAQuestSettings* Settings = GetDefault<UDAQuestSettings>();
+	if (!Settings->bQuestsEnabled)
+	{
+		return;
+	}
+	PostLoginHandle = FGameModeEvents::OnGameModePostLoginEvent().AddUObject(this, &UDAQuestSubsystem::HandlePostLogin);
+	KilledHandle = ADAEnemyCharacter::OnEnemyKilledNative.AddUObject(this, &UDAQuestSubsystem::HandleEnemyKilled);
+	InWorld.GetTimerManager().SetTimer(RefreshTimer, this, &UDAQuestSubsystem::Refresh, FMath::Max(1.f, Settings->RefreshSeconds), true);
+
+	// Players who joined before this subsystem started listening.
+	if (const AGameStateBase* GameState = InWorld.GetGameState())
+	{
+		for (APlayerState* PlayerState : GameState->PlayerArray)
+		{
+			if (PlayerState)
+			{
+				EnsureComponent(PlayerState->GetPlayerController());
+			}
+		}
+	}
+}
+
+void UDAQuestSubsystem::Deinitialize()
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(RefreshTimer);
+	}
+	FGameModeEvents::OnGameModePostLoginEvent().Remove(PostLoginHandle);
+	ADAEnemyCharacter::OnEnemyKilledNative.Remove(KilledHandle);
+	Super::Deinitialize();
+}
+
+UDAQuestComponent* UDAQuestSubsystem::EnsureComponent(APlayerController* Controller)
+{
+	APlayerState* PlayerState = Controller ? Controller->PlayerState.Get() : nullptr;
+	if (!PlayerState)
+	{
+		return nullptr;
+	}
+	if (UDAQuestComponent* Existing = PlayerState->FindComponentByClass<UDAQuestComponent>())
+	{
+		return Existing;
+	}
+	UDAQuestComponent* Component = NewObject<UDAQuestComponent>(PlayerState, TEXT("QuestComponent"));
+	Component->SetIsReplicated(true);
+	Component->RegisterComponent();
+	return Component;
+}
+
+void UDAQuestSubsystem::HandlePostLogin(AGameModeBase* GameMode, APlayerController* Controller)
+{
+	// The event is global: only this world's logins count.
+	if (GameMode && GameMode->GetWorld() == GetWorld())
+	{
+		EnsureComponent(Controller);
+	}
+}
+
+// ---- Board ----
+
+FDAQuest* UDAQuestSubsystem::FindOffer(int64 QuestId, FName* OutRegion)
+{
+	for (TPair<FName, TArray<FDAQuest>>& Pair : Boards)
+	{
+		for (FDAQuest& Quest : Pair.Value)
+		{
+			if (Quest.QuestId == QuestId)
+			{
+				if (OutRegion)
+				{
+					*OutRegion = Pair.Key;
+				}
+				return &Quest;
+			}
+		}
+	}
+	return nullptr;
+}
+
+TArray<FDAQuestView> UDAQuestSubsystem::MakeBoardViews(FName Region) const
+{
+	TArray<FDAQuestView> Views;
+	if (const TArray<FDAQuest>* Board = Boards.Find(Region))
+	{
+		for (const FDAQuest& Quest : *Board)
+		{
+			Views.Add(MakeView(Quest));
+		}
+	}
+	return Views;
+}
+
+void UDAQuestSubsystem::CollectBusyGivers(TSet<FDANpcId>& OutGivers) const
+{
+	for (const TPair<FName, TArray<FDAQuest>>& Pair : Boards)
+	{
+		for (const FDAQuest& Quest : Pair.Value)
+		{
+			OutGivers.Add(Quest.Giver);
+		}
+	}
+	if (const AGameStateBase* GameState = GetWorld()->GetGameState())
+	{
+		for (const APlayerState* PlayerState : GameState->PlayerArray)
+		{
+			const UDAQuestComponent* Component = PlayerState ? PlayerState->FindComponentByClass<UDAQuestComponent>() : nullptr;
+			if (!Component)
+			{
+				continue;
+			}
+			for (const FDAQuest& Quest : Component->GetServerQuests())
+			{
+				OutGivers.Add(Quest.Giver);
+			}
+		}
+	}
+}
+
+/** True while the world still needs this quest done. Hunt quests stay until they expire; a delivery stops being needed once the giver is fed or dead. */
+bool UDAQuestSubsystem::IsStillNeeded(const FDAQuest& Quest) const
+{
+	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	if (!Sim)
+	{
+		return false;
+	}
+	if (Quest.Status == EDAQuestStatus::ReadyToTurnIn)
+	{
+		return true; // Done: waiting only to be paid.
+	}
+	if (FDAQuestLogic::IsExpired(Quest, Sim->GetSimTimeSeconds()))
+	{
+		return false;
+	}
+	if (Quest.Kind != EDAQuestKind::Deliver)
+	{
+		return true;
+	}
+	const FDANpcRecord* Npc = Sim->GetSimulation().FindNpc(Quest.Giver);
+	return Npc && Npc->IsAlive() && Npc->Needs.Hunger < GetRules().HungerQuestBelow;
+}
+
+void UDAQuestSubsystem::Refresh()
+{
+	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	if (!Sim || !Sim->IsSimulationRunning())
+	{
+		return;
+	}
+	const FDAQuestRules& Rules = GetRules();
+
+	// 1. Take down offers the world no longer needs.
+	for (TPair<FName, TArray<FDAQuest>>& Pair : Boards)
+	{
+		Pair.Value.RemoveAll([this](const FDAQuest& Quest) { return !IsStillNeeded(Quest); });
+	}
+
+	// 2. Check every player's quests: a delivery nobody needs any more fails, an old quest expires. No penalty either way.
+	if (const AGameStateBase* GameState = GetWorld()->GetGameState())
+	{
+		for (APlayerState* PlayerState : GameState->PlayerArray)
+		{
+			UDAQuestComponent* Component = PlayerState ? PlayerState->FindComponentByClass<UDAQuestComponent>() : nullptr;
+			if (!Component)
+			{
+				continue;
+			}
+			bool bChanged = false;
+			TArray<FDAQuest>& Active = Component->GetServerQuests();
+			for (int32 Index = Active.Num() - 1; Index >= 0; --Index)
+			{
+				if (!IsStillNeeded(Active[Index]) && Active[Index].Status != EDAQuestStatus::ReadyToTurnIn)
+				{
+					const bool bExpired = FDAQuestLogic::IsExpired(Active[Index], Sim->GetSimTimeSeconds());
+					Component->SendResult(Active[Index].QuestId, bExpired ? EDAQuestResult::Expired : EDAQuestResult::GiverUnavailable);
+					RefundEscrow(Active[Index]);
+					Active.RemoveAt(Index);
+					bChanged = true;
+				}
+			}
+			if (bChanged)
+			{
+				RebuildView(*Component);
+			}
+		}
+	}
+
+	// 3. Fill each region's board from what its NPCs actually need.
+	TSet<FName> Regions;
+	for (const FDANpcRecord& Npc : Sim->GetSimulation().GetNpcs())
+	{
+		if (Npc.IsAlive() && !Npc.HomeRegion.IsNone())
+		{
+			Regions.Add(Npc.HomeRegion);
+		}
+	}
+	TSet<FDANpcId> Busy;
+	CollectBusyGivers(Busy);
+	const FSubsystemArchetypes Archetypes(*Sim);
+	for (const FName Region : Regions)
+	{
+		TArray<FDAQuest>& Board = Boards.FindOrAdd(Region);
+		FDAQuestGenInput Input(Sim->GetSimulation(), Archetypes, Rules);
+		Input.Region = Region;
+		Input.BusyGivers = Busy;
+		Input.Purse = Purse.Get();
+		Input.Room = Rules.MaxOffersPerRegion - Board.Num();
+		TArray<FDAQuest> New;
+		FDAQuestGenerator::Generate(Input, New);
+		for (FDAQuest& Offer : New)
+		{
+			Offer.QuestId = NextQuestId++;
+			Busy.Add(Offer.Giver);
+			Board.Add(MoveTemp(Offer));
+		}
+	}
+}
+
+// ---- Player actions ----
+
+EDAQuestResult UDAQuestSubsystem::Accept(ADAPlayerState* Player, int64 QuestId)
+{
+	UDAQuestComponent* Component = Player ? Player->FindComponentByClass<UDAQuestComponent>() : nullptr;
+	if (!Component)
+	{
+		return EDAQuestResult::NoAuthority;
+	}
+	FName Region;
+	FDAQuest* Offer = FindOffer(QuestId, &Region);
+	if (!Offer || !IsStillNeeded(*Offer))
+	{
+		return EDAQuestResult::UnknownQuest;
+	}
+	if (Component->FindServerQuest(QuestId))
+	{
+		return EDAQuestResult::AlreadyTaken;
+	}
+	if (Component->GetServerQuests().Num() >= GetRules().MaxActiveQuestsPerPlayer)
+	{
+		return EDAQuestResult::TooManyActive;
+	}
+
+	// The giver pays: reserve the reward from their purse now, so it exists when the player turns the quest in.
+	if (Offer->RewardCoins > 0 && (!Purse.IsValid() || !Purse->TryTake(Offer->Giver, Offer->RewardCoins)))
+	{
+		return EDAQuestResult::GiverUnavailable;
+	}
+
+	FDAQuest Taken = *Offer;
+	Taken.Status = EDAQuestStatus::Active;
+	Taken.Progress = 0;
+	Component->GetServerQuests().Add(Taken);
+	if (Taken.Kind == EDAQuestKind::Deliver)
+	{
+		// One delivery per need: it leaves the board. Hunts stay up for other players.
+		Boards[Region].RemoveAll([QuestId](const FDAQuest& Quest) { return Quest.QuestId == QuestId; });
+	}
+	RebuildView(*Component);
+	return EDAQuestResult::Ok;
+}
+
+EDAQuestResult UDAQuestSubsystem::Abandon(ADAPlayerState* Player, int64 QuestId)
+{
+	UDAQuestComponent* Component = Player ? Player->FindComponentByClass<UDAQuestComponent>() : nullptr;
+	if (!Component || !Component->FindServerQuest(QuestId))
+	{
+		return EDAQuestResult::UnknownQuest;
+	}
+	RefundEscrow(*Component->FindServerQuest(QuestId));
+	Component->GetServerQuests().RemoveAll([QuestId](const FDAQuest& Quest) { return Quest.QuestId == QuestId; });
+	RebuildView(*Component);
+	return EDAQuestResult::Ok;
+}
+
+EDAQuestResult UDAQuestSubsystem::TurnIn(ADAPlayerState* Player, int64 QuestId)
+{
+	UDAQuestComponent* Component = Player ? Player->FindComponentByClass<UDAQuestComponent>() : nullptr;
+	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	if (!Component)
+	{
+		return EDAQuestResult::NoAuthority;
+	}
+	if (!Sim || !Sim->IsSimulationRunning())
+	{
+		return EDAQuestResult::NoSimulation;
+	}
+	FDAQuest* Quest = Component->FindServerQuest(QuestId);
+	if (!Quest)
+	{
+		return EDAQuestResult::UnknownQuest;
+	}
+	// Finished work is paid even if the offer would have lapsed meanwhile: the reward is already reserved.
+	if (Quest->Status != EDAQuestStatus::ReadyToTurnIn && FDAQuestLogic::IsExpired(*Quest, Sim->GetSimTimeSeconds()))
+	{
+		return EDAQuestResult::Expired;
+	}
+	UDAWalletComponent* Wallet = Player->GetWalletComponent();
+	if (!Wallet || Wallet->GetPurse().GetRoom() < Quest->RewardCoins)
+	{
+		return EDAQuestResult::CannotPayReward;
+	}
+
+	if (Quest->Kind == EDAQuestKind::Hunt)
+	{
+		if (Quest->Status != EDAQuestStatus::ReadyToTurnIn)
+		{
+			return EDAQuestResult::NotReady;
+		}
+	}
+	else
+	{
+		// All or nothing: check everything, then change everything.
+		if (!IsStillNeeded(*Quest))
+		{
+			return EDAQuestResult::GiverUnavailable;
+		}
+		UDAInventoryComponent* Bag = Player->GetInventoryComponent();
+		FDAInventory* GiverBag = Sim->GetMutableNpcInventory(Quest->Giver);
+		const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
+		if (!Bag || !GiverBag || !Catalog)
+		{
+			return EDAQuestResult::GiverUnavailable;
+		}
+		if (Bag->GetInventory().CountItem(Quest->ItemId) < Quest->ItemCount)
+		{
+			return EDAQuestResult::MissingItems;
+		}
+		if (GiverBag->CanAddItem(*Catalog, Quest->ItemId, Quest->ItemCount) != EDAInventoryResult::Success)
+		{
+			return EDAQuestResult::GiverUnavailable;
+		}
+		FDAInventory Updated = Bag->GetInventory();
+		if (Updated.RemoveItem(Quest->ItemId, Quest->ItemCount) != EDAInventoryResult::Success
+			|| Bag->CommitServerInventory(Updated) != EDAInventoryResult::Success)
+		{
+			return EDAQuestResult::MissingItems;
+		}
+		if (GiverBag->AddItem(*Catalog, Quest->ItemId, Quest->ItemCount) != EDAInventoryResult::Success)
+		{
+			// Checked above, so this is a bug; give the player their items back rather than lose them.
+			UE_LOG(LogDAQuests, Error, TEXT("Quest %lld: giver bag refused a checked delivery; returning the items"), QuestId);
+			FDAInventory Restored = Bag->GetInventory();
+			Restored.AddItem(*Catalog, Quest->ItemId, Quest->ItemCount);
+			Bag->CommitServerInventory(Restored);
+			return EDAQuestResult::GiverUnavailable;
+		}
+	}
+
+	// Paid last, through the wallet's own rules, out of the reward the giver reserved. Room was checked above.
+	if (Quest->RewardCoins > 0 && !Wallet->AddCoins(Quest->RewardCoins))
+	{
+		UE_LOG(LogDAQuests, Error, TEXT("Quest %lld: wallet refused a checked payout of %lld"), QuestId, Quest->RewardCoins);
+		RefundEscrow(*Quest);
+	}
+	UE_LOG(LogDAQuests, Log, TEXT("Quest %lld completed by %s: %lld coin"), QuestId, *GetNameSafe(Player), Quest->RewardCoins);
+	Component->GetServerQuests().RemoveAll([QuestId](const FDAQuest& Q) { return Q.QuestId == QuestId; });
+	RebuildView(*Component);
+	return EDAQuestResult::Ok;
+}
+
+void UDAQuestSubsystem::HandleEnemyKilled(const FDAEnemyKillEvent& Event)
+{
+	// The kill event is global: only this world's kills count.
+	const ADAEnemyCharacter* Enemy = Event.Enemy.Get();
+	if (!Enemy || Enemy->GetWorld() != GetWorld())
+	{
+		return;
+	}
+	for (const TWeakObjectPtr<ADAPlayerState>& Weak : Event.Participants)
+	{
+		UDAQuestComponent* Component = Weak.IsValid() ? Weak->FindComponentByClass<UDAQuestComponent>() : nullptr;
+		if (!Component)
+		{
+			continue;
+		}
+		bool bChanged = false;
+		for (FDAQuest& Quest : Component->GetServerQuests())
+		{
+			bChanged |= FDAQuestLogic::ApplyKill(Quest, Event.EnemyId, Event.Region, GetRules());
+		}
+		if (bChanged)
+		{
+			RebuildView(*Component);
+		}
+	}
+}
+
+// ---- Dialogue ----
+
+bool UDAQuestSubsystem::BuildDialogue(const ADAPlayerState* Player, FDANpcId Npc, FDADialogueResult& Out) const
+{
+	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	const FDANpcRecord* Record = Sim ? Sim->GetSimulation().FindNpc(Npc) : nullptr;
+	if (!Player || !Record || !Record->IsAlive())
+	{
+		return false;
+	}
+	FDADialogueContext Context(Sim->GetSimulation(), Npc, FDAPersonRef::FromPlayer(Player->GetPlayerId()));
+	// Different words each visit, but repeatable from the log: the seed is the sim hour the player asks in.
+	Context.Seed = static_cast<uint64>(Sim->GetSimTimeSeconds() / 3600.0);
+	if (const TArray<FDAQuest>* Board = Boards.Find(Record->HomeRegion))
+	{
+		for (const FDAQuest& Quest : *Board)
+		{
+			if (Quest.Giver == Npc)
+			{
+				Context.Offers.Add(Quest);
+			}
+		}
+	}
+	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
+	Context.ItemName = [Catalog](FName Item) -> FString
+	{
+		const UDAItemDefinition* Def = Catalog ? Catalog->FindItemDefinition(Item) : nullptr;
+		return (Def && !Def->DisplayName.IsEmpty()) ? Def->DisplayName.ToString() : Item.ToString();
+	};
+	Context.EnemyName = [](FName Enemy) -> FString
+	{
+		const UDAEnemyDefinition* Def = DAEnemyPresets::FindDefinition(Enemy);
+		return (Def && !Def->DisplayName.IsEmpty()) ? Def->DisplayName.ToString() : Enemy.ToString();
+	};
+	FDADialogueBuilder::Build(Context, GetDefault<UDAQuestSettings>()->Dialogue, Out);
+	return true;
+}
+
+// ---- Views ----
+
+void UDAQuestSubsystem::RebuildView(UDAQuestComponent& Component) const
+{
+	TArray<FDAQuestView> Views;
+	for (const FDAQuest& Quest : Component.GetServerQuests())
+	{
+		Views.Add(MakeView(Quest));
+	}
+	Component.SetView(MoveTemp(Views));
+}
+
+FDAQuestView UDAQuestSubsystem::MakeView(const FDAQuest& Quest) const
+{
+	FDAQuestView View;
+	View.QuestId = Quest.QuestId;
+	View.Kind = Quest.Kind;
+	View.Status = Quest.Status;
+	View.Region = Quest.Region;
+	View.Progress = Quest.Progress;
+	View.RewardCoins = Quest.RewardCoins;
+
+	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	const FDANpcRecord* Giver = Sim ? Sim->GetSimulation().FindNpc(Quest.Giver) : nullptr;
+	View.GiverName = (Giver && !Giver->DisplayName.IsEmpty()) ? Giver->DisplayName : TEXT("A local");
+	if (Sim)
+	{
+		View.SimHoursLeft = static_cast<float>(FMath::Max(0.0, Quest.ExpiresSimTime - Sim->GetSimTimeSeconds()) / 3600.0);
+	}
+	const FString Place = Quest.Region.IsNone() ? FString(TEXT("the area")) : Quest.Region.ToString().Replace(TEXT("_"), TEXT(" "));
+
+	if (Quest.Kind == EDAQuestKind::Deliver)
+	{
+		FString ItemName = Quest.ItemId.ToString();
+		if (const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this))
+		{
+			if (const UDAItemDefinition* Item = Catalog->FindItemDefinition(Quest.ItemId); Item && !Item->DisplayName.IsEmpty())
+			{
+				ItemName = Item->DisplayName.ToString();
+			}
+		}
+		View.Required = Quest.ItemCount;
+		View.Title = FString::Printf(TEXT("Food for %s"), *View.GiverName);
+		View.Description = FString::Printf(TEXT("%s is hungry and has nothing to eat. Bring %d x %s."), *View.GiverName, Quest.ItemCount, *ItemName);
+		return View;
+	}
+
+	TArray<FString> Names;
+	for (const FName EnemyId : Quest.TargetEnemyIds)
+	{
+		const UDAEnemyDefinition* Def = DAEnemyPresets::FindDefinition(EnemyId);
+		Names.Add(Def && !Def->DisplayName.IsEmpty() ? Def->DisplayName.ToString() : EnemyId.ToString());
+	}
+	View.Required = Quest.KillsRequired;
+	if (Quest.Reason == EDAQuestReason::Safety)
+	{
+		View.Title = FString::Printf(TEXT("Make %s safer"), *Place);
+		View.Description = FString::Printf(TEXT("%s doesn't feel safe. Defeat %d of: %s."), *View.GiverName, Quest.KillsRequired, *FString::Join(Names, TEXT(", ")));
+	}
+	else
+	{
+		View.Title = FString::Printf(TEXT("Answer for the trouble near %s"), *Place);
+		View.Description = FString::Printf(TEXT("%s has been talking about robbers and killers nearby. Defeat %d of: %s."), *View.GiverName, Quest.KillsRequired, *FString::Join(Names, TEXT(", ")));
+	}
+	return View;
+}

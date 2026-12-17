@@ -1,0 +1,119 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Combat/DAEnemyAttack.h"
+#include "Engine/DataAsset.h"
+#include "Enemies/DAEnemyLoot.h"
+#include "DAEnemyDefinition.generated.h"
+
+class ADAEnemyCharacter;
+
+/** When an enemy notices players, how far it chases, and when it gives up. */
+USTRUCT(BlueprintType)
+struct DAENCOUNTERS_API FDAAggroRules
+{
+	GENERATED_BODY()
+
+	/** A living player this close (cm) is noticed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aggro", meta = (ClampMin = "100.0", Units = "cm"))
+	float AggroRadius = 1200.f;
+
+	/** If the enemy is ever this far from its home, it stops, drops its target and walks home (cm). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aggro", meta = (ClampMin = "200.0", Units = "cm"))
+	float LeashRadius = 3000.f;
+
+	/** The enemy gives up if it has not been within AggroRadius of its target (and not been hurt) for this long. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aggro", meta = (ClampMin = "1.0", Units = "s"))
+	float GiveUpSeconds = 10.f;
+
+	/** Walking home, the enemy ignores everyone and heals to full, so it cannot be kited, reset and farmed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Aggro")
+	bool bHealFullOnReset = true;
+};
+
+/**
+ * What a kind of enemy is: stats, attacks, loot, faction, aggro and leash. Spawners and quests refer to it by ID
+ * (the asset name is the stable ID: do not rename shipped enemies). Tuning lives here; logic lives in C++.
+ *
+ * Visuals live on the actor class: make a Blueprint of ADAEnemyCharacter with a skeletal mesh and an animation
+ * Blueprint from the purchased packs, and point ActorClass at it. Attack montages go on each attack.
+ */
+UCLASS(BlueprintType, Const)
+class DAENCOUNTERS_API UDAEnemyDefinition : public UPrimaryDataAsset
+{
+	GENERATED_BODY()
+
+public:
+	/** Primary asset type registered in DefaultGame.ini. */
+	static const FPrimaryAssetType AssetType;
+
+	UDAEnemyDefinition();
+
+	virtual FPrimaryAssetId GetPrimaryAssetId() const override;
+
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	FName GetEnemyId() const { return GetFName(); }
+
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+
+	/** Empty if the definition is usable, otherwise the first problem. Shared by editor validation and tests. */
+	virtual FString Validate() const;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Display")
+	FText DisplayName;
+
+	/** Who this enemy belongs to ("Bandits", "Undead"). Enemies of one faction never fight each other. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy")
+	FName Faction;
+
+	/** Shown on the nameplate and used by quests to scale their reward. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy", meta = (ClampMin = "1"))
+	int32 Level = 1;
+
+	/** Blueprint subclass of ADAEnemyCharacter with the mesh and animation. Empty = the plain C++ class (capsule only). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy")
+	TSoftClassPtr<ADAEnemyCharacter> ActorClass;
+
+	// ---- Stats ----
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats", meta = (ClampMin = "1.0"))
+	float MaxHealth = 100.f;
+
+	/** Percent (0-100) of incoming damage removed. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats", meta = (ClampMin = "0.0", ClampMax = "90.0"))
+	float DamageReduction = 0.f;
+
+	/** Walking speed while chasing, in cm/s. Players run at about 600. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats", meta = (ClampMin = "50.0", Units = "cm/s"))
+	float ChaseSpeed = 450.f;
+
+	// ---- Behaviour ----
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Behaviour")
+	FDAAggroRules Aggro;
+
+	/** Attacks the enemy chooses from. At least one. Boss definitions pick from these by phase. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Behaviour")
+	TArray<FDAEnemyAttack> Attacks;
+
+	// ---- Rewards ----
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Loot")
+	FDALootTable Loot;
+
+	/** Seconds after the kill during which only the killer may loot the drop. 0 = anyone at once. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Loot", meta = (ClampMin = "0.0", Units = "s"))
+	float LootExclusiveSeconds = 15.f;
+
+	/** Players who did at least this share of the damage count as having helped: they share the coin and get kill credit for quests. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Loot", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float MinContributionShare = 0.1f;
+
+	/** How long the body stays after death, in seconds. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy", meta = (ClampMin = "1.0", Units = "s"))
+	float CorpseSeconds = 8.f;
+};

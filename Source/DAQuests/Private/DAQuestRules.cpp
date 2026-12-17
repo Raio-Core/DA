@@ -1,0 +1,59 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "DAQuestRules.h"
+
+const TArray<FName>& FDAQuestRules::GetHostiles(FName Region) const
+{
+	if (const FDAQuestHostiles* Found = RegionHostiles.Find(Region); Found && !Found->EnemyIds.IsEmpty())
+	{
+		return Found->EnemyIds;
+	}
+	return DefaultHostiles;
+}
+
+bool FDAQuestLogic::IsExpired(const FDAQuest& Quest, double SimNow)
+{
+	return SimNow >= Quest.ExpiresSimTime;
+}
+
+bool FDAQuestLogic::ApplyKill(FDAQuest& Quest, FName EnemyId, FName EnemyRegion, const FDAQuestRules& Rules)
+{
+	if (Quest.Status != EDAQuestStatus::Active || Quest.Kind != EDAQuestKind::Hunt || Quest.Progress >= Quest.KillsRequired)
+	{
+		return false;
+	}
+	if (!Quest.TargetEnemyIds.Contains(EnemyId))
+	{
+		return false;
+	}
+	if (Rules.bHuntRequiresRegionMatch && EnemyRegion != Quest.Region)
+	{
+		return false;
+	}
+	++Quest.Progress;
+	if (Quest.Progress >= Quest.KillsRequired)
+	{
+		Quest.Status = EDAQuestStatus::ReadyToTurnIn;
+	}
+	return true;
+}
+
+int64 FDAQuestLogic::DeliverReward(const FDAQuestRules& Rules, int32 Count, float NeedLevel)
+{
+	const float Emptiness = 1.f - FMath::Clamp(NeedLevel, 0.f, 1.f);
+	const double Base = static_cast<double>(FMath::Max(0, Count)) * Rules.RewardPerDeliveredItem;
+	const double Reward = Base * (1.0 + Rules.UrgencyBonus * Emptiness);
+	return FMath::Clamp<int64>(FMath::CeilToInt64(Reward), 0, Rules.MaxRewardCoins);
+}
+
+int32 FDAQuestLogic::HuntKills(const FDAQuestRules& Rules, float Severity)
+{
+	const int32 Min = FMath::Max(1, Rules.MinKills);
+	const int32 Max = FMath::Max(Min, Rules.MaxKills);
+	return FMath::Clamp(FMath::RoundToInt(static_cast<float>(Min) + FMath::Max(0.f, Severity) - 1.f), Min, Max);
+}
+
+int64 FDAQuestLogic::HuntReward(const FDAQuestRules& Rules, int32 Kills)
+{
+	return FMath::Clamp<int64>(static_cast<int64>(FMath::Max(0, Kills)) * Rules.RewardPerKill, 0, Rules.MaxRewardCoins);
+}
