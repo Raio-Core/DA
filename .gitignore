@@ -76,3 +76,5 @@ Desktop.ini
 
 # Shader cache
 *.shadercache
+# Purchased packs stay out of git (Raioix, 2026-12-17). Copy them in from PreMade on a new machine.
+Content/ThirdParty/
