@@ -1,0 +1,170 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "Persistence/DASaveRecords.h"
+#include "DAPersistenceSubsystem.generated.h"
+
+class AController;
+class AGameModeBase;
+class APlayerController;
+class APlayerState;
+class FDAPersistenceCore;
+class UDAMarketSubsystem;
+
+/** Where server saving stands. */
+UENUM(BlueprintType)
+enum class EDAPersistenceState : uint8
+{
+	/** Turned off in settings, or not a server. Trading is never held back. */
+	Disabled,
+	/** Waiting to read the saved world. Markets are closed. */
+	NotStarted,
+	/** Loaded and saving. */
+	Running,
+	/** The saved world could not be used safely. Markets stay closed and nothing is written, so no data is lost. */
+	Blocked,
+	/** The final checkpoint was written; nothing more is saved this session. */
+	ShutDown,
+};
+
+/**
+ * Server-side saving of player inventories, coin and regional markets.
+ *
+ * When it saves:
+ *  - On start, before anyone can trade, it reads the saved world, imports each region's orders and claims,
+ *    checks every region's conservation ledger and opens only the regions that pass.
+ *  - On login it restores the player's inventory and coin. Until that is done the player can't trade.
+ *  - On logout the player is captured and a checkpoint follows within MinSecondsBetweenCheckpoints.
+ *  - Every AutosaveIntervalSeconds, and on shutdown.
+ *
+ * Every save is one atomic world checkpoint followed by per-player files (see FDAPersistenceCore for why).
+ * Players are keyed by their online unique ID; players with only a per-session fallback ID play normally but
+ * nothing of theirs is saved.
+ *
+ * Other systems add their own data with RegisterPlayerSection / RegisterWorldSection (equipment, the NPC
+ * simulation). Register before the world begins play. Sections nobody registered are kept and written back.
+ *
+ * Server only. Configure in Project Settings > Game > DarkAge Server Saving.
+ */
+UCLASS()
+class DAGAMEPLAY_API UDAPersistenceSubsystem : public UWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	/** Writes a player section. Return false to write nothing for this player. */
+	using FPlayerSectionWriter = TFunction<bool(const APlayerState& /*Player*/, TArray<uint8>& /*OutData*/)>;
+	/** Applies a saved player section on login. Return false (with a reason) if it can't be applied. */
+	using FPlayerSectionReader = TFunction<bool(APlayerState& /*Player*/, uint32 /*SavedVersion*/, const TArray<uint8>& /*Data*/, FString& /*OutError*/)>;
+	using FWorldSectionWriter = TFunction<bool(TArray<uint8>& /*OutData*/)>;
+	using FWorldSectionReader = TFunction<bool(uint32 /*SavedVersion*/, const TArray<uint8>& /*Data*/, FString& /*OutError*/)>;
+
+	/** The world's persistence subsystem on the server, or null. */
+	static UDAPersistenceSubsystem* GetServer(const UObject* WorldContextObject);
+
+	/**
+	 * True if this player may trade now: saving is off, or the player's saved state has been loaded (or they are a
+	 * new player, or one whose ID is never saved). False while loading, and for a player whose save failed to load.
+	 */
+	static bool IsPlayerReadyToTrade(const APlayerState* PlayerState);
+
+	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Deinitialize() override;
+
+	UFUNCTION(BlueprintPure, Category = "DA|Saving")
+	EDAPersistenceState GetState() const { return State; }
+
+	/** Writes a checkpoint now. False if saving is not running or the write failed (the previous save stays). */
+	bool SaveNow(const FString& Reason);
+
+	void RegisterPlayerSection(FName SectionId, uint32 Version, FPlayerSectionWriter Writer, FPlayerSectionReader Reader);
+	void RegisterWorldSection(FName SectionId, uint32 Version, FWorldSectionWriter Writer, FWorldSectionReader Reader);
+
+private:
+	enum class EPlayerLoad : uint8
+	{
+		/** Loaded (or new). Saved with every checkpoint. */
+		Ready,
+		/** Per-session fallback ID. Plays and trades; never saved. */
+		Unsaved,
+		/** The saved record could not be loaded or applied. Can't trade; never saved, so the record survives. */
+		Blocked,
+	};
+
+	struct FTrackedPlayer
+	{
+		TWeakObjectPtr<APlayerState> PlayerState;
+		FString Key;
+		EPlayerLoad Load = EPlayerLoad::Blocked;
+		/** Sections from the save that no registered handler read, written back unchanged. */
+		TArray<FDASaveSection> CarriedSections;
+	};
+
+	struct FPlayerSectionHandler
+	{
+		uint32 Version = 0;
+		FPlayerSectionWriter Writer;
+		FPlayerSectionReader Reader;
+	};
+
+	struct FWorldSectionHandler
+	{
+		uint32 Version = 0;
+		FWorldSectionWriter Writer;
+		FWorldSectionReader Reader;
+	};
+
+	bool IsServerWorld() const;
+	bool IsSavingEnabledForWorld() const;
+	FString GetSaveDirectory() const;
+
+	/** Reads the saved world and opens the markets. Runs once, from world begin play or the first login. */
+	void EnsureStarted();
+
+	void HandlePostLogin(AGameModeBase* GameMode, APlayerController* NewPlayer);
+	void HandleLogout(AGameModeBase* GameMode, AController* Exiting);
+	void HandleWorldBeginTearDown(UWorld* InWorld);
+	void HandleEnginePreExit();
+	void HandleAutosave();
+
+	void LoadPlayer(APlayerState& PlayerState);
+	bool CapturePlayer(const FTrackedPlayer& Tracked, FDAPlayerSaveRecord& OutRecord) const;
+	FTrackedPlayer* FindTracked(const APlayerState* PlayerState);
+	const FTrackedPlayer* FindTracked(const APlayerState* PlayerState) const;
+
+	/** Saves soon after a logout, at most once per MinSecondsBetweenCheckpoints. */
+	void RequestCheckpointSoon(const FString& Reason);
+
+	/** Final save, then ShutDown. */
+	void SaveForShutdown(const FString& Reason);
+
+	UDAMarketSubsystem* GetMarkets() const;
+
+	EDAPersistenceState State = EDAPersistenceState::Disabled;
+	/** Shared, not unique, so this header needs no full type (the deleter is bound where it is made). */
+	TSharedPtr<FDAPersistenceCore> Core;
+
+	TArray<FTrackedPlayer> Players;
+
+	/** Saved markets not imported (region gone, or failed its checks). Written back unchanged. */
+	TMap<FName, FDAMarketSaveRecord> CarriedMarkets;
+	/** Saved world sections no registered handler read (yet). Written back unchanged; a late handler still gets them. */
+	TArray<FDASaveSection> CarriedWorldSections;
+
+	TMap<FName, FPlayerSectionHandler> PlayerSections;
+	TMap<FName, FWorldSectionHandler> WorldSections;
+
+	FTimerHandle AutosaveTimer;
+	FTimerHandle PendingCheckpointTimer;
+	double LastCheckpointSeconds = -1.0e9;
+
+	FDelegateHandle PostLoginHandle;
+	FDelegateHandle LogoutHandle;
+	FDelegateHandle TearDownHandle;
+	FDelegateHandle PreExitHandle;
+};

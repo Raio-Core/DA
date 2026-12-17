@@ -19,5 +19,11 @@ public class DAGameplay : ModuleRules
 			// Public: DAInventoryComponent.h exposes an FFastArraySerializer.
 			"NetCore",
 		});
+
+		PrivateDependencyModuleNames.AddRange(new string[]
+		{
+			// UDAPersistenceSettings (Project Settings > Game > DarkAge Persistence).
+			"DeveloperSettings",
+		});
 	}
 }

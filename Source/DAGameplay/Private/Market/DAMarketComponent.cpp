@@ -13,6 +13,7 @@
 #include "Market/DAMarketRegionVolume.h"
 #include "Market/DAMarketSubsystem.h"
 #include "Net/UnrealNetwork.h"
+#include "Persistence/DAPersistenceSubsystem.h"
 
 namespace DAMarketComponentPrivate
 {
@@ -107,7 +108,11 @@ bool UDAMarketComponent::HasServerAuthority() const
 
 FDATraderId UDAMarketComponent::GetTraderId() const
 {
-	const APlayerState* PlayerState = Cast<APlayerState>(GetOwner());
+	return MakeTraderId(Cast<APlayerState>(GetOwner()));
+}
+
+FDATraderId UDAMarketComponent::MakeTraderId(const APlayerState* PlayerState)
+{
 	if (!PlayerState)
 	{
 		return FDATraderId();
@@ -118,8 +123,9 @@ FDATraderId UDAMarketComponent::GetTraderId() const
 	{
 		return FDATraderId::Player(FName(*UniqueId.ToString()));
 	}
-	// No online ID (offline standalone): fall back to the session player ID. Not stable across sessions.
-	return FDATraderId::Player(FName(*FString::Printf(TEXT("Session_%d"), PlayerState->GetPlayerId())));
+	// No online ID (offline standalone): fall back to the session player ID. Not stable across sessions,
+	// so the persistence layer never saves anything keyed by it (see FDATraderId::IsPersistable).
+	return FDATraderId::SessionFallback(PlayerState->GetPlayerId());
 }
 
 UDAInventoryComponent* UDAMarketComponent::GetInventoryComponent() const
@@ -220,6 +226,12 @@ EDAMarketResult UDAMarketComponent::CheckRegion(FName RegionId) const
 	{
 		return EDAMarketResult::UnknownRegion;
 	}
+	// Nothing may move in or out of this player's bags until their saved record is loaded: a collect into the
+	// empty starting inventory would be overwritten by the load, and a record that failed to load is never saved.
+	if (!UDAPersistenceSubsystem::IsPlayerReadyToTrade(Cast<APlayerState>(GetOwner())))
+	{
+		return EDAMarketResult::MarketClosed;
+	}
 	return EDAMarketResult::Success;
 }
 
@@ -239,6 +251,10 @@ void UDAMarketComponent::CollectIntoBags(bool bReportNothing)
 	if (!Markets || !Inventory || !Wallet || !Catalog || !Trader.IsValid() || CurrentRegionId.IsNone())
 	{
 		return;
+	}
+	if (!UDAPersistenceSubsystem::IsPlayerReadyToTrade(Cast<APlayerState>(GetOwner())))
+	{
+		return; // Claims keep waiting in the market until the player's record is loaded.
 	}
 
 	DAMarketComponentPrivate::FPlayerMarketAccount Account(Trader, *Inventory, *Wallet, *Catalog);

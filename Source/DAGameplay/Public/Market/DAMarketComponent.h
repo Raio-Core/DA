@@ -55,6 +55,12 @@ public:
 	/** Server only: who this player is to the market. Invalid until the player state has an ID. */
 	FDATraderId GetTraderId() const;
 
+	/**
+	 * Who a player is to the market (and to saving): their online unique ID, or a per-session fallback when they
+	 * have none. The persistence layer keys saved players by this, so both always agree.
+	 */
+	static FDATraderId MakeTraderId(const APlayerState* PlayerState);
+
 	// ---- Server only ----
 
 	/** Moves the player into a region (or None). Usually called by ADAMarketRegionVolume. Collects waiting claims. */

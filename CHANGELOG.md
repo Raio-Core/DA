@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `UDAInventoryComponent` on `ADAPlayerState`: server-only changes, owner-only fast-array replication, validated client request RPCs and timed crafting
 - `UDAItemCatalogSubsystem` for ID lookups, and automation tests under `DA.Gameplay.Inventory`
 - Regional markets in `DAGameplay`: coin purses (`FDACoinPurse`, `UDAWalletComponent`), per-region order books (`FDARegionalMarket`) with escrow, price/time matching, partial fills, cancels and claims, a `DAMarketRegion` data asset for per-region fees and tax, `UDAMarketSubsystem` on the server, `UDAMarketComponent` for player requests, `ADAMarketRegionVolume`, and automation tests under `DA.Gameplay.Market`
+- Server persistence in `DAGameplay`: player bags and coin, and every region's market (orders, escrow, claims) saved in atomic, versioned checkpoints with migrations, crash recovery and a conservation check on load (`UDAPersistenceSubsystem`, `FDAPersistenceCore`, `FDAFileSaveStore`), and automation tests under `DA.Gameplay.Persistence`
 - Comprehensive README.md with architecture diagrams, setup guides, and contributing guidelines
 - CONTRIBUTING.md with detailed development workflow and coding standards
 - GitHub Actions CI/CD pipeline (`.github/workflows/ci.yml`)

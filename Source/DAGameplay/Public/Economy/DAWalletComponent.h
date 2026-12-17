@@ -47,6 +47,9 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Coin")
 	FDAOnCoinsChanged OnCoinsChanged;
 
+	/** Server only, C++ only: sets the balance from the player's saved record. Used only by UDAPersistenceSubsystem. */
+	bool RestoreFromSave(int64 SavedCoins);
+
 private:
 	bool HasServerAuthority() const;
 

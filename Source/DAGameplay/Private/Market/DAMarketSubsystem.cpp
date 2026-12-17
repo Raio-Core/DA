@@ -9,6 +9,7 @@
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Market/DAMarketAccount.h"
 #include "Market/DAMarketRegionDefinition.h"
+#include "Persistence/DASaveRecords.h"
 
 UDAMarketSubsystem* UDAMarketSubsystem::GetServer(const UObject* WorldContextObject)
 {
@@ -33,13 +34,25 @@ void UDAMarketSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Super::OnWorldBeginPlay(InWorld);
 	if (IsServerWorld())
 	{
-		LoadRegionDefinitions();
+		EnsureRegionsRegistered();
 	}
+}
+
+void UDAMarketSubsystem::EnsureRegionsRegistered()
+{
+	if (bRegionsRegistered || !IsServerWorld())
+	{
+		return;
+	}
+	bRegionsRegistered = true;
+	LoadRegionDefinitions();
 }
 
 void UDAMarketSubsystem::Deinitialize()
 {
 	Markets.Reset();
+	OpenRegions.Reset();
+	bRegionsRegistered = false;
 	OnTradeExecuted.Clear();
 	Super::Deinitialize();
 }
@@ -91,7 +104,71 @@ FDARegionalMarket& UDAMarketSubsystem::RegisterRegion(FName RegionId, const FDAM
 	}
 	FDARegionalMarket& Market = Markets.Add(RegionId);
 	Market.Initialize(RegionId, Tuning);
+	if (!bHoldNewRegionsClosed)
+	{
+		OpenRegions.Add(RegionId);
+	}
 	return Market;
+}
+
+void UDAMarketSubsystem::OpenRegion(FName RegionId)
+{
+	if (Markets.Contains(RegionId))
+	{
+		OpenRegions.Add(RegionId);
+	}
+}
+
+bool UDAMarketSubsystem::ImportRegion(const FDAMarketSaveRecord& Record, FString* OutError)
+{
+	auto Fail = [OutError](const FString& Message)
+	{
+		if (OutError)
+		{
+			*OutError = Message;
+		}
+		return false;
+	};
+
+	FDARegionalMarket* Existing = Markets.Find(Record.RegionId);
+	if (!Existing)
+	{
+		return Fail(FString::Printf(TEXT("region %s is not registered"), *Record.RegionId.ToString()));
+	}
+	if (OpenRegions.Contains(Record.RegionId))
+	{
+		return Fail(FString::Printf(TEXT("region %s is already open"), *Record.RegionId.ToString()));
+	}
+	if (Existing->NumOpenOrders() > 0 || Existing->GetListingFeesCollected() > 0 || Existing->GetSalesTaxCollected() > 0)
+	{
+		return Fail(FString::Printf(TEXT("region %s has already traded"), *Record.RegionId.ToString()));
+	}
+
+	// Tuning always comes from the region asset, so designers' changes apply to saved markets.
+	FDARegionalMarket Loaded;
+	FString Error;
+	if (!FDARegionalMarket::ImportSaveRecord(Record, Existing->GetTuning(), Loaded, &Error))
+	{
+		return Fail(Error);
+	}
+	*Existing = MoveTemp(Loaded);
+	return true;
+}
+
+bool UDAMarketSubsystem::ExportRegion(FName RegionId, FDAMarketSaveRecord& Record, int32* OutSkippedOrders, int32* OutSkippedClaims) const
+{
+	const FDARegionalMarket* Market = Markets.Find(RegionId);
+	if (!Market)
+	{
+		return false;
+	}
+	FString Error;
+	if (!Market->ExportSaveRecord(Record, OutSkippedOrders, OutSkippedClaims, &Error))
+	{
+		UE_LOG(LogDAGameplay, Error, TEXT("Markets: %s could not be exported for saving: %s"), *RegionId.ToString(), *Error);
+		return false;
+	}
+	return true;
 }
 
 TArray<FName> UDAMarketSubsystem::GetRegionIds() const
@@ -113,6 +190,11 @@ FDAMarketPlaceResult UDAMarketSubsystem::PlaceOrder(FName RegionId, FDAMarketAcc
 	if (!Market)
 	{
 		Out.Result = EDAMarketResult::UnknownRegion;
+		return Out;
+	}
+	if (!OpenRegions.Contains(RegionId))
+	{
+		Out.Result = EDAMarketResult::MarketClosed;
 		return Out;
 	}
 	const FDAItemCatalog* Catalog = UDAItemCatalogSubsystem::Get(this);
@@ -140,7 +222,15 @@ EDAMarketResult UDAMarketSubsystem::CancelOrder(FName RegionId, const FDATraderI
 		return EDAMarketResult::NoAuthority;
 	}
 	FDARegionalMarket* Market = Markets.Find(RegionId);
-	return Market ? Market->CancelOrder(Trader, OrderId) : EDAMarketResult::UnknownRegion;
+	if (!Market)
+	{
+		return EDAMarketResult::UnknownRegion;
+	}
+	if (!OpenRegions.Contains(RegionId))
+	{
+		return EDAMarketResult::MarketClosed;
+	}
+	return Market->CancelOrder(Trader, OrderId);
 }
 
 FDAMarketCollectResult UDAMarketSubsystem::Collect(FName RegionId, FDAMarketAccount& Account)
@@ -155,6 +245,11 @@ FDAMarketCollectResult UDAMarketSubsystem::Collect(FName RegionId, FDAMarketAcco
 	if (!Market)
 	{
 		Out.Result = EDAMarketResult::UnknownRegion;
+		return Out;
+	}
+	if (!OpenRegions.Contains(RegionId))
+	{
+		Out.Result = EDAMarketResult::MarketClosed;
 		return Out;
 	}
 	return Market->Collect(Account);

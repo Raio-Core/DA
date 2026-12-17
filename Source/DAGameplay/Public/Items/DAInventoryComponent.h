@@ -144,6 +144,16 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Inventory")
 	FDAOnCraftFinished OnCraftFinished;
 
+	// ---- Saving (server only, C++ only) ----
+
+	/**
+	 * Replaces the inventory with a saved one when the player's record loads. Slots are copied by index into this
+	 * component's own slot layout; items from saved slots past the end are stacked into free space. If anything
+	 * would not fit, nothing changes and NotEnoughSpace is returned, so no saved item is ever dropped.
+	 * Used only by UDAPersistenceSubsystem.
+	 */
+	EDAInventoryResult RestoreFromSave(TConstArrayView<FDAInventorySlot> SavedSlots);
+
 protected:
 	// ---- Tuning (Blueprint defaults only) ----
 
