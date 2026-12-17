@@ -173,9 +173,9 @@ void UDAUIMapPanel::UpdatePlayer()
 	bool bInside = true;
 	const FVector Location = Pawn->GetActorLocation();
 	const FVector2D Pixel = WorldToMapPixels(Location, bInside);
-	if (UCanvasPanelSlot* Slot = Cast<UCanvasPanelSlot>(PlayerMarker->Slot))
+	if (UCanvasPanelSlot* MarkerSlot = Cast<UCanvasPanelSlot>(PlayerMarker->Slot))
 	{
-		Slot->SetPosition(Pixel);
+		MarkerSlot->SetPosition(Pixel);
 	}
 	// The arrow points up (north) at yaw 0; UMG rotates clockwise, like a compass heading.
 	const float Heading = DAUIMapLogic::HeadingDegrees(PC->GetControlRotation().Yaw);
