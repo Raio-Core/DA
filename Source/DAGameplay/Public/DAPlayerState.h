@@ -11,6 +11,7 @@ class UDAAbilitySystemComponent;
 class UDAAttributeSet;
 class UDAInventoryComponent;
 class UDAEquipmentComponent;
+class UDALooterComponent;
 
 /**
  * Owns the player's Ability System Component so abilities, effects and attributes survive pawn death and respawn.
@@ -39,6 +40,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Equipment")
 	UDAEquipmentComponent* GetEquipmentComponent() const { return EquipmentComponent; }
 
+	UFUNCTION(BlueprintPure, Category = "Loot")
+	UDALooterComponent* GetLooterComponent() const { return LooterComponent; }
+
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Abilities")
 	TObjectPtr<UDAAbilitySystemComponent> AbilitySystemComponent;
@@ -53,4 +57,8 @@ private:
 	/** Next to the inventory and the ASC, so worn gear and its stats survive respawn until a drop rule takes them. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Equipment", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDAEquipmentComponent> EquipmentComponent;
+
+	/** Sends this player's validated loot requests; on the player state because the client owns it. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Loot", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDALooterComponent> LooterComponent;
 };

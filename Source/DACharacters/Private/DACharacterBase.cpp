@@ -11,6 +11,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameModeBase.h"
 #include "TimerManager.h"
+#include "Zones/DAZoneRiskSubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDACharacter, Log, All);
 
@@ -101,6 +102,15 @@ void ADACharacterBase::HandleOutOfHealth(AActor* DamageInstigator, float DamageT
 	UE_LOG(LogDACharacter, Log, TEXT("%s died (killed by %s)"), *GetName(), *GetNameSafe(DamageInstigator));
 	ASC->SetLooseGameplayTagCount(DAGameplayTags::State_Dead, 1, EGameplayTagReplicationState::TagOnly);
 	ASC->CancelAllAbilities();
+
+	// Zone-tier death drops (server only) and the player-death event. Tether gear never drops.
+	if (ADAPlayerState* PS = GetPlayerState<ADAPlayerState>())
+	{
+		if (UDAZoneRiskSubsystem* Zones = UDAZoneRiskSubsystem::Get(this))
+		{
+			Zones->HandlePlayerDeath(PS, DamageInstigator, GetActorLocation());
+		}
+	}
 	MulticastOnDeath();
 
 	GetWorldTimerManager().SetTimer(RespawnTimer, this, &ADACharacterBase::ServerRespawn, RespawnDelay, false);
