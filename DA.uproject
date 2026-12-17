@@ -40,6 +40,11 @@
 			"LoadingPhase": "Default"
 		},
 		{
+			"Name": "DALivelihoods",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "DAUI",
 			"Type": "ClientOnly",
 			"LoadingPhase": "Default"
