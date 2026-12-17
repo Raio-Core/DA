@@ -3,10 +3,16 @@
 #include "DAUIWidgets.h"
 
 #include "Blueprint/WidgetTree.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
+#include "Components/Image.h"
 #include "Components/PanelWidget.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
 #include "DAPlayerState.h"
+#include "Engine/Texture2D.h"
+#include "Items/DAItemCatalogSubsystem.h"
+#include "Items/DAItemDefinition.h"
 #include "Styling/CoreStyle.h"
 
 UDAUISlotButton::UDAUISlotButton()
@@ -90,6 +96,63 @@ namespace DAUIBuild
 		Box->AddChild(OutLabel);
 		Button->AddChild(Box);
 		return Button;
+	}
+
+	UDAUISlotButton* ItemSlotButton(UWidgetTree& Tree, int32 Group, int32 Index, UImage*& OutIcon, UTextBlock*& OutLabel, float MinWidth, float MinHeight, float IconSize)
+	{
+		UDAUISlotButton* Button = Tree.ConstructWidget<UDAUISlotButton>();
+		Button->Group = Group;
+		Button->Index = Index;
+		SetButtonColor(Button, SlotColor());
+
+		USizeBox* Box = Tree.ConstructWidget<USizeBox>();
+		Box->SetMinDesiredWidth(MinWidth);
+		Box->SetMinDesiredHeight(MinHeight);
+		UHorizontalBox* Row = Tree.ConstructWidget<UHorizontalBox>();
+
+		OutIcon = Tree.ConstructWidget<UImage>();
+		OutIcon->SetDesiredSizeOverride(FVector2D(IconSize, IconSize));
+		OutIcon->SetVisibility(ESlateVisibility::Collapsed);
+		Row->AddChildToHorizontalBox(OutIcon)->SetPadding(FMargin(0.f, 0.f, 4.f, 0.f));
+
+		OutLabel = Text(Tree, FText::GetEmpty(), 12);
+		OutLabel->SetAutoWrapText(true);
+		UHorizontalBoxSlot* LabelSlot = Row->AddChildToHorizontalBox(OutLabel);
+		LabelSlot->SetVerticalAlignment(VAlign_Center);
+		LabelSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+
+		Box->AddChild(Row);
+		Button->AddChild(Box);
+		return Button;
+	}
+
+	void SetItemIcon(UImage* Image, const UObject* WorldContext, FName ItemId, float IconSize)
+	{
+		if (!Image)
+		{
+			return;
+		}
+		UTexture2D* Texture = nullptr;
+		if (!ItemId.IsNone())
+		{
+			if (const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(WorldContext))
+			{
+				if (const UDAItemDefinition* Def = Catalog->FindItemDefinition(ItemId))
+				{
+					Texture = Def->Icon.LoadSynchronous();
+				}
+			}
+		}
+		if (Texture)
+		{
+			Image->SetBrushFromTexture(Texture);
+			Image->SetDesiredSizeOverride(FVector2D(IconSize, IconSize));
+			Image->SetVisibility(ESlateVisibility::HitTestInvisible);
+		}
+		else
+		{
+			Image->SetVisibility(ESlateVisibility::Collapsed);
+		}
 	}
 
 	void Clear(UPanelWidget* Panel)

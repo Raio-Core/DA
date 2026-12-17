@@ -10,6 +10,7 @@
 class ADAPlayerState;
 class UPanelWidget;
 class UTextBlock;
+class UImage;
 class UWidgetTree;
 class UDAUISlotButton;
 
@@ -95,6 +96,15 @@ namespace DAUIBuild
 
 	/** A slot-style button whose label text is returned through OutLabel so the panel can change it later. */
 	DAUI_API UDAUISlotButton* SlotButton(UWidgetTree& Tree, int32 Group, int32 Index, UTextBlock*& OutLabel, float MinWidth = 96.f, float MinHeight = 56.f);
+
+	/** Like SlotButton, with a small icon to the left of the label. The icon starts collapsed; see SetItemIcon. */
+	DAUI_API UDAUISlotButton* ItemSlotButton(UWidgetTree& Tree, int32 Group, int32 Index, UImage*& OutIcon, UTextBlock*& OutLabel, float MinWidth = 96.f, float MinHeight = 56.f, float IconSize = 32.f);
+
+	/**
+	 * Shows the item's Icon (from its definition) in Image, or collapses Image when the item has none.
+	 * Loads the texture synchronously the first time; icons are small and soft-referenced so the server never loads them.
+	 */
+	DAUI_API void SetItemIcon(UImage* Image, const UObject* WorldContext, FName ItemId, float IconSize = 32.f);
 
 	/** Removes every child of Panel. */
 	DAUI_API void Clear(UPanelWidget* Panel);

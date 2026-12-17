@@ -7,6 +7,7 @@
 #include "Components/Button.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
+#include "Components/Image.h"
 #include "Components/ScrollBox.h"
 #include "Components/TextBlock.h"
 #include "Components/UniformGridPanel.h"
@@ -224,11 +225,13 @@ void UDAUICharacterPanel::Redraw()
 	for (int32 i = 0; i < Slots.Num(); ++i)
 	{
 		UTextBlock* Label = nullptr;
-		UDAUISlotButton* Button = DAUIBuild::SlotButton(*WidgetTree, BagGroup, i, Label);
+		UImage* Icon = nullptr;
+		UDAUISlotButton* Button = DAUIBuild::ItemSlotButton(*WidgetTree, BagGroup, i, Icon, Label);
 		Button->OnSlotClicked.AddDynamic(this, &UDAUICharacterPanel::HandleSlotButton);
 		if (!Slots[i].IsEmpty())
 		{
 			Label->SetText(FText::Format(LOCTEXT("BagSlot", "{0}\nx{1}"), ItemName(this, Slots[i].ItemId), Slots[i].Count));
+			DAUIBuild::SetItemIcon(Icon, this, Slots[i].ItemId);
 		}
 		BagGrid->AddChildToUniformGrid(Button, i / BagColumns, i % BagColumns);
 		BagButtons.Add(Button);
@@ -244,13 +247,15 @@ void UDAUICharacterPanel::Redraw()
 		const FDAEquipmentSlotDefinition Def = Equipment->GetSlotDefinition(i);
 		const bool bTether = Equipment->IsTetherSlot(i);
 		UTextBlock* Label = nullptr;
-		UDAUISlotButton* Button = DAUIBuild::SlotButton(*WidgetTree, GearGroup, i, Label, 220.f, 28.f);
+		UImage* Icon = nullptr;
+		UDAUISlotButton* Button = DAUIBuild::ItemSlotButton(*WidgetTree, GearGroup, i, Icon, Label, 220.f, 36.f, 28.f);
 		Button->OnSlotClicked.AddDynamic(this, &UDAUICharacterPanel::HandleSlotButton);
 		const FName Item = Equipment->GetEquippedItem(i);
 		const FText SlotName = FText::FromName(Def.SlotName);
 		Label->SetText(Item.IsNone()
 			? FText::Format(LOCTEXT("GearEmpty", "{0}: -"), SlotName)
 			: FText::Format(LOCTEXT("GearFull", "{0}: {1}"), SlotName, ItemName(this, Item)));
+		DAUIBuild::SetItemIcon(Icon, this, Item, 28.f);
 		if (bTether)
 		{
 			Label->SetColorAndOpacity(FSlateColor(DAUIBuild::AccentColor()));

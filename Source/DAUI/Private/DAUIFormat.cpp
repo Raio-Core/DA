@@ -209,6 +209,22 @@ namespace DAUIFormat
 		default:                       return LOCTEXT("TierUnknown", "Unknown");
 		}
 	}
+
+	FText PostBountyResult(EDAPostBountyResult Result)
+	{
+		switch (Result)
+		{
+		case EDAPostBountyResult::Success:               return LOCTEXT("BtOk", "Bounty posted.");
+		case EDAPostBountyResult::InvalidPlayer:         return LOCTEXT("BtInvalid", "That player cannot be marked.");
+		case EDAPostBountyResult::FunderIsTarget:        return LOCTEXT("BtSelf", "You cannot put a bounty on yourself.");
+		case EDAPostBountyResult::BelowMinimum:          return LOCTEXT("BtMin", "That is below the smallest bounty allowed.");
+		case EDAPostBountyResult::TooManyActiveBounties: return LOCTEXT("BtTooMany", "You already have too many bounties posted.");
+		case EDAPostBountyResult::NoCoinBank:            return LOCTEXT("BtNoBank", "Bounties are not open yet.");
+		case EDAPostBountyResult::NotEnoughCoins:        return LOCTEXT("BtBroke", "You cannot afford that.");
+		case EDAPostBountyResult::NoAuthority:           return LOCTEXT("BtNoAuth", "That cannot be done here.");
+		default:                                         return LOCTEXT("BtUnknown", "That did not work.");
+		}
+	}
 }
 
 #undef LOCTEXT_NAMESPACE

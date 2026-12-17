@@ -7,6 +7,7 @@
 #include "Items/DAEquipment.h"
 #include "Market/DAMarketTypes.h"
 #include "Infamy/DAInfamyTypes.h"
+#include "Infamy/DABountyBoard.h"
 
 /**
  * Text for the screens, as pure functions so they can be unit tested without a world.
@@ -28,4 +29,5 @@ namespace DAUIFormat
 	DAUI_API FText EquipmentResult(EDAEquipmentResult Result);
 	DAUI_API FText MarketResult(EDAMarketResult Result);
 	DAUI_API FText InfamyTier(EDAInfamyTier Tier);
+	DAUI_API FText PostBountyResult(EDAPostBountyResult Result);
 }

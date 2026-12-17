@@ -67,7 +67,7 @@ public:
 
 	/**
 	 * Server: Funder puts Coins on Target's head. Coins are escrowed through the coin bank first and the bounty goes
-	 * up only if that worked. Not exposed to clients yet; a bounty board UI will call this through a validated RPC.
+	 * up only if that worked. Clients reach it only through UDAInfamyComponent::RequestPostBounty, which rate-limits and passes intent only.
 	 */
 	EDAPostBountyResult PostPlayerBounty(ADAPlayerState* Funder, const FDAPlayerKey& Target, int64 Coins);
 
