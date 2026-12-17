@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `DAUI` module (client-only, unbuilt): in-game window with Character (bags, gear, three Tether slots), Market (browse, order form, own orders, collect) and Bounties (own tier and marked players) screens, opened with I, M and J. Screens build their layout in C++ and only call the existing `Request*` functions; tests under `DA.UI`
 - Item and recipe foundation in `DAGameplay`: `UDAItemDefinition` and `UDARecipeDefinition` primary data assets, registered with the Asset Manager
 - `FDAInventory`, an actor-free inventory struct shared by players and the server NPC simulation, with all-or-nothing add, remove, move/split/merge/swap, exchange and craft
 - `UDAInventoryComponent` on `ADAPlayerState`: server-only changes, owner-only fast-array replication, validated client request RPCs and timed crafting
