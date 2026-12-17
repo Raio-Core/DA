@@ -89,12 +89,12 @@ void ADAWorldEnvironment::Tick(float DeltaSeconds)
 	const UDAWorldEnvironmentSettings* Settings = GetDefault<UDAWorldEnvironmentSettings>();
 
 	double Now = 0.0;
-	float Ratio = 0.f;
-	ReadServerTime(DeltaSeconds, Now, Ratio);
+	float TimeRatioNow = 0.f;
+	ReadServerTime(DeltaSeconds, Now, TimeRatioNow);
 	// TEMPORARY (see Docs/TDD/11): if the simulation's own clock was restored from a save (feature/npc-market-trading),
 	// raw sim time jumps forward. Re-anchor the offset so world time stays continuous and is not counted twice.
 	const double RawJump = Now - LastRawSeconds;
-	if (RawJump > 3600.0 + 2.0 * static_cast<double>(DeltaSeconds) * Ratio)
+	if (RawJump > 3600.0 + 2.0 * static_cast<double>(DeltaSeconds) * TimeRatioNow)
 	{
 		WorldOffsetSeconds = ServerWorldSeconds - Now;
 		UE_LOG(LogDASimulation, Log, TEXT("World environment: simulation clock jumped %.0f s (restored); offset re-anchored."), RawJump);
@@ -116,8 +116,8 @@ void ADAWorldEnvironment::Tick(float DeltaSeconds)
 		ServerSkyDayFraction = FDAWorldTime::Compute(Settings->Time, ServerWorldSeconds).WorldHour / 24.0;
 	}
 
-	const bool bRatioChanged = !FMath::IsNearlyEqual(Ratio, ServerTimeRatio);
-	ServerTimeRatio = Ratio;
+	const bool bRatioChanged = !FMath::IsNearlyEqual(TimeRatioNow, ServerTimeRatio);
+	ServerTimeRatio = TimeRatioNow;
 
 	SecondsSinceSync += DeltaSeconds;
 	if (bRatioChanged || SecondsSinceSync >= Settings->TimeSyncIntervalSeconds)
@@ -246,8 +246,8 @@ void ADAWorldEnvironment::RestoreClock(const FDAWorldClockSave& Saved)
 		return;
 	}
 	double RawNow = 0.0;
-	float Ratio = 0.f;
-	ReadServerTime(0.f, RawNow, Ratio);
+	float TimeRatioNow = 0.f;
+	ReadServerTime(0.f, RawNow, TimeRatioNow);
 
 	// TEMPORARY: the simulation restarts at 0 until NPC persistence (feature/npc-market-trading) lands; the offset
 	// carries the world on from the save.

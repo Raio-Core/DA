@@ -14,9 +14,9 @@
 
 namespace DAWorldTimeTests
 {
-	constexpr EAutomationTestFlags TestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
-	constexpr double Hour = 3600.0;
-	constexpr double Day = 86400.0;
+	constexpr EAutomationTestFlags WtTestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
+	constexpr double WtHour = 3600.0;
+	constexpr double WtDay = 86400.0;
 
 	/** Midnight at the start of the year, no axial tilt, so the sun's path is the equinox path all year. */
 	FDAWorldTimeRules FlatRules(float Latitude)
@@ -32,12 +32,12 @@ namespace DAWorldTimeTests
 
 using namespace DAWorldTimeTests;
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldTimeNoonTest, "DA.Simulation.World.Sun.NoonAndMidnight", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldTimeNoonTest, "DA.Simulation.World.Sun.NoonAndMidnight", WtTestFlags)
 bool FDAWorldTimeNoonTest::RunTest(const FString& Parameters)
 {
 	const FDAWorldTimeRules Rules = FlatRules(52.f);
 
-	const FDASkyState Noon = FDAWorldTime::Compute(Rules, 12.0 * Hour);
+	const FDASkyState Noon = FDAWorldTime::Compute(Rules, 12.0 * WtHour);
 	TestEqual(TEXT("Noon is hour 12"), Noon.Hour, 12.f, 0.001f);
 	TestEqual(TEXT("Noon sun stands 90 - latitude above the horizon"), Noon.SunElevationDegrees, 38.f, 0.05f);
 	TestTrue(TEXT("Northern noon sun is in the south (-X)"), Noon.SunDirection.X < -0.5);
@@ -53,29 +53,29 @@ bool FDAWorldTimeNoonTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldTimeCompassTest, "DA.Simulation.World.Sun.RisesEastSetsWest", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldTimeCompassTest, "DA.Simulation.World.Sun.RisesEastSetsWest", WtTestFlags)
 bool FDAWorldTimeCompassTest::RunTest(const FString& Parameters)
 {
 	// On the equator at an equinox the sun rises due east at 06:00 and sets due west at 18:00.
 	const FDAWorldTimeRules Rules = FlatRules(0.f);
-	const FDASkyState Sunrise = FDAWorldTime::Compute(Rules, 6.0 * Hour);
+	const FDASkyState Sunrise = FDAWorldTime::Compute(Rules, 6.0 * WtHour);
 	TestEqual(TEXT("Sunrise on the horizon"), Sunrise.SunElevationDegrees, 0.f, 0.05f);
 	TestTrue(TEXT("Sunrise is east (+Y)"), Sunrise.SunDirection.Y > 0.99);
 	TestEqual(TEXT("Dawn phase when rising"), static_cast<int32>(Sunrise.Phase), static_cast<int32>(EDADayPhase::Dawn));
 
-	const FDASkyState Sunset = FDAWorldTime::Compute(Rules, 18.0 * Hour);
+	const FDASkyState Sunset = FDAWorldTime::Compute(Rules, 18.0 * WtHour);
 	TestTrue(TEXT("Sunset is west (-Y)"), Sunset.SunDirection.Y < -0.99);
 	TestEqual(TEXT("Dusk phase when setting"), static_cast<int32>(Sunset.Phase), static_cast<int32>(EDADayPhase::Dusk));
 
 	// Turning north to +Y turns every direction with it: the noon sun (south) now points to -Y.
 	FDAWorldTimeRules Turned = FlatRules(52.f);
 	Turned.NorthYawDegrees = 90.f;
-	const FDASkyState TurnedNoon = FDAWorldTime::Compute(Turned, 12.0 * Hour);
+	const FDASkyState TurnedNoon = FDAWorldTime::Compute(Turned, 12.0 * WtHour);
 	TestTrue(TEXT("North yaw 90: noon sun points -Y"), TurnedNoon.SunDirection.Y < -0.5 && FMath::Abs(TurnedNoon.SunDirection.X) < 0.01);
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldTimeSeasonTest, "DA.Simulation.World.Calendar.SeasonsAndTilt", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldTimeSeasonTest, "DA.Simulation.World.Calendar.SeasonsAndTilt", WtTestFlags)
 bool FDAWorldTimeSeasonTest::RunTest(const FString& Parameters)
 {
 	FDAWorldTimeRules Rules;
@@ -84,19 +84,19 @@ bool FDAWorldTimeSeasonTest::RunTest(const FString& Parameters)
 	Rules.DaysPerYear = 96;
 
 	TestEqual(TEXT("Day 0 is spring"), static_cast<int32>(FDAWorldTime::SeasonAt(Rules, 0.0)), static_cast<int32>(EDASeason::Spring));
-	TestEqual(TEXT("Day 24 is summer"), static_cast<int32>(FDAWorldTime::SeasonAt(Rules, 24.0 * Day)), static_cast<int32>(EDASeason::Summer));
-	TestEqual(TEXT("Day 48 is autumn"), static_cast<int32>(FDAWorldTime::SeasonAt(Rules, 48.0 * Day)), static_cast<int32>(EDASeason::Autumn));
-	TestEqual(TEXT("Day 72 is winter"), static_cast<int32>(FDAWorldTime::SeasonAt(Rules, 72.0 * Day)), static_cast<int32>(EDASeason::Winter));
-	TestEqual(TEXT("Day 96 wraps to spring"), static_cast<int32>(FDAWorldTime::SeasonAt(Rules, 96.0 * Day)), static_cast<int32>(EDASeason::Spring));
+	TestEqual(TEXT("Day 24 is summer"), static_cast<int32>(FDAWorldTime::SeasonAt(Rules, 24.0 * WtDay)), static_cast<int32>(EDASeason::Summer));
+	TestEqual(TEXT("Day 48 is autumn"), static_cast<int32>(FDAWorldTime::SeasonAt(Rules, 48.0 * WtDay)), static_cast<int32>(EDASeason::Autumn));
+	TestEqual(TEXT("Day 72 is winter"), static_cast<int32>(FDAWorldTime::SeasonAt(Rules, 72.0 * WtDay)), static_cast<int32>(EDASeason::Winter));
+	TestEqual(TEXT("Day 96 wraps to spring"), static_cast<int32>(FDAWorldTime::SeasonAt(Rules, 96.0 * WtDay)), static_cast<int32>(EDASeason::Spring));
 
-	const FDASkyState Wrapped = FDAWorldTime::Compute(Rules, 96.0 * Day);
+	const FDASkyState Wrapped = FDAWorldTime::Compute(Rules, 96.0 * WtDay);
 	TestEqual(TEXT("Day of year wraps"), Wrapped.DayOfYear, 0);
 	TestEqual(TEXT("Day number keeps counting"), Wrapped.DayNumber, 96);
 
 	// The sun climbs higher at midsummer noon than at midwinter noon.
 	Rules.StartHour = 0.f;
-	const FDASkyState Summer = FDAWorldTime::Compute(Rules, 24.0 * Day + 12.0 * Hour);
-	const FDASkyState Winter = FDAWorldTime::Compute(Rules, 72.0 * Day + 12.0 * Hour);
+	const FDASkyState Summer = FDAWorldTime::Compute(Rules, 24.0 * WtDay + 12.0 * WtHour);
+	const FDASkyState Winter = FDAWorldTime::Compute(Rules, 72.0 * WtDay + 12.0 * WtHour);
 	TestTrue(TEXT("Summer noon sun is higher"), Summer.SunElevationDegrees > Winter.SunElevationDegrees + 30.f);
 
 	// The start offset shifts the calendar: begin on day 72 at 08:00.
@@ -109,7 +109,7 @@ bool FDAWorldTimeSeasonTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldTimeMoonTest, "DA.Simulation.World.Moon.PhaseAndPosition", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldTimeMoonTest, "DA.Simulation.World.Moon.PhaseAndPosition", WtTestFlags)
 bool FDAWorldTimeMoonTest::RunTest(const FString& Parameters)
 {
 	FDAWorldTimeRules Rules = FlatRules(0.f);
@@ -119,31 +119,31 @@ bool FDAWorldTimeMoonTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Phase 0 is new moon"), New.MoonPhase, 0.f, 0.001f);
 	TestEqual(TEXT("New moon is dark"), New.MoonIllumination, 0.f, 0.001f);
 
-	const FDASkyState Quarter = FDAWorldTime::Compute(Rules, 7.0 * Day);
+	const FDASkyState Quarter = FDAWorldTime::Compute(Rules, 7.0 * WtDay);
 	TestEqual(TEXT("A quarter cycle later"), Quarter.MoonPhase, 0.25f, 0.001f);
 	TestEqual(TEXT("Half lit at first quarter"), Quarter.MoonIllumination, 0.5f, 0.001f);
 
 	// Full moon at midnight on the equator, no tilt: straight overhead, opposite the sun.
-	const FDASkyState Full = FDAWorldTime::Compute(Rules, 14.0 * Day);
+	const FDASkyState Full = FDAWorldTime::Compute(Rules, 14.0 * WtDay);
 	TestEqual(TEXT("Half a cycle is full moon"), Full.MoonPhase, 0.5f, 0.001f);
 	TestEqual(TEXT("Full moon is fully lit"), Full.MoonIllumination, 1.f, 0.001f);
 	TestEqual(TEXT("Full moon is overhead at midnight"), Full.MoonElevationDegrees, 90.f, 0.1f);
 	TestTrue(TEXT("Sun and full moon are on opposite sides"), FVector::DotProduct(Full.SunDirection, Full.MoonDirection) < -0.99);
 
 	// Cycle wraps.
-	const FDASkyState Next = FDAWorldTime::Compute(Rules, 28.0 * Day);
+	const FDASkyState Next = FDAWorldTime::Compute(Rules, 28.0 * WtDay);
 	TestEqual(TEXT("Phase wraps after a full cycle"), Next.MoonPhase, 0.f, 0.001f);
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldTimeInputTest, "DA.Simulation.World.Calendar.ClockIsWorldTimeAndBadInputIsSafe", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldTimeInputTest, "DA.Simulation.World.Calendar.ClockIsWorldTimeAndBadInputIsSafe", WtTestFlags)
 bool FDAWorldTimeInputTest::RunTest(const FString& Parameters)
 {
 	const FDAWorldTimeRules Rules;
 
 	// The function takes world seconds and has no ratio: a world day is 86400 of them however fast they pass.
-	const FDASkyState A = FDAWorldTime::Compute(Rules, 5.0 * Hour);
-	const FDASkyState B = FDAWorldTime::Compute(Rules, 5.0 * Hour + Day);
+	const FDASkyState A = FDAWorldTime::Compute(Rules, 5.0 * WtHour);
+	const FDASkyState B = FDAWorldTime::Compute(Rules, 5.0 * WtHour + WtDay);
 	TestEqual(TEXT("Same hour a world day later"), A.Hour, B.Hour, 0.001f);
 	TestEqual(TEXT("One day further on"), B.DayNumber, A.DayNumber + 1);
 
@@ -157,19 +157,19 @@ bool FDAWorldTimeInputTest::RunTest(const FString& Parameters)
 	FDAWorldTimeRules Bad;
 	Bad.DaysPerYear = 0;
 	Bad.LunarCycleDays = 0.f;
-	const FDASkyState Safe = FDAWorldTime::Compute(Bad, 100.0 * Day);
+	const FDASkyState Safe = FDAWorldTime::Compute(Bad, 100.0 * WtDay);
 	TestTrue(TEXT("Bad rules give finite results"), FMath::IsFinite(Safe.SunElevationDegrees) && FMath::IsFinite(Safe.MoonPhase));
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldTimeSkyClockTest, "DA.Simulation.World.Calendar.SkyClockSplitsTimeOfDayFromTheDate", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldTimeSkyClockTest, "DA.Simulation.World.Calendar.SkyClockSplitsTimeOfDayFromTheDate", WtTestFlags)
 bool FDAWorldTimeSkyClockTest::RunTest(const FString& Parameters)
 {
 	FDAWorldTimeRules Rules = FlatRules(52.f);
 	Rules.LunarCycleDays = 28.f;
 
 	// Same world moment, two different times of day on the sky's own clock.
-	const double WorldSeconds = 30.0 * Day + 3.0 * Hour; // world 03:00 on day 30
+	const double WorldSeconds = 30.0 * WtDay + 3.0 * WtHour; // world 03:00 on day 30
 	const FDASkyState Noon = FDAWorldTime::ComputeWithSkyClock(Rules, WorldSeconds, 0.5);
 	const FDASkyState Midnight = FDAWorldTime::ComputeWithSkyClock(Rules, WorldSeconds, 0.0);
 	TestEqual(TEXT("Sky noon: hour 12"), Noon.Hour, 12.f, 0.001f);

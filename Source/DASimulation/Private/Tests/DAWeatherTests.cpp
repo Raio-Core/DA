@@ -14,9 +14,9 @@
 
 namespace DAWeatherTests
 {
-	constexpr EAutomationTestFlags TestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
-	constexpr double Hour = 3600.0;
-	constexpr double Day = 86400.0;
+	constexpr EAutomationTestFlags WxTestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
+	constexpr double WxHour = 3600.0;
+	constexpr double WxDay = 86400.0;
 	const FName Heartland(TEXT("Region_Heartland"));
 	const FName Borderland(TEXT("Region_Borderland"));
 
@@ -59,7 +59,7 @@ namespace DAWeatherTests
 
 using namespace DAWeatherTests;
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWeatherReplayTest, "DA.Simulation.World.Weather.SameSeedReplaysExactly", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWeatherReplayTest, "DA.Simulation.World.Weather.SameSeedReplaysExactly", WxTestFlags)
 bool FDAWeatherReplayTest::RunTest(const FString& Parameters)
 {
 	const FDAWeatherRules Rules;
@@ -69,15 +69,15 @@ bool FDAWeatherReplayTest::RunTest(const FString& Parameters)
 	// One long jump and many short hops end in the same place.
 	FDAWeatherTimeline Jump;
 	Jump.Reset(Rules, Climate, TimeRules, Heartland);
-	Jump.AdvanceTo(Rules, Climate, TimeRules, Heartland, 40.0 * Day);
+	Jump.AdvanceTo(Rules, Climate, TimeRules, Heartland, 40.0 * WxDay);
 
 	FDAWeatherTimeline Hops;
 	Hops.Reset(Rules, Climate, TimeRules, Heartland);
-	for (double Time = 0.0; Time <= 40.0 * Day; Time += 20.0 * 60.0)
+	for (double Time = 0.0; Time <= 40.0 * WxDay; Time += 20.0 * 60.0)
 	{
 		Hops.AdvanceTo(Rules, Climate, TimeRules, Heartland, Time);
 	}
-	Hops.AdvanceTo(Rules, Climate, TimeRules, Heartland, 40.0 * Day);
+	Hops.AdvanceTo(Rules, Climate, TimeRules, Heartland, 40.0 * WxDay);
 
 	TestEqual(TEXT("Same segment index"), Jump.GetSegmentIndex(), Hops.GetSegmentIndex());
 	TestTrue(TEXT("Same current segment"), SameSegment(Jump.GetCurrent(), Hops.GetCurrent()));
@@ -89,7 +89,7 @@ bool FDAWeatherReplayTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWeatherVarietyTest, "DA.Simulation.World.Weather.SeedAndRegionChangeTheSequence", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWeatherVarietyTest, "DA.Simulation.World.Weather.SeedAndRegionChangeTheSequence", WxTestFlags)
 bool FDAWeatherVarietyTest::RunTest(const FString& Parameters)
 {
 	FDAWeatherRules Rules;
@@ -105,7 +105,7 @@ bool FDAWeatherVarietyTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWeatherSegmentsTest, "DA.Simulation.World.Weather.SegmentsAreContiguousAndInRange", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWeatherSegmentsTest, "DA.Simulation.World.Weather.SegmentsAreContiguousAndInRange", WxTestFlags)
 bool FDAWeatherSegmentsTest::RunTest(const FString& Parameters)
 {
 	FDAWeatherRules Rules;
@@ -126,7 +126,7 @@ bool FDAWeatherSegmentsTest::RunTest(const FString& Parameters)
 	{
 		const FDAWeatherSegment& Current = Timeline.GetCurrent();
 		const FDAWeatherSegment& Next = Timeline.GetNext();
-		bAllInRange &= Current.DurationSeconds >= 3.0 * Hour && Current.DurationSeconds <= 12.0 * Hour;
+		bAllInRange &= Current.DurationSeconds >= 3.0 * WxHour && Current.DurationSeconds <= 12.0 * WxHour;
 		bAllInRange &= Current.Intensity >= 0.4f && Current.Intensity <= 1.f;
 		bContiguous &= FMath::IsNearlyEqual(Current.EndSeconds(), Next.StartSeconds);
 		Timeline.AdvanceTo(Rules, Climate, TimeRules, Heartland, Current.EndSeconds());
@@ -143,7 +143,7 @@ bool FDAWeatherSegmentsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWeatherClimateTest, "DA.Simulation.World.Weather.ClimateAndSeasonShapeTheRoll", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWeatherClimateTest, "DA.Simulation.World.Weather.ClimateAndSeasonShapeTheRoll", WxTestFlags)
 bool FDAWeatherClimateTest::RunTest(const FString& Parameters)
 {
 	const FDAWorldTimeRules TimeRules;
@@ -178,7 +178,7 @@ bool FDAWeatherClimateTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWeatherBlendTest, "DA.Simulation.World.Weather.TransitionsBlendSmoothly", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWeatherBlendTest, "DA.Simulation.World.Weather.TransitionsBlendSmoothly", WxTestFlags)
 bool FDAWeatherBlendTest::RunTest(const FString& Parameters)
 {
 	FDAWeatherSegment Current;

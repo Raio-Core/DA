@@ -14,12 +14,12 @@
 
 namespace DAWorldClockPersistenceTests
 {
-	constexpr EAutomationTestFlags TestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
+	constexpr EAutomationTestFlags WcTestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
 }
 
 using namespace DAWorldClockPersistenceTests;
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldClockRoundTripTest, "DA.Simulation.World.Persistence.RoundTripIsExact", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldClockRoundTripTest, "DA.Simulation.World.Persistence.RoundTripIsExact", WcTestFlags)
 bool FDAWorldClockRoundTripTest::RunTest(const FString& Parameters)
 {
 	FDAWorldClockSave Saved;
@@ -40,7 +40,7 @@ bool FDAWorldClockRoundTripTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldClockRefuseTest, "DA.Simulation.World.Persistence.BadSectionsAreRefusedAndChangeNothing", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldClockRefuseTest, "DA.Simulation.World.Persistence.BadSectionsAreRefusedAndChangeNothing", WcTestFlags)
 bool FDAWorldClockRefuseTest::RunTest(const FString& Parameters)
 {
 	FDAWorldClockSave Good;
