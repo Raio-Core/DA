@@ -88,9 +88,17 @@ struct DASIMULATION_API FDASkyState
 	UPROPERTY(BlueprintReadOnly, Category = "Calendar")
 	EDASeason Season = EDASeason::Spring;
 
-	/** World hour of the day, 0 up to (not including) 24. */
+	/**
+	 * Hour of the day on the sky's clock, 0 up to (not including) 24. This is what the sun and moon show.
+	 * When the sky runs faster than the world (see UDAWorldEnvironmentSettings::SkyDayRealSeconds) it is not the
+	 * economy's hour: use WorldHour for NPC schedules and anything that must agree with world time.
+	 */
 	UPROPERTY(BlueprintReadOnly, Category = "Calendar")
 	float Hour = 0.f;
+
+	/** Hour of the day on the world clock (the one the NPC simulation and economy run on), 0 up to 24. */
+	UPROPERTY(BlueprintReadOnly, Category = "Calendar")
+	float WorldHour = 0.f;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Sky")
 	EDADayPhase Phase = EDADayPhase::Night;
@@ -127,8 +135,18 @@ struct DASIMULATION_API FDASkyState
 class DASIMULATION_API FDAWorldTime
 {
 public:
-	/** Sky and calendar at WorldSeconds since the world began. Bad (non-finite or negative) input counts as 0. */
+	/**
+	 * Sky and calendar at WorldSeconds since the world began, with the sun and moon following the world's own
+	 * day. Bad (non-finite or negative) input counts as 0.
+	 */
 	static FDASkyState Compute(const FDAWorldTimeRules& Rules, double WorldSeconds);
+
+	/**
+	 * The same, but the time of day on the sun and moon comes from SkyDayFraction (0..1 through the sky's day,
+	 * wrapped if outside) instead of the world clock. Day number, season, year position and moon phase still
+	 * come from WorldSeconds, so dates and seasons agree with the rest of the world however fast the sky turns.
+	 */
+	static FDASkyState ComputeWithSkyClock(const FDAWorldTimeRules& Rules, double WorldSeconds, double SkyDayFraction);
 
 	/** Season at WorldSeconds. Cheaper than Compute when only the season is needed. */
 	static EDASeason SeasonAt(const FDAWorldTimeRules& Rules, double WorldSeconds);

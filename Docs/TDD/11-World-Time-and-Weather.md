@@ -15,6 +15,20 @@ time into world time. A world day is 86,400 world seconds, which is six real hou
 Clients get `{world seconds, ratio}` about every two seconds (`TimeSyncIntervalSeconds`) and carry it forward between updates.
 There is no client RPC and no setter a client could call.
 
+## Sky day versus world day
+
+The sun and moon turn on their own faster clock: `SkyDayRealSeconds` (default 7200, two real hours per sky day), advanced by real
+frame time on the server and replicated, so their pace never depends on the 4:1 ratio. Date, season, year position, moon phase,
+weather and all NPC timing stay on world time. `FDASkyState.Hour` is the sky's hour; `WorldHour` is the economy's, for NPC
+schedules. Set `SkyDayRealSeconds` to 0 to make the sky follow the world clock exactly.
+
+## Saving
+
+The clock is a world section (`DAWorldClock`, `FDAWorldClockPersistence`) in the server's existing checkpoint, registered
+with `UDAPersistenceSubsystem::RegisterWorldSection`. It stores world seconds and the sky's day fraction. On load the actor
+keeps an offset on top of the simulation's seconds (the simulation restarts at 0 because NPC records are not saved yet) and
+rebuilds the weather from the seed. At most one autosave interval of time is lost in a crash.
+
 ## Sun, moon, calendar
 
 `FDAWorldTime::Compute(Rules, WorldSeconds)` is a pure function returning `FDASkyState`: hour, day, season, sun and moon

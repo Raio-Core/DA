@@ -6,6 +6,7 @@
 #include "GameFramework/Info.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "World/DAWeather.h"
+#include "World/DAWorldClockPersistence.h"
 #include "World/DAWorldTime.h"
 #include "DAWorldEnvironment.generated.h"
 
@@ -24,6 +25,14 @@ struct FDAWorldTimeSync
 	/** World seconds per real second at that moment. */
 	UPROPERTY()
 	float TimeRatio = 4.f;
+
+	/** How far through the sky's day it was, 0..1. */
+	UPROPERTY()
+	double SkyDayFraction = 0.0;
+
+	/** Real seconds in one sky day. 0 = the sky follows the world clock. */
+	UPROPERTY()
+	float SkyDayRealSeconds = 0.f;
 };
 
 /** One region's current and next weather segment, as replicated. Clients work out the blend from the world time. */
@@ -45,10 +54,15 @@ struct FDARegionWeather
 /**
  * The world's clock, sun, moon and weather. One per world, owned by the server and replicated to everyone.
  *
- * Time: the server reads the NPC simulation's clock (UDANpcSimulationSubsystem), so the sky, the NPCs and every
- * duration in the game share one world time at whatever ratio is running. Clients are told the time and the ratio
- * every couple of seconds and carry it forward on their own, so they agree to within a fraction of a world second.
- * If the simulation is off, the actor keeps time itself at the ratio in UDASimulationSettings.
+ * Time: the server reads the NPC simulation's clock (UDANpcSimulationSubsystem), so the date, the seasons, the moon,
+ * the weather, the NPCs and every duration in the game share one world time at whatever ratio is running.
+ * The sun and moon turn on their own, faster clock (UDAWorldEnvironmentSettings::SkyDayRealSeconds, two real hours
+ * by default) so players see several dawns a session; only the time of day is split off, the date stays world time.
+ * Clients are told both clocks and the ratio every couple of seconds and carry them forward on their own.
+ * If the simulation is off, the actor keeps world time itself at the ratio in UDASimulationSettings.
+ *
+ * Saving: the clock is a world section ("DAWorldClock") of the server's checkpoint, so a restart continues the date
+ * and time of day. Weather is rebuilt from the seed and the restored time.
  *
  * Weather: each region has its own seeded sequence (FDAWeatherTimeline) rolled on the server. Clients only receive
  * the current and next segment per region, and the blend between them is computed from the world time.
@@ -78,13 +92,13 @@ public:
 	UFUNCTION(BlueprintPure, Category = "DA|World")
 	float GetTimeRatio() const;
 
-	/** Calendar, sun and moon for right now. */
+	/** Calendar, sun and moon for right now. The sun and moon use the sky's clock; date and season use world time. */
 	UFUNCTION(BlueprintPure, Category = "DA|World")
 	FDASkyState GetSkyState() const;
 
-	/** The same for any world time, for example to plan a dawn event. */
+	/** How far through the sky's day it is, 0..1. */
 	UFUNCTION(BlueprintPure, Category = "DA|World")
-	FDASkyState GetSkyStateAt(double WorldSeconds) const;
+	double GetSkyDayFraction() const;
 
 	/**
 	 * Weather for a region right now, with values ready for sky and cloud parameters. On the server an unknown
@@ -112,8 +126,17 @@ private:
 	UFUNCTION()
 	void OnRep_Regions();
 
-	/** Server: reads the simulation clock (or keeps time itself) and returns world seconds and the ratio. */
+	/** Server: reads the simulation clock (or keeps time itself) and returns raw world seconds (before any restored offset) and the ratio. */
 	void ReadServerTime(float DeltaSeconds, double& OutWorldSeconds, float& OutRatio);
+
+	/** Real seconds per sky day from settings, 0 if the sky follows the world clock. */
+	static float GetConfiguredSkyDayRealSeconds();
+
+	/** Server: puts the clock at a saved moment and rebuilds the weather from it. */
+	void RestoreClock(const FDAWorldClockSave& Saved);
+	void RegisterWithPersistence();
+	void RestartWeather();
+	void PublishTimeSync();
 
 	const FDARegionWeather* FindRegion(FName Region) const;
 	void StartRegion(FName Region);
@@ -126,6 +149,9 @@ private:
 
 	// Server state
 	double ServerWorldSeconds = 0.0;
+	double ServerSkyDayFraction = 0.0;
+	/** Added to the simulation's seconds. Non-zero after a restore, because the simulation itself restarts at 0. */
+	double WorldOffsetSeconds = 0.0;
 	float ServerTimeRatio = 4.f;
 	double FallbackSeconds = 0.0;
 	float SecondsSinceSync = 0.f;
@@ -134,6 +160,7 @@ private:
 	// Client state
 	double ClientBaseSeconds = 0.0;
 	double ClientBaseRealSeconds = 0.0;
+	double ClientBaseSkyFraction = 0.0;
 	TMap<FName, EDAWeatherState> LastSeenStates;
 };
 

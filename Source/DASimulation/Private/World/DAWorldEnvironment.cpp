@@ -8,6 +8,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Net/UnrealNetwork.h"
+#include "Persistence/DAPersistenceSubsystem.h"
 #include "World/DAWorldEnvironmentSettings.h"
 
 ADAWorldEnvironment::ADAWorldEnvironment()
@@ -40,12 +41,13 @@ void ADAWorldEnvironment::BeginPlay()
 	{
 		const UDAWorldEnvironmentSettings* Settings = GetDefault<UDAWorldEnvironmentSettings>();
 		ReadServerTime(0.f, ServerWorldSeconds, ServerTimeRatio);
-		TimeSync.WorldSeconds = ServerWorldSeconds;
-		TimeSync.TimeRatio = ServerTimeRatio;
+		ServerSkyDayFraction = FDAWorldTime::Compute(Settings->Time, ServerWorldSeconds).WorldHour / 24.0;
+		PublishTimeSync();
 		for (const FDARegionClimate& Entry : Settings->RegionClimates)
 		{
 			RegisterRegion(Entry.Region);
 		}
+		RegisterWithPersistence();
 	}
 }
 
@@ -89,7 +91,19 @@ void ADAWorldEnvironment::Tick(float DeltaSeconds)
 	float Ratio = 0.f;
 	ReadServerTime(DeltaSeconds, Now, Ratio);
 	// Never run backwards: a hitch that drops sim time must not rewind the sky.
-	ServerWorldSeconds = FMath::Max(ServerWorldSeconds, Now);
+	ServerWorldSeconds = FMath::Max(ServerWorldSeconds, Now + WorldOffsetSeconds);
+
+	// The sun and moon turn on real time, not world time, so the sky's pace does not depend on the 4:1 ratio.
+	const float SkyDayRealSeconds = GetConfiguredSkyDayRealSeconds();
+	if (SkyDayRealSeconds > 0.f)
+	{
+		ServerSkyDayFraction += static_cast<double>(DeltaSeconds) / SkyDayRealSeconds;
+		ServerSkyDayFraction -= FMath::FloorToDouble(ServerSkyDayFraction);
+	}
+	else
+	{
+		ServerSkyDayFraction = FDAWorldTime::Compute(Settings->Time, ServerWorldSeconds).WorldHour / 24.0;
+	}
 
 	const bool bRatioChanged = !FMath::IsNearlyEqual(Ratio, ServerTimeRatio);
 	ServerTimeRatio = Ratio;
@@ -97,9 +111,7 @@ void ADAWorldEnvironment::Tick(float DeltaSeconds)
 	SecondsSinceSync += DeltaSeconds;
 	if (bRatioChanged || SecondsSinceSync >= Settings->TimeSyncIntervalSeconds)
 	{
-		SecondsSinceSync = 0.f;
-		TimeSync.WorldSeconds = ServerWorldSeconds;
-		TimeSync.TimeRatio = ServerTimeRatio;
+		PublishTimeSync();
 	}
 
 	bool bRegionsChanged = false;
@@ -144,14 +156,108 @@ float ADAWorldEnvironment::GetTimeRatio() const
 	return HasAuthority() ? ServerTimeRatio : TimeSync.TimeRatio;
 }
 
-FDASkyState ADAWorldEnvironment::GetSkyState() const
+float ADAWorldEnvironment::GetConfiguredSkyDayRealSeconds()
 {
-	return GetSkyStateAt(GetWorldSeconds());
+	return FMath::Max(0.f, GetDefault<UDAWorldEnvironmentSettings>()->SkyDayRealSeconds);
 }
 
-FDASkyState ADAWorldEnvironment::GetSkyStateAt(double WorldSeconds) const
+double ADAWorldEnvironment::GetSkyDayFraction() const
 {
-	return FDAWorldTime::Compute(GetDefault<UDAWorldEnvironmentSettings>()->Time, WorldSeconds);
+	if (HasAuthority())
+	{
+		return ServerSkyDayFraction;
+	}
+	if (TimeSync.SkyDayRealSeconds <= 0.f)
+	{
+		return FDAWorldTime::Compute(GetDefault<UDAWorldEnvironmentSettings>()->Time, GetWorldSeconds()).WorldHour / 24.0;
+	}
+	const UWorld* World = GetWorld();
+	const double RealNow = World ? World->GetTimeSeconds() : ClientBaseRealSeconds;
+	const double Fraction = ClientBaseSkyFraction + FMath::Max(0.0, RealNow - ClientBaseRealSeconds) / TimeSync.SkyDayRealSeconds;
+	return Fraction - FMath::FloorToDouble(Fraction);
+}
+
+FDASkyState ADAWorldEnvironment::GetSkyState() const
+{
+	const FDAWorldTimeRules& Rules = GetDefault<UDAWorldEnvironmentSettings>()->Time;
+	return FDAWorldTime::ComputeWithSkyClock(Rules, GetWorldSeconds(), GetSkyDayFraction());
+}
+
+void ADAWorldEnvironment::PublishTimeSync()
+{
+	SecondsSinceSync = 0.f;
+	TimeSync.WorldSeconds = ServerWorldSeconds;
+	TimeSync.TimeRatio = ServerTimeRatio;
+	TimeSync.SkyDayFraction = ServerSkyDayFraction;
+	TimeSync.SkyDayRealSeconds = GetConfiguredSkyDayRealSeconds();
+}
+
+void ADAWorldEnvironment::RegisterWithPersistence()
+{
+	UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(this);
+	if (!Persistence)
+	{
+		return;
+	}
+	// Registered even if saving is off, so a server that turns saving on later finds nothing missing.
+	TWeakObjectPtr<ADAWorldEnvironment> WeakThis(this);
+	Persistence->RegisterWorldSection(DAWorldClockPersistence::SectionId, DAWorldClockPersistence::SectionVersion,
+		[WeakThis](TArray<uint8>& OutData)
+		{
+			const ADAWorldEnvironment* Self = WeakThis.Get();
+			if (!Self)
+			{
+				return false;
+			}
+			FDAWorldClockSave Clock;
+			Clock.WorldSeconds = Self->ServerWorldSeconds;
+			Clock.SkyDayFraction = Self->ServerSkyDayFraction;
+			DAWorldClockPersistence::Write(Clock, OutData);
+			return true;
+		},
+		[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+		{
+			ADAWorldEnvironment* Self = WeakThis.Get();
+			FDAWorldClockSave Clock;
+			if (!Self || !DAWorldClockPersistence::Read(SavedVersion, Data, Clock, OutError))
+			{
+				return false;
+			}
+			Self->RestoreClock(Clock);
+			return true;
+		});
+}
+
+void ADAWorldEnvironment::RestoreClock(const FDAWorldClockSave& Saved)
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	double RawNow = 0.0;
+	float Ratio = 0.f;
+	ReadServerTime(0.f, RawNow, Ratio);
+
+	// The simulation restarts at 0 (its own records are not saved yet); the offset carries the world on from the save.
+	WorldOffsetSeconds = Saved.WorldSeconds - RawNow;
+	ServerWorldSeconds = Saved.WorldSeconds;
+	ServerSkyDayFraction = Saved.SkyDayFraction;
+	RestartWeather();
+	PublishTimeSync();
+	ForceNetUpdate();
+	UE_LOG(LogDASimulation, Log, TEXT("World environment: clock restored to world second %.0f."), Saved.WorldSeconds);
+}
+
+void ADAWorldEnvironment::RestartWeather()
+{
+	TArray<FName> Known;
+	Timelines.GetKeys(Known);
+	Timelines.Reset();
+	Regions.Reset();
+	for (const FName Region : Known)
+	{
+		StartRegion(Region);
+	}
 }
 
 const FDARegionWeather* ADAWorldEnvironment::FindRegion(FName Region) const
@@ -217,6 +323,7 @@ void ADAWorldEnvironment::OnRep_TimeSync()
 {
 	const UWorld* World = GetWorld();
 	ClientBaseSeconds = TimeSync.WorldSeconds;
+	ClientBaseSkyFraction = TimeSync.SkyDayFraction;
 	ClientBaseRealSeconds = World ? World->GetTimeSeconds() : 0.0;
 }
 

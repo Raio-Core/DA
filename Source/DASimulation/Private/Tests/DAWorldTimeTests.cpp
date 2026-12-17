@@ -162,4 +162,36 @@ bool FDAWorldTimeInputTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldTimeSkyClockTest, "DA.Simulation.World.Calendar.SkyClockSplitsTimeOfDayFromTheDate", TestFlags)
+bool FDAWorldTimeSkyClockTest::RunTest(const FString& Parameters)
+{
+	FDAWorldTimeRules Rules = FlatRules(52.f);
+	Rules.LunarCycleDays = 28.f;
+
+	// Same world moment, two different times of day on the sky's own clock.
+	const double WorldSeconds = 30.0 * Day + 3.0 * Hour; // world 03:00 on day 30
+	const FDASkyState Noon = FDAWorldTime::ComputeWithSkyClock(Rules, WorldSeconds, 0.5);
+	const FDASkyState Midnight = FDAWorldTime::ComputeWithSkyClock(Rules, WorldSeconds, 0.0);
+	TestEqual(TEXT("Sky noon: hour 12"), Noon.Hour, 12.f, 0.001f);
+	TestEqual(TEXT("World hour is still 03:00"), Noon.WorldHour, 3.f, 0.001f);
+	TestTrue(TEXT("The sun is up at sky noon and down at sky midnight"), Noon.SunElevationDegrees > 0.f && Midnight.SunElevationDegrees < 0.f);
+
+	// Date, season and moon phase come from world time alone.
+	TestEqual(TEXT("Same day number"), Noon.DayNumber, Midnight.DayNumber);
+	TestEqual(TEXT("Same season"), static_cast<int32>(Noon.Season), static_cast<int32>(Midnight.Season));
+	TestEqual(TEXT("Same moon phase"), Noon.MoonPhase, Midnight.MoonPhase, 0.0001f);
+	TestEqual(TEXT("Moon phase is the world's (30 days + 3 h of a 28-day cycle)"), Noon.MoonPhase, static_cast<float>(FMath::Frac((30.0 + 3.0 / 24.0) / 28.0)), 0.001f);
+
+	// With the sky on the world's own clock the two agree.
+	const FDASkyState Plain = FDAWorldTime::Compute(Rules, WorldSeconds);
+	const FDASkyState Same = FDAWorldTime::ComputeWithSkyClock(Rules, WorldSeconds, 3.0 / 24.0);
+	TestEqual(TEXT("Matching fractions give the same sun"), Same.SunElevationDegrees, Plain.SunElevationDegrees, 0.001f);
+
+	// Fractions outside 0..1 wrap, and nonsense falls back to the world clock.
+	TestEqual(TEXT("1.5 wraps to 0.5"), FDAWorldTime::ComputeWithSkyClock(Rules, WorldSeconds, 1.5).Hour, 12.f, 0.001f);
+	TestEqual(TEXT("-0.25 wraps to 0.75"), FDAWorldTime::ComputeWithSkyClock(Rules, WorldSeconds, -0.25).Hour, 18.f, 0.001f);
+	TestEqual(TEXT("NaN falls back to the world clock"), FDAWorldTime::ComputeWithSkyClock(Rules, WorldSeconds, std::numeric_limits<double>::quiet_NaN()).Hour, 3.f, 0.001f);
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

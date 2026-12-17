@@ -6,6 +6,8 @@ namespace DAWorldTimePrivate
 {
 	constexpr double TwoPi = 2.0 * UE_DOUBLE_PI;
 
+	FDASkyState ComputeInternal(const FDAWorldTimeRules& Rules, double WorldSeconds, const double* SkyDayFraction);
+
 	double SanitizeSeconds(double Seconds)
 	{
 		return FMath::IsFinite(Seconds) ? FMath::Max(0.0, Seconds) : 0.0;
@@ -57,7 +59,16 @@ EDASeason FDAWorldTime::SeasonAt(const FDAWorldTimeRules& Rules, double WorldSec
 
 FDASkyState FDAWorldTime::Compute(const FDAWorldTimeRules& Rules, double WorldSeconds)
 {
-	using namespace DAWorldTimePrivate;
+	return DAWorldTimePrivate::ComputeInternal(Rules, WorldSeconds, nullptr);
+}
+
+FDASkyState FDAWorldTime::ComputeWithSkyClock(const FDAWorldTimeRules& Rules, double WorldSeconds, double SkyDayFraction)
+{
+	return DAWorldTimePrivate::ComputeInternal(Rules, WorldSeconds, &SkyDayFraction);
+}
+
+FDASkyState DAWorldTimePrivate::ComputeInternal(const FDAWorldTimeRules& Rules, double WorldSeconds, const double* SkyDayFraction)
+{
 
 	const int32 DaysPerYear = FMath::Max(4, Rules.DaysPerYear);
 	const double LunarCycleDays = FMath::Max(2.0, static_cast<double>(Rules.LunarCycleDays));
@@ -66,12 +77,19 @@ FDASkyState FDAWorldTime::Compute(const FDAWorldTimeRules& Rules, double WorldSe
 	const double DayExact = Calendar / FDAWorldTimeRules::SecondsPerDay;
 	const double DayWhole = FMath::FloorToDouble(DayExact);
 	const double DayFraction = DayExact - DayWhole;
+	// What the sun and moon show: the sky's own time of day if given, else the world's.
+	double SkyFraction = DayFraction;
+	if (SkyDayFraction && FMath::IsFinite(*SkyDayFraction))
+	{
+		SkyFraction = *SkyDayFraction - FMath::FloorToDouble(*SkyDayFraction);
+	}
 
 	FDASkyState State;
 	State.DayNumber = static_cast<int32>(FMath::Min(DayWhole, static_cast<double>(MAX_int32)));
 	State.DayOfYear = Wrap(static_cast<int64>(DayWhole), DaysPerYear);
 	State.Season = static_cast<EDASeason>(FMath::Clamp((State.DayOfYear * 4) / DaysPerYear, 0, 3));
-	State.Hour = static_cast<float>(FMath::Min(DayFraction * 24.0, 23.9999));
+	State.Hour = static_cast<float>(FMath::Min(SkyFraction * 24.0, 23.9999));
+	State.WorldHour = static_cast<float>(FMath::Min(DayFraction * 24.0, 23.9999));
 
 	// Sun: declination swings with the year (0 at the spring equinox, highest at midsummer).
 	const double YearFraction = (State.DayOfYear + DayFraction) / DaysPerYear;
@@ -79,7 +97,7 @@ FDASkyState FDAWorldTime::Compute(const FDAWorldTimeRules& Rules, double WorldSe
 	const double SunDec = Tilt * FMath::Sin(TwoPi * YearFraction);
 	const double Lat = FMath::DegreesToRadians(static_cast<double>(Rules.LatitudeDegrees));
 	const double Yaw = FMath::DegreesToRadians(static_cast<double>(Rules.NorthYawDegrees));
-	const double SunHourAngle = (DayFraction - 0.5) * TwoPi;
+	const double SunHourAngle = (SkyFraction - 0.5) * TwoPi;
 
 	State.SunDirection = Direction(SunDec, SunHourAngle, Lat, Yaw, State.SunElevationDegrees);
 
