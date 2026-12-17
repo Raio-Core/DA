@@ -109,7 +109,7 @@ public:
 	 * Sim hours Hunger can sit at 0 before the NPC starves to death, permanently. 0 = never starves.
 	 * Off by default so a missing food chain doesn't empty a town; turn it on per archetype when the economy can feed them.
 	 */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Needs", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "h"))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Needs", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "Hours"))
 	float StarvationDeathSimHours = 0.f;
 
 	/** Items this archetype eats or uses, in order of preference. */
