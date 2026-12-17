@@ -15,6 +15,14 @@ namespace
 	}
 }
 
+FDAMarketItemSummary FDARegionalMarketPort::GetItemSummary(FName ItemId) const { return Market.GetItemSummary(ItemId, 1); }
+TArray<FDAMarketOrder> FDARegionalMarketPort::GetOrdersOf(const FDATraderId& Trader) const { return Market.GetOrdersOf(Trader); }
+EDAMarketResult FDARegionalMarketPort::CancelOrder(const FDATraderId& Trader, int64 OrderId) { return Market.CancelOrder(Trader, OrderId); }
+FDAMarketCollectResult FDARegionalMarketPort::Collect(FDAMarketAccount& Account) { return Market.Collect(Account); }
+FDAMarketPlaceResult FDARegionalMarketPort::PlaceOrder(FDAMarketAccount& Account, const FDAMarketOrderRequest& Request) { return Market.PlaceOrder(Catalog, Account, Request); }
+int64 FDARegionalMarketPort::GetMaxUnitPrice() const { return Market.GetMaxUnitPrice(); }
+int32 FDARegionalMarketPort::GetMaxOrderQuantity() const { return Market.GetMaxOrderQuantity(); }
+
 FDATraderId FDANpcTrader::MakeTraderId(FDANpcId Id)
 {
 	return FDATraderId::Npc(FName(*FString::Printf(TEXT("Npc_%lld"), Id.Value)));
@@ -50,7 +58,7 @@ int64 FDANpcTrader::ChooseBuyPrice(int64 BestBid, int64 BestAsk, int64 BasePrice
 	return FMath::Min(BestBid > 0 ? BestBid + 1 : BasePrice, Ceiling);
 }
 
-FDANpcTradeStats FDANpcTrader::Visit(const FDAItemCatalog& Catalog, const UDANpcArchetype& Archetype, FDANpcRecord& Npc, FDARegionalMarket& Market)
+FDANpcTradeStats FDANpcTrader::Visit(const FDAItemCatalog& Catalog, const UDANpcArchetype& Archetype, FDANpcRecord& Npc, IDANpcMarketPort& Market)
 {
 	FDANpcTradeStats Stats;
 	const FDANpcTradePolicy& Policy = Archetype.TradePolicy;
@@ -86,7 +94,7 @@ FDANpcTradeStats FDANpcTrader::Visit(const FDAItemCatalog& Catalog, const UDANpc
 			continue; // A bad policy entry is skipped, never guessed at.
 		}
 
-		const FDAMarketItemSummary Summary = Market.GetItemSummary(ItemId, 1);
+		const FDAMarketItemSummary Summary = Market.GetItemSummary(ItemId);
 		const int64 BestBid = Summary.Bids.IsEmpty() ? 0 : Summary.Bids[0].UnitPrice;
 		const int64 BestAsk = Summary.Asks.IsEmpty() ? 0 : Summary.Asks[0].UnitPrice;
 
@@ -148,7 +156,7 @@ FDANpcTradeStats FDANpcTrader::Visit(const FDAItemCatalog& Catalog, const UDANpc
 				return;
 			}
 			const int64 CoinBefore = Purse.GetCoins();
-			const FDAMarketPlaceResult Result = Market.PlaceOrder(Catalog, Account, Request);
+			const FDAMarketPlaceResult Result = Market.PlaceOrder(Account, Request);
 			if (!Result.Succeeded())
 			{
 				return; // Refused (fee, room, limits): nothing changed, try again next visit.

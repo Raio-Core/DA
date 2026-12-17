@@ -67,7 +67,8 @@ namespace DANpcTraderTests
 		FDANpcTradeStats Visit(FDANpcId Id)
 		{
 			FDANpcRecord& Npc = Id == BakerId ? Baker() : FarmerNpc();
-			return FDANpcTrader::Visit(Data, *Data.FindArchetype(Npc.ArchetypeId), Npc, Market);
+			FDARegionalMarketPort Port(Data, Market);
+			return FDANpcTrader::Visit(Data, *Data.FindArchetype(Npc.ArchetypeId), Npc, Port);
 		}
 
 		/** Every coin that exists: NPC purses, escrow, claims, and what fees and tax removed. */

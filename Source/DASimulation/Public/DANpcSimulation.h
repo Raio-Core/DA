@@ -92,6 +92,12 @@ public:
 	 */
 	FDAInventory* GetMutableInventory(FDANpcId Id);
 
+	/**
+	 * Server-only access to a living NPC's whole record, for the market visit (inventory, coin and next visit time
+	 * change together). Null for unknown or dead NPCs.
+	 */
+	FDANpcRecord* GetMutableLivingNpc(FDANpcId Id);
+
 	/** Total sim seconds stepped since the simulation started. */
 	double GetSimTimeSeconds() const { return SimTimeSeconds; }
 

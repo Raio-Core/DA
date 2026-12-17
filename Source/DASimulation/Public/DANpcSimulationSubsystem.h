@@ -146,6 +146,12 @@ private:
 	FDASimClock Clock;
 	bool bRunning = false;
 
+	/** Copied from UDASimulationSettings at Initialize. */
+	bool bNpcTrading = false;
+
+	/** Sends every NPC that is due to its home region's market. Server only; deterministic (NPC ID order). */
+	void RunMarketVisits(const FDAItemCatalog& Catalog, const FDANpcArchetypeSource& ArchetypeSource);
+
 	/** Events from the current frame's steps, broadcast and cleared at the end of Tick. */
 	TArray<FDANpcEvent> PendingEvents;
 

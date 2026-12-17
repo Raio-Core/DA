@@ -487,6 +487,12 @@ void FDANpcSimulation::GatherAliveNpcsNear(const FVector& Origin, double Radius,
 	}
 }
 
+FDANpcRecord* FDANpcSimulation::GetMutableLivingNpc(FDANpcId Id)
+{
+	FDANpcRecord* Npc = FindMutableNpc(Id);
+	return Npc && Npc->IsAlive() ? Npc : nullptr;
+}
+
 FDAInventory* FDANpcSimulation::GetMutableInventory(FDANpcId Id)
 {
 	FDANpcRecord* Npc = FindMutableNpc(Id);

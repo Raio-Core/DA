@@ -7,6 +7,13 @@
 
 class FDAItemCatalog;
 struct FDARegionalMarket;
+class FDAMarketAccount;
+struct FDAMarketItemSummary;
+struct FDAMarketOrder;
+struct FDAMarketOrderRequest;
+struct FDAMarketPlaceResult;
+struct FDAMarketCollectResult;
+enum class EDAMarketResult : uint8;
 class UDANpcArchetype;
 struct FDATraderId;
 
@@ -19,6 +26,41 @@ struct FDANpcTradeStats
 	int32 UnitsSold = 0;
 	int64 CoinsSpent = 0;
 	int64 CoinsEarned = 0;
+};
+
+/**
+ * What an NPC needs from one region's market. The world uses a port that goes through UDAMarketSubsystem (so
+ * trades fire the same events players listen to); tests and tools use FDARegionalMarketPort over a bare market.
+ */
+class DASIMULATION_API IDANpcMarketPort
+{
+public:
+	virtual ~IDANpcMarketPort() = default;
+	virtual FDAMarketItemSummary GetItemSummary(FName ItemId) const = 0;
+	virtual TArray<FDAMarketOrder> GetOrdersOf(const FDATraderId& Trader) const = 0;
+	virtual EDAMarketResult CancelOrder(const FDATraderId& Trader, int64 OrderId) = 0;
+	virtual FDAMarketCollectResult Collect(FDAMarketAccount& Account) = 0;
+	virtual FDAMarketPlaceResult PlaceOrder(FDAMarketAccount& Account, const FDAMarketOrderRequest& Request) = 0;
+	virtual int64 GetMaxUnitPrice() const = 0;
+	virtual int32 GetMaxOrderQuantity() const = 0;
+};
+
+/** The port over a bare FDARegionalMarket, for tests and tools. */
+class DASIMULATION_API FDARegionalMarketPort final : public IDANpcMarketPort
+{
+public:
+	FDARegionalMarketPort(const FDAItemCatalog& InCatalog, FDARegionalMarket& InMarket) : Catalog(InCatalog), Market(InMarket) {}
+	virtual FDAMarketItemSummary GetItemSummary(FName ItemId) const override;
+	virtual TArray<FDAMarketOrder> GetOrdersOf(const FDATraderId& Trader) const override;
+	virtual EDAMarketResult CancelOrder(const FDATraderId& Trader, int64 OrderId) override;
+	virtual FDAMarketCollectResult Collect(FDAMarketAccount& Account) override;
+	virtual FDAMarketPlaceResult PlaceOrder(FDAMarketAccount& Account, const FDAMarketOrderRequest& Request) override;
+	virtual int64 GetMaxUnitPrice() const override;
+	virtual int32 GetMaxOrderQuantity() const override;
+
+private:
+	const FDAItemCatalog& Catalog;
+	FDARegionalMarket& Market;
 };
 
 /**
@@ -36,8 +78,8 @@ public:
 	/** The NPC's identity on the market. Stable: derived from the NPC ID, which is never reused. */
 	static FDATraderId MakeTraderId(FDANpcId Id);
 
-	/** One market visit for Npc in Market. Moves only the NPC's own inventory and coin, through the market. */
-	static FDANpcTradeStats Visit(const FDAItemCatalog& Catalog, const UDANpcArchetype& Archetype, FDANpcRecord& Npc, FDARegionalMarket& Market);
+	/** One market visit for Npc through Market (one region). Moves only the NPC's own inventory and coin, through the market. */
+	static FDANpcTradeStats Visit(const FDAItemCatalog& Catalog, const UDANpcArchetype& Archetype, FDANpcRecord& Npc, IDANpcMarketPort& Market);
 
 	/** The price an NPC would list Good at against these top-of-book prices (0 = no ask/bid). Never below the good's floor. */
 	static int64 ChooseSellPrice(int64 BestBid, int64 BestAsk, int64 BasePrice, int32 MinSellPercent);

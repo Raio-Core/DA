@@ -2,6 +2,7 @@
 
 #include "DANpcSimulationSubsystem.h"
 #include "DANpcArchetype.h"
+#include "DANpcTrader.h"
 #include "DASimulation.h"
 #include "DASimulationSettings.h"
 #include "Engine/AssetManager.h"
@@ -10,6 +11,7 @@
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "Items/DAItemCatalogSubsystem.h"
+#include "Market/DAMarketSubsystem.h"
 #include "UObject/Class.h"
 
 namespace DANpcSimulationSubsystemPrivate
@@ -27,6 +29,40 @@ namespace DANpcSimulationSubsystemPrivate
 
 	private:
 		const UDANpcSimulationSubsystem& Owner;
+	};
+	/** Trades one region through UDAMarketSubsystem, so each fill fires the events players' market components listen to. */
+	class FWorldMarketPort final : public IDANpcMarketPort
+	{
+	public:
+		FWorldMarketPort(UDAMarketSubsystem& InMarkets, FName InRegion) : Markets(InMarkets), Region(InRegion) {}
+
+		virtual FDAMarketItemSummary GetItemSummary(FName ItemId) const override
+		{
+			const FDARegionalMarket* Market = Markets.FindMarket(Region);
+			return Market ? Market->GetItemSummary(ItemId, 1) : FDAMarketItemSummary();
+		}
+		virtual TArray<FDAMarketOrder> GetOrdersOf(const FDATraderId& Trader) const override
+		{
+			const FDARegionalMarket* Market = Markets.FindMarket(Region);
+			return Market ? Market->GetOrdersOf(Trader) : TArray<FDAMarketOrder>();
+		}
+		virtual EDAMarketResult CancelOrder(const FDATraderId& Trader, int64 OrderId) override { return Markets.CancelOrder(Region, Trader, OrderId); }
+		virtual FDAMarketCollectResult Collect(FDAMarketAccount& Account) override { return Markets.Collect(Region, Account); }
+		virtual FDAMarketPlaceResult PlaceOrder(FDAMarketAccount& Account, const FDAMarketOrderRequest& Request) override { return Markets.PlaceOrder(Region, Account, Request); }
+		virtual int64 GetMaxUnitPrice() const override
+		{
+			const FDARegionalMarket* Market = Markets.FindMarket(Region);
+			return Market ? Market->GetMaxUnitPrice() : 0;
+		}
+		virtual int32 GetMaxOrderQuantity() const override
+		{
+			const FDARegionalMarket* Market = Markets.FindMarket(Region);
+			return Market ? Market->GetMaxOrderQuantity() : 0;
+		}
+
+	private:
+		UDAMarketSubsystem& Markets;
+		FName Region;
 	};
 }
 
@@ -54,6 +90,7 @@ void UDANpcSimulationSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	const UDASimulationSettings* Settings = GetDefault<UDASimulationSettings>();
 	Clock.Configure(Settings->TimeRatio, Settings->StepSimSeconds, Settings->MaxStepsPerFrame);
 	SocialRules = Settings->Social;
+	bNpcTrading = Settings->bNpcTradingEnabled;
 }
 
 void UDANpcSimulationSubsystem::Deinitialize()
@@ -159,6 +196,11 @@ void UDANpcSimulationSubsystem::Tick(float DeltaTime)
 		// Deaths become memories in the same step; gossip runs on its own, slower clock.
 		Social.HandleEvents(Simulation, SocialRules, PendingEvents, FirstEvent);
 		Social.Advance(Simulation, SocialRules, Clock.GetStepSimSeconds());
+	}
+
+	if (bNpcTrading)
+	{
+		RunMarketVisits(*Catalog, ArchetypeSource);
 	}
 
 	if (OnNpcEvent.IsBound())
@@ -489,3 +531,36 @@ namespace DANpcSimulationSubsystemPrivate
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&GossipNow), ECVF_Cheat);
 }
 #endif
+
+void UDANpcSimulationSubsystem::RunMarketVisits(const FDAItemCatalog& Catalog, const FDANpcArchetypeSource& ArchetypeSource)
+{
+	UDAMarketSubsystem* Markets = UDAMarketSubsystem::GetServer(this);
+	if (!Markets)
+	{
+		return;
+	}
+	const double Now = Simulation.GetSimTimeSeconds();
+	// Index loop in ID order: a visit changes records but never adds or removes them.
+	for (int32 Index = 0; Index < Simulation.GetNpcs().Num(); ++Index)
+	{
+		const FDANpcId Id = Simulation.GetNpcs()[Index].Id;
+		FDANpcRecord* Npc = Simulation.GetMutableLivingNpc(Id);
+		if (!Npc || Npc->NextTradeSimTime > Now)
+		{
+			continue;
+		}
+		const UDANpcArchetype* Archetype = ArchetypeSource.FindArchetype(Npc->ArchetypeId);
+		if (!Archetype || !Archetype->TradePolicy.bTrades)
+		{
+			continue;
+		}
+		// Whatever happens, the next visit is one interval away, so a closed or unknown region isn't retried every frame.
+		Npc->NextTradeSimTime = Now + FMath::Max(0.1f, Archetype->TradePolicy.TradeIntervalSimHours) * 3600.0;
+		if (!Markets->HasRegion(Npc->HomeRegion) || !Markets->IsRegionOpen(Npc->HomeRegion))
+		{
+			continue;
+		}
+		DANpcSimulationSubsystemPrivate::FWorldMarketPort Port(*Markets, Npc->HomeRegion);
+		FDANpcTrader::Visit(Catalog, *Archetype, *Npc, Port);
+	}
+}
