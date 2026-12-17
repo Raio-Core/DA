@@ -8,19 +8,22 @@ namespace DABountyListing
 	TArray<FDABountyTargetSummary> Summarize(const FDABountyBoard& Board, const FDAPlayerKey& Viewer, TFunctionRef<bool(const FDAPlayerKey&)> IsOnline)
 	{
 		TArray<FDABountyTargetSummary> Rows;
+		// Index by target so a big board costs one pass, not one scan per bounty (this runs on a client request).
+		TMap<FDAPlayerKey, int32> RowOf;
 		for (const FDABounty& Bounty : Board.Bounties)
 		{
 			if (!Bounty.Target.IsValid() || !IsOnline(Bounty.Target))
 			{
 				continue;
 			}
-			FDABountyTargetSummary* Row = Rows.FindByPredicate([&](const FDABountyTargetSummary& R) { return R.Target == Bounty.Target; });
-			if (!Row)
+			int32& RowIndex = RowOf.FindOrAdd(Bounty.Target, INDEX_NONE);
+			if (RowIndex == INDEX_NONE)
 			{
-				Row = &Rows.AddDefaulted_GetRef();
-				Row->Target = Bounty.Target;
-				Row->bIsViewer = Viewer.IsValid() && Bounty.Target == Viewer;
+				RowIndex = Rows.AddDefaulted();
+				Rows[RowIndex].Target = Bounty.Target;
+				Rows[RowIndex].bIsViewer = Viewer.IsValid() && Bounty.Target == Viewer;
 			}
+			FDABountyTargetSummary* Row = &Rows[RowIndex];
 			Row->BountyCount += 1;
 			// Sums are capped by the purse limits, but stay safe against overflow anyway.
 			const int64 Reward = Bounty.GetTotalReward();
