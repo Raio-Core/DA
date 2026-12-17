@@ -60,7 +60,7 @@ public:
 	int32 GetSiegeWindowHourOfWeek() const { return SiegeWindowHourOfWeek; }
 
 	/** Server only: written by UDAGuildSubsystem. Replicates only what changed. */
-	void SetServerStatus(const FDAGuildId& Owner, const FString& OwnerTag, int32 WindowHourOfWeek, const FDASiege* Siege, const FString& AttackerTag);
+	void SetServerStatus(const FDAGuildId& OwnerGuild, const FString& OwnerTag, int32 WindowHourOfWeek, const FDASiege* Siege, const FString& AttackerTag);
 
 	/** Tuning: id, costs, objectives, default window. Required. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Territory")

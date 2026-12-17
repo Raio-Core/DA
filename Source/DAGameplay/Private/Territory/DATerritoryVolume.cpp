@@ -8,13 +8,13 @@
 ADATerritoryVolume::ADATerritoryVolume(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
-	if (UBrushComponent* Brush = GetBrushComponent())
+	if (UBrushComponent* BrushComp = GetBrushComponent())
 	{
 		// Query-only with every channel ignored: EncompassesPoint works, nothing blocks, overlaps or fires events.
-		Brush->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-		Brush->SetCollisionResponseToAllChannels(ECR_Ignore);
-		Brush->SetGenerateOverlapEvents(false);
-		Brush->SetCanEverAffectNavigation(false);
+		BrushComp->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		BrushComp->SetCollisionResponseToAllChannels(ECR_Ignore);
+		BrushComp->SetGenerateOverlapEvents(false);
+		BrushComp->SetCanEverAffectNavigation(false);
 	}
 	// Placed in the map, so it exists everywhere already; it replicates only the small public status.
 	bReplicates = true;
@@ -65,7 +65,7 @@ FName ADATerritoryVolume::GetTerritoryId() const
 	return Definition ? Definition->Data.TerritoryId : NAME_None;
 }
 
-void ADATerritoryVolume::SetServerStatus(const FDAGuildId& Owner, const FString& OwnerTag, int32 WindowHourOfWeek, const FDASiege* Siege,
+void ADATerritoryVolume::SetServerStatus(const FDAGuildId& OwnerGuild, const FString& OwnerTag, int32 WindowHourOfWeek, const FDASiege* Siege,
 	const FString& AttackerTag)
 {
 	if (!HasAuthority())
@@ -77,12 +77,12 @@ void ADATerritoryVolume::SetServerStatus(const FDAGuildId& Owner, const FString&
 	const int64 NewStarts = bOpen ? Siege->StartsAt : 0;
 	const int64 NewEnds = bOpen ? Siege->EndsAt : 0;
 	const FString NewAttackerTag = bOpen ? AttackerTag : FString();
-	if (OwnerGuildId == Owner.Value && OwnerGuildTag == OwnerTag && SiegeWindowHourOfWeek == WindowHourOfWeek && bHasOpenSiege == bOpen
+	if (OwnerGuildId == OwnerGuild.Value && OwnerGuildTag == OwnerTag && SiegeWindowHourOfWeek == WindowHourOfWeek && bHasOpenSiege == bOpen
 		&& SiegePhase == NewPhase && SiegeStartsAt == NewStarts && SiegeEndsAt == NewEnds && AttackerGuildTag == NewAttackerTag)
 	{
 		return;
 	}
-	OwnerGuildId = Owner.Value;
+	OwnerGuildId = OwnerGuild.Value;
 	OwnerGuildTag = OwnerTag;
 	SiegeWindowHourOfWeek = WindowHourOfWeek;
 	bHasOpenSiege = bOpen;
