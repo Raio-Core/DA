@@ -30,6 +30,11 @@
 			"LoadingPhase": "Default"
 		},
 		{
+			"Name": "DAEncounters",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "DAUI",
 			"Type": "ClientOnly",
 			"LoadingPhase": "Default"

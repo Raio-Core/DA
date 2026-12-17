@@ -1,0 +1,666 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "Enemies/DAEnemyCharacter.h"
+#include "AIController.h"
+#include "AbilitySystemGlobals.h"
+#include "Animation/AnimMontage.h"
+#include "Components/CapsuleComponent.h"
+#include "DAAbilitySystemComponent.h"
+#include "DAAttributeSet.h"
+#include "DAEncounters.h"
+#include "DAGameplayTags.h"
+#include "DAPlayerState.h"
+#include "Economy/DAWalletComponent.h"
+#include "Effects/DAGameplayEffects.h"
+#include "Enemies/DAEnemyDefinition.h"
+#include "Enemies/DAEnemyPresets.h"
+#include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Items/DAItemCatalogSubsystem.h"
+#include "Loot/DALootContainer.h"
+#include "Navigation/PathFollowingComponent.h"
+#include "Net/UnrealNetwork.h"
+#include "TimerManager.h"
+#include "Zones/DAZoneRiskSubsystem.h"
+
+#if !UE_BUILD_SHIPPING
+#include "DrawDebugHelpers.h"
+#endif
+
+FDAEnemyKilledNative ADAEnemyCharacter::OnEnemyKilledNative;
+
+ADAEnemyCharacter::ADAEnemyCharacter()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	bReplicates = true;
+
+	AbilitySystemComponent = CreateDefaultSubobject<UDAAbilitySystemComponent>(TEXT("AbilitySystemComponent"));
+	AbilitySystemComponent->SetIsReplicated(true);
+	// Enemies have no owning client, so the owner-only detail of Mixed would never be sent anywhere.
+	AbilitySystemComponent->SetReplicationMode(EGameplayEffectReplicationMode::Minimal);
+	AttributeSet = CreateDefaultSubobject<UDAAttributeSet>(TEXT("AttributeSet"));
+
+	AIControllerClass = AAIController::StaticClass();
+	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
+	bUseControllerRotationYaw = false;
+	GetCharacterMovement()->bOrientRotationToMovement = true;
+	GetCharacterMovement()->RotationRate = FRotator(0.f, 360.f, 0.f);
+
+	LootContainerClass = ADALootContainer::StaticClass();
+}
+
+UAbilitySystemComponent* ADAEnemyCharacter::GetAbilitySystemComponent() const
+{
+	return AbilitySystemComponent;
+}
+
+void ADAEnemyCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ADAEnemyCharacter, DefinitionId);
+	DOREPLIFETIME(ADAEnemyCharacter, Region);
+	DOREPLIFETIME(ADAEnemyCharacter, Telegraph);
+}
+
+double ADAEnemyCharacter::GetServerNow() const
+{
+	const UWorld* World = GetWorld();
+	return World ? World->GetTimeSeconds() : 0.0;
+}
+
+// ---- Setup ----
+
+void ADAEnemyCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	AbilitySystemComponent->InitAbilityActorInfo(this, this);
+
+	if (HasAuthority())
+	{
+		DamageHandle = UDAAttributeSet::OnAnyDamageTakenNative.AddUObject(this, &ADAEnemyCharacter::HandleDamageTaken);
+		AttributeSet->OnOutOfHealth.AddUObject(this, &ADAEnemyCharacter::HandleOutOfHealth);
+		if (bInitialized)
+		{
+			ApplyStats();
+			GetWorldTimerManager().SetTimer(ThinkTimer, this, &ADAEnemyCharacter::Think, ThinkIntervalSeconds, true,
+				FMath::FRandRange(0.f, ThinkIntervalSeconds));
+		}
+	}
+}
+
+void ADAEnemyCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (HasAuthority())
+	{
+		UDAAttributeSet::OnAnyDamageTakenNative.Remove(DamageHandle);
+		AttributeSet->OnOutOfHealth.RemoveAll(this);
+		GetWorldTimerManager().ClearAllTimersForObject(this);
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
+void ADAEnemyCharacter::InitFromDefinition(const UDAEnemyDefinition* Definition, FName InRegion, const FVector& InHome, uint64 Seed)
+{
+	if (!HasAuthority() || !Definition)
+	{
+		return;
+	}
+	CachedDefinition = Definition;
+	DefinitionId = Definition->GetFName();
+	Region = InRegion;
+	HomeLocation = InHome;
+	SpawnSeed = Seed;
+	Random = FDADropRandom(Seed);
+	AttackReadyAt.Init(-1.0e9, Definition->Attacks.Num());
+	bInitialized = true;
+
+	if (HasActorBegunPlay())
+	{
+		ApplyStats();
+		GetWorldTimerManager().SetTimer(ThinkTimer, this, &ADAEnemyCharacter::Think, ThinkIntervalSeconds, true);
+	}
+}
+
+void ADAEnemyCharacter::ApplyStats()
+{
+	const UDAEnemyDefinition* Definition = GetDefinition();
+	if (!Definition)
+	{
+		return;
+	}
+	// Init* sets base and current value directly. Max values first, so the starting Health is never clamped to an old max.
+	AttributeSet->InitMaxHealth(Definition->MaxHealth);
+	AttributeSet->InitHealth(Definition->MaxHealth);
+	AttributeSet->InitMaxShield(0.f);
+	AttributeSet->InitShield(0.f);
+	AttributeSet->InitDamageReduction(Definition->DamageReduction);
+	AttributeSet->InitCritChance(0.f);
+	AttributeSet->InitCritDamage(0.f);
+	GetCharacterMovement()->MaxWalkSpeed = Definition->ChaseSpeed;
+}
+
+const UDAEnemyDefinition* ADAEnemyCharacter::GetDefinition() const
+{
+	if (!CachedDefinition && !DefinitionId.IsNone())
+	{
+		CachedDefinition = DAEnemyPresets::FindDefinition(DefinitionId);
+	}
+	return CachedDefinition;
+}
+
+void ADAEnemyCharacter::OnRep_DefinitionId()
+{
+	CachedDefinition = nullptr;
+}
+
+bool ADAEnemyCharacter::IsDead() const
+{
+	return AbilitySystemComponent && AbilitySystemComponent->HasMatchingGameplayTag(DAGameplayTags::State_Dead);
+}
+
+float ADAEnemyCharacter::GetHealthFraction() const
+{
+	const float Max = AttributeSet->GetMaxHealth();
+	return Max > 0.f ? FMath::Clamp(AttributeSet->GetHealth() / Max, 0.f, 1.f) : 0.f;
+}
+
+// ---- Thinking (server) ----
+
+bool ADAEnemyCharacter::IsLivePlayerPawn(const APawn* Pawn)
+{
+	if (!Pawn || !Pawn->GetPlayerState())
+	{
+		return false;
+	}
+	const UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Pawn);
+	return ASC && !ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dead);
+}
+
+APawn* ADAEnemyCharacter::FindTarget(const FVector& Origin, float MaxDistance) const
+{
+	const UWorld* World = GetWorld();
+	if (!World)
+	{
+		return nullptr;
+	}
+	APawn* Best = nullptr;
+	double BestDistance = MaxDistance;
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		APawn* Pawn = It->IsValid() ? (*It)->GetPawn() : nullptr;
+		if (!IsLivePlayerPawn(Pawn))
+		{
+			continue;
+		}
+		const double Distance = FVector::Dist2D(Origin, Pawn->GetActorLocation());
+		if (Distance <= BestDistance)
+		{
+			BestDistance = Distance;
+			Best = Pawn;
+		}
+	}
+	return Best;
+}
+
+void ADAEnemyCharacter::Think()
+{
+	const UDAEnemyDefinition* Definition = GetDefinition();
+	if (bDead || !bInitialized || !Definition || Definition->Attacks.IsEmpty())
+	{
+		return;
+	}
+
+	OnThink();
+	GetCharacterMovement()->MaxWalkSpeed = Definition->ChaseSpeed * GetSpeedMultiplier();
+
+	if (IsBusy())
+	{
+		StopMoving();
+		return;
+	}
+
+	const double Now = GetServerNow();
+	const FVector Self = GetActorLocation();
+
+	APawn* Target = CurrentTarget.Get();
+	if (!IsLivePlayerPawn(Target))
+	{
+		Target = nullptr;
+	}
+	if (!Target && Brain.GetState() != EDAEnemyBrainState::Returning)
+	{
+		APawn* Provoker = ProvokedBy.Get();
+		Target = IsLivePlayerPawn(Provoker) ? Provoker : FindTarget(Self, Definition->Aggro.AggroRadius);
+	}
+
+	FDAEnemyBrainInput Input;
+	Input.Now = Now;
+	Input.Self = Self;
+	Input.Home = HomeLocation;
+	Input.LastHurtTime = LastHurtTime;
+	if (Target)
+	{
+		Input.bHasTarget = true;
+		Input.Target = Target->GetActorLocation();
+
+		TArray<int32> Allowed;
+		GetAllowedAttackIndices(Allowed);
+		Input.StartableAttack = FDAEnemyAttackSelector::Pick(Definition->Attacks, Allowed, AttackReadyAt, Now,
+			FVector::Dist2D(Self, Input.Target), LastAttackIndex, static_cast<uint32>(Random.Next()));
+	}
+
+	const FDAEnemyBrainDecision Decision = Brain.Think(Definition->Aggro, Input);
+
+	if (Decision.bDropTarget)
+	{
+		CurrentTarget.Reset();
+		ProvokedBy.Reset();
+		Target = nullptr;
+	}
+	else if (Decision.State == EDAEnemyBrainState::Chasing || Decision.State == EDAEnemyBrainState::Attacking)
+	{
+		CurrentTarget = Target;
+	}
+
+	if (Decision.bStartAttack && Target)
+	{
+		StartAttack(Decision.AttackIndex, Target);
+	}
+	else if (Decision.bMoveToTarget && Target)
+	{
+		float Closest = Definition->Attacks[0].MaxTargetDistance;
+		for (const FDAEnemyAttack& Attack : Definition->Attacks)
+		{
+			Closest = FMath::Min(Closest, Attack.MaxTargetDistance);
+		}
+		MoveTowards(Target->GetActorLocation(), FMath::Max(50.f, Closest * 0.7f));
+	}
+	else if (Decision.bMoveHome)
+	{
+		MoveTowards(HomeLocation, 80.f);
+	}
+
+	if (Decision.bResetCompleted)
+	{
+		CompleteReset();
+	}
+}
+
+void ADAEnemyCharacter::MoveTowards(const FVector& Destination, float AcceptRadius)
+{
+	if (AAIController* AI = Cast<AAIController>(GetController()))
+	{
+		const EPathFollowingRequestResult::Type Result = AI->MoveToLocation(Destination, AcceptRadius, true, true, true, false);
+		if (Result != EPathFollowingRequestResult::Failed)
+		{
+			return;
+		}
+	}
+	// No navigation (no nav mesh in this level yet, or off it): walk straight at the point.
+	AddMovementInput((Destination - GetActorLocation()).GetSafeNormal2D());
+}
+
+void ADAEnemyCharacter::StopMoving()
+{
+	if (AAIController* AI = Cast<AAIController>(GetController()))
+	{
+		AI->StopMovement();
+	}
+}
+
+void ADAEnemyCharacter::CompleteReset()
+{
+	StopMoving();
+	CurrentTarget.Reset();
+	ProvokedBy.Reset();
+	Contribution.Reset();
+	Contributors.Reset();
+	const UDAEnemyDefinition* Definition = GetDefinition();
+	if (Definition && Definition->Aggro.bHealFullOnReset)
+	{
+		AttributeSet->SetHealth(AttributeSet->GetMaxHealth());
+	}
+}
+
+// ---- Attacks (server) ----
+
+void ADAEnemyCharacter::StartAttack(int32 AttackIndex, const APawn* Target)
+{
+	const UDAEnemyDefinition* Definition = GetDefinition();
+	if (!Definition || !Definition->Attacks.IsValidIndex(AttackIndex) || !Target)
+	{
+		Brain.NotifyAttackFinished();
+		return;
+	}
+	const FDAEnemyAttack& Attack = Definition->Attacks[AttackIndex];
+	StopMoving();
+
+	FVector ToTarget = Target->GetActorLocation() - GetActorLocation();
+	ToTarget.Z = 0.0;
+	if (!ToTarget.Normalize())
+	{
+		ToTarget = GetActorForwardVector().GetSafeNormal2D();
+	}
+	SetActorRotation(ToTarget.Rotation());
+
+	// The shape is fixed here and never follows the target, which is what makes the attack dodgeable.
+	TelegraphOrigin = GetActorLocation();
+	TelegraphForward = ToTarget;
+
+	FDAAttackTelegraph NewTelegraph;
+	NewTelegraph.Serial = Telegraph.Serial + 1;
+	NewTelegraph.AttackName = Attack.Name;
+	NewTelegraph.Shape = Attack.Shape;
+	NewTelegraph.Origin = TelegraphOrigin;
+	NewTelegraph.Forward = TelegraphForward;
+	NewTelegraph.WindupSeconds = Attack.WindupSeconds;
+	NewTelegraph.Montage = Attack.Montage;
+	Telegraph = NewTelegraph;
+	ForceNetUpdate();
+	if (GetNetMode() != NM_DedicatedServer)
+	{
+		OnRep_Telegraph(); // A listen server host is a client too.
+	}
+
+	ActiveAttackIndex = AttackIndex;
+	LastAttackIndex = AttackIndex;
+	if (AttackReadyAt.IsValidIndex(AttackIndex))
+	{
+		AttackReadyAt[AttackIndex] = GetServerNow() + Attack.CooldownSeconds * GetCooldownMultiplier();
+	}
+	AbilitySystemComponent->AddLooseGameplayTag(DAGameplayTags::State_Attacking);
+
+	GetWorldTimerManager().SetTimer(HitTimer, this, &ADAEnemyCharacter::ResolveAttackHit, Attack.WindupSeconds, false);
+	GetWorldTimerManager().SetTimer(FinishTimer, this, &ADAEnemyCharacter::FinishAttack, Attack.GetDurationSeconds(), false);
+}
+
+void ADAEnemyCharacter::ResolveAttackHit()
+{
+	const UDAEnemyDefinition* Definition = GetDefinition();
+	if (bDead || !Definition || !Definition->Attacks.IsValidIndex(ActiveAttackIndex))
+	{
+		return;
+	}
+	const FDAEnemyAttack& Attack = Definition->Attacks[ActiveAttackIndex];
+	const float Damage = Attack.Damage * GetDamageMultiplier();
+	const UWorld* World = GetWorld();
+	if (!World || Damage <= 0.f)
+	{
+		return;
+	}
+
+	int32 NumHit = 0;
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		APawn* Pawn = It->IsValid() ? (*It)->GetPawn() : nullptr;
+		if (!IsLivePlayerPawn(Pawn))
+		{
+			continue;
+		}
+
+		// Test where the player is now against where the telegraph was. Nudge the point towards the origin by the body
+		// radius so a player whose body overlaps the edge is hit, as the drawn shape suggests.
+		FVector Point = Pawn->GetActorLocation();
+		if (const ACharacter* Character = Cast<ACharacter>(Pawn))
+		{
+			const FVector Inward = (TelegraphOrigin - Point).GetSafeNormal2D();
+			Point += Inward * Character->GetCapsuleComponent()->GetScaledCapsuleRadius();
+		}
+		if (!Attack.Shape.Contains(TelegraphOrigin, TelegraphForward, Point))
+		{
+			continue;
+		}
+
+		UAbilitySystemComponent* TargetASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Pawn);
+		if (!TargetASC)
+		{
+			continue;
+		}
+		// The shared damage effect: State.Invulnerable (dodge i-frames) zeroes it, shields and reduction apply.
+		FGameplayEffectContextHandle Context = AbilitySystemComponent->MakeEffectContext();
+		Context.AddSourceObject(this);
+		const FGameplayEffectSpecHandle Spec = AbilitySystemComponent->MakeOutgoingSpec(UDAGE_Damage::StaticClass(), 1.f, Context);
+		if (Spec.IsValid())
+		{
+			Spec.Data->SetSetByCallerMagnitude(DAGameplayTags::Data_Damage, Damage);
+			AbilitySystemComponent->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), TargetASC);
+			++NumHit;
+		}
+	}
+	UE_LOG(LogDAEncounters, Verbose, TEXT("%s: %s landed, %d player(s) in the shape"), *GetName(), *Attack.Name.ToString(), NumHit);
+}
+
+void ADAEnemyCharacter::FinishAttack()
+{
+	AbilitySystemComponent->RemoveLooseGameplayTag(DAGameplayTags::State_Attacking);
+	ActiveAttackIndex = INDEX_NONE;
+	Brain.NotifyAttackFinished();
+}
+
+// ---- Damage, death and loot (server) ----
+
+void ADAEnemyCharacter::HandleDamageTaken(AActor* Victim, AActor* InstigatorActor, float Damage)
+{
+	// The hook is shared by every world and every actor: only hits on this enemy count.
+	if (Victim != this || bDead)
+	{
+		return;
+	}
+	LastHurtTime = GetServerNow();
+	if (ADAPlayerState* Player = UDAZoneRiskSubsystem::ResolvePlayerState(InstigatorActor))
+	{
+		Contribution.AddDamage(Player->GetPlayerId(), Damage);
+		Contributors.Add(Player->GetPlayerId(), Player);
+		if (APawn* Pawn = Player->GetPawn())
+		{
+			ProvokedBy = Pawn;
+		}
+	}
+}
+
+void ADAEnemyCharacter::HandleOutOfHealth(AActor* DamageInstigator, float DamageTaken)
+{
+	if (!HasAuthority() || bDead)
+	{
+		return;
+	}
+	bDead = true;
+	Brain.NotifyDied();
+	GetWorldTimerManager().ClearTimer(ThinkTimer);
+	GetWorldTimerManager().ClearTimer(HitTimer);
+	GetWorldTimerManager().ClearTimer(FinishTimer);
+	StopMoving();
+	AbilitySystemComponent->SetLooseGameplayTagCount(DAGameplayTags::State_Dead, 1, EGameplayTagReplicationState::TagOnly);
+	AbilitySystemComponent->CancelAllAbilities();
+
+	const UDAEnemyDefinition* Definition = GetDefinition();
+	ADAPlayerState* Killer = UDAZoneRiskSubsystem::ResolvePlayerState(DamageInstigator);
+
+	TArray<TWeakObjectPtr<ADAPlayerState>> Participants;
+	if (Definition)
+	{
+		for (const int32 PlayerId : Contribution.GetParticipants(Definition->MinContributionShare))
+		{
+			if (const TWeakObjectPtr<ADAPlayerState>* Found = Contributors.Find(PlayerId); Found && Found->IsValid())
+			{
+				Participants.Add(*Found);
+			}
+		}
+	}
+	if (Killer && !Participants.ContainsByPredicate([Killer](const TWeakObjectPtr<ADAPlayerState>& Other) { return Other.Get() == Killer; }))
+	{
+		Participants.Add(Killer);
+	}
+
+	if (Definition)
+	{
+		PayOutLoot(Participants, Killer);
+	}
+
+	FDAEnemyKillEvent Event;
+	Event.Enemy = this;
+	Event.EnemyId = DefinitionId;
+	Event.Faction = Definition ? Definition->Faction : NAME_None;
+	Event.Region = Region;
+	Event.Level = Definition ? Definition->Level : 1;
+	Event.Location = GetActorLocation();
+	Event.Killer = Killer;
+	Event.Participants = Participants;
+
+	UE_LOG(LogDAEncounters, Log, TEXT("%s (%s) died; %d participant(s)"), *GetName(), *DefinitionId.ToString(), Participants.Num());
+	OnEnemyKilledNative.Broadcast(Event);
+	OnDiedNative.Broadcast(this);
+
+	MulticastOnDeath();
+	SetLifeSpan(Definition ? Definition->CorpseSeconds : 8.f);
+}
+
+void ADAEnemyCharacter::PayOutLoot(const TArray<TWeakObjectPtr<ADAPlayerState>>& Participants, ADAPlayerState* Killer)
+{
+	const UDAEnemyDefinition* Definition = GetDefinition();
+	UWorld* World = GetWorld();
+	if (!Definition || !World)
+	{
+		return;
+	}
+	// Seeded like a player death drop: unpredictable to players, but logged so a disputed kill can be replayed.
+	const uint64 Seed = (SpawnSeed * 0x9E3779B97F4A7C15ull) ^ (static_cast<uint64>(GFrameCounter) << 17) ^ GetTypeHash(DefinitionId);
+	const FDALootRollResult Roll = FDALootRoll::Roll(Definition->Loot, Seed);
+	UE_LOG(LogDAEncounters, Log, TEXT("%s loot: %d stack(s), %lld coin (seed %llu)"), *GetName(), Roll.Items.Num(), Roll.Coins, Seed);
+
+	// Coin goes straight to everyone who helped, split so nothing is lost or created.
+	if (Roll.Coins > 0)
+	{
+		for (int32 Index = 0; Index < Participants.Num(); ++Index)
+		{
+			const ADAPlayerState* Player = Participants[Index].Get();
+			UDAWalletComponent* Wallet = Player ? Player->GetWalletComponent() : nullptr;
+			const int64 Share = FDAEnemyContribution::SplitCoins(Roll.Coins, Participants.Num(), Index);
+			if (Wallet && Share > 0 && !Wallet->AddCoins(Share))
+			{
+				UE_LOG(LogDAEncounters, Warning, TEXT("%s: could not pay %lld coin to %s (purse full?)"), *GetName(), Share, *GetNameSafe(Player));
+			}
+		}
+	}
+
+	// Items go into a loot container the killer may open first.
+	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
+	TArray<FDADroppedStack> Drops;
+	for (const FDAItemAmount& Item : Roll.Items)
+	{
+		if (Catalog && Catalog->FindItemDefinition(Item.GetItemId()))
+		{
+			Drops.Emplace(false, INDEX_NONE, Item.GetItemId(), Item.Count);
+		}
+		else
+		{
+			UE_LOG(LogDAEncounters, Warning, TEXT("%s: loot item '%s' is not a known item and was skipped"), *GetName(), *Item.GetItemId().ToString());
+		}
+	}
+	if (Drops.IsEmpty())
+	{
+		return;
+	}
+
+	const FTransform SpawnTransform(FRotator::ZeroRotator, GetActorLocation());
+	UClass* ContainerClass = LootContainerClass ? LootContainerClass.Get() : ADALootContainer::StaticClass();
+	ADALootContainer* Container = World->SpawnActorDeferred<ADALootContainer>(ContainerClass, SpawnTransform, nullptr, nullptr,
+		ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (!Container)
+	{
+		UE_LOG(LogDAEncounters, Error, TEXT("%s: could not spawn a loot container; the drops are lost"), *GetName());
+		return;
+	}
+	FDADeathDropRules Rules;
+	Rules.ExclusiveLootSeconds = Definition->LootExclusiveSeconds;
+	const UDAZoneRiskSubsystem* Zones = UDAZoneRiskSubsystem::Get(this);
+	const EDAZoneRiskTier Tier = Zones ? Zones->GetZoneAt(GetActorLocation()).Tier : EDAZoneRiskTier::Safe;
+	Container->InitializeLoot(Drops, nullptr, Killer, Tier, Rules);
+	Container->FinishSpawning(SpawnTransform);
+}
+
+void ADAEnemyCharacter::MulticastOnDeath_Implementation()
+{
+	GetCharacterMovement()->DisableMovement();
+	GetCharacterMovement()->StopMovementImmediately();
+	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (GetNetMode() != NM_DedicatedServer)
+	{
+		GetMesh()->SetCollisionProfileName(TEXT("Ragdoll"));
+		GetMesh()->SetSimulatePhysics(true);
+		OnDeathCosmetic();
+	}
+}
+
+// ---- Client cosmetics ----
+
+void ADAEnemyCharacter::OnRep_Telegraph()
+{
+	if (!Telegraph.IsActive() || Telegraph.Serial == LastSeenTelegraphSerial)
+	{
+		return;
+	}
+	LastSeenTelegraphSerial = Telegraph.Serial;
+	TelegraphReceivedTime = GetWorld() ? GetWorld()->GetTimeSeconds() : -1.0;
+
+	if (UAnimMontage* Montage = Telegraph.Montage.LoadSynchronous())
+	{
+		PlayAnimMontage(Montage);
+	}
+	OnTelegraphStarted(Telegraph);
+}
+
+void ADAEnemyCharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+#if !UE_BUILD_SHIPPING
+	if (!bDrawDebugTelegraph || GetNetMode() == NM_DedicatedServer || !Telegraph.IsActive() || TelegraphReceivedTime < 0.0 || !GetWorld())
+	{
+		return;
+	}
+	const double Elapsed = GetWorld()->GetTimeSeconds() - TelegraphReceivedTime;
+	if (Elapsed > Telegraph.WindupSeconds)
+	{
+		return;
+	}
+	// Yellow to red as the hit gets closer, so players can read when to dodge.
+	const float Alpha = FMath::Clamp(static_cast<float>(Elapsed / FMath::Max(0.01f, Telegraph.WindupSeconds)), 0.f, 1.f);
+	const FColor Color = FLinearColor::LerpUsingHSV(FLinearColor::Yellow, FLinearColor::Red, Alpha).ToFColor(true);
+	const FVector Base = Telegraph.Origin - FVector(0.0, 0.0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() - 5.0);
+	const FDAAttackShape& Shape = Telegraph.Shape;
+	UWorld* World = GetWorld();
+
+	switch (Shape.Kind)
+	{
+	case EDAAttackShapeKind::Circle:
+		DrawDebugCircle(World, Base, Shape.Reach, 48, Color, false, -1.f, 0, 4.f, FVector(0, 1, 0), FVector(1, 0, 0), false);
+		break;
+	case EDAAttackShapeKind::Cone:
+	{
+		const float Half = Shape.ConeAngleDegrees * 0.5f;
+		const FVector Left = Telegraph.Forward.RotateAngleAxis(-Half, FVector::UpVector);
+		const FVector Right = Telegraph.Forward.RotateAngleAxis(Half, FVector::UpVector);
+		DrawDebugLine(World, Base, Base + Left * Shape.Reach, Color, false, -1.f, 0, 4.f);
+		DrawDebugLine(World, Base, Base + Right * Shape.Reach, Color, false, -1.f, 0, 4.f);
+		constexpr int32 ArcSegments = 12;
+		FVector Previous = Base + Left * Shape.Reach;
+		for (int32 Step = 1; Step <= ArcSegments; ++Step)
+		{
+			const float Angle = -Half + (Shape.ConeAngleDegrees * Step / ArcSegments);
+			const FVector Next = Base + Telegraph.Forward.RotateAngleAxis(Angle, FVector::UpVector) * Shape.Reach;
+			DrawDebugLine(World, Previous, Next, Color, false, -1.f, 0, 4.f);
+			Previous = Next;
+		}
+		break;
+	}
+	case EDAAttackShapeKind::Line:
+	{
+		const FVector Centre = Base + Telegraph.Forward * (Shape.Reach * 0.5f);
+		DrawDebugBox(World, Centre, FVector(Shape.Reach * 0.5f, Shape.LineWidth * 0.5f, 5.f),
+			FRotationMatrix::MakeFromX(Telegraph.Forward).ToQuat(), Color, false, -1.f, 0, 4.f);
+		break;
+	}
+	}
+#endif
+}
