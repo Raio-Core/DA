@@ -1,0 +1,735 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+// Unit tests for infamy and bounties. Everything here is plain data (FDAInfamyLedger): no world, actor, coin or
+// network is needed, so these run in a second.
+// Run: Window > Test Automation, filter "DA.Gameplay.Infamy", or
+//   UnrealEditor-Cmd.exe DA.uproject -ExecCmds="Automation RunTests DA.Gameplay.Infamy;Quit" -unattended -nullrhi -nosound
+//
+// Everything is qualified with DAInfamyTests:: (no using-directive) so this file is safe in a unity build.
+
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "Infamy/DABountyBoard.h"
+#include "Infamy/DAInfamyLedger.h"
+#include "Infamy/DAInfamyTypes.h"
+#include <limits>
+
+namespace DAInfamyTests
+{
+	constexpr EAutomationTestFlags TestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
+	constexpr float Tolerance = 0.01f;
+
+	FDAPlayerKey Key(const TCHAR* Name)
+	{
+		return FDAPlayerKey(FString(Name));
+	}
+
+	FDAKillReport Kill(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, EDAZoneRiskTier Zone, float KillerPower, float VictimPower, double Time = 0.0)
+	{
+		FDAKillReport Report;
+		Report.Killer = Killer;
+		Report.Victim = Victim;
+		Report.ZoneTier = Zone;
+		Report.bHasPowerGap = true;
+		Report.KillerPower = KillerPower;
+		Report.VictimPower = VictimPower;
+		Report.Time = Time;
+		return Report;
+	}
+
+	/** Default rules. Spelled out here so a change to the defaults shows up as a test change, not a silent drift. */
+	FDAInfamyRules Rules()
+	{
+		FDAInfamyRules R;
+		R.BaseInfamyPerKill = 40.f;
+		R.MinRelativeGap = 0.25f;
+		R.MinAbsoluteGap = 1.f;
+		R.FullRelativeGap = 1.f;
+		R.MaxGapMultiplier = 3.f;
+		R.MinVictimPowerForRatio = 1.f;
+		R.SafeZone = FDAInfamyZoneRules(2.f, 60.f);
+		R.PartialZone = FDAInfamyZoneRules(1.f, 0.f);
+		R.FullZone = FDAInfamyZoneRules(0.f, 0.f);
+		R.MaxInfamy = 1000.f;
+		R.WantedThreshold = 100.f;
+		R.NotoriousThreshold = 300.f;
+		R.InfamousThreshold = 600.f;
+		R.DecayPerHour = 20.f;
+		R.DecayDelaySeconds = 1800.f;
+		R.WantedBountyReward = 50;
+		R.NotoriousBountyReward = 150;
+		R.InfamousBountyReward = 400;
+		R.DistinctVictimsForFullReward = 3;
+		R.TargetForfeitBasisPoints = 1000;
+		R.BountyClearInfamy = 50.f;
+		R.ClaimInfamyReductionShare = 0.5f;
+		R.MinPlayerBounty = 10;
+		R.PlayerBountyDurationSeconds = 604800.f;
+		R.MaxActiveBountiesPerFunder = 5;
+		R.RepeatKillWindowSeconds = 600.f;
+		R.RepeatKillLimit = 1;
+		R.ClaimCooldownSeconds = 1800.f;
+		R.AggressionExpirySeconds = 300.f;
+		return R;
+	}
+
+	const FDAPvPSeasonModifiers NeutralSeason;
+	const FDAPlayerAssociationQuery NoAssociation;
+
+	float Gain(const FDAKillReport& Report, const FDAPvPSeasonModifiers& Season = NeutralSeason, EDAInfamyTier VictimTier = EDAInfamyTier::Clean, bool bAssociated = false)
+	{
+		return FDAInfamyLedger::ComputeKillInfamy(Rules(), Season, Report, VictimTier, bAssociated);
+	}
+
+	void ExpectTier(FAutomationTestBase& Test, const TCHAR* What, EDAInfamyTier Actual, EDAInfamyTier Expected)
+	{
+		Test.TestEqual(What, static_cast<int32>(Actual), static_cast<int32>(Expected));
+	}
+
+	void ExpectBlock(FAutomationTestBase& Test, const TCHAR* What, EDABountyClaimBlock Actual, EDABountyClaimBlock Expected)
+	{
+		Test.TestEqual(What, static_cast<int32>(Actual), static_cast<int32>(Expected));
+	}
+
+	void ExpectCoins(FAutomationTestBase& Test, const TCHAR* What, int64 Actual, int64 Expected)
+	{
+		Test.TestEqual(What, Actual, Expected);
+	}
+
+	/** Killer kills distinct fresh victims in the borderland at double their power: +120 infamy each. */
+	FDAKillResolution PreyOn(FDAInfamyLedger& Ledger, const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, double Time,
+		const FDAPvPSeasonModifiers& Season = NeutralSeason)
+	{
+		return Ledger.ResolveKill(Kill(Killer, Victim, EDAZoneRiskTier::Partial, 20.f, 10.f, Time), Rules(), Season, NoAssociation);
+	}
+
+	/** Strong (power 20) kills Weak (power 10) in the heartland at Time: 300 infamy unless it was self-defence. */
+	FDAKillResolution StrongKillsWeak(FDAInfamyLedger& Ledger, const FDAPlayerKey& Strong, const FDAPlayerKey& Weak, double Time,
+		const FDAInfamyRules& R = Rules())
+	{
+		return Ledger.ResolveKill(Kill(Strong, Weak, EDAZoneRiskTier::Safe, 20.f, 10.f, Time), R, NeutralSeason, NoAssociation);
+	}
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Gain
+// ---------------------------------------------------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyGainByGapTest, "DA.Gameplay.Infamy.Gain.ScalesWithPowerGapPastTheLine", DAInfamyTests::TestFlags)
+bool FDAInfamyGainByGapTest::RunTest(const FString& Parameters)
+{
+	using DAInfamyTests::Gain;
+	using DAInfamyTests::Kill;
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	const FDAPlayerKey V = DAInfamyTests::Key(TEXT("Victim"));
+	constexpr EDAZoneRiskTier Border = EDAZoneRiskTier::Partial;
+
+	TestEqual(TEXT("Even fight: nothing"), Gain(Kill(K, V, Border, 10.f, 10.f)), 0.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Stronger victim: nothing"), Gain(Kill(K, V, Border, 10.f, 20.f)), 0.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("20% stronger is under the 25% line: nothing"), Gain(Kill(K, V, Border, 12.f, 10.f)), 0.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Exactly at the line: base infamy"), Gain(Kill(K, V, Border, 12.5f, 10.f)), 40.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Half way to the full gap: 1.67x"), Gain(Kill(K, V, Border, 15.f, 10.f)), 40.f * (1.f + 2.f / 3.f), DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Full gap: 3x"), Gain(Kill(K, V, Border, 20.f, 10.f)), 120.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Beyond the full gap: still 3x"), Gain(Kill(K, V, Border, 100.f, 10.f)), 120.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Tiny ratings: relative gap counts but absolute gap is under 1"), Gain(Kill(K, V, Border, 0.5f, 0.2f)), 0.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Zero-power victim: ratio uses the floor, no divide by zero"), Gain(Kill(K, V, Border, 3.f, 0.f)), 120.f, DAInfamyTests::Tolerance);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyGainByZoneTest, "DA.Gameplay.Infamy.Gain.ScalesByZoneTier", DAInfamyTests::TestFlags)
+bool FDAInfamyGainByZoneTest::RunTest(const FString& Parameters)
+{
+	using DAInfamyTests::Gain;
+	using DAInfamyTests::Kill;
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	const FDAPlayerKey V = DAInfamyTests::Key(TEXT("Victim"));
+
+	TestEqual(TEXT("Wilds: preying is expected, nothing"), Gain(Kill(K, V, EDAZoneRiskTier::Full, 20.f, 10.f)), 0.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Borderland: normal rate"), Gain(Kill(K, V, EDAZoneRiskTier::Partial, 20.f, 10.f)), 120.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Heartland: double rate plus the flat crime"), Gain(Kill(K, V, EDAZoneRiskTier::Safe, 20.f, 10.f)), 300.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Heartland even fight: still the flat crime"), Gain(Kill(K, V, EDAZoneRiskTier::Safe, 10.f, 10.f)), 60.f, DAInfamyTests::Tolerance);
+
+	FDAKillReport NoRating = Kill(K, V, EDAZoneRiskTier::Partial, 20.f, 10.f);
+	NoRating.bHasPowerGap = false;
+	TestEqual(TEXT("No power rating: no weaker-victim infamy"), Gain(NoRating), 0.f, DAInfamyTests::Tolerance);
+	NoRating.ZoneTier = EDAZoneRiskTier::Safe;
+	TestEqual(TEXT("No power rating in the heartland: flat crime only"), Gain(NoRating), 60.f, DAInfamyTests::Tolerance);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyGainExemptTest, "DA.Gameplay.Infamy.Gain.NoneForOutlawsAltsOrSuicide", DAInfamyTests::TestFlags)
+bool FDAInfamyGainExemptTest::RunTest(const FString& Parameters)
+{
+	using DAInfamyTests::Gain;
+	using DAInfamyTests::Kill;
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	const FDAPlayerKey V = DAInfamyTests::Key(TEXT("Victim"));
+	const FDAKillReport Heartland = Kill(K, V, EDAZoneRiskTier::Safe, 20.f, 10.f);
+
+	TestEqual(TEXT("Wanted victim: hunting outlaws is no crime"), Gain(Heartland, DAInfamyTests::NeutralSeason, EDAInfamyTier::Wanted), 0.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Infamous victim: none"), Gain(Heartland, DAInfamyTests::NeutralSeason, EDAInfamyTier::Infamous), 0.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Associated (alt or guildmate): none"), Gain(Heartland, DAInfamyTests::NeutralSeason, EDAInfamyTier::Clean, true), 0.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Suicide: none"), Gain(Kill(K, K, EDAZoneRiskTier::Safe, 20.f, 10.f)), 0.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("No killer: none"), Gain(Kill(FDAPlayerKey(), V, EDAZoneRiskTier::Safe, 20.f, 10.f)), 0.f, DAInfamyTests::Tolerance);
+
+	const float NaN = std::numeric_limits<float>::quiet_NaN();
+	const float Inf = std::numeric_limits<float>::infinity();
+	TestEqual(TEXT("NaN power in the heartland: flat crime only"), Gain(Kill(K, V, EDAZoneRiskTier::Safe, NaN, 10.f)), 60.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Infinite power in the borderland: nothing"), Gain(Kill(K, V, EDAZoneRiskTier::Partial, Inf, 10.f)), 0.f, DAInfamyTests::Tolerance);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamySeasonTest, "DA.Gameplay.Infamy.Gain.SeasonRuleModifiesGain", DAInfamyTests::TestFlags)
+bool FDAInfamySeasonTest::RunTest(const FString& Parameters)
+{
+	using DAInfamyTests::Gain;
+	using DAInfamyTests::Kill;
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	const FDAPlayerKey V = DAInfamyTests::Key(TEXT("Victim"));
+
+	FDAPvPSeasonModifiers BloodMoon;
+	BloodMoon.SeasonId = FName(TEXT("S1_BloodMoon"));
+	BloodMoon.PartialZoneGapMultiplier = 1.5f;
+	BloodMoon.InfamyGainMultiplier = 2.f;
+	TestEqual(TEXT("Borderland x1.5, all x2"), Gain(Kill(K, V, EDAZoneRiskTier::Partial, 12.5f, 10.f), BloodMoon), 120.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Heartland only gets the global x2"), Gain(Kill(K, V, EDAZoneRiskTier::Safe, 10.f, 10.f), BloodMoon), 120.f, DAInfamyTests::Tolerance);
+
+	FDAPvPSeasonModifiers OutlawWilds;
+	OutlawWilds.FullZoneGapMultiplier = 5.f;
+	OutlawWilds.FullZoneFlatBonus = 20.f;
+	TestEqual(TEXT("Wilds gap multiplier can't lift a zero base, flat bonus applies"),
+		Gain(Kill(K, V, EDAZoneRiskTier::Full, 20.f, 10.f), OutlawWilds), 20.f, DAInfamyTests::Tolerance);
+
+	FDAPvPSeasonModifiers Truce;
+	Truce.InfamyGainMultiplier = 0.f;
+	TestEqual(TEXT("Gain multiplier 0: nothing anywhere"), Gain(Kill(K, V, EDAZoneRiskTier::Safe, 20.f, 10.f), Truce), 0.f, DAInfamyTests::Tolerance);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyCapTest, "DA.Gameplay.Infamy.Gain.ClampedToMaxInfamy", DAInfamyTests::TestFlags)
+bool FDAInfamyCapTest::RunTest(const FString& Parameters)
+{
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	FDAInfamyLedger Ledger;
+	for (int32 Index = 0; Index < 4; ++Index)
+	{
+		const FDAPlayerKey V = DAInfamyTests::Key(*FString::Printf(TEXT("Victim%d"), Index));
+		Ledger.ResolveKill(DAInfamyTests::Kill(K, V, EDAZoneRiskTier::Safe, 20.f, 10.f, Index), DAInfamyTests::Rules(), DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	}
+	TestEqual(TEXT("4 x 300 caps at 1000"), Ledger.GetInfamy(K), 1000.f, DAInfamyTests::Tolerance);
+	DAInfamyTests::ExpectTier(*this, TEXT("Infamous at the cap"), Ledger.GetTier(K, DAInfamyTests::Rules()), EDAInfamyTier::Infamous);
+	return true;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Tiers and rules
+// ---------------------------------------------------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyTierTest, "DA.Gameplay.Infamy.Rules.TiersAndValidation", DAInfamyTests::TestFlags)
+bool FDAInfamyTierTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	DAInfamyTests::ExpectTier(*this, TEXT("99.9 is Clean"), R.GetTierFor(99.9f), EDAInfamyTier::Clean);
+	DAInfamyTests::ExpectTier(*this, TEXT("100 is Wanted"), R.GetTierFor(100.f), EDAInfamyTier::Wanted);
+	DAInfamyTests::ExpectTier(*this, TEXT("300 is Notorious"), R.GetTierFor(300.f), EDAInfamyTier::Notorious);
+	DAInfamyTests::ExpectTier(*this, TEXT("600 is Infamous"), R.GetTierFor(600.f), EDAInfamyTier::Infamous);
+	DAInfamyTests::ExpectTier(*this, TEXT("NaN is Clean"), R.GetTierFor(std::numeric_limits<float>::quiet_NaN()), EDAInfamyTier::Clean);
+
+	FString Error;
+	TestTrue(TEXT("Default rules are valid"), FDAInfamyRules().Validate(Error));
+	TestTrue(TEXT("Test rules are valid"), R.Validate(Error));
+
+	FDAInfamyRules Swapped = R;
+	Swapped.NotoriousThreshold = 50.f;
+	TestFalse(TEXT("Thresholds out of order are invalid"), Swapped.Validate(Error));
+
+	FDAInfamyRules ClearTooHigh = R;
+	ClearTooHigh.BountyClearInfamy = 150.f;
+	TestFalse(TEXT("Clear level at or above Wanted is invalid"), ClearTooHigh.Validate(Error));
+
+	FDAInfamyRules Unreachable = R;
+	Unreachable.MaxInfamy = 500.f;
+	TestFalse(TEXT("Infamous above the cap is invalid"), Unreachable.Validate(Error));
+	return true;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Decay
+// ---------------------------------------------------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyDecayTest, "DA.Gameplay.Infamy.Decay.WaitsThenDrainsAndForgets", DAInfamyTests::TestFlags)
+bool FDAInfamyDecayTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	FDAInfamyLedger Ledger;
+	DAInfamyTests::PreyOn(Ledger, K, DAInfamyTests::Key(TEXT("V1")), 0.0);
+	TestEqual(TEXT("Starts at 120"), Ledger.GetInfamy(K), 120.f, DAInfamyTests::Tolerance);
+	TestTrue(TEXT("Wanted posted a bounty"), Ledger.Board.HasBountyOn(K));
+
+	TestFalse(TEXT("Delay: no change reported"), Ledger.AdvanceTime(K, 1800.f, R, DAInfamyTests::NeutralSeason));
+	TestEqual(TEXT("Delay: nothing lost"), Ledger.GetInfamy(K), 120.f, DAInfamyTests::Tolerance);
+
+	FDAPvPSeasonModifiers Truce;
+	Truce.DecayMultiplier = 0.f;
+	Ledger.AdvanceTime(K, 36000.f, R, Truce);
+	TestEqual(TEXT("Season with no decay: nothing lost"), Ledger.GetInfamy(K), 120.f, DAInfamyTests::Tolerance);
+
+	TestFalse(TEXT("One hour: still Wanted, no change reported"), Ledger.AdvanceTime(K, 3600.f, R, DAInfamyTests::NeutralSeason));
+	TestEqual(TEXT("One hour: 20 lost"), Ledger.GetInfamy(K), 100.f, DAInfamyTests::Tolerance);
+
+	TestTrue(TEXT("Three more hours: tier and bounty change reported"), Ledger.AdvanceTime(K, 3.f * 3600.f, R, DAInfamyTests::NeutralSeason));
+	TestEqual(TEXT("Three more hours: 40 left"), Ledger.GetInfamy(K), 40.f, DAInfamyTests::Tolerance);
+	TestFalse(TEXT("Under the clear level: bounty withdrawn"), Ledger.Board.HasBountyOn(K));
+
+	Ledger.AdvanceTime(K, 10.f * 3600.f, R, DAInfamyTests::NeutralSeason);
+	TestEqual(TEXT("Drained to zero"), Ledger.GetInfamy(K), 0.f, DAInfamyTests::Tolerance);
+	TestTrue(TEXT("Record forgotten at zero"), Ledger.FindRecord(K) == nullptr);
+
+	TestFalse(TEXT("Unknown player: nothing to do"), Ledger.AdvanceTime(DAInfamyTests::Key(TEXT("Nobody")), 60.f, R, DAInfamyTests::NeutralSeason));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyDecayDelayTest, "DA.Gameplay.Infamy.Decay.NewGainRestartsDelay", DAInfamyTests::TestFlags)
+bool FDAInfamyDecayDelayTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	FDAInfamyLedger Ledger;
+	DAInfamyTests::PreyOn(Ledger, K, DAInfamyTests::Key(TEXT("V1")), 0.0);
+
+	Ledger.AdvanceTime(K, 1800.f + 1800.f, R, DAInfamyTests::NeutralSeason);
+	TestEqual(TEXT("One step across the delay: only the part past it decays"), Ledger.GetInfamy(K), 110.f, DAInfamyTests::Tolerance);
+
+	DAInfamyTests::PreyOn(Ledger, K, DAInfamyTests::Key(TEXT("V2")), 4000.0);
+	TestEqual(TEXT("New kill: 230"), Ledger.GetInfamy(K), 230.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("New kill restarts the delay"), Ledger.FindRecord(K)->SecondsUntilDecay, 1800.f, DAInfamyTests::Tolerance);
+	Ledger.AdvanceTime(K, 1799.f, R, DAInfamyTests::NeutralSeason);
+	TestEqual(TEXT("Inside the new delay: nothing lost"), Ledger.GetInfamy(K), 230.f, DAInfamyTests::Tolerance);
+	return true;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Automatic bounties
+// ---------------------------------------------------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyThresholdBountyTest, "DA.Gameplay.Infamy.Bounty.PostedAtThresholdsAndRaised", DAInfamyTests::TestFlags)
+bool FDAInfamyThresholdBountyTest::RunTest(const FString& Parameters)
+{
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	FDAInfamyLedger Ledger;
+
+	const FDAKillResolution First = DAInfamyTests::PreyOn(Ledger, K, DAInfamyTests::Key(TEXT("V1")), 0.0);
+	DAInfamyTests::ExpectTier(*this, TEXT("First kill: Wanted"), First.KillerTierAfter, EDAInfamyTier::Wanted);
+	TestTrue(TEXT("First kill posted a bounty"), First.PostedOrRaisedBountyId != 0);
+	const FDABounty* Bounty = Ledger.Board.FindSystemBounty(K);
+	TestTrue(TEXT("System bounty exists"), Bounty != nullptr);
+	if (!Bounty)
+	{
+		return false;
+	}
+	const int64 BountyId = Bounty->BountyId;
+	DAInfamyTests::ExpectCoins(*this, TEXT("One distinct victim: a third of 50"), Bounty->MintedReward, 17);
+
+	const FDAKillResolution Second = DAInfamyTests::PreyOn(Ledger, K, DAInfamyTests::Key(TEXT("V2")), 1.0);
+	TestEqual(TEXT("Still Wanted: nothing posted"), Second.PostedOrRaisedBountyId, static_cast<int64>(0));
+
+	const FDAKillResolution Third = DAInfamyTests::PreyOn(Ledger, K, DAInfamyTests::Key(TEXT("V3")), 2.0);
+	DAInfamyTests::ExpectTier(*this, TEXT("Third kill: Notorious"), Third.KillerTierAfter, EDAInfamyTier::Notorious);
+	TestEqual(TEXT("Raised the same bounty"), Third.PostedOrRaisedBountyId, BountyId);
+	Bounty = Ledger.Board.FindSystemBounty(K);
+	DAInfamyTests::ExpectCoins(*this, TEXT("Three distinct victims: full Notorious reward"), Bounty ? Bounty->MintedReward : -1, 150);
+
+	DAInfamyTests::PreyOn(Ledger, K, DAInfamyTests::Key(TEXT("V4")), 3.0);
+	DAInfamyTests::PreyOn(Ledger, K, DAInfamyTests::Key(TEXT("V5")), 4.0);
+	Bounty = Ledger.Board.FindSystemBounty(K);
+	DAInfamyTests::ExpectCoins(*this, TEXT("Infamous: full Infamous reward"), Bounty ? Bounty->MintedReward : -1, 400);
+	TestEqual(TEXT("Only one bounty on the killer"), Ledger.Board.GetBountiesOn(K).Num(), 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyDistinctVictimTest, "DA.Gameplay.Infamy.Bounty.OneVictimFarmMintsLess", DAInfamyTests::TestFlags)
+bool FDAInfamyDistinctVictimTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	const FDAPlayerKey Alt = DAInfamyTests::Key(TEXT("Alt"));
+	FDAInfamyLedger Ledger;
+	for (int32 Index = 0; Index < 3; ++Index)
+	{
+		DAInfamyTests::PreyOn(Ledger, K, Alt, Index);
+	}
+	DAInfamyTests::ExpectTier(*this, TEXT("Three kills of one alt: Notorious"), Ledger.GetTier(K, R), EDAInfamyTier::Notorious);
+	const FDABounty* Bounty = Ledger.Board.FindSystemBounty(K);
+	DAInfamyTests::ExpectCoins(*this, TEXT("One distinct victim: a third of 150"), Bounty ? Bounty->MintedReward : -1, 50);
+
+	FDAPvPSeasonModifiers Rich;
+	Rich.BountyRewardMultiplier = 2.f;
+	DAInfamyTests::ExpectCoins(*this, TEXT("Season x2 with all victims distinct"), FDAInfamyLedger::ComputeSystemBountyReward(R, Rich, EDAInfamyTier::Wanted, 5), 100);
+	DAInfamyTests::ExpectCoins(*this, TEXT("Clean tier mints nothing"), FDAInfamyLedger::ComputeSystemBountyReward(R, Rich, EDAInfamyTier::Clean, 5), 0);
+	FDAInfamyRules NoScaling = R;
+	NoScaling.DistinctVictimsForFullReward = 0;
+	DAInfamyTests::ExpectCoins(*this, TEXT("Scaling off: full reward from one victim"),
+		FDAInfamyLedger::ComputeSystemBountyReward(NoScaling, DAInfamyTests::NeutralSeason, EDAInfamyTier::Wanted, 1), 50);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyBoardRaiseTest, "DA.Gameplay.Infamy.Bounty.BoardNeverLowersSystemBounty", DAInfamyTests::TestFlags)
+bool FDAInfamyBoardRaiseTest::RunTest(const FString& Parameters)
+{
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	FDABountyBoard Board;
+	const int64 Id = Board.PostOrRaiseSystemBounty(K, EDAInfamyTier::Notorious, 150, 0.0);
+	TestEqual(TEXT("Lower post returns the same bounty"), Board.PostOrRaiseSystemBounty(K, EDAInfamyTier::Wanted, 50, 1.0), Id);
+	const FDABounty* Bounty = Board.Find(Id);
+	DAInfamyTests::ExpectCoins(*this, TEXT("Reward kept"), Bounty ? Bounty->MintedReward : -1, 150);
+	DAInfamyTests::ExpectTier(*this, TEXT("Tier kept"), Bounty ? Bounty->Tier : EDAInfamyTier::Clean, EDAInfamyTier::Notorious);
+	TestTrue(TEXT("Withdraw removes it"), Board.WithdrawSystemBounty(K));
+	TestFalse(TEXT("Nothing left"), Board.HasBountyOn(K));
+	return true;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Claims
+// ---------------------------------------------------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyClaimTest, "DA.Gameplay.Infamy.Claim.EligibleHunterClaimsAndCutsInfamy", DAInfamyTests::TestFlags)
+bool FDAInfamyClaimTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Outlaw"));
+	const FDAPlayerKey H = DAInfamyTests::Key(TEXT("Hunter"));
+	FDAInfamyLedger Ledger;
+	DAInfamyTests::PreyOn(Ledger, K, DAInfamyTests::Key(TEXT("V1")), 0.0);
+
+	// The hunter is much stronger: killing a Wanted player still gives no infamy.
+	const FDAKillResolution Result = Ledger.ResolveKill(DAInfamyTests::Kill(H, K, EDAZoneRiskTier::Safe, 50.f, 10.f, 10.0), R,
+		DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	TestEqual(TEXT("One claim"), Result.Claims.Num(), 1);
+	if (Result.Claims.Num() != 1)
+	{
+		return false;
+	}
+	TestTrue(TEXT("Claimed by the hunter"), Result.Claims[0].Hunter == H);
+	DAInfamyTests::ExpectCoins(*this, TEXT("Minted reward carried"), Result.Claims[0].Bounty.MintedReward, 17);
+	TestEqual(TEXT("Forfeit share set for a system bounty"), Result.TargetForfeitBasisPoints, 1000);
+	TestFalse(TEXT("Bounty gone from the board"), Ledger.Board.HasBountyOn(K));
+	TestEqual(TEXT("Hunter gained nothing"), Result.InfamyGained, 0.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Outlaw's infamy halved"), Ledger.GetInfamy(K), 60.f, DAInfamyTests::Tolerance);
+	DAInfamyTests::ExpectTier(*this, TEXT("Outlaw was Wanted"), Result.VictimTierBefore, EDAInfamyTier::Wanted);
+	DAInfamyTests::ExpectTier(*this, TEXT("Outlaw is now Clean"), Result.VictimTierAfter, EDAInfamyTier::Clean);
+
+	// Climbing back past Wanted posts a fresh bounty.
+	const FDAKillResolution Again = DAInfamyTests::PreyOn(Ledger, K, DAInfamyTests::Key(TEXT("V2")), 20.0);
+	TestTrue(TEXT("New climb posts a new bounty"), Again.PostedOrRaisedBountyId != 0 && Again.PostedOrRaisedBountyId != Result.Claims[0].Bounty.BountyId);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyFunderTest, "DA.Gameplay.Infamy.Claim.FunderAndTargetCannotClaim", DAInfamyTests::TestFlags)
+bool FDAInfamyFunderTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FDAPlayerKey F = DAInfamyTests::Key(TEXT("Funder"));
+	const FDAPlayerKey T = DAInfamyTests::Key(TEXT("Target"));
+	const FDAPlayerKey H = DAInfamyTests::Key(TEXT("Hunter"));
+	FDAInfamyLedger Ledger;
+	const int64 Id = Ledger.AddPlayerBounty(F, T, 100, 0.0, R);
+	TestTrue(TEXT("Bounty posted"), Id != 0);
+
+	const FDAKillResolution ByFunder = Ledger.ResolveKill(DAInfamyTests::Kill(F, T, EDAZoneRiskTier::Full, 10.f, 10.f, 1.0), R,
+		DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	TestEqual(TEXT("Funder claims nothing"), ByFunder.Claims.Num(), 0);
+	TestEqual(TEXT("One blocked"), ByFunder.Blocked.Num(), 1);
+	if (ByFunder.Blocked.Num() == 1)
+	{
+		DAInfamyTests::ExpectBlock(*this, TEXT("Blocked as funder"), ByFunder.Blocked[0].Reason, EDABountyClaimBlock::HunterIsFunder);
+	}
+
+	const FDAKillResolution Suicide = Ledger.ResolveKill(DAInfamyTests::Kill(T, T, EDAZoneRiskTier::Full, 10.f, 10.f, 2.0), R,
+		DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	TestEqual(TEXT("Suicide claims nothing"), Suicide.Claims.Num(), 0);
+	const FDABounty* Bounty = Ledger.Board.Find(Id);
+	DAInfamyTests::ExpectBlock(*this, TEXT("Target can't claim their own bounty"),
+		Bounty ? Ledger.CheckClaim(*Bounty, T, 3.0, R, DAInfamyTests::NoAssociation) : EDABountyClaimBlock::None, EDABountyClaimBlock::HunterIsTarget);
+
+	FDAKillReport Creature = DAInfamyTests::Kill(FDAPlayerKey(), T, EDAZoneRiskTier::Full, 0.f, 10.f, 4.0);
+	const FDAKillResolution ByCreature = Ledger.ResolveKill(Creature, R, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	TestEqual(TEXT("Creature kill claims nothing"), ByCreature.Claims.Num(), 0);
+	TestTrue(TEXT("Bounty still up"), Ledger.Board.Find(Id) != nullptr);
+
+	const FDAKillResolution ByHunter = Ledger.ResolveKill(DAInfamyTests::Kill(H, T, EDAZoneRiskTier::Full, 10.f, 10.f, 5.0), R,
+		DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	TestEqual(TEXT("Hunter claims it"), ByHunter.Claims.Num(), 1);
+	if (ByHunter.Claims.Num() == 1)
+	{
+		DAInfamyTests::ExpectCoins(*this, TEXT("Escrow goes to the hunter"), ByHunter.Claims[0].Bounty.EscrowedCoins, 100);
+	}
+	TestEqual(TEXT("No forfeit for a player bounty"), ByHunter.TargetForfeitBasisPoints, 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyAssociatedTest, "DA.Gameplay.Infamy.Claim.AltsAndGuildmatesCannotClaim", DAInfamyTests::TestFlags)
+bool FDAInfamyAssociatedTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Outlaw"));
+	const FDAPlayerKey Friend = DAInfamyTests::Key(TEXT("Guildmate"));
+	const FDAPlayerKey Stranger = DAInfamyTests::Key(TEXT("Stranger"));
+	const FDAPlayerAssociationQuery SameGuild = [K, Friend](const FDAPlayerKey& A, const FDAPlayerKey& B)
+	{
+		return (A == K && B == Friend) || (A == Friend && B == K);
+	};
+
+	FDAInfamyLedger Ledger;
+	DAInfamyTests::PreyOn(Ledger, K, DAInfamyTests::Key(TEXT("V1")), 0.0);
+	const FDAKillResolution ByFriend = Ledger.ResolveKill(DAInfamyTests::Kill(Friend, K, EDAZoneRiskTier::Partial, 10.f, 10.f, 10.0), R,
+		DAInfamyTests::NeutralSeason, SameGuild);
+	TestEqual(TEXT("Guildmate claims nothing"), ByFriend.Claims.Num(), 0);
+	if (ByFriend.Blocked.Num() == 1)
+	{
+		DAInfamyTests::ExpectBlock(*this, TEXT("Blocked as associated"), ByFriend.Blocked[0].Reason, EDABountyClaimBlock::Associated);
+	}
+	TestTrue(TEXT("Bounty still up"), Ledger.Board.HasBountyOn(K));
+
+	const FDAKillResolution ByStranger = Ledger.ResolveKill(DAInfamyTests::Kill(Stranger, K, EDAZoneRiskTier::Partial, 10.f, 10.f, 11.0), R,
+		DAInfamyTests::NeutralSeason, SameGuild);
+	TestEqual(TEXT("Stranger claims it"), ByStranger.Claims.Num(), 1);
+
+	// Associated players also earn no infamy from each other, so an alt can't be used to pump infamy.
+	FDAInfamyLedger Fresh;
+	const FDAKillResolution Pump = Fresh.ResolveKill(DAInfamyTests::Kill(K, Friend, EDAZoneRiskTier::Safe, 20.f, 10.f, 0.0), R,
+		DAInfamyTests::NeutralSeason, SameGuild);
+	TestEqual(TEXT("No infamy from killing an associate"), Pump.InfamyGained, 0.f, DAInfamyTests::Tolerance);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyRepeatKillTest, "DA.Gameplay.Infamy.Claim.RepeatKillsInWindowCannotClaim", DAInfamyTests::TestFlags)
+bool FDAInfamyRepeatKillTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FDAPlayerKey F = DAInfamyTests::Key(TEXT("Funder"));
+	const FDAPlayerKey T = DAInfamyTests::Key(TEXT("Target"));
+	const FDAPlayerKey H = DAInfamyTests::Key(TEXT("Hunter"));
+	FDAInfamyLedger Ledger;
+
+	// The hunter kills the target once with nothing on them, then a bounty goes up and they kill again quickly.
+	Ledger.ResolveKill(DAInfamyTests::Kill(H, T, EDAZoneRiskTier::Full, 10.f, 10.f, 0.0), R, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	const int64 Id = Ledger.AddPlayerBounty(F, T, 100, 10.0, R);
+	const FDAKillResolution Quick = Ledger.ResolveKill(DAInfamyTests::Kill(H, T, EDAZoneRiskTier::Full, 10.f, 10.f, 20.0), R,
+		DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	TestEqual(TEXT("Second kill in the window claims nothing"), Quick.Claims.Num(), 0);
+	if (Quick.Blocked.Num() == 1)
+	{
+		DAInfamyTests::ExpectBlock(*this, TEXT("Blocked as repeat kill"), Quick.Blocked[0].Reason, EDABountyClaimBlock::RepeatKills);
+	}
+	TestEqual(TEXT("Two kills counted at t=20"), Ledger.CountRecentKills(H, T, 20.0, R), 2);
+
+	// Both earlier kills are out of the 600 s window by t=700.
+	const FDAKillResolution Later = Ledger.ResolveKill(DAInfamyTests::Kill(H, T, EDAZoneRiskTier::Full, 10.f, 10.f, 700.0), R,
+		DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	TestEqual(TEXT("After the window the kill claims"), Later.Claims.Num(), 1);
+	TestTrue(TEXT("It was the funded bounty"), Later.Claims.Num() == 1 && Later.Claims[0].Bounty.BountyId == Id);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyClaimCooldownTest, "DA.Gameplay.Infamy.Claim.CooldownStopsBountyTrading", DAInfamyTests::TestFlags)
+bool FDAInfamyClaimCooldownTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FDAPlayerKey F1 = DAInfamyTests::Key(TEXT("Funder1"));
+	const FDAPlayerKey F2 = DAInfamyTests::Key(TEXT("Funder2"));
+	const FDAPlayerKey T = DAInfamyTests::Key(TEXT("Target"));
+	const FDAPlayerKey H = DAInfamyTests::Key(TEXT("Hunter"));
+	const FDAPlayerKey H2 = DAInfamyTests::Key(TEXT("Hunter2"));
+	FDAInfamyLedger Ledger;
+
+	Ledger.AddPlayerBounty(F1, T, 50, 0.0, R);
+	const FDAKillResolution First = Ledger.ResolveKill(DAInfamyTests::Kill(H, T, EDAZoneRiskTier::Full, 10.f, 10.f, 0.0), R,
+		DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	TestEqual(TEXT("First claim works"), First.Claims.Num(), 1);
+
+	// Past the repeat-kill window, inside the claim cooldown.
+	Ledger.AddPlayerBounty(F2, T, 50, 1000.0, R);
+	const FDAKillResolution Second = Ledger.ResolveKill(DAInfamyTests::Kill(H, T, EDAZoneRiskTier::Full, 10.f, 10.f, 1000.0), R,
+		DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	TestEqual(TEXT("Same hunter inside the cooldown claims nothing"), Second.Claims.Num(), 0);
+	if (Second.Blocked.Num() == 1)
+	{
+		DAInfamyTests::ExpectBlock(*this, TEXT("Blocked by cooldown"), Second.Blocked[0].Reason, EDABountyClaimBlock::ClaimCooldown);
+	}
+
+	const FDAKillResolution Other = Ledger.ResolveKill(DAInfamyTests::Kill(H2, T, EDAZoneRiskTier::Full, 10.f, 10.f, 1001.0), R,
+		DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	TestEqual(TEXT("Another hunter claims it"), Other.Claims.Num(), 1);
+
+	TArray<FDABounty> Expired;
+	Ledger.Expire(5000.0, R, Expired);
+	TestEqual(TEXT("Old claims and kills forgotten"), Ledger.RecentClaims.Num() + Ledger.RecentKills.Num(), 0);
+	return true;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Self-defence
+// ---------------------------------------------------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamySelfDefenceTest, "DA.Gameplay.Infamy.SelfDefence.WeakerAttackerWhoLosesGivesNoInfamy", DAInfamyTests::TestFlags)
+bool FDAInfamySelfDefenceTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FDAPlayerKey Strong = DAInfamyTests::Key(TEXT("Strong"));
+	const FDAPlayerKey Weak = DAInfamyTests::Key(TEXT("Weak"));
+
+	{
+		FDAInfamyLedger Ledger;
+		TestTrue(TEXT("Weak's first hit starts a fight"), Ledger.NoteHostileHit(Weak, Strong, 0.0, R));
+		TestFalse(TEXT("Strong hitting back doesn't start a new one"), Ledger.NoteHostileHit(Strong, Weak, 1.0, R));
+		TestTrue(TEXT("Weak is the aggressor"), Ledger.WasAggressor(Weak, Strong, 2.0, R));
+		TestFalse(TEXT("Strong is not, even after hitting back"), Ledger.WasAggressor(Strong, Weak, 2.0, R));
+
+		const FDAKillResolution Result = DAInfamyTests::StrongKillsWeak(Ledger, Strong, Weak, 5.0);
+		TestTrue(TEXT("Marked as self-defence"), Result.bSelfDefence);
+		TestEqual(TEXT("No infamy, not even the heartland's flat crime"), Result.InfamyGained, 0.f, DAInfamyTests::Tolerance);
+		TestEqual(TEXT("No record for the defender"), Ledger.GetInfamy(Strong), 0.f, DAInfamyTests::Tolerance);
+		TestEqual(TEXT("No bounty on the defender"), Ledger.Board.Bounties.Num(), 0);
+	}
+	{
+		FDAInfamyLedger Ledger;
+		TestTrue(TEXT("Strong's first hit starts a fight"), Ledger.NoteHostileHit(Strong, Weak, 0.0, R));
+		Ledger.NoteHostileHit(Weak, Strong, 1.0, R);
+		const FDAKillResolution Result = DAInfamyTests::StrongKillsWeak(Ledger, Strong, Weak, 5.0);
+		TestFalse(TEXT("Weak fighting back doesn't make it self-defence for Strong"), Result.bSelfDefence);
+		TestEqual(TEXT("Full heartland infamy"), Result.InfamyGained, 300.f, DAInfamyTests::Tolerance);
+	}
+	{
+		FDAInfamyLedger Ledger;
+		const FDAPlayerKey Other = DAInfamyTests::Key(TEXT("Other"));
+		Ledger.NoteHostileHit(Weak, Other, 0.0, R);
+		const FDAKillResolution Result = DAInfamyTests::StrongKillsWeak(Ledger, Strong, Weak, 5.0);
+		TestFalse(TEXT("Attacking someone else doesn't cover Strong"), Result.bSelfDefence);
+		TestEqual(TEXT("Full infamy"), Result.InfamyGained, 300.f, DAInfamyTests::Tolerance);
+	}
+
+	FDAInfamyLedger Ledger;
+	TestFalse(TEXT("No hit on yourself"), Ledger.NoteHostileHit(Weak, Weak, 0.0, R));
+	TestFalse(TEXT("No hit without an attacker"), Ledger.NoteHostileHit(FDAPlayerKey(), Weak, 0.0, R));
+	TestEqual(TEXT("Neither kept"), Ledger.Aggressions.Num(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyAggressionExpiryTest, "DA.Gameplay.Infamy.SelfDefence.FightExpiresWhenQuiet", DAInfamyTests::TestFlags)
+bool FDAInfamyAggressionExpiryTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FDAPlayerKey Strong = DAInfamyTests::Key(TEXT("Strong"));
+	const FDAPlayerKey Weak = DAInfamyTests::Key(TEXT("Weak"));
+
+	{
+		FDAInfamyLedger Ledger;
+		Ledger.NoteHostileHit(Weak, Strong, 0.0, R);
+		Ledger.NoteHostileHit(Strong, Weak, 200.0, R);
+		Ledger.NoteHostileHit(Strong, Weak, 400.0, R);
+		TestTrue(TEXT("A running fight keeps who started it"), Ledger.WasAggressor(Weak, Strong, 450.0, R));
+		TestTrue(TEXT("Killing the aggressor late in a long fight is still self-defence"), DAInfamyTests::StrongKillsWeak(Ledger, Strong, Weak, 450.0).bSelfDefence);
+	}
+	{
+		FDAInfamyLedger Ledger;
+		Ledger.NoteHostileHit(Weak, Strong, 0.0, R);
+		TestTrue(TEXT("A second early: still live"), Ledger.WasAggressor(Weak, Strong, 299.0, R));
+		TestFalse(TEXT("Quiet for the whole window: forgotten"), Ledger.WasAggressor(Weak, Strong, 300.0, R));
+		TestTrue(TEXT("Strong attacking later starts a new fight"), Ledger.NoteHostileHit(Strong, Weak, 300.0, R));
+		TestTrue(TEXT("with Strong as the aggressor"), Ledger.WasAggressor(Strong, Weak, 301.0, R));
+		const FDAKillResolution Result = DAInfamyTests::StrongKillsWeak(Ledger, Strong, Weak, 301.0);
+		TestFalse(TEXT("An old first hit is no excuse"), Result.bSelfDefence);
+		TestEqual(TEXT("Full infamy"), Result.InfamyGained, 300.f, DAInfamyTests::Tolerance);
+	}
+	{
+		FDAInfamyLedger Ledger;
+		Ledger.NoteHostileHit(Weak, Strong, 0.0, R);
+		Ledger.NoteHostileHit(Strong, Weak, 10.0, R);
+		TArray<FDABounty> Expired;
+		Ledger.Expire(309.0, R, Expired);
+		TestEqual(TEXT("Expire keeps a fight still in its window"), Ledger.Aggressions.Num(), 1);
+		Ledger.Expire(310.0, R, Expired);
+		TestEqual(TEXT("and forgets it once quiet"), Ledger.Aggressions.Num(), 0);
+	}
+	{
+		FDAInfamyRules Off = R;
+		Off.AggressionExpirySeconds = 0.f;
+		FDAInfamyLedger Ledger;
+		TestFalse(TEXT("Self-defence off: no fights kept"), Ledger.NoteHostileHit(Weak, Strong, 0.0, Off));
+		TestFalse(TEXT("and nobody is the aggressor"), DAInfamyTests::StrongKillsWeak(Ledger, Strong, Weak, 1.0, Off).bSelfDefence);
+
+		FString Error;
+		TestTrue(TEXT("0 is valid"), Off.Validate(Error));
+		Off.AggressionExpirySeconds = -1.f;
+		TestFalse(TEXT("Negative expiry is rejected"), Off.Validate(Error));
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyKillEndsFightTest, "DA.Gameplay.Infamy.SelfDefence.KillEndsTheFight", DAInfamyTests::TestFlags)
+bool FDAInfamyKillEndsFightTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FDAPlayerKey Strong = DAInfamyTests::Key(TEXT("Strong"));
+	const FDAPlayerKey Weak = DAInfamyTests::Key(TEXT("Weak"));
+	FDAInfamyLedger Ledger;
+
+	Ledger.NoteHostileHit(Weak, Strong, 0.0, R);
+	TestTrue(TEXT("First kill is self-defence"), DAInfamyTests::StrongKillsWeak(Ledger, Strong, Weak, 10.0).bSelfDefence);
+	TestEqual(TEXT("The death ends the fight"), Ledger.Aggressions.Num(), 0);
+
+	// Weak respawns and Strong hunts them down inside the old window.
+	TestTrue(TEXT("Strong's next hit starts a new fight"), Ledger.NoteHostileHit(Strong, Weak, 20.0, R));
+	const FDAKillResolution Second = DAInfamyTests::StrongKillsWeak(Ledger, Strong, Weak, 30.0);
+	TestFalse(TEXT("Hunting the old aggressor is not self-defence"), Second.bSelfDefence);
+	TestEqual(TEXT("Full infamy"), Second.InfamyGained, 300.f, DAInfamyTests::Tolerance);
+	return true;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Player-funded bounties
+// ---------------------------------------------------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyPlayerBountyTest, "DA.Gameplay.Infamy.PlayerBounty.ValidationAndExpiry", DAInfamyTests::TestFlags)
+bool FDAInfamyPlayerBountyTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FDAPlayerKey F = DAInfamyTests::Key(TEXT("Funder"));
+	const FDAPlayerKey T = DAInfamyTests::Key(TEXT("Target"));
+	FDAInfamyLedger Ledger;
+
+	auto ExpectPost = [this, &Ledger, &R](const TCHAR* What, const FDAPlayerKey& Funder, const FDAPlayerKey& Target, int64 Coins, EDAPostBountyResult Expected)
+	{
+		TestEqual(What, static_cast<int32>(Ledger.CanPostPlayerBounty(Funder, Target, Coins, R)), static_cast<int32>(Expected));
+	};
+	ExpectPost(TEXT("No funder"), FDAPlayerKey(), T, 100, EDAPostBountyResult::InvalidPlayer);
+	ExpectPost(TEXT("On yourself"), F, F, 100, EDAPostBountyResult::FunderIsTarget);
+	ExpectPost(TEXT("Below minimum"), F, T, 9, EDAPostBountyResult::BelowMinimum);
+	ExpectPost(TEXT("At minimum"), F, T, 10, EDAPostBountyResult::Success);
+	TestEqual(TEXT("Invalid add returns 0"), Ledger.AddPlayerBounty(F, T, 5, 0.0, R), static_cast<int64>(0));
+
+	for (int32 Index = 0; Index < 5; ++Index)
+	{
+		Ledger.AddPlayerBounty(F, DAInfamyTests::Key(*FString::Printf(TEXT("T%d"), Index)), 10, 0.0, R);
+	}
+	ExpectPost(TEXT("Sixth active bounty"), F, T, 10, EDAPostBountyResult::TooManyActiveBounties);
+
+	TArray<FDABounty> Expired;
+	Ledger.Expire(604799.0, R, Expired);
+	TestEqual(TEXT("A second early: nothing expired"), Expired.Num(), 0);
+	Ledger.Expire(604800.0, R, Expired);
+	TestEqual(TEXT("After 7 days: all five expired for refund"), Expired.Num(), 5);
+	if (Expired.Num() == 5)
+	{
+		TestTrue(TEXT("Refund goes to the funder"), Expired[0].Funder == F);
+		DAInfamyTests::ExpectCoins(*this, TEXT("Refund is the escrow"), Expired[0].EscrowedCoins, 10);
+	}
+	TestEqual(TEXT("Board empty"), Ledger.Board.Bounties.Num(), 0);
+	ExpectPost(TEXT("Room again after expiry"), F, T, 10, EDAPostBountyResult::Success);
+	return true;
+}
+
+#endif // WITH_DEV_AUTOMATION_TESTS

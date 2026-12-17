@@ -3,6 +3,7 @@
 #include "DAPlayerState.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
+#include "Infamy/DAInfamyComponent.h"
 #include "Items/DAEquipmentComponent.h"
 #include "Economy/DAWalletComponent.h"
 #include "Items/DAInventoryComponent.h"
@@ -26,6 +27,7 @@ ADAPlayerState::ADAPlayerState()
 	WalletComponent = CreateDefaultSubobject<UDAWalletComponent>(TEXT("WalletComponent"));
 	MarketComponent = CreateDefaultSubobject<UDAMarketComponent>(TEXT("MarketComponent"));
 	LooterComponent = CreateDefaultSubobject<UDALooterComponent>(TEXT("LooterComponent"));
+	InfamyComponent = CreateDefaultSubobject<UDAInfamyComponent>(TEXT("InfamyComponent"));
 }
 
 UAbilitySystemComponent* ADAPlayerState::GetAbilitySystemComponent() const

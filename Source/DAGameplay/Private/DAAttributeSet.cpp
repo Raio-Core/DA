@@ -7,6 +7,8 @@
 #include "GameplayEffectExtension.h"
 #include "Net/UnrealNetwork.h"
 
+FDAOnAnyDamageTaken UDAAttributeSet::OnAnyDamageTakenNative;
+
 UDAAttributeSet::UDAAttributeSet()
 {
 	InitHealth(100.f);
@@ -180,6 +182,11 @@ void UDAAttributeSet::HandleIncomingDamage(const FGameplayEffectModCallbackData&
 	AActor* Instigator = Data.EffectSpec.GetContext().GetOriginalInstigator();
 	UE_LOG(LogDAGameplay, Log, TEXT("%s took %.1f damage (shield %.1f, health %.1f) from %s"),
 		*GetNameSafe(GetOwningActor()), Damage, Absorbed, Overflow, *GetNameSafe(Instigator));
+
+	if (const AActor* Owner = GetOwningActor(); Owner && Owner->HasAuthority())
+	{
+		OnAnyDamageTakenNative.Broadcast(GetOwningActor(), Instigator, Damage);
+	}
 
 	if (GetHealth() <= 0.f && !bOutOfHealth)
 	{

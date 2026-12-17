@@ -1,0 +1,355 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DataAsset.h"
+#include "GameplayTagContainer.h"
+#include "Zones/DAZoneRiskTypes.h"
+#include "DAInfamyTypes.generated.h"
+
+class APlayerState;
+
+/**
+ * Stable identity of a player for server-side records (infamy, bounties, later persistence).
+ * Built from the online unique net ID, so it is the same across sessions and characters on one account.
+ * Never built from anything a client sends.
+ */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDAPlayerKey
+{
+	GENERATED_BODY()
+
+	FDAPlayerKey() = default;
+	explicit FDAPlayerKey(const FString& InId) : Id(InId) {}
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Player")
+	FString Id;
+
+	bool IsValid() const { return !Id.IsEmpty(); }
+	const FString& ToString() const { return Id; }
+
+	bool operator==(const FDAPlayerKey& Other) const { return Id.Equals(Other.Id, ESearchCase::CaseSensitive); }
+	bool operator!=(const FDAPlayerKey& Other) const { return !(*this == Other); }
+	friend uint32 GetTypeHash(const FDAPlayerKey& Key) { return GetTypeHash(Key.Id); }
+
+	/**
+	 * The key for a connected player: the unique net ID when there is one. Without one (offline PIE with no online
+	 * subsystem) it falls back to "Session:<PlayerId>", which is NOT stable across sessions; bOutIsStable says which.
+	 */
+	static FDAPlayerKey FromPlayerState(const APlayerState* PlayerState, bool* bOutIsStable = nullptr);
+};
+
+/**
+ * How infamous a player is, as everyone else sees it. This is all clients get: raw infamy stays on the server.
+ * Order matters: a higher value is worse.
+ */
+UENUM(BlueprintType)
+enum class EDAInfamyTier : uint8
+{
+	Clean UMETA(DisplayName = "Clean"),
+	Wanted UMETA(DisplayName = "Wanted"),
+	Notorious UMETA(DisplayName = "Notorious"),
+	Infamous UMETA(DisplayName = "Infamous"),
+};
+
+/** Infamy tuning for kills in one zone tier. */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDAInfamyZoneRules
+{
+	GENERATED_BODY()
+
+	FDAInfamyZoneRules() = default;
+	FDAInfamyZoneRules(float InGapGainMultiplier, float InFlatInfamyPerKill)
+		: GapGainMultiplier(InGapGainMultiplier), FlatInfamyPerKill(InFlatInfamyPerKill)
+	{
+	}
+
+	/** Scales the infamy from killing a meaningfully weaker player here. 0 = preying on the weak is expected here. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Infamy", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float GapGainMultiplier = 1.f;
+
+	/** Infamy for any player kill here, weaker victim or not. Use it to make killing illegal (the heartland). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Infamy", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float FlatInfamyPerKill = 0.f;
+};
+
+/**
+ * All infamy and bounty tuning, as plain data so the rules can be tested without a world.
+ * Placeholder numbers until playtests. Coins are whole coins (int64), the same unit the regional markets use.
+ */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDAInfamyRules
+{
+	GENERATED_BODY()
+
+	FDAInfamyRules();
+
+	// ---- Gain ----
+
+	/** Infamy for killing a victim who is just past the "meaningfully weaker" line, before zone and season scaling. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gain", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float BaseInfamyPerKill = 40.f;
+
+	/**
+	 * Relative gap = (killer power - victim power) / victim power. A victim counts as meaningfully weaker from this
+	 * relative gap up (0.25 = the killer was at least 25% stronger).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gain", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float MinRelativeGap = 0.25f;
+
+	/** The absolute gap must also be at least this, so tiny ratings at the start of the game don't trip the rule. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gain", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float MinAbsoluteGap = 1.f;
+
+	/** Relative gap at which the gain reaches MaxGapMultiplier. Between MinRelativeGap and this it scales linearly. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gain", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float FullRelativeGap = 1.f;
+
+	/** Gain multiplier at FullRelativeGap and beyond. 1 = the size of the gap doesn't matter once it counts. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gain", meta = (ClampMin = "1.0", UIMin = "1.0"))
+	float MaxGapMultiplier = 3.f;
+
+	/** Victim power below this is treated as this when working out the relative gap (no divide by zero). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gain", meta = (ClampMin = "0.01", UIMin = "0.01"))
+	float MinVictimPowerForRatio = 1.f;
+
+	/** Heartland: preying on the weak counts double, and any kill there is a crime. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gain")
+	FDAInfamyZoneRules SafeZone;
+
+	/** Borderland: the normal rate. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gain")
+	FDAInfamyZoneRules PartialZone;
+
+	/** Wilds: risk is expected, so no infamy by default. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gain")
+	FDAInfamyZoneRules FullZone;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gain", meta = (ClampMin = "1.0", UIMin = "1.0"))
+	float MaxInfamy = 1000.f;
+
+	// ---- Tiers ----
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tiers", meta = (ClampMin = "0.01", UIMin = "0.01"))
+	float WantedThreshold = 100.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tiers", meta = (ClampMin = "0.01", UIMin = "0.01"))
+	float NotoriousThreshold = 300.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Tiers", meta = (ClampMin = "0.01", UIMin = "0.01"))
+	float InfamousThreshold = 600.f;
+
+	// ---- Decay ----
+
+	/** Infamy lost per hour once decay starts. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Decay", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float DecayPerHour = 20.f;
+
+	/** Seconds after the last infamy gain before decay starts. Counts only time that decays (online time by default). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Decay", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
+	float DecayDelaySeconds = 1800.f;
+
+	/** Off by default: logging out must not be a way to wait out infamy. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Decay")
+	bool bDecayWhileOffline = false;
+
+	// ---- Automatic bounties ----
+
+	/** Coins minted for whoever claims an automatic bounty posted at each tier. Coins enter the economy here. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bounties", meta = (ClampMin = "0", UIMin = "0"))
+	int64 WantedBountyReward = 50;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bounties", meta = (ClampMin = "0", UIMin = "0"))
+	int64 NotoriousBountyReward = 150;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bounties", meta = (ClampMin = "0", UIMin = "0"))
+	int64 InfamousBountyReward = 400;
+
+	/**
+	 * The minted reward is scaled by distinct recent victims / this, up to 1. Infamy pumped on one alt then only
+	 * mints a third of the reward (with 3). 0 or 1 = no scaling.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bounties", meta = (ClampMin = "0", UIMin = "0"))
+	int32 DistinctVictimsForFullReward = 3;
+
+	/** When an automatic bounty is claimed, this share of the target's coins (basis points) goes to the hunter too. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bounties", meta = (ClampMin = "0", ClampMax = "10000", UIMin = "0", UIMax = "10000"))
+	int32 TargetForfeitBasisPoints = 1000;
+
+	/** The automatic bounty is withdrawn when infamy decays below this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bounties", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float BountyClearInfamy = 50.f;
+
+	/** Share of the target's infamy removed when any bounty on them is claimed (they paid for it). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bounties", meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
+	float ClaimInfamyReductionShare = 0.5f;
+
+	// ---- Player-funded bounties ----
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Player Bounties", meta = (ClampMin = "1", UIMin = "1"))
+	int64 MinPlayerBounty = 10;
+
+	/** Seconds a player-funded bounty stays up before the funder is refunded. 0 = until claimed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Player Bounties", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
+	float PlayerBountyDurationSeconds = 7.f * 24.f * 3600.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Player Bounties", meta = (ClampMin = "1", UIMin = "1"))
+	int32 MaxActiveBountiesPerFunder = 5;
+
+	// ---- Anti-abuse ----
+
+	/** Window for counting repeat kills of the same victim by the same killer. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Anti-abuse", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
+	float RepeatKillWindowSeconds = 600.f;
+
+	/** How many kills of one victim inside the window can claim bounties. Later kills in the window claim nothing. 0 = no limit. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Anti-abuse", meta = (ClampMin = "0", UIMin = "0"))
+	int32 RepeatKillLimit = 1;
+
+	/** After a hunter claims on a target, that hunter can't claim on that target again for this long. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Anti-abuse", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
+	float ClaimCooldownSeconds = 1800.f;
+
+	// ---- Self-defence ----
+
+	/**
+	 * How long a fight remembers who started it, counted from the last hit between the two players. The first player
+	 * to land a hostile hit is the aggressor; hitting back doesn't change that. Killing the aggressor inside this
+	 * window gives no infamy, however weak they were. 0 turns self-defence off.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Self-defence", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
+	float AggressionExpirySeconds = 300.f;
+
+	// ---- Helpers ----
+
+	const FDAInfamyZoneRules& GetZoneRules(EDAZoneRiskTier Tier) const;
+
+	/** Infamy at which Tier starts. 0 for Clean. */
+	float GetThreshold(EDAInfamyTier Tier) const;
+
+	/** The tier an infamy value falls in. */
+	EDAInfamyTier GetTierFor(float Infamy) const;
+
+	/** Coins minted for an automatic bounty posted at Tier, before season and distinct-victim scaling. 0 for Clean. */
+	int64 GetSystemBountyReward(EDAInfamyTier Tier) const;
+
+	/** False with a reason when the numbers can't work (thresholds out of order, clear level above Wanted). */
+	bool Validate(FString& OutError) const;
+};
+
+/**
+ * The current season's PvP rule, as numbers the infamy rules read. One season rule is active at a time; the
+ * neutral defaults change nothing. Examples: "Blood Moon" (borderland infamy x2), "Truce" (no decay, x0),
+ * "Outlaw Wilds" (a flat 20 infamy per kill in the wilds).
+ */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDAPvPSeasonModifiers
+{
+	GENERATED_BODY()
+
+	/** Stable ID for logs and saves ("S1_BloodMoon"). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Season")
+	FName SeasonId;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Season")
+	FText DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Season", meta = (MultiLine = "true"))
+	FText Description;
+
+	/** Scales all infamy gained. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Infamy", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float InfamyGainMultiplier = 1.f;
+
+	/** Scale the weaker-victim gain per zone tier, on top of the base zone rules. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Infamy", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float SafeZoneGapMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Infamy", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float PartialZoneGapMultiplier = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Infamy", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float FullZoneGapMultiplier = 1.f;
+
+	/** Extra flat infamy per player kill in each zone tier, weaker victim or not. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Infamy", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float SafeZoneFlatBonus = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Infamy", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float PartialZoneFlatBonus = 0.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Infamy", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float FullZoneFlatBonus = 0.f;
+
+	/** Scales decay speed. 0 = infamy doesn't decay this season. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Infamy", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float DecayMultiplier = 1.f;
+
+	/** Scales minted rewards on automatic bounties. Player-funded bounties pay what was put in. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bounties", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float BountyRewardMultiplier = 1.f;
+
+	/** Free-form tags other systems can read for the same season rule (UI banners, zone events). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Season")
+	FGameplayTagContainer RuleTags;
+
+	float GetZoneGapMultiplier(EDAZoneRiskTier Tier) const;
+	float GetZoneFlatBonus(EDAZoneRiskTier Tier) const;
+};
+
+/** Infamy and bounty tuning designers edit. */
+UCLASS(BlueprintType, Const)
+class DAGAMEPLAY_API UDAInfamyRulesAsset : public UDataAsset
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Infamy", meta = (ShowOnlyInnerProperties))
+	FDAInfamyRules Rules;
+
+#if WITH_EDITOR
+	virtual EDataValidationResult IsDataValid(class FDataValidationContext& Context) const override;
+#endif
+};
+
+/** One season's PvP rule. Swap the active asset each season (config or UDAInfamySubsystem::SetSeasonRule). */
+UCLASS(BlueprintType, Const)
+class DAGAMEPLAY_API UDAPvPSeasonRule : public UDataAsset
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Season", meta = (ShowOnlyInnerProperties))
+	FDAPvPSeasonModifiers Modifiers;
+};
+
+/** Server record of one player's infamy. Plain data; kept by FDAInfamyLedger. */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDAInfamyRecord
+{
+	GENERATED_BODY()
+
+	/** Most distinct victims a record remembers for reward scaling. */
+	static constexpr int32 MaxRecentVictims = 8;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Infamy")
+	float Infamy = 0.f;
+
+	/** Decaying seconds left before decay starts. Set by every gain. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Infamy")
+	float SecondsUntilDecay = 0.f;
+
+	/**
+	 * Highest tier an automatic bounty was posted for since infamy was last low. A new automatic bounty is posted
+	 * only when the tier climbs past this, so one crossing posts one bounty.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Infamy")
+	EDAInfamyTier BountyTier = EDAInfamyTier::Clean;
+
+	/** Distinct victims whose deaths gave infamy, newest last. Cleared when infamy reaches zero. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Infamy")
+	TArray<FDAPlayerKey> RecentVictims;
+
+	void NoteVictim(const FDAPlayerKey& Victim);
+};

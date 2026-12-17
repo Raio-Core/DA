@@ -14,12 +14,14 @@ class UDAEquipmentComponent;
 class UDAMarketComponent;
 class UDAWalletComponent;
 class UDALooterComponent;
+class UDAInfamyComponent;
 
 /**
  * Owns the player's Ability System Component so abilities, effects and attributes survive pawn death and respawn.
  * Replication mode is Mixed: full effect info to the owner, minimal to everyone else.
  * Also owns the player's inventory (owner only) and equipment (owner full, others see visible gear).
  * Also owns the player's inventory, coin wallet and market access, each replicated to the owner only.
+ * Also carries the infamy nameplate state (tier and bounty flag, seen by everyone).
  */
 UCLASS()
 class DAGAMEPLAY_API ADAPlayerState : public APlayerState, public IAbilitySystemInterface
@@ -51,6 +53,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Loot")
 	UDALooterComponent* GetLooterComponent() const { return LooterComponent; }
 
+	UFUNCTION(BlueprintPure, Category = "Infamy")
+	UDAInfamyComponent* GetInfamyComponent() const { return InfamyComponent; }
+
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Abilities")
 	TObjectPtr<UDAAbilitySystemComponent> AbilitySystemComponent;
@@ -74,4 +79,8 @@ private:
 	/** Sends this player's validated loot requests; on the player state because the client owns it. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Loot", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDALooterComponent> LooterComponent;
+
+	/** Infamy tier and bounty flag for nameplates; written only by the server's infamy subsystem. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Infamy", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDAInfamyComponent> InfamyComponent;
 };
