@@ -4,7 +4,9 @@
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
 #include "Items/DAEquipmentComponent.h"
+#include "Economy/DAWalletComponent.h"
 #include "Items/DAInventoryComponent.h"
+#include "Market/DAMarketComponent.h"
 
 ADAPlayerState::ADAPlayerState()
 {
@@ -20,6 +22,8 @@ ADAPlayerState::ADAPlayerState()
 
 	InventoryComponent = CreateDefaultSubobject<UDAInventoryComponent>(TEXT("InventoryComponent"));
 	EquipmentComponent = CreateDefaultSubobject<UDAEquipmentComponent>(TEXT("EquipmentComponent"));
+	WalletComponent = CreateDefaultSubobject<UDAWalletComponent>(TEXT("WalletComponent"));
+	MarketComponent = CreateDefaultSubobject<UDAMarketComponent>(TEXT("MarketComponent"));
 }
 
 UAbilitySystemComponent* ADAPlayerState::GetAbilitySystemComponent() const

@@ -11,11 +11,14 @@ class UDAAbilitySystemComponent;
 class UDAAttributeSet;
 class UDAInventoryComponent;
 class UDAEquipmentComponent;
+class UDAMarketComponent;
+class UDAWalletComponent;
 
 /**
  * Owns the player's Ability System Component so abilities, effects and attributes survive pawn death and respawn.
  * Replication mode is Mixed: full effect info to the owner, minimal to everyone else.
  * Also owns the player's inventory (owner only) and equipment (owner full, others see visible gear).
+ * Also owns the player's inventory, coin wallet and market access, each replicated to the owner only.
  */
 UCLASS()
 class DAGAMEPLAY_API ADAPlayerState : public APlayerState, public IAbilitySystemInterface
@@ -38,6 +41,11 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Equipment")
 	UDAEquipmentComponent* GetEquipmentComponent() const { return EquipmentComponent; }
+	UFUNCTION(BlueprintPure, Category = "Coin")
+	UDAWalletComponent* GetWalletComponent() const { return WalletComponent; }
+
+	UFUNCTION(BlueprintPure, Category = "Market")
+	UDAMarketComponent* GetMarketComponent() const { return MarketComponent; }
 
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Abilities")
@@ -53,4 +61,9 @@ private:
 	/** Next to the inventory and the ASC, so worn gear and its stats survive respawn until a drop rule takes them. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Equipment", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDAEquipmentComponent> EquipmentComponent;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Coin", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDAWalletComponent> WalletComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Market", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDAMarketComponent> MarketComponent;
 };
