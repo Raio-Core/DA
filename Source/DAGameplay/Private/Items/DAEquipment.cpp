@@ -16,6 +16,25 @@ namespace DAEquipmentPrivate
 	/** Same tolerance the inventory uses for summed weights. */
 	constexpr float WeightTolerance = 1.e-3f;
 
+	/** Kuhn's matching step: tries to give Tether item T an empty regular slot, moving earlier claims along if needed. */
+	bool TryClaimSlot(int32 T, const TArray<TArray<int32>>& Options, TArray<int32>& ClaimedBy, TArray<bool>& Visited)
+	{
+		for (const int32 R : Options[T])
+		{
+			if (Visited[R])
+			{
+				continue;
+			}
+			Visited[R] = true;
+			if (ClaimedBy[R] == INDEX_NONE || TryClaimSlot(ClaimedBy[R], Options, ClaimedBy, Visited))
+			{
+				ClaimedBy[R] = T;
+				return true;
+			}
+		}
+		return false;
+	}
+
 	EDAEquipmentResult FromInventoryResult(EDAInventoryResult Result)
 	{
 		switch (Result)
@@ -251,6 +270,78 @@ void FDAEquipment::GetUnprotectedOccupiedSlots(const FDAEquipmentLayout& Layout,
 		if (!Items[Index].IsNone() && !IsProtectedSlot(Layout, Index))
 		{
 			OutSlotIndices.Add(Index);
+		}
+	}
+}
+
+void FDAEquipment::GetStatActiveSlots(const FDAItemCatalog& Catalog, const FDAEquipmentLayout& Layout, TArray<bool>& OutActive) const
+{
+	OutActive.Init(false, Items.Num());
+	if (!MatchesLayout(Layout))
+	{
+		return;
+	}
+
+	TArray<int32> FilledTether;
+	TArray<int32> EmptyRegular;
+	for (int32 Index = 0; Index < Items.Num(); ++Index)
+	{
+		const bool bEmpty = Items[Index].IsNone();
+		if (Layout.Slots[Index].bTether)
+		{
+			if (!bEmpty)
+			{
+				FilledTether.Add(Index);
+			}
+		}
+		else if (bEmpty)
+		{
+			EmptyRegular.Add(Index);
+		}
+		else
+		{
+			OutActive[Index] = true;
+		}
+	}
+	if (FilledTether.IsEmpty() || EmptyRegular.IsEmpty())
+	{
+		return;
+	}
+
+	// For each Tether item, the empty regular slots (by position in EmptyRegular) it could stand in for.
+	TArray<TArray<int32>> Options;
+	Options.SetNum(FilledTether.Num());
+	for (int32 T = 0; T < FilledTether.Num(); ++T)
+	{
+		const UDAItemDefinition* Def = Catalog.FindItemDefinition(Items[FilledTether[T]]);
+		if (!Def || !Def->EquipSlot.IsValid())
+		{
+			continue;
+		}
+		for (int32 R = 0; R < EmptyRegular.Num(); ++R)
+		{
+			if (Def->EquipSlot.MatchesAny(Layout.Slots[EmptyRegular[R]].AcceptedItemSlots))
+			{
+				Options[T].Add(R);
+			}
+		}
+	}
+
+	// Give each Tether item its own empty regular slot, Tether slots in layout order. Augmenting paths let a later
+	// item take a slot an earlier one could do without, but never unseat an earlier item, so the result is stable.
+	TArray<int32> ClaimedBy;
+	ClaimedBy.Init(INDEX_NONE, EmptyRegular.Num());
+	for (int32 T = 0; T < FilledTether.Num(); ++T)
+	{
+		TArray<bool> Visited;
+		Visited.Init(false, EmptyRegular.Num());
+		DAEquipmentPrivate::TryClaimSlot(T, Options, ClaimedBy, Visited);
+	}
+	for (int32 R = 0; R < EmptyRegular.Num(); ++R)
+	{
+		if (ClaimedBy[R] != INDEX_NONE)
+		{
+			OutActive[FilledTether[ClaimedBy[R]]] = true;
 		}
 	}
 }

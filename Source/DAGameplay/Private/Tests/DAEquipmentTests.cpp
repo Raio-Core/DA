@@ -436,6 +436,105 @@ bool FDAEquipmentProtectedTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+namespace DAEquipmentTests
+{
+	/** Active flags as text ("10100"), so a failure shows the whole picture. */
+	FString ActiveString(const TArray<bool>& Active)
+	{
+		FString Out;
+		for (int32 Index = 0; Index < Active.Num(); ++Index)
+		{
+			Out += Active[Index] ? TEXT("1") : TEXT("0");
+		}
+		return Out;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAEquipmentTetherStatsTest, "DA.Gameplay.Equipment.Tether.StatsOnlyStandInForEmptyRegularSlots", DAEquipmentTests::TestFlags)
+bool FDAEquipmentTetherStatsTest::RunTest(const FString& Parameters)
+{
+	namespace T = DAEquipmentTests;
+	T::FFixture F;
+	const FName HeirloomHelm(TEXT("Item_EqTest_HeirloomHelm"));
+	F.Catalog.AddItem(HeirloomHelm, DAEquipmentTags::Equip_Slot_Head, /*bTetherEligible*/ true);
+	TArray<bool> Active;
+
+	F.Equipment.GetStatActiveSlots(F.Catalog, F.Layout, Active);
+	TestEqual(TEXT("Nothing worn, nothing active"), T::ActiveString(Active), FString(TEXT("00000")));
+
+	// A Tether blade with the main hand empty counts as the worn weapon.
+	F.Equipment.Items[T::TetherA] = T::Heirloom;
+	F.Equipment.GetStatActiveSlots(F.Catalog, F.Layout, Active);
+	TestEqual(TEXT("Tether blade stands in for the empty main hand"), T::ActiveString(Active), FString(TEXT("00100")));
+
+	// With a sword in the main hand, the Tether blade is kept safe but adds no stats.
+	F.Equipment.Items[T::MainHandSlot] = T::Sword;
+	F.Equipment.GetStatActiveSlots(F.Catalog, F.Layout, Active);
+	TestEqual(TEXT("Main hand worn: Tether blade grants nothing"), T::ActiveString(Active), FString(TEXT("01000")));
+
+	// A Tether helm with no helm worn still counts, independently of the weapon.
+	F.Equipment.Items[T::TetherB] = HeirloomHelm;
+	F.Equipment.GetStatActiveSlots(F.Catalog, F.Layout, Active);
+	TestEqual(TEXT("Tether helm stands in for the empty head"), T::ActiveString(Active), FString(TEXT("01010")));
+
+	F.Equipment.Items[T::HeadSlot] = T::Helm;
+	F.Equipment.GetStatActiveSlots(F.Catalog, F.Layout, Active);
+	TestEqual(TEXT("Head worn: Tether helm grants nothing"), T::ActiveString(Active), FString(TEXT("11000")));
+
+	// Two Tether blades and one empty main hand: only the earlier Tether slot counts.
+	F.Equipment.Items[T::HeadSlot] = NAME_None;
+	F.Equipment.Items[T::MainHandSlot] = NAME_None;
+	F.Equipment.Items[T::TetherB] = NAME_None;
+	const FName SecondHeirloom(TEXT("Item_EqTest_SecondHeirloom"));
+	F.Catalog.AddItem(SecondHeirloom, DAEquipmentTags::Equip_Slot_MainHand, /*bTetherEligible*/ true);
+	F.Equipment.Items[T::TetherC] = SecondHeirloom;
+	F.Equipment.GetStatActiveSlots(F.Catalog, F.Layout, Active);
+	TestEqual(TEXT("One empty main hand covers one Tether blade"), T::ActiveString(Active), FString(TEXT("00100")));
+
+	// A retired item in a Tether slot grants nothing; a mismatched layout gives all false.
+	F.Equipment.Items[T::TetherA] = T::Missing;
+	F.Equipment.GetStatActiveSlots(F.Catalog, F.Layout, Active);
+	TestEqual(TEXT("Retired Tether item skipped, next blade counts"), T::ActiveString(Active), FString(TEXT("00001")));
+
+	FDAEquipment WrongSize;
+	WrongSize.Items.Init(T::Sword, 2);
+	WrongSize.GetStatActiveSlots(F.Catalog, F.Layout, Active);
+	TestEqual(TEXT("Wrong-size equipment: one entry per item, all false"), T::ActiveString(Active), FString(TEXT("00")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAEquipmentTetherMatchingTest, "DA.Gameplay.Equipment.Tether.StandInsUseEveryFittingEmptySlot", DAEquipmentTests::TestFlags)
+bool FDAEquipmentTetherMatchingTest::RunTest(const FString& Parameters)
+{
+	namespace T = DAEquipmentTests;
+	T::FEquipTestCatalog Catalog;
+	const FName HeirloomHelm(TEXT("Item_EqTest_MatchHelm"));
+	const FName HeirloomBlade(TEXT("Item_EqTest_MatchBlade"));
+	Catalog.AddItem(HeirloomHelm, DAEquipmentTags::Equip_Slot_Head, true);
+	Catalog.AddItem(HeirloomBlade, DAEquipmentTags::Equip_Slot_MainHand, true);
+
+	// "Flex" takes a helm or a weapon and comes first; "HeadOnly" takes only a helm. Taking slots first come,
+	// first served, the Tether helm would claim Flex and leave the blade with nothing.
+	FGameplayTagContainer FlexAccepts;
+	FlexAccepts.AddTag(DAEquipmentTags::Equip_Slot_Head);
+	FlexAccepts.AddTag(DAEquipmentTags::Equip_Slot_MainHand);
+	FDAEquipmentLayout Layout;
+	Layout.Slots.Emplace(FName(TEXT("Flex")), FlexAccepts, false, true);
+	Layout.Slots.Emplace(FName(TEXT("HeadOnly")), FGameplayTagContainer(DAEquipmentTags::Equip_Slot_Head), false, true);
+	Layout.Slots.Emplace(FName(TEXT("Tether1")), FGameplayTagContainer(DAEquipmentTags::Equip_Slot), true, false);
+	Layout.Slots.Emplace(FName(TEXT("Tether2")), FGameplayTagContainer(DAEquipmentTags::Equip_Slot), true, false);
+
+	FDAEquipment Equipment;
+	Equipment.Initialize(Layout);
+	Equipment.Items[2] = HeirloomHelm;
+	Equipment.Items[3] = HeirloomBlade;
+
+	TArray<bool> Active;
+	Equipment.GetStatActiveSlots(Catalog, Layout, Active);
+	TestEqual(TEXT("Helm takes HeadOnly, blade takes Flex, both count"), T::ActiveString(Active), FString(TEXT("0011")));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAEquipmentDefaultLayoutTest, "DA.Gameplay.Equipment.Layout.DefaultHasThreeHiddenTetherSlots", DAEquipmentTests::TestFlags)
 bool FDAEquipmentDefaultLayoutTest::RunTest(const FString& Parameters)
 {

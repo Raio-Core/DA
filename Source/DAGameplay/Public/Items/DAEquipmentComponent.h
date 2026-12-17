@@ -157,8 +157,11 @@ private:
 	/** Server: stores NewEquipment, swaps gear effects and appearance for every slot that changed, and notifies. */
 	void CommitEquipment(const FDAEquipment& NewEquipment);
 
-	/** Server: removes the effects granted by SlotIndex's previous item and applies its current item's. */
-	void RefreshSlotEffects(int32 SlotIndex);
+	/** Server: applies the gear effects of the item in SlotIndex and appends their handles to OutHandles. */
+	void ApplySlotEffects(int32 SlotIndex, TArray<FActiveGameplayEffectHandle>& OutHandles);
+
+	/** Server: removes the given gear effects. */
+	void RemoveEffectHandles(TArray<FActiveGameplayEffectHandle>& Handles);
 
 	/** Server: removes every gear effect this component granted. */
 	void RemoveAllSlotEffects();
@@ -176,6 +179,9 @@ private:
 
 	/** Server: active gear effects per equipment slot. */
 	TArray<TArray<FActiveGameplayEffectHandle>> SlotEffectHandles;
+
+	/** Server: which slots currently grant stats (see FDAEquipment::GetStatActiveSlots). */
+	TArray<bool> StatActiveSlots;
 
 	/** Owning client: full contents have arrived at least once. */
 	bool bHasOwnerContents = false;

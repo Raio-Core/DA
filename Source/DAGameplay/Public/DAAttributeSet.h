@@ -32,6 +32,7 @@ public:
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue) override;
+	virtual void PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue) override;
 	virtual void PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data) override;
 
 	mutable FDAOnOutOfHealth OnOutOfHealth;
@@ -90,6 +91,9 @@ public:
 
 protected:
 	void HandleIncomingDamage(const FGameplayEffectModCallbackData& Data);
+
+	/** Server: pulls Current down to NewMax when a max value drops below it (gear removed, debuff applied). */
+	void ClampCurrentToMax(const FGameplayAttribute& Current, float NewMax);
 
 	UFUNCTION() void OnRep_Health(const FGameplayAttributeData& OldValue) const;
 	UFUNCTION() void OnRep_MaxHealth(const FGameplayAttributeData& OldValue) const;
