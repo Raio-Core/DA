@@ -7,6 +7,10 @@
 #include "DAUI.h"
 #include "DAUIHud.h"
 #include "DAUIRoot.h"
+#include "DAUISettings.h"
+#include "DAUITheme.h"
+#include "DAUIWidgets.h"
+#include "Misc/PackageName.h"
 #include "Interaction/DAInteractable.h"
 #include "GameFramework/Pawn.h"
 #include "Engine/World.h"
@@ -30,6 +34,7 @@ TStatId UDAUISubsystem::GetStatId() const
 
 void UDAUISubsystem::Deinitialize()
 {
+	DAUIBuild::SetTheme(nullptr);
 	if (Root)
 	{
 		Root->RemoveFromParent();
@@ -148,6 +153,15 @@ void UDAUISubsystem::TryCreate()
 	{
 		Class = UDAUIRoot::StaticClass();
 	}
+	// The theme is optional: a missing or unset asset leaves the plain built-in look.
+	const UDAUISettings* Settings = GetDefault<UDAUISettings>();
+	Theme = nullptr;
+	if (!Settings->Theme.IsNull() && FPackageName::DoesPackageExist(Settings->Theme.ToSoftObjectPath().GetLongPackageName()))
+	{
+		Theme = Settings->Theme.LoadSynchronous();
+	}
+	DAUIBuild::SetTheme(Theme);
+
 	Root = CreateWidget<UDAUIRoot>(PC, Class);
 	if (!Root)
 	{
@@ -173,7 +187,8 @@ void UDAUISubsystem::BindKeys(APlayerController* PC)
 	bKeysBound = true;
 	// Raw key bindings sit next to the Enhanced Input mapping contexts and do not change them.
 	PC->InputComponent->BindKey(EKeys::I, IE_Pressed, this, &UDAUISubsystem::ToggleCharacter);
-	PC->InputComponent->BindKey(EKeys::M, IE_Pressed, this, &UDAUISubsystem::ToggleMarket);
+	PC->InputComponent->BindKey(EKeys::B, IE_Pressed, this, &UDAUISubsystem::ToggleMarket);
+	PC->InputComponent->BindKey(EKeys::M, IE_Pressed, this, &UDAUISubsystem::ToggleMap);
 	PC->InputComponent->BindKey(EKeys::J, IE_Pressed, this, &UDAUISubsystem::ToggleBounties);
 	PC->InputComponent->BindKey(EKeys::E, IE_Pressed, this, &UDAUISubsystem::Interact);
 	PC->InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &UDAUISubsystem::CloseWindow);

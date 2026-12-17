@@ -63,7 +63,7 @@ namespace DAUIMarketPanelPrivate
 
 FText UDAUIMarketPanel::GetTabTitle() const
 {
-	return LOCTEXT("Tab", "Market");
+	return LOCTEXT("Tab", "Market (B)");
 }
 
 UDAMarketComponent* UDAUIMarketPanel::GetMarket() const

@@ -20,6 +20,7 @@ public class DAUI : ModuleRules
 			"UMG",
 			"GameplayTags",
 			"GameplayAbilities",
+			"DeveloperSettings",
 			"DAGameplay",
 		});
 	}

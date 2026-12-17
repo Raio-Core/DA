@@ -17,7 +17,9 @@
 #include "DAUIBountyPanel.h"
 #include "DAUICharacterPanel.h"
 #include "DAUIFormat.h"
+#include "DAUIMapPanel.h"
 #include "DAUIMarketPanel.h"
+#include "DAUITheme.h"
 #include "DAUIWidgets.h"
 #include "Economy/DAWalletComponent.h"
 #include "Styling/CoreStyle.h"
@@ -27,7 +29,7 @@
 UDAUIRoot::UDAUIRoot(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
-	PanelClasses = { UDAUICharacterPanel::StaticClass(), UDAUIMarketPanel::StaticClass(), UDAUIBountyPanel::StaticClass() };
+	PanelClasses = { UDAUICharacterPanel::StaticClass(), UDAUIMarketPanel::StaticClass(), UDAUIMapPanel::StaticClass(), UDAUIBountyPanel::StaticClass() };
 }
 
 TSharedRef<SWidget> UDAUIRoot::RebuildWidget()
@@ -38,7 +40,7 @@ TSharedRef<SWidget> UDAUIRoot::RebuildWidget()
 		TabButtons.Reset();
 
 		UBorder* Frame = WidgetTree->ConstructWidget<UBorder>();
-		Frame->SetBrushColor(DAUIBuild::PanelColor());
+		DAUIBuild::StyleWindow(Frame);
 		Frame->SetPadding(FMargin(16.f));
 		Frame->SetHorizontalAlignment(HAlign_Center);
 		Frame->SetVerticalAlignment(VAlign_Center);
@@ -75,6 +77,15 @@ TSharedRef<SWidget> UDAUIRoot::RebuildWidget()
 			UDAUISlotButton* Tab = DAUIBuild::SlotButton(*WidgetTree, 0, TabIndex, Label, 120.f, 32.f);
 			Label->SetText(Panel->GetTabTitle());
 			Label->SetFont(FCoreStyle::GetDefaultFontStyle("Bold", 15));
+			if (const UDAUITheme* Theme = DAUIBuild::GetTheme())
+			{
+				if (Theme->HasFont(Theme->BoldFont))
+				{
+					FSlateFontInfo Font = Theme->BoldFont;
+					Font.Size = 15;
+					Label->SetFont(Font);
+				}
+			}
 			Tab->OnSlotClicked.AddDynamic(this, &UDAUIRoot::HandleTabClicked);
 			TabButtons.Add(Tab);
 			Bar->AddChildToHorizontalBox(Tab)->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));

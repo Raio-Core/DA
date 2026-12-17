@@ -13,6 +13,9 @@ class UTextBlock;
 class UImage;
 class UWidgetTree;
 class UDAUISlotButton;
+class UDAUITheme;
+class UBorder;
+class UProgressBar;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAUISlotButtonClicked, UDAUISlotButton*, Button);
 
@@ -82,6 +85,17 @@ protected:
 /** Layout helpers shared by the panels. They build ordinary UMG widgets inside a widget tree. */
 namespace DAUIBuild
 {
+	/** The active theme, or null for the plain built-in look. Set by UDAUISubsystem before any screen is built. */
+	DAUI_API void SetTheme(const UDAUITheme* Theme);
+	DAUI_API const UDAUITheme* GetTheme();
+
+	/** Gives Frame the theme's window look, or the plain panel colour when there is none. */
+	DAUI_API void StyleWindow(UBorder* Frame);
+
+	/** Which HUD bar a progress bar is, so the theme can skin it. */
+	enum class EBar : uint8 { Health, Stamina, Shield, Mana };
+	DAUI_API void StyleBar(UProgressBar* Bar, EBar Kind, const FLinearColor& FallbackFill);
+
 	DAUI_API FLinearColor PanelColor();
 	DAUI_API FLinearColor SlotColor();
 	DAUI_API FLinearColor SelectedColor();
