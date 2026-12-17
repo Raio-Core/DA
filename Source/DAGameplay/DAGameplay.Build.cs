@@ -24,6 +24,8 @@ public class DAGameplay : ModuleRules
 		{
 			// UDAPersistenceSettings (Project Settings > Game > DarkAge Persistence).
 			"DeveloperSettings",
+			// FUniqueNetIdWrapper::ToString (stable trader IDs) lives in CoreOnline.
+			"CoreOnline",
 		});
 	}
 }
