@@ -135,6 +135,12 @@ public:
 	/** Server-only access to a living NPC's inventory, for trades and rewards through the shared rules. */
 	FDAInventory* GetMutableNpcInventory(FDANpcId Id);
 
+	/**
+	 * Server-only access to a living NPC's whole record (coin for quest escrow and wages, inventory). Null for unknown or
+	 * dead NPCs, and always null on a client. C++ only; never reachable from an RPC.
+	 */
+	FDANpcRecord* GetMutableLivingNpc(FDANpcId Id);
+
 	const FDASimClock& GetClock() const { return Clock; }
 
 	/** Native read access to memories, rumour and their per-tick stats. */
@@ -145,6 +151,8 @@ public:
 
 private:
 	void LoadArchetypes();
+	/** Adds DANpcArchetypePresets for every preset ID no asset claimed. */
+	void AddPresetArchetypes();
 	FDANpcSimContext MakeContext(const FDAItemCatalog& Catalog, const FDANpcArchetypeSource& ArchetypeSource) const;
 	bool KillNpcInternal(FDANpcId Id, EDANpcDeathCause Cause, const FDAPersonRef& Killer, const FVector* Location);
 

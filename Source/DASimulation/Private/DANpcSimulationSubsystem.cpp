@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DANpcSimulationSubsystem.h"
+#include "DANpcArchetypePresets.h"
 #include "DANpcArchetype.h"
 #include "DANpcPersistence.h"
 #include "DANpcTrader.h"
@@ -152,7 +153,8 @@ void UDANpcSimulationSubsystem::LoadArchetypes()
 	Archetypes.Reset();
 	if (!UAssetManager::IsInitialized())
 	{
-		UE_LOG(LogDASimulation, Error, TEXT("NPC simulation: Asset Manager is not initialized; no archetypes loaded."));
+		UE_LOG(LogDASimulation, Error, TEXT("NPC simulation: Asset Manager is not initialized; code preset archetypes only."));
+		AddPresetArchetypes();
 		return;
 	}
 
@@ -161,6 +163,7 @@ void UDANpcSimulationSubsystem::LoadArchetypes()
 	AssetManager.GetPrimaryAssetIdList(UDANpcArchetype::ArchetypeAssetType, Ids);
 	if (Ids.IsEmpty())
 	{
+		AddPresetArchetypes();
 		return;
 	}
 
@@ -181,6 +184,25 @@ void UDANpcSimulationSubsystem::LoadArchetypes()
 			UE_LOG(LogDASimulation, Warning, TEXT("NPC simulation: %s did not load."), *Id.ToString());
 		}
 	}
+	AddPresetArchetypes();
+}
+
+void UDANpcSimulationSubsystem::AddPresetArchetypes()
+{
+	// Real assets win: a preset only fills an ID no asset claimed.
+	int32 Added = 0;
+	for (const FName Id : DANpcArchetypePresets::GetIds())
+	{
+		if (!Archetypes.Contains(Id))
+		{
+			if (UDANpcArchetype* Preset = DANpcArchetypePresets::Create(Id, this))
+			{
+				Archetypes.Add(Id, Preset);
+				++Added;
+			}
+		}
+	}
+	UE_LOG(LogDASimulation, Log, TEXT("NPC simulation: %d archetype(s) loaded, %d from code presets."), Archetypes.Num(), Added);
 }
 
 bool UDANpcSimulationSubsystem::IsTickable() const
@@ -389,6 +411,11 @@ const UDANpcArchetype* UDANpcSimulationSubsystem::FindArchetype(FName ArchetypeI
 FDAInventory* UDANpcSimulationSubsystem::GetMutableNpcInventory(FDANpcId Id)
 {
 	return bRunning ? Simulation.GetMutableInventory(Id) : nullptr;
+}
+
+FDANpcRecord* UDANpcSimulationSubsystem::GetMutableLivingNpc(FDANpcId Id)
+{
+	return bRunning ? Simulation.GetMutableLivingNpc(Id) : nullptr;
 }
 
 // ---- Debug console commands (not in shipping builds) ----
