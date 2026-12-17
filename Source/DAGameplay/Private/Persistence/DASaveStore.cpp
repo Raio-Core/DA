@@ -181,7 +181,7 @@ EDASaveLoadResult FDAFileSaveStore::Write(const FString& Category, const FString
 		OutError = FString::Printf(TEXT("could not back up %s (continuing)"), *Final);
 	}
 
-	if (!FileSystem->ReplaceFile(Temp, Final))
+	if (!FileSystem->ReplaceFileAtomic(Temp, Final))
 	{
 		OutError = FString::Printf(TEXT("could not move %s into place"), *Temp);
 		return EDASaveLoadResult::IoError;

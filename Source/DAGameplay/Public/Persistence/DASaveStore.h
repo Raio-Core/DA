@@ -24,7 +24,7 @@ public:
 	 * Moves From over To in one step: afterwards To is either the old file or the new one, never missing or
 	 * half-written, even if the process dies during the call.
 	 */
-	virtual bool ReplaceFile(const FString& From, const FString& To) = 0;
+	virtual bool ReplaceFileAtomic(const FString& From, const FString& To) = 0;
 
 	virtual bool CopyFile(const FString& From, const FString& To) = 0;
 	virtual bool DeleteFile(const FString& Path) = 0;

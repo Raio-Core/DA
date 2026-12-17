@@ -129,7 +129,7 @@ namespace DAPersistenceTests
 			return true;
 		}
 
-		virtual bool ReplaceFile(const FString& From, const FString& To) override
+		virtual bool ReplaceFileAtomic(const FString& From, const FString& To) override
 		{
 			++ReplaceCalls;
 			if (bFailReplace || !Files.Contains(From))
@@ -693,7 +693,7 @@ bool FDAPersistenceMarketTamperTest::RunTest(const FString& Parameters)
 	ExpectRefused(TEXT("Order owned by a session ID"), Rebalanced([](FDAMarketSaveRecord& R) { R.Orders[0].Owner = FDATraderId::SessionFallback(1); }));
 	ExpectRefused(TEXT("Remaining above quantity"), Rebalanced([](FDAMarketSaveRecord& R) { R.Orders[0].Remaining = R.Orders[0].Quantity + 1; }));
 	ExpectRefused(TEXT("Negative claim"), Rebalanced([](FDAMarketSaveRecord& R) { R.Claims[0].Claims.Coins = -5; }));
-	ExpectRefused(TEXT("Same trader's claims twice"), Rebalanced([](FDAMarketSaveRecord& R) { R.Claims.Add(R.Claims[0]); }));
+	ExpectRefused(TEXT("Same trader's claims twice"), Rebalanced([](FDAMarketSaveRecord& R) { const FDAMarketClaimsEntry Copy = R.Claims[0]; R.Claims.Add(Copy); }));
 
 	// Overflowing totals are refused rather than wrapped.
 	FDAMarketSaveRecord Huge = Good;

@@ -81,7 +81,7 @@ namespace DASavePlatformFileSystemPrivate
 			return Handle->Flush(/*bFullFlush*/ true);
 		}
 
-		virtual bool ReplaceFile(const FString& From, const FString& To) override
+		virtual bool ReplaceFileAtomic(const FString& From, const FString& To) override
 		{
 			return AtomicReplace(From, To);
 		}
