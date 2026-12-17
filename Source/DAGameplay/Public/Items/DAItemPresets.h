@@ -1,0 +1,33 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+
+class UDAItemDefinition;
+class UDARecipeDefinition;
+
+/**
+ * A starter set of items and recipes defined in code, so hunting, gathering, jobs and the six weapon kinds work before
+ * any DAItem or DARecipe asset exists. Real assets win: an asset with the same name replaces its preset in the catalog,
+ * so designers take one over by creating the asset (icon, mesh, tuning) in the editor. Numbers are first-pass tuning.
+ *
+ *   Animal goods   Item_RawMeat, Item_Hide, Item_Fur, Item_Bone, Item_Sinew, Item_Antler
+ *   Food           Item_CookedMeat, Item_SaltedMeat, Item_SpoiledMeat
+ *   Gathered       Item_Log, Item_Stone, Item_IronOre, Item_Herbs, Item_Salt
+ *   Worked         Item_Plank, Item_IronIngot, Item_Leather, Item_Arrow
+ *   Weapons        Item_Dagger, Item_Sword, Item_Axe, Item_Spear, Item_Bow, Item_Staff
+ *   Armour         Item_Robe (cloth), Item_LeatherJerkin, Item_MailShirt, Item_PlateCuirass
+ *   Recipes        cooking, salting, tanning, sawing, smelting, fletching, and one recipe per weapon and armour
+ */
+namespace DAItemPresets
+{
+	DAGAMEPLAY_API TArray<FName> GetItemIds();
+	DAGAMEPLAY_API TArray<FName> GetRecipeIds();
+
+	/** A new transient item definition for a preset ID, or null if the ID is not a preset. */
+	DAGAMEPLAY_API UDAItemDefinition* CreateItem(FName Id, UObject* Outer);
+
+	/** A new transient recipe definition for a preset ID, or null if the ID is not a preset. */
+	DAGAMEPLAY_API UDARecipeDefinition* CreateRecipe(FName Id, UObject* Outer);
+}

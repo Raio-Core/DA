@@ -45,6 +45,9 @@ public:
 private:
 	void LoadAllDefinitions();
 
+	/** Adds DAItemPresets for every preset ID no asset claimed, so a level plays before item assets exist. */
+	void AddCodePresets();
+
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UDAItemDefinition>> Items;
 
