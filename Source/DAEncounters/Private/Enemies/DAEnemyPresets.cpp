@@ -23,6 +23,7 @@ namespace DAEnemyPresets
 		const FName Hare(TEXT("Animal_Hare"));
 		const FName Boar(TEXT("Animal_Boar"));
 		const FName Bear(TEXT("Animal_Bear"));
+		const FName Soldier(TEXT("Enemy_Soldier"));
 
 		FDALootEntry Yield(const TCHAR* ItemId, int32 Min, int32 Max, int32 ChanceBasisPoints = 10000)
 		{
@@ -143,6 +144,17 @@ namespace DAEnemyPresets
 				Fill(Def, TEXT("Bandit"), TEXT("Bandits"), 2, 80.f, 0.f, 450.f, 8, 40);
 				Def.Attacks.Add(MakeAttack(TEXT("Swing"), EDAAttackShapeKind::Cone, 210.f, 12.f, 0.8f, 0.9f, 1.5f, 190.f, 0.f, 100.f));
 			}
+			else if (Id == Soldier)
+			{
+				// A faction soldier fielded in a battle. Its faction is set per battle; it carries no coin, because
+				// what a war pays is standing and ground, not a minted purse.
+				Fill(Def, TEXT("Soldier"), NAME_None, 3, 120.f, 5.f, 470.f, 0, 0);
+				Def.ArmourClass = EDAArmourClass::Mail;
+				Def.Aggro.AggroRadius = 2500.f;
+				Def.Aggro.LeashRadius = 5000.f;
+				Def.Attacks.Add(MakeAttack(TEXT("Cut"), EDAAttackShapeKind::Cone, 220.f, 14.f, 0.7f, 0.8f, 1.4f, 200.f, 0.f, 100.f));
+				Def.Attacks.Add(MakeAttack(TEXT("Thrust"), EDAAttackShapeKind::Line, 300.f, 16.f, 0.8f, 0.9f, 3.f, 280.f, 0.f, 90.f, 120.f));
+			}
 			else if (Id == Skeleton)
 			{
 				Fill(Def, TEXT("Skeleton"), TEXT("Undead"), 2, 60.f, 0.f, 380.f, 3, 20);
@@ -206,7 +218,7 @@ namespace DAEnemyPresets
 
 	TArray<FName> GetAllIds()
 	{
-		return { Wolf, Bandit, Skeleton, Brute, Warlord, Deer, Hare, Boar, Bear };
+		return { Wolf, Bandit, Skeleton, Brute, Warlord, Deer, Hare, Boar, Bear, Soldier };
 	}
 
 	UDAEnemyDefinition* Create(FName Id, UObject* Outer)

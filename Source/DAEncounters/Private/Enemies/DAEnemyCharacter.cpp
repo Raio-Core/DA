@@ -209,7 +209,7 @@ APawn* ADAEnemyCharacter::FindTarget(const FVector& Origin, float MaxDistance) c
 	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
 	{
 		APawn* Pawn = It->IsValid() ? (*It)->GetPawn() : nullptr;
-		if (!IsLivePlayerPawn(Pawn))
+		if (!IsLivePlayerPawn(Pawn) || !CanTargetPlayer(Pawn))
 		{
 			continue;
 		}
@@ -249,14 +249,14 @@ void ADAEnemyCharacter::Think()
 	}
 
 	APawn* Target = CurrentTarget.Get();
-	if (!IsLivePlayerPawn(Target))
+	if (!IsLivePlayerPawn(Target) || !CanTargetPlayer(Target))
 	{
 		Target = nullptr;
 	}
 	if (!Target && Brain.GetState() != EDAEnemyBrainState::Returning)
 	{
 		APawn* Provoker = ProvokedBy.Get();
-		Target = IsLivePlayerPawn(Provoker) ? Provoker : FindTarget(Self, Definition->Aggro.AggroRadius);
+		Target = IsLivePlayerPawn(Provoker) && CanTargetPlayer(Provoker) ? Provoker : FindTarget(Self, Definition->Aggro.AggroRadius);
 	}
 
 	FDAEnemyBrainInput Input;
@@ -419,7 +419,7 @@ void ADAEnemyCharacter::ResolveAttackHit()
 	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
 	{
 		APawn* Pawn = It->IsValid() ? (*It)->GetPawn() : nullptr;
-		if (!IsLivePlayerPawn(Pawn))
+		if (!IsLivePlayerPawn(Pawn) || !CanTargetPlayer(Pawn))
 		{
 			continue;
 		}

@@ -148,6 +148,11 @@ protected:
 	virtual bool IsBusy() const { return false; }
 	/** Called every think while alive, before the brain, so a boss can react to its health. */
 	virtual void OnThink() {}
+	/**
+	 * Whether this enemy may chase and hit Pawn. Default: any live player. A battle soldier narrows it to players
+	 * fighting for the other side. Always called with a live player pawn.
+	 */
+	virtual bool CanTargetPlayer(const APawn* Pawn) const { return true; }
 
 	const FDAEnemyBrain& GetBrain() const { return Brain; }
 	double GetServerNow() const;

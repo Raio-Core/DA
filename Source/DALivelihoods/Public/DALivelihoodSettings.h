@@ -4,8 +4,12 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
+#include "Battles/DABattleTypes.h"
 #include "Hire/DAHireRules.h"
 #include "DALivelihoodSettings.generated.h"
+
+class ADABattleSoldier;
+class ADAWarBanner;
 
 /** Project Settings > Game > DarkAge Livelihoods. Tuning only; the rules are C++. */
 UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "DarkAge Livelihoods"))
@@ -51,4 +55,32 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Hirelings")
 	FDAHireRules Hire = FDAHireRules::MakeDefault();
+
+	// ---- Battles ----
+
+	UPROPERTY(Config, EditAnywhere, Category = "Battles")
+	bool bBattlesEnabled = true;
+
+	/** Real seconds between battle passes (schedule, muster, rounds are timed inside). */
+	UPROPERTY(Config, EditAnywhere, Category = "Battles", meta = (ClampMin = "0.5", Units = "s"))
+	float BattleCheckSeconds = 2.f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Battles")
+	FDABattleRules Battle = FDABattleRules::MakeDefault();
+
+	/** Body for fielded soldiers; a Blueprint child with a mesh and animations. Empty = the bare C++ class. */
+	UPROPERTY(Config, EditAnywhere, Category = "Battles")
+	TSoftClassPtr<ADABattleSoldier> SoldierClass;
+
+	/** Enemy definition fielded soldiers use. */
+	UPROPERTY(Config, EditAnywhere, Category = "Battles")
+	FName SoldierDefinitionId = TEXT("Enemy_Soldier");
+
+	/** War banner art; a Blueprint child with a flag mesh. Empty = the bare C++ class. */
+	UPROPERTY(Config, EditAnywhere, Category = "Battles")
+	TSoftClassPtr<ADAWarBanner> BannerClass;
+
+	/** Influence a settlement gives its own faction over its region when the server starts. */
+	UPROPERTY(Config, EditAnywhere, Category = "Battles", meta = (ClampMin = "0", ClampMax = "100"))
+	float SettlementBaseInfluence = 50.f;
 };
