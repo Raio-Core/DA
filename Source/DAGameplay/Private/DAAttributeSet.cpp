@@ -3,6 +3,7 @@
 #include "DAAttributeSet.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
+#include "DAVitalRules.h"
 #include "GameplayEffectExtension.h"
 #include "Net/UnrealNetwork.h"
 
@@ -58,9 +59,17 @@ void UDAAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, fl
 	{
 		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxMana());
 	}
+	else if (Attribute == GetMaxHealthAttribute())
+	{
+		NewValue = DAVitalRules::ClampMax(NewValue, DAVitalRules::MinMaxHealth);
+	}
 	else if (Attribute == GetMaxStaminaAttribute())
 	{
-		NewValue = FMath::Max(NewValue, 1.f);
+		NewValue = DAVitalRules::ClampMax(NewValue, DAVitalRules::MinMaxStamina);
+	}
+	else if (Attribute == GetMaxShieldAttribute() || Attribute == GetMaxManaAttribute())
+	{
+		NewValue = DAVitalRules::ClampMax(NewValue, 0.f);
 	}
 	else if (Attribute == GetStaminaRegenRateAttribute() || Attribute == GetStaminaRegenDelayAttribute())
 	{
@@ -76,13 +85,45 @@ void UDAAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute, f
 {
 	Super::PostAttributeChange(Attribute, OldValue, NewValue);
 
-	// Lowering MaxStamina (gear swap, debuff) pulls current Stamina down with it.
-	if (Attribute == GetMaxStaminaAttribute() && GetStamina() > NewValue)
+	// A max value dropping (gear taken off, a debuff) pulls its current value down with it.
+	// Raising a max never refills the current value.
+	if (Attribute == GetMaxHealthAttribute())
 	{
-		if (UAbilitySystemComponent* ASC = GetOwningAbilitySystemComponent())
-		{
-			ASC->ApplyModToAttribute(GetStaminaAttribute(), EGameplayModOp::Override, NewValue);
-		}
+		ClampCurrentToMax(GetHealthAttribute(), NewValue);
+	}
+	else if (Attribute == GetMaxShieldAttribute())
+	{
+		ClampCurrentToMax(GetShieldAttribute(), NewValue);
+	}
+	else if (Attribute == GetMaxStaminaAttribute())
+	{
+		ClampCurrentToMax(GetStaminaAttribute(), NewValue);
+	}
+	else if (Attribute == GetMaxManaAttribute())
+	{
+		ClampCurrentToMax(GetManaAttribute(), NewValue);
+	}
+}
+
+void UDAAttributeSet::ClampCurrentToMax(const FGameplayAttribute& Current, float NewMax)
+{
+	// Server only. Clients get the clamped value by replication, and also run this callback while replicated
+	// values arrive, when max and current can briefly disagree.
+	const AActor* OwningActor = GetOwningActor();
+	if (!OwningActor || !OwningActor->HasAuthority())
+	{
+		return;
+	}
+	UAbilitySystemComponent* ASC = GetOwningAbilitySystemComponent();
+	if (!ASC)
+	{
+		return;
+	}
+	const float CurrentValue = Current.GetNumericValue(this);
+	const float Clamped = DAVitalRules::CurrentAfterMaxChange(CurrentValue, NewMax);
+	if (Clamped < CurrentValue)
+	{
+		ASC->ApplyModToAttribute(Current, EGameplayModOp::Override, Clamped);
 	}
 }
 

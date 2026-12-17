@@ -102,6 +102,9 @@ public:
 protected:
 	void HandleIncomingDamage(const FGameplayEffectModCallbackData& Data);
 
+	/** Server: pulls Current down to NewMax when a max value drops below it (gear removed, debuff applied). */
+	void ClampCurrentToMax(const FGameplayAttribute& Current, float NewMax);
+
 	UFUNCTION() void OnRep_Health(const FGameplayAttributeData& OldValue) const;
 	UFUNCTION() void OnRep_MaxHealth(const FGameplayAttributeData& OldValue) const;
 	UFUNCTION() void OnRep_Shield(const FGameplayAttributeData& OldValue) const;
