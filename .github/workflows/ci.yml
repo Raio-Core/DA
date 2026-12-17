@@ -2,7 +2,7 @@ name: DA CI
 
 # Two tiers:
 #  - lint: runs on GitHub-hosted Ubuntu, needs no engine.
-#  - build: runs on a self-hosted Windows runner that has Unreal Engine 5.8
+#  - build: runs on a self-hosted Windows runner that has Unreal Engine 5.9
 #    installed (GitHub-hosted runners have no UE). It only runs when the
 #    repository variable UE_SELF_HOSTED is 'true', so CI does not hang
 #    waiting for a runner that is not registered yet.
@@ -12,7 +12,7 @@ name: DA CI
 #      give it the labels: self-hosted, windows, unreal
 #   2. Repo Settings > Secrets and variables > Actions > Variables:
 #        UE_SELF_HOSTED = true
-#        UE_ROOT        = D:\Game Engines\UE_5.8   (engine install on the runner)
+#        UE_ROOT        = D:\Game Engines\UE_5.9   (engine install on the runner)
 #
 # The repo is public, so the self-hosted build never runs code from forks.
 
