@@ -54,6 +54,75 @@ struct DASIMULATION_API FDANpcConsumable
 };
 
 /**
+ * One item an NPC trades on the regional market. The NPC holds max(KeepStock, BuyUpTo) for itself and sells
+ * anything above that; it buys up to BuyUpTo. BasePrice is the price it falls back on when the book is empty, and anchors how far it will go:
+ * it never sells below BasePrice x MinSellPercent or buys above BasePrice x MaxBuyPercent, so one thin book can't
+ * send it broke or make it give goods away.
+ */
+USTRUCT(BlueprintType)
+struct DASIMULATION_API FDANpcTradeGood
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade", meta = (AllowedTypes = "DAItem"))
+	FPrimaryAssetId Item;
+
+	/** Units the NPC holds back for itself (food it will eat, inputs it will craft with). 0 = sell everything. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade", meta = (ClampMin = "0", UIMin = "0"))
+	int32 KeepStock = 0;
+
+	/** Stock the NPC tries to hold by buying. 0 = never buys this item. Must be 0 or above KeepStock. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade", meta = (ClampMin = "0", UIMin = "0"))
+	int32 BuyUpTo = 0;
+
+	/** Price in coin when nobody has set one. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade", meta = (ClampMin = "1", UIMin = "1"))
+	int64 BasePrice = 10;
+
+	/** Never sells below this share of BasePrice. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade", meta = (ClampMin = "1", ClampMax = "1000", Units = "Percent"))
+	int32 MinSellPercent = 60;
+
+	/** Never buys above this share of BasePrice. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade", meta = (ClampMin = "1", ClampMax = "1000", Units = "Percent"))
+	int32 MaxBuyPercent = 150;
+
+	FName GetItemId() const { return Item.PrimaryAssetName; }
+};
+
+/** How an archetype takes part in the regional markets. Off unless bTrades is set. */
+USTRUCT(BlueprintType)
+struct DASIMULATION_API FDANpcTradePolicy
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade")
+	bool bTrades = false;
+
+	/**
+	 * Coin a new NPC starts with. This is new money (a one-time faucet), so keep it small; after that NPCs only
+	 * move coin that already exists.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade", meta = (ClampMin = "0", UIMin = "0"))
+	int64 StartingCoins = 0;
+
+	/** Coin the NPC never spends on buying, so it can still pay listing fees. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade", meta = (ClampMin = "0", UIMin = "0"))
+	int64 CoinReserve = 0;
+
+	/** Sim hours between market visits. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade", meta = (ClampMin = "0.1", UIMin = "0.1", Units = "Hours"))
+	float TradeIntervalSimHours = 1.f;
+
+	/** Most units in one order. Keeps one NPC from flooding a book. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade", meta = (ClampMin = "1", UIMin = "1"))
+	int32 MaxUnitsPerOrder = 20;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade")
+	TArray<FDANpcTradeGood> Goods;
+};
+
+/**
  * The rules for a kind of NPC: a baker, a miner, a guard. Records point at an archetype by ID, so a balance
  * change here applies to every NPC of that kind on the next step. Tuning lives here; logic lives in C++.
  */
@@ -140,6 +209,12 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Inventory")
 	TArray<FDAItemAmount> StartingItems;
+
+	// ---- Trade ----
+
+	/** How this NPC buys and sells on the regional markets. Does nothing unless bTrades and the server setting are on. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Trade")
+	FDANpcTradePolicy TradePolicy;
 };
 
 /**

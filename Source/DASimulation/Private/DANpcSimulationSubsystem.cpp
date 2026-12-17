@@ -2,6 +2,8 @@
 
 #include "DANpcSimulationSubsystem.h"
 #include "DANpcArchetype.h"
+#include "DANpcPersistence.h"
+#include "DANpcTrader.h"
 #include "DASimulation.h"
 #include "DASimulationSettings.h"
 #include "Engine/AssetManager.h"
@@ -10,6 +12,8 @@
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "Items/DAItemCatalogSubsystem.h"
+#include "Market/DAMarketSubsystem.h"
+#include "Persistence/DAPersistenceSubsystem.h"
 #include "UObject/Class.h"
 
 namespace DANpcSimulationSubsystemPrivate
@@ -27,6 +31,40 @@ namespace DANpcSimulationSubsystemPrivate
 
 	private:
 		const UDANpcSimulationSubsystem& Owner;
+	};
+	/** Trades one region through UDAMarketSubsystem, so each fill fires the events players' market components listen to. */
+	class FWorldMarketPort final : public IDANpcMarketPort
+	{
+	public:
+		FWorldMarketPort(UDAMarketSubsystem& InMarkets, FName InRegion) : Markets(InMarkets), Region(InRegion) {}
+
+		virtual FDAMarketItemSummary GetItemSummary(FName ItemId) const override
+		{
+			const FDARegionalMarket* Market = Markets.FindMarket(Region);
+			return Market ? Market->GetItemSummary(ItemId, 1) : FDAMarketItemSummary();
+		}
+		virtual TArray<FDAMarketOrder> GetOrdersOf(const FDATraderId& Trader) const override
+		{
+			const FDARegionalMarket* Market = Markets.FindMarket(Region);
+			return Market ? Market->GetOrdersOf(Trader) : TArray<FDAMarketOrder>();
+		}
+		virtual EDAMarketResult CancelOrder(const FDATraderId& Trader, int64 OrderId) override { return Markets.CancelOrder(Region, Trader, OrderId); }
+		virtual FDAMarketCollectResult Collect(FDAMarketAccount& Account) override { return Markets.Collect(Region, Account); }
+		virtual FDAMarketPlaceResult PlaceOrder(FDAMarketAccount& Account, const FDAMarketOrderRequest& Request) override { return Markets.PlaceOrder(Region, Account, Request); }
+		virtual int64 GetMaxUnitPrice() const override
+		{
+			const FDARegionalMarket* Market = Markets.FindMarket(Region);
+			return Market ? Market->GetMaxUnitPrice() : 0;
+		}
+		virtual int32 GetMaxOrderQuantity() const override
+		{
+			const FDARegionalMarket* Market = Markets.FindMarket(Region);
+			return Market ? Market->GetMaxOrderQuantity() : 0;
+		}
+
+	private:
+		UDAMarketSubsystem& Markets;
+		FName Region;
 	};
 }
 
@@ -54,6 +92,7 @@ void UDANpcSimulationSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	const UDASimulationSettings* Settings = GetDefault<UDASimulationSettings>();
 	Clock.Configure(Settings->TimeRatio, Settings->StepSimSeconds, Settings->MaxStepsPerFrame);
 	SocialRules = Settings->Social;
+	bNpcTrading = Settings->bNpcTradingEnabled;
 }
 
 void UDANpcSimulationSubsystem::Deinitialize()
@@ -79,6 +118,27 @@ void UDANpcSimulationSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 
 	LoadArchetypes();
+	// Saved with the world checkpoint, in the same file as the markets that hold NPC orders.
+	if (UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(this))
+	{
+		TWeakObjectPtr<UDANpcSimulationSubsystem> WeakThis(this);
+		Persistence->RegisterWorldSection(DANpcPersistence::SectionId, DANpcPersistence::SectionVersion,
+			[WeakThis](TArray<uint8>& OutData)
+			{
+				const UDANpcSimulationSubsystem* Self = WeakThis.Get();
+				return Self && Self->ExportSaved(OutData);
+			},
+			[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+			{
+				UDANpcSimulationSubsystem* Self = WeakThis.Get();
+				return Self && Self->ImportSaved(SavedVersion, Data, OutError);
+			});
+	}
+	else if (bNpcTrading)
+	{
+		UE_LOG(LogDASimulation, Warning, TEXT("NPC trading is on but saving is not running: NPC orders would be lost on restart."));
+	}
+
 	bRunning = true;
 	UE_LOG(LogDASimulation, Log, TEXT("NPC simulation running: %d archetypes, ratio %.2f, step %.0f sim s."),
 		Archetypes.Num(), Clock.GetTimeRatio(), Clock.GetStepSimSeconds());
@@ -159,6 +219,11 @@ void UDANpcSimulationSubsystem::Tick(float DeltaTime)
 		// Deaths become memories in the same step; gossip runs on its own, slower clock.
 		Social.HandleEvents(Simulation, SocialRules, PendingEvents, FirstEvent);
 		Social.Advance(Simulation, SocialRules, Clock.GetStepSimSeconds());
+	}
+
+	if (bNpcTrading)
+	{
+		RunMarketVisits(*Catalog, ArchetypeSource);
 	}
 
 	if (OnNpcEvent.IsBound())
@@ -489,3 +554,66 @@ namespace DANpcSimulationSubsystemPrivate
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&GossipNow), ECVF_Cheat);
 }
 #endif
+
+void UDANpcSimulationSubsystem::RunMarketVisits(const FDAItemCatalog& Catalog, const FDANpcArchetypeSource& ArchetypeSource)
+{
+	UDAMarketSubsystem* Markets = UDAMarketSubsystem::GetServer(this);
+	if (!Markets)
+	{
+		return;
+	}
+	const double Now = Simulation.GetSimTimeSeconds();
+	// Index loop in ID order: a visit changes records but never adds or removes them.
+	for (int32 Index = 0; Index < Simulation.GetNpcs().Num(); ++Index)
+	{
+		const FDANpcId Id = Simulation.GetNpcs()[Index].Id;
+		FDANpcRecord* Npc = Simulation.GetMutableLivingNpc(Id);
+		if (!Npc || Npc->NextTradeSimTime > Now)
+		{
+			continue;
+		}
+		const UDANpcArchetype* Archetype = ArchetypeSource.FindArchetype(Npc->ArchetypeId);
+		if (!Archetype || !Archetype->TradePolicy.bTrades)
+		{
+			continue;
+		}
+		// Whatever happens, the next visit is one interval away, so a closed or unknown region isn't retried every frame.
+		Npc->NextTradeSimTime = Now + FMath::Max(0.1f, Archetype->TradePolicy.TradeIntervalSimHours) * 3600.0;
+		if (!Markets->HasRegion(Npc->HomeRegion) || !Markets->IsRegionOpen(Npc->HomeRegion))
+		{
+			continue;
+		}
+		DANpcSimulationSubsystemPrivate::FWorldMarketPort Port(*Markets, Npc->HomeRegion);
+		FDANpcTrader::Visit(Catalog, *Archetype, *Npc, Port);
+	}
+}
+
+bool UDANpcSimulationSubsystem::ExportSaved(TArray<uint8>& OutData) const
+{
+	DANpcPersistence::FWorldState State;
+	State.SimTimeSeconds = Simulation.GetSimTimeSeconds();
+	State.NextNpcId = Simulation.GetNextNpcId();
+	State.NextFactId = Social.GetNextFactId();
+	State.PendingGossipSeconds = Social.GetPendingGossipSeconds();
+	State.GossipTicks = Social.GetGossipTickCount();
+	State.LastSpeakerId = Social.GetLastSpeakerId();
+	State.Npcs = Simulation.GetNpcs();
+	DANpcPersistence::Write(State, OutData);
+	return true;
+}
+
+bool UDANpcSimulationSubsystem::ImportSaved(uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+{
+	DANpcPersistence::FWorldState State;
+	if (!DANpcPersistence::Read(SavedVersion, Data, State, OutError))
+	{
+		return false;
+	}
+	if (!Simulation.RestoreState(MoveTemp(State.Npcs), State.SimTimeSeconds, State.NextNpcId, OutError))
+	{
+		return false;
+	}
+	Social.RestoreClocks(State.NextFactId, State.PendingGossipSeconds, State.GossipTicks, State.LastSpeakerId);
+	UE_LOG(LogDASimulation, Log, TEXT("NPC simulation: restored %d NPCs from the save"), Simulation.NumNpcs());
+	return true;
+}

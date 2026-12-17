@@ -37,6 +37,14 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Simulation")
 	bool bSimulationEnabled = true;
 
+	/**
+	 * Lets NPCs whose archetype has TradePolicy.bTrades list and buy on the regional markets.
+	 * Leave OFF on a persistent server until NPC records are saved: market orders and claims are saved, so an NPC
+	 * that is not would leave its escrowed coin and goods behind with no owner after a restart.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Simulation")
+	bool bNpcTradingEnabled = false;
+
 	/** Memory capacity and fading, witnesses, and how rumours spread and degrade. Read when the world starts. */
 	UPROPERTY(Config, EditAnywhere, Category = "Memory and Rumour", meta = (ShowOnlyInnerProperties))
 	FDANpcSocialRules Social;
