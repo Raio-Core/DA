@@ -1,6 +1,6 @@
 # Regional Markets
 
-[← Items and Inventory](06-Items-and-Inventory.md) | [TDD Overview](00-Overview.md)
+[← Items and Inventory](06-Items-and-Inventory.md) | [TDD Overview](00-Overview.md) | [Server Persistence →](09-Server-Persistence.md)
 
 Player-driven markets, one per region, run entirely on the server. Players and NPCs place buy and sell
 orders for the same item IDs from [Items and Inventory](06-Items-and-Inventory.md), into the same order
@@ -131,9 +131,8 @@ UnrealEditor-Cmd.exe "D:\Work Station\Projects\UE\DA\DA.uproject" -ExecCmds="Aut
 
 ## Follow-ups
 
-- **Persistence.** Orders, books, claims and purses are `SaveGame` properties and `FDARegionalMarket::RebuildIndexes`
-  restores the lookup index after loading, but nothing saves or loads them yet. Escrowed goods live only in the
-  market, so a server restart today loses them. This must land with the persistence layer, before any public test.
+- **Persistence.** Done in [Server Persistence](09-Server-Persistence.md): markets, claims, bags and coin are
+  saved in checkpoints and checked against a ledger on load.
 - **Order expiry**, returning escrow to claims after a set time.
 - **Untradeable items** (quest items, bound gear): a flag on `UDAItemDefinition` checked at placement.
 - **Guild territory taxes:** a region's tax could be set by the guild holding it, with the take paid to the guild

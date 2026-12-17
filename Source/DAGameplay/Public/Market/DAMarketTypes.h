@@ -50,6 +50,11 @@ enum class EDAMarketResult : uint8
 	RateLimited,
 	/** Called somewhere other than the server. */
 	NoAuthority,
+	/**
+	 * The market is not open: saved orders are still loading, the saved data failed its checks on load, or
+	 * this player's own saved record is not loaded. Appended last so saved enum values never shift.
+	 */
+	MarketClosed,
 };
 
 /** Who owns an order or a claim. */
@@ -76,6 +81,21 @@ struct DAGAMEPLAY_API FDATraderId
 
 	static FDATraderId Player(FName Key) { return FDATraderId(EDATraderKind::Player, Key); }
 	static FDATraderId Npc(FName Key) { return FDATraderId(EDATraderKind::Npc, Key); }
+
+	/** Key prefix of the per-session fallback ID given to players with no online ID (offline play). */
+	static constexpr const TCHAR* SessionKeyPrefix = TEXT("Session_");
+
+	/**
+	 * The fallback ID for a player with no online ID. Only valid for this server session: the same number can
+	 * belong to someone else after a restart, so anything keyed by it must never be saved.
+	 */
+	static FDATraderId SessionFallback(int32 PlayerId);
+
+	/** True for a SessionFallback ID. */
+	bool IsSessionFallback() const;
+
+	/** True if this ID is stable across server restarts, so records keyed by it may be saved. NPC IDs always are. */
+	bool IsPersistable() const { return IsValid() && !IsSessionFallback(); }
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, SaveGame, Category = "Market")
 	EDATraderKind Kind = EDATraderKind::None;

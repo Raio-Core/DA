@@ -8,6 +8,16 @@ FString FDATraderId::ToString() const
 	return FString::Printf(TEXT("%s:%s"), KindName, *Key.ToString());
 }
 
+FDATraderId FDATraderId::SessionFallback(int32 PlayerId)
+{
+	return FDATraderId::Player(FName(*FString::Printf(TEXT("%s%d"), SessionKeyPrefix, PlayerId)));
+}
+
+bool FDATraderId::IsSessionFallback() const
+{
+	return Kind == EDATraderKind::Player && Key.ToString().StartsWith(SessionKeyPrefix);
+}
+
 int64 FDAMarketClaims::CountItem(FName ItemId) const
 {
 	int64 Total = 0;

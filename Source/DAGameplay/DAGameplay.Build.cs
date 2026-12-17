@@ -20,7 +20,12 @@ public class DAGameplay : ModuleRules
 			"NetCore",
 		});
 
-		// FUniqueNetIdWrapper::ToString (stable trader IDs) lives in CoreOnline.
-		PrivateDependencyModuleNames.Add("CoreOnline");
+		PrivateDependencyModuleNames.AddRange(new string[]
+		{
+			// UDAPersistenceSettings (Project Settings > Game > DarkAge Persistence).
+			"DeveloperSettings",
+			// FUniqueNetIdWrapper::ToString (stable trader IDs) lives in CoreOnline.
+			"CoreOnline",
+		});
 	}
 }

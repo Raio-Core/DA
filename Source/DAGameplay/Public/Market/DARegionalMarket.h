@@ -8,6 +8,7 @@
 #include "DARegionalMarket.generated.h"
 
 class FDAMarketAccount;
+struct FDAMarketSaveRecord;
 
 /** Open orders for one item in one region, as order IDs sorted best first. */
 USTRUCT()
@@ -121,6 +122,24 @@ struct DAGAMEPLAY_API FDARegionalMarket
 
 	/** Checks books, index and escrow agree. For tests and debug commands. */
 	bool CheckInvariants(FString* OutError = nullptr) const;
+
+	// ---- Saving (Persistence/DAMarketPersistence.cpp) ----
+
+	/**
+	 * Copies the market into Record: open orders by placement order, waiting claims, per-item trade stats, ID
+	 * counters, fee totals, and a conservation ledger of the escrow and claims written.
+	 * Orders and claims owned by an ID that is not persistable (a player's per-session fallback ID) are left out
+	 * and counted, so nothing keyed by an unstable ID reaches disk. Books are not written; they are rebuilt.
+	 * Returns false (and writes nothing useful) if the ledger totals would overflow int64.
+	 */
+	bool ExportSaveRecord(FDAMarketSaveRecord& Record, int32* OutSkippedOrders = nullptr, int32* OutSkippedClaims = nullptr, FString* OutError = nullptr) const;
+
+	/**
+	 * Builds a market from Record into OutMarket, all or nothing. Refuses records with bad fields, duplicate IDs,
+	 * counters behind the data, a crossed book, or escrow and claims that do not match the saved ledger.
+	 * Tuning is passed in (from the region asset), not saved.
+	 */
+	static bool ImportSaveRecord(const FDAMarketSaveRecord& Record, const FDAMarketTuning& InTuning, FDARegionalMarket& OutMarket, FString* OutError = nullptr);
 
 private:
 	struct FPlannedFill

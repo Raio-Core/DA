@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Items/DAInventoryComponent.h"
+#include "Persistence/DAPersistenceRules.h"
 #include "DAGameplay.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
@@ -351,4 +352,31 @@ void UDAInventoryComponent::ClientCraftFinished_Implementation(FName RecipeId, E
 	}
 	ActiveRecipeId = NAME_None;
 	OnCraftFinished.Broadcast(RecipeId, Result);
+}
+
+// ---- Saving ----
+
+EDAInventoryResult UDAInventoryComponent::RestoreFromSave(TConstArrayView<FDAInventorySlot> SavedSlots)
+{
+	if (!HasServerAuthority())
+	{
+		return EDAInventoryResult::NoAuthority;
+	}
+	EnsureServerInitialized();
+
+	const FDAItemCatalog* Catalog = GetCatalog();
+	if (!Catalog)
+	{
+		return EDAInventoryResult::UnknownItem;
+	}
+
+	FDAInventory Restored = Inventory;
+	const EDAInventoryResult Result = FDAPersistenceRules::RestoreInventory(Restored, SavedSlots, *Catalog);
+	if (Result != EDAInventoryResult::Success)
+	{
+		return Result;
+	}
+	Inventory.Slots = MoveTemp(Restored.Slots);
+	SyncReplicatedSlots();
+	return EDAInventoryResult::Success;
 }

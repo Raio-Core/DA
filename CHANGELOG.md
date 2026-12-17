@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - NPC family links (parents, spouse, former spouses, children, siblings) made both ways through checked link functions; kept after death, with grief memories for living relatives
 - Rumour between NPCs in the same region (`FDANpcSocialSystem`): seeded, deterministic retelling that loses confidence and detail each hop and can escalate the story but never changes the culprit; per-tick conversation budget; dead NPCs neither tell nor hear
 - `GetBeliefsAbout(Region, Player)` query for later infamy and bounty rules, `KillNpcBy` and `ReportIncident` on the simulation subsystem, `DA.Sim.Memories`, `DA.Sim.Beliefs` and `DA.Sim.Gossip` console commands, and memory, family and rumour tests under `DA.Simulation`
+- Server persistence in `DAGameplay`: player bags and coin, and every region's market (orders, escrow, claims) saved in atomic, versioned checkpoints with migrations, crash recovery and a conservation check on load (`UDAPersistenceSubsystem`, `FDAPersistenceCore`, `FDAFileSaveStore`), and automation tests under `DA.Gameplay.Persistence`
 - Comprehensive README.md with architecture diagrams, setup guides, and contributing guidelines
 - CONTRIBUTING.md with detailed development workflow and coding standards
 - GitHub Actions CI/CD pipeline (`.github/workflows/ci.yml`)

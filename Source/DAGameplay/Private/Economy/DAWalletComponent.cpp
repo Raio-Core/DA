@@ -49,6 +49,17 @@ bool UDAWalletComponent::RemoveCoins(int64 Amount)
 	return true;
 }
 
+bool UDAWalletComponent::RestoreFromSave(int64 SavedCoins)
+{
+	if (!HasServerAuthority() || SavedCoins < 0 || SavedCoins > FDACoinPurse::MaxCoins)
+	{
+		return false;
+	}
+	Purse = FDACoinPurse(SavedCoins);
+	OnCoinsChanged.Broadcast(Purse.GetCoins());
+	return true;
+}
+
 void UDAWalletComponent::OnRep_Purse()
 {
 	OnCoinsChanged.Broadcast(Purse.GetCoins());
