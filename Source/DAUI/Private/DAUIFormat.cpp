@@ -42,8 +42,9 @@ namespace DAUIFormat
 	{
 		OutPence = 0;
 
+		// ParseIntoArray takes one delimiter string, not a set, so commas become spaces first.
 		TArray<FString> Tokens;
-		Text.ParseIntoArray(Tokens, TEXT(" ,"), true);
+		Text.Replace(TEXT(","), TEXT(" ")).ParseIntoArray(Tokens, TEXT(" "), true);
 		if (Tokens.IsEmpty())
 		{
 			return false;
