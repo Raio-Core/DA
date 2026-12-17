@@ -15,13 +15,15 @@ class UDAMarketComponent;
 class UDAWalletComponent;
 class UDALooterComponent;
 class UDAInfamyComponent;
+class UDAGuildComponent;
 
 /**
  * Owns the player's Ability System Component so abilities, effects and attributes survive pawn death and respawn.
  * Replication mode is Mixed: full effect info to the owner, minimal to everyone else.
  * Also owns the player's inventory (owner only) and equipment (owner full, others see visible gear).
  * Also owns the player's inventory, coin wallet and market access, each replicated to the owner only.
- * Also carries the infamy nameplate state (tier and bounty flag, seen by everyone).
+ * Also carries the infamy nameplate state (tier and bounty flag, seen by everyone)
+ * and the guild view (name and tag seen by everyone, roster and treasury owner only).
  */
 UCLASS()
 class DAGAMEPLAY_API ADAPlayerState : public APlayerState, public IAbilitySystemInterface
@@ -56,6 +58,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Infamy")
 	UDAInfamyComponent* GetInfamyComponent() const { return InfamyComponent; }
 
+	UFUNCTION(BlueprintPure, Category = "Guild")
+	UDAGuildComponent* GetGuildComponent() const { return GuildComponent; }
+
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Abilities")
 	TObjectPtr<UDAAbilitySystemComponent> AbilitySystemComponent;
@@ -83,4 +88,8 @@ private:
 	/** Infamy tier and bounty flag for nameplates; written only by the server's infamy subsystem. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Infamy", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDAInfamyComponent> InfamyComponent;
+
+	/** Sends guild and territory requests and shows the guild; written only by the server's guild subsystem. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Guild", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDAGuildComponent> GuildComponent;
 };

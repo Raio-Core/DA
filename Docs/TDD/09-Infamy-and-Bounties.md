@@ -1,6 +1,6 @@
 # Infamy and Bounties
 
-[← Zone Risk and Death Loot](08-Zone-Risk-and-Death-Loot.md) | [TDD Overview](00-Overview.md)
+[← Zone Risk and Death Loot](08-Zone-Risk-and-Death-Loot.md) | [TDD Overview](00-Overview.md) | [Guild Territory and Sieges →](10-Guild-Territory-and-Sieges.md)
 
 Preying on players who are meaningfully weaker earns **infamy**. Infamy rises through tiers (Wanted,
 Notorious, Infamous); crossing one puts an **automatic bounty** on the player, and a hunter who kills them

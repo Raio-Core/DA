@@ -22,6 +22,11 @@ struct DAGAMEPLAY_API FDAKillReport
 	float VictimPower = 0.f;
 	/** Server clock seconds. */
 	double Time = 0.0;
+	/**
+	 * True when the kill happened inside a war both sides signed up for (a guild siege during its window, between
+	 * members on opposite sides). Such a kill gives no infamy; bounties on the victim can still be claimed.
+	 */
+	bool bSanctionedWar = false;
 };
 
 /** A bounty a kill claimed. The server pays it out. */
@@ -58,6 +63,9 @@ struct DAGAMEPLAY_API FDAKillResolution
 
 	/** True when the victim started the fight with the killer, so the kill gave no infamy. */
 	bool bSelfDefence = false;
+
+	/** True when the kill was part of a sanctioned war (a siege), so it gave no infamy. */
+	bool bSanctionedWar = false;
 };
 
 /**

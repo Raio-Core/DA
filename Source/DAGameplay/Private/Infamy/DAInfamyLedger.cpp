@@ -214,8 +214,11 @@ FDAKillResolution FDAInfamyLedger::ResolveKill(const FDAKillReport& Report, cons
 	Result.bSelfDefence = WasAggressor(Report.Victim, Report.Killer, Report.Time, Rules);
 	Aggressions.RemoveAll([&Report](const FAggressionEntry& Entry) { return Entry.IsBetween(Report.Killer, Report.Victim); });
 
+	//    A kill inside a sanctioned war (a siege) is no crime either.
+	Result.bSanctionedWar = Report.bSanctionedWar;
 	const bool bAssociated = AreAssociated(Association, Report.Killer, Report.Victim);
-	const float Gain = Result.bSelfDefence ? 0.f : ComputeKillInfamy(Rules, Season, Report, Result.VictimTierBefore, bAssociated);
+	const bool bNoInfamy = Result.bSelfDefence || Result.bSanctionedWar;
+	const float Gain = bNoInfamy ? 0.f : ComputeKillInfamy(Rules, Season, Report, Result.VictimTierBefore, bAssociated);
 	if (Gain > 0.f)
 	{
 		FDAInfamyRecord& KillerRecord = Records.FindOrAdd(Report.Killer);

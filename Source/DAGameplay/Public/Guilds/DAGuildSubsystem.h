@@ -1,0 +1,152 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/TimerHandle.h"
+#include "Guilds/DAGuildRoster.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "Territory/DATerritoryMap.h"
+#include "DAGuildSubsystem.generated.h"
+
+class ADAPlayerState;
+class ADASiegeObjective;
+class ADATerritoryVolume;
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnTerritoryEventNative, const FDATerritoryEvent& /*Event*/);
+
+/**
+ * Guilds, territory and sieges for one world, on the server only.
+ *
+ * Holds the guild roster and the territory map (plain data with pure rules, see FDAGuildRoster and FDATerritoryMap)
+ * and drives them: player requests arrive through UDAGuildComponent, the clock runs once a second (upkeep, siege
+ * windows, capture), and the results are written to the replicated guild components, territory volumes and siege
+ * objectives. Guildmates count as associated for infamy, and kills between the two sides of a running siege count
+ * as sanctioned war (no infamy).
+ *
+ * Siege windows run on real UTC time so players can plan around them. Coins move between players and treasuries
+ * only through an IDAGuildCoinBank set by the economy; until one is set, deposits and withdrawals are refused.
+ *
+ * Not saved yet: the roster and map live in memory and reset when the server restarts.
+ *
+ * Config (DefaultGame.ini), all optional:
+ *   [/Script/DAGameplay.DAGuildSubsystem]
+ *   GuildRulesAsset=/Game/DarkAge/Guilds/DA_GuildRules.DA_GuildRules
+ *   TerritoryRulesAsset=/Game/DarkAge/Guilds/DA_TerritoryRules.DA_TerritoryRules
+ */
+UCLASS(Config = Game)
+class DAGAMEPLAY_API UDAGuildSubsystem : public UWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	static UDAGuildSubsystem* Get(const UObject* WorldContextObject);
+
+	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Deinitialize() override;
+
+	// ---- Level actors (server) ----
+
+	void RegisterTerritoryVolume(ADATerritoryVolume* Volume);
+	void UnregisterTerritoryVolume(ADATerritoryVolume* Volume);
+	void RegisterSiegeObjective(ADASiegeObjective* Objective);
+	void UnregisterSiegeObjective(ADASiegeObjective* Objective);
+
+	/** The territory covering Location, or None. */
+	FName GetTerritoryIdAt(const FVector& Location) const;
+
+	// ---- Reads (server) ----
+
+	/** The whole state, for persistence and admin tools. */
+	const FDAGuildRoster& GetRoster() const { return Roster; }
+	const FDATerritoryMap& GetTerritoryMap() const { return Map; }
+	const FDAGuildRules& GetGuildRules() const { return GuildRules; }
+	const FDATerritoryRules& GetTerritoryRules() const { return TerritoryRules; }
+
+	/** UTC unix seconds the rules run on (plus the dev clock offset outside shipping builds). */
+	int64 GetNow() const;
+
+	/** True when Killer and Victim fight on opposite sides of a siege running where Location is. */
+	bool IsSanctionedKillAt(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, const FVector& Location) const;
+
+	// ---- Requests (server; UDAGuildComponent calls these after its own checks) ----
+
+	EDAGuildResult CreateGuild(ADAPlayerState* Actor, const FString& Name, const FString& Tag);
+	EDAGuildResult Invite(ADAPlayerState* Actor, ADAPlayerState* Target);
+	EDAGuildResult RespondToInvite(ADAPlayerState* Actor, const FDAGuildId& Guild, bool bAccept);
+	EDAGuildResult Leave(ADAPlayerState* Actor);
+	EDAGuildResult Kick(ADAPlayerState* Actor, const FDAPlayerKey& Target);
+	EDAGuildResult SetRank(ADAPlayerState* Actor, const FDAPlayerKey& Target, EDAGuildRank NewRank);
+	EDAGuildResult TransferLeadership(ADAPlayerState* Actor, const FDAPlayerKey& Target);
+	EDAGuildResult Disband(ADAPlayerState* Actor);
+	EDAGuildResult Deposit(ADAPlayerState* Actor, int64 Coins);
+	EDAGuildResult Withdraw(ADAPlayerState* Actor, int64 Coins);
+
+	EDATerritoryResult ClaimTerritory(ADAPlayerState* Actor, ADATerritoryVolume* Volume);
+	EDATerritoryResult ReleaseTerritory(ADAPlayerState* Actor, ADATerritoryVolume* Volume);
+	EDATerritoryResult DeclareSiege(ADAPlayerState* Actor, ADATerritoryVolume* Volume);
+	EDATerritoryResult SetSiegeWindow(ADAPlayerState* Actor, ADATerritoryVolume* Volume, int32 HourOfWeek);
+
+	/** Server, C++: where deposits come from and withdrawals go. Empty refuses both. */
+	void SetCoinBank(TSharedPtr<IDAGuildCoinBank> InBank) { CoinBank = MoveTemp(InBank); }
+
+	/** Everything the territory map reported (claims, upkeep, sieges), after it happened. */
+	FDAOnTerritoryEventNative OnTerritoryEventNative;
+
+#if !UE_BUILD_SHIPPING
+	/** Dev only: adds coins to a guild's treasury out of nothing, for playtests before the economy is hooked up. */
+	bool DevGrantTreasury(const FString& Tag, int64 Coins);
+	/** Dev only: moves the rules' clock forward, to reach a siege window without waiting. */
+	void DevAdvanceClock(int64 Seconds);
+	void DevDump() const;
+#endif
+
+protected:
+	/** Tuning. Unset uses the built-in defaults. */
+	UPROPERTY(Config)
+	TSoftObjectPtr<UDAGuildRulesAsset> GuildRulesAsset;
+
+	UPROPERTY(Config)
+	TSoftObjectPtr<UDATerritoryRulesAsset> TerritoryRulesAsset;
+
+	/** Seconds between clock passes (upkeep, windows, capture). Capture counts presence on each pass. */
+	UPROPERTY(Config)
+	float TickIntervalSeconds = 1.f;
+
+	/** Guildmates count as associated for infamy, and siege kills give no infamy. */
+	UPROPERTY(Config)
+	bool bInstallInfamyHooks = true;
+
+private:
+	bool IsServerWorld() const;
+	void TickGuilds();
+	void FlushPendingTerritories();
+	TArray<FDASiegePresence> CountPresence(const FDASiege& Siege, const TMap<FDAPlayerKey, ADAPlayerState*>& Online);
+	void HandleEvents(const TArray<FDATerritoryEvent>& Events);
+	void RefreshViews();
+	TMap<FDAPlayerKey, ADAPlayerState*> GatherOnlinePlayers();
+	ADATerritoryVolume* FindVolumeAt(const FVector& Location) const;
+	static FDAPlayerKey KeyOf(const ADAPlayerState* PlayerState);
+	static bool IsAlive(const ADAPlayerState* PlayerState);
+
+	FDAGuildRules GuildRules;
+	FDATerritoryRules TerritoryRules;
+	FDAGuildRoster Roster;
+	FDATerritoryMap Map;
+	TSharedPtr<IDAGuildCoinBank> CoinBank;
+
+	TArray<TWeakObjectPtr<ADATerritoryVolume>> TerritoryVolumes;
+	TArray<TWeakObjectPtr<ADATerritoryVolume>> PendingVolumes;
+	TArray<TWeakObjectPtr<ADASiegeObjective>> Objectives;
+
+	/** Last name each player was seen with this session, for the member list. Not saved. */
+	TMap<FDAPlayerKey, FString> LastKnownNames;
+	/** Sieges already warned about for a missing objective actor, so the log says it once. */
+	TSet<int64> WarnedMissingObjectives;
+
+	FTimerHandle TickHandle;
+	double LastTickTime = 0.0;
+	int64 DevClockOffsetSeconds = 0;
+};
