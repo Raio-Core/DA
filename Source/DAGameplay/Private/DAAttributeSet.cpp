@@ -2,6 +2,7 @@
 
 #include "DAAttributeSet.h"
 #include "DAGameplay.h"
+#include "DAVitalRules.h"
 #include "GameplayEffectExtension.h"
 #include "Net/UnrealNetwork.h"
 
@@ -53,9 +54,67 @@ void UDAAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, fl
 	{
 		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxMana());
 	}
+	else if (Attribute == GetMaxHealthAttribute())
+	{
+		NewValue = DAVitalRules::ClampMax(NewValue, DAVitalRules::MinMaxHealth);
+	}
+	else if (Attribute == GetMaxStaminaAttribute())
+	{
+		NewValue = DAVitalRules::ClampMax(NewValue, DAVitalRules::MinMaxStamina);
+	}
+	else if (Attribute == GetMaxShieldAttribute() || Attribute == GetMaxManaAttribute())
+	{
+		NewValue = DAVitalRules::ClampMax(NewValue, 0.f);
+	}
 	else if (Attribute == GetDamageReductionAttribute() || Attribute == GetCritChanceAttribute())
 	{
 		NewValue = FMath::Clamp(NewValue, 0.f, 100.f);
+	}
+}
+
+void UDAAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue)
+{
+	Super::PostAttributeChange(Attribute, OldValue, NewValue);
+
+	// A max value dropping (gear taken off, a debuff) pulls its current value down with it.
+	// Raising a max never refills the current value.
+	if (Attribute == GetMaxHealthAttribute())
+	{
+		ClampCurrentToMax(GetHealthAttribute(), NewValue);
+	}
+	else if (Attribute == GetMaxShieldAttribute())
+	{
+		ClampCurrentToMax(GetShieldAttribute(), NewValue);
+	}
+	else if (Attribute == GetMaxStaminaAttribute())
+	{
+		ClampCurrentToMax(GetStaminaAttribute(), NewValue);
+	}
+	else if (Attribute == GetMaxManaAttribute())
+	{
+		ClampCurrentToMax(GetManaAttribute(), NewValue);
+	}
+}
+
+void UDAAttributeSet::ClampCurrentToMax(const FGameplayAttribute& Current, float NewMax)
+{
+	// Server only. Clients get the clamped value by replication, and also run this callback while replicated
+	// values arrive, when max and current can briefly disagree.
+	const AActor* OwningActor = GetOwningActor();
+	if (!OwningActor || !OwningActor->HasAuthority())
+	{
+		return;
+	}
+	UAbilitySystemComponent* ASC = GetOwningAbilitySystemComponent();
+	if (!ASC)
+	{
+		return;
+	}
+	const float CurrentValue = Current.GetNumericValue(this);
+	const float Clamped = DAVitalRules::CurrentAfterMaxChange(CurrentValue, NewMax);
+	if (Clamped < CurrentValue)
+	{
+		ASC->ApplyModToAttribute(Current, EGameplayModOp::Override, Clamped);
 	}
 }
 

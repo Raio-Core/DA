@@ -26,9 +26,21 @@ Tether slots accept any gear (`Equip.Slot`) as long as the item is `bTetherEligi
 from other players. Assign a `UDAEquipmentLayoutAsset` on the component to change any of this.
 Slot order is part of the network and save format: append slots, do not reorder shipped ones.
 
-An item in a Tether slot grants its stats like any other gear. Be deliberate about which items are
-Tether eligible: if, say, weapons should not stack stats from a Tether slot and the main hand, keep
-weapons ineligible or narrow the Tether slots' accepted tags in the layout asset.
+### Tether stats: stand-in rule
+
+A Tether slot protects an item; it does not add a second copy of a gear type. An item in a Tether slot
+grants its stats only while it stands in for an empty regular slot that would accept it
+(`FDAEquipment::GetStatActiveSlots`):
+
+- Tether blade, main hand empty: the blade counts as the worn weapon and grants its stats.
+- Tether blade, sword in the main hand: the sword grants stats; the blade is kept safe and grants nothing.
+- Tether helm and Tether blade, head and main hand empty: both count.
+- Two Tether blades, one empty main hand: only the earlier Tether slot counts. Two Tether rings and two empty
+  ring slots: both count.
+
+Each empty regular slot covers at most one Tether item. When regular slots accept overlapping gear types,
+items are matched so as many count as possible, earlier Tether slots first. Regular slots always grant stats.
+Tether slots stay hidden from other players, including an item standing in for an empty regular slot.
 
 ## Rules
 
@@ -58,11 +70,19 @@ matches one of the slot's accepted tags (parents match children), and Tether slo
 
 ## Gear stats through GAS
 
-On the server, when a slot's item changes, the component removes the effects that slot granted and applies
-the new item's `EquippedEffects` to the player state's ability system (source object: the item definition).
+On the server, when a slot's item changes, or a Tether item starts or stops standing in for an empty slot,
+the component applies the item's `EquippedEffects` to the player state's ability system (source object: the
+item definition) and then removes the effects that slot granted before. New effects go on first so a swap
+never briefly lowers a max value and costs current health.
 Only Infinite effects are applied; anything else is skipped with a warning, and item data validation flags it,
 because an instant or timed effect would re-apply on every equip. Effects live on the player state's ASC, so
 gear stats survive death and respawn until a drop rule takes the gear.
+
+### Max and current values
+
+`UDAAttributeSet` (server only) pulls Health, Shield, Stamina and Mana down when their max drops below them,
+for example when gear comes off or a debuff lands. Raising a max never refills the current value. MaxHealth
+and MaxStamina never go below 1 (`DAVitalRules`), so removing gear can never kill a character.
 
 ## Death drops
 
@@ -78,9 +98,13 @@ shared description of what a piece of gear does.
 ## Tests
 
 `Source/DAGameplay/Private/Tests/DAEquipmentTests.cpp`, under `DA.Gameplay.Equipment`: slot types, Tether
-eligibility, swaps, unequip targets, weight, moves, the protected-items query and the default layout. Failed
-requests are checked to leave both equipment and inventory unchanged.
+eligibility, swaps, unequip targets, weight, moves, the protected-items query, the Tether stand-in rule and
+the default layout. Failed requests are checked to leave both equipment and inventory unchanged.
+
+Under `DA.Gameplay.Vitals`: `DAVitalRulesTests.cpp` checks the plain clamp rules, and `DAVitalClampTests.cpp`
+runs a real ability system with Infinite effects in a throwaway world to check that lowering MaxHealth or
+MaxStamina clamps the current value and that MaxHealth never reaches zero.
 
 ```
-UnrealEditor-Cmd.exe "D:\Work Station\Projects\UE\DA\DA.uproject" -ExecCmds="Automation RunTests DA.Gameplay.Equipment;Quit" -unattended -nopause -nullrhi -nosound -stdout
+UnrealEditor-Cmd.exe "D:\Work Station\Projects\UE\DA\DA.uproject" -ExecCmds="Automation RunTests DA.Gameplay.Equipment+DA.Gameplay.Vitals;Quit" -unattended -nopause -nullrhi -nosound -stdout
 ```

@@ -155,6 +155,17 @@ struct DAGAMEPLAY_API FDAEquipment
 	/** Indices of occupied slots that are not protected. Zone-tier loot rules decide which of these actually drop. */
 	void GetUnprotectedOccupiedSlots(const FDAEquipmentLayout& Layout, TArray<int32>& OutSlotIndices) const;
 
+	// ---- Gear stats (server) ----
+
+	/**
+	 * Which slots grant their item's stats. OutActive gets one entry per slot.
+	 * Every occupied regular slot does. A Tether slot does only while its item stands in for an empty regular slot
+	 * that would accept it (a Tether sword with the main hand empty, a Tether helm with no helm worn). Each empty
+	 * regular slot covers one Tether item, earlier Tether slots first. So Tether gear is protected, but it never adds
+	 * a second weapon, helm or ring on top of what is worn.
+	 */
+	void GetStatActiveSlots(const FDAItemCatalog& Catalog, const FDAEquipmentLayout& Layout, TArray<bool>& OutActive) const;
+
 	// ---- Mutations (server only) ----
 
 	/**

@@ -133,6 +133,7 @@ void UDAEquipmentComponent::EnsureServerInitialized()
 	AppearanceItems.Init(NAME_None, Equipment.NumSlots());
 	SlotEffectHandles.Reset();
 	SlotEffectHandles.SetNum(Equipment.NumSlots());
+	StatActiveSlots.Init(false, Equipment.NumSlots());
 }
 
 // ---- Server-only changes ----
@@ -229,19 +230,57 @@ void UDAEquipmentComponent::CommitEquipment(const FDAEquipment& NewEquipment)
 	check(NewEquipment.NumSlots() == Equipment.NumSlots());
 
 	const FDAEquipmentLayout& Layout = GetLayout();
+	TArray<bool> NewStatActive;
+	if (const FDAItemCatalog* Catalog = GetCatalog())
+	{
+		NewEquipment.GetStatActiveSlots(*Catalog, Layout, NewStatActive);
+	}
+	else
+	{
+		NewStatActive.Init(false, NewEquipment.NumSlots());
+	}
+
+	// Slots whose item changed, and slots whose gear effects need redoing (item changed, or a Tether item
+	// started or stopped standing in for an empty regular slot).
 	TArray<int32, TInlineAllocator<4>> Changed;
+	TArray<int32, TInlineAllocator<4>> StatsChanged;
 	for (int32 Index = 0; Index < NewEquipment.NumSlots(); ++Index)
 	{
-		if (NewEquipment.Items[Index] != Equipment.Items[Index])
+		const bool bItemChanged = NewEquipment.Items[Index] != Equipment.Items[Index];
+		if (bItemChanged)
 		{
 			Changed.Add(Index);
 		}
+		if (bItemChanged || !StatActiveSlots.IsValidIndex(Index) || StatActiveSlots[Index] != NewStatActive[Index])
+		{
+			StatsChanged.Add(Index);
+		}
 	}
 	Equipment = NewEquipment;
+	StatActiveSlots = NewStatActive;
+
+	// Apply the new gear effects before removing the old ones. Removing first would briefly lower max values and
+	// clamp current Health (and the like) down, so swapping a helm for an equal one would cost health.
+	TArray<FActiveGameplayEffectHandle> OldHandles;
+	for (const int32 Index : StatsChanged)
+	{
+		if (SlotEffectHandles.IsValidIndex(Index))
+		{
+			OldHandles.Append(SlotEffectHandles[Index]);
+			SlotEffectHandles[Index].Reset();
+		}
+	}
+	for (const int32 Index : StatsChanged)
+	{
+		if (SlotEffectHandles.IsValidIndex(Index) && StatActiveSlots[Index])
+		{
+			ApplySlotEffects(Index, SlotEffectHandles[Index]);
+		}
+	}
+	RemoveEffectHandles(OldHandles);
 
 	for (const int32 Index : Changed)
 	{
-		RefreshSlotEffects(Index);
 		if (AppearanceItems.IsValidIndex(Index))
 		{
 			AppearanceItems[Index] = Layout.Slots[Index].bVisibleToOthers ? Equipment.Items[Index] : NAME_None;
@@ -250,27 +289,8 @@ void UDAEquipmentComponent::CommitEquipment(const FDAEquipment& NewEquipment)
 	}
 }
 
-void UDAEquipmentComponent::RefreshSlotEffects(int32 SlotIndex)
+void UDAEquipmentComponent::ApplySlotEffects(int32 SlotIndex, TArray<FActiveGameplayEffectHandle>& OutHandles)
 {
-	if (!SlotEffectHandles.IsValidIndex(SlotIndex))
-	{
-		return;
-	}
-	UAbilitySystemComponent* ASC = GetAbilitySystem();
-	TArray<FActiveGameplayEffectHandle>& Handles = SlotEffectHandles[SlotIndex];
-
-	if (ASC)
-	{
-		for (const FActiveGameplayEffectHandle& Handle : Handles)
-		{
-			if (Handle.IsValid())
-			{
-				ASC->RemoveActiveGameplayEffect(Handle);
-			}
-		}
-	}
-	Handles.Reset();
-
 	const FName ItemId = Equipment.GetItem(SlotIndex);
 	const FDAItemCatalog* Catalog = GetCatalog();
 	const UDAItemDefinition* Def = (Catalog && !ItemId.IsNone()) ? Catalog->FindItemDefinition(ItemId) : nullptr;
@@ -278,6 +298,7 @@ void UDAEquipmentComponent::RefreshSlotEffects(int32 SlotIndex)
 	{
 		return;
 	}
+	UAbilitySystemComponent* ASC = GetAbilitySystem();
 	if (!ASC)
 	{
 		UE_LOG(LogDAGameplay, Warning, TEXT("%s: no ability system, so gear stats for %s were not applied"), *GetNameSafe(GetOwner()), *ItemId.ToString());
@@ -306,29 +327,34 @@ void UDAEquipmentComponent::RefreshSlotEffects(int32 SlotIndex)
 			const FActiveGameplayEffectHandle Handle = ASC->ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
 			if (Handle.IsValid())
 			{
-				Handles.Add(Handle);
+				OutHandles.Add(Handle);
 			}
 		}
 	}
 }
 
-void UDAEquipmentComponent::RemoveAllSlotEffects()
+void UDAEquipmentComponent::RemoveEffectHandles(TArray<FActiveGameplayEffectHandle>& Handles)
 {
-	UAbilitySystemComponent* ASC = GetAbilitySystem();
-	for (TArray<FActiveGameplayEffectHandle>& Handles : SlotEffectHandles)
+	if (UAbilitySystemComponent* ASC = GetAbilitySystem())
 	{
-		if (ASC)
+		for (const FActiveGameplayEffectHandle& Handle : Handles)
 		{
-			for (const FActiveGameplayEffectHandle& Handle : Handles)
+			if (Handle.IsValid())
 			{
-				if (Handle.IsValid())
-				{
-					ASC->RemoveActiveGameplayEffect(Handle);
-				}
+				ASC->RemoveActiveGameplayEffect(Handle);
 			}
 		}
-		Handles.Reset();
 	}
+	Handles.Reset();
+}
+
+void UDAEquipmentComponent::RemoveAllSlotEffects()
+{
+	for (TArray<FActiveGameplayEffectHandle>& Handles : SlotEffectHandles)
+	{
+		RemoveEffectHandles(Handles);
+	}
+	StatActiveSlots.Init(false, SlotEffectHandles.Num());
 }
 
 void UDAEquipmentComponent::RejectRequest(const TCHAR* What, EDAEquipmentResult Reason)
