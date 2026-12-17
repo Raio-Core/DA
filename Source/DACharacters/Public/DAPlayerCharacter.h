@@ -58,7 +58,11 @@ private:
 	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputAction> MeleeAction;
 
-	/** Mapping for ability inputs. If unset, a runtime context maps MeleeAction to the left mouse button. */
+	/** Dodge. If unset (and AbilityMappingContext is unset), a runtime action is mapped to Left Alt. */
+	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UInputAction> DodgeAction;
+
+	/** Mapping for ability inputs. If unset, a runtime context maps MeleeAction to the left mouse button and DodgeAction to Left Alt. */
 	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputMappingContext> AbilityMappingContext;
 	
@@ -84,6 +88,8 @@ protected:
 
 	void MeleePressed();
 	void MeleeReleased();
+	void DodgePressed();
+	void DodgeReleased();
 
 	/** Debug (non-Shipping): server moves this pawn in front of the nearest other player, facing it. */
 	UFUNCTION(Server, Reliable)
@@ -113,6 +119,10 @@ public:
 	/** Debug: press the light melee input once. Console: DADebugAttack */
 	UFUNCTION(Exec)
 	void DADebugAttack();
+
+	/** Debug: press the dodge input once. Console: DADebugDodge */
+	UFUNCTION(Exec)
+	void DADebugDodge();
 
 	FORCEINLINE USpringArmComponent* GetCameraBoom() const { return CameraBoom; }
 	FORCEINLINE UCameraComponent* GetFirstPersonCamera() const { return FirstPersonCamera; }

@@ -2,6 +2,7 @@
 
 #include "Effects/DAGameplayEffects.h"
 #include "Effects/DAExecCalc_Damage.h"
+#include "Effects/DAMMC_StaminaCost.h"
 #include "DAAttributeSet.h"
 
 UDAGE_Damage::UDAGE_Damage()
@@ -11,6 +12,20 @@ UDAGE_Damage::UDAGE_Damage()
 	FGameplayEffectExecutionDefinition Execution;
 	Execution.CalculationClass = UDAExecCalc_Damage::StaticClass();
 	Executions.Add(Execution);
+}
+
+UDAGE_StaminaCost::UDAGE_StaminaCost()
+{
+	DurationPolicy = EGameplayEffectDurationType::Instant;
+
+	FCustomCalculationBasedFloat CostCalc;
+	CostCalc.CalculationClassMagnitude = UDAMMC_StaminaCost::StaticClass();
+
+	FGameplayModifierInfo Info;
+	Info.Attribute = UDAAttributeSet::GetStaminaAttribute();
+	Info.ModifierOp = EGameplayModOp::Additive;
+	Info.ModifierMagnitude = FGameplayEffectModifierMagnitude(CostCalc);
+	Modifiers.Add(Info);
 }
 
 namespace
@@ -36,6 +51,8 @@ UDAGE_PlayerDefaultAttributes::UDAGE_PlayerDefaultAttributes()
 	AddOverride(Modifiers, UDAAttributeSet::GetShieldAttribute(), 0.f);
 	AddOverride(Modifiers, UDAAttributeSet::GetMaxStaminaAttribute(), 100.f);
 	AddOverride(Modifiers, UDAAttributeSet::GetStaminaAttribute(), 100.f);
+	AddOverride(Modifiers, UDAAttributeSet::GetStaminaRegenRateAttribute(), 15.f);
+	AddOverride(Modifiers, UDAAttributeSet::GetStaminaRegenDelayAttribute(), 1.f);
 	AddOverride(Modifiers, UDAAttributeSet::GetMaxManaAttribute(), 50.f);
 	AddOverride(Modifiers, UDAAttributeSet::GetManaAttribute(), 50.f);
 	AddOverride(Modifiers, UDAAttributeSet::GetDamageReductionAttribute(), 0.f);

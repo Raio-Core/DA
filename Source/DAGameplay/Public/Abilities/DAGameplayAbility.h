@@ -18,4 +18,17 @@ public:
 	/** Input tag that activates this ability (see DAGameplayTags::Input_*). */
 	UPROPERTY(EditDefaultsOnly, Category = "Input")
 	FGameplayTag InputTag;
+
+	float GetStaminaCost() const { return StaminaCost; }
+
+	/** No cost effect when the shared stamina cost is in use and StaminaCost is 0. */
+	virtual UGameplayEffect* GetCostGameplayEffect() const override;
+
+protected:
+	/**
+	 * Stamina paid on commit through UDAGE_StaminaCost. Activation fails (nothing is spent) when the
+	 * owner has less than this. Tune per ability in Blueprint defaults.
+	 */
+	UPROPERTY(EditDefaultsOnly, Category = "Costs", meta = (ClampMin = "0", UIMin = "0"))
+	float StaminaCost = 0.f;
 };

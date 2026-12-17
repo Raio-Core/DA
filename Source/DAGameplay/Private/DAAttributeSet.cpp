@@ -2,6 +2,7 @@
 
 #include "DAAttributeSet.h"
 #include "DAGameplay.h"
+#include "DAGameplayTags.h"
 #include "GameplayEffectExtension.h"
 #include "Net/UnrealNetwork.h"
 
@@ -11,6 +12,8 @@ UDAAttributeSet::UDAAttributeSet()
 	InitMaxHealth(100.f);
 	InitStamina(100.f);
 	InitMaxStamina(100.f);
+	InitStaminaRegenRate(15.f);
+	InitStaminaRegenDelay(1.f);
 	InitMana(50.f);
 	InitMaxMana(50.f);
 }
@@ -26,6 +29,8 @@ void UDAAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	// Only the owner needs its own resources and combat stats; others see Health/Shield.
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, Stamina, COND_OwnerOnly, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, MaxStamina, COND_OwnerOnly, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, StaminaRegenRate, COND_OwnerOnly, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, StaminaRegenDelay, COND_OwnerOnly, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, Mana, COND_OwnerOnly, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, MaxMana, COND_OwnerOnly, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, DamageReduction, COND_OwnerOnly, REPNOTIFY_Always);
@@ -53,9 +58,31 @@ void UDAAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, fl
 	{
 		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxMana());
 	}
+	else if (Attribute == GetMaxStaminaAttribute())
+	{
+		NewValue = FMath::Max(NewValue, 1.f);
+	}
+	else if (Attribute == GetStaminaRegenRateAttribute() || Attribute == GetStaminaRegenDelayAttribute())
+	{
+		NewValue = FMath::Max(NewValue, 0.f);
+	}
 	else if (Attribute == GetDamageReductionAttribute() || Attribute == GetCritChanceAttribute())
 	{
 		NewValue = FMath::Clamp(NewValue, 0.f, 100.f);
+	}
+}
+
+void UDAAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue)
+{
+	Super::PostAttributeChange(Attribute, OldValue, NewValue);
+
+	// Lowering MaxStamina (gear swap, debuff) pulls current Stamina down with it.
+	if (Attribute == GetMaxStaminaAttribute() && GetStamina() > NewValue)
+	{
+		if (UAbilitySystemComponent* ASC = GetOwningAbilitySystemComponent())
+		{
+			ASC->ApplyModToAttribute(GetStaminaAttribute(), EGameplayModOp::Override, NewValue);
+		}
 	}
 }
 
@@ -95,6 +122,13 @@ void UDAAttributeSet::HandleIncomingDamage(const FGameplayEffectModCallbackData&
 	{
 		return;
 	}
+	// Dodge i-frames. UDAExecCalc_Damage already zeroes damage here; this also covers any
+	// future effect that writes IncomingDamage directly.
+	if (Data.Target.HasMatchingGameplayTag(DAGameplayTags::State_Invulnerable))
+	{
+		UE_LOG(LogDAGameplay, Verbose, TEXT("%s avoided %.1f damage (invulnerable)"), *GetNameSafe(GetOwningActor()), Damage);
+		return;
+	}
 
 	// Shield absorbs first; whatever it cannot absorb goes to Health.
 	const float Absorbed = FMath::Min(GetShield(), Damage);
@@ -119,6 +153,8 @@ void UDAAttributeSet::OnRep_Shield(const FGameplayAttributeData& OldValue) const
 void UDAAttributeSet::OnRep_MaxShield(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, MaxShield, OldValue); }
 void UDAAttributeSet::OnRep_Stamina(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, Stamina, OldValue); }
 void UDAAttributeSet::OnRep_MaxStamina(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, MaxStamina, OldValue); }
+void UDAAttributeSet::OnRep_StaminaRegenRate(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, StaminaRegenRate, OldValue); }
+void UDAAttributeSet::OnRep_StaminaRegenDelay(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, StaminaRegenDelay, OldValue); }
 void UDAAttributeSet::OnRep_Mana(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, Mana, OldValue); }
 void UDAAttributeSet::OnRep_MaxMana(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, MaxMana, OldValue); }
 void UDAAttributeSet::OnRep_DamageReduction(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, DamageReduction, OldValue); }

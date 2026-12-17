@@ -32,6 +32,7 @@ public:
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue) override;
+	virtual void PostAttributeChange(const FGameplayAttribute& Attribute, float OldValue, float NewValue) override;
 	virtual void PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data) override;
 
 	mutable FDAOnOutOfHealth OnOutOfHealth;
@@ -59,6 +60,16 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Vital", ReplicatedUsing = OnRep_MaxStamina)
 	FGameplayAttributeData MaxStamina;
 	DA_ATTRIBUTE_ACCESSORS(UDAAttributeSet, MaxStamina)
+
+	/** Stamina regained per second once regen is running (server-side, see UDAAbilitySystemComponent). Gear and skills modify it. */
+	UPROPERTY(BlueprintReadOnly, Category = "Vital", ReplicatedUsing = OnRep_StaminaRegenRate)
+	FGameplayAttributeData StaminaRegenRate;
+	DA_ATTRIBUTE_ACCESSORS(UDAAttributeSet, StaminaRegenRate)
+
+	/** Seconds after any stamina is spent before regen starts again. */
+	UPROPERTY(BlueprintReadOnly, Category = "Vital", ReplicatedUsing = OnRep_StaminaRegenDelay)
+	FGameplayAttributeData StaminaRegenDelay;
+	DA_ATTRIBUTE_ACCESSORS(UDAAttributeSet, StaminaRegenDelay)
 
 	UPROPERTY(BlueprintReadOnly, Category = "Vital", ReplicatedUsing = OnRep_Mana)
 	FGameplayAttributeData Mana;
@@ -97,6 +108,8 @@ protected:
 	UFUNCTION() void OnRep_MaxShield(const FGameplayAttributeData& OldValue) const;
 	UFUNCTION() void OnRep_Stamina(const FGameplayAttributeData& OldValue) const;
 	UFUNCTION() void OnRep_MaxStamina(const FGameplayAttributeData& OldValue) const;
+	UFUNCTION() void OnRep_StaminaRegenRate(const FGameplayAttributeData& OldValue) const;
+	UFUNCTION() void OnRep_StaminaRegenDelay(const FGameplayAttributeData& OldValue) const;
 	UFUNCTION() void OnRep_Mana(const FGameplayAttributeData& OldValue) const;
 	UFUNCTION() void OnRep_MaxMana(const FGameplayAttributeData& OldValue) const;
 	UFUNCTION() void OnRep_DamageReduction(const FGameplayAttributeData& OldValue) const;

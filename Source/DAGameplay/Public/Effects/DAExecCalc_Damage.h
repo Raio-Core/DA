@@ -10,6 +10,7 @@
  * Damage = SetByCaller(Data.Damage)
  *        x (1 + CritDamage/100) on a crit (CritChance % from the source)
  *        x (1 - DamageReduction/100) on the target, always (previously only applied with a shield up).
+ * No damage at all while the target has State.Invulnerable (dodge i-frames).
  * Output goes to the IncomingDamage meta attribute; the attribute set splits it across Shield and Health.
  */
 UCLASS()

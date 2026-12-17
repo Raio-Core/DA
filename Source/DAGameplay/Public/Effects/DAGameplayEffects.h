@@ -16,6 +16,19 @@ public:
 	UDAGE_Damage();
 };
 
+/**
+ * Shared ability cost: instant, subtracts the activating ability's StaminaCost from Stamina
+ * (via UDAMMC_StaminaCost). Set as CostGameplayEffectClass on UDAGameplayAbility.
+ */
+UCLASS()
+class DAGAMEPLAY_API UDAGE_StaminaCost : public UGameplayEffect
+{
+	GENERATED_BODY()
+
+public:
+	UDAGE_StaminaCost();
+};
+
 /** Instant effect that sets starting attributes for a player. Blueprint subclasses can retune it. */
 UCLASS()
 class DAGAMEPLAY_API UDAGE_PlayerDefaultAttributes : public UGameplayEffect

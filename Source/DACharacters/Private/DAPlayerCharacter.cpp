@@ -13,6 +13,7 @@
 #include "DAAttributeSet.h"
 #include "DAGameplayTags.h"
 #include "EngineUtils.h"
+#include "InputAction.h"
 #include "InputMappingContext.h"
 #include "HAL/IConsoleManager.h"
 
@@ -123,10 +124,10 @@ void ADAPlayerCharacter::Tick(float DeltaTime)
 	{
 		DebugLogAccumulator = 0.f;
 		const UDAAttributeSet* Attributes = GetAttributeSet();
-		UE_LOG(LogDANet, Log, TEXT("%s NetMode=%d Role=%s Loc=%s Vel=%.0f Health=%.1f Dead=%d"),
+		UE_LOG(LogDANet, Log, TEXT("%s NetMode=%d Role=%s Loc=%s Vel=%.0f Health=%.1f Stamina=%.1f Dead=%d"),
 			*GetName(), static_cast<int32>(GetNetMode()), *UEnum::GetValueAsString(GetLocalRole()),
 			*GetActorLocation().ToCompactString(), GetVelocity().Size(),
-			Attributes ? Attributes->GetHealth() : -1.f, IsDead() ? 1 : 0);
+			Attributes ? Attributes->GetHealth() : -1.f, Attributes ? Attributes->GetStamina() : -1.f, IsDead() ? 1 : 0);
 	}
 #endif
 }
@@ -136,6 +137,14 @@ void ADAPlayerCharacter::DADebugAttack()
 #if !UE_BUILD_SHIPPING
 	MeleePressed();
 	MeleeReleased();
+#endif
+}
+
+void ADAPlayerCharacter::DADebugDodge()
+{
+#if !UE_BUILD_SHIPPING
+	DodgePressed();
+	DodgeReleased();
 #endif
 }
 
@@ -190,6 +199,22 @@ void ADAPlayerCharacter::MeleeReleased()
 	}
 }
 
+void ADAPlayerCharacter::DodgePressed()
+{
+	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+	{
+		ASC->AbilityInputPressed(DAGameplayTags::Input_Dodge);
+	}
+}
+
+void ADAPlayerCharacter::DodgeReleased()
+{
+	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+	{
+		ASC->AbilityInputReleased(DAGameplayTags::Input_Dodge);
+	}
+}
+
 void ADAPlayerCharacter::DADebugWalk(float Seconds)
 {
 #if !UE_BUILD_SHIPPING
@@ -215,10 +240,19 @@ void ADAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 			{
 				MeleeAction = LoadObject<UInputAction>(nullptr, TEXT("/Game/Variant_Combat/Input/Actions/IA_ComboAttack.IA_ComboAttack"));
 			}
-			if (!AbilityMappingContext && MeleeAction)
+			if (!AbilityMappingContext)
 			{
+				// No input assets for dodge yet: a runtime digital action keeps it playable until one exists.
+				if (!DodgeAction)
+				{
+					DodgeAction = NewObject<UInputAction>(this, TEXT("IA_Dodge_Runtime"));
+				}
 				AbilityMappingContext = NewObject<UInputMappingContext>(this, TEXT("IMC_DAAbilities_Runtime"));
-				AbilityMappingContext->MapKey(MeleeAction, EKeys::LeftMouseButton);
+				if (MeleeAction)
+				{
+					AbilityMappingContext->MapKey(MeleeAction, EKeys::LeftMouseButton);
+				}
+				AbilityMappingContext->MapKey(DodgeAction, EKeys::LeftAlt);
 			}
 			if (AbilityMappingContext)
 			{
@@ -238,6 +272,11 @@ void ADAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		{
 			EnhancedInputComponent->BindAction(MeleeAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::MeleePressed);
 			EnhancedInputComponent->BindAction(MeleeAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::MeleeReleased);
+		}
+		if (DodgeAction)
+		{
+			EnhancedInputComponent->BindAction(DodgeAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::DodgePressed);
+			EnhancedInputComponent->BindAction(DodgeAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::DodgeReleased);
 		}
 		
 		/* Reminder for future implementation
