@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DADialogue.h"
 #include "DAQuestRules.h"
 #include "Engine/DeveloperSettings.h"
 #include "DAQuestSettings.generated.h"
@@ -18,6 +19,10 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Quests")
 	FDAQuestRules Rules;
+
+	/** What NPCs say. Fixed templates only; nothing is generated at runtime. */
+	UPROPERTY(Config, EditAnywhere, Category = "Dialogue")
+	FDADialogueTemplates Dialogue;
 
 	/** Real seconds between board refreshes and quest checks. */
 	UPROPERTY(Config, EditAnywhere, Category = "Quests", meta = (ClampMin = "1.0", Units = "s"))

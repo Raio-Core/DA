@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DAQuestGenerator.h"
+#include "DAQuestPurse.h"
 #include "DANpcArchetype.h"
 #include "DANpcSimulation.h"
 
@@ -149,6 +150,11 @@ void FDAQuestGenerator::Generate(const FDAQuestGenInput& Input, TArray<FDAQuest>
 			case 0: bOk = TryHunger(Input, Npc, *Archetype, Candidate); break;
 			case 1: bOk = TryGrievance(Input, Npc, Candidate); break;
 			default: bOk = TrySafety(Input, Npc, Candidate); break;
+			}
+			// The asking NPC pays: if they cannot afford this reward, they do not ask for it.
+			if (bOk && (!Input.Purse || Input.Purse->GetCoins(Npc.Id) < Candidate.RewardCoins))
+			{
+				bOk = false;
 			}
 			if (bOk && (!bHave || Candidate.Priority > Best.Priority))
 			{

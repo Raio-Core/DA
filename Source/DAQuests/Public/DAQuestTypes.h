@@ -52,7 +52,7 @@ enum class EDAQuestResult : uint8
 	TooManyActive,
 	NotReady,
 	MissingItems,
-	/** The giver is dead, no longer needs it, or cannot carry what was delivered. */
+	/** The giver is dead, no longer needs it, cannot carry what was delivered, or can no longer afford the reward. */
 	GiverUnavailable,
 	/** The reward cannot be paid (the purse is full). */
 	CannotPayReward,
@@ -110,7 +110,7 @@ struct DAQUESTS_API FDAQuest
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest|Hunt")
 	int32 Progress = 0;
 
-	/** Paid from nothing: a faucet, so MaxRewardCoins in the quest rules is the lever that keeps it in check. */
+	/** Paid out of the giver's own purse: taken from them when a player accepts, given back if the quest ends unpaid. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest")
 	int64 RewardCoins = 0;
 

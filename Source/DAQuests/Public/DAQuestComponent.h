@@ -4,11 +4,13 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "DADialogue.h"
 #include "DAQuestTypes.h"
 #include "DAQuestComponent.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FDAOnQuestsChanged);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnQuestBoard, FName, Region, const TArray<FDAQuestView>&, Offers);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnDialogue, const FDADialogueResult&, Dialogue);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnQuestResult, int64, QuestId, EDAQuestResult, Result);
 
 /**
@@ -43,6 +45,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Quests")
 	void RequestAbandon(int64 QuestId);
 
+	/** Talk to an NPC. The answer arrives through OnDialogueReceived. Like the board, this does not need the NPC in range yet (no NPC actors exist). */
+	UFUNCTION(BlueprintCallable, Category = "Quests")
+	void RequestTalk(FDANpcId Npc);
+
 	// ---- Read (owner client and server) ----
 
 	UFUNCTION(BlueprintPure, Category = "Quests")
@@ -56,6 +62,9 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "Quests")
 	FDAOnQuestResult OnQuestResult;
+
+	UPROPERTY(BlueprintAssignable, Category = "Quests")
+	FDAOnDialogue OnDialogueReceived;
 
 	// ---- Server only, C++ only: used by UDAQuestSubsystem ----
 
@@ -80,6 +89,10 @@ private:
 	UFUNCTION(Server, Reliable)
 	void Server_RequestAbandon(int64 QuestId);
 
+	UFUNCTION(Server, Reliable)
+	void Server_RequestTalk(FDANpcId Npc);
+	UFUNCTION(Client, Reliable)
+	void Client_ReceiveDialogue(const FDADialogueResult& Dialogue);
 	UFUNCTION(Client, Reliable)
 	void Client_ReceiveBoard(FName Region, const TArray<FDAQuestView>& Offers);
 	UFUNCTION(Client, Reliable)

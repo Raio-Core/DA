@@ -6,6 +6,7 @@
 #include "DAPlayerState.h"
 #include "DAQuestComponent.h"
 #include "DAQuestGenerator.h"
+#include "DAQuestPurse.h"
 #include "DAQuestSettings.h"
 #include "DAQuests.h"
 #include "Economy/DAWalletComponent.h"
@@ -46,6 +47,19 @@ bool UDAQuestSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 	return World && World->IsGameWorld() && World->GetNetMode() != NM_Client;
 }
 
+void UDAQuestSubsystem::SetPurse(TSharedPtr<IDAQuestNpcPurse> InPurse)
+{
+	Purse = InPurse;
+}
+
+void UDAQuestSubsystem::RefundEscrow(const FDAQuest& Quest)
+{
+	if (Quest.RewardCoins > 0 && Purse.IsValid() && !Purse->Give(Quest.Giver, Quest.RewardCoins))
+	{
+		UE_LOG(LogDAQuests, Warning, TEXT("Quest %lld: giver is gone, %lld coin of escrow is lost with them"), Quest.QuestId, Quest.RewardCoins);
+	}
+}
+
 const FDAQuestRules& UDAQuestSubsystem::GetRules() const
 {
 	return GetDefault<UDAQuestSettings>()->Rules;
@@ -54,6 +68,11 @@ const FDAQuestRules& UDAQuestSubsystem::GetRules() const
 void UDAQuestSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
+	if (!Purse.IsValid())
+	{
+		Purse = MakeShared<FDAQuestNullPurse>();
+		UE_LOG(LogDAQuests, Warning, TEXT("No NPC purse adapter set: every NPC is broke, so no quest will be offered"));
+	}
 	const UDAQuestSettings* Settings = GetDefault<UDAQuestSettings>();
 	if (!Settings->bQuestsEnabled)
 	{
@@ -181,6 +200,10 @@ bool UDAQuestSubsystem::IsStillNeeded(const FDAQuest& Quest) const
 	{
 		return false;
 	}
+	if (Quest.Status == EDAQuestStatus::ReadyToTurnIn)
+	{
+		return true; // Done: waiting only to be paid.
+	}
 	if (FDAQuestLogic::IsExpired(Quest, Sim->GetSimTimeSeconds()))
 	{
 		return false;
@@ -226,6 +249,7 @@ void UDAQuestSubsystem::Refresh()
 				{
 					const bool bExpired = FDAQuestLogic::IsExpired(Active[Index], Sim->GetSimTimeSeconds());
 					Component->SendResult(Active[Index].QuestId, bExpired ? EDAQuestResult::Expired : EDAQuestResult::GiverUnavailable);
+					RefundEscrow(Active[Index]);
 					Active.RemoveAt(Index);
 					bChanged = true;
 				}
@@ -255,6 +279,7 @@ void UDAQuestSubsystem::Refresh()
 		FDAQuestGenInput Input(Sim->GetSimulation(), Archetypes, Rules);
 		Input.Region = Region;
 		Input.BusyGivers = Busy;
+		Input.Purse = Purse.Get();
 		Input.Room = Rules.MaxOffersPerRegion - Board.Num();
 		TArray<FDAQuest> New;
 		FDAQuestGenerator::Generate(Input, New);
@@ -291,6 +316,12 @@ EDAQuestResult UDAQuestSubsystem::Accept(ADAPlayerState* Player, int64 QuestId)
 		return EDAQuestResult::TooManyActive;
 	}
 
+	// The giver pays: reserve the reward from their purse now, so it exists when the player turns the quest in.
+	if (Offer->RewardCoins > 0 && (!Purse.IsValid() || !Purse->TryTake(Offer->Giver, Offer->RewardCoins)))
+	{
+		return EDAQuestResult::GiverUnavailable;
+	}
+
 	FDAQuest Taken = *Offer;
 	Taken.Status = EDAQuestStatus::Active;
 	Taken.Progress = 0;
@@ -311,6 +342,7 @@ EDAQuestResult UDAQuestSubsystem::Abandon(ADAPlayerState* Player, int64 QuestId)
 	{
 		return EDAQuestResult::UnknownQuest;
 	}
+	RefundEscrow(*Component->FindServerQuest(QuestId));
 	Component->GetServerQuests().RemoveAll([QuestId](const FDAQuest& Quest) { return Quest.QuestId == QuestId; });
 	RebuildView(*Component);
 	return EDAQuestResult::Ok;
@@ -333,7 +365,8 @@ EDAQuestResult UDAQuestSubsystem::TurnIn(ADAPlayerState* Player, int64 QuestId)
 	{
 		return EDAQuestResult::UnknownQuest;
 	}
-	if (FDAQuestLogic::IsExpired(*Quest, Sim->GetSimTimeSeconds()))
+	// Finished work is paid even if the offer would have lapsed meanwhile: the reward is already reserved.
+	if (Quest->Status != EDAQuestStatus::ReadyToTurnIn && FDAQuestLogic::IsExpired(*Quest, Sim->GetSimTimeSeconds()))
 	{
 		return EDAQuestResult::Expired;
 	}
@@ -389,10 +422,11 @@ EDAQuestResult UDAQuestSubsystem::TurnIn(ADAPlayerState* Player, int64 QuestId)
 		}
 	}
 
-	// Paid last, through the wallet's own rules. Room was checked above, so this only fails on a bug.
+	// Paid last, through the wallet's own rules, out of the reward the giver reserved. Room was checked above.
 	if (Quest->RewardCoins > 0 && !Wallet->AddCoins(Quest->RewardCoins))
 	{
 		UE_LOG(LogDAQuests, Error, TEXT("Quest %lld: wallet refused a checked payout of %lld"), QuestId, Quest->RewardCoins);
+		RefundEscrow(*Quest);
 	}
 	UE_LOG(LogDAQuests, Log, TEXT("Quest %lld completed by %s: %lld coin"), QuestId, *GetNameSafe(Player), Quest->RewardCoins);
 	Component->GetServerQuests().RemoveAll([QuestId](const FDAQuest& Q) { return Q.QuestId == QuestId; });
@@ -425,6 +459,44 @@ void UDAQuestSubsystem::HandleEnemyKilled(const FDAEnemyKillEvent& Event)
 			RebuildView(*Component);
 		}
 	}
+}
+
+// ---- Dialogue ----
+
+bool UDAQuestSubsystem::BuildDialogue(const ADAPlayerState* Player, FDANpcId Npc, FDADialogueResult& Out) const
+{
+	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	const FDANpcRecord* Record = Sim ? Sim->GetSimulation().FindNpc(Npc) : nullptr;
+	if (!Player || !Record || !Record->IsAlive())
+	{
+		return false;
+	}
+	FDADialogueContext Context(Sim->GetSimulation(), Npc, FDAPersonRef::FromPlayer(Player->GetPlayerId()));
+	// Different words each visit, but repeatable from the log: the seed is the sim hour the player asks in.
+	Context.Seed = static_cast<uint64>(Sim->GetSimTimeSeconds() / 3600.0);
+	if (const TArray<FDAQuest>* Board = Boards.Find(Record->HomeRegion))
+	{
+		for (const FDAQuest& Quest : *Board)
+		{
+			if (Quest.Giver == Npc)
+			{
+				Context.Offers.Add(Quest);
+			}
+		}
+	}
+	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
+	Context.ItemName = [Catalog](FName Item) -> FString
+	{
+		const UDAItemDefinition* Def = Catalog ? Catalog->FindItemDefinition(Item) : nullptr;
+		return (Def && !Def->DisplayName.IsEmpty()) ? Def->DisplayName.ToString() : Item.ToString();
+	};
+	Context.EnemyName = [](FName Enemy) -> FString
+	{
+		const UDAEnemyDefinition* Def = DAEnemyPresets::FindDefinition(Enemy);
+		return (Def && !Def->DisplayName.IsEmpty()) ? Def->DisplayName.ToString() : Enemy.ToString();
+	};
+	FDADialogueBuilder::Build(Context, GetDefault<UDAQuestSettings>()->Dialogue, Out);
+	return true;
 }
 
 // ---- Views ----

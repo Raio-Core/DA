@@ -63,6 +63,12 @@ void UDAQuestComponent::RequestBoard(FName Region) { Server_RequestBoard(Region)
 void UDAQuestComponent::RequestAccept(int64 QuestId) { Server_RequestAccept(QuestId); }
 void UDAQuestComponent::RequestTurnIn(int64 QuestId) { Server_RequestTurnIn(QuestId); }
 void UDAQuestComponent::RequestAbandon(int64 QuestId) { Server_RequestAbandon(QuestId); }
+void UDAQuestComponent::RequestTalk(FDANpcId Npc) { Server_RequestTalk(Npc); }
+
+void UDAQuestComponent::Client_ReceiveDialogue_Implementation(const FDADialogueResult& Dialogue)
+{
+	OnDialogueReceived.Broadcast(Dialogue);
+}
 
 void UDAQuestComponent::Client_ReceiveBoard_Implementation(FName Region, const TArray<FDAQuestView>& Offers)
 {
@@ -123,4 +129,24 @@ void UDAQuestComponent::Server_RequestAbandon_Implementation(int64 QuestId)
 		return;
 	}
 	SendResult(QuestId, PassesRateLimit() ? Quests_->Abandon(PlayerState, QuestId) : EDAQuestResult::TooFrequent);
+}
+
+void UDAQuestComponent::Server_RequestTalk_Implementation(FDANpcId Npc)
+{
+	ADAPlayerState* PlayerState = Cast<ADAPlayerState>(GetOwner());
+	UDAQuestSubsystem* Quests_ = UDAQuestSubsystem::Get(this);
+	if (!PlayerState || !Quests_)
+	{
+		return;
+	}
+	if (!PassesRateLimit())
+	{
+		SendResult(0, EDAQuestResult::TooFrequent);
+		return;
+	}
+	FDADialogueResult Dialogue;
+	if (Quests_->BuildDialogue(PlayerState, Npc, Dialogue))
+	{
+		Client_ReceiveDialogue(Dialogue);
+	}
 }

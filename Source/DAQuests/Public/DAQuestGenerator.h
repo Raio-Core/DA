@@ -8,6 +8,7 @@
 
 class FDANpcArchetypeSource;
 class FDANpcSimulation;
+class IDAQuestNpcPurse;
 
 /** What the generator reads. Passed in, so it works the same in game and in tests. */
 struct DAQUESTS_API FDAQuestGenInput
@@ -27,6 +28,9 @@ struct DAQUESTS_API FDAQuestGenInput
 	/** NPCs who already have an offer on a board or a quest in a log. Each NPC asks for one thing at a time. */
 	TSet<FDANpcId> BusyGivers;
 
+	/** Whose coin pays. An NPC who cannot afford a quest's reward does not offer it. Null means nobody can afford anything. */
+	const IDAQuestNpcPurse* Purse = nullptr;
+
 	/** How many more offers the board has room for. */
 	int32 Room = 0;
 };
@@ -38,7 +42,7 @@ struct DAQUESTS_API FDAQuestGenInput
  *  - Grievance: a living NPC who saw, was hurt by or has heard of a robbery, assault or killing whose culprit is unknown
  *    (or not a player: players are the bounty system's business) asks for hostiles to be culled. How sure and how
  *    upset they are decides how pressing it is; how bad they remember it being decides how many kills.
- * Pure over the simulation's records: same world, same offers. Quest IDs are assigned by the caller.
+ * A quest is offered only if the giver's own purse can pay the reward (see IDAQuestNpcPurse). Pure over the simulation's records: same world, same offers. Quest IDs are assigned by the caller.
  */
 struct DAQUESTS_API FDAQuestGenerator
 {

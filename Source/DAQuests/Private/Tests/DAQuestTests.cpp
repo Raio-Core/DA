@@ -10,7 +10,9 @@
 #include "DANpcArchetype.h"
 #include "DANpcSimulation.h"
 #include "DANpcSocial.h"
+#include "DADialogue.h"
 #include "DAQuestGenerator.h"
+#include "DAQuestPurse.h"
 #include "DAQuestRules.h"
 #include "Items/DAItemDefinition.h"
 #include "UObject/Package.h"
@@ -79,11 +81,24 @@ namespace DAQuestTests
 		TMap<FName, TObjectPtr<UDANpcArchetype>> Archetypes;
 	};
 
+	/** NPCs hold the same coin each, unless one is listed in Overrides. */
+	class FTestPurse : public IDAQuestNpcPurse
+	{
+	public:
+		int64 Default = 1000;
+		TMap<FDANpcId, int64> Overrides;
+		virtual int64 GetCoins(FDANpcId Npc) const override { const int64* Found = Overrides.Find(Npc); return Found ? *Found : Default; }
+		virtual bool TryTake(FDANpcId Npc, int64 Amount) override { return false; }
+		virtual bool Give(FDANpcId Npc, int64 Amount) override { return false; }
+	};
+
 	TArray<FDAQuest> Generate(const FWorldData& Data, const FDANpcSimulation& Sim, const FDAQuestRules& Rules, int32 Room = 10)
 	{
 		FDAQuestGenInput Input(Sim, Data, Rules);
 		Input.Region = Dale;
 		Input.Room = Room;
+		static FTestPurse RichPurse;
+		Input.Purse = &RichPurse;
 		TArray<FDAQuest> Out;
 		FDAQuestGenerator::Generate(Input, Out);
 		return Out;
@@ -196,12 +211,45 @@ bool FDAQuestRoomTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Busy givers are skipped"), Generate(Data, Sim, FDAQuestRules(), 0).Num(), 0);
 
 	FDAQuestGenInput Input(Sim, Data, FDAQuestRules());
+	FTestPurse Rich;
+	Input.Purse = &Rich;
 	Input.Region = Dale;
 	Input.Room = 5;
 	Input.BusyGivers.Add(Worst);
 	TArray<FDAQuest> Out;
 	FDAQuestGenerator::Generate(Input, Out);
 	TestEqual(TEXT("One giver is busy"), Out.Num(), 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAQuestAffordTest, "DA.Quests.Generator.BrokeNpcDoesNotOffer", DAQuestTests::Flags)
+bool FDAQuestAffordTest::RunTest(const FString& Parameters)
+{
+	FWorldData Data;
+	FDANpcSimulation Sim;
+	const FName Hungry = Data.AddArchetype(TEXT("Npc_Hungry2"), 0.2f, 1.f);
+	const FDANpcId Broke = Data.Spawn(Sim, Hungry, TEXT("Oswin"));
+
+	FDAQuestGenInput Input(Sim, Data, FDAQuestRules());
+	Input.Region = Dale;
+	Input.Room = 5;
+	TArray<FDAQuest> Out;
+
+	FDAQuestGenerator::Generate(Input, Out);
+	TestEqual(TEXT("No purse: nobody can pay, nothing offered"), Out.Num(), 0);
+
+	FTestPurse Purse;
+	Purse.Overrides.Add(Broke, 1);
+	Input.Purse = &Purse;
+	FDAQuestGenerator::Generate(Input, Out);
+	TestEqual(TEXT("Cannot afford the reward"), Out.Num(), 0);
+
+	Purse.Overrides.Add(Broke, 500);
+	FDAQuestGenerator::Generate(Input, Out);
+	if (TestEqual(TEXT("Can afford it"), Out.Num(), 1))
+	{
+		TestTrue(TEXT("Reward is within what they hold"), Out[0].RewardCoins <= 500);
+	}
 	return true;
 }
 
@@ -238,6 +286,113 @@ bool FDAQuestLogicTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Reward capped"), FDAQuestLogic::DeliverReward(Rules, 50, 0.f), (int64)100);
 	TestEqual(TEXT("Hunt reward capped"), FDAQuestLogic::HuntReward(Rules, 99), (int64)100);
 	TestTrue(TEXT("Emptier pays more"), FDAQuestLogic::DeliverReward(FDAQuestRules(), 2, 0.f) > FDAQuestLogic::DeliverReward(FDAQuestRules(), 2, 0.9f));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDADialogueMemoryTest, "DA.Quests.Dialogue.TellsWhatHappened", DAQuestTests::Flags)
+bool FDADialogueMemoryTest::RunTest(const FString& Parameters)
+{
+	FWorldData Data;
+	FDANpcSimulation Sim;
+	const FName Calm = Data.AddArchetype(TEXT("Npc_Talker"), 1.f, 1.f);
+	const FDANpcId Hild = Data.Spawn(Sim, Calm, TEXT("Hild"), FVector(100, 0, 0));
+
+	FDANpcSocialSystem Social;
+	FDANpcFact Fact;
+	Fact.Kind = EDAFactKind::Robbed;
+	Fact.Region = Dale;
+	Fact.Severity = 1.f;
+	Social.ReportIncident(Sim, FDANpcSocialRules(), Fact); // culprit unknown
+
+	const FDADialogueTemplates Templates;
+	FDADialogueContext Context(Sim, Hild, FDAPersonRef::FromPlayer(7));
+	FDADialogueResult Result;
+	FDADialogueBuilder::Build(Context, Templates, Result);
+	TestEqual(TEXT("Name"), Result.NpcName, FString(TEXT("Hild")));
+	if (!TestTrue(TEXT("Greeting and a memory"), Result.Lines.Num() >= 2))
+	{
+		return false;
+	}
+	TestEqual(TEXT("Starts with a greeting"), Result.Lines[0].Topic, EDADialogueTopic::Greeting);
+	TestEqual(TEXT("Then the story"), Result.Lines[1].Topic, EDADialogueTopic::Memory);
+	TestTrue(TEXT("Culprit unknown is told as someone"), Result.Lines[1].Text.Contains(TEXT("omeone")));
+	TestTrue(TEXT("Witnessed first-hand"), Result.Lines[1].Text.Contains(TEXT("saw it myself")) || Result.Lines[1].Text.Contains(TEXT("I was there")));
+
+	FDADialogueResult Again;
+	FDADialogueBuilder::Build(Context, Templates, Again);
+	TestEqual(TEXT("Same seed, same words"), Again.Lines[1].Text, Result.Lines[1].Text);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDADialogueListenerTest, "DA.Quests.Dialogue.AccusesTheCulprit", DAQuestTests::Flags)
+bool FDADialogueListenerTest::RunTest(const FString& Parameters)
+{
+	FWorldData Data;
+	FDANpcSimulation Sim;
+	const FName Calm = Data.AddArchetype(TEXT("Npc_Witness"), 1.f, 1.f);
+	const FDANpcId Hild = Data.Spawn(Sim, Calm, TEXT("Hild"), FVector(100, 0, 0));
+	const FDANpcId Victim = Data.Spawn(Sim, Calm, TEXT("Tobin"), FVector(200, 0, 0));
+
+	FDANpcSocialSystem Social;
+	FDANpcFact Fact;
+	Fact.Kind = EDAFactKind::Robbed;
+	Fact.Region = Dale;
+	Fact.Actor = FDAPersonRef::FromPlayer(7);
+	Fact.Target = FDAPersonRef::FromNpc(Victim);
+	Social.ReportIncident(Sim, FDANpcSocialRules(), Fact);
+
+	const FDADialogueTemplates Templates;
+	FDADialogueResult Culprit;
+	FDADialogueBuilder::Build(FDADialogueContext(Sim, Hild, FDAPersonRef::FromPlayer(7)), Templates, Culprit);
+	bool bAccused = false;
+	for (const FDADialogueLine& Line : Culprit.Lines)
+	{
+		bAccused |= Line.Topic == EDADialogueTopic::Accusation && Line.Text.Contains(TEXT("Tobin"));
+	}
+	TestTrue(TEXT("The culprit is accused, naming the victim"), bAccused);
+
+	FDADialogueResult Stranger;
+	FDADialogueBuilder::Build(FDADialogueContext(Sim, Hild, FDAPersonRef::FromPlayer(9)), Templates, Stranger);
+	for (const FDADialogueLine& Line : Stranger.Lines)
+	{
+		TestTrue(TEXT("A stranger is not accused"), Line.Topic != EDADialogueTopic::Accusation);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDADialogueNeedAndQuestTest, "DA.Quests.Dialogue.NeedsAndOffers", DAQuestTests::Flags)
+bool FDADialogueNeedAndQuestTest::RunTest(const FString& Parameters)
+{
+	FWorldData Data;
+	FDANpcSimulation Sim;
+	const FName Starving = Data.AddArchetype(TEXT("Npc_Starved"), 0.1f, 1.f);
+	const FDANpcId Maren = Data.Spawn(Sim, Starving, TEXT("Maren"));
+
+	FDADialogueContext Context(Sim, Maren, FDAPersonRef::FromPlayer(7));
+	FDAQuest Offer;
+	Offer.QuestId = 42;
+	Offer.Kind = EDAQuestKind::Deliver;
+	Offer.ItemId = Bread;
+	Offer.ItemCount = 3;
+	Offer.RewardCoins = 40;
+	Offer.Region = Dale;
+	Context.Offers.Add(Offer);
+
+	FDADialogueResult Result;
+	FDADialogueBuilder::Build(Context, FDADialogueTemplates(), Result);
+	bool bNeed = false, bAsk = false;
+	for (const FDADialogueLine& Line : Result.Lines)
+	{
+		bNeed |= Line.Topic == EDADialogueTopic::Need;
+		bAsk |= Line.Topic == EDADialogueTopic::Quest && Line.Text.Contains(TEXT("3")) && Line.Text.Contains(TEXT("40"));
+	}
+	TestTrue(TEXT("Says she is hungry"), bNeed);
+	TestTrue(TEXT("Asks for 3 bread and names the pay"), bAsk);
+	TestEqual(TEXT("Offered quest listed"), Result.OfferedQuestIds, TArray<int64>({ 42 }));
+
+	TestEqual(TEXT("Just now"), FDADialogueBuilder::DescribeWhen(100.0, 50.0, 0.0), FString(TEXT("just now")));
+	TestEqual(TEXT("Yesterday"), FDADialogueBuilder::DescribeWhen(24.0 * 3600.0, 0.0, 0.0), FString(TEXT("yesterday")));
+	TestEqual(TEXT("Three days"), FDADialogueBuilder::DescribeWhen(72.0 * 3600.0, 0.0, 0.0), FString(TEXT("3 days ago")));
 	return true;
 }
 
