@@ -63,3 +63,26 @@ bool FDAWalletBountyBank::GiveCoins(const FDAPlayerKey& Player, int64 Amount, ED
 	// AddCoins refuses (and changes nothing) past the purse cap. Offline players return false: the reward stays owed.
 	return Wallet && Wallet->AddCoins(Amount);
 }
+
+FDAWalletGuildBank::FDAWalletGuildBank(FWalletLookup InLookup, TFunction<bool()> InIsSafe)
+	: Wallets(MoveTemp(InLookup))
+	, IsSafe(MoveTemp(InIsSafe))
+{
+}
+
+FDAWalletGuildBank::FDAWalletGuildBank(UWorld* InWorld, TFunction<bool()> InIsSafe)
+	: Wallets(InWorld)
+	, IsSafe(MoveTemp(InIsSafe))
+{
+}
+
+bool FDAWalletGuildBank::TakeFromPlayer(const FDAPlayerKey& Player, int64 Amount)
+{
+	return IsSafe && IsSafe() && Wallets.TakeCoins(Player, Amount, EDABountyCoinReason::PlayerBountyEscrow);
+}
+
+bool FDAWalletGuildBank::GiveToPlayer(const FDAPlayerKey& Player, int64 Amount)
+{
+	return IsSafe && IsSafe() && Wallets.GiveCoins(Player, Amount, EDABountyCoinReason::BountyRewardMinted);
+}
+

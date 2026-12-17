@@ -89,6 +89,9 @@ public:
 	EDATerritoryResult DeclareSiege(ADAPlayerState* Actor, ADATerritoryVolume* Volume);
 	EDATerritoryResult SetSiegeWindow(ADAPlayerState* Actor, ADATerritoryVolume* Volume, int32 HourOfWeek);
 
+	/** Applies a saved guild section (called by the persistence layer). False and no change when it is damaged. */
+	bool ImportSaved(uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError);
+
 	/** Server, C++: where deposits come from and withdrawals go. Empty refuses both. */
 	void SetCoinBank(TSharedPtr<IDAGuildCoinBank> InBank) { CoinBank = MoveTemp(InBank); }
 

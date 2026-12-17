@@ -140,9 +140,10 @@ Turn both off with `bInstallInfamyHooks=False` if another system installs them.
 
 ## Not done yet
 
-- **Guilds are not saved.** The roster, treasuries and territory reset when the server restarts. The
-  persistence PR (17) should save `FDAGuildRoster` and `FDATerritoryMap`; both are plain data. Until then,
-  installing a real coin bank would let players lose deposited coins on a restart.
+- **Saved with the world checkpoint** (section `DAGuilds`, `DAGuildPersistence`): guilds, members, treasuries, invites,
+  join cooldowns, territory owners and timers, open sieges and the failed-siege cooldown. Territory definitions come from
+  the placed volumes, not the save. A damaged section is refused whole and the live data is left alone.
+  Guild coin deposits and withdrawals use `FDAWalletGuildBank` and work only while saving is running.
 - No UI, banners or map markers; Blueprints can bind to the component and volume events.
 - No siege engines or gates; objectives are standing points.
 

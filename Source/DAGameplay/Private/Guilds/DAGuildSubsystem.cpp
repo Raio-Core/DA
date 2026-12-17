@@ -5,6 +5,7 @@
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
+#include "Economy/DAWalletBountyBank.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/Pawn.h"
@@ -12,6 +13,8 @@
 #include "HAL/IConsoleManager.h"
 #include "Infamy/DAInfamySubsystem.h"
 #include "Misc/DateTime.h"
+#include "Persistence/DAGuildPersistence.h"
+#include "Persistence/DAPersistenceSubsystem.h"
 #include "Territory/DASiegeObjective.h"
 #include "Territory/DATerritoryVolume.h"
 #include "TimerManager.h"
@@ -89,6 +92,34 @@ void UDAGuildSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Roster.IsSiegeLocked = [this](const FDAGuildId& Guild) { return Map.IsSiegeLocked(Guild); };
 }
 
+bool UDAGuildSubsystem::ImportSaved(uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+{
+	FDAGuildRoster LoadedRoster;
+	FDATerritoryMap LoadedMap;
+	if (!DAGuildPersistence::Read(SavedVersion, Data, LoadedRoster, LoadedMap, OutError))
+	{
+		return false;
+	}
+	// Volumes may have registered their territories already. Keep their real definitions, and keep any territory
+	// that has no saved state yet as unowned.
+	for (const TPair<FName, FDATerritoryState>& Live : Map.Territories)
+	{
+		if (FDATerritoryState* Saved = LoadedMap.Territories.Find(Live.Key))
+		{
+			Saved->Definition = Live.Value.Definition;
+		}
+		else
+		{
+			LoadedMap.Territories.Add(Live.Key, Live.Value);
+		}
+	}
+	LoadedRoster.IsSiegeLocked = Roster.IsSiegeLocked;
+	Roster = MoveTemp(LoadedRoster);
+	Map = MoveTemp(LoadedMap);
+	UE_LOG(LogDAGameplay, Log, TEXT("Guilds: restored %d guilds and %d territories from the save"), Roster.Guilds.Num(), Map.Territories.Num());
+	return true;
+}
+
 bool UDAGuildSubsystem::IsServerWorld() const
 {
 	const UWorld* World = GetWorld();
@@ -125,9 +156,43 @@ void UDAGuildSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		}
 	}
 
+	// Guilds and territories are saved with the world checkpoint. The section is registered even if saving is off,
+	// so a server that turns saving on later finds nothing missing.
+	if (UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(this))
+	{
+		TWeakObjectPtr<UDAGuildSubsystem> WeakThis(this);
+		Persistence->RegisterWorldSection(DAGuildPersistence::SectionId, DAGuildPersistence::SectionVersion,
+			[WeakThis](TArray<uint8>& OutData)
+			{
+				const UDAGuildSubsystem* Self = WeakThis.Get();
+				if (!Self)
+				{
+					return false;
+				}
+				DAGuildPersistence::Write(Self->Roster, Self->Map, OutData);
+				return true;
+			},
+			[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+			{
+				UDAGuildSubsystem* Self = WeakThis.Get();
+				return Self && Self->ImportSaved(SavedVersion, Data, OutError);
+			});
+
+		// Treasury coins need a save to survive a restart, so deposits and withdrawals work only while saving runs.
+		if (!CoinBank && Persistence->GetState() != EDAPersistenceState::Disabled)
+		{
+			TWeakObjectPtr<UDAPersistenceSubsystem> WeakPersistence(Persistence);
+			CoinBank = MakeShared<FDAWalletGuildBank>(GetWorld(), [WeakPersistence]()
+			{
+				const UDAPersistenceSubsystem* P = WeakPersistence.Get();
+				return P && P->GetState() == EDAPersistenceState::Running;
+			});
+		}
+	}
+
 	LastTickTime = InWorld.GetTimeSeconds();
 	InWorld.GetTimerManager().SetTimer(TickHandle, this, &UDAGuildSubsystem::TickGuilds, FMath::Max(0.25f, TickIntervalSeconds), true);
-	UE_LOG(LogDAGameplay, Log, TEXT("Guilds: active (not saved yet: guilds reset when the server restarts)"));
+	UE_LOG(LogDAGameplay, Log, TEXT("Guilds: active"));
 }
 
 void UDAGuildSubsystem::Deinitialize()

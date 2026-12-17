@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Guilds/DAGuildTypes.h"
 #include "Infamy/DABountyBoard.h"
 
 class UDAWalletComponent;
@@ -34,3 +35,26 @@ public:
 private:
 	FWalletLookup Lookup;
 };
+
+/**
+ * Moves coins between connected players' wallets and guild treasuries (IDAGuildCoinBank), on the same wallets.
+ *
+ * Treasury coins only survive a restart when guilds are saved, so every call is refused unless IsSafe says saving
+ * is running. Offline players have no wallet: GiveToPlayer returns false and the treasury keeps the coins.
+ */
+class DAGAMEPLAY_API FDAWalletGuildBank : public IDAGuildCoinBank
+{
+public:
+	using FWalletLookup = FDAWalletBountyBank::FWalletLookup;
+
+	FDAWalletGuildBank(FWalletLookup InLookup, TFunction<bool()> InIsSafe);
+	FDAWalletGuildBank(UWorld* InWorld, TFunction<bool()> InIsSafe);
+
+	virtual bool TakeFromPlayer(const FDAPlayerKey& Player, int64 Amount) override;
+	virtual bool GiveToPlayer(const FDAPlayerKey& Player, int64 Amount) override;
+
+private:
+	FDAWalletBountyBank Wallets;
+	TFunction<bool()> IsSafe;
+};
+
