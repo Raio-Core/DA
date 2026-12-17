@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `FDAInventory`, an actor-free inventory struct shared by players and the server NPC simulation, with all-or-nothing add, remove, move/split/merge/swap, exchange and craft
 - `UDAInventoryComponent` on `ADAPlayerState`: server-only changes, owner-only fast-array replication, validated client request RPCs and timed crafting
 - `UDAItemCatalogSubsystem` for ID lookups, and automation tests under `DA.Gameplay.Inventory`
+- Regional markets in `DAGameplay`: coin purses (`FDACoinPurse`, `UDAWalletComponent`), per-region order books (`FDARegionalMarket`) with escrow, price/time matching, partial fills, cancels and claims, a `DAMarketRegion` data asset for per-region fees and tax, `UDAMarketSubsystem` on the server, `UDAMarketComponent` for player requests, `ADAMarketRegionVolume`, and automation tests under `DA.Gameplay.Market`
 - Comprehensive README.md with architecture diagrams, setup guides, and contributing guidelines
 - CONTRIBUTING.md with detailed development workflow and coding standards
 - GitHub Actions CI/CD pipeline (`.github/workflows/ci.yml`)
