@@ -57,3 +57,10 @@ int64 FDAQuestLogic::HuntReward(const FDAQuestRules& Rules, int32 Kills)
 {
 	return FMath::Clamp<int64>(static_cast<int64>(FMath::Max(0, Kills)) * Rules.RewardPerKill, 0, Rules.MaxRewardCoins);
 }
+
+int64 FDAQuestLogic::WorkReward(const FDAQuestRules& Rules, int32 Count, int64 UnitPrice)
+{
+	const int64 Base = static_cast<int64>(FMath::Max(0, Count)) * FMath::Max<int64>(0, UnitPrice);
+	const int64 WithPremium = Base * (100 + FMath::Max(0, Rules.WorkPremiumPercent)) / 100;
+	return FMath::Min<int64>(WithPremium, FMath::Max(0, Rules.MaxRewardCoins));
+}
