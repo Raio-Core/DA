@@ -1,0 +1,126 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "DAAttributeSet.h"
+#include "DAGameplay.h"
+#include "GameplayEffectExtension.h"
+#include "Net/UnrealNetwork.h"
+
+UDAAttributeSet::UDAAttributeSet()
+{
+	InitHealth(100.f);
+	InitMaxHealth(100.f);
+	InitStamina(100.f);
+	InitMaxStamina(100.f);
+	InitMana(50.f);
+	InitMaxMana(50.f);
+}
+
+void UDAAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, Health, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, MaxHealth, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, Shield, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, MaxShield, COND_None, REPNOTIFY_Always);
+	// Only the owner needs its own resources and combat stats; others see Health/Shield.
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, Stamina, COND_OwnerOnly, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, MaxStamina, COND_OwnerOnly, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, Mana, COND_OwnerOnly, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, MaxMana, COND_OwnerOnly, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, DamageReduction, COND_OwnerOnly, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, CritChance, COND_OwnerOnly, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, CritDamage, COND_OwnerOnly, REPNOTIFY_Always);
+}
+
+void UDAAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue)
+{
+	Super::PreAttributeChange(Attribute, NewValue);
+
+	if (Attribute == GetHealthAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxHealth());
+	}
+	else if (Attribute == GetShieldAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxShield());
+	}
+	else if (Attribute == GetStaminaAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxStamina());
+	}
+	else if (Attribute == GetManaAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxMana());
+	}
+	else if (Attribute == GetDamageReductionAttribute() || Attribute == GetCritChanceAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.f, 100.f);
+	}
+}
+
+void UDAAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data)
+{
+	Super::PostGameplayEffectExecute(Data);
+
+	const FGameplayAttribute& Attribute = Data.EvaluatedData.Attribute;
+	if (Attribute == GetIncomingDamageAttribute())
+	{
+		HandleIncomingDamage(Data);
+	}
+	else if (Attribute == GetHealthAttribute())
+	{
+		SetHealth(FMath::Clamp(GetHealth(), 0.f, GetMaxHealth()));
+	}
+	else if (Attribute == GetStaminaAttribute())
+	{
+		SetStamina(FMath::Clamp(GetStamina(), 0.f, GetMaxStamina()));
+	}
+	else if (Attribute == GetManaAttribute())
+	{
+		SetMana(FMath::Clamp(GetMana(), 0.f, GetMaxMana()));
+	}
+
+	if (GetHealth() > 0.f)
+	{
+		bOutOfHealth = false;
+	}
+}
+
+void UDAAttributeSet::HandleIncomingDamage(const FGameplayEffectModCallbackData& Data)
+{
+	const float Damage = GetIncomingDamage();
+	SetIncomingDamage(0.f);
+	if (Damage <= 0.f)
+	{
+		return;
+	}
+
+	// Shield absorbs first; whatever it cannot absorb goes to Health.
+	const float Absorbed = FMath::Min(GetShield(), Damage);
+	const float Overflow = Damage - Absorbed;
+	SetShield(GetShield() - Absorbed);
+	SetHealth(FMath::Clamp(GetHealth() - Overflow, 0.f, GetMaxHealth()));
+
+	AActor* Instigator = Data.EffectSpec.GetContext().GetOriginalInstigator();
+	UE_LOG(LogDAGameplay, Log, TEXT("%s took %.1f damage (shield %.1f, health %.1f) from %s"),
+		*GetNameSafe(GetOwningActor()), Damage, Absorbed, Overflow, *GetNameSafe(Instigator));
+
+	if (GetHealth() <= 0.f && !bOutOfHealth)
+	{
+		bOutOfHealth = true;
+		OnOutOfHealth.Broadcast(Instigator, Damage);
+	}
+}
+
+void UDAAttributeSet::OnRep_Health(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, Health, OldValue); }
+void UDAAttributeSet::OnRep_MaxHealth(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, MaxHealth, OldValue); }
+void UDAAttributeSet::OnRep_Shield(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, Shield, OldValue); }
+void UDAAttributeSet::OnRep_MaxShield(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, MaxShield, OldValue); }
+void UDAAttributeSet::OnRep_Stamina(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, Stamina, OldValue); }
+void UDAAttributeSet::OnRep_MaxStamina(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, MaxStamina, OldValue); }
+void UDAAttributeSet::OnRep_Mana(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, Mana, OldValue); }
+void UDAAttributeSet::OnRep_MaxMana(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, MaxMana, OldValue); }
+void UDAAttributeSet::OnRep_DamageReduction(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, DamageReduction, OldValue); }
+void UDAAttributeSet::OnRep_CritChance(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, CritChance, OldValue); }
+void UDAAttributeSet::OnRep_CritDamage(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, CritDamage, OldValue); }

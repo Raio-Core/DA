@@ -15,6 +15,11 @@
 			]
 		},
 		{
+			"Name": "DAGameplay",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "DACharacters",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
@@ -34,6 +39,10 @@
 		},
 		{
 			"Name": "GameplayStateTree",
+			"Enabled": true
+		},
+		{
+			"Name": "GameplayAbilities",
 			"Enabled": true
 		}
 	]

@@ -9,6 +9,11 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Net/UnrealNetwork.h"
+#include "DAAbilitySystemComponent.h"
+#include "DAAttributeSet.h"
+#include "DAGameplayTags.h"
+#include "EngineUtils.h"
+#include "InputMappingContext.h"
 #include "HAL/IConsoleManager.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDANet, Log, All);
@@ -21,6 +26,10 @@ static TAutoConsoleVariable<bool> CVarDALogMovement(
 static TAutoConsoleVariable<float> CVarDAAutoWalk(
 	TEXT("da.Debug.AutoWalk"), 0.f,
 	TEXT("If > 0, locally controlled player characters walk forward for this many seconds once, 2s after possession (headless net tests)."));
+
+static TAutoConsoleVariable<int32> CVarDAAutoEngage(
+	TEXT("da.Debug.AutoEngage"), 0,
+	TEXT("If > 0, the local player is moved (by the server) in front of the nearest other player 4s after spawn, then attacks this many times, once a second."));
 #endif
 
 
@@ -85,6 +94,24 @@ void ADAPlayerCharacter::Tick(float DeltaTime)
 		}
 	}
 
+	if (IsLocallyControlled() && CVarDAAutoEngage.GetValueOnGameThread() > DebugAttacksDone)
+	{
+		const float Previous = DebugEngageClock;
+		DebugEngageClock += DeltaTime;
+		if (Previous < 4.f && DebugEngageClock >= 4.f)
+		{
+			ServerDebugEngage();
+		}
+		// First swing at 5.5s, then one a second (swing lasts 0.8s).
+		const float NextAttackAt = 5.5f + DebugAttacksDone;
+		if (Previous < NextAttackAt && DebugEngageClock >= NextAttackAt)
+		{
+			++DebugAttacksDone;
+			UE_LOG(LogDANet, Log, TEXT("%s debug attack %d"), *GetName(), DebugAttacksDone);
+			DADebugAttack();
+		}
+	}
+
 	if (DebugWalkTimeRemaining > 0.f && IsLocallyControlled())
 	{
 		DebugWalkTimeRemaining -= DeltaTime;
@@ -95,11 +122,72 @@ void ADAPlayerCharacter::Tick(float DeltaTime)
 	if (CVarDALogMovement.GetValueOnGameThread() && DebugLogAccumulator >= 1.f)
 	{
 		DebugLogAccumulator = 0.f;
-		UE_LOG(LogDANet, Log, TEXT("%s NetMode=%d Role=%s Loc=%s Vel=%.0f"),
+		const UDAAttributeSet* Attributes = GetAttributeSet();
+		UE_LOG(LogDANet, Log, TEXT("%s NetMode=%d Role=%s Loc=%s Vel=%.0f Health=%.1f Dead=%d"),
 			*GetName(), static_cast<int32>(GetNetMode()), *UEnum::GetValueAsString(GetLocalRole()),
-			*GetActorLocation().ToCompactString(), GetVelocity().Size());
+			*GetActorLocation().ToCompactString(), GetVelocity().Size(),
+			Attributes ? Attributes->GetHealth() : -1.f, IsDead() ? 1 : 0);
 	}
 #endif
+}
+
+void ADAPlayerCharacter::DADebugAttack()
+{
+#if !UE_BUILD_SHIPPING
+	MeleePressed();
+	MeleeReleased();
+#endif
+}
+
+void ADAPlayerCharacter::ServerDebugEngage_Implementation()
+{
+#if !UE_BUILD_SHIPPING
+	APawn* Nearest = nullptr;
+	float BestDistSq = TNumericLimits<float>::Max();
+	for (TActorIterator<ADAPlayerCharacter> It(GetWorld()); It; ++It)
+	{
+		if (*It == this || It->IsDead())
+		{
+			continue;
+		}
+		const float DistSq = FVector::DistSquared(It->GetActorLocation(), GetActorLocation());
+		if (DistSq < BestDistSq)
+		{
+			BestDistSq = DistSq;
+			Nearest = *It;
+		}
+	}
+	if (!Nearest)
+	{
+		return;
+	}
+	const FVector TargetLoc = Nearest->GetActorLocation();
+	const FVector NewLoc = TargetLoc + Nearest->GetActorForwardVector() * 110.f;
+	const FRotator Facing = (TargetLoc - NewLoc).Rotation();
+	TeleportTo(NewLoc, FRotator(0.f, Facing.Yaw, 0.f));
+	if (AController* C = GetController())
+	{
+		C->SetControlRotation(FRotator(0.f, Facing.Yaw, 0.f));
+		C->ClientSetRotation(FRotator(0.f, Facing.Yaw, 0.f));
+	}
+	UE_LOG(LogDANet, Log, TEXT("%s engaged %s"), *GetName(), *Nearest->GetName());
+#endif
+}
+
+void ADAPlayerCharacter::MeleePressed()
+{
+	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+	{
+		ASC->AbilityInputPressed(DAGameplayTags::Input_Melee_Light);
+	}
+}
+
+void ADAPlayerCharacter::MeleeReleased()
+{
+	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+	{
+		ASC->AbilityInputReleased(DAGameplayTags::Input_Melee_Light);
+	}
 }
 
 void ADAPlayerCharacter::DADebugWalk(float Seconds)
@@ -122,6 +210,20 @@ void ADAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 			{
 				Subsystem->AddMappingContext(DefaultMappingContext, 0);
 			}
+
+			if (!MeleeAction)
+			{
+				MeleeAction = LoadObject<UInputAction>(nullptr, TEXT("/Game/Variant_Combat/Input/Actions/IA_ComboAttack.IA_ComboAttack"));
+			}
+			if (!AbilityMappingContext && MeleeAction)
+			{
+				AbilityMappingContext = NewObject<UInputMappingContext>(this, TEXT("IMC_DAAbilities_Runtime"));
+				AbilityMappingContext->MapKey(MeleeAction, EKeys::LeftMouseButton);
+			}
+			if (AbilityMappingContext)
+			{
+				Subsystem->AddMappingContext(AbilityMappingContext, 1);
+			}
 		}
 	}
 	
@@ -132,6 +234,11 @@ void ADAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		EnhancedInputComponent->BindAction(MoveAction, ETriggerEvent::Triggered, this, &ADAPlayerCharacter::Move);
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &ADAPlayerCharacter::Look);
 		EnhancedInputComponent->BindAction(ToggleCameraPerspective, ETriggerEvent::Completed, this, &ADAPlayerCharacter::TogglePerspective);
+		if (MeleeAction)
+		{
+			EnhancedInputComponent->BindAction(MeleeAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::MeleePressed);
+			EnhancedInputComponent->BindAction(MeleeAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::MeleeReleased);
+		}
 		
 		/* Reminder for future implementation
 		EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::SprintOn);

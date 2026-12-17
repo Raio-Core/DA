@@ -1,0 +1,25 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameplayEffectExecutionCalculation.h"
+#include "DAExecCalc_Damage.generated.h"
+
+/**
+ * Damage = SetByCaller(Data.Damage)
+ *        x (1 + CritDamage/100) on a crit (CritChance % from the source)
+ *        x (1 - DamageReduction/100) on the target, always (previously only applied with a shield up).
+ * Output goes to the IncomingDamage meta attribute; the attribute set splits it across Shield and Health.
+ */
+UCLASS()
+class DAGAMEPLAY_API UDAExecCalc_Damage : public UGameplayEffectExecutionCalculation
+{
+	GENERATED_BODY()
+
+public:
+	UDAExecCalc_Damage();
+
+	virtual void Execute_Implementation(const FGameplayEffectCustomExecutionParameters& ExecutionParams,
+		FGameplayEffectCustomExecutionOutput& OutExecutionOutput) const override;
+};

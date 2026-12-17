@@ -18,7 +18,9 @@ public class DA : ModuleRules
 			"StateTreeModule",
 			"GameplayStateTreeModule",
 			"UMG",
-			"Slate"
+			"Slate",
+			"GameplayAbilities",
+			"DAGameplay"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });

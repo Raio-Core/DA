@@ -53,6 +53,14 @@ private:
 	
 	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputAction> ToggleCameraPerspective;
+
+	/** Light melee attack. If unset, IA_ComboAttack from the Combat pack is used. */
+	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UInputAction> MeleeAction;
+
+	/** Mapping for ability inputs. If unset, a runtime context maps MeleeAction to the left mouse button. */
+	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UInputMappingContext> AbilityMappingContext;
 	
 #pragma endregion
 
@@ -74,11 +82,20 @@ protected:
 	/** Applies rotation settings (all machines) and active camera (local only) for bInFirstPerson. */
 	void ApplyPerspective();
 
+	void MeleePressed();
+	void MeleeReleased();
+
+	/** Debug (non-Shipping): server moves this pawn in front of the nearest other player, facing it. */
+	UFUNCTION(Server, Reliable)
+	void ServerDebugEngage();
+
 #if !UE_BUILD_SHIPPING
 	float DebugWalkTimeRemaining = 0.f;
 	float DebugLogAccumulator = 0.f;
 	float DebugAutoWalkDelay = 0.f;
 	bool bDebugAutoWalkDone = false;
+	float DebugEngageClock = 0.f;
+	int32 DebugAttacksDone = 0;
 #endif
 	
 public:
@@ -92,6 +109,10 @@ public:
 	/** Debug: walk forward for Seconds using normal (predicted) movement input. Console: DADebugWalk 2. No-op in Shipping. */
 	UFUNCTION(Exec)
 	void DADebugWalk(float Seconds = 2.f);
+
+	/** Debug: press the light melee input once. Console: DADebugAttack */
+	UFUNCTION(Exec)
+	void DADebugAttack();
 
 	FORCEINLINE USpringArmComponent* GetCameraBoom() const { return CameraBoom; }
 	FORCEINLINE UCameraComponent* GetFirstPersonCamera() const { return FirstPersonCamera; }

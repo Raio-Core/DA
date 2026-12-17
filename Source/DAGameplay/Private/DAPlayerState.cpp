@@ -1,0 +1,23 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "DAPlayerState.h"
+#include "DAAbilitySystemComponent.h"
+#include "DAAttributeSet.h"
+
+ADAPlayerState::ADAPlayerState()
+{
+	// The ASC lives here, so the player state must update as often as a pawn would.
+	SetNetUpdateFrequency(100.f);
+	SetMinNetUpdateFrequency(30.f);
+
+	AbilitySystemComponent = CreateDefaultSubobject<UDAAbilitySystemComponent>(TEXT("AbilitySystemComponent"));
+	AbilitySystemComponent->SetIsReplicated(true);
+	AbilitySystemComponent->SetReplicationMode(EGameplayEffectReplicationMode::Mixed);
+
+	AttributeSet = CreateDefaultSubobject<UDAAttributeSet>(TEXT("AttributeSet"));
+}
+
+UAbilitySystemComponent* ADAPlayerState::GetAbilitySystemComponent() const
+{
+	return AbilitySystemComponent;
+}

@@ -1,0 +1,49 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameplayEffectTypes.h"
+#include "AbilitySystemGlobals.h"
+#include "DAGameplayEffectContext.generated.h"
+
+/** Effect context that also carries whether the hit was a critical. */
+USTRUCT()
+struct DAGAMEPLAY_API FDAGameplayEffectContext : public FGameplayEffectContext
+{
+	GENERATED_BODY()
+
+public:
+	bool IsCriticalHit() const { return bCriticalHit; }
+	void SetIsCriticalHit(bool bInCriticalHit) { bCriticalHit = bInCriticalHit; }
+
+	/** Returns the DA context inside Handle, or null if it is a different context type. */
+	static FDAGameplayEffectContext* Get(const FGameplayEffectContextHandle& Handle);
+
+	virtual UScriptStruct* GetScriptStruct() const override { return StaticStruct(); }
+	virtual FDAGameplayEffectContext* Duplicate() const override;
+	virtual bool NetSerialize(FArchive& Ar, UPackageMap* Map, bool& bOutSuccess) override;
+
+private:
+	UPROPERTY()
+	bool bCriticalHit = false;
+};
+
+template<>
+struct TStructOpsTypeTraits<FDAGameplayEffectContext> : TStructOpsTypeTraitsBase2<FDAGameplayEffectContext>
+{
+	enum
+	{
+		WithNetSerializer = true,
+		WithCopy = true
+	};
+};
+
+/** Makes GAS allocate FDAGameplayEffectContext. Set in DefaultGame.ini (AbilitySystemGlobalsClassName). */
+UCLASS()
+class DAGAMEPLAY_API UDAAbilitySystemGlobals : public UAbilitySystemGlobals
+{
+	GENERATED_BODY()
+
+	virtual FGameplayEffectContext* AllocGameplayEffectContext() const override;
+};
