@@ -373,6 +373,23 @@ struct DASIMULATION_API FDANpcMemory
 	}
 };
 
+/** Used to pick given names from a culture's lists, and by surname rules that follow the mother or father. */
+UENUM(BlueprintType)
+enum class EDANpcSex : uint8
+{
+	Female,
+	Male,
+};
+
+/** How far an NPC has risen in their trade. Shown in their title ("master tanner"); nothing earns it yet. */
+UENUM(BlueprintType)
+enum class EDANpcStanding : uint8
+{
+	Common,
+	Journeyman,
+	Master,
+};
+
 /**
  * One NPC as plain data. The server simulation holds these for every NPC in the world, alive or dead,
  * whether or not an actor represents it. Actors (later) read and write a record; they never own it.
@@ -389,8 +406,26 @@ struct DASIMULATION_API FDANpcRecord
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC")
 	FName ArchetypeId;
 
+	/** Full name as shown on a nameplate: GivenName and FamilyName. For a readable title see FDANpcNaming::MakeTitle. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC")
 	FString DisplayName;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Identity")
+	FString GivenName;
+
+	/** Handed down through the family links (see FDANpcNaming). May be empty for a name given in full by code. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Identity")
+	FString FamilyName;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Identity")
+	EDANpcSex Sex = EDANpcSex::Female;
+
+	/** The culture and allegiance the NPC was born into, copied from the archetype. None = no faction. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Identity")
+	FName FactionId;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Identity")
+	EDANpcStanding Standing = EDANpcStanding::Common;
 
 	/** Region the NPC lives in. Markets, rumour spread and zone tiers will key off this. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Home")
@@ -457,8 +492,22 @@ struct DASIMULATION_API FDANpcSpawnParams
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC")
 	FName ArchetypeId;
 
+	/**
+	 * Leave empty to have a name generated from the archetype's faction (see FDANpcNaming). If set, it is used
+	 * as the full name as written, and split at the last space into given and family name.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC")
 	FString DisplayName;
+
+	/** True picks the sex from the world seed; false uses Sex. Only matters for generated names. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC|Identity")
+	bool bRandomSex = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC|Identity", meta = (EditCondition = "!bRandomSex"))
+	EDANpcSex Sex = EDANpcSex::Female;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC|Identity")
+	EDANpcStanding Standing = EDANpcStanding::Common;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC")
 	FName HomeRegion;

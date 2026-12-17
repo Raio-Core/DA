@@ -82,6 +82,14 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Display")
 	FText DisplayName;
 
+	/** Culture and allegiance of NPCs of this kind, matching a naming profile's Faction (e.g. "Faction_Wyrdkin"). None = generic names. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Identity")
+	FName FactionId;
+
+	/** What they do, lower case, as it reads in a title: "tanner", "gate warden". Empty = no role in the title. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Identity")
+	FText RoleTitle;
+
 	// ---- Needs ----
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Needs")

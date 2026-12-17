@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "DANpcNaming.h"
 #include "DANpcSimulation.h"
 #include "DANpcSocial.h"
 #include "DANpcTypes.h"
@@ -98,6 +99,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Family")
 	TArray<FDANpcId> GetRelatives(FDANpcId Id) const;
 
+	/**
+	 * The NPC's name and calling for a nameplate or dialogue: "Edda Wainwright, Wyrdkin tanner". Empty for an unknown
+	 * NPC or on a client. Server only: send the text to clients that need it, never trust a client's own.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Identity")
+	FText GetNpcTitle(FDANpcId Id) const;
+
 	/** Copies an NPC's record. Server only. */
 	UFUNCTION(BlueprintCallable, Category = "DA|Simulation")
 	bool GetNpc(FDANpcId Id, FDANpcRecord& OutRecord) const;
@@ -137,12 +145,16 @@ public:
 
 private:
 	void LoadArchetypes();
+	FDANpcSimContext MakeContext(const FDAItemCatalog& Catalog, const FDANpcArchetypeSource& ArchetypeSource) const;
 	bool KillNpcInternal(FDANpcId Id, EDANpcDeathCause Cause, const FDAPersonRef& Killer, const FVector* Location);
 
 	FDANpcSimulation Simulation;
 	FDANpcSocialSystem Social;
 	/** Copied from UDASimulationSettings at Initialize. */
 	FDANpcSocialRules SocialRules;
+	/** Copied from UDASimulationSettings at Initialize. */
+	uint64 WorldSeed = 0;
+	TArray<FDANamingProfile> NamingOverrides;
 	FDASimClock Clock;
 	bool bRunning = false;
 

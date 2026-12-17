@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
 #include "DANpcMemory.h"
+#include "DANpcNaming.h"
 #include "DASimulationSettings.generated.h"
 
 /**
@@ -36,6 +37,14 @@ public:
 	/** Turn the simulation off without removing anything, e.g. for combat test maps. */
 	UPROPERTY(Config, EditAnywhere, Category = "Simulation")
 	bool bSimulationEnabled = true;
+
+	/** Seeds generated NPC names (and, later, other world rolls). Same seed and same birth order give the same names. */
+	UPROPERTY(Config, EditAnywhere, Category = "Simulation")
+	int64 WorldSeed = 20261217;
+
+	/** Replaces the built-in names for a faction (matched by Faction). Factions not listed keep the built-ins. */
+	UPROPERTY(Config, EditAnywhere, Category = "Naming")
+	TArray<FDANamingProfile> NamingProfiles;
 
 	/** Memory capacity and fading, witnesses, and how rumours spread and degrade. Read when the world starts. */
 	UPROPERTY(Config, EditAnywhere, Category = "Memory and Rumour", meta = (ShowOnlyInnerProperties))

@@ -1,0 +1,48 @@
+# World time, sky and weather, and NPC names
+
+Status: written without a compiler (cloud session). Unbuilt and untested in the editor; see the PR for what to verify.
+
+## One clock
+
+`ADAWorldEnvironment` (module `DASimulation`) is the world's clock. On the server it reads the NPC simulation
+(`UDANpcSimulationSubsystem`): `GetSimTimeSeconds()` plus the partial step waiting in `FDASimClock`, so the sky moves
+smoothly, and the ratio from `FDASimClock::GetTimeRatio()` each tick, so the runtime 4:1 variable is followed, never copied.
+If the simulation is switched off it keeps time itself at `UDASimulationSettings::TimeRatio`.
+
+Every duration in the new code is world time (seconds, hours, days). The ratio is only ever applied by whoever turns real
+time into world time. A world day is 86,400 world seconds, which is six real hours at 4:1.
+
+Clients get `{world seconds, ratio}` about every two seconds (`TimeSyncIntervalSeconds`) and carry it forward between updates.
+There is no client RPC and no setter a client could call.
+
+## Sun, moon, calendar
+
+`FDAWorldTime::Compute(Rules, WorldSeconds)` is a pure function returning `FDASkyState`: hour, day, season, sun and moon
+direction and elevation, daylight (0..1 with twilight), day phase, moon phase and illumination. Axes: +X north, +Y east,
++Z up, turned by `NorthYawDegrees`. The year starts at the spring equinox; `DaysPerYear` is split into four seasons.
+Latitude, axial tilt, start hour and day, and the lunar cycle are in Project Settings > Game > DarkAge World Environment.
+
+## Weather
+
+States: Clear, Overcast, Rain, Storm, Fog, Snow, per region. Each region has a chain of segments (3 to 12 world hours by
+default). Segment N is rolled from the weather seed, a CRC of the region name, N and the season at its start, so the same
+settings replay the same weather. A segment blends into the next over the last `TransitionHours`. Climates (relative weights
+per state) are per region, with season multipliers for rain, storm, fog and snow.
+
+The server replicates only the current and next segment per region. Clients work out the blend from the world time.
+A sky setup reads `GetSkyState()` and `GetWeather(Region, Report)`. `Report.Look` holds 0..1 values (cloud cover, rain, snow,
+fog, wind, lightning, sunlight) to feed into material or Niagara parameters; nothing names a sky asset. `OnWeatherChanged`
+fires on the server and on clients when a region's state changes.
+
+`UDAWorldEnvironmentSubsystem` spawns the actor on the server if the level has none.
+
+## NPC names
+
+`FDANpcNaming` gives every NPC a given name, family name, sex, faction and standing when `FDANpcSimulation::AddNpc` creates it.
+Names come from `FDANamingProfile` lists per faction (built in for the five factions, replaceable in the simulation
+settings), seeded by `UDASimulationSettings::WorldSeed` and the NPC ID. A child takes a parent's family name through the
+parent links (father's, mother's or either, per profile), else a sibling's, else a new one. Marriage renames nobody.
+Names are fixed when the NPC is created: linking family afterwards does not rename.
+
+`UDANpcArchetype` gained `FactionId` and `RoleTitle`. `GetNpcTitle` returns "Edda Wainwright, Wyrdkin tanner"
+(name, faction word, standing word if any, role).
