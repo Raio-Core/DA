@@ -32,6 +32,7 @@ Packaged/
 !/Content/Variant_Platforming/
 !/Content/Variant_SideScrolling/
 !/Content/_RC/
+# (Input/ and _RC/ now empty; their content moved to DarkAge/)
 # Template-map leftovers that some Fab packs drop into ThirdPerson/
 /Content/ThirdPerson/Meshes/
 /Content/ThirdPerson/Maps/
