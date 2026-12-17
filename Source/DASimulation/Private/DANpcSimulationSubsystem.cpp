@@ -2,6 +2,7 @@
 
 #include "DANpcSimulationSubsystem.h"
 #include "DANpcArchetype.h"
+#include "DANpcPersistence.h"
 #include "DANpcTrader.h"
 #include "DASimulation.h"
 #include "DASimulationSettings.h"
@@ -12,6 +13,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Market/DAMarketSubsystem.h"
+#include "Persistence/DAPersistenceSubsystem.h"
 #include "UObject/Class.h"
 
 namespace DANpcSimulationSubsystemPrivate
@@ -116,6 +118,27 @@ void UDANpcSimulationSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 
 	LoadArchetypes();
+	// Saved with the world checkpoint, in the same file as the markets that hold NPC orders.
+	if (UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(this))
+	{
+		TWeakObjectPtr<UDANpcSimulationSubsystem> WeakThis(this);
+		Persistence->RegisterWorldSection(DANpcPersistence::SectionId, DANpcPersistence::SectionVersion,
+			[WeakThis](TArray<uint8>& OutData)
+			{
+				const UDANpcSimulationSubsystem* Self = WeakThis.Get();
+				return Self && Self->ExportSaved(OutData);
+			},
+			[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+			{
+				UDANpcSimulationSubsystem* Self = WeakThis.Get();
+				return Self && Self->ImportSaved(SavedVersion, Data, OutError);
+			});
+	}
+	else if (bNpcTrading)
+	{
+		UE_LOG(LogDASimulation, Warning, TEXT("NPC trading is on but saving is not running: NPC orders would be lost on restart."));
+	}
+
 	bRunning = true;
 	UE_LOG(LogDASimulation, Log, TEXT("NPC simulation running: %d archetypes, ratio %.2f, step %.0f sim s."),
 		Archetypes.Num(), Clock.GetTimeRatio(), Clock.GetStepSimSeconds());
@@ -563,4 +586,34 @@ void UDANpcSimulationSubsystem::RunMarketVisits(const FDAItemCatalog& Catalog, c
 		DANpcSimulationSubsystemPrivate::FWorldMarketPort Port(*Markets, Npc->HomeRegion);
 		FDANpcTrader::Visit(Catalog, *Archetype, *Npc, Port);
 	}
+}
+
+bool UDANpcSimulationSubsystem::ExportSaved(TArray<uint8>& OutData) const
+{
+	DANpcPersistence::FWorldState State;
+	State.SimTimeSeconds = Simulation.GetSimTimeSeconds();
+	State.NextNpcId = Simulation.GetNextNpcId();
+	State.NextFactId = Social.GetNextFactId();
+	State.PendingGossipSeconds = Social.GetPendingGossipSeconds();
+	State.GossipTicks = Social.GetGossipTickCount();
+	State.LastSpeakerId = Social.GetLastSpeakerId();
+	State.Npcs = Simulation.GetNpcs();
+	DANpcPersistence::Write(State, OutData);
+	return true;
+}
+
+bool UDANpcSimulationSubsystem::ImportSaved(uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+{
+	DANpcPersistence::FWorldState State;
+	if (!DANpcPersistence::Read(SavedVersion, Data, State, OutError))
+	{
+		return false;
+	}
+	if (!Simulation.RestoreState(MoveTemp(State.Npcs), State.SimTimeSeconds, State.NextNpcId, OutError))
+	{
+		return false;
+	}
+	Social.RestoreClocks(State.NextFactId, State.PendingGossipSeconds, State.GossipTicks, State.LastSpeakerId);
+	UE_LOG(LogDASimulation, Log, TEXT("NPC simulation: restored %d NPCs from the save"), Simulation.NumNpcs());
+	return true;
 }

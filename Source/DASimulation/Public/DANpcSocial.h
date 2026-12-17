@@ -148,6 +148,17 @@ public:
 	const FDASocialTickStats& GetLastTickStats() const { return Stats; }
 	int64 GetGossipTickCount() const { return GossipTicks; }
 	int64 GetNextFactId() const { return NextFactId; }
+	double GetPendingGossipSeconds() const { return PendingGossipSeconds; }
+	int64 GetLastSpeakerId() const { return LastSpeakerId; }
+
+	/** Puts the gossip clocks back after a load. Fact IDs must never repeat, and turn order carries on. */
+	void RestoreClocks(int64 InNextFactId, double InPendingGossipSeconds, int64 InGossipTicks, int64 InLastSpeakerId)
+	{
+		NextFactId = FMath::Max<int64>(1, InNextFactId);
+		PendingGossipSeconds = FMath::Max(0.0, InPendingGossipSeconds);
+		GossipTicks = FMath::Max<int64>(0, InGossipTicks);
+		LastSpeakerId = FMath::Max<int64>(0, InLastSpeakerId);
+	}
 
 private:
 	void Remember(FDANpcSimulation& Sim, const FDANpcMemoryRules& Rules, FDANpcId Npc, const FDANpcMemory& Memory);

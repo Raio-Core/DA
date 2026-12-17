@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DANpcSimulation.h"
+#include "DANpcPersistence.h"
 #include "DANpcArchetype.h"
 #include "DASimulation.h"
 #include "UObject/Class.h"
@@ -497,4 +498,41 @@ FDAInventory* FDANpcSimulation::GetMutableInventory(FDANpcId Id)
 {
 	FDANpcRecord* Npc = FindMutableNpc(Id);
 	return Npc && Npc->IsAlive() ? &Npc->Inventory : nullptr;
+}
+
+bool FDANpcSimulation::RestoreState(TArray<FDANpcRecord>&& Records, double InSimTimeSeconds, int64 InNextNpcId, FString& OutError)
+{
+	if (!Npcs.IsEmpty())
+	{
+		OutError = TEXT("the simulation already has NPCs, so a saved world can't be loaded over them");
+		return false;
+	}
+	if (InSimTimeSeconds < 0.0 || !FMath::IsFinite(InSimTimeSeconds) || InNextNpcId < 1)
+	{
+		OutError = TEXT("saved sim time or next id is out of range");
+		return false;
+	}
+	int64 Previous = 0;
+	for (const FDANpcRecord& Record : Records)
+	{
+		if (Record.Id.Value <= Previous || Record.Id.Value >= InNextNpcId)
+		{
+			OutError = TEXT("saved NPC ids are not strictly increasing and below the next id");
+			return false;
+		}
+		Previous = Record.Id.Value;
+	}
+	if (!DANpcPersistence::ValidateRelations(Records, OutError))
+	{
+		return false;
+	}
+	Npcs = MoveTemp(Records);
+	IndexById.Reset();
+	for (int32 Index = 0; Index < Npcs.Num(); ++Index)
+	{
+		IndexById.Add(Npcs[Index].Id, Index);
+	}
+	NextId = InNextNpcId;
+	SimTimeSeconds = InSimTimeSeconds;
+	return true;
 }

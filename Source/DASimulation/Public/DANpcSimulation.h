@@ -98,6 +98,16 @@ public:
 	 */
 	FDANpcRecord* GetMutableLivingNpc(FDANpcId Id);
 
+	/** The next ID AddNpc will hand out. Saved so IDs are never reused after a restart. */
+	int64 GetNextNpcId() const { return NextId; }
+
+	/**
+	 * Loads saved NPCs into an EMPTY simulation (refused otherwise: a world that already has NPCs would clash on IDs).
+	 * Checks that IDs are increasing and below NextNpcId and that every family link agrees both ways. On failure
+	 * nothing changes. Server only; used by the persistence section.
+	 */
+	bool RestoreState(TArray<FDANpcRecord>&& Records, double InSimTimeSeconds, int64 InNextNpcId, FString& OutError);
+
 	/** Total sim seconds stepped since the simulation started. */
 	double GetSimTimeSeconds() const { return SimTimeSeconds; }
 
