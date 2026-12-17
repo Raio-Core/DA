@@ -690,6 +690,46 @@ bool FDAInfamyKillEndsFightTest::RunTest(const FString& Parameters)
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
+// Sanctioned war (guild sieges)
+// ---------------------------------------------------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamySanctionedWarTest, "DA.Gameplay.Infamy.SanctionedWar.SiegeKillsGiveNoInfamyButClaimBounties", DAInfamyTests::TestFlags)
+bool FDAInfamySanctionedWarTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FDAPlayerKey Strong = DAInfamyTests::Key(TEXT("Strong"));
+	const FDAPlayerKey Weak = DAInfamyTests::Key(TEXT("Weak"));
+	{
+		FDAInfamyLedger Ledger;
+		FDAKillReport Report = DAInfamyTests::Kill(Strong, Weak, EDAZoneRiskTier::Safe, 20.f, 10.f, 5.0);
+		Report.bSanctionedWar = true;
+		const FDAKillResolution Result = Ledger.ResolveKill(Report, R, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+		TestTrue(TEXT("Marked as sanctioned"), Result.bSanctionedWar);
+		TestFalse(TEXT("Not self-defence"), Result.bSelfDefence);
+		TestEqual(TEXT("No infamy even for a big gap in the heartland"), Result.InfamyGained, 0.f, DAInfamyTests::Tolerance);
+		TestEqual(TEXT("No bounty posted"), Ledger.Board.Bounties.Num(), 0);
+
+		// The same kill outside the war is a crime.
+		const FDAKillResolution Outside = DAInfamyTests::StrongKillsWeak(Ledger, Strong, Weak, 2000.0);
+		TestFalse(TEXT("Not sanctioned"), Outside.bSanctionedWar);
+		TestEqual(TEXT("Full infamy outside the war"), Outside.InfamyGained, 300.f, DAInfamyTests::Tolerance);
+	}
+	{
+		// An outlaw who joins a siege can still be collected by the other side.
+		FDAInfamyLedger Ledger;
+		const FDAPlayerKey Outlaw = DAInfamyTests::Key(TEXT("Outlaw"));
+		const FDAPlayerKey Hunter = DAInfamyTests::Key(TEXT("Hunter"));
+		DAInfamyTests::PreyOn(Ledger, Outlaw, DAInfamyTests::Key(TEXT("V1")), 0.0);
+		FDAKillReport Report = DAInfamyTests::Kill(Hunter, Outlaw, EDAZoneRiskTier::Partial, 10.f, 10.f, 10.0);
+		Report.bSanctionedWar = true;
+		const FDAKillResolution Result = Ledger.ResolveKill(Report, R, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+		TestEqual(TEXT("Bounty claimed in the siege"), Result.Claims.Num(), 1);
+		TestEqual(TEXT("Hunter gained nothing"), Result.InfamyGained, 0.f, DAInfamyTests::Tolerance);
+	}
+	return true;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
 // Player-funded bounties
 // ---------------------------------------------------------------------------------------------------------------------
 
