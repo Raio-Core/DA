@@ -18,7 +18,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnBountyPostResult, EDAPostBounty
  * state so it reaches everyone (nameplates, minimap). Raw infamy and funders stay on the server.
  * Only UDAInfamySubsystem writes the replicated state.
  *
- * Bounty board: the owning client can ask for the board (one row per online target with the total reward) and ask to
+ * Bounty board: the owning client can ask for the board (one row per online target with the total reward, your own included; funders are never named) and ask to
  * put coins on another player's head. Both are requests only: the server rate-limits them, re-checks everything in
  * UDAInfamySubsystem (minimum, per-funder cap, funds through the coin bank) and answers the owner alone. Bounties are
  * claimed by killing the target; there is nothing for a client to "take".

@@ -5,7 +5,10 @@
 #include "Components/InputComponent.h"
 #include "DAPlayerState.h"
 #include "DAUI.h"
+#include "DAUIHud.h"
 #include "DAUIRoot.h"
+#include "Interaction/DAInteractable.h"
+#include "GameFramework/Pawn.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -32,6 +35,11 @@ void UDAUISubsystem::Deinitialize()
 		Root->RemoveFromParent();
 		Root = nullptr;
 	}
+	if (Hud)
+	{
+		Hud->RemoveFromParent();
+		Hud = nullptr;
+	}
 	Super::Deinitialize();
 }
 
@@ -53,6 +61,11 @@ void UDAUISubsystem::Tick(float DeltaTime)
 			Root = nullptr;
 			bOpen = false;
 		}
+		if (Hud)
+		{
+			Hud->RemoveFromParent();
+			Hud = nullptr;
+		}
 		BoundController = nullptr;
 		bKeysBound = false;
 	}
@@ -63,6 +76,67 @@ void UDAUISubsystem::Tick(float DeltaTime)
 	if (Root && BoundController.Get() == PC && PC->InputComponent && !bKeysBound)
 	{
 		BindKeys(PC);
+	}
+
+	// Look for something to interact with a few times a second, not every frame.
+	SecondsSinceInteractScan += DeltaTime;
+	if (Root && SecondsSinceInteractScan >= 0.1f)
+	{
+		SecondsSinceInteractScan = 0.f;
+		UpdateInteraction();
+	}
+}
+
+void UDAUISubsystem::UpdateInteraction()
+{
+	APlayerController* PC = BoundController.Get();
+	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	AActor* Found = nullptr;
+	FText Prompt;
+	if (Pawn && !bOpen && GetWorld())
+	{
+		FVector Location;
+		FRotator Rotation;
+		PC->GetPlayerViewPoint(Location, Rotation);
+		constexpr float MaxScan = 400.f;
+		FHitResult Hit;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(DAUIInteract), false, Pawn);
+		if (GetWorld()->SweepSingleByChannel(Hit, Location, Location + Rotation.Vector() * MaxScan, FQuat::Identity, ECC_Visibility,
+			FCollisionShape::MakeSphere(30.f), Params))
+		{
+			AActor* HitActor = Hit.GetActor();
+			if (const IDAInteractable* Interactable = Cast<IDAInteractable>(HitActor))
+			{
+				// Range is measured from the pawn, not the camera, so a far-back camera cannot extend reach.
+				if (FVector::Dist(Pawn->GetActorLocation(), HitActor->GetActorLocation()) <= Interactable->GetInteractionRange())
+				{
+					Prompt = Interactable->GetInteractionPrompt(Pawn);
+					if (!Prompt.IsEmpty())
+					{
+						Found = HitActor;
+					}
+				}
+			}
+		}
+	}
+	InteractTarget = Found;
+	if (Hud)
+	{
+		Hud->SetInteractionPrompt(Found ? FText::Format(NSLOCTEXT("DAUI", "InteractPrompt", "[E] {0}"), Prompt) : FText::GetEmpty());
+	}
+}
+
+void UDAUISubsystem::Interact()
+{
+	APlayerController* PC = BoundController.Get();
+	AActor* Target = InteractTarget.Get();
+	if (bOpen || !PC || !Target)
+	{
+		return;
+	}
+	if (IDAInteractable* Interactable = Cast<IDAInteractable>(Target))
+	{
+		Interactable->OnInteractLocal(PC->GetPawn());
 	}
 }
 
@@ -78,6 +152,11 @@ void UDAUISubsystem::TryCreate()
 	if (!Root)
 	{
 		return;
+	}
+	Hud = CreateWidget<UDAUIHud>(PC, UDAUIHud::StaticClass());
+	if (Hud)
+	{
+		Hud->AddToViewport(10);
 	}
 	Root->AddToViewport(50);
 	Root->SetVisibility(ESlateVisibility::Collapsed);
@@ -96,6 +175,7 @@ void UDAUISubsystem::BindKeys(APlayerController* PC)
 	PC->InputComponent->BindKey(EKeys::I, IE_Pressed, this, &UDAUISubsystem::ToggleCharacter);
 	PC->InputComponent->BindKey(EKeys::M, IE_Pressed, this, &UDAUISubsystem::ToggleMarket);
 	PC->InputComponent->BindKey(EKeys::J, IE_Pressed, this, &UDAUISubsystem::ToggleBounties);
+	PC->InputComponent->BindKey(EKeys::E, IE_Pressed, this, &UDAUISubsystem::Interact);
 	PC->InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &UDAUISubsystem::CloseWindow);
 }
 

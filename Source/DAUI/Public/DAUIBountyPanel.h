@@ -16,7 +16,7 @@ class UVerticalBox;
 
 /**
  * Infamy and the bounty board. Shows your own standing, then every online player who has a bounty on them with the
- * total reward (never your own total, never who funded it). Pick a player, type an amount and press Place to put
+ * total reward (yours included; never who funded it). Pick a player, type an amount and press Place to put
  * your own coin on their head: the server checks the minimum, your bounty cap and your funds, and takes the coin.
  * Bounties are collected by killing the target, so there is nothing to accept here.
  */

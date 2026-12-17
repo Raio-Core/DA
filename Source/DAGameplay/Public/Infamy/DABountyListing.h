@@ -11,7 +11,7 @@ struct FDABountyBoard;
 
 /**
  * One row of the bounty board as a client sees it: an online player with bounties on them, summed. Funders are never
- * named, and a player is never shown how much is on their own head (only that something is).
+ * named. A player does see the total on their own head: knowing there is a price on you is part of the pressure.
  */
 USTRUCT(BlueprintType)
 struct DAGAMEPLAY_API FDABountyListing
@@ -21,7 +21,7 @@ struct DAGAMEPLAY_API FDABountyListing
 	UPROPERTY(BlueprintReadOnly, Category = "Bounty")
 	TObjectPtr<APlayerState> Target = nullptr;
 
-	/** Total reward on the target; 0 when the row is the viewer themselves. */
+	/** Total reward on the target (escrow plus minted). */
 	UPROPERTY(BlueprintReadOnly, Category = "Bounty")
 	int64 TotalReward = 0;
 
@@ -54,8 +54,8 @@ namespace DABountyListing
 	constexpr int32 MaxRows = 50;
 
 	/**
-	 * Sums Board per target, keeping only targets IsOnline accepts, hides the viewer's own total, and orders rows by
-	 * reward (highest first, ties by key so the order is stable), cut to MaxRows. The viewer's own row sorts last.
+	 * Sums Board per target, keeping only targets IsOnline accepts, and orders rows by
+	 * reward (highest first, ties by key so the order is stable), cut to MaxRows. The viewer's own row is included with its real total.
 	 */
 	DAGAMEPLAY_API TArray<FDABountyTargetSummary> Summarize(const FDABountyBoard& Board, const FDAPlayerKey& Viewer, TFunctionRef<bool(const FDAPlayerKey&)> IsOnline);
 }

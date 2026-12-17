@@ -78,7 +78,7 @@ UWidget* UDAUIBountyPanel::BuildLayout(UWidgetTree& Tree)
 	Column->AddChildToVerticalBox(FeedbackText)->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
 
 	UTextBlock* Note = DAUIBuild::Text(Tree,
-		LOCTEXT("Note", "Your coin is held until someone kills the target, or refunded if it runs out. Funders are never shown. You cannot see what is on your own head."),
+		LOCTEXT("Note", "Your coin is held until someone kills the target, or refunded if it runs out. Funders are never shown."),
 		12, DAUIBuild::DimTextColor());
 	Note->SetAutoWrapText(true);
 	Column->AddChildToVerticalBox(Note)->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
@@ -243,7 +243,7 @@ void UDAUIBountyPanel::RedrawBoard()
 		UTextBlock* Label = nullptr;
 		UDAUISlotButton* Button = DAUIBuild::SlotButton(*WidgetTree, 1, i, Label, 600.f, 28.f);
 		Label->SetText(Row.bIsViewer
-			? FText::Format(LOCTEXT("RowMe", "{0} (you)  -  marked"), Name)
+			? FText::Format(LOCTEXT("RowMe", "{0} (you)  -  {1} on your head"), Name, DAUIFormat::Coins(Row.TotalReward))
 			: FText::Format(LOCTEXT("Row", "{0}  -  {1}{2}"), Name, DAUIFormat::Coins(Row.TotalReward),
 				Row.bFundedByViewer ? LOCTEXT("RowMine", "  (includes yours)") : FText::GetEmpty()));
 		DAUIBuild::SetButtonColor(Button, Selected.Get() == Target && Target ? DAUIBuild::SelectedColor() : DAUIBuild::SlotColor());

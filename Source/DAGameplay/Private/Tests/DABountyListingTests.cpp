@@ -1,7 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 // Unit tests for the bounty board summary a client is allowed to see: sums per online target, no funder names,
-// the viewer's own total hidden, stable order and a row cap. Plain data only; no world or network.
+// the viewer's own total shown, stable order and a row cap. Plain data only; no world or network.
 // Run: Window > Test Automation, filter "DA.Gameplay.BountyListing", or
 //   UnrealEditor-Cmd.exe DA.uproject -ExecCmds="Automation RunTests DA.Gameplay.BountyListing;Quit" -unattended -nullrhi -nosound
 //
@@ -23,7 +23,7 @@ namespace DABountyListingTests
 	bool AllOnline(const FDAPlayerKey&) { return true; }
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDABountyListingSumTest, "DA.Gameplay.BountyListing.SumsPerTargetAndHidesViewerTotal", DABountyListingTests::TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDABountyListingSumTest, "DA.Gameplay.BountyListing.SumsPerTargetAndShowsViewerTotal", DABountyListingTests::TestFlags)
 bool FDABountyListingSumTest::RunTest(const FString& Parameters)
 {
 	FDABountyBoard Board;
@@ -41,15 +41,14 @@ bool FDABountyListingSumTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
-	TestEqual(TEXT("highest reward first"), Rows[0].Target.ToString(), FString(TEXT("Bob")));
-	TestEqual(TEXT("sums escrow and minted"), Rows[0].TotalReward, static_cast<int64>(175));
-	TestEqual(TEXT("counts separate bounties"), Rows[0].BountyCount, 3);
-	TestTrue(TEXT("viewer funded one of Bob's"), Rows[0].bFundedByViewer);
-	TestEqual(TEXT("Cat second"), Rows[1].Target.ToString(), FString(TEXT("Cat")));
-	TestFalse(TEXT("viewer did not fund Cat's"), Rows[1].bFundedByViewer);
-	TestTrue(TEXT("viewer row sorts last"), Rows[2].bIsViewer);
-	TestEqual(TEXT("viewer's own total is hidden"), Rows[2].TotalReward, static_cast<int64>(0));
-	TestEqual(TEXT("but the viewer still sees something is there"), Rows[2].BountyCount, 1);
+	TestTrue(TEXT("highest reward first, the viewer included"), Rows[0].bIsViewer);
+	TestEqual(TEXT("viewer sees the total on their own head"), Rows[0].TotalReward, static_cast<int64>(999));
+	TestEqual(TEXT("Bob second"), Rows[1].Target.ToString(), FString(TEXT("Bob")));
+	TestEqual(TEXT("sums escrow and minted"), Rows[1].TotalReward, static_cast<int64>(175));
+	TestEqual(TEXT("counts separate bounties"), Rows[1].BountyCount, 3);
+	TestTrue(TEXT("viewer funded one of Bob's"), Rows[1].bFundedByViewer);
+	TestEqual(TEXT("Cat last"), Rows[2].Target.ToString(), FString(TEXT("Cat")));
+	TestFalse(TEXT("viewer did not fund Cat's"), Rows[2].bFundedByViewer);
 	return true;
 }
 

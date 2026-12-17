@@ -30,19 +30,8 @@ namespace DABountyListing
 				Row->bFundedByViewer = true;
 			}
 		}
-		for (FDABountyTargetSummary& Row : Rows)
-		{
-			if (Row.bIsViewer)
-			{
-				Row.TotalReward = 0;
-			}
-		}
 		Rows.Sort([](const FDABountyTargetSummary& A, const FDABountyTargetSummary& B)
 		{
-			if (A.bIsViewer != B.bIsViewer)
-			{
-				return !A.bIsViewer;
-			}
 			if (A.TotalReward != B.TotalReward)
 			{
 				return A.TotalReward > B.TotalReward;

@@ -19,6 +19,7 @@ public class DAUI : ModuleRules
 			"SlateCore",
 			"UMG",
 			"GameplayTags",
+			"GameplayAbilities",
 			"DAGameplay",
 		});
 	}
