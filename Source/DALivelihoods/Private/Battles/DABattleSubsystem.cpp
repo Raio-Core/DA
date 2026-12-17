@@ -6,6 +6,7 @@
 #include "Battles/DABattleSoldier.h"
 #include "Battles/DAWarBanner.h"
 #include "DAGameplayTags.h"
+#include "DALivelihoodPersistence.h"
 #include "DALivelihoodSettings.h"
 #include "DALivelihoodTime.h"
 #include "DALivelihoods.h"
@@ -20,6 +21,7 @@
 #include "GameFramework/Pawn.h"
 #include "HAL/IConsoleManager.h"
 #include "Hire/DAHireSubsystem.h"
+#include "Persistence/DAPersistenceSubsystem.h"
 #include "Settlements/DASettlement.h"
 #include "TimerManager.h"
 
@@ -64,18 +66,51 @@ bool UDABattleSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 
 const FDABattleRules& UDABattleSubsystem::GetRules() const
 {
-	return GetDefault<UDALivelihoodSettings>()->Battle;
+	return BattleRules;
 }
 
 void UDABattleSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
+	const UDALivelihoodSettings* LivelihoodSettings = GetDefault<UDALivelihoodSettings>();
+	BattleRules = LivelihoodSettings->Battle;
+	BattleRules.Wars = LivelihoodSettings->FactionWars;
+	SeedInfluenceFromSettlements();
+
+	// Standing, influence and the war schedule are saved with the world checkpoint. Battles in progress are not:
+	// a restart ends them with no result, and their soldiers are home again, alive.
+	if (UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(this))
+	{
+		TWeakObjectPtr<UDABattleSubsystem> WeakThis(this);
+		Persistence->RegisterWorldSection(DALivelihoodPersistence::FactionSectionId, DALivelihoodPersistence::FactionSectionVersion,
+			[WeakThis](TArray<uint8>& OutData)
+			{
+				const UDABattleSubsystem* Self = WeakThis.Get();
+				if (!Self)
+				{
+					return false;
+				}
+				DALivelihoodPersistence::WriteFactions(Self->Ledger, Self->NextBattleWorldHours, OutData);
+				return true;
+			},
+			[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+			{
+				UDABattleSubsystem* Self = WeakThis.Get();
+				if (!Self || !DALivelihoodPersistence::ReadFactions(SavedVersion, Data, Self->Ledger, Self->NextBattleWorldHours, OutError))
+				{
+					return false;
+				}
+				// Settlements placed since the save start with their base influence.
+				Self->SeedInfluenceFromSettlements();
+				return true;
+			});
+	}
+
 	const UDALivelihoodSettings* Settings = GetDefault<UDALivelihoodSettings>();
 	if (!Settings->bBattlesEnabled)
 	{
 		return;
 	}
-	SeedInfluenceFromSettlements();
 	KilledHandle = ADAEnemyCharacter::OnEnemyKilledNative.AddUObject(this, &UDABattleSubsystem::HandleEnemyKilled);
 	InWorld.GetTimerManager().SetTimer(TickTimer, this, &UDABattleSubsystem::Tick, FMath::Max(0.5f, Settings->BattleCheckSeconds), true);
 }
@@ -315,7 +350,7 @@ void UDABattleSubsystem::UpdatePresence(FActiveBattle& Entry) const
 		for (const APlayerState* PlayerState : GameState->PlayerArray)
 		{
 			const APawn* Pawn = PlayerState ? PlayerState->GetPawn() : nullptr;
-			if (Pawn && Side.Players.Contains(PlayerState->GetPlayerId()) && IsLivePawn(Pawn)
+			if (Pawn && Side.Players.Contains(DALivelihoodKeys::PlayerKey(PlayerState)) && IsLivePawn(Pawn)
 				&& FVector::Dist2D(Pawn->GetActorLocation(), Entry.Battle.Location) <= Radius)
 			{
 				++Side.PlayersPresent;
@@ -518,24 +553,24 @@ EDABattleJoinResult UDABattleSubsystem::JoinBattle(ADAPlayerState& Player, const
 	{
 		return EDABattleJoinResult::OutOfRange;
 	}
-	const int64 PlayerId = Player.GetPlayerId();
-	const float Standing = Battle.Sides.IsValidIndex(Side) ? Ledger.GetStanding(PlayerId, Battle.Sides[Side].FactionId) : 0.f;
-	const EDABattleJoinResult Result = FDABattleLogic::CanJoin(Battle, Side, PlayerId, Standing, Rules);
-	if (Result != EDABattleJoinResult::Ok || Battle.Sides[Side].Players.Contains(PlayerId))
+	const FName PlayerKey = DALivelihoodKeys::PlayerKey(&Player);
+	const float Standing = Battle.Sides.IsValidIndex(Side) ? Ledger.GetStanding(PlayerKey, Battle.Sides[Side].FactionId) : 0.f;
+	const EDABattleJoinResult Result = FDABattleLogic::CanJoin(Battle, Side, PlayerKey, Standing, Rules);
+	if (Result != EDABattleJoinResult::Ok || Battle.Sides[Side].Players.Contains(PlayerKey))
 	{
 		return Result;
 	}
 
 	FDABattleSide& Own = Battle.Sides[Side];
 	const FName Enemy = Battle.Sides[1 - Side].FactionId;
-	Own.Players.Add(PlayerId);
+	Own.Players.Add(PlayerKey);
 	int32 AddedGuards = 0;
 
 	// Hired guards follow their employer into the line, unless it means fighting their own faction.
 	if (const UDAHireSubsystem* Hire = UDAHireSubsystem::Get(this))
 	{
 		const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
-		for (const FDANpcId Guard : Hire->GetActiveGuards(PlayerId))
+		for (const FDANpcId Guard : Hire->GetActiveGuards(PlayerKey))
 		{
 			FDANpcRecord Record;
 			if (Sim && Sim->GetNpc(Guard, Record) && Record.FactionId != Enemy && !IsInAnyBattle(Guard))
@@ -551,7 +586,7 @@ EDABattleJoinResult UDABattleSubsystem::JoinBattle(ADAPlayerState& Player, const
 	}
 	SpawnActedSoldiers(*Entry, 1 - Side);
 	UpdateBanners(*Entry);
-	UE_LOG(LogDALivelihoods, Log, TEXT("Battle %lld: player %lld fights for %s"), BattleId, PlayerId, *Own.FactionId.ToString());
+	UE_LOG(LogDALivelihoods, Log, TEXT("Battle %lld: player %s fights for %s"), BattleId, *PlayerKey.ToString(), *Own.FactionId.ToString());
 	return EDABattleJoinResult::Ok;
 }
 
@@ -563,7 +598,7 @@ bool UDABattleSubsystem::IsEnemyOfSide(int64 BattleId, int32 Side, const APawn* 
 	{
 		return false;
 	}
-	return FDABattleLogic::SideOfPlayer(Entry->Battle, PlayerState->GetPlayerId()) == 1 - Side;
+	return FDABattleLogic::SideOfPlayer(Entry->Battle, DALivelihoodKeys::PlayerKey(PlayerState)) == 1 - Side;
 }
 
 void UDABattleSubsystem::HandleEnemyKilled(const FDAEnemyKillEvent& Event)
@@ -602,7 +637,7 @@ void UDABattleSubsystem::HandleEnemyKilled(const FDAEnemyKillEvent& Event)
 
 float UDABattleSubsystem::GetStanding(const APlayerState* Player, FName FactionId) const
 {
-	return Player ? Ledger.GetStanding(Player->GetPlayerId(), FactionId) : 0.f;
+	return Player ? Ledger.GetStanding(DALivelihoodKeys::PlayerKey(Player), FactionId) : 0.f;
 }
 
 float UDABattleSubsystem::GetPressure(FName Region, FName FactionId) const

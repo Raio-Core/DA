@@ -68,6 +68,13 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Battles")
 	FDABattleRules Battle = FDABattleRules::MakeDefault();
 
+	/**
+	 * Who is at war with whom, set in Config/DefaultGame.ini. A proposal until Raioix settles the politics. The Free
+	 * Companies are neutral by design and any pair naming them is ignored.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Battles")
+	TArray<FDAFactionWar> FactionWars;
+
 	/** Body for fielded soldiers; a Blueprint child with a mesh and animations. Empty = the bare C++ class. */
 	UPROPERTY(Config, EditAnywhere, Category = "Battles")
 	TSoftClassPtr<ADABattleSoldier> SoldierClass;

@@ -2,9 +2,11 @@
 
 #include "Battles/DABattleTypes.h"
 
+const FName FDABattleRules::NeutralFactionId(TEXT("Faction_FreeCompanies"));
+
 bool FDABattleRules::AreAtWar(FName A, FName B) const
 {
-	if (A.IsNone() || B.IsNone() || A == B)
+	if (A.IsNone() || B.IsNone() || A == B || A == NeutralFactionId || B == NeutralFactionId)
 	{
 		return false;
 	}
@@ -13,31 +15,25 @@ bool FDABattleRules::AreAtWar(FName A, FName B) const
 
 FDABattleRules FDABattleRules::MakeDefault()
 {
-	FDABattleRules Rules;
-	Rules.Wars = {
-		FDAFactionWar(TEXT("Faction_EmberCrown"), TEXT("Faction_SteppeHosts")),
-		FDAFactionWar(TEXT("Faction_EmberCrown"), TEXT("Faction_Wyrdkin")),
-		FDAFactionWar(TEXT("Faction_GreyCloister"), TEXT("Faction_Wyrdkin")),
-	};
-	return Rules;
+	return FDABattleRules();
 }
 
 // ---- Ledger ----
 
-float FDAFactionLedger::GetStanding(int64 PlayerId, FName FactionId) const
+float FDAFactionLedger::GetStanding(FName PlayerKey, FName FactionId) const
 {
-	const TMap<FName, float>* Map = Standing.Find(PlayerId);
+	const TMap<FName, float>* Map = Standing.Find(PlayerKey);
 	const float* Value = Map ? Map->Find(FactionId) : nullptr;
 	return Value ? *Value : 0.f;
 }
 
-void FDAFactionLedger::AddStanding(int64 PlayerId, FName FactionId, float Delta)
+void FDAFactionLedger::AddStanding(FName PlayerKey, FName FactionId, float Delta)
 {
-	if (FactionId.IsNone())
+	if (PlayerKey.IsNone() || FactionId.IsNone())
 	{
 		return;
 	}
-	float& Value = Standing.FindOrAdd(PlayerId).FindOrAdd(FactionId);
+	float& Value = Standing.FindOrAdd(PlayerKey).FindOrAdd(FactionId);
 	Value = FMath::Clamp(Value + Delta, -100.f, 100.f);
 }
 
@@ -100,11 +96,11 @@ float FDABattleLogic::Strength(const FDABattleSide& Side, const FDABattleRules& 
 	return Side.Fighters.Num() * Rules.SoldierStrength + Side.PlayersPresent * Rules.PlayerStrength;
 }
 
-int32 FDABattleLogic::SideOfPlayer(const FDABattle& Battle, int64 PlayerId)
+int32 FDABattleLogic::SideOfPlayer(const FDABattle& Battle, FName PlayerKey)
 {
 	for (int32 Index = 0; Index < Battle.Sides.Num(); ++Index)
 	{
-		if (Battle.Sides[Index].Players.Contains(PlayerId))
+		if (Battle.Sides[Index].Players.Contains(PlayerKey))
 		{
 			return Index;
 		}
@@ -112,7 +108,7 @@ int32 FDABattleLogic::SideOfPlayer(const FDABattle& Battle, int64 PlayerId)
 	return -1;
 }
 
-EDABattleJoinResult FDABattleLogic::CanJoin(const FDABattle& Battle, int32 Side, int64 PlayerId, float StandingWithSide, const FDABattleRules& Rules)
+EDABattleJoinResult FDABattleLogic::CanJoin(const FDABattle& Battle, int32 Side, FName PlayerKey, float StandingWithSide, const FDABattleRules& Rules)
 {
 	if (!Battle.IsValidBattle() || !Battle.Sides.IsValidIndex(Side))
 	{
@@ -122,7 +118,7 @@ EDABattleJoinResult FDABattleLogic::CanJoin(const FDABattle& Battle, int32 Side,
 	{
 		return EDABattleJoinResult::BattleOver;
 	}
-	const int32 Current = SideOfPlayer(Battle, PlayerId);
+	const int32 Current = SideOfPlayer(Battle, PlayerKey);
 	if (Current >= 0 && Current != Side)
 	{
 		return EDABattleJoinResult::OtherSide;
@@ -230,10 +226,10 @@ void FDABattleLogic::ApplyOutcome(const FDABattle& Battle, const FDABattleRules&
 		const FDABattleSide& Side = Battle.Sides[Index];
 		const FName Enemy = Battle.Sides[1 - Index].FactionId;
 		const bool bWon = Index == Battle.Winner;
-		for (const int64 PlayerId : Side.Players)
+		for (const FName PlayerKey : Side.Players)
 		{
-			Ledger.AddStanding(PlayerId, Side.FactionId, bWon ? Rules.StandingForWin : Rules.StandingForLoss);
-			Ledger.AddStanding(PlayerId, Enemy, -Rules.StandingLostWithEnemy);
+			Ledger.AddStanding(PlayerKey, Side.FactionId, bWon ? Rules.StandingForWin : Rules.StandingForLoss);
+			Ledger.AddStanding(PlayerKey, Enemy, -Rules.StandingLostWithEnemy);
 		}
 		Ledger.AddInfluence(Battle.Region, Side.FactionId, bWon ? Rules.InfluenceForWin : -Rules.InfluenceLostByLoser);
 	}

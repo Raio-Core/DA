@@ -54,9 +54,14 @@ struct DALIVELIHOODS_API FDABattleRules
 {
 	GENERATED_BODY()
 
-	/** Who is at war with whom. A proposal until Raioix settles the politics. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Battle|Wars")
+	/**
+	 * Who is at war with whom. Not edited here: filled from UDALivelihoodSettings::FactionWars, which lives in
+	 * Config/DefaultGame.ini so the war map is retuned as data. Pairs naming the neutral faction are ignored.
+	 */
 	TArray<FDAFactionWar> Wars;
+
+	/** Mercenaries sell their swords to whoever pays, so they are never at war as a faction; they fight only as hirelings. */
+	static const FName NeutralFactionId;
 
 	/** World hours between battles on one war front. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Battle|Wars", meta = (ClampMin = "0.1"))
@@ -132,7 +137,7 @@ struct DALIVELIHOODS_API FDABattleRules
 
 	bool AreAtWar(FName A, FName B) const;
 
-	/** Ember Crown at war with the Steppe Hosts and the Wyrdkin; Grey Cloister with the Wyrdkin; Free Companies with nobody. */
+	/** Default tuning. Wars are left empty: they come from settings (see Wars). */
 	static FDABattleRules MakeDefault();
 };
 
@@ -149,9 +154,9 @@ struct DALIVELIHOODS_API FDABattleSide
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Battle")
 	TArray<FDANpcId> Fighters;
 
-	/** Players who joined this side (player IDs). */
+	/** Players who joined this side (stable player keys, see DALivelihoodKeys). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Battle")
-	TArray<int64> Players;
+	TArray<FName> Players;
 
 	/** Players of this side on the field and alive right now. Set by the server before each round. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Battle")
@@ -203,12 +208,12 @@ struct DALIVELIHOODS_API FDABattle
 /**
  * Faction standing per player and faction influence per region. Standing runs -100..100 (0 = unknown); influence runs
  * 0..100. Pressure on a region for a faction is the summed influence there of everyone at war with it.
- * Server only and not saved yet.
+ * Server only. Saved in the world checkpoint (section DAFactions); players without a stable online ID are left out.
  */
 struct DALIVELIHOODS_API FDAFactionLedger
 {
-	float GetStanding(int64 PlayerId, FName FactionId) const;
-	void AddStanding(int64 PlayerId, FName FactionId, float Delta);
+	float GetStanding(FName PlayerKey, FName FactionId) const;
+	void AddStanding(FName PlayerKey, FName FactionId, float Delta);
 
 	float GetInfluence(FName Region, FName FactionId) const;
 	void AddInfluence(FName Region, FName FactionId, float Delta);
@@ -218,8 +223,8 @@ struct DALIVELIHOODS_API FDAFactionLedger
 	/** The faction with the most influence in Region, None if nobody has any. */
 	FName GetDominantFaction(FName Region) const;
 
-private:
-	TMap<int64, TMap<FName, float>> Standing;
+	/** Raw tables, for saving. Standing by player key then faction; influence by region then faction. */
+	TMap<FName, TMap<FName, float>> Standing;
 	TMap<FName, TMap<FName, float>> Influence;
 };
 
@@ -229,10 +234,10 @@ struct DALIVELIHOODS_API FDABattleLogic
 	static float Strength(const FDABattleSide& Side, const FDABattleRules& Rules);
 
 	/** 0 or 1, or -1 if the player has not joined. */
-	static int32 SideOfPlayer(const FDABattle& Battle, int64 PlayerId);
+	static int32 SideOfPlayer(const FDABattle& Battle, FName PlayerKey);
 
-	/** Whether PlayerId may fight for Side, given their standing with that side. Does not check range. */
-	static EDABattleJoinResult CanJoin(const FDABattle& Battle, int32 Side, int64 PlayerId, float StandingWithSide, const FDABattleRules& Rules);
+	/** Whether PlayerKey may fight for Side, given their standing with that side. Does not check range. */
+	static EDABattleJoinResult CanJoin(const FDABattle& Battle, int32 Side, FName PlayerKey, float StandingWithSide, const FDABattleRules& Rules);
 
 	/** Starts the fighting: records each side's starting soldiers. */
 	static void BeginFighting(FDABattle& Battle, const FDABattleRules& Rules);

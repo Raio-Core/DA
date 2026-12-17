@@ -95,6 +95,8 @@ private:
 	void HandleEnemyKilled(const FDAEnemyKillEvent& Event);
 	static FString FrontKey(FName A, FName B);
 
+	/** Settings' rules with the war map filled in; built at begin play. */
+	FDABattleRules BattleRules;
 	TArray<FActiveBattle> Active;
 	FDAFactionLedger Ledger;
 	TMap<FString, double> NextBattleWorldHours;

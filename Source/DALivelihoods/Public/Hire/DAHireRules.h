@@ -124,9 +124,9 @@ struct DALIVELIHOODS_API FDAHireContract
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Hire")
 	int64 ContractId = 0;
 
-	/** Employer's player ID (the same ID the quest system uses). */
+	/** Employer's stable player key (their online ID, as saving and the market use; see DALivelihoodKeys). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Hire")
-	int64 EmployerId = 0;
+	FName EmployerKey;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Hire")
 	FDANpcId Npc;

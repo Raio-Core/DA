@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Perishables/DAPerishablesSubsystem.h"
+#include "DALivelihoodPersistence.h"
 #include "DALivelihoodSettings.h"
 #include "DALivelihoodTime.h"
 #include "DALivelihoods.h"
@@ -12,6 +13,7 @@
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
+#include "Persistence/DAPersistenceSubsystem.h"
 #include "TimerManager.h"
 
 UDAPerishablesSubsystem* UDAPerishablesSubsystem::Get(const UObject* WorldContextObject)
@@ -29,6 +31,64 @@ bool UDAPerishablesSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 void UDAPerishablesSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
+
+	// A player's ledger is saved in their own file next to the inventory it describes; NPC ledgers go in the world
+	// checkpoint. Both are on the world clock, which is saved too, so food keeps ageing across a restart.
+	if (UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(this))
+	{
+		TWeakObjectPtr<UDAPerishablesSubsystem> WeakThis(this);
+		Persistence->RegisterPlayerSection(DALivelihoodPersistence::PlayerPerishablesSectionId, DALivelihoodPersistence::PlayerPerishablesSectionVersion,
+			[WeakThis](const APlayerState& Player, TArray<uint8>& OutData)
+			{
+				const UDAPerishablesSubsystem* Self = WeakThis.Get();
+				const FDAPerishableLedger* Ledger = Self ? Self->PlayerLedgers.Find(&Player) : nullptr;
+				if (!Ledger || Ledger->Batches.IsEmpty())
+				{
+					return false;
+				}
+				DALivelihoodPersistence::WriteLedger(*Ledger, OutData);
+				return true;
+			},
+			[WeakThis](APlayerState& Player, uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+			{
+				UDAPerishablesSubsystem* Self = WeakThis.Get();
+				FDAPerishableLedger Ledger;
+				if (!Self || !DALivelihoodPersistence::ReadLedger(SavedVersion, Data, Ledger, OutError))
+				{
+					return false;
+				}
+				Self->ClampToNow(Ledger);
+				Self->PlayerLedgers.Add(&Player, MoveTemp(Ledger));
+				return true;
+			});
+		Persistence->RegisterWorldSection(DALivelihoodPersistence::NpcPerishablesSectionId, DALivelihoodPersistence::NpcPerishablesSectionVersion,
+			[WeakThis](TArray<uint8>& OutData)
+			{
+				const UDAPerishablesSubsystem* Self = WeakThis.Get();
+				if (!Self)
+				{
+					return false;
+				}
+				DALivelihoodPersistence::WriteNpcLedgers(Self->NpcLedgers, OutData);
+				return true;
+			},
+			[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+			{
+				UDAPerishablesSubsystem* Self = WeakThis.Get();
+				TMap<FDANpcId, FDAPerishableLedger> Loaded;
+				if (!Self || !DALivelihoodPersistence::ReadNpcLedgers(SavedVersion, Data, Loaded, OutError))
+				{
+					return false;
+				}
+				for (TPair<FDANpcId, FDAPerishableLedger>& Pair : Loaded)
+				{
+					Self->ClampToNow(Pair.Value);
+				}
+				Self->NpcLedgers = MoveTemp(Loaded);
+				return true;
+			});
+	}
+
 	const UDALivelihoodSettings* Settings = GetDefault<UDALivelihoodSettings>();
 	if (Settings->bPerishablesEnabled)
 	{
@@ -45,6 +105,16 @@ void UDAPerishablesSubsystem::Deinitialize()
 	PlayerLedgers.Reset();
 	NpcLedgers.Reset();
 	Super::Deinitialize();
+}
+
+void UDAPerishablesSubsystem::ClampToNow(FDAPerishableLedger& Ledger) const
+{
+	// A save from a clock ahead of this one (e.g. a test map on the fallback clock) must not make food immortal.
+	const double Now = GetWorldHours();
+	for (FDAPerishableBatch& Batch : Ledger.Batches)
+	{
+		Batch.AcquiredWorldHours = FMath::Min(Batch.AcquiredWorldHours, Now);
+	}
 }
 
 double UDAPerishablesSubsystem::GetWorldHours() const

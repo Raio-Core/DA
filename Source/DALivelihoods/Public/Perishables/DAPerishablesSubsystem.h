@@ -15,7 +15,8 @@ class APlayerState;
  * (and NPC stock, if enabled) with a ledger of when each perishable unit arrived, and turns units past their shelf
  * life into their spoiled form. Server only; clients just see their replicated inventory change.
  *
- * Known gap: ledgers are not saved, so after a server restart everything held counts as fresh.
+ * Saved: each player's ledger in their own file (section DAPerishables), NPC ledgers in the world checkpoint
+ * (section DANpcPerishables). Players without a stable online ID are not saved at all, as for every other system.
  */
 UCLASS()
 class DALIVELIHOODS_API UDAPerishablesSubsystem : public UWorldSubsystem
@@ -39,6 +40,8 @@ public:
 	double GetHoursUntilSpoil(const APlayerState* Player, FName ItemId) const;
 
 private:
+	void ClampToNow(FDAPerishableLedger& Ledger) const;
+
 	TMap<TWeakObjectPtr<const APlayerState>, FDAPerishableLedger> PlayerLedgers;
 	TMap<FDANpcId, FDAPerishableLedger> NpcLedgers;
 	FTimerHandle PassTimer;

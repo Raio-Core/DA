@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Hire/DAHireSubsystem.h"
+#include "DALivelihoodPersistence.h"
 #include "DALivelihoodSettings.h"
 #include "DALivelihoods.h"
 #include "DANpcArchetypePresets.h"
@@ -15,6 +16,7 @@
 #include "Hire/DAHireComponent.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
+#include "Persistence/DAPersistenceSubsystem.h"
 #include "TimerManager.h"
 
 UDAHireSubsystem* UDAHireSubsystem::Get(const UObject* WorldContextObject)
@@ -32,6 +34,29 @@ bool UDAHireSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 void UDAHireSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
+
+	// Contracts are saved with the world checkpoint, so a restart keeps everyone's hirelings and their unpaid labour.
+	if (UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(this))
+	{
+		TWeakObjectPtr<UDAHireSubsystem> WeakThis(this);
+		Persistence->RegisterWorldSection(DALivelihoodPersistence::HireSectionId, DALivelihoodPersistence::HireSectionVersion,
+			[WeakThis](TArray<uint8>& OutData)
+			{
+				const UDAHireSubsystem* Self = WeakThis.Get();
+				if (!Self)
+				{
+					return false;
+				}
+				DALivelihoodPersistence::WriteHire(Self->Contracts, Self->NextContractId, OutData);
+				return true;
+			},
+			[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+			{
+				UDAHireSubsystem* Self = WeakThis.Get();
+				return Self && Self->ImportSaved(SavedVersion, Data, OutError);
+			});
+	}
+
 	const UDALivelihoodSettings* Settings = GetDefault<UDALivelihoodSettings>();
 	if (!Settings->bHiringEnabled)
 	{
@@ -85,9 +110,30 @@ void UDAHireSubsystem::HandlePostLogin(AGameModeBase* GameMode, APlayerControlle
 		EnsureComponent(Controller);
 		if (const APlayerState* PlayerState = Controller ? Controller->PlayerState.Get() : nullptr)
 		{
-			RefreshView(PlayerState->GetPlayerId());
+			RefreshView(DALivelihoodKeys::PlayerKey(PlayerState));
 		}
 	}
+}
+
+bool UDAHireSubsystem::ImportSaved(uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+{
+	TArray<FDAHireContract> Loaded;
+	int64 LoadedNextId = 1;
+	if (!DALivelihoodPersistence::ReadHire(SavedVersion, Data, Loaded, LoadedNextId, OutError))
+	{
+		return false;
+	}
+	// Contracts struck this session before the save arrived (none in practice) keep their place after the saved ones.
+	int64 MaxId = LoadedNextId - 1;
+	for (FDAHireContract& Contract : Contracts)
+	{
+		Contract.ContractId = ++MaxId;
+		Loaded.Add(Contract);
+	}
+	Contracts = MoveTemp(Loaded);
+	NextContractId = MaxId + 1;
+	UE_LOG(LogDALivelihoods, Log, TEXT("Hire: restored %d contract(s)"), Contracts.Num());
+	return true;
 }
 
 FDAPersonRef UDAHireSubsystem::EmployerRef(const ADAPlayerState& Employer)
@@ -149,9 +195,9 @@ EDAHireResult UDAHireSubsystem::Hire(ADAPlayerState& Employer, FDANpcId NpcId, E
 		return EDAHireResult::NotAlive;
 	}
 
-	const int64 EmployerId = Employer.GetPlayerId();
+	const FName EmployerKey = DALivelihoodKeys::PlayerKey(&Employer);
 	const double Now = Sim->GetSimTimeSeconds();
-	const int32 Active = Contracts.FilterByPredicate([EmployerId, Now](const FDAHireContract& C) { return C.EmployerId == EmployerId && C.IsActive(Now); }).Num();
+	const int32 Active = Contracts.FilterByPredicate([EmployerKey, Now](const FDAHireContract& C) { return C.EmployerKey == EmployerKey && C.IsActive(Now); }).Num();
 	if (Active >= Rules.MaxHirelingsPerPlayer)
 	{
 		return EDAHireResult::TooManyHirelings;
@@ -178,7 +224,7 @@ EDAHireResult UDAHireSubsystem::Hire(ADAPlayerState& Employer, FDANpcId NpcId, E
 
 	FDAHireContract& Contract = Contracts.AddDefaulted_GetRef();
 	Contract.ContractId = NextContractId++;
-	Contract.EmployerId = EmployerId;
+	Contract.EmployerKey = EmployerKey;
 	Contract.Npc = NpcId;
 	Contract.Role = DANpcArchetypePresets::GetRole(Npc->ArchetypeId);
 	Contract.Task = Task;
@@ -189,19 +235,19 @@ EDAHireResult UDAHireSubsystem::Hire(ADAPlayerState& Employer, FDANpcId NpcId, E
 	Contract.LabourAccountedSimTime = Now;
 	OutContractId = Contract.ContractId;
 
-	UE_LOG(LogDALivelihoods, Log, TEXT("Player %lld hired NPC %lld (%s) for %d day(s) at %lld/day"), EmployerId, NpcId.Value, *Contract.Role.ToString(), Days, Wage);
-	RefreshView(EmployerId);
+	UE_LOG(LogDALivelihoods, Log, TEXT("Player %s hired NPC %lld (%s) for %d day(s) at %lld/day"), *EmployerKey.ToString(), NpcId.Value, *Contract.Role.ToString(), Days, Wage);
+	RefreshView(EmployerKey);
 	return EDAHireResult::Ok;
 }
 
-FDAHireContract* UDAHireSubsystem::FindContract(int64 EmployerId, int64 ContractId)
+FDAHireContract* UDAHireSubsystem::FindContract(FName EmployerKey, int64 ContractId)
 {
-	return Contracts.FindByPredicate([EmployerId, ContractId](const FDAHireContract& C) { return C.ContractId == ContractId && C.EmployerId == EmployerId; });
+	return Contracts.FindByPredicate([EmployerKey, ContractId](const FDAHireContract& C) { return C.ContractId == ContractId && C.EmployerKey == EmployerKey; });
 }
 
 EDAHireResult UDAHireSubsystem::Collect(ADAPlayerState& Employer, int64 ContractId)
 {
-	FDAHireContract* Contract = FindContract(Employer.GetPlayerId(), ContractId);
+	FDAHireContract* Contract = FindContract(DALivelihoodKeys::PlayerKey(&Employer), ContractId);
 	if (!Contract)
 	{
 		return EDAHireResult::UnknownContract;
@@ -230,23 +276,23 @@ EDAHireResult UDAHireSubsystem::Collect(ADAPlayerState& Employer, int64 Contract
 		return EDAHireResult::NoRoom;
 	}
 	Contract->Owed.Reset();
-	RefreshView(Employer.GetPlayerId());
+	RefreshView(DALivelihoodKeys::PlayerKey(&Employer));
 	return EDAHireResult::Ok;
 }
 
 EDAHireResult UDAHireSubsystem::Dismiss(ADAPlayerState& Employer, int64 ContractId)
 {
-	const int64 EmployerId = Employer.GetPlayerId();
-	const int32 Removed = Contracts.RemoveAll([EmployerId, ContractId](const FDAHireContract& C) { return C.ContractId == ContractId && C.EmployerId == EmployerId; });
+	const FName EmployerKey = DALivelihoodKeys::PlayerKey(&Employer);
+	const int32 Removed = Contracts.RemoveAll([EmployerKey, ContractId](const FDAHireContract& C) { return C.ContractId == ContractId && C.EmployerKey == EmployerKey; });
 	if (Removed == 0)
 	{
 		return EDAHireResult::UnknownContract;
 	}
-	RefreshView(EmployerId);
+	RefreshView(EmployerKey);
 	return EDAHireResult::Ok;
 }
 
-TArray<FDANpcId> UDAHireSubsystem::GetActiveGuards(int64 EmployerId) const
+TArray<FDANpcId> UDAHireSubsystem::GetActiveGuards(FName EmployerKey) const
 {
 	TArray<FDANpcId> Guards;
 	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
@@ -258,7 +304,7 @@ TArray<FDANpcId> UDAHireSubsystem::GetActiveGuards(int64 EmployerId) const
 	for (const FDAHireContract& Contract : Contracts)
 	{
 		FDANpcRecord Npc;
-		if (Contract.EmployerId == EmployerId && Contract.Task == EDAHireTask::Guard && Contract.IsActive(Now)
+		if (Contract.EmployerKey == EmployerKey && Contract.Task == EDAHireTask::Guard && Contract.IsActive(Now)
 			&& Sim->GetNpc(Contract.Npc, Npc) && Npc.IsAlive())
 		{
 			Guards.Add(Contract.Npc);
@@ -276,7 +322,7 @@ void UDAHireSubsystem::Tick()
 	}
 	const FDAHireRules& Rules = GetDefault<UDALivelihoodSettings>()->Hire;
 	const double Now = Sim->GetSimTimeSeconds();
-	TSet<int64> Changed;
+	TSet<FName> Changed;
 	for (int32 Index = Contracts.Num() - 1; Index >= 0; --Index)
 	{
 		FDAHireContract& Contract = Contracts[Index];
@@ -288,35 +334,36 @@ void UDAHireSubsystem::Tick()
 			{
 				if (FDAHireLogic::AccrueLabour(Contract, *Terms, Now, Rules.MaxStoredLabourDays) > 0)
 				{
-					Changed.Add(Contract.EmployerId);
+					Changed.Add(Contract.EmployerKey);
 				}
 			}
 		}
 		// A finished contract stays until its labour is collected; a dead hireling's pile is lost with them.
 		if (!bAlive || (!Contract.IsActive(Now) && Contract.Owed.IsEmpty()))
 		{
-			Changed.Add(Contract.EmployerId);
+			Changed.Add(Contract.EmployerKey);
 			Contracts.RemoveAt(Index);
 		}
 	}
-	for (const int64 EmployerId : Changed)
+	for (const FName EmployerKey : Changed)
 	{
-		RefreshView(EmployerId);
+		RefreshView(EmployerKey);
 	}
 	// Hours left tick down even when nothing else changed.
 	if (const AGameStateBase* GameState = GetWorld() ? GetWorld()->GetGameState() : nullptr)
 	{
 		for (const APlayerState* PlayerState : GameState->PlayerArray)
 		{
-			if (PlayerState && !Changed.Contains(PlayerState->GetPlayerId()))
+			const FName Key = PlayerState ? DALivelihoodKeys::PlayerKey(PlayerState) : NAME_None;
+			if (!Key.IsNone() && !Changed.Contains(Key))
 			{
-				RefreshView(PlayerState->GetPlayerId());
+				RefreshView(Key);
 			}
 		}
 	}
 }
 
-void UDAHireSubsystem::RefreshView(int64 EmployerId)
+void UDAHireSubsystem::RefreshView(FName EmployerKey)
 {
 	const UWorld* World = GetWorld();
 	const AGameStateBase* GameState = World ? World->GetGameState() : nullptr;
@@ -327,7 +374,7 @@ void UDAHireSubsystem::RefreshView(int64 EmployerId)
 	}
 	for (APlayerState* PlayerState : GameState->PlayerArray)
 	{
-		if (!PlayerState || PlayerState->GetPlayerId() != EmployerId)
+		if (!PlayerState || DALivelihoodKeys::PlayerKey(PlayerState) != EmployerKey)
 		{
 			continue;
 		}
@@ -340,7 +387,7 @@ void UDAHireSubsystem::RefreshView(int64 EmployerId)
 		TArray<FDAHireView> View;
 		for (const FDAHireContract& Contract : Contracts)
 		{
-			if (Contract.EmployerId != EmployerId)
+			if (Contract.EmployerKey != EmployerKey)
 			{
 				continue;
 			}
