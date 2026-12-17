@@ -3,7 +3,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "GameplayTagContainer.h"
 #include "Items/DAInventory.h"
 #include "Items/DAItemTypes.h"
 #include "DANpcTypes.generated.h"
@@ -115,61 +114,262 @@ enum class EDANpcDeathCause : uint8
 };
 
 /**
- * Family links. Placeholder data for now: the simulation stores and copies these but does not create
- * families, births or inheritance yet (see Docs/TDD/07-NPC-Simulation.md, Next steps).
- * Links point at IDs, so a dead parent stays a parent.
+ * Someone a fact can be about: an NPC, or a player by persistent character ID. Players are referenced by ID,
+ * never by actor or controller, so memories and rumours outlive logins. Until the save system assigns
+ * character IDs, server code may pass any stable positive number for a player.
+ */
+UENUM(BlueprintType)
+enum class EDAPersonKind : uint8
+{
+	None,
+	Npc,
+	Player,
+};
+
+USTRUCT(BlueprintType)
+struct DASIMULATION_API FDAPersonRef
+{
+	GENERATED_BODY()
+
+	FDAPersonRef() = default;
+	FDAPersonRef(EDAPersonKind InKind, int64 InId)
+		: Kind(InKind != EDAPersonKind::None && InId > 0 ? InKind : EDAPersonKind::None)
+		, Id(InKind != EDAPersonKind::None && InId > 0 ? InId : 0)
+	{
+	}
+
+	static FDAPersonRef FromNpc(FDANpcId NpcId) { return FDAPersonRef(EDAPersonKind::Npc, NpcId.Value); }
+	static FDAPersonRef FromPlayer(int64 PlayerId) { return FDAPersonRef(EDAPersonKind::Player, PlayerId); }
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC|Memory")
+	EDAPersonKind Kind = EDAPersonKind::None;
+
+	/** NPC ID or persistent player character ID. 0 when Kind is None. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC|Memory")
+	int64 Id = 0;
+
+	bool IsValid() const { return Kind != EDAPersonKind::None && Id > 0; }
+	bool IsNpc() const { return Kind == EDAPersonKind::Npc && Id > 0; }
+	bool IsPlayer() const { return Kind == EDAPersonKind::Player && Id > 0; }
+	/** The NPC ID, or an invalid ID when this is not an NPC. */
+	FDANpcId AsNpc() const { return IsNpc() ? FDANpcId(Id) : FDANpcId(); }
+
+	bool operator==(const FDAPersonRef& Other) const { return Kind == Other.Kind && Id == Other.Id; }
+	bool operator!=(const FDAPersonRef& Other) const { return !(*this == Other); }
+
+	friend uint32 GetTypeHash(const FDAPersonRef& Ref) { return HashCombine(GetTypeHash(static_cast<uint8>(Ref.Kind)), GetTypeHash(Ref.Id)); }
+};
+
+/** How one NPC is related to another. */
+UENUM(BlueprintType)
+enum class EDAKinship : uint8
+{
+	None,
+	Parent,
+	Child,
+	Spouse,
+	/** A spouse who died before the NPC remarried. */
+	FormerSpouse,
+	Sibling,
+};
+
+/**
+ * Family links, by NPC ID. Links are two-way and are only made through FDANpcSimulation's Link functions
+ * (or AddNpc, which uses them), so both records always agree. Death never removes a link: a dead parent
+ * stays a parent, and relatives keep remembering them.
  */
 USTRUCT(BlueprintType)
 struct DASIMULATION_API FDANpcFamily
 {
 	GENERATED_BODY()
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Family")
-	FDANpcId Mother;
+	static constexpr int32 MaxParents = 2;
 
+	/** Up to two parents. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Family")
-	FDANpcId Father;
+	TArray<FDANpcId> Parents;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Family")
 	FDANpcId Spouse;
 
+	/** Spouses who died before this NPC remarried. Kept so the NPC still counts them as family. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Family")
+	TArray<FDANpcId> FormerSpouses;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Family")
 	TArray<FDANpcId> Children;
 
+	/** Siblings linked directly. NPCs that share a parent are siblings too, without a link here. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Family")
+	TArray<FDANpcId> Siblings;
+
 	bool operator==(const FDANpcFamily& Other) const
 	{
-		return Mother == Other.Mother && Father == Other.Father && Spouse == Other.Spouse && Children == Other.Children;
+		return Parents == Other.Parents && Spouse == Other.Spouse && FormerSpouses == Other.FormerSpouses
+			&& Children == Other.Children && Siblings == Other.Siblings;
 	}
 };
 
+/** What kind of thing happened. Rumour can escalate some kinds (see FDANpcRumourRules::DistortionChance). */
+UENUM(BlueprintType)
+enum class EDAFactKind : uint8
+{
+	None,
+	/** Someone died, cause unknown or not violent (starvation, old age). */
+	Died,
+	/** Actor killed Target. */
+	Killed,
+	/** Actor attacked Target, who lived. */
+	Assaulted,
+	/** Actor stole from Target. */
+	Robbed,
+	/** Actor helped Target. */
+	Helped,
+	/** Actor and Target traded fairly. */
+	Traded,
+};
+
 /**
- * One thing an NPC remembers. Placeholder shape for the memory and rumour systems: nothing writes these
- * yet. Memories are about IDs (an NPC, a player's persistent ID later) so they survive actors coming and going.
+ * Something that happened, as a person might tell it. The server creates the true version once (FactId,
+ * full detail); every memory and rumour of it is a copy that may have lost or bent details along the way.
+ */
+USTRUCT(BlueprintType)
+struct DASIMULATION_API FDANpcFact
+{
+	GENERATED_BODY()
+
+	/** Identity of the original event. Every copy, however garbled, keeps it, so the same story heard twice merges. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Memory")
+	int64 FactId = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC|Memory")
+	EDAFactKind Kind = EDAFactKind::None;
+
+	/** Who did it. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC|Memory")
+	FDAPersonRef Actor;
+
+	/** Who it was done to (or who died). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC|Memory")
+	FDAPersonRef Target;
+
+	/** Region it happened in. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC|Memory")
+	FName Region;
+
+	/** Where it happened. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC|Memory")
+	FVector Location = FVector::ZeroVector;
+
+	/** When it happened, in sim seconds. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC|Memory")
+	double SimTime = 0.0;
+
+	/** How bad or how big: wounds, value stolen. 1 is ordinary. Rumour tends to exaggerate it. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC|Memory", meta = (ClampMin = "0.0"))
+	float Severity = 1.f;
+
+	bool operator==(const FDANpcFact& Other) const
+	{
+		return FactId == Other.FactId && Kind == Other.Kind && Actor == Other.Actor && Target == Other.Target
+			&& Region == Other.Region && Location == Other.Location && SimTime == Other.SimTime && Severity == Other.Severity;
+	}
+};
+
+/** How an NPC came to know something. Everything but Rumour is first-hand. */
+UENUM(BlueprintType)
+enum class EDAMemorySource : uint8
+{
+	/** Saw it happen. */
+	Witnessed,
+	/** Was the actor or target. */
+	Involved,
+	/** A relative died: they know of the death, not necessarily how it happened. */
+	Family,
+	/** Heard it from another NPC. */
+	Rumour,
+};
+
+/**
+ * One thing an NPC remembers: a copy of a fact, how they learned it, how sure they are and how much it
+ * still matters to them. Written by FDANpcSocialSystem; the rules are in FDANpcMemoryBank (DANpcMemory.h).
  */
 USTRUCT(BlueprintType)
 struct DASIMULATION_API FDANpcMemory
 {
 	GENERATED_BODY()
 
-	/** What happened, e.g. NPC.Memory.Witnessed.Murder. */
+	/** What they believe happened. Unknown details are cleared (see the bKnows flags). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Memory")
-	FGameplayTag Kind;
+	FDANpcFact Fact;
 
-	/** Who it was about, when it was about an NPC. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Memory")
-	FDANpcId Subject;
+	EDAMemorySource Source = EDAMemorySource::Witnessed;
 
-	/** Simulation time it happened, in sim seconds. */
+	/** How many retellings away from a first-hand account. 0 = first-hand. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Memory")
-	double SimTime = 0.0;
+	int32 Hops = 0;
 
-	/** 1 = first-hand and vivid. Rumours arrive weaker and fade; forgetting removes the memory. */
+	/** Who told them, for rumours. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Memory")
-	float Strength = 1.f;
+	FDANpcId ToldBy;
+
+	/** How sure they are it is true, 0..1. Drops with every hop; corroboration raises it, never above the rumour cap. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Memory")
+	float Confidence = 1.f;
+
+	/** How much it still matters to them, 0..1. Fades over sim time; the least salient memory is forgotten first. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Memory")
+	float Salience = 1.f;
+
+	/** Sim time they learned it. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Memory")
+	double LearnedSimTime = 0.0;
+
+	/** They won't retell it before this sim time, so a story doesn't race through a town in one tick. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Memory")
+	double NextRetellSimTime = 0.0;
+
+	/** +/- sim seconds of doubt about Fact.SimTime. 0 = exact. Grows with each hop. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Memory")
+	double TimeUncertaintySeconds = 0.0;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Memory")
+	bool bKnowsActor = true;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Memory")
+	bool bKnowsTarget = true;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Memory")
+	bool bKnowsRegion = true;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Memory")
+	bool bKnowsLocation = true;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Memory")
+	bool bKnowsSeverity = true;
+
+	/**
+	 * Server-side truth for debugging and tests: a retelling changed what happened (not only lost detail).
+	 * Never send this to clients or use it in gameplay rules: NPCs can't tell their own rumours are wrong.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Memory")
+	bool bDistorted = false;
+
+	bool IsFirstHand() const { return Source != EDAMemorySource::Rumour; }
+
+	/** True when they believe Person was the actor. */
+	bool BelievesActor(const FDAPersonRef& Person) const { return bKnowsActor && Person.IsValid() && Fact.Actor == Person; }
+	/** True when they believe Person was the target. */
+	bool BelievesTarget(const FDAPersonRef& Person) const { return bKnowsTarget && Person.IsValid() && Fact.Target == Person; }
 
 	bool operator==(const FDANpcMemory& Other) const
 	{
-		return Kind == Other.Kind && Subject == Other.Subject && SimTime == Other.SimTime && Strength == Other.Strength;
+		return Fact == Other.Fact && Source == Other.Source && Hops == Other.Hops && ToldBy == Other.ToldBy
+			&& Confidence == Other.Confidence && Salience == Other.Salience && LearnedSimTime == Other.LearnedSimTime
+			&& NextRetellSimTime == Other.NextRetellSimTime && TimeUncertaintySeconds == Other.TimeUncertaintySeconds
+			&& bKnowsActor == Other.bKnowsActor && bKnowsTarget == Other.bKnowsTarget && bKnowsRegion == Other.bKnowsRegion
+			&& bKnowsLocation == Other.bKnowsLocation && bKnowsSeverity == Other.bKnowsSeverity && bDistorted == Other.bDistorted;
 	}
 };
 
@@ -236,6 +436,7 @@ struct DASIMULATION_API FDANpcRecord
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Family")
 	FDANpcFamily Family;
 
+	/** What this NPC remembers, at most FDANpcMemoryRules::Capacity entries. Frozen at death. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Memory")
 	TArray<FDANpcMemory> Memories;
 
@@ -269,11 +470,12 @@ struct DASIMULATION_API FDANpcSpawnParams
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC")
 	TArray<FDAItemAmount> ExtraItems;
 
+	/** Links to existing NPCs, made two-way by AddNpc. Links to unknown IDs or that break a family rule are dropped. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC")
 	FDANpcFamily Family;
 };
 
-/** Something that happened during a simulation step. Delegates, logs and (later) rumours are fed from these. */
+/** Something that happened during a simulation step. Delegates, logs and memories are fed from these. */
 UENUM(BlueprintType)
 enum class EDANpcEventType : uint8
 {
@@ -310,4 +512,12 @@ struct DASIMULATION_API FDANpcEvent
 	/** Item eaten, recipe crafted, or empty. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC")
 	FName Subject;
+
+	/** Died: who killed them, if anyone is known to have. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC")
+	FDAPersonRef Instigator;
+
+	/** Died: where it happened (the NPC's home unless the killer's code said otherwise). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC")
+	FVector Location = FVector::ZeroVector;
 };

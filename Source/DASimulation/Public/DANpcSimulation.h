@@ -46,8 +46,37 @@ public:
 	/**
 	 * Kills an NPC permanently. Returns false if the NPC is unknown or already dead.
 	 * There is no revive: a dead record stays dead and keeps its ID so family, memories and rumours can point at it.
+	 * Killer and Location go on the Died event, where FDANpcSocialSystem turns them into witnesses' memories.
+	 * Location defaults to the NPC's home.
 	 */
-	bool KillNpc(FDANpcId Id, EDANpcDeathCause Cause, TArray<FDANpcEvent>* OutEvents = nullptr);
+	bool KillNpc(FDANpcId Id, EDANpcDeathCause Cause, TArray<FDANpcEvent>* OutEvents = nullptr,
+		const FDAPersonRef& Killer = FDAPersonRef(), const FVector* Location = nullptr);
+
+	// ---- Families. Server only. Links are two-way, need both records to exist, and survive death. ----
+
+	/** Makes Parent a parent of Child. Refused for self links, an existing link, a third parent, or a loop of ancestry. */
+	bool LinkParentChild(FDANpcId Parent, FDANpcId Child);
+
+	/**
+	 * Marries two living NPCs. Refused if either has a living spouse, or they are parent and child or siblings.
+	 * A dead spouse moves to FormerSpouses, so the NPC still counts them as family.
+	 */
+	bool LinkSpouses(FDANpcId A, FDANpcId B);
+
+	/** Links two NPCs as siblings. NPCs sharing a parent are siblings without this. Refused for close kin of another kind. */
+	bool LinkSiblings(FDANpcId A, FDANpcId B);
+
+	/** What Other is to Id (Other is Id's Parent, Child, ...). Siblings through a shared parent count. */
+	EDAKinship GetKinship(FDANpcId Id, FDANpcId Other) const;
+
+	/** Id's immediate family, living or dead, sorted by ID without repeats: parents, children, spouses, siblings. */
+	void GatherRelatives(FDANpcId Id, TArray<FDANpcId>& OutIds) const;
+
+	/**
+	 * Server-only access to a living NPC's memories, for FDANpcSocialSystem. Null for unknown or dead NPCs:
+	 * the dead learn nothing new and their memories stay as they were at death.
+	 */
+	TArray<FDANpcMemory>* GetMutableMemories(FDANpcId Id);
 
 	const FDANpcRecord* FindNpc(FDANpcId Id) const;
 	const TArray<FDANpcRecord>& GetNpcs() const { return Npcs; }
@@ -74,7 +103,12 @@ private:
 	void ProgressAction(const FDANpcSimContext& Context, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, double Dt, TArray<FDANpcEvent>* OutEvents) const;
 	void TryEat(const FDANpcSimContext& Context, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, TArray<FDANpcEvent>* OutEvents) const;
 	void ChooseAction(const FDANpcSimContext& Context, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, TArray<FDANpcEvent>* OutEvents) const;
-	void Die(FDANpcRecord& Npc, EDANpcDeathCause Cause, TArray<FDANpcEvent>* OutEvents) const;
+	void Die(FDANpcRecord& Npc, EDANpcDeathCause Cause, TArray<FDANpcEvent>* OutEvents,
+		const FDAPersonRef& Killer = FDAPersonRef(), const FVector* Location = nullptr) const;
+	/** Applies spawn-time family links through the Link functions, dropping any that are refused. */
+	void ApplySpawnFamily(FDANpcId Id, const FDANpcFamily& Requested);
+	bool IsAncestorOf(FDANpcId Ancestor, FDANpcId Descendant) const;
+	bool ShareAParent(const FDANpcRecord& A, const FDANpcRecord& B) const;
 
 	/** Sim seconds this archetype needs for one craft of Recipe. Never less than 0. */
 	static double CraftDurationSimSeconds(const FDANpcSimContext& Context, const UDANpcArchetype& Archetype, const UDARecipeDefinition& Recipe);

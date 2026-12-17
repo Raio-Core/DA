@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DANpcSimulation.h"
+#include "DANpcSocial.h"
 #include "DANpcTypes.h"
 #include "DASimClock.h"
 #include "DANpcSimulationSubsystem.generated.h"
@@ -51,9 +52,51 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "DA|Simulation")
 	FDANpcId AddNpc(const FDANpcSpawnParams& Params);
 
-	/** Kills an NPC for good. Server only. False if unknown, already dead, or called on a client. */
+	/**
+	 * Kills an NPC for good, at home, with no known killer. Server only. False if unknown, already dead, or on a client.
+	 * Neighbours and relatives still remember the death.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "DA|Simulation")
 	bool KillNpc(FDANpcId Id, EDANpcDeathCause Cause = EDANpcDeathCause::Killed);
+
+	/**
+	 * Kills an NPC for good and records who did it and where. Living NPCs of the region near Location witness it
+	 * and remember the killer; the victim's relatives remember the death; rumour does the rest. Server only.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Memory")
+	bool KillNpcBy(FDANpcId Id, const FDAPersonRef& Killer, const FVector& Location, EDANpcDeathCause Cause = EDANpcDeathCause::Killed);
+
+	/**
+	 * Records something NPCs could see: a robbery, an assault, a kindness. Returns the new fact's ID, or 0 if refused.
+	 * Fact.SimTime 0 means now. Use KillNpcBy for killings of NPCs, which reports the fact itself. Server only.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Memory")
+	int64 ReportIncident(const FDANpcFact& Fact);
+
+	/**
+	 * What the living NPCs whose home is in Region believe about Person: the hook for infamy and bounties.
+	 * Reflects rumour, not server truth. Server only; empty on clients.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Memory")
+	FDAPersonBeliefs GetBeliefsAbout(FName Region, const FDAPersonRef& Person, EDABeliefRole Role = EDABeliefRole::AsActor, float MinConfidence = 0.f) const;
+
+	/** Family links, two-way, kept after death. Server only. See FDANpcSimulation for the rules. */
+	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Family")
+	bool LinkParentChild(FDANpcId Parent, FDANpcId Child);
+
+	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Family")
+	bool LinkSpouses(FDANpcId A, FDANpcId B);
+
+	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Family")
+	bool LinkSiblings(FDANpcId A, FDANpcId B);
+
+	/** What Other is to Id. Server only. */
+	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Family")
+	EDAKinship GetKinship(FDANpcId Id, FDANpcId Other) const;
+
+	/** Id's immediate family, living or dead. Server only. */
+	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Family")
+	TArray<FDANpcId> GetRelatives(FDANpcId Id) const;
 
 	/** Copies an NPC's record. Server only. */
 	UFUNCTION(BlueprintCallable, Category = "DA|Simulation")
@@ -86,10 +129,20 @@ public:
 
 	const FDASimClock& GetClock() const { return Clock; }
 
+	/** Native read access to memories, rumour and their per-tick stats. */
+	const FDANpcSocialSystem& GetSocial() const { return Social; }
+
+	/** Runs a gossip tick now (debug). Server only. */
+	void RunGossipTickNow();
+
 private:
 	void LoadArchetypes();
+	bool KillNpcInternal(FDANpcId Id, EDANpcDeathCause Cause, const FDAPersonRef& Killer, const FVector* Location);
 
 	FDANpcSimulation Simulation;
+	FDANpcSocialSystem Social;
+	/** Copied from UDASimulationSettings at Initialize. */
+	FDANpcSocialRules SocialRules;
 	FDASimClock Clock;
 	bool bRunning = false;
 
