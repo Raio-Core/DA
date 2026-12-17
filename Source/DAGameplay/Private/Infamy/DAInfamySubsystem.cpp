@@ -4,6 +4,7 @@
 #include "DAAttributeSet.h"
 #include "DAGameplay.h"
 #include "DAPlayerState.h"
+#include "Economy/DAWalletBountyBank.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
 #include "Infamy/DAInfamyComponent.h"
@@ -75,6 +76,12 @@ void UDAInfamySubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		UE_LOG(LogDAGameplay, Error, TEXT("Infamy: rules are invalid (%s); using built-in rules"), *Error);
 		Rules = FDAInfamyRules();
+	}
+
+	// Bounty coins move through connected players' wallets. Without this, rewards stay owed and unpaid.
+	if (IsServerWorld() && !CoinBank)
+	{
+		CoinBank = MakeShared<FDAWalletBountyBank>(GetWorld());
 	}
 
 	Season = FDAPvPSeasonModifiers();
