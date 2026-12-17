@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
+#include "Hire/DAHireRules.h"
 #include "DALivelihoodSettings.generated.h"
 
 /** Project Settings > Game > DarkAge Livelihoods. Tuning only; the rules are C++. */
@@ -35,4 +36,19 @@ public:
 	/** World seconds per real second when the NPC simulation is not running (test maps). Matches the simulation's default. */
 	UPROPERTY(Config, EditAnywhere, Category = "Perishables", meta = (ClampMin = "0.1"))
 	float FallbackTimeRatio = 4.f;
+
+	// ---- Hirelings ----
+
+	UPROPERTY(Config, EditAnywhere, Category = "Hirelings")
+	bool bHiringEnabled = true;
+
+	/** Real seconds between contract passes (labour, expiry, deaths). */
+	UPROPERTY(Config, EditAnywhere, Category = "Hirelings", meta = (ClampMin = "1.0", Units = "s"))
+	float HireCheckSeconds = 15.f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Hirelings", meta = (ClampMin = "0.0", Units = "s"))
+	float HireRequestInterval = 0.5f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Hirelings")
+	FDAHireRules Hire = FDAHireRules::MakeDefault();
 };

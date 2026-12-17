@@ -1,0 +1,359 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "Hire/DAHireSubsystem.h"
+#include "DALivelihoodSettings.h"
+#include "DALivelihoods.h"
+#include "DANpcArchetypePresets.h"
+#include "DANpcSimulationSubsystem.h"
+#include "DAPlayerState.h"
+#include "Economy/DAWalletComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/GameStateBase.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "Hire/DAHireComponent.h"
+#include "Items/DAInventoryComponent.h"
+#include "Items/DAItemCatalogSubsystem.h"
+#include "TimerManager.h"
+
+UDAHireSubsystem* UDAHireSubsystem::Get(const UObject* WorldContextObject)
+{
+	const UWorld* World = WorldContextObject ? WorldContextObject->GetWorld() : nullptr;
+	return World ? World->GetSubsystem<UDAHireSubsystem>() : nullptr;
+}
+
+bool UDAHireSubsystem::ShouldCreateSubsystem(UObject* Outer) const
+{
+	const UWorld* World = Cast<UWorld>(Outer);
+	return World && World->IsGameWorld() && World->GetNetMode() != NM_Client;
+}
+
+void UDAHireSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	const UDALivelihoodSettings* Settings = GetDefault<UDALivelihoodSettings>();
+	if (!Settings->bHiringEnabled)
+	{
+		return;
+	}
+	PostLoginHandle = FGameModeEvents::OnGameModePostLoginEvent().AddUObject(this, &UDAHireSubsystem::HandlePostLogin);
+	InWorld.GetTimerManager().SetTimer(TickTimer, this, &UDAHireSubsystem::Tick, FMath::Max(1.f, Settings->HireCheckSeconds), true);
+	if (const AGameStateBase* GameState = InWorld.GetGameState())
+	{
+		for (APlayerState* PlayerState : GameState->PlayerArray)
+		{
+			if (PlayerState)
+			{
+				EnsureComponent(PlayerState->GetPlayerController());
+			}
+		}
+	}
+}
+
+void UDAHireSubsystem::Deinitialize()
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(TickTimer);
+	}
+	FGameModeEvents::OnGameModePostLoginEvent().Remove(PostLoginHandle);
+	Super::Deinitialize();
+}
+
+UDAHireComponent* UDAHireSubsystem::EnsureComponent(APlayerController* Controller)
+{
+	APlayerState* PlayerState = Controller ? Controller->PlayerState.Get() : nullptr;
+	if (!PlayerState)
+	{
+		return nullptr;
+	}
+	if (UDAHireComponent* Existing = PlayerState->FindComponentByClass<UDAHireComponent>())
+	{
+		return Existing;
+	}
+	UDAHireComponent* Component = NewObject<UDAHireComponent>(PlayerState, TEXT("HireComponent"));
+	Component->SetIsReplicated(true);
+	Component->RegisterComponent();
+	return Component;
+}
+
+void UDAHireSubsystem::HandlePostLogin(AGameModeBase* GameMode, APlayerController* Controller)
+{
+	if (GameMode && GameMode->GetWorld() == GetWorld())
+	{
+		EnsureComponent(Controller);
+		if (const APlayerState* PlayerState = Controller ? Controller->PlayerState.Get() : nullptr)
+		{
+			RefreshView(PlayerState->GetPlayerId());
+		}
+	}
+}
+
+FDAPersonRef UDAHireSubsystem::EmployerRef(const ADAPlayerState& Employer)
+{
+	return FDAPersonRef::FromPlayer(Employer.GetPlayerId());
+}
+
+bool UDAHireSubsystem::IsHired(FDANpcId Npc) const
+{
+	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	const double Now = Sim ? Sim->GetSimTimeSeconds() : 0.0;
+	return Contracts.ContainsByPredicate([Npc, Now](const FDAHireContract& C) { return C.Npc == Npc && C.IsActive(Now); });
+}
+
+EDAHireResult UDAHireSubsystem::Quote(ADAPlayerState& Employer, FDANpcId NpcId, EDAHireTask Task, int64& OutDailyWage) const
+{
+	OutDailyWage = 0;
+	const UDALivelihoodSettings* Settings = GetDefault<UDALivelihoodSettings>();
+	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	if (!Settings->bHiringEnabled || !Sim || !Sim->IsSimulationRunning())
+	{
+		return EDAHireResult::Disabled;
+	}
+	FDANpcRecord Npc;
+	if (!Sim->GetNpc(NpcId, Npc))
+	{
+		return EDAHireResult::UnknownNpc;
+	}
+	const FDAHireRules& Rules = Settings->Hire;
+	const FName Role = DANpcArchetypePresets::GetRole(Npc.ArchetypeId);
+	const FDAPersonRef Who = EmployerRef(Employer);
+	const EDAHireResult Verdict = FDAHireLogic::Judge(Rules, Npc, Role, Task, Who);
+	if (Verdict != EDAHireResult::Ok)
+	{
+		return Verdict;
+	}
+	OutDailyWage = FDAHireLogic::AskingDailyWage(Rules, *Rules.FindRole(Role), Npc.Coins, FDAHireLogic::WasHelpedBy(Npc, Who));
+	return IsHired(NpcId) ? EDAHireResult::AlreadyHired : EDAHireResult::Ok;
+}
+
+EDAHireResult UDAHireSubsystem::Hire(ADAPlayerState& Employer, FDANpcId NpcId, EDAHireTask Task, int32 Days, int64& OutContractId)
+{
+	OutContractId = 0;
+	const FDAHireRules& Rules = GetDefault<UDALivelihoodSettings>()->Hire;
+	if (Days < Rules.MinDays || Days > Rules.MaxDays)
+	{
+		return EDAHireResult::BadTerms;
+	}
+	int64 Wage = 0;
+	const EDAHireResult Quoted = Quote(Employer, NpcId, Task, Wage);
+	if (Quoted != EDAHireResult::Ok)
+	{
+		return Quoted;
+	}
+	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	FDANpcRecord* Npc = Sim ? Sim->GetMutableLivingNpc(NpcId) : nullptr;
+	if (!Npc)
+	{
+		return EDAHireResult::NotAlive;
+	}
+
+	const int64 EmployerId = Employer.GetPlayerId();
+	const double Now = Sim->GetSimTimeSeconds();
+	const int32 Active = Contracts.FilterByPredicate([EmployerId, Now](const FDAHireContract& C) { return C.EmployerId == EmployerId && C.IsActive(Now); }).Num();
+	if (Active >= Rules.MaxHirelingsPerPlayer)
+	{
+		return EDAHireResult::TooManyHirelings;
+	}
+
+	// Deals are struck face to face, at the NPC's home, until NPCs have actors to walk up to.
+	const APawn* Pawn = Employer.GetPawn();
+	if (!Pawn || FVector::Dist2D(Pawn->GetActorLocation(), Npc->HomeLocation) > Rules.HireRangeCm)
+	{
+		return EDAHireResult::OutOfRange;
+	}
+
+	UDAWalletComponent* Wallet = Employer.GetWalletComponent();
+	const int64 Total = Wage * Days;
+	if (!Wallet || !Wallet->CanAfford(Total))
+	{
+		return EDAHireResult::CannotAfford;
+	}
+	if (!Wallet->RemoveCoins(Total))
+	{
+		return EDAHireResult::CannotAfford;
+	}
+	Npc->Coins += Total; // Player coin enters the NPC economy here.
+
+	FDAHireContract& Contract = Contracts.AddDefaulted_GetRef();
+	Contract.ContractId = NextContractId++;
+	Contract.EmployerId = EmployerId;
+	Contract.Npc = NpcId;
+	Contract.Role = DANpcArchetypePresets::GetRole(Npc->ArchetypeId);
+	Contract.Task = Task;
+	Contract.DailyWage = Wage;
+	Contract.Days = Days;
+	Contract.StartSimTime = Now;
+	Contract.EndSimTime = Now + Days * FDAHireLogic::SimSecondsPerDay;
+	Contract.LabourAccountedSimTime = Now;
+	OutContractId = Contract.ContractId;
+
+	UE_LOG(LogDALivelihoods, Log, TEXT("Player %lld hired NPC %lld (%s) for %d day(s) at %lld/day"), EmployerId, NpcId.Value, *Contract.Role.ToString(), Days, Wage);
+	RefreshView(EmployerId);
+	return EDAHireResult::Ok;
+}
+
+FDAHireContract* UDAHireSubsystem::FindContract(int64 EmployerId, int64 ContractId)
+{
+	return Contracts.FindByPredicate([EmployerId, ContractId](const FDAHireContract& C) { return C.ContractId == ContractId && C.EmployerId == EmployerId; });
+}
+
+EDAHireResult UDAHireSubsystem::Collect(ADAPlayerState& Employer, int64 ContractId)
+{
+	FDAHireContract* Contract = FindContract(Employer.GetPlayerId(), ContractId);
+	if (!Contract)
+	{
+		return EDAHireResult::UnknownContract;
+	}
+	if (Contract->Owed.IsEmpty())
+	{
+		return EDAHireResult::NothingToCollect;
+	}
+	UDAInventoryComponent* Bag = Employer.GetInventoryComponent();
+	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
+	if (!Bag || !Catalog)
+	{
+		return EDAHireResult::NoRoom;
+	}
+	// All or nothing.
+	FDAInventory Updated = Bag->GetInventory();
+	for (const FDAItemAmount& Amount : Contract->Owed)
+	{
+		if (Updated.AddItem(*Catalog, Amount.Item.PrimaryAssetName, Amount.Count) != EDAInventoryResult::Success)
+		{
+			return EDAHireResult::NoRoom;
+		}
+	}
+	if (Bag->CommitServerInventory(Updated) != EDAInventoryResult::Success)
+	{
+		return EDAHireResult::NoRoom;
+	}
+	Contract->Owed.Reset();
+	RefreshView(Employer.GetPlayerId());
+	return EDAHireResult::Ok;
+}
+
+EDAHireResult UDAHireSubsystem::Dismiss(ADAPlayerState& Employer, int64 ContractId)
+{
+	const int64 EmployerId = Employer.GetPlayerId();
+	const int32 Removed = Contracts.RemoveAll([EmployerId, ContractId](const FDAHireContract& C) { return C.ContractId == ContractId && C.EmployerId == EmployerId; });
+	if (Removed == 0)
+	{
+		return EDAHireResult::UnknownContract;
+	}
+	RefreshView(EmployerId);
+	return EDAHireResult::Ok;
+}
+
+TArray<FDANpcId> UDAHireSubsystem::GetActiveGuards(int64 EmployerId) const
+{
+	TArray<FDANpcId> Guards;
+	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	if (!Sim)
+	{
+		return Guards;
+	}
+	const double Now = Sim->GetSimTimeSeconds();
+	for (const FDAHireContract& Contract : Contracts)
+	{
+		FDANpcRecord Npc;
+		if (Contract.EmployerId == EmployerId && Contract.Task == EDAHireTask::Guard && Contract.IsActive(Now)
+			&& Sim->GetNpc(Contract.Npc, Npc) && Npc.IsAlive())
+		{
+			Guards.Add(Contract.Npc);
+		}
+	}
+	return Guards;
+}
+
+void UDAHireSubsystem::Tick()
+{
+	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	if (!Sim || !Sim->IsSimulationRunning())
+	{
+		return;
+	}
+	const FDAHireRules& Rules = GetDefault<UDALivelihoodSettings>()->Hire;
+	const double Now = Sim->GetSimTimeSeconds();
+	TSet<int64> Changed;
+	for (int32 Index = Contracts.Num() - 1; Index >= 0; --Index)
+	{
+		FDAHireContract& Contract = Contracts[Index];
+		FDANpcRecord Npc;
+		const bool bAlive = Sim->GetNpc(Contract.Npc, Npc) && Npc.IsAlive();
+		if (bAlive)
+		{
+			if (const FDAHireRoleTerms* Terms = Rules.FindRole(Contract.Role))
+			{
+				if (FDAHireLogic::AccrueLabour(Contract, *Terms, Now, Rules.MaxStoredLabourDays) > 0)
+				{
+					Changed.Add(Contract.EmployerId);
+				}
+			}
+		}
+		// A finished contract stays until its labour is collected; a dead hireling's pile is lost with them.
+		if (!bAlive || (!Contract.IsActive(Now) && Contract.Owed.IsEmpty()))
+		{
+			Changed.Add(Contract.EmployerId);
+			Contracts.RemoveAt(Index);
+		}
+	}
+	for (const int64 EmployerId : Changed)
+	{
+		RefreshView(EmployerId);
+	}
+	// Hours left tick down even when nothing else changed.
+	if (const AGameStateBase* GameState = GetWorld() ? GetWorld()->GetGameState() : nullptr)
+	{
+		for (const APlayerState* PlayerState : GameState->PlayerArray)
+		{
+			if (PlayerState && !Changed.Contains(PlayerState->GetPlayerId()))
+			{
+				RefreshView(PlayerState->GetPlayerId());
+			}
+		}
+	}
+}
+
+void UDAHireSubsystem::RefreshView(int64 EmployerId)
+{
+	const UWorld* World = GetWorld();
+	const AGameStateBase* GameState = World ? World->GetGameState() : nullptr;
+	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	if (!GameState || !Sim)
+	{
+		return;
+	}
+	for (APlayerState* PlayerState : GameState->PlayerArray)
+	{
+		if (!PlayerState || PlayerState->GetPlayerId() != EmployerId)
+		{
+			continue;
+		}
+		UDAHireComponent* Component = PlayerState->FindComponentByClass<UDAHireComponent>();
+		if (!Component)
+		{
+			return;
+		}
+		const double Now = Sim->GetSimTimeSeconds();
+		TArray<FDAHireView> View;
+		for (const FDAHireContract& Contract : Contracts)
+		{
+			if (Contract.EmployerId != EmployerId)
+			{
+				continue;
+			}
+			FDAHireView& Entry = View.AddDefaulted_GetRef();
+			Entry.ContractId = Contract.ContractId;
+			Entry.Npc = Contract.Npc;
+			Entry.NpcTitle = Sim->GetNpcTitle(Contract.Npc);
+			Entry.Task = Contract.Task;
+			Entry.DailyWage = Contract.DailyWage;
+			Entry.HoursLeft = static_cast<float>(FMath::Max(0.0, Contract.EndSimTime - Now) / 3600.0);
+			Entry.OwedItemCount = Contract.CountOwed();
+		}
+		Component->SetView(MoveTemp(View));
+		return;
+	}
+}
