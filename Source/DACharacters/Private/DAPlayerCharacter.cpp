@@ -17,10 +17,11 @@ ADAPlayerCharacter::ADAPlayerCharacter()
 	PrimaryActorTick.bTickEvenWhenPaused = false;
 	
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.0f);
-	bUseControllerRotationPitch = true;
+	// Starts in first person: body follows controller yaw, camera handles pitch.
+	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
 	bUseControllerRotationRoll = false;
-	GetCharacterMovement()->bOrientRotationToMovement = true;
+	GetCharacterMovement()->bOrientRotationToMovement = false;
 	GetCharacterMovement()->RotationRate = FRotator(0.0f, 500.0f, 0.0f);
 	GetCharacterMovement()->JumpZVelocity = 700.f;
 	GetCharacterMovement()->AirControl = 0.35f;
@@ -122,10 +123,11 @@ void ADAPlayerCharacter::Look(const FInputActionValue& Value)
 
 void ADAPlayerCharacter::PlayerJump()
 {
-	 if (ADACharacterBase::CanCharacterJump() && !GetMovementComponent()->IsFalling())
-	 {
-		 ADACharacterBase::HasJumped();
-	 }
+	if (CanCharacterJump())
+	{
+		Jump();
+		HasJumped();
+	}
 }
 
 void ADAPlayerCharacter::TogglePerspective()
@@ -138,12 +140,13 @@ void ADAPlayerCharacter::TogglePerspective()
 		bUseControllerRotationPitch = false;
 		bUseControllerRotationYaw = false;
 		bUseControllerRotationRoll = false;
+		GetCharacterMovement()->bOrientRotationToMovement = true;
 		return;
 	}
 	ThirdPersonCamera->Deactivate();
 	FirstPersonCamera->Activate();
-	bUseControllerRotationPitch = true;
+	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
-	bUseControllerRotationRoll = true;
-	return;
+	bUseControllerRotationRoll = false;
+	GetCharacterMovement()->bOrientRotationToMovement = false;
 }
