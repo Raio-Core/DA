@@ -36,4 +36,5 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> StaminaText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> DodgeText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> PromptText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> CompassText;
 };

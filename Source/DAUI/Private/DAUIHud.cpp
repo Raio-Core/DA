@@ -15,20 +15,22 @@
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
 #include "DAUIHudLogic.h"
+#include "DAUIMapLogic.h"
+#include "GameFramework/PlayerController.h"
 #include "DAUIWidgets.h"
 
 #define LOCTEXT_NAMESPACE "DAUIHud"
 
 namespace
 {
-	UProgressBar* MakeBar(UWidgetTree& Tree, UVerticalBox* Parent, float Width, float Height, const FLinearColor& Fill)
+	UProgressBar* MakeBar(UWidgetTree& Tree, UVerticalBox* Parent, float Width, float Height, DAUIBuild::EBar Kind, const FLinearColor& Fill)
 	{
 		USizeBox* Box = Tree.ConstructWidget<USizeBox>();
 		Box->SetWidthOverride(Width);
 		Box->SetHeightOverride(Height);
 		UProgressBar* Bar = Tree.ConstructWidget<UProgressBar>();
 		Bar->SetPercent(0.f);
-		Bar->SetFillColorAndOpacity(Fill);
+		DAUIBuild::StyleBar(Bar, Kind, Fill);
 		Box->AddChild(Bar);
 		Parent->AddChildToVerticalBox(Box)->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
 		return Bar;
@@ -45,12 +47,12 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 		UVerticalBox* Vitals = WidgetTree->ConstructWidget<UVerticalBox>();
 		HealthText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 13);
 		Vitals->AddChildToVerticalBox(HealthText);
-		HealthBar = MakeBar(*WidgetTree, Vitals, 320.f, 18.f, FLinearColor(0.75f, 0.15f, 0.12f));
-		ShieldBar = MakeBar(*WidgetTree, Vitals, 320.f, 6.f, FLinearColor(0.35f, 0.6f, 0.9f));
+		HealthBar = MakeBar(*WidgetTree, Vitals, 320.f, 18.f, DAUIBuild::EBar::Health, FLinearColor(0.75f, 0.15f, 0.12f));
+		ShieldBar = MakeBar(*WidgetTree, Vitals, 320.f, 6.f, DAUIBuild::EBar::Shield, FLinearColor(0.35f, 0.6f, 0.9f));
 		StaminaText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 13);
 		Vitals->AddChildToVerticalBox(StaminaText);
-		StaminaBar = MakeBar(*WidgetTree, Vitals, 320.f, 12.f, FLinearColor(0.85f, 0.7f, 0.2f));
-		ManaBar = MakeBar(*WidgetTree, Vitals, 320.f, 8.f, FLinearColor(0.4f, 0.35f, 0.85f));
+		StaminaBar = MakeBar(*WidgetTree, Vitals, 320.f, 12.f, DAUIBuild::EBar::Stamina, FLinearColor(0.85f, 0.7f, 0.2f));
+		ManaBar = MakeBar(*WidgetTree, Vitals, 320.f, 8.f, DAUIBuild::EBar::Mana, FLinearColor(0.4f, 0.35f, 0.85f));
 		ManaBar->SetVisibility(ESlateVisibility::Collapsed);
 		DodgeText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 14);
 		Vitals->AddChildToVerticalBox(DodgeText);
@@ -60,6 +62,14 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 		VitalsSlot->SetAlignment(FVector2D(0.f, 1.f));
 		VitalsSlot->SetPosition(FVector2D(24.f, -24.f));
 		VitalsSlot->SetAutoSize(true);
+
+		// Compass, top centre.
+		CompassText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 18, DAUIBuild::AccentColor());
+		UCanvasPanelSlot* CompassSlot = Canvas->AddChildToCanvas(CompassText);
+		CompassSlot->SetAnchors(FAnchors(0.5f, 0.f, 0.5f, 0.f));
+		CompassSlot->SetAlignment(FVector2D(0.5f, 0.f));
+		CompassSlot->SetPosition(FVector2D(0.f, 16.f));
+		CompassSlot->SetAutoSize(true);
 
 		// Interaction prompt, just below the centre of the screen.
 		PromptText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 20, DAUIBuild::AccentColor());
@@ -86,6 +96,12 @@ void UDAUIHud::SetInteractionPrompt(const FText& Prompt)
 void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
+
+	if (const APlayerController* PC = GetOwningPlayer())
+	{
+		const float Heading = DAUIMapLogic::HeadingDegrees(PC->GetControlRotation().Yaw);
+		CompassText->SetText(FText::FromString(FString::Printf(TEXT("%s  %03d"), DAUIMapLogic::HeadingLabel(Heading), FMath::RoundToInt(Heading) % 360)));
+	}
 
 	const ADAPlayerState* PS = GetOwningPlayerState<ADAPlayerState>();
 	UAbilitySystemComponent* ASC = PS ? PS->GetAbilitySystemComponent() : nullptr;

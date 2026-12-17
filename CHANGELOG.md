@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- UI: Map screen on M (picture, you and your facing, market regions, risk zones), market moved to B, compass on the HUD, and a data-driven `DAUITheme` so the purchased UI kits can skin the screens (assets and settings in `Docs/UI-Asset-Wishlist.md`)
 - `DAUI` module (client-only, unbuilt): in-game window with Character (bags, gear, three Tether slots), Market (browse, order form, own orders, collect) and Bounties (board, post form) screens, opened with I, M and J, plus a combat HUD (health, shield, stamina, mana, dodge window) and an E interaction prompt for actors implementing `IDAInteractable`. Screens build their layout in C++ and only call the existing `Request*` functions; tests under `DA.UI`
 - Item and recipe foundation in `DAGameplay`: `UDAItemDefinition` and `UDARecipeDefinition` primary data assets, registered with the Asset Manager
 - `FDAInventory`, an actor-free inventory struct shared by players and the server NPC simulation, with all-or-nothing add, remove, move/split/merge/swap, exchange and craft

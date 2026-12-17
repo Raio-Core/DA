@@ -9,10 +9,11 @@
 class APlayerController;
 class UDAUIRoot;
 class UDAUIHud;
+class UDAUITheme;
 
 /**
  * Owns the on-screen window for the local player: creates it once the player state exists, opens it with
- * the I (character), M (market) and J (bounties) keys and closes it with Escape. Also shows the combat HUD and the
+ * the I (character), B (market), M (map) and J (bounties) keys and closes it with Escape. Also shows the combat HUD and the
  * interaction prompt: the actor in front of the player that implements IDAInteractable is offered with E.
  * Runs only where there is a local player, never on a dedicated server.
  */
@@ -36,7 +37,8 @@ public:
 	/** Tab order of the default window. */
 	static constexpr int32 CharacterTab = 0;
 	static constexpr int32 MarketTab = 1;
-	static constexpr int32 BountyTab = 2;
+	static constexpr int32 MapTab = 2;
+	static constexpr int32 BountyTab = 3;
 
 protected:
 	/** The window class; set a Blueprint subclass here to change the screens. */
@@ -49,6 +51,7 @@ private:
 	void OpenTab(int32 Index);
 	void ToggleCharacter() { ToggleTab(CharacterTab); }
 	void ToggleMarket() { ToggleTab(MarketTab); }
+	void ToggleMap() { ToggleTab(MapTab); }
 	void ToggleBounties() { ToggleTab(BountyTab); }
 	void UpdateInteraction();
 	void Interact();
@@ -58,6 +61,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UDAUIHud> Hud;
+
+	UPROPERTY(Transient)
+	TObjectPtr<const UDAUITheme> Theme;
 
 	/** The actor the prompt currently offers. Weak: it can be destroyed between ticks. */
 	TWeakObjectPtr<AActor> InteractTarget;

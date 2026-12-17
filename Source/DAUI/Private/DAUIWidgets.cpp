@@ -9,7 +9,10 @@
 #include "Components/PanelWidget.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
+#include "Components/Border.h"
+#include "Components/ProgressBar.h"
 #include "DAPlayerState.h"
+#include "DAUITheme.h"
 #include "Engine/Texture2D.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
@@ -49,6 +52,67 @@ ADAPlayerState* UDAUIPanel::GetDAPlayerState() const
 
 namespace DAUIBuild
 {
+	namespace
+	{
+		TWeakObjectPtr<const UDAUITheme> ActiveTheme;
+	}
+
+	void SetTheme(const UDAUITheme* Theme) { ActiveTheme = Theme; }
+	const UDAUITheme* GetTheme() { return ActiveTheme.Get(); }
+
+	void StyleWindow(UBorder* Frame)
+	{
+		if (!Frame)
+		{
+			return;
+		}
+		const UDAUITheme* Theme = GetTheme();
+		if (Theme && UDAUITheme::IsSet(Theme->WindowFrame))
+		{
+			Frame->SetBrush(Theme->WindowFrame);
+			Frame->SetBrushColor(FLinearColor::White);
+		}
+		else
+		{
+			Frame->SetBrushColor(PanelColor());
+		}
+	}
+
+	void StyleBar(UProgressBar* Bar, EBar Kind, const FLinearColor& FallbackFill)
+	{
+		if (!Bar)
+		{
+			return;
+		}
+		const UDAUITheme* Theme = GetTheme();
+		const FSlateBrush* Fill = nullptr;
+		if (Theme)
+		{
+			switch (Kind)
+			{
+			case EBar::Health:  Fill = &Theme->HealthFill; break;
+			case EBar::Stamina: Fill = &Theme->StaminaFill; break;
+			case EBar::Shield:  Fill = &Theme->ShieldFill; break;
+			case EBar::Mana:    Fill = &Theme->ManaFill; break;
+			}
+		}
+		if (Theme && Fill && UDAUITheme::IsSet(*Fill))
+		{
+			FProgressBarStyle Style = FProgressBarStyle::GetDefault();
+			Style.FillImage = *Fill;
+			if (UDAUITheme::IsSet(Theme->BarBackground))
+			{
+				Style.BackgroundImage = Theme->BarBackground;
+			}
+			Bar->SetWidgetStyle(Style);
+			Bar->SetFillColorAndOpacity(FLinearColor::White);
+		}
+		else
+		{
+			Bar->SetFillColorAndOpacity(FallbackFill);
+		}
+	}
+
 	FLinearColor PanelColor() { return FLinearColor(0.03f, 0.03f, 0.04f, 0.92f); }
 	FLinearColor SlotColor() { return FLinearColor(0.12f, 0.12f, 0.14f, 1.f); }
 	FLinearColor SelectedColor() { return FLinearColor(0.55f, 0.38f, 0.10f, 1.f); }
@@ -60,17 +124,41 @@ namespace DAUIBuild
 	{
 		UTextBlock* Block = Tree.ConstructWidget<UTextBlock>();
 		Block->SetText(Content);
-		Block->SetFont(FCoreStyle::GetDefaultFontStyle("Regular", Size));
+		const UDAUITheme* Theme = GetTheme();
+		if (Theme && Theme->HasFont(Theme->BodyFont))
+		{
+			FSlateFontInfo Font = Theme->BodyFont;
+			Font.Size = Size;
+			Block->SetFont(Font);
+		}
+		else
+		{
+			Block->SetFont(FCoreStyle::GetDefaultFontStyle("Regular", Size));
+		}
 		Block->SetColorAndOpacity(FSlateColor(Color));
 		return Block;
 	}
 
 	void SetButtonColor(UButton* Button, const FLinearColor& Color)
 	{
-		if (Button)
+		if (!Button)
 		{
-			Button->SetBackgroundColor(Color);
+			return;
 		}
+		// With a theme, the colour only says "selected or not": the kit's own brushes do the drawing.
+		const UDAUITheme* Theme = GetTheme();
+		if (Theme && Theme->HasSlotBrushes())
+		{
+			const bool bSelected = Color.Equals(SelectedColor());
+			FButtonStyle Style = Button->GetStyle();
+			Style.Normal = (bSelected && UDAUITheme::IsSet(Theme->SlotSelected)) ? Theme->SlotSelected : Theme->SlotNormal;
+			Style.Hovered = UDAUITheme::IsSet(Theme->SlotHovered) ? Theme->SlotHovered : Style.Normal;
+			Style.Pressed = UDAUITheme::IsSet(Theme->SlotPressed) ? Theme->SlotPressed : Style.Normal;
+			Button->SetStyle(Style);
+			Button->SetBackgroundColor(FLinearColor::White);
+			return;
+		}
+		Button->SetBackgroundColor(Color);
 	}
 
 	UButton* TextButton(UWidgetTree& Tree, const FText& Label, int32 Size)
