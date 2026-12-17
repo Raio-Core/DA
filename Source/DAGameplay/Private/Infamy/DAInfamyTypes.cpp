@@ -1,0 +1,182 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "Infamy/DAInfamyTypes.h"
+#include "GameFramework/PlayerState.h"
+
+#if WITH_EDITOR
+#include "Misc/DataValidation.h"
+#endif
+
+#define LOCTEXT_NAMESPACE "DAInfamy"
+
+// ---- FDAPlayerKey ----
+
+FDAPlayerKey FDAPlayerKey::FromPlayerState(const APlayerState* PlayerState, bool* bOutIsStable)
+{
+	if (bOutIsStable)
+	{
+		*bOutIsStable = false;
+	}
+	if (!PlayerState)
+	{
+		return FDAPlayerKey();
+	}
+	const FUniqueNetIdRepl& NetId = PlayerState->GetUniqueId();
+	if (NetId.IsValid())
+	{
+		if (bOutIsStable)
+		{
+			*bOutIsStable = true;
+		}
+		return FDAPlayerKey(NetId.ToString());
+	}
+	return FDAPlayerKey(FString::Printf(TEXT("Session:%d"), PlayerState->GetPlayerId()));
+}
+
+// ---- FDAInfamyRules ----
+
+FDAInfamyRules::FDAInfamyRules()
+	: SafeZone(2.f, 60.f)
+	, PartialZone(1.f, 0.f)
+	, FullZone(0.f, 0.f)
+{
+}
+
+const FDAInfamyZoneRules& FDAInfamyRules::GetZoneRules(EDAZoneRiskTier Tier) const
+{
+	switch (Tier)
+	{
+	case EDAZoneRiskTier::Safe: return SafeZone;
+	case EDAZoneRiskTier::Full: return FullZone;
+	case EDAZoneRiskTier::Partial:
+	default: return PartialZone;
+	}
+}
+
+float FDAInfamyRules::GetThreshold(EDAInfamyTier Tier) const
+{
+	switch (Tier)
+	{
+	case EDAInfamyTier::Wanted: return WantedThreshold;
+	case EDAInfamyTier::Notorious: return NotoriousThreshold;
+	case EDAInfamyTier::Infamous: return InfamousThreshold;
+	case EDAInfamyTier::Clean:
+	default: return 0.f;
+	}
+}
+
+EDAInfamyTier FDAInfamyRules::GetTierFor(float Infamy) const
+{
+	if (!FMath::IsFinite(Infamy))
+	{
+		return EDAInfamyTier::Clean;
+	}
+	if (Infamy >= InfamousThreshold)
+	{
+		return EDAInfamyTier::Infamous;
+	}
+	if (Infamy >= NotoriousThreshold)
+	{
+		return EDAInfamyTier::Notorious;
+	}
+	if (Infamy >= WantedThreshold)
+	{
+		return EDAInfamyTier::Wanted;
+	}
+	return EDAInfamyTier::Clean;
+}
+
+int64 FDAInfamyRules::GetSystemBountyReward(EDAInfamyTier Tier) const
+{
+	switch (Tier)
+	{
+	case EDAInfamyTier::Wanted: return FMath::Max<int64>(0, WantedBountyReward);
+	case EDAInfamyTier::Notorious: return FMath::Max<int64>(0, NotoriousBountyReward);
+	case EDAInfamyTier::Infamous: return FMath::Max<int64>(0, InfamousBountyReward);
+	case EDAInfamyTier::Clean:
+	default: return 0;
+	}
+}
+
+bool FDAInfamyRules::Validate(FString& OutError) const
+{
+	if (!(WantedThreshold > 0.f && WantedThreshold < NotoriousThreshold && NotoriousThreshold < InfamousThreshold))
+	{
+		OutError = TEXT("Tier thresholds must be above 0 and rise: Wanted < Notorious < Infamous.");
+		return false;
+	}
+	if (InfamousThreshold > MaxInfamy)
+	{
+		OutError = TEXT("InfamousThreshold is above MaxInfamy, so nobody can reach Infamous.");
+		return false;
+	}
+	if (BountyClearInfamy >= WantedThreshold)
+	{
+		OutError = TEXT("BountyClearInfamy must be below WantedThreshold, or automatic bounties are withdrawn as soon as they are posted.");
+		return false;
+	}
+	if (FullRelativeGap < MinRelativeGap)
+	{
+		OutError = TEXT("FullRelativeGap must be at least MinRelativeGap.");
+		return false;
+	}
+	return true;
+}
+
+// ---- FDAPvPSeasonModifiers ----
+
+float FDAPvPSeasonModifiers::GetZoneGapMultiplier(EDAZoneRiskTier Tier) const
+{
+	switch (Tier)
+	{
+	case EDAZoneRiskTier::Safe: return SafeZoneGapMultiplier;
+	case EDAZoneRiskTier::Full: return FullZoneGapMultiplier;
+	case EDAZoneRiskTier::Partial:
+	default: return PartialZoneGapMultiplier;
+	}
+}
+
+float FDAPvPSeasonModifiers::GetZoneFlatBonus(EDAZoneRiskTier Tier) const
+{
+	switch (Tier)
+	{
+	case EDAZoneRiskTier::Safe: return SafeZoneFlatBonus;
+	case EDAZoneRiskTier::Full: return FullZoneFlatBonus;
+	case EDAZoneRiskTier::Partial:
+	default: return PartialZoneFlatBonus;
+	}
+}
+
+// ---- FDAInfamyRecord ----
+
+void FDAInfamyRecord::NoteVictim(const FDAPlayerKey& Victim)
+{
+	if (!Victim.IsValid())
+	{
+		return;
+	}
+	RecentVictims.Remove(Victim);
+	RecentVictims.Add(Victim);
+	while (RecentVictims.Num() > MaxRecentVictims)
+	{
+		RecentVictims.RemoveAt(0);
+	}
+}
+
+// ---- Assets ----
+
+#if WITH_EDITOR
+EDataValidationResult UDAInfamyRulesAsset::IsDataValid(FDataValidationContext& Context) const
+{
+	EDataValidationResult Result = Super::IsDataValid(Context);
+	FString Error;
+	if (!Rules.Validate(Error))
+	{
+		Context.AddError(FText::FromString(Error));
+		Result = EDataValidationResult::Invalid;
+	}
+	return Result;
+}
+#endif
+
+#undef LOCTEXT_NAMESPACE
