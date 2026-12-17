@@ -14,9 +14,13 @@
 #include "Effects/DAGameplayEffects.h"
 #include "Enemies/DAEnemyDefinition.h"
 #include "Enemies/DAEnemyPresets.h"
+#include "Enemies/DAHerdSubsystem.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Items/DAInventory.h"
+#include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
+#include "Items/DAWeaponTypes.h"
 #include "Loot/DALootContainer.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "Net/UnrealNetwork.h"
@@ -60,6 +64,7 @@ void ADAEnemyCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(ADAEnemyCharacter, DefinitionId);
 	DOREPLIFETIME(ADAEnemyCharacter, Region);
 	DOREPLIFETIME(ADAEnemyCharacter, Telegraph);
+	DOREPLIFETIME(ADAEnemyCharacter, bButchered);
 }
 
 double ADAEnemyCharacter::GetServerNow() const
@@ -92,6 +97,10 @@ void ADAEnemyCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	if (HasAuthority())
 	{
+		if (UDAHerdSubsystem* Herds = UDAHerdSubsystem::Get(this))
+		{
+			Herds->Unregister(this);
+		}
 		UDAAttributeSet::OnAnyDamageTakenNative.Remove(DamageHandle);
 		AttributeSet->OnOutOfHealth.RemoveAll(this);
 		GetWorldTimerManager().ClearAllTimersForObject(this);
@@ -113,6 +122,13 @@ void ADAEnemyCharacter::InitFromDefinition(const UDAEnemyDefinition* Definition,
 	Random = FDADropRandom(Seed);
 	AttackReadyAt.Init(-1.0e9, Definition->Attacks.Num());
 	bInitialized = true;
+	if (Definition->IsAnimal())
+	{
+		if (UDAHerdSubsystem* Herds = UDAHerdSubsystem::Get(this))
+		{
+			Herds->Register(this);
+		}
+	}
 
 	if (HasActorBegunPlay())
 	{
@@ -137,6 +153,11 @@ void ADAEnemyCharacter::ApplyStats()
 	AttributeSet->InitCritChance(0.f);
 	AttributeSet->InitCritDamage(0.f);
 	GetCharacterMovement()->MaxWalkSpeed = Definition->ChaseSpeed;
+	// Hide, coat or harness: decides how each weapon's damage type lands (see FDAWeaponRules::ArmourMultiplier).
+	if (const FGameplayTag ArmourTag = FDAWeaponRules::ArmourClassTag(Definition->ArmourClass); ArmourTag.IsValid())
+	{
+		AbilitySystemComponent->SetLooseGameplayTagCount(ArmourTag, 1, EGameplayTagReplicationState::TagOnly);
+	}
 }
 
 const UDAEnemyDefinition* ADAEnemyCharacter::GetDefinition() const
@@ -221,6 +242,11 @@ void ADAEnemyCharacter::Think()
 
 	const double Now = GetServerNow();
 	const FVector Self = GetActorLocation();
+
+	if (ThinkAsAnimal(*Definition, Now))
+	{
+		return;
+	}
 
 	APawn* Target = CurrentTarget.Get();
 	if (!IsLivePlayerPawn(Target))
@@ -465,7 +491,12 @@ void ADAEnemyCharacter::HandleOutOfHealth(AActor* DamageInstigator, float Damage
 		return;
 	}
 	bDead = true;
+	DeathTime = GetServerNow();
 	Brain.NotifyDied();
+	if (UDAHerdSubsystem* Herds = UDAHerdSubsystem::Get(this))
+	{
+		Herds->Unregister(this);
+	}
 	GetWorldTimerManager().ClearTimer(ThinkTimer);
 	GetWorldTimerManager().ClearTimer(HitTimer);
 	GetWorldTimerManager().ClearTimer(FinishTimer);
@@ -511,8 +542,11 @@ void ADAEnemyCharacter::HandleOutOfHealth(AActor* DamageInstigator, float Damage
 	OnEnemyKilledNative.Broadcast(Event);
 	OnDiedNative.Broadcast(this);
 
+	CarcassOwners = Participants;
 	MulticastOnDeath();
-	SetLifeSpan(Definition ? Definition->CorpseSeconds : 8.f);
+	// An animal's carcass waits to be butchered; anything else is gone after CorpseSeconds.
+	const bool bCarcass = Definition && Definition->IsAnimal();
+	SetLifeSpan(bCarcass ? Definition->Animal.CarcassSeconds : (Definition ? Definition->CorpseSeconds : 8.f));
 }
 
 void ADAEnemyCharacter::PayOutLoot(const TArray<TWeakObjectPtr<ADAPlayerState>>& Participants, ADAPlayerState* Killer)
@@ -663,4 +697,157 @@ void ADAEnemyCharacter::Tick(float DeltaSeconds)
 	}
 	}
 #endif
+}
+
+// ---- Wild animals (server) ----
+
+void ADAEnemyCharacter::ReceiveHerdAlarm(const FVector& Threat, double Now)
+{
+	if (!bDead)
+	{
+		HerdAlarmTime = Now;
+		HerdThreat = Threat;
+	}
+}
+
+bool ADAEnemyCharacter::ThinkAsAnimal(const UDAEnemyDefinition& Definition, double Now)
+{
+	const FDAWildAnimalRules& Rules = Definition.Animal;
+	if (!Rules.bIsAnimal || Rules.Temperament == EDAAnimalTemperament::Aggressive)
+	{
+		return false;
+	}
+
+	FDAAnimalInput Input;
+	Input.Now = Now;
+	Input.Self = GetActorLocation();
+	Input.Home = HomeLocation;
+
+	// Whoever hurt it is the threat even from beyond startle range (an archer); otherwise the nearest player.
+	APawn* Threat = nullptr;
+	APawn* Provoker = ProvokedBy.Get();
+	if (IsLivePlayerPawn(Provoker) && Now - LastHurtTime < FDAAnimalBrain::AngerSeconds)
+	{
+		Threat = Provoker;
+	}
+	else
+	{
+		Threat = FindTarget(Input.Self, Rules.StartleRadius);
+	}
+	if (Threat)
+	{
+		Input.bThreatNear = true;
+		Input.Threat = Threat->GetActorLocation();
+	}
+	Input.HerdAlarmTime = HerdAlarmTime;
+	Input.HerdThreat = HerdThreat;
+	Input.LastHurtTime = LastHurtTime;
+	Input.HealthFraction = GetHealthFraction();
+	UDAHerdSubsystem* Herds = UDAHerdSubsystem::Get(this);
+	if (Herds && Rules.HerdRadius > 0.f)
+	{
+		Input.bHasHerd = Herds->GetHerdCentre(*this, Rules.HerdRadius, Input.HerdCentre);
+	}
+	Input.Roll = static_cast<uint32>(Random.Next());
+
+	const FDAAnimalDecision Decision = AnimalBrain.Think(Rules, Input);
+	if (Decision.Mood == EDAAnimalMood::Fighting)
+	{
+		return false;
+	}
+
+	// Not fighting: forget any target, so the enemy brain starts clean if it is provoked again.
+	CurrentTarget.Reset();
+	GetCharacterMovement()->MaxWalkSpeed = Decision.Mood == EDAAnimalMood::Fleeing ? Rules.FleeSpeed : Definition.ChaseSpeed * 0.35f;
+	if (Decision.bRaiseAlarm && Herds)
+	{
+		Herds->RaiseAlarm(*this, Decision.AlarmThreat, Now, Rules.HerdRadius);
+	}
+	if (Decision.bMove)
+	{
+		MoveTowards(Decision.Destination, 100.f);
+	}
+	return true;
+}
+
+bool ADAEnemyCharacter::IsButcherable() const
+{
+	const UDAEnemyDefinition* Definition = GetDefinition();
+	return Definition && Definition->IsAnimal() && IsDead() && !bButchered;
+}
+
+FText ADAEnemyCharacter::GetInteractionPrompt(const APawn* Interactor) const
+{
+	if (!IsButcherable())
+	{
+		return FText::GetEmpty();
+	}
+	return FText::Format(NSLOCTEXT("DAEncounters", "ButcherPrompt", "Butcher {0}"), GetDefinition()->DisplayName);
+}
+
+void ADAEnemyCharacter::OnInteractLocal(APawn* Interactor)
+{
+	if (UDAInteractionComponent* Interaction = UDAInteractionComponent::FindFor(Interactor))
+	{
+		Interaction->RequestInteract(this);
+	}
+}
+
+EDAInteractResult ADAEnemyCharacter::ServerInteract(ADAPlayerState& Player, APawn& Pawn)
+{
+	const UDAEnemyDefinition* Definition = GetDefinition();
+	if (!HasAuthority() || !Definition || !Definition->IsAnimal())
+	{
+		return EDAInteractResult::InvalidTarget;
+	}
+	if (!bDead || bButchered)
+	{
+		return EDAInteractResult::NotAvailable;
+	}
+
+	// Same courtesy as loot: during the exclusive window only those who helped kill it may butcher it.
+	const bool bExclusive = GetServerNow() - DeathTime < Definition->LootExclusiveSeconds;
+	if (bExclusive && !CarcassOwners.IsEmpty()
+		&& !CarcassOwners.ContainsByPredicate([&Player](const TWeakObjectPtr<ADAPlayerState>& Owner) { return Owner.Get() == &Player; }))
+	{
+		return EDAInteractResult::NotAvailable;
+	}
+
+	UDAInventoryComponent* Inventory = Player.GetInventoryComponent();
+	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
+	if (!Inventory || !Catalog)
+	{
+		return EDAInteractResult::InvalidTarget;
+	}
+
+	const uint64 Seed = (SpawnSeed * 0xD1B54A32D192ED03ull) ^ (static_cast<uint64>(GFrameCounter) << 21) ^ GetTypeHash(DefinitionId);
+	const FDALootRollResult Roll = FDALootRoll::Roll(Definition->Animal.ButcheryYield, Seed);
+	TArray<FDAItemAmount> Yield;
+	for (const FDAItemAmount& Item : Roll.Items)
+	{
+		if (Catalog->FindItemDefinition(Item.GetItemId()))
+		{
+			Yield.Add(Item);
+		}
+		else
+		{
+			UE_LOG(LogDAEncounters, Warning, TEXT("%s: butchery item '%s' is not a known item and was skipped"), *GetName(), *Item.GetItemId().ToString());
+		}
+	}
+
+	// All or nothing: if it does not fit, the carcass stays for the player to make room.
+	if (!Yield.IsEmpty())
+	{
+		FDAInventory Updated = Inventory->GetInventory();
+		if (Updated.Exchange(*Catalog, TArray<FDAItemAmount>(), Yield) != EDAInventoryResult::Success
+			|| Inventory->CommitServerInventory(Updated) != EDAInventoryResult::Success)
+		{
+			return EDAInteractResult::NoRoom;
+		}
+	}
+
+	bButchered = true;
+	SetLifeSpan(5.f);
+	UE_LOG(LogDAEncounters, Log, TEXT("%s butchered by %s: %d stack(s) (seed %llu)"), *GetName(), *Player.GetPlayerName(), Yield.Num(), Seed);
+	return EDAInteractResult::Ok;
 }

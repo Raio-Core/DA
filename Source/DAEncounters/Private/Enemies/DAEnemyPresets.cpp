@@ -19,6 +19,30 @@ namespace DAEnemyPresets
 		const FName Skeleton(TEXT("Enemy_Skeleton"));
 		const FName Brute(TEXT("Enemy_Brute"));
 		const FName Warlord(TEXT("Boss_Warlord"));
+		const FName Deer(TEXT("Animal_Deer"));
+		const FName Hare(TEXT("Animal_Hare"));
+		const FName Boar(TEXT("Animal_Boar"));
+		const FName Bear(TEXT("Animal_Bear"));
+
+		FDALootEntry Yield(const TCHAR* ItemId, int32 Min, int32 Max, int32 ChanceBasisPoints = 10000)
+		{
+			FDALootEntry Entry;
+			Entry.Item = FDAItemAmount(FName(ItemId), Min);
+			Entry.MaxCount = Max;
+			Entry.ChanceBasisPoints = ChanceBasisPoints;
+			return Entry;
+		}
+
+		/** Makes Def a wild animal: no coin, no ordinary loot, butchery instead. */
+		void MakeAnimal(UDAEnemyDefinition& Def, EDAAnimalTemperament Temperament, EDAArmourClass Hide, TArray<FDALootEntry> Butchery)
+		{
+			Def.Animal.bIsAnimal = true;
+			Def.Animal.Temperament = Temperament;
+			Def.Animal.ButcheryYield.Entries = MoveTemp(Butchery);
+			Def.ArmourClass = Hide;
+			Def.Loot.MinCoins = 0;
+			Def.Loot.MaxCoins = 0;
+		}
 
 		FDAEnemyAttack MakeAttack(FName Name, EDAAttackShapeKind Kind, float Reach, float Damage, float Windup, float Recover, float Cooldown,
 			float MaxDistance, float MinDistance = 0.f, float Angle = 90.f, float Width = 200.f)
@@ -60,6 +84,59 @@ namespace DAEnemyPresets
 				Def.Aggro.AggroRadius = 1500.f;
 				Def.Attacks.Add(MakeAttack(TEXT("Bite"), EDAAttackShapeKind::Cone, 170.f, 8.f, 0.6f, 0.6f, 1.2f, 160.f, 0.f, 70.f));
 				Def.Attacks.Add(MakeAttack(TEXT("Lunge"), EDAAttackShapeKind::Line, 450.f, 11.f, 0.8f, 0.9f, 4.f, 450.f, 220.f, 90.f, 160.f));
+				// Wolves hunt people, but they are still animals: no coin, a pelt and some meat.
+				MakeAnimal(Def, EDAAnimalTemperament::Aggressive, EDAArmourClass::Leather,
+					{Yield(TEXT("Item_Fur"), 1, 1), Yield(TEXT("Item_RawMeat"), 1, 2), Yield(TEXT("Item_Bone"), 1, 2), Yield(TEXT("Item_Sinew"), 1, 1, 5000)});
+				Def.Animal.HerdRadius = 0.f;
+			}
+			else if (Id == Deer)
+			{
+				Fill(Def, TEXT("Red Deer"), TEXT("Wildlife"), 1, 50.f, 0.f, 500.f, 0, 0);
+				// Only fights if cornered: a hoof strike when a hunter is right on top of it.
+				Def.Attacks.Add(MakeAttack(TEXT("Kick"), EDAAttackShapeKind::Cone, 150.f, 6.f, 0.6f, 0.8f, 3.f, 140.f, 0.f, 80.f));
+				MakeAnimal(Def, EDAAnimalTemperament::Skittish, EDAArmourClass::Leather,
+					{Yield(TEXT("Item_RawMeat"), 3, 5), Yield(TEXT("Item_Hide"), 1, 2), Yield(TEXT("Item_Bone"), 1, 2),
+					 Yield(TEXT("Item_Sinew"), 1, 2), Yield(TEXT("Item_Antler"), 1, 2, 5000)});
+				Def.Animal.StartleRadius = 1800.f;
+				Def.Animal.FleeDistance = 4000.f;
+				Def.Animal.FleeSpeed = 800.f;
+				Def.Animal.HerdRadius = 2500.f;
+			}
+			else if (Id == Hare)
+			{
+				Fill(Def, TEXT("Hare"), TEXT("Wildlife"), 1, 12.f, 0.f, 400.f, 0, 0);
+				Def.Attacks.Add(MakeAttack(TEXT("Scratch"), EDAAttackShapeKind::Cone, 100.f, 2.f, 0.6f, 0.6f, 3.f, 90.f, 0.f, 60.f));
+				MakeAnimal(Def, EDAAnimalTemperament::Skittish, EDAArmourClass::None,
+					{Yield(TEXT("Item_RawMeat"), 1, 1), Yield(TEXT("Item_Hide"), 1, 1, 4000)});
+				Def.Animal.StartleRadius = 900.f;
+				Def.Animal.FleeDistance = 2000.f;
+				Def.Animal.FleeSpeed = 850.f;
+				Def.Animal.HerdRadius = 0.f;
+				Def.Animal.GrazeRadius = 400.f;
+			}
+			else if (Id == Boar)
+			{
+				Fill(Def, TEXT("Wild Boar"), TEXT("Wildlife"), 2, 90.f, 0.f, 520.f, 0, 0);
+				Def.Aggro.GiveUpSeconds = 8.f;
+				Def.Attacks.Add(MakeAttack(TEXT("Gore"), EDAAttackShapeKind::Cone, 170.f, 12.f, 0.7f, 0.8f, 1.8f, 160.f, 0.f, 80.f));
+				Def.Attacks.Add(MakeAttack(TEXT("Charge"), EDAAttackShapeKind::Line, 600.f, 16.f, 0.9f, 1.2f, 6.f, 600.f, 250.f, 90.f, 140.f));
+				MakeAnimal(Def, EDAAnimalTemperament::Defensive, EDAArmourClass::Leather,
+					{Yield(TEXT("Item_RawMeat"), 3, 4), Yield(TEXT("Item_Hide"), 1, 1), Yield(TEXT("Item_Bone"), 1, 2)});
+				Def.Animal.FleeBelowHealth = 0.15f;
+				Def.Animal.HerdRadius = 1500.f;
+			}
+			else if (Id == Bear)
+			{
+				Fill(Def, TEXT("Brown Bear"), TEXT("Wildlife"), 5, 320.f, 5.f, 560.f, 0, 0);
+				Def.Aggro.GiveUpSeconds = 14.f;
+				Def.Aggro.LeashRadius = 4000.f;
+				Def.Attacks.Add(MakeAttack(TEXT("Maul"), EDAAttackShapeKind::Cone, 220.f, 22.f, 0.8f, 1.0f, 2.f, 200.f, 0.f, 100.f));
+				Def.Attacks.Add(MakeAttack(TEXT("Rear and Slam"), EDAAttackShapeKind::Circle, 300.f, 30.f, 1.2f, 1.4f, 7.f, 260.f));
+				MakeAnimal(Def, EDAAnimalTemperament::Defensive, EDAArmourClass::Mail,
+					{Yield(TEXT("Item_RawMeat"), 6, 8), Yield(TEXT("Item_Fur"), 1, 2), Yield(TEXT("Item_Bone"), 2, 3), Yield(TEXT("Item_Sinew"), 1, 2)});
+				Def.Animal.FleeBelowHealth = 0.1f;
+				Def.Animal.HerdRadius = 0.f;
+				Def.Animal.CarcassSeconds = 240.f;
 			}
 			else if (Id == Bandit)
 			{
@@ -129,7 +206,7 @@ namespace DAEnemyPresets
 
 	TArray<FName> GetAllIds()
 	{
-		return { Wolf, Bandit, Skeleton, Brute, Warlord };
+		return { Wolf, Bandit, Skeleton, Brute, Warlord, Deer, Hare, Boar, Bear };
 	}
 
 	UDAEnemyDefinition* Create(FName Id, UObject* Outer)
@@ -195,6 +272,28 @@ namespace DAEnemyPresets
 		AddEntry(Bandit, 2, 4, 120.f);
 		AddEntry(Skeleton, 1, 3, 120.f);
 		AddEntry(Brute, 1, 1, 240.f);
+		return Table;
+	}
+
+	UDASpawnTable* CreateHuntingGroundsTable(UObject* Outer)
+	{
+		UDASpawnTable* Table = NewObject<UDASpawnTable>(Outer ? Outer : GetTransientPackage(), TEXT("SpawnTable_HuntingGrounds"), RF_Transient);
+		auto AddEntry = [Table](FName Id, int32 Min, int32 Max, float Respawn)
+		{
+			FDASpawnEntry Entry;
+			Entry.Enemy = FPrimaryAssetId(UDAEnemyDefinition::AssetType, Id);
+			Entry.MinCount = Min;
+			Entry.MaxCount = Max;
+			Entry.RespawnSeconds = Respawn;
+			Table->Entries.Add(Entry);
+		};
+		AddEntry(Deer, 4, 6, 180.f);
+		AddEntry(Hare, 2, 4, 90.f);
+		AddEntry(Boar, 1, 3, 240.f);
+		AddEntry(Bear, 0, 1, 900.f);
+		AddEntry(Wolf, 0, 2, 300.f);
+		// Herds graze together; spacing keeps them from spawning stacked.
+		Table->MinSpacing = 300.f;
 		return Table;
 	}
 }

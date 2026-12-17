@@ -4,7 +4,9 @@
 
 #include "CoreMinimal.h"
 #include "Combat/DAEnemyAttack.h"
+#include "Enemies/DAAnimalBrain.h"
 #include "Engine/DataAsset.h"
+#include "Items/DAWeaponTypes.h"
 #include "Enemies/DAEnemyLoot.h"
 #include "DAEnemyDefinition.generated.h"
 
@@ -87,6 +89,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats", meta = (ClampMin = "0.0", ClampMax = "90.0"))
 	float DamageReduction = 0.f;
 
+	/** How weapons land on it: hide counts as Leather, a bear's thick coat as Mail, a knight's harness as Plate. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats")
+	EDAArmourClass ArmourClass = EDAArmourClass::None;
+
 	/** Walking speed while chasing, in cm/s. Players run at about 600. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats", meta = (ClampMin = "50.0", Units = "cm/s"))
 	float ChaseSpeed = 450.f;
@@ -99,6 +105,13 @@ public:
 	/** Attacks the enemy chooses from. At least one. Boss definitions pick from these by phase. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Behaviour")
 	TArray<FDAEnemyAttack> Attacks;
+
+	/** Wild animal behaviour (grazing, herds, flight) and butchery. Off for people and monsters. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Behaviour")
+	FDAWildAnimalRules Animal;
+
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	bool IsAnimal() const { return Animal.bIsAnimal; }
 
 	// ---- Rewards ----
 

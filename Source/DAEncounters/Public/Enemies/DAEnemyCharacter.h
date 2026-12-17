@@ -5,9 +5,12 @@
 #include "CoreMinimal.h"
 #include "AbilitySystemInterface.h"
 #include "Combat/DAAttackTelegraph.h"
+#include "Enemies/DAAnimalBrain.h"
 #include "Enemies/DAEnemyBrain.h"
 #include "Enemies/DAEnemyContribution.h"
 #include "GameFramework/Character.h"
+#include "Interaction/DAInteractable.h"
+#include "Interaction/DAServerInteraction.h"
 #include "Loot/DADeathDrop.h"
 #include "DAEnemyCharacter.generated.h"
 
@@ -48,7 +51,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FDAEnemyDiedNative, ADAEnemyCharacter*);
  * enemy definition's ActorClass. Everything else comes from the UDAEnemyDefinition asset.
  */
 UCLASS(Blueprintable)
-class DAENCOUNTERS_API ADAEnemyCharacter : public ACharacter, public IAbilitySystemInterface
+class DAENCOUNTERS_API ADAEnemyCharacter : public ACharacter, public IAbilitySystemInterface, public IDAInteractable, public IDAServerInteractable
 {
 	GENERATED_BODY()
 
@@ -94,6 +97,22 @@ public:
 	FDAEnemyDiedNative OnDiedNative;
 
 	EDAEnemyBrainState GetBrainState() const { return Brain.GetState(); }
+
+	// ---- Wild animals ----
+
+	/** Server: a herd mate was scared by something at Threat. */
+	void ReceiveHerdAlarm(const FVector& Threat, double Now);
+
+	/** A dead animal nobody has butchered yet. Works on clients (death and butchery both replicate). */
+	UFUNCTION(BlueprintPure, Category = "Enemy|Animal")
+	bool IsButcherable() const;
+
+	// IDAInteractable (client prompt)
+	virtual FText GetInteractionPrompt(const APawn* Interactor) const override;
+	virtual void OnInteractLocal(APawn* Interactor) override;
+
+	// IDAServerInteractable: butchering. Server rolls the yield into the player's inventory, all or nothing.
+	virtual EDAInteractResult ServerInteract(ADAPlayerState& Player, APawn& Pawn) override;
 
 protected:
 	virtual void BeginPlay() override;
@@ -152,6 +171,9 @@ private:
 	void ResolveAttackHit();
 	void FinishAttack();
 
+	/** Server: grazing and flight for non-aggressive animals. True if it handled this think; false hands over to the enemy brain. */
+	bool ThinkAsAnimal(const UDAEnemyDefinition& Definition, double Now);
+
 	void HandleDamageTaken(AActor* Victim, AActor* Instigator, float Damage);
 	void HandleOutOfHealth(AActor* DamageInstigator, float DamageTaken);
 	void PayOutLoot(const TArray<TWeakObjectPtr<ADAPlayerState>>& Participants, ADAPlayerState* Killer);
@@ -172,6 +194,10 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_Telegraph)
 	FDAAttackTelegraph Telegraph;
 
+	/** The carcass has been butchered; replicated so the prompt goes away for everyone. */
+	UPROPERTY(Replicated)
+	bool bButchered = false;
+
 	UPROPERTY(Transient)
 	mutable TObjectPtr<const UDAEnemyDefinition> CachedDefinition;
 
@@ -183,6 +209,13 @@ private:
 	uint64 SpawnSeed = 1;
 
 	FVector HomeLocation = FVector::ZeroVector;
+
+	FDAAnimalBrain AnimalBrain;
+	double HerdAlarmTime = -1.0e9;
+	FVector HerdThreat = FVector::ZeroVector;
+	double DeathTime = 0.0;
+	/** Who may butcher during the exclusive window: everyone who helped kill it. */
+	TArray<TWeakObjectPtr<ADAPlayerState>> CarcassOwners;
 	TWeakObjectPtr<APawn> CurrentTarget;
 	TWeakObjectPtr<APawn> ProvokedBy;
 	double LastHurtTime = -1.0e9;

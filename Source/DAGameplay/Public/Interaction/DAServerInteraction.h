@@ -1,0 +1,100 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "UObject/Interface.h"
+#include "DAServerInteraction.generated.h"
+
+class ADAPlayerState;
+class APawn;
+
+/** How a server interaction went. Anything but Ok changed nothing. */
+UENUM(BlueprintType)
+enum class EDAInteractResult : uint8
+{
+	Ok,
+	/** The target is gone, or is not something that can be used. */
+	InvalidTarget,
+	/** The player's pawn is too far from the target (measured by the server). */
+	OutOfRange,
+	/** The player is dead or has no pawn. */
+	NotAlive,
+	/** Used up, already taken, or not ready again yet. */
+	NotAvailable,
+	/** The items would not fit in the player's inventory. */
+	NoRoom,
+	/** Missing a tool, coin or item the action needs. */
+	MissingRequirement,
+	/** Requests are coming too fast. */
+	TooFrequent,
+};
+
+UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))
+class UDAServerInteractable : public UInterface
+{
+	GENERATED_BODY()
+};
+
+/**
+ * The server half of using something in the world: butchering a carcass, working a gathering node, reading a job
+ * board. Actors implement this next to IDAInteractable (the client prompt). IDAInteractable::OnInteractLocal calls
+ * UDAInteractionComponent::RequestInteract, the server checks the player is alive and in range, then calls this.
+ *
+ * Implementations decide everything from server state. The client only says which actor it wants to use.
+ */
+class DAGAMEPLAY_API IDAServerInteractable
+{
+	GENERATED_BODY()
+
+public:
+	/** Server: Player (alive, pawn already checked to be within GetServerInteractRange) uses this actor. */
+	virtual EDAInteractResult ServerInteract(ADAPlayerState& Player, APawn& Pawn) { return EDAInteractResult::InvalidTarget; }
+
+	/** How close, in cm, the server requires the pawn to be. Keep it a little above the client's prompt range. */
+	virtual float GetServerInteractRange() const { return 350.f; }
+};
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnInteractResult, AActor*, Target, EDAInteractResult, Result);
+
+/**
+ * A player's one channel for using world actors that change server state. Lives on ADAPlayerState.
+ *
+ * Authority: the only thing the client sends is the actor. The server re-checks liveness, distance (from the pawn the
+ * server knows) and a rate limit, and the actor's own ServerInteract decides the rest.
+ */
+UCLASS(ClassGroup = (DA), meta = (BlueprintSpawnableComponent))
+class DAGAMEPLAY_API UDAInteractionComponent : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+	UDAInteractionComponent();
+
+	/** The interaction component of the player controlling Interactor (local client or server), or null. */
+	static UDAInteractionComponent* FindFor(const APawn* Interactor);
+
+	/** Ask the server to use Target. The answer arrives through OnInteractResult on the owning client. */
+	UFUNCTION(BlueprintCallable, Category = "Interaction")
+	void RequestInteract(AActor* Target);
+
+	/** Server: the same checks and call as a client request. For bots and tests. */
+	EDAInteractResult ServerTryInteract(AActor* Target);
+
+	UPROPERTY(BlueprintAssignable, Category = "Interaction")
+	FDAOnInteractResult OnInteractResult;
+
+	/** Smallest gap between two requests, in seconds. */
+	UPROPERTY(EditDefaultsOnly, Category = "Interaction", meta = (ClampMin = "0.0", Units = "s"))
+	float MinRequestInterval = 0.25f;
+
+private:
+	UFUNCTION(Server, Reliable)
+	void Server_Interact(AActor* Target);
+
+	UFUNCTION(Client, Unreliable)
+	void Client_InteractResult(AActor* Target, EDAInteractResult Result);
+
+	double LastRequestTime = -1.0e9;
+};
