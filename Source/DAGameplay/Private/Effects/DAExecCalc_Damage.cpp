@@ -44,6 +44,12 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 	EvalParams.SourceTags = Spec.CapturedSourceTags.GetAggregatedTags();
 	EvalParams.TargetTags = Spec.CapturedTargetTags.GetAggregatedTags();
 
+	// Dodge i-frames: the server ignores the hit entirely (no crit roll, no shield or health change).
+	if (EvalParams.TargetTags && EvalParams.TargetTags->HasTagExact(DAGameplayTags::State_Invulnerable))
+	{
+		return;
+	}
+
 	float Damage = FMath::Max(Spec.GetSetByCallerMagnitude(DAGameplayTags::Data_Damage, false, 0.f), 0.f);
 
 	float CritChance = 0.f;

@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DACharacterBase.h"
+#include "Abilities/DAGA_Dodge.h"
 #include "Abilities/DAGA_MeleeAttack.h"
 #include "Components/CapsuleComponent.h"
 #include "DAAbilitySystemComponent.h"
@@ -19,6 +20,7 @@ ADACharacterBase::ADACharacterBase()
 	PrimaryActorTick.bCanEverTick = true;
 
 	StartupAbilities.Add(UDAGA_MeleeAttack::StaticClass());
+	StartupAbilities.Add(UDAGA_Dodge::StaticClass());
 	DefaultAttributesEffect = UDAGE_PlayerDefaultAttributes::StaticClass();
 }
 
@@ -53,6 +55,7 @@ void ADACharacterBase::PossessedBy(AController* NewController)
 		ASC->SetLooseGameplayTagCount(DAGameplayTags::State_Dead, 0, EGameplayTagReplicationState::TagOnly);
 		ASC->GrantAbilities(StartupAbilities);
 		ASC->ApplyDefaultAttributes(DefaultAttributesEffect);
+		ASC->StartStaminaRegen();
 
 		if (const UDAAttributeSet* Attributes = ASC->GetSet<UDAAttributeSet>())
 		{

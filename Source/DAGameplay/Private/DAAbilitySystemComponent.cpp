@@ -2,7 +2,12 @@
 
 #include "DAAbilitySystemComponent.h"
 #include "Abilities/DAGameplayAbility.h"
+#include "DAAttributeSet.h"
 #include "DAGameplay.h"
+#include "DAGameplayTags.h"
+#include "Engine/World.h"
+#include "Stamina/DAStaminaRules.h"
+#include "TimerManager.h"
 
 void UDAAbilitySystemComponent::GrantAbilities(const TArray<TSubclassOf<UGameplayAbility>>& Abilities)
 {
@@ -98,5 +103,91 @@ void UDAAbilitySystemComponent::AbilityInputReleased(const FGameplayTag& InputTa
 					Instance->GetCurrentActivationInfo().GetActivationPredictionKey());
 			}
 		}
+	}
+}
+
+void UDAAbilitySystemComponent::StartStaminaRegen()
+{
+	UWorld* World = GetWorld();
+	if (!IsOwnerActorAuthoritative() || !World || !GetSet<UDAAttributeSet>())
+	{
+		return;
+	}
+
+	if (!StaminaChangedHandle.IsValid())
+	{
+		StaminaChangedHandle = GetGameplayAttributeValueChangeDelegate(UDAAttributeSet::GetStaminaAttribute())
+			.AddUObject(this, &UDAAbilitySystemComponent::OnStaminaChanged);
+	}
+
+	// A fresh spawn starts with no pending delay.
+	LastStaminaSpendTime = -1.0e9;
+	LastStaminaRegenTime = World->GetTimeSeconds();
+	if (!World->GetTimerManager().IsTimerActive(StaminaRegenTimer))
+	{
+		World->GetTimerManager().SetTimer(StaminaRegenTimer, this, &UDAAbilitySystemComponent::TickStaminaRegen,
+			FMath::Max(StaminaRegenInterval, 0.02f), true);
+	}
+}
+
+void UDAAbilitySystemComponent::StopStaminaRegen()
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(StaminaRegenTimer);
+	}
+	if (StaminaChangedHandle.IsValid())
+	{
+		GetGameplayAttributeValueChangeDelegate(UDAAttributeSet::GetStaminaAttribute()).Remove(StaminaChangedHandle);
+		StaminaChangedHandle.Reset();
+	}
+}
+
+void UDAAbilitySystemComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	StopStaminaRegen();
+	Super::EndPlay(EndPlayReason);
+}
+
+void UDAAbilitySystemComponent::OnStaminaChanged(const FOnAttributeChangeData& Data)
+{
+	if (!bApplyingStaminaRegen && Data.NewValue < Data.OldValue)
+	{
+		if (const UWorld* World = GetWorld())
+		{
+			LastStaminaSpendTime = World->GetTimeSeconds();
+		}
+	}
+}
+
+void UDAAbilitySystemComponent::TickStaminaRegen()
+{
+	const UWorld* World = GetWorld();
+	const UDAAttributeSet* Attributes = GetSet<UDAAttributeSet>();
+	if (!World || !Attributes)
+	{
+		return;
+	}
+
+	const double Now = World->GetTimeSeconds();
+	const float DeltaSeconds = static_cast<float>(Now - LastStaminaRegenTime);
+	LastStaminaRegenTime = Now;
+
+	if (HasMatchingGameplayTag(DAGameplayTags::State_Dead) || HasMatchingGameplayTag(DAGameplayTags::State_Stamina_RegenBlocked))
+	{
+		return;
+	}
+
+	const float Current = Attributes->GetStamina();
+	const float NewValue = DAStaminaRules::ComputeRegen(Current, Attributes->GetMaxStamina(),
+		Attributes->GetStaminaRegenRate(), Attributes->GetStaminaRegenDelay(),
+		static_cast<float>(Now - LastStaminaSpendTime), DeltaSeconds);
+
+	if (NewValue > Current)
+	{
+		// Move the base value by the gained amount so any temporary Stamina modifiers stay intact.
+		const FGameplayAttribute StaminaAttribute = UDAAttributeSet::GetStaminaAttribute();
+		TGuardValue<bool> RegenGuard(bApplyingStaminaRegen, true);
+		SetNumericAttributeBase(StaminaAttribute, GetNumericAttributeBase(StaminaAttribute) + (NewValue - Current));
 	}
 }

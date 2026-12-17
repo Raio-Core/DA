@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Stamina for action combat: regen rate and delay attributes, server-side regen with a post-spend delay, and a shared stamina cost effect (`UDAGE_StaminaCost`) driven by each ability's `StaminaCost`
+- `UDAGA_Dodge`: predicted root motion dash with a `State.Invulnerable` i-frame window; light melee now costs stamina. Tests under `DA.Gameplay.Stamina`
 - Comprehensive README.md with architecture diagrams, setup guides, and contributing guidelines
 - CONTRIBUTING.md with detailed development workflow and coding standards
 - GitHub Actions CI/CD pipeline (`.github/workflows/ci.yml`)

@@ -18,6 +18,8 @@ UDAGA_MeleeAttack::UDAGA_MeleeAttack()
 	SetAssetTags(FGameplayTagContainer(DAGameplayTags::Ability_Melee_Light));
 	ActivationOwnedTags.AddTag(DAGameplayTags::State_Attacking);
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Attacking);
+	ActivationBlockedTags.AddTag(DAGameplayTags::State_Dodging);
+	StaminaCost = 10.f;
 	DamageEffect = UDAGE_Damage::StaticClass();
 	Montage = TSoftObjectPtr<UAnimMontage>(FSoftObjectPath(TEXT("/Game/Variant_Combat/Anims/AM_ComboAttack.AM_ComboAttack")));
 }
@@ -25,6 +27,7 @@ UDAGA_MeleeAttack::UDAGA_MeleeAttack()
 void UDAGA_MeleeAttack::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 	const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
 {
+	// Commit pays the stamina cost; it fails cleanly (nothing spent, no swing) if Stamina is too low.
 	if (!CommitAbility(Handle, ActorInfo, ActivationInfo))
 	{
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);

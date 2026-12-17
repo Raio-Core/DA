@@ -8,6 +8,7 @@
 
 class UGameplayAbility;
 class UGameplayEffect;
+struct FOnAttributeChangeData;
 
 UCLASS()
 class DAGAMEPLAY_API UDAAbilitySystemComponent : public UAbilitySystemComponent
@@ -27,6 +28,31 @@ public:
 
 	bool HasGrantedStartupAbilities() const { return bStartupAbilitiesGranted; }
 
+	/**
+	 * Server only. Starts stamina regen (safe to call on every spawn).
+	 * Rate and delay come from the StaminaRegenRate / StaminaRegenDelay attributes; any drop in Stamina
+	 * (ability costs, blocking, a lower MaxStamina) restarts the delay. Paused while State.Dead or
+	 * State.Stamina.RegenBlocked is present.
+	 */
+	void StartStaminaRegen();
+	void StopStaminaRegen();
+
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+protected:
+	/** Seconds between server regen steps. Lower is smoother but replicates Stamina more often. */
+	UPROPERTY(EditDefaultsOnly, Category = "Stamina", meta = (ClampMin = "0.02", UIMin = "0.05", UIMax = "0.5"))
+	float StaminaRegenInterval = 0.1f;
+
 private:
+	void TickStaminaRegen();
+	void OnStaminaChanged(const FOnAttributeChangeData& Data);
+
 	bool bStartupAbilitiesGranted = false;
+
+	FTimerHandle StaminaRegenTimer;
+	FDelegateHandle StaminaChangedHandle;
+	double LastStaminaSpendTime = -1.0e9;
+	double LastStaminaRegenTime = 0.0;
+	bool bApplyingStaminaRegen = false;
 };
