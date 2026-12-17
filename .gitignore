@@ -1,14 +1,59 @@
-# Unreal Engine
+# ---------------------------------------------------------------------------
+# Unreal Engine build output and caches (anywhere, including plugins)
+# ---------------------------------------------------------------------------
 Binaries/
 Build/
 DerivedDataCache/
 Intermediate/
 Saved/
-Saved/Logs/
-Saved/Config/
-Saved/StagedBuilds/
-Saved/Crashes/
-Saved/VideoCaptures/
+Packaged/
+.vsconfig.user
+*.uatbuildrecord
+
+# ---------------------------------------------------------------------------
+# Content allowlist
+# Fab/Marketplace packs download into Content/<PackName>/. Those stay local
+# and ignored. Only assets actually placed in the game are committed, moved
+# (in the editor) into Content/ThirdParty/<Pack>/. DarkAge's own work lives
+# in Content/DarkAge/. Full packs are kept outside the repo in
+# ..\PreMade\ (one folder per pack).
+# ---------------------------------------------------------------------------
+/Content/*
+!/Content/DarkAge/
+!/Content/ThirdParty/
+!/Content/__ExternalActors__/
+!/Content/__ExternalObjects__/
+# Template content still in use (to be moved under DarkAge/ or removed)
+!/Content/Characters/
+!/Content/Input/
+!/Content/LevelPrototyping/
+!/Content/ThirdPerson/
+!/Content/Variant_Combat/
+!/Content/Variant_Platforming/
+!/Content/Variant_SideScrolling/
+!/Content/_RC/
+# (Input/ and _RC/ now empty; their content moved to DarkAge/)
+# Template-map leftovers that some Fab packs drop into ThirdPerson/
+/Content/ThirdPerson/Meshes/
+/Content/ThirdPerson/Maps/
+/Content/__ExternalActors__/ThirdPerson/Maps/
+/Content/__ExternalObjects__/ThirdPerson/Maps/
+# Personal scratch folders and per-user collections
+/Content/Developers/
+/Content/Collections/
+
+# Raw source art that should not live in the repo (keep it on disk or in a
+# separate art store; only the imported .uasset goes into LFS)
+*.blend1
+*.psb
+*.spp
+*.ztl
+*.max
+*.mb
+*.ma
+*.zip
+*.7z
+*.rar
 
 # Visual Studio
 .vs/
@@ -57,6 +102,8 @@ Desktop.ini
 
 # Unreal specific
 # (.uproject and .uplugin files must be committed: they define modules and plugins)
+*.code-workspace
+.ignore
 
 # Generated files
 *.generated.h
@@ -74,5 +121,7 @@ Desktop.ini
 *.ucas
 *.utoc
 
-# Shader cache
+# Shader cache and DDC
 *.shadercache
+*.ddp
+*.udd
