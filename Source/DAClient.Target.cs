@@ -12,6 +12,6 @@ public class DAClientTarget : TargetRules
 		Type = TargetType.Client;
 		DefaultBuildSettings = BuildSettingsVersion.V8;
 		IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_9;
-		ExtraModuleNames.AddRange(new string[] { "DA", "DACharacters", "DAGameplay", "DASimulation" });
+		ExtraModuleNames.AddRange(new string[] { "DA", "DACharacters", "DAGameplay", "DASimulation", "DAUI" });
 	}
 }

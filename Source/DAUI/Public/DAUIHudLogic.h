@@ -1,0 +1,25 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+
+/** Pure helpers for the combat HUD, testable without a world. */
+namespace DAUIHudLogic
+{
+	/** Current / Max clamped to 0..1. A zero, negative or NaN max gives 0 so a bar never shows garbage. */
+	DAUI_API float Fraction(float Current, float Max);
+
+	enum class EDodgeState : uint8
+	{
+		/** Not dodging. */
+		Ready,
+		/** Mid-dodge but the invulnerability window is not open (start-up or recovery). */
+		Dodging,
+		/** The invulnerability window is open: hits do nothing. */
+		Invulnerable,
+	};
+
+	/** Invulnerable wins over Dodging, which wins over Ready. */
+	DAUI_API EDodgeState ResolveDodgeState(bool bInvulnerable, bool bDodging);
+}
