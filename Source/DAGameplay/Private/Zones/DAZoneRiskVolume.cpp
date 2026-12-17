@@ -7,14 +7,14 @@
 ADAZoneRiskVolume::ADAZoneRiskVolume(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
-	if (UBrushComponent* Brush = GetBrushComponent())
+	if (UBrushComponent* BrushComp = GetBrushComponent())
 	{
 		// Query-only with every channel ignored: the brush keeps a physics shape so EncompassesPoint works,
 		// but it never blocks, overlaps or fires events.
-		Brush->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-		Brush->SetCollisionResponseToAllChannels(ECR_Ignore);
-		Brush->SetGenerateOverlapEvents(false);
-		Brush->SetCanEverAffectNavigation(false);
+		BrushComp->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		BrushComp->SetCollisionResponseToAllChannels(ECR_Ignore);
+		BrushComp->SetGenerateOverlapEvents(false);
+		BrushComp->SetCanEverAffectNavigation(false);
 	}
 	// Level geometry: exists on server and clients from the map, never needs to replicate.
 	bReplicates = false;
