@@ -1,0 +1,293 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "DANpcSimulation.h"
+#include "DANpcArchetype.h"
+#include "DASimulation.h"
+#include "UObject/Class.h"
+#include "Items/DARecipeDefinition.h"
+
+namespace DANpcSimulationPrivate
+{
+	constexpr double SecondsPerHour = 3600.0;
+
+	/** The needs in a fixed order, so every NPC is handled the same way every step. */
+	constexpr EDANeed AllNeeds[FDANeedValues::NumNeeds] = { EDANeed::Hunger, EDANeed::Rest, EDANeed::Safety };
+
+	void Emit(TArray<FDANpcEvent>* OutEvents, FDANpcId Npc, EDANpcEventType Type, double SimTime, FName Subject = NAME_None)
+	{
+		if (OutEvents)
+		{
+			OutEvents->Emplace(Npc, Type, SimTime, Subject);
+		}
+	}
+}
+
+FDANpcId FDANpcSimulation::AddNpc(const FDANpcSimContext& Context, const FDANpcSpawnParams& Params)
+{
+	const UDANpcArchetype* Archetype = Params.ArchetypeId.IsNone() ? nullptr : Context.Archetypes.FindArchetype(Params.ArchetypeId);
+	if (!Archetype)
+	{
+		UE_LOG(LogDASimulation, Warning, TEXT("AddNpc: unknown archetype '%s'."), *Params.ArchetypeId.ToString());
+		return FDANpcId();
+	}
+
+	FDANpcRecord Npc;
+	Npc.Id = FDANpcId(NextId++);
+	Npc.ArchetypeId = Params.ArchetypeId;
+	Npc.DisplayName = Params.DisplayName;
+	Npc.HomeRegion = Params.HomeRegion;
+	Npc.HomeLocation = Params.HomeLocation;
+	Npc.Family = Params.Family;
+
+	for (const EDANeed Need : DANpcSimulationPrivate::AllNeeds)
+	{
+		Npc.Needs.Set(Need, Archetype->GetNeedRule(Need).StartValue);
+	}
+
+	Npc.Inventory.Initialize(Archetype->InventorySlots, Archetype->MaxWeight);
+	for (const TArray<FDAItemAmount>* List : { &Archetype->StartingItems, &Params.ExtraItems })
+	{
+		for (const FDAItemAmount& Amount : *List)
+		{
+			const EDAInventoryResult Result = Npc.Inventory.AddItem(Context.Catalog, Amount.GetItemId(), Amount.Count);
+			if (Result != EDAInventoryResult::Success)
+			{
+				UE_LOG(LogDASimulation, Warning, TEXT("AddNpc: could not give %d x %s to NPC %lld (%s)."),
+					Amount.Count, *Amount.GetItemId().ToString(), Npc.Id.Value, *UEnum::GetValueAsString(Result));
+			}
+		}
+	}
+
+	const FDANpcId Id = Npc.Id;
+	IndexById.Add(Id, Npcs.Add(MoveTemp(Npc)));
+	return Id;
+}
+
+void FDANpcSimulation::Step(const FDANpcSimContext& Context, double StepSimSeconds, TArray<FDANpcEvent>* OutEvents)
+{
+	if (!FMath::IsFinite(StepSimSeconds) || StepSimSeconds <= 0.0)
+	{
+		return;
+	}
+
+	SimTimeSeconds += StepSimSeconds;
+
+	for (FDANpcRecord& Npc : Npcs)
+	{
+		if (!Npc.IsAlive())
+		{
+			continue; // The dead never act.
+		}
+		const UDANpcArchetype* Archetype = Context.Archetypes.FindArchetype(Npc.ArchetypeId);
+		if (!Archetype)
+		{
+			continue; // Archetype removed or not loaded: freeze the NPC rather than guess its rules.
+		}
+		StepNpc(Context, Npc, *Archetype, StepSimSeconds, OutEvents);
+	}
+}
+
+void FDANpcSimulation::StepNpc(const FDANpcSimContext& Context, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, double Dt, TArray<FDANpcEvent>* OutEvents)
+{
+	DecayNeeds(Npc, Archetype, Dt);
+	ProgressAction(Context, Npc, Archetype, Dt, OutEvents);
+	TryEat(Context, Npc, Archetype, OutEvents);
+
+	// Starvation: Hunger has to stay at zero, even after trying to eat, for the whole allowance.
+	if (Npc.Needs.Hunger <= 0.f)
+	{
+		Npc.StarvingSeconds += Dt;
+		const double Allowance = static_cast<double>(Archetype.StarvationDeathSimHours) * DANpcSimulationPrivate::SecondsPerHour;
+		if (Allowance > 0.0 && Npc.StarvingSeconds >= Allowance)
+		{
+			Die(Npc, EDANpcDeathCause::Starvation, OutEvents);
+			return;
+		}
+	}
+	else
+	{
+		Npc.StarvingSeconds = 0.0;
+	}
+
+	if (Npc.Action == EDANpcAction::Idle)
+	{
+		ChooseAction(Context, Npc, Archetype, OutEvents);
+	}
+}
+
+void FDANpcSimulation::DecayNeeds(FDANpcRecord& Npc, const UDANpcArchetype& Archetype, double Dt) const
+{
+	const double Hours = Dt / DANpcSimulationPrivate::SecondsPerHour;
+	for (const EDANeed Need : DANpcSimulationPrivate::AllNeeds)
+	{
+		const double Decay = FMath::Max(0.0, static_cast<double>(Archetype.GetNeedRule(Need).DecayPerSimHour)) * Hours;
+		Npc.Needs.Add(Need, static_cast<float>(-Decay));
+	}
+}
+
+void FDANpcSimulation::ProgressAction(const FDANpcSimContext& Context, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, double Dt, TArray<FDANpcEvent>* OutEvents) const
+{
+	switch (Npc.Action)
+	{
+	case EDANpcAction::Resting:
+	{
+		const double Hours = Dt / DANpcSimulationPrivate::SecondsPerHour;
+		Npc.Needs.Add(EDANeed::Rest, static_cast<float>(FMath::Max(0.f, Archetype.RestRecoveryPerSimHour) * Hours));
+		Npc.Needs.Add(EDANeed::Safety, static_cast<float>(FMath::Max(0.f, Archetype.SafetyRecoveryPerSimHour) * Hours));
+		if (Npc.Needs.Rest >= Archetype.RestUntil && Npc.Needs.Safety >= Archetype.RestUntil)
+		{
+			Npc.Action = EDANpcAction::Idle;
+			DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, EDANpcEventType::FinishedResting, SimTimeSeconds);
+		}
+		break;
+	}
+	case EDANpcAction::Working:
+	{
+		Npc.ActionRemainingSeconds -= Dt;
+		if (Npc.ActionRemainingSeconds > 0.0)
+		{
+			break;
+		}
+		// Same rule as player crafting: inputs are only taken now, after a fresh check, all or nothing.
+		const FName RecipeId = Npc.CurrentRecipeId;
+		const UDARecipeDefinition* Recipe = Context.Catalog.FindRecipeDefinition(RecipeId);
+		const bool bCrafted = Recipe && Npc.Inventory.Craft(Context.Catalog, *Recipe) == EDAInventoryResult::Success;
+		DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, bCrafted ? EDANpcEventType::Crafted : EDANpcEventType::CraftFailed, SimTimeSeconds, RecipeId);
+
+		Npc.Action = EDANpcAction::Idle;
+		Npc.CurrentRecipeId = NAME_None;
+		Npc.ActionRemainingSeconds = 0.0;
+		break;
+	}
+	case EDANpcAction::Idle:
+	default:
+		break;
+	}
+}
+
+void FDANpcSimulation::TryEat(const FDANpcSimContext& Context, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, TArray<FDANpcEvent>* OutEvents) const
+{
+	// At most one item per need per step, taken from the archetype's preference order.
+	for (const EDANeed Need : DANpcSimulationPrivate::AllNeeds)
+	{
+		if (Npc.Needs.Get(Need) >= Archetype.GetNeedRule(Need).ActBelow)
+		{
+			continue;
+		}
+		for (const FDANpcConsumable& Consumable : Archetype.Consumables)
+		{
+			const FName ItemId = Consumable.GetItemId();
+			if (Consumable.Need != Need || Consumable.Restore <= 0.f || ItemId.IsNone() || Npc.Inventory.CountItem(ItemId) <= 0)
+			{
+				continue;
+			}
+			if (Npc.Inventory.RemoveItem(ItemId, 1) == EDAInventoryResult::Success)
+			{
+				Npc.Needs.Add(Need, Consumable.Restore);
+				DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, EDANpcEventType::Ate, SimTimeSeconds, ItemId);
+				break;
+			}
+		}
+	}
+}
+
+void FDANpcSimulation::ChooseAction(const FDANpcSimContext& Context, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, TArray<FDANpcEvent>* OutEvents) const
+{
+	if (Npc.Needs.Rest < Archetype.Rest.ActBelow || Npc.Needs.Safety < Archetype.Safety.ActBelow)
+	{
+		Npc.Action = EDANpcAction::Resting;
+		DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, EDANpcEventType::StartedResting, SimTimeSeconds);
+		return;
+	}
+
+	for (const FPrimaryAssetId& RecipeAssetId : Archetype.WorkRecipes)
+	{
+		const UDARecipeDefinition* Recipe = Context.Catalog.FindRecipeDefinition(RecipeAssetId.PrimaryAssetName);
+		if (!Recipe || Npc.Inventory.CanCraft(Context.Catalog, *Recipe) != EDAInventoryResult::Success)
+		{
+			continue;
+		}
+		Npc.Action = EDANpcAction::Working;
+		Npc.CurrentRecipeId = RecipeAssetId.PrimaryAssetName;
+		Npc.ActionRemainingSeconds = CraftDurationSimSeconds(Context, Archetype, *Recipe);
+		DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, EDANpcEventType::StartedWork, SimTimeSeconds, Npc.CurrentRecipeId);
+		return;
+	}
+}
+
+double FDANpcSimulation::CraftDurationSimSeconds(const FDANpcSimContext& Context, const UDANpcArchetype& Archetype, const UDARecipeDefinition& Recipe)
+{
+	// CraftSeconds is real time (a player's craft). In sim time that is TimeRatio times longer,
+	// so at multiplier 1 an NPC produces at the same real-world pace as a player.
+	const double Seconds = static_cast<double>(FMath::Max(0.f, Recipe.CraftSeconds))
+		* FMath::Max(0.0, Context.TimeRatio)
+		* static_cast<double>(FMath::Max(0.01f, Archetype.WorkTimeMultiplier));
+	return FMath::IsFinite(Seconds) ? Seconds : 0.0;
+}
+
+bool FDANpcSimulation::KillNpc(FDANpcId Id, EDANpcDeathCause Cause, TArray<FDANpcEvent>* OutEvents)
+{
+	FDANpcRecord* Npc = FindMutableNpc(Id);
+	if (!Npc || !Npc->IsAlive())
+	{
+		return false;
+	}
+	Die(*Npc, Cause == EDANpcDeathCause::None ? EDANpcDeathCause::Killed : Cause, OutEvents);
+	return true;
+}
+
+void FDANpcSimulation::Die(FDANpcRecord& Npc, EDANpcDeathCause Cause, TArray<FDANpcEvent>* OutEvents) const
+{
+	Npc.bAlive = false;
+	Npc.DeathCause = Cause;
+	Npc.DeathSimTime = SimTimeSeconds;
+	Npc.Action = EDANpcAction::Idle;
+	Npc.CurrentRecipeId = NAME_None;
+	Npc.ActionRemainingSeconds = 0.0;
+	DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, EDANpcEventType::Died, SimTimeSeconds);
+}
+
+const FDANpcRecord* FDANpcSimulation::FindNpc(FDANpcId Id) const
+{
+	const int32* Index = IndexById.Find(Id);
+	return Index ? &Npcs[*Index] : nullptr;
+}
+
+FDANpcRecord* FDANpcSimulation::FindMutableNpc(FDANpcId Id)
+{
+	const int32* Index = IndexById.Find(Id);
+	return Index ? &Npcs[*Index] : nullptr;
+}
+
+int32 FDANpcSimulation::NumAlive() const
+{
+	int32 Count = 0;
+	for (const FDANpcRecord& Npc : Npcs)
+	{
+		Count += Npc.IsAlive() ? 1 : 0;
+	}
+	return Count;
+}
+
+void FDANpcSimulation::GatherAliveNpcsNear(const FVector& Origin, double Radius, TArray<FDANpcId>& OutIds) const
+{
+	OutIds.Reset();
+	if (Radius < 0.0)
+	{
+		return;
+	}
+	const double RadiusSquared = Radius * Radius;
+	for (const FDANpcRecord& Npc : Npcs)
+	{
+		if (Npc.IsAlive() && FVector::DistSquared(Npc.HomeLocation, Origin) <= RadiusSquared)
+		{
+			OutIds.Add(Npc.Id);
+		}
+	}
+}
+
+FDAInventory* FDANpcSimulation::GetMutableInventory(FDANpcId Id)
+{
+	FDANpcRecord* Npc = FindMutableNpc(Id);
+	return Npc && Npc->IsAlive() ? &Npc->Inventory : nullptr;
+}

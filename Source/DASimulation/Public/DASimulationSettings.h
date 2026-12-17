@@ -1,0 +1,38 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DeveloperSettings.h"
+#include "DASimulationSettings.generated.h"
+
+/**
+ * Project Settings > Game > DarkAge Simulation. Saved to Config/DefaultGame.ini.
+ * Tuning only: the rules themselves are C++ (FDANpcSimulation) and per-archetype data (UDANpcArchetype).
+ */
+UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "DarkAge Simulation"))
+class DASIMULATION_API UDASimulationSettings : public UDeveloperSettings
+{
+	GENERATED_BODY()
+
+public:
+	UDASimulationSettings();
+
+	virtual FName GetCategoryName() const override { return TEXT("Game"); }
+
+	/** Sim seconds per real second. 4 means a sim day lasts six real hours. */
+	UPROPERTY(Config, EditAnywhere, Category = "Time", meta = (ClampMin = "0.0", UIMin = "0.0", UIMax = "60.0"))
+	float TimeRatio = 4.f;
+
+	/** Length of one fixed simulation step, in sim seconds. Shorter is finer but costs more CPU. */
+	UPROPERTY(Config, EditAnywhere, Category = "Time", meta = (ClampMin = "1.0", UIMin = "1.0", Units = "s"))
+	float StepSimSeconds = 60.f;
+
+	/** Most steps run in one server frame. Time past this after a hitch is dropped, not queued. */
+	UPROPERTY(Config, EditAnywhere, Category = "Time", meta = (ClampMin = "1", UIMin = "1"))
+	int32 MaxStepsPerFrame = 8;
+
+	/** Turn the simulation off without removing anything, e.g. for combat test maps. */
+	UPROPERTY(Config, EditAnywhere, Category = "Simulation")
+	bool bSimulationEnabled = true;
+};
