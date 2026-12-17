@@ -1,0 +1,208 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "AbilitySystemInterface.h"
+#include "Combat/DAAttackTelegraph.h"
+#include "Enemies/DAEnemyBrain.h"
+#include "Enemies/DAEnemyContribution.h"
+#include "GameFramework/Character.h"
+#include "Loot/DADeathDrop.h"
+#include "DAEnemyCharacter.generated.h"
+
+class ADALootContainer;
+class ADAPlayerState;
+class UDAAbilitySystemComponent;
+class UDAAttributeSet;
+class UDAEnemyDefinition;
+
+/** What a kill looked like, for quests and anything else that cares. Server only. */
+struct DAENCOUNTERS_API FDAEnemyKillEvent
+{
+	TWeakObjectPtr<const class ADAEnemyCharacter> Enemy;
+	FName EnemyId;
+	FName Faction;
+	/** The region the enemy was spawned for; None for a hand-placed enemy. */
+	FName Region;
+	int32 Level = 1;
+	FVector Location = FVector::ZeroVector;
+	/** The player who landed the killing blow, if a player did. */
+	TWeakObjectPtr<ADAPlayerState> Killer;
+	/** Everyone who did a meaningful share of the damage, the killer included. */
+	TArray<TWeakObjectPtr<ADAPlayerState>> Participants;
+};
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FDAEnemyKilledNative, const FDAEnemyKillEvent&);
+DECLARE_MULTICAST_DELEGATE_OneParam(FDAEnemyDiedNative, ADAEnemyCharacter*);
+
+/**
+ * A hostile creature, fully server-authoritative. It owns its own ability system (players keep theirs on the player
+ * state) with the shared attribute set and damage pipeline, so player hits, shields, crits and i-frames all work on
+ * it and on the damage it deals.
+ *
+ * Server: finds targets, chases, telegraphs, deals damage, leashes, dies, pays out loot and coin.
+ * Clients: see replicated movement, health and the attack telegraph. Nothing a client sends affects any of it.
+ *
+ * Make a Blueprint subclass for the look (mesh, animation Blueprint from the purchased packs) and name it in the
+ * enemy definition's ActorClass. Everything else comes from the UDAEnemyDefinition asset.
+ */
+UCLASS(Blueprintable)
+class DAENCOUNTERS_API ADAEnemyCharacter : public ACharacter, public IAbilitySystemInterface
+{
+	GENERATED_BODY()
+
+public:
+	ADAEnemyCharacter();
+
+	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	/**
+	 * Server, before FinishSpawning (or right after spawning): gives the enemy its definition, region and home point,
+	 * applies the stats and starts thinking. Seed makes the enemy's attack choices and drops repeatable in tests and logs.
+	 */
+	void InitFromDefinition(const UDAEnemyDefinition* Definition, FName InRegion, const FVector& InHome, uint64 Seed);
+
+	/** The definition, loaded on first use (clients load it from the replicated ID). */
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	const UDAEnemyDefinition* GetDefinition() const;
+
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	FName GetDefinitionId() const { return DefinitionId; }
+
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	FName GetRegion() const { return Region; }
+
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	bool IsDead() const;
+
+	/** Health 0..1 for health bars. */
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	float GetHealthFraction() const;
+
+	/** The telegraph in progress or the last one. */
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	const FDAAttackTelegraph& GetTelegraph() const { return Telegraph; }
+
+	/** Server: fires once per kill, with who gets credit. Listeners must filter by world. */
+	static FDAEnemyKilledNative OnEnemyKilledNative;
+
+	/** Server: fires when this enemy dies, so its spawner can schedule a replacement. */
+	FDAEnemyDiedNative OnDiedNative;
+
+	EDAEnemyBrainState GetBrainState() const { return Brain.GetState(); }
+
+protected:
+	virtual void BeginPlay() override;
+
+	/** Cosmetic: a telegraph just started (on the server and on every client). Spawn a ground decal sized from Telegraph.Shape. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Enemy")
+	void OnTelegraphStarted(const FDAAttackTelegraph& NewTelegraph);
+
+	/** Cosmetic: the enemy died. Ragdoll, fade out, spawn effects. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Enemy")
+	void OnDeathCosmetic();
+
+	/** Seconds between decisions. */
+	UPROPERTY(EditDefaultsOnly, Category = "Enemy|AI", meta = (ClampMin = "0.05", Units = "s"))
+	float ThinkIntervalSeconds = 0.2f;
+
+	/** Container spawned for the drops. A Blueprint subclass can give it a mesh. */
+	UPROPERTY(EditDefaultsOnly, Category = "Enemy|Loot")
+	TSubclassOf<ADALootContainer> LootContainerClass;
+
+	/** Draw the telegraph with debug lines on clients, in non-shipping builds, until the art for it exists. */
+	UPROPERTY(EditDefaultsOnly, Category = "Enemy|Cosmetic")
+	bool bDrawDebugTelegraph = true;
+
+	// ---- Hooks for boss subclasses (server) ----
+
+	/** Attacks the enemy may start right now, as indices into the definition's Attacks. Empty = all of them. */
+	virtual void GetAllowedAttackIndices(TArray<int32>& OutIndices) const {}
+	virtual float GetDamageMultiplier() const { return 1.f; }
+	virtual float GetCooldownMultiplier() const { return 1.f; }
+	virtual float GetSpeedMultiplier() const { return 1.f; }
+	/** The enemy may not start an attack or move while this returns true (a boss roaring). */
+	virtual bool IsBusy() const { return false; }
+	/** Called every think while alive, before the brain, so a boss can react to its health. */
+	virtual void OnThink() {}
+
+	const FDAEnemyBrain& GetBrain() const { return Brain; }
+	double GetServerNow() const;
+
+private:
+	UFUNCTION()
+	void OnRep_DefinitionId();
+	UFUNCTION()
+	void OnRep_Telegraph();
+	UFUNCTION(NetMulticast, Reliable)
+	void MulticastOnDeath();
+
+	void Think();
+	void ApplyStats();
+	APawn* FindTarget(const FVector& Origin, float MaxDistance) const;
+	static bool IsLivePlayerPawn(const APawn* Pawn);
+	void MoveTowards(const FVector& Destination, float AcceptRadius);
+	void StopMoving();
+
+	void StartAttack(int32 AttackIndex, const APawn* Target);
+	void ResolveAttackHit();
+	void FinishAttack();
+
+	void HandleDamageTaken(AActor* Victim, AActor* Instigator, float Damage);
+	void HandleOutOfHealth(AActor* DamageInstigator, float DamageTaken);
+	void PayOutLoot(const TArray<TWeakObjectPtr<ADAPlayerState>>& Participants, ADAPlayerState* Killer);
+	void CompleteReset();
+
+	UPROPERTY(VisibleAnywhere, Category = "Abilities")
+	TObjectPtr<UDAAbilitySystemComponent> AbilitySystemComponent;
+
+	UPROPERTY()
+	TObjectPtr<UDAAttributeSet> AttributeSet;
+
+	UPROPERTY(ReplicatedUsing = OnRep_DefinitionId)
+	FName DefinitionId;
+
+	UPROPERTY(Replicated)
+	FName Region;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Telegraph)
+	FDAAttackTelegraph Telegraph;
+
+	UPROPERTY(Transient)
+	mutable TObjectPtr<const UDAEnemyDefinition> CachedDefinition;
+
+	// ---- Server state ----
+	FDAEnemyBrain Brain;
+	FDAEnemyContribution Contribution;
+	TMap<int32, TWeakObjectPtr<ADAPlayerState>> Contributors;
+	FDADropRandom Random{1};
+	uint64 SpawnSeed = 1;
+
+	FVector HomeLocation = FVector::ZeroVector;
+	TWeakObjectPtr<APawn> CurrentTarget;
+	TWeakObjectPtr<APawn> ProvokedBy;
+	double LastHurtTime = -1.0e9;
+
+	TArray<double> AttackReadyAt;
+	int32 LastAttackIndex = INDEX_NONE;
+	int32 ActiveAttackIndex = INDEX_NONE;
+	FVector TelegraphOrigin = FVector::ZeroVector;
+	FVector TelegraphForward = FVector::ForwardVector;
+
+	bool bDead = false;
+	bool bInitialized = false;
+
+	FTimerHandle ThinkTimer;
+	FTimerHandle HitTimer;
+	FTimerHandle FinishTimer;
+	FDelegateHandle DamageHandle;
+	FDelegateHandle OutOfHealthHandle;
+
+	// ---- Client cosmetic ----
+	double TelegraphReceivedTime = -1.0;
+	int32 LastSeenTelegraphSerial = 0;
+};

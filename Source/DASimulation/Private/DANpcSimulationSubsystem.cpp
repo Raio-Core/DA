@@ -4,6 +4,7 @@
 #include "DANpcArchetype.h"
 #include "DANpcPersistence.h"
 #include "DANpcTrader.h"
+#include "DANpcNaming.h"
 #include "DASimulation.h"
 #include "DASimulationSettings.h"
 #include "Engine/AssetManager.h"
@@ -93,6 +94,8 @@ void UDANpcSimulationSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Clock.Configure(Settings->TimeRatio, Settings->StepSimSeconds, Settings->MaxStepsPerFrame);
 	SocialRules = Settings->Social;
 	bNpcTrading = Settings->bNpcTradingEnabled;
+	WorldSeed = static_cast<uint64>(Settings->WorldSeed);
+	NamingOverrides = Settings->NamingProfiles;
 }
 
 void UDANpcSimulationSubsystem::Deinitialize()
@@ -211,7 +214,7 @@ void UDANpcSimulationSubsystem::Tick(float DeltaTime)
 	}
 
 	const DANpcSimulationSubsystemPrivate::FSubsystemArchetypes ArchetypeSource(*this);
-	const FDANpcSimContext Context(*Catalog, ArchetypeSource, Clock.GetTimeRatio());
+	const FDANpcSimContext Context = MakeContext(*Catalog, ArchetypeSource);
 	for (int32 Step = 0; Step < Steps; ++Step)
 	{
 		const int32 FirstEvent = PendingEvents.Num();
@@ -247,7 +250,25 @@ FDANpcId UDANpcSimulationSubsystem::AddNpc(const FDANpcSpawnParams& Params)
 		return FDANpcId();
 	}
 	const DANpcSimulationSubsystemPrivate::FSubsystemArchetypes ArchetypeSource(*this);
-	return Simulation.AddNpc(FDANpcSimContext(*Catalog, ArchetypeSource, Clock.GetTimeRatio()), Params);
+	return Simulation.AddNpc(MakeContext(*Catalog, ArchetypeSource), Params);
+}
+
+FDANpcSimContext UDANpcSimulationSubsystem::MakeContext(const FDAItemCatalog& Catalog, const FDANpcArchetypeSource& ArchetypeSource) const
+{
+	FDANpcSimContext Context(Catalog, ArchetypeSource, Clock.GetTimeRatio());
+	Context.WorldSeed = WorldSeed;
+	Context.NamingOverrides = &NamingOverrides;
+	return Context;
+}
+
+FText UDANpcSimulationSubsystem::GetNpcTitle(FDANpcId Id) const
+{
+	const FDANpcRecord* Npc = bRunning ? Simulation.FindNpc(Id) : nullptr;
+	if (!Npc)
+	{
+		return FText::GetEmpty();
+	}
+	return FText::FromString(FDANpcNaming::MakeTitle(*Npc, FindArchetype(Npc->ArchetypeId), FDANpcNaming::FindProfile(&NamingOverrides, Npc->FactionId)));
 }
 
 bool UDANpcSimulationSubsystem::KillNpc(FDANpcId Id, EDANpcDeathCause Cause)

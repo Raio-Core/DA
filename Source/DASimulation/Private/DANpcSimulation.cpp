@@ -3,6 +3,7 @@
 #include "DANpcSimulation.h"
 #include "DANpcPersistence.h"
 #include "DANpcArchetype.h"
+#include "DANpcNaming.h"
 #include "DASimulation.h"
 #include "UObject/Class.h"
 #include "Items/DARecipeDefinition.h"
@@ -35,7 +36,7 @@ FDANpcId FDANpcSimulation::AddNpc(const FDANpcSimContext& Context, const FDANpcS
 	FDANpcRecord Npc;
 	Npc.Id = FDANpcId(NextId++);
 	Npc.ArchetypeId = Params.ArchetypeId;
-	Npc.DisplayName = Params.DisplayName;
+	FDANpcNaming::AssignIdentity(Npc, Params, *Archetype, Context, [this](FDANpcId Other) { return FindNpc(Other); });
 	Npc.HomeRegion = Params.HomeRegion;
 	Npc.HomeLocation = Params.HomeLocation;
 

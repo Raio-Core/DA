@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "DANpcTypes.h"
 
+struct FDANamingProfile;
 class FDAItemCatalog;
 class FDANpcArchetypeSource;
 class UDANpcArchetype;
@@ -22,6 +23,10 @@ struct FDANpcSimContext
 	const FDANpcArchetypeSource& Archetypes;
 	/** Sim seconds per real second. Converts recipe CraftSeconds (real time) into sim time. */
 	double TimeRatio = 4.0;
+	/** Seeds generated names, so the same world seed and the same order of births give the same names. */
+	uint64 WorldSeed = 0;
+	/** Naming profiles that replace the built-in ones by faction. Null = built-ins only. */
+	const TArray<FDANamingProfile>* NamingOverrides = nullptr;
 };
 
 /**

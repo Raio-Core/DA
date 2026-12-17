@@ -1,0 +1,194 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "DAQuestGenerator.h"
+#include "DAQuestPurse.h"
+#include "DANpcArchetype.h"
+#include "DANpcSimulation.h"
+
+namespace
+{
+	bool IsGrievanceKind(EDAFactKind Kind)
+	{
+		return Kind == EDAFactKind::Killed || Kind == EDAFactKind::Assaulted || Kind == EDAFactKind::Robbed;
+	}
+
+	/** The pressing hunger quest for this NPC, or false. */
+	bool TryHunger(const FDAQuestGenInput& Input, const FDANpcRecord& Npc, const UDANpcArchetype& Archetype, FDAQuest& Out)
+	{
+		const float Hunger = Npc.Needs.Hunger;
+		const float Threshold = FMath::Min(Input.Rules.HungerQuestBelow, Archetype.Hunger.ActBelow);
+		if (Hunger >= Threshold)
+		{
+			return false;
+		}
+		// An NPC holding anything they eat feeds themselves; no quest.
+		const FDANpcConsumable* Wanted = nullptr;
+		for (const FDANpcConsumable& Consumable : Archetype.Consumables)
+		{
+			if (Consumable.Need != EDANeed::Hunger || Consumable.GetItemId().IsNone())
+			{
+				continue;
+			}
+			if (Npc.Inventory.CountItem(Consumable.GetItemId()) > 0)
+			{
+				return false;
+			}
+			if (!Wanted)
+			{
+				Wanted = &Consumable;
+			}
+		}
+		if (!Wanted)
+		{
+			return false;
+		}
+
+		const float Restore = FMath::Max(0.05f, Wanted->Restore);
+		const int32 Needed = FMath::CeilToInt((1.f - Hunger) / Restore);
+		Out.Kind = EDAQuestKind::Deliver;
+		Out.Reason = EDAQuestReason::Hunger;
+		Out.ItemId = Wanted->GetItemId();
+		Out.ItemCount = FMath::Clamp(Needed, 1, FMath::Max(1, Input.Rules.MaxDeliverCount));
+		Out.RewardCoins = FDAQuestLogic::DeliverReward(Input.Rules, Out.ItemCount, Hunger);
+		// Emptier is more pressing: 0 at the threshold, 1 at empty. Hunger outranks the other reasons at equal pressure.
+		Out.Priority = 1.f + (Threshold - Hunger) / FMath::Max(0.01f, Threshold);
+		return true;
+	}
+
+	bool TrySafety(const FDAQuestGenInput& Input, const FDANpcRecord& Npc, FDAQuest& Out)
+	{
+		const float Safety = Npc.Needs.Safety;
+		if (Safety >= Input.Rules.SafetyQuestBelow)
+		{
+			return false;
+		}
+		Out.Kind = EDAQuestKind::Hunt;
+		Out.Reason = EDAQuestReason::Safety;
+		Out.KillsRequired = FDAQuestLogic::HuntKills(Input.Rules, 1.f);
+		Out.RewardCoins = FDAQuestLogic::HuntReward(Input.Rules, Out.KillsRequired);
+		Out.Priority = (Input.Rules.SafetyQuestBelow - Safety) / FMath::Max(0.01f, Input.Rules.SafetyQuestBelow);
+		return true;
+	}
+
+	/** The most pressing grievance this NPC holds, or false. */
+	bool TryGrievance(const FDAQuestGenInput& Input, const FDANpcRecord& Npc, FDAQuest& Out)
+	{
+		const FDANpcMemory* Best = nullptr;
+		float BestScore = 0.f;
+		for (const FDANpcMemory& Memory : Npc.Memories)
+		{
+			if (!IsGrievanceKind(Memory.Fact.Kind) || Memory.Confidence < Input.Rules.GrievanceMinConfidence
+				|| Memory.Salience < Input.Rules.GrievanceMinSalience)
+			{
+				continue;
+			}
+			// Where it happened: the region they remember, or home if they forgot.
+			const FName Place = Memory.bKnowsRegion ? Memory.Fact.Region : Npc.HomeRegion;
+			if (Place != Npc.HomeRegion)
+			{
+				continue; // News from elsewhere does not make a local ask for help.
+			}
+			// A known player culprit is for the bounty board, not for a quest.
+			if (Memory.bKnowsActor && Memory.Fact.Actor.IsPlayer())
+			{
+				continue;
+			}
+			const float Score = Memory.Salience * Memory.Confidence;
+			if (!Best || Score > BestScore || (Score == BestScore && Memory.Fact.FactId < Best->Fact.FactId))
+			{
+				Best = &Memory;
+				BestScore = Score;
+			}
+		}
+		if (!Best)
+		{
+			return false;
+		}
+		const float Severity = Best->bKnowsSeverity ? Best->Fact.Severity : 1.f;
+		Out.Kind = EDAQuestKind::Hunt;
+		Out.Reason = EDAQuestReason::Grievance;
+		Out.SourceFactId = Best->Fact.FactId;
+		Out.KillsRequired = FDAQuestLogic::HuntKills(Input.Rules, Severity);
+		Out.RewardCoins = FDAQuestLogic::HuntReward(Input.Rules, Out.KillsRequired);
+		Out.Priority = BestScore * (1.f + FMath::Min(Severity, 3.f) / 3.f);
+		return true;
+	}
+}
+
+void FDAQuestGenerator::Generate(const FDAQuestGenInput& Input, TArray<FDAQuest>& OutOffers)
+{
+	if (Input.Room <= 0 || Input.Region.IsNone())
+	{
+		return;
+	}
+	const double Now = Input.Sim.GetSimTimeSeconds();
+	const double Lifetime = static_cast<double>(Input.Rules.OfferLifetimeSimHours) * 3600.0;
+	const TArray<FName>& Hostiles = Input.Rules.GetHostiles(Input.Region);
+
+	TArray<FDAQuest> Candidates;
+	for (const FDANpcRecord& Npc : Input.Sim.GetNpcs())
+	{
+		if (!Npc.IsAlive() || Npc.HomeRegion != Input.Region || Input.BusyGivers.Contains(Npc.Id))
+		{
+			continue;
+		}
+		const UDANpcArchetype* Archetype = Input.Archetypes.FindArchetype(Npc.ArchetypeId);
+		if (!Archetype)
+		{
+			continue;
+		}
+
+		// Their most pressing need wins. Priorities are comparable across reasons by design.
+		FDAQuest Best;
+		bool bHave = false;
+		for (int32 Reason = 0; Reason < 3; ++Reason)
+		{
+			FDAQuest Candidate;
+			bool bOk = false;
+			switch (Reason)
+			{
+			case 0: bOk = TryHunger(Input, Npc, *Archetype, Candidate); break;
+			case 1: bOk = TryGrievance(Input, Npc, Candidate); break;
+			default: bOk = TrySafety(Input, Npc, Candidate); break;
+			}
+			// The asking NPC pays: if they cannot afford this reward, they do not ask for it.
+			if (bOk && (!Input.Purse || Input.Purse->GetCoins(Npc.Id) < Candidate.RewardCoins))
+			{
+				bOk = false;
+			}
+			if (bOk && (!bHave || Candidate.Priority > Best.Priority))
+			{
+				Best = Candidate;
+				bHave = true;
+			}
+		}
+		if (!bHave)
+		{
+			continue;
+		}
+		if (Best.Kind == EDAQuestKind::Hunt)
+		{
+			if (Hostiles.IsEmpty())
+			{
+				continue;
+			}
+			Best.TargetEnemyIds = Hostiles;
+		}
+		Best.Status = EDAQuestStatus::Offered;
+		Best.Giver = Npc.Id;
+		Best.Region = Input.Region;
+		Best.CreatedSimTime = Now;
+		Best.ExpiresSimTime = Now + Lifetime;
+		Candidates.Add(MoveTemp(Best));
+	}
+
+	Candidates.Sort([](const FDAQuest& A, const FDAQuest& B)
+	{
+		return A.Priority != B.Priority ? A.Priority > B.Priority : A.Giver < B.Giver;
+	});
+	const int32 Take = FMath::Min(Candidates.Num(), Input.Room);
+	for (int32 Index = 0; Index < Take; ++Index)
+	{
+		OutOffers.Add(Candidates[Index]);
+	}
+}

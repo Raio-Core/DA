@@ -1,0 +1,172 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "DANpcTypes.h"
+#include "DAQuestTypes.generated.h"
+
+/** What a quest asks of the player. Escort is not built yet (it needs NPC actors that can walk a route). */
+UENUM(BlueprintType)
+enum class EDAQuestKind : uint8
+{
+	/** Bring items to an NPC who needs them. */
+	Deliver,
+	/** Kill a number of a kind of enemy. */
+	Hunt,
+};
+
+/** Which part of the simulation produced the quest. Kept for dialogue and debugging. */
+UENUM(BlueprintType)
+enum class EDAQuestReason : uint8
+{
+	/** An NPC is hungry and has nothing to eat. */
+	Hunger,
+	/** An NPC feels unsafe. */
+	Safety,
+	/** An NPC remembers (or has heard) of a robbery, assault or killing. */
+	Grievance,
+};
+
+UENUM(BlueprintType)
+enum class EDAQuestStatus : uint8
+{
+	/** On the board, not taken. */
+	Offered,
+	Active,
+	/** The objective is done; the player turns it in to be paid. */
+	ReadyToTurnIn,
+	Completed,
+	/** Cannot be finished any more (the giver died, was fed by someone else). No penalty. */
+	Failed,
+	Expired,
+};
+
+/** The answer to a player's quest request. Anything but Ok left everything as it was. */
+UENUM(BlueprintType)
+enum class EDAQuestResult : uint8
+{
+	Ok,
+	UnknownQuest,
+	AlreadyTaken,
+	TooManyActive,
+	NotReady,
+	MissingItems,
+	/** The giver is dead, no longer needs it, cannot carry what was delivered, or can no longer afford the reward. */
+	GiverUnavailable,
+	/** The reward cannot be paid (the purse is full). */
+	CannotPayReward,
+	Expired,
+	TooFrequent,
+	NoAuthority,
+	NoSimulation,
+};
+
+/**
+ * One quest, as the server holds it: on the board (Offered) or in a player's log. The rules for what counts as
+ * progress and completion are in FDAQuestLogic; nothing here is writable from a client.
+ */
+USTRUCT(BlueprintType)
+struct DAQUESTS_API FDAQuest
+{
+	GENERATED_BODY()
+
+	/** Unique per world, never reused. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest")
+	int64 QuestId = 0;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest")
+	EDAQuestKind Kind = EDAQuestKind::Hunt;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest")
+	EDAQuestReason Reason = EDAQuestReason::Grievance;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest")
+	EDAQuestStatus Status = EDAQuestStatus::Offered;
+
+	/** The NPC who wants it done. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest")
+	FDANpcId Giver;
+
+	/** The giver's home region: the board this quest is on. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest")
+	FName Region;
+
+	// ---- Deliver ----
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest|Deliver")
+	FName ItemId;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest|Deliver")
+	int32 ItemCount = 0;
+
+	// ---- Hunt ----
+	/** Any of these enemy IDs counts. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest|Hunt")
+	TArray<FName> TargetEnemyIds;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest|Hunt")
+	int32 KillsRequired = 0;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest|Hunt")
+	int32 Progress = 0;
+
+	/** Paid out of the giver's own purse: taken from them when a player accepts, given back if the quest ends unpaid. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest")
+	int64 RewardCoins = 0;
+
+	/** The simulation fact that prompted a Grievance quest, 0 otherwise. Lets dialogue refer to the same story. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest")
+	int64 SourceFactId = 0;
+
+	/** Higher is more pressing. Decides which offers make the board. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest")
+	float Priority = 0.f;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest")
+	double CreatedSimTime = 0.0;
+
+	/** Sim time after which the quest is gone. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest")
+	double ExpiresSimTime = 0.0;
+};
+
+/** What a player's client is allowed to know about one quest. Text is built on the server from fixed templates. */
+USTRUCT(BlueprintType)
+struct DAQUESTS_API FDAQuestView
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	int64 QuestId = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	EDAQuestKind Kind = EDAQuestKind::Hunt;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	EDAQuestStatus Status = EDAQuestStatus::Offered;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	FString Title;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	FString Description;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	FString GiverName;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	FName Region;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	int32 Progress = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	int32 Required = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	int64 RewardCoins = 0;
+
+	/** Sim hours left before it expires. */
+	UPROPERTY(BlueprintReadOnly, Category = "Quest")
+	float SimHoursLeft = 0.f;
+};
