@@ -29,6 +29,13 @@ with `UDAPersistenceSubsystem::RegisterWorldSection`. It stores world seconds an
 keeps an offset on top of the simulation's seconds (the simulation restarts at 0 because NPC records are not saved yet) and
 rebuilds the weather from the seed. At most one autosave interval of time is lost in a crash.
 
+**Remove when NPC persistence merges** (`feature/npc-market-trading` restores `SimTimeSeconds` itself, so the simulation clock
+carries world time and the offset is no longer needed). In `DAWorldEnvironment.cpp` / `.h`: delete `WorldOffsetSeconds`,
+`LastRawSeconds`, the "TEMPORARY" jump check in `Tick`, and the offset lines in `RestoreClock` (it then only restores
+`ServerSkyDayFraction`). In `DAWorldClockPersistence`: drop `WorldSeconds` from the section (bump `SectionVersion`, read
+version 1 and ignore its seconds) and update `DAWorldTimeTests`/`DAWorldClockPersistenceTests`. Keep the section itself:
+the sky's day fraction is not in the NPC save. Until then the jump check keeps the clock correct whichever section loads first.
+
 ## Sun, moon, calendar
 
 `FDAWorldTime::Compute(Rules, WorldSeconds)` is a pure function returning `FDASkyState`: hour, day, season, sun and moon

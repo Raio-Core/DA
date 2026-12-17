@@ -150,7 +150,8 @@ private:
 	// Server state
 	double ServerWorldSeconds = 0.0;
 	double ServerSkyDayFraction = 0.0;
-	/** Added to the simulation's seconds. Non-zero after a restore, because the simulation itself restarts at 0. */
+	double LastRawSeconds = 0.0;
+	/** TEMPORARY, see Docs/TDD/11. Added to the simulation's seconds. Non-zero after a restore, because the simulation itself restarts at 0. */
 	double WorldOffsetSeconds = 0.0;
 	float ServerTimeRatio = 4.f;
 	double FallbackSeconds = 0.0;
