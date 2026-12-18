@@ -414,3 +414,36 @@ void UDAWorldEnvironmentSubsystem::UnregisterEnvironment(ADAWorldEnvironment* In
 		Environment.Reset();
 	}
 }
+
+#if !UE_BUILD_SHIPPING
+bool ADAWorldEnvironment::DevSetHour(float Hour)
+{
+	if (!HasAuthority() || !FMath::IsFinite(Hour))
+	{
+		return false;
+	}
+	const double Target = FMath::Fmod(static_cast<double>(FMath::Max(0.f, Hour)), 24.0);
+	const UDAWorldEnvironmentSettings* Settings = GetDefault<UDAWorldEnvironmentSettings>();
+	if (GetConfiguredSkyDayRealSeconds() > 0.f)
+	{
+		ServerSkyDayFraction = Target / 24.0;
+	}
+	else
+	{
+		const double CurrentHour = FDAWorldTime::Compute(Settings->Time, ServerWorldSeconds).WorldHour;
+		double DeltaHours = Target - CurrentHour;
+		if (DeltaHours < 0.0)
+		{
+			DeltaHours += 24.0;
+		}
+		const double DeltaSeconds = DeltaHours * 3600.0;
+		WorldOffsetSeconds += DeltaSeconds;
+		ServerWorldSeconds += DeltaSeconds;
+		ServerSkyDayFraction = FDAWorldTime::Compute(Settings->Time, ServerWorldSeconds).WorldHour / 24.0;
+	}
+	PublishTimeSync();
+	ForceNetUpdate();
+	UE_LOG(LogDASimulation, Warning, TEXT("World environment: DEV sky set to hour %.2f"), Target);
+	return true;
+}
+#endif

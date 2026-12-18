@@ -116,6 +116,15 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "DA|World")
 	FDAWeatherChangedSignature OnWeatherChanged;
 
+#if !UE_BUILD_SHIPPING
+	/**
+	 * Dev/admin only, server: moves the sky to Hour (0-24). When the sky follows the world clock the world clock
+	 * jumps forward to that hour (never backwards, so up to 24 world hours); the NPC simulation's own clock is not
+	 * moved. When the sky runs on its own real-time day, only the sky moves.
+	 */
+	bool DevSetHour(float Hour);
+#endif
+
 	/** Most regions the server will track. A guard against a bug filling the list, not a design limit. */
 	static constexpr int32 MaxRegions = 128;
 

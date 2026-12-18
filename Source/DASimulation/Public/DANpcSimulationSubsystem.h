@@ -146,6 +146,16 @@ public:
 
 	const FDASimClock& GetClock() const { return Clock; }
 
+#if !UE_BUILD_SHIPPING
+	/** Dev/admin only: stops or restarts the simulation clock (the world clock follows it). */
+	void DevSetPaused(bool bPaused);
+	/** Dev/admin only: sim seconds per real second, 0 to 1000. */
+	void DevSetTimeRatio(float NewRatio);
+	/** Dev/admin only: runs the simulation forward now by about SimSeconds (one sim day at most). Returns steps run. */
+	int32 DevRunSimSeconds(double SimSeconds);
+#endif
+	bool IsDevPaused() const { return bDevPaused; }
+
 	/** Native read access to memories, rumour and their per-tick stats. */
 	const FDANpcSocialSystem& GetSocial() const { return Social; }
 
@@ -178,6 +188,8 @@ private:
 	TArray<FDANamingProfile> NamingOverrides;
 	FDASimClock Clock;
 	bool bRunning = false;
+	/** Dev pause (see DevSetPaused). Never set in Shipping. */
+	bool bDevPaused = false;
 	/** Player key -> person number, saved as its own world section. */
 	FDAPlayerPersonRegistry PlayerPersons;
 
@@ -190,6 +202,9 @@ private:
 
 	/** Sends every NPC that is due to its home region's market. Server only; deterministic (NPC ID order). */
 	void RunMarketVisits(const FDAItemCatalog& Catalog, const FDANpcArchetypeSource& ArchetypeSource);
+
+	/** Runs Steps simulation steps now: needs, social, NPC trading, then broadcasts the events. */
+	void RunSteps(const class UDAItemCatalogSubsystem& InCatalog, int32 Steps);
 
 	/** Events from the current frame's steps, broadcast and cleared at the end of Tick. */
 	TArray<FDANpcEvent> PendingEvents;

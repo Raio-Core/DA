@@ -93,6 +93,14 @@ public:
 	/** Coins owed per player because no bank was set or a payment failed. Paid on the next tick a bank accepts them. */
 	int64 GetOwedCoins(const FDAPlayerKey& Player) const;
 
+#if !UE_BUILD_SHIPPING
+	/**
+	 * Dev/admin only: sets a player's raw infamy. Starts the decay delay as a gain would, refreshes the nameplate,
+	 * and forgets the record at zero. Posts no automatic bounty; the regular pass withdraws one below the clear level.
+	 */
+	bool DevSetInfamy(const APlayerState* Player, float NewInfamy);
+#endif
+
 	FDAOnBountyClaimedNative OnBountyClaimedNative;
 	FDAOnBountyPostedNative OnBountyPostedNative;
 	FDAOnInfamyTierChangedNative OnInfamyTierChangedNative;
