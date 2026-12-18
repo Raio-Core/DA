@@ -8,6 +8,7 @@
 #include "Animation/DASmoothBodies.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
 #include "DANpcArchetype.h"
@@ -16,11 +17,13 @@
 #include "DASimulationSettings.h"
 #include "DAPlayerState.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "Net/UnrealNetwork.h"
+#include "SimulationNpc/DANpcActivities.h"
 #include "SimulationNpc/DANpcLooks.h"
 #include "SimulationNpc/DASimulationNpcProxySubsystem.h"
 #include "DANpcArchetypePresets.h"
@@ -71,6 +74,7 @@ void ADASimulationNpc::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ADASimulationNpc, LookSex);
 	DOREPLIFETIME(ADASimulationNpc, bCanTalk);
 	DOREPLIFETIME(ADASimulationNpc, Errand);
+	DOREPLIFETIME(ADASimulationNpc, bAtSpot);
 	DOREPLIFETIME(ADASimulationNpc, bDead);
 }
 
@@ -172,10 +176,11 @@ void ADASimulationNpc::UpdateErrand(const FDANpcRecord& Record)
 	const EDANpcBodyErrand Wanted = FDANpcBodyErrands::Choose(Record.Action, Now < MarketUntil);
 	if (Wanted != Errand)
 	{
+		// Leave the old spot first, so the new errand's work loop never starts on the way there.
+		SetArrived(false);
 		SetErrand(Wanted);
 		WanderCount = 0;
 		ErrandSpot = PickErrandSpot();
-		bArrived = false;
 		MoveRetries = 0;
 		WalkToErrandSpot();
 		return;
@@ -183,7 +188,7 @@ void ADASimulationNpc::UpdateErrand(const FDANpcRecord& Record)
 
 	if (!bArrived && FVector::DistSquared2D(GetActorLocation(), ErrandSpot) <= FMath::Square(ArriveRadius))
 	{
-		bArrived = true;
+		SetArrived(true);
 		PauseUntil = Now + FMath::FRandRange(WanderPauseMin, FMath::Max(WanderPauseMin, WanderPauseMax));
 	}
 
@@ -193,7 +198,7 @@ void ADASimulationNpc::UpdateErrand(const FDANpcRecord& Record)
 		if (Errand == EDANpcBodyErrand::Wander && Now >= PauseUntil)
 		{
 			ErrandSpot = PickErrandSpot();
-			bArrived = false;
+			SetArrived(false);
 			MoveRetries = 0;
 			WalkToErrandSpot();
 		}
@@ -211,7 +216,7 @@ void ADASimulationNpc::UpdateErrand(const FDANpcRecord& Record)
 		}
 		else
 		{
-			bArrived = true;
+			SetArrived(true);
 			PauseUntil = Now + WanderPauseMax;
 		}
 	}
@@ -269,7 +274,7 @@ void ADASimulationNpc::WalkToErrandSpot()
 	}
 	if (Result == EPathFollowingRequestResult::AlreadyAtGoal)
 	{
-		bArrived = true;
+		SetArrived(true);
 	}
 }
 
@@ -283,6 +288,101 @@ void ADASimulationNpc::SetErrand(EDANpcBodyErrand NewErrand)
 void ADASimulationNpc::OnRep_Errand(EDANpcBodyErrand OldErrand)
 {
 	OnErrandChanged(Errand, OldErrand);
+	UpdateActivity();
+}
+
+void ADASimulationNpc::SetArrived(bool bInArrived)
+{
+	bArrived = bInArrived;
+	if (bAtSpot != bInArrived)
+	{
+		bAtSpot = bInArrived;
+		OnRep_AtSpot();
+	}
+}
+
+void ADASimulationNpc::OnRep_AtSpot()
+{
+	UpdateActivity();
+}
+
+void ADASimulationNpc::UpdateActivity(bool bForce)
+{
+	const FDANpcActivity* Activity = (bPlayActivities && bAtSpot && !bDead)
+		? FDANpcActivities::Resolve(FDANpcActivities::Get(), NpcId.Value, Errand, LookRole)
+		: nullptr;
+	if (!bForce && Activity == CurrentActivity && (Activity != nullptr) == bActivityShown)
+	{
+		return;
+	}
+	CurrentActivity = Activity;
+	const bool bWasShown = bActivityShown;
+	bActivityShown = Activity != nullptr;
+
+	// A dedicated server draws nothing: only the state above matters there (for Blueprints asking IsAtErrandSpot).
+	if (GetNetMode() != NM_DedicatedServer)
+	{
+		USkeletalMeshComponent* Body = GetMesh();
+		ActivityClips.Reset();
+		TArray<UAnimSequenceBase*> Clips;
+		if (Activity)
+		{
+			for (const TSoftObjectPtr<UAnimSequenceBase>& Ref : Activity->Clips)
+			{
+				UAnimSequenceBase* Clip = Ref.LoadSynchronous();
+				// Clips on another skeleton play only once it is marked compatible in the editor; until then, skip them.
+				if (Clip && FDASmoothBodies::CanPlayOn(Clip, Body->GetSkeletalMeshAsset()))
+				{
+					Clips.Add(Clip);
+					ActivityClips.Add(Clip);
+				}
+				else if (!Clip && !Ref.IsNull())
+				{
+					UE_LOG(LogDASimulation, Verbose, TEXT("NPC body %s: activity clip %s did not load."), *GetName(), *Ref.ToString());
+				}
+			}
+		}
+		UDALocomotionAnimInstance* Anim = Cast<UDALocomotionAnimInstance>(Body->GetAnimInstance());
+		if (Anim)
+		{
+			Anim->SetStandingClips(Clips);
+		}
+
+		// The prop shows only while the work loop really plays: a tool in a hand that isn't swinging it looks wrong.
+		const bool bLoopPlays = Anim && Clips.Num() > 0;
+		UStaticMesh* PropMesh = (Activity && bLoopPlays && !Activity->Prop.IsNull()) ? Activity->Prop.LoadSynchronous() : nullptr;
+		if (PropMesh)
+		{
+			if (!WorkProp)
+			{
+				WorkProp = NewObject<UStaticMeshComponent>(this, TEXT("WorkProp"), RF_Transient);
+				WorkProp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				WorkProp->SetGenerateOverlapEvents(false);
+				WorkProp->SetCanEverAffectNavigation(false);
+				const FDANpcBodyPerformance& Perf = GetDefault<UDASimulationSettings>()->BodyPerformance;
+				WorkProp->SetCastShadow(Perf.bOutfitsCastShadows);
+				const float DrawDistance = Perf.OutfitDrawDistance > 0.f ? Perf.OutfitDrawDistance : Perf.BodyDrawDistance;
+				if (DrawDistance > 0.f)
+				{
+					WorkProp->SetCachedMaxDrawDistance(DrawDistance);
+				}
+				WorkProp->RegisterComponent();
+			}
+			WorkProp->SetStaticMesh(PropMesh);
+			WorkProp->AttachToComponent(Body, FAttachmentTransformRules::SnapToTargetNotIncludingScale, Activity->Socket);
+			WorkProp->SetRelativeTransform(Activity->PropTransform);
+			WorkProp->SetVisibility(true);
+		}
+		else if (WorkProp)
+		{
+			WorkProp->SetVisibility(false);
+		}
+	}
+
+	if (bWasShown != bActivityShown)
+	{
+		OnActivityChanged(bActivityShown);
+	}
 }
 
 void ADASimulationNpc::HandleOutOfHealth(AActor* DamageInstigator, float DamageTaken)
@@ -321,6 +421,8 @@ void ADASimulationNpc::OnRep_Dead()
 	GetCharacterMovement()->StopMovementImmediately();
 	GetCharacterMovement()->DisableMovement();
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	// Drop the work loop and the tool.
+	UpdateActivity();
 	OnDeathCosmetic();
 }
 
@@ -472,6 +574,9 @@ void ADASimulationNpc::ApplyVisuals()
 		Worn->RegisterComponent();
 		OutfitComponents.Add(Worn);
 	}
+
+	// The animation may have been rebuilt: put the work loop (if any) back on it.
+	UpdateActivity(/*bForce*/ true);
 }
 
 void ADASimulationNpc::ApplyPerformance(USkeletalMeshComponent& Component, bool bOutfit) const
