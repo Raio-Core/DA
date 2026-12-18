@@ -76,3 +76,5 @@ Desktop.ini
 
 # Shader cache
 *.shadercache
+# Animal Variety Pack (Fab): lives only on each machine, the repo is public.
+/Content/AnimalVarietyPack/
