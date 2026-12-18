@@ -1,0 +1,105 @@
+"""Builds the first grey-box level, /Game/DarkAge/Maps/Lvl_Hollow, from the prototype kit.
+
+Run headless with the editor CLOSED:
+  UnrealEditor-Cmd.exe DA.uproject -run=pythonscript "-script=D:/path/to/DA/scripts/editor/build_hollow_level.py" -unattended -nullrhi
+Layout (cm, +X is forward from the player start): a 120 m square floor, a ring wall, cover blocks, two enemy spawn
+regions, a raised boss platform at the far end, a nav mesh over everything and a gate back to the test map.
+"""
+import unreal
+
+MAP = "/Game/DarkAge/Maps/Lvl_Hollow"
+BACK = "/Game/ThirdPerson/Lvl_ThirdPerson"
+CUBE = unreal.load_asset("/Game/LevelPrototyping/Meshes/SM_Cube")
+CYL = unreal.load_asset("/Game/LevelPrototyping/Meshes/SM_Cylinder")
+GRID = unreal.load_asset("/Game/LevelPrototyping/Materials/MI_PrototypeGrid_Gray")
+
+eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+els = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+
+# Always rebuild: the level is generated, so delete the old one first (editor must be closed, file may be read-only).
+if unreal.EditorAssetLibrary.does_asset_exist(MAP):
+    unreal.EditorAssetLibrary.delete_asset(MAP)
+if True:
+    els.new_level(MAP)
+
+    def spawn(cls, loc=(0, 0, 0), scale=(1, 1, 1), label=None):
+        actor = eas.spawn_actor_from_class(cls, unreal.Vector(*loc))
+        actor.set_actor_scale3d(unreal.Vector(*scale))
+        if label:
+            actor.set_actor_label(label)
+        return actor
+
+    def _mesh_actor(mesh, loc, scale, label):
+        actor = spawn(unreal.StaticMeshActor, loc, scale, label)
+        comp = actor.static_mesh_component
+        comp.set_static_mesh(mesh)
+        if GRID:
+            comp.set_material(0, GRID)
+        return actor
+
+    def box(center, size, label):
+        """SM_Cube has its pivot at a corner (0..100 cm on every axis), so place by CENTRE and SIZE in cm."""
+        cx, cy, cz = center
+        sx, sy, sz = size
+        return _mesh_actor(CUBE, (cx - sx / 2.0, cy - sy / 2.0, cz - sz / 2.0), (sx / 100.0, sy / 100.0, sz / 100.0), label)
+
+    def cylinder(base_center, diameter, height, label):
+        """SM_Cylinder is centred in X/Y with its pivot at the bottom, 100 x 100 x 100 cm."""
+        bx, by, bz = base_center
+        return _mesh_actor(CYL, (bx, by, bz), (diameter / 100.0, diameter / 100.0, height / 100.0), label)
+
+    # Ground: 120 m square, top at Z = 0.
+    box((0, 0, -50), (12000, 12000, 100), "Floor")
+    # Ring wall, 8 m tall, 1 m thick.
+    box((6000, 0, 400), (100, 12000, 800), "Wall_East")
+    box((-6000, 0, 400), (100, 12000, 800), "Wall_West")
+    box((0, 6000, 400), (12000, 100, 800), "Wall_North")
+    box((0, -6000, 400), (12000, 100, 800), "Wall_South")
+
+    # A small village near the start: 6 houses (walls as boxes), a well and a road of flat slabs.
+    houses = [(-3600, 1400), (-3600, -1400), (-2600, 2300), (-2600, -2300), (-1400, 1500), (-1400, -1500)]
+    for i, (x, y) in enumerate(houses):
+        box((x, y, 150), (600, 500, 300), "House_%d" % i)
+        box((x, y, 330), (700, 600, 60), "HouseRoof_%d" % i)
+    cylinder((-2500, 0, 0), 200, 120, "Well")
+    box((-1800, 0, 2), (3600, 400, 4), "Road_Village")
+    box((1200, 0, 2), (6000, 400, 4), "Road_ToBoss")
+
+    # Ruined keep: four corner towers and broken wall sections.
+    for i, (x, y) in enumerate([(1500, 3200), (3500, 3200), (1500, 5000), (3500, 5000)]):
+        cylinder((x, y, 0), 350, 900, "KeepTower_%d" % i)
+    box((2500, 3200, 250), (1400, 100, 500), "KeepWall_S")
+    box((2500, 5000, 250), (1400, 100, 500), "KeepWall_N")
+    box((1500, 4100, 250), (100, 1000, 500), "KeepWall_W")
+
+    # Cover scattered across the open ground.
+    for i, (x, y) in enumerate([(-800, 1200), (600, -1500), (1400, 900), (2000, -700), (2900, -1800), (3300, 300)]):
+        box((x, y, 150), (300 + 100 * (i % 3), 150, 300), "Cover_%d" % i)
+
+    # Boss arena: raised circular platform with a ring of pillars, at the far end.
+    cylinder((4800, 0, 0), 3000, 60, "BossPlatform")
+    for i in range(8):
+        import math
+        a = i * math.pi / 4.0
+        cylinder((4800 + 1800 * math.cos(a), 1800 * math.sin(a), 0), 220, 700, "BossPillar_%d" % i)
+
+    spawn(unreal.PlayerStart, (-4800, 0, 120), label="PlayerStart")
+    spawn(unreal.DirectionalLight, (0, 0, 2000), label="Sun")
+    spawn(unreal.SkyLight, (0, 0, 1500), label="SkyLight")
+    spawn(unreal.SkyAtmosphere, (0, 0, 0), label="SkyAtmosphere")
+    spawn(unreal.ExponentialHeightFog, (0, 0, 0), label="Fog")
+
+    # Nav mesh over the whole ground (volume brush is 200 cm, so scale = size / 200).
+    spawn(unreal.NavMeshBoundsVolume, (0, 0, 200), (60, 60, 4), "NavMeshBounds")
+
+    # Enemies come from the starter spawn table: wolves, bandits, skeletons, a brute.
+    for name, loc in [("SpawnRegion_West", (1500, -2500, 0)), ("SpawnRegion_East", (2500, 1800, 0))]:
+        region = spawn(unreal.DAEnemySpawnRegion, loc, label=name)
+        region.set_editor_property("region_name", "Region_Hollow")
+        region.set_editor_property("radius", 1800.0)
+
+    # Way back to the test map, beside the player start.
+    gate = spawn(unreal.DALevelGate, (-5400, 0, 300), label="Gate_ToTestMap")
+    gate.set_editor_property("destination_level", unreal.load_asset(BACK))
+
+    unreal.log_warning("HOLLOW save=%s" % els.save_current_level())
