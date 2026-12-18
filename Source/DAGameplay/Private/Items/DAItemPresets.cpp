@@ -51,6 +51,14 @@ namespace DAItemPresetsPrivate
 			{TEXT("Item_SaltedMeat"), TEXT("Salt Meat"), TEXT("Packed in salt. Keeps a season."), 20, 0.4f, {Item_Food, Item_Food_Meat}, {}, false, EDAWeaponKind::Unarmed, EDAArmourClass::None, 24.f * 90.f, TEXT("Item_SpoiledMeat")},
 			{TEXT("Item_SpoiledMeat"), TEXT("Spoiled Meat"), TEXT("Gone green. Only the desperate, or the dogs."), 20, 0.4f, {Item_Spoiled}},
 
+			// ---- Farm produce (DALivelihoods farming): grown and raised by NPCs, eaten, fed to animals and sold ----
+			{TEXT("Item_Grain"), TEXT("Grain"), TEXT("Threshed wheat. Bake it, or feed it to the hens."), 50, 0.2f, {Item_Food}},
+			{TEXT("Item_Turnip"), TEXT("Turnip"), TEXT("Hardy and plain. Keeps a while in a cool cellar."), 30, 0.4f, {Item_Food}, {}, false, EDAWeaponKind::Unarmed, EDAArmourClass::None, 24.f * 20.f, nullptr},
+			{TEXT("Item_Cabbage"), TEXT("Cabbage"), TEXT("A tight green head from a cottage patch."), 20, 0.8f, {Item_Food}, {}, false, EDAWeaponKind::Unarmed, EDAArmourClass::None, 24.f * 10.f, nullptr},
+			{TEXT("Item_Egg"), TEXT("Egg"), TEXT("Brown, still warm from the coop."), 30, 0.05f, {Item_Food}, {}, false, EDAWeaponKind::Unarmed, EDAArmourClass::None, 24.f * 14.f, nullptr},
+			{TEXT("Item_GoatMilk"), TEXT("Goat Milk"), TEXT("A skin of fresh milk. Turns within a couple of days."), 10, 1.f, {Item_Food}, {}, false, EDAWeaponKind::Unarmed, EDAArmourClass::None, 48.f, nullptr},
+			{TEXT("Item_Bread"), TEXT("Loaf of Bread"), TEXT("Dense, dark and filling. Stale in a few days."), 20, 0.5f, {Item_Food}, {}, false, EDAWeaponKind::Unarmed, EDAArmourClass::None, 24.f * 4.f, nullptr},
+
 			// ---- Gathered ----
 			{TEXT("Item_Log"), TEXT("Log"), TEXT("A length of felled timber."), 20, 4.f, {Item_Material, Item_Material_Wood}},
 			{TEXT("Item_Stone"), TEXT("Stone"), TEXT("Quarried rough stone."), 20, 5.f, {Item_Material, Item_Material_Stone}},
@@ -87,6 +95,7 @@ namespace DAItemPresetsPrivate
 		static const TArray<FRecipeSpec> Specs = {
 			{TEXT("Recipe_CookMeat"), TEXT("Roast Meat"), {{TEXT("Item_RawMeat"), 1}}, {{TEXT("Item_CookedMeat"), 1}}, 4.f},
 			{TEXT("Recipe_SaltMeat"), TEXT("Salt Meat"), {{TEXT("Item_RawMeat"), 2}, {TEXT("Item_Salt"), 1}}, {{TEXT("Item_SaltedMeat"), 2}}, 6.f},
+			{TEXT("Recipe_BakeBread"), TEXT("Bake Bread"), {{TEXT("Item_Grain"), 3}}, {{TEXT("Item_Bread"), 2}}, 5.f},
 			{TEXT("Recipe_TanHide"), TEXT("Tan Hides"), {{TEXT("Item_Hide"), 2}}, {{TEXT("Item_Leather"), 1}}, 10.f},
 			{TEXT("Recipe_SawPlanks"), TEXT("Saw Planks"), {{TEXT("Item_Log"), 1}}, {{TEXT("Item_Plank"), 2}}, 5.f},
 			{TEXT("Recipe_SmeltIron"), TEXT("Smelt Iron"), {{TEXT("Item_IronOre"), 2}}, {{TEXT("Item_IronIngot"), 1}}, 8.f},

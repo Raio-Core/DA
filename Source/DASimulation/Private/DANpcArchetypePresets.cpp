@@ -7,7 +7,7 @@ namespace DANpcArchetypePresetsPrivate
 {
 	const TCHAR* const FactionShort[] = {TEXT("EmberCrown"), TEXT("Wyrdkin"), TEXT("GreyCloister"), TEXT("SteppeHosts"), TEXT("FreeCompanies"),
 		TEXT("Netwardens"), TEXT("IronholdClans"), TEXT("Rootwise"), TEXT("LastWard"), TEXT("Wellkeepers")};
-	const TCHAR* const Roles[] = {TEXT("Carpenter"), TEXT("Smith"), TEXT("Tanner"), TEXT("Cook"), TEXT("Soldier"), TEXT("Labourer")};
+	const TCHAR* const Roles[] = {TEXT("Carpenter"), TEXT("Smith"), TEXT("Tanner"), TEXT("Cook"), TEXT("Soldier"), TEXT("Labourer"), TEXT("Farmer")};
 
 	FPrimaryAssetId ItemAsset(const TCHAR* ItemId) { return FPrimaryAssetId(FPrimaryAssetType(TEXT("DAItem")), FName(ItemId)); }
 	FPrimaryAssetId RecipeAsset(const TCHAR* RecipeId) { return FPrimaryAssetId(FPrimaryAssetType(TEXT("DARecipe")), FName(RecipeId)); }
@@ -46,7 +46,10 @@ namespace DANpcArchetypePresetsPrivate
 		A.FactionId = FName(*(TEXT("Faction_") + Faction));
 		A.InventorySlots = 16;
 		// Everyone eats. Raw meat only when desperate: it is listed last and restores little.
-		A.Consumables = {Food(TEXT("Item_CookedMeat"), 0.6f), Food(TEXT("Item_SaltedMeat"), 0.5f), Food(TEXT("Item_RawMeat"), 0.25f)};
+		// Farm food (bread, eggs, milk, vegetables) comes before salt meat so stores are kept; raw grain only beats raw meat.
+		A.Consumables = {Food(TEXT("Item_CookedMeat"), 0.6f), Food(TEXT("Item_Bread"), 0.55f), Food(TEXT("Item_Egg"), 0.3f),
+			Food(TEXT("Item_GoatMilk"), 0.3f), Food(TEXT("Item_Cabbage"), 0.35f), Food(TEXT("Item_Turnip"), 0.3f), Food(TEXT("Item_SaltedMeat"), 0.5f),
+			Food(TEXT("Item_Grain"), 0.15f), Food(TEXT("Item_RawMeat"), 0.25f)};
 		A.StartingItems = {FDAItemAmount(TEXT("Item_SaltedMeat"), 3)};
 
 		FDANpcTradePolicy& Trade = A.TradePolicy;
@@ -81,9 +84,18 @@ namespace DANpcArchetypePresetsPrivate
 		else if (Role == TEXT("Cook"))
 		{
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleCook", "cook");
-			A.WorkRecipes = {RecipeAsset(TEXT("Recipe_CookMeat")), RecipeAsset(TEXT("Recipe_SaltMeat"))};
+			A.WorkRecipes = {RecipeAsset(TEXT("Recipe_CookMeat")), RecipeAsset(TEXT("Recipe_SaltMeat")), RecipeAsset(TEXT("Recipe_BakeBread"))};
 			Trade.Goods = {Good(TEXT("Item_RawMeat"), 4, 12, 3), Good(TEXT("Item_Salt"), 2, 6, 2),
 				Good(TEXT("Item_CookedMeat"), 3, 0, 6), Good(TEXT("Item_SaltedMeat"), 3, 0, 8)};
+		}
+		else if (Role == TEXT("Farmer"))
+		{
+			// Works village fields and pens (DALivelihoods farming); sells what the household does not eat.
+			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleFarmer", "farmer");
+			Trade.StartingCoins = 80;
+			A.StartingItems.Add(FDAItemAmount(TEXT("Item_Grain"), 6));
+			Trade.Goods.Append({Good(TEXT("Item_Grain"), 10, 0, 1), Good(TEXT("Item_Turnip"), 4, 0, 1), Good(TEXT("Item_Cabbage"), 2, 0, 2),
+				Good(TEXT("Item_Egg"), 4, 0, 1), Good(TEXT("Item_GoatMilk"), 1, 0, 2)});
 		}
 		else if (Role == TEXT("Soldier"))
 		{
