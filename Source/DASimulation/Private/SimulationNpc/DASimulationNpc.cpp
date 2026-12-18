@@ -45,6 +45,8 @@ void ADASimulationNpc::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ADASimulationNpc, Title);
 	DOREPLIFETIME(ADASimulationNpc, Archetype);
 	DOREPLIFETIME(ADASimulationNpc, bCanTalk);
+	DOREPLIFETIME(ADASimulationNpc, bKeepsShop);
+	DOREPLIFETIME(ADASimulationNpc, EscortedBy);
 	DOREPLIFETIME(ADASimulationNpc, bDead);
 }
 
@@ -59,6 +61,7 @@ void ADASimulationNpc::InitFromRecord(const FDANpcRecord& Record, const UDANpcAr
 	HomeRegion = Record.HomeRegion;
 	Archetype = InArchetype;
 	Title = InTitle;
+	bKeepsShop = InArchetype && InArchetype->Shop.bKeepsShop;
 }
 
 void ADASimulationNpc::BeginPlay()
@@ -95,6 +98,47 @@ void ADASimulationNpc::Tick(float DeltaSeconds)
 	if (!Record || !Record->IsAlive())
 	{
 		BeginDeath();
+		return;
+	}
+	if (bHasMoveTarget)
+	{
+		FVector ToTarget = MoveTarget - GetActorLocation();
+		ToTarget.Z = 0.f;
+		if (ToTarget.SizeSquared() <= FMath::Square(MoveAcceptRadius))
+		{
+			ClearMoveTarget();
+		}
+		else
+		{
+			AddMovementInput(ToTarget.GetSafeNormal(), 1.f);
+		}
+	}
+}
+
+void ADASimulationNpc::SetMoveTarget(const FVector& Target, float Speed, float AcceptRadius)
+{
+	if (!HasAuthority() || bDead)
+	{
+		return;
+	}
+	MoveTarget = Target;
+	MoveSpeed = FMath::Max(50.f, Speed);
+	MoveAcceptRadius = FMath::Max(10.f, AcceptRadius);
+	GetCharacterMovement()->MaxWalkSpeed = MoveSpeed;
+	if (!bHasMoveTarget)
+	{
+		bHasMoveTarget = true;
+		// Movement input is used up every movement tick, so feed it every frame while walking.
+		SetActorTickInterval(0.f);
+	}
+}
+
+void ADASimulationNpc::ClearMoveTarget()
+{
+	if (bHasMoveTarget)
+	{
+		bHasMoveTarget = false;
+		SetActorTickInterval(0.1f);
 	}
 }
 
@@ -116,6 +160,7 @@ void ADASimulationNpc::HandleOutOfHealth(AActor* DamageInstigator, float DamageT
 void ADASimulationNpc::BeginDeath()
 {
 	bDead = true;
+	ClearMoveTarget();
 	OnRep_Dead();
 	SetLifeSpan(DeathLingerSeconds);
 }
@@ -165,6 +210,10 @@ FText ADASimulationNpc::GetInteractionPrompt(const APawn* Interactor) const
 	if (!bCanTalk || bDead || Title.IsEmpty())
 	{
 		return FText::GetEmpty();
+	}
+	if (bKeepsShop)
+	{
+		return FText::Format(NSLOCTEXT("DASimulation", "NpcTradePrompt", "Talk and trade with {0}"), Title);
 	}
 	return FText::Format(NSLOCTEXT("DASimulation", "NpcTalkPrompt", "Talk to {0}"), Title);
 }

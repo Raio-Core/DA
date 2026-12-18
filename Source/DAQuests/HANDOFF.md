@@ -31,3 +31,12 @@ Bodies are off until `SimulationNpcClass` is set in `DefaultGame.ini` (see `DASi
 Later: more subsystem turn-in tests (`FTestWorld` in DAQuestPersistenceTests.cpp is the fixture); escort quests (undesigned).
 Known gaps: the turn-in distance check (`TurnInRadiusCm`) is off by default; players are not keyed by a persistent character ID;
 a listen-server host logs in before saved sections are registered, so their quest log is kept in the save but not applied.
+
+## Shopkeepers and escorts (WIP, branch feature/shopkeepers-escorts, paused Dec 18 2026)
+Done, unbuilt: `FDANpcShopPolicy` on archetypes (presets: carpenter, smith, tanner, cook keep shops), `FDAShopLogic`
+(pure pricing and trades), `UDAShopSubsystem` + `UDAShopComponent` (DALivelihoods/Shops), shop settings in
+UDALivelihoodSettings, shopkeeper prompt and walking (`SetMoveTarget`) on ADASimulationNpc. Escort: quest kind/reasons,
+quest fields, rules, `FDAEscortLogic` (trail following, leash, give-up, arrival), generator `TryEscort`, `EscortReward`.
+Left: escort runtime in UDAQuestSubsystem (start on talk, timer step, arrival payout, refuge relocation, stop on
+abandon), MakeView/dialogue text for escorts, persistence v2 (new fields + Kind/Reason range check), tests for shops and
+escorts, then turn `bEscorts` back on. Nothing has been compiled.

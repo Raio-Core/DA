@@ -95,6 +95,22 @@ namespace DANpcArchetypePresetsPrivate
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleLabourer", "labourer");
 			Trade.StartingCoins = 60;
 		}
+		// Crafters keep a shop: players buy their surplus and sell them their inputs, face to face, at the NPC's own prices.
+		if (Role == TEXT("Carpenter") || Role == TEXT("Smith") || Role == TEXT("Tanner") || Role == TEXT("Cook"))
+		{
+			A.Shop.bKeepsShop = true;
+		}
+		if (Role == TEXT("Cook"))
+		{
+			// The cookhouse fire is kept late.
+			A.Shop.OpenHour = 5.f;
+			A.Shop.CloseHour = 23.f;
+		}
+		else if (Role == TEXT("Smith"))
+		{
+			// Arms are dear and the smith knows it.
+			A.Shop.MarkupPercent = 140;
+		}
 		A.DisplayName = FText::FromString(FString::Printf(TEXT("%s %s"), *Faction, *Role));
 	}
 }

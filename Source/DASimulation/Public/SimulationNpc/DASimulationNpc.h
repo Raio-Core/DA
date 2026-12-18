@@ -11,6 +11,7 @@
 #include "DASimulationNpc.generated.h"
 
 class ADAPlayerState;
+class APlayerState;
 class UDAAbilitySystemComponent;
 class UDAAttributeSet;
 class UDANpcArchetype;
@@ -62,6 +63,35 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Simulation NPC")
 	void SetCanTalk(bool bInCanTalk) { bCanTalk = bInCanTalk; }
 
+	/** True if this NPC keeps a shop: talking to them also opens it. */
+	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
+	bool KeepsShop() const { return bKeepsShop; }
+
+	// ---- Walking (server only; used by escorts) ----
+
+	/**
+	 * Walk towards Target at Speed (cm/s) and stop within AcceptRadius. Straight-line steering: callers keep the target
+	 * close (escorts feed it the escorting player's own trail, so it follows the way they came round walls).
+	 */
+	void SetMoveTarget(const FVector& Target, float Speed, float AcceptRadius);
+
+	/** Stand still. */
+	void ClearMoveTarget();
+
+	/** True while walking towards a target. */
+	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
+	bool IsWalking() const { return bHasMoveTarget; }
+
+	/** True once the body is dying or dead. */
+	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
+	bool IsDead() const { return bDead; }
+
+	/** Server only: who is escorting this NPC (for nameplates: "Edda, escorted by you"). Null when nobody. */
+	void SetEscortedBy(APlayerState* InEscort) { EscortedBy = InEscort; }
+
+	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
+	APlayerState* GetEscortedBy() const { return EscortedBy; }
+
 	// IDAInteractable (client prompt)
 	virtual FText GetInteractionPrompt(const APawn* Interactor) const override;
 	virtual void OnInteractLocal(APawn* Interactor) override;
@@ -110,6 +140,18 @@ private:
 
 	UPROPERTY(Replicated)
 	bool bCanTalk = true;
+
+	UPROPERTY(Replicated)
+	bool bKeepsShop = false;
+
+	UPROPERTY(Replicated)
+	TObjectPtr<APlayerState> EscortedBy;
+
+	/** Server only: where the body is walking. */
+	FVector MoveTarget = FVector::ZeroVector;
+	float MoveSpeed = 0.f;
+	float MoveAcceptRadius = 50.f;
+	bool bHasMoveTarget = false;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Dead)
 	bool bDead = false;

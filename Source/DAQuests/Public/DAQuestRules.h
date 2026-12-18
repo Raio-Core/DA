@@ -111,6 +111,77 @@ struct DAQUESTS_API FDAQuestRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hunt")
 	bool bHuntRequiresRegionMatch = false;
 
+	// ---- Escort (from kin elsewhere, and from fear) ----
+
+	/** NPCs with kin in another region ask to be walked there. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort")
+	bool bEscorts = false; // Off until the subsystem runs escorts and saving knows the new fields (work in progress).
+
+	/** A trip shorter than this (straight line, home to the kin's door) is not worth an escort. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "0", Units = "cm"))
+	float MinEscortDistanceCm = 3000.f;
+
+	/** Nobody asks to be walked further than this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "0", Units = "cm"))
+	float MaxEscortDistanceCm = 300000.f;
+
+	/** Chance per sim day that an NPC with kin elsewhere wants to visit them. Rolled from the world's state, not at random. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float KinVisitChancePerDay = 0.1f;
+
+	/** An NPC whose Safety is below this flees to kin for good (Refuge) rather than asking for hostiles to be culled. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float RefugeSafetyBelow = 0.2f;
+
+	/** How pressing a visit is, against hunger (1..2), safety/grievance (0..2) and work orders. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "0.0", UIMax = "2.0"))
+	float KinVisitPriority = 0.4f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "0"))
+	int32 EscortRewardBase = 20;
+
+	/** Extra coin per 100 m of straight-line distance. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "0"))
+	int32 EscortRewardPer100m = 3;
+
+	/** Someone fleeing pays this much more: it matters more to them. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "0", UIMax = "200", Units = "Percent"))
+	int32 RefugeBonusPercent = 50;
+
+	/** The escort starts when the player talks to the NPC within this distance. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "0", Units = "cm"))
+	float EscortStartRadiusCm = 800.f;
+
+	/** The NPC walks until it is this close behind the player. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "50", Units = "cm"))
+	float EscortFollowDistanceCm = 300.f;
+
+	/** Further behind than this and the NPC hurries (EscortHurrySpeed instead of EscortWalkSpeed). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "50", Units = "cm"))
+	float EscortHurryDistanceCm = 900.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "50", Units = "cm/s"))
+	float EscortWalkSpeed = 300.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "50", Units = "cm/s"))
+	float EscortHurrySpeed = 550.f;
+
+	/** The NPC follows the player's own path: a point every this many cm. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "25", Units = "cm"))
+	float EscortTrailSpacingCm = 150.f;
+
+	/** If the player gets further away than this, the NPC stops and waits. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "100", Units = "cm"))
+	float EscortLeashCm = 3000.f;
+
+	/** ... and after waiting this long (real seconds), gives up and stops following. The quest stays; talk to them to go on. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "1", Units = "s"))
+	float EscortGiveUpSeconds = 60.f;
+
+	/** Arrived when the NPC is this close (2D) to the destination. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "50", Units = "cm"))
+	float EscortArriveRadiusCm = 700.f;
+
 	// ---- Rewards ----
 
 	/** No quest pays more than this, whatever the formula says. Quest coin is created from nothing, so keep it small. */
@@ -143,4 +214,7 @@ struct DAQUESTS_API FDAQuestLogic
 
 	/** Reward for a supply order of Count units at UnitPrice, with the work premium, capped by MaxRewardCoins. */
 	static int64 WorkReward(const FDAQuestRules& Rules, int32 Count, int64 UnitPrice);
+
+	/** Reward for walking an NPC DistanceCm (straight line), more if they are fleeing. Capped by MaxRewardCoins. */
+	static int64 EscortReward(const FDAQuestRules& Rules, float DistanceCm, bool bRefuge);
 };
