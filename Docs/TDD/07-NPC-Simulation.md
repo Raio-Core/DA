@@ -253,6 +253,14 @@ Places come from the region's `DASettlement` (Settlement > Places: `WorkArea`, `
 radii, `WanderRadiusFraction`). A region with no settlement does everything within `HomelessWanderRadius` of home.
 Per-body tuning (walk speed, pauses) is on the body class defaults; make a Blueprint child to change it.
 
+### Names and talking (client, DAUI)
+
+`UDAUINameplates` floats each nearby body's replicated title over its head, nearest first, faded by distance and
+hidden behind walls. Project Settings > Game > DarkAge UI > Nameplates: on/off, range, fade, max count, height, font
+size, line of sight. Pressing E on a body sends the talk request; the server's `FDADialogueResult` opens
+`UDAUIDialogueWindow` (offered work, turn-ins, hire quotes). It closes on Farewell, Escape, the NPC dying or leaving, or
+the player walking past `TalkWalkAwayDistance` (DarkAge UI > Talking).
+
 ## Content setup
 
 1. Make item and recipe assets as in [Items and Inventory](06-Items-and-Inventory.md).
