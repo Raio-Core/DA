@@ -55,6 +55,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD")
 	FSlateBrush ManaFill;
 
+	/** Border around the HUD minimap. Use Draw As = Box or Border with margins so the map shows through the middle. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD")
+	FSlateBrush MinimapFrame;
+
 	static bool IsSet(const FSlateBrush& Brush) { return Brush.GetResourceObject() != nullptr; }
 	bool HasSlotBrushes() const { return IsSet(SlotNormal); }
 	bool HasFont(const FSlateFontInfo& Font) const { return Font.FontObject != nullptr; }

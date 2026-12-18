@@ -37,3 +37,27 @@ Interaction: an actor implementing `IDAInteractable` in front of the camera and 
 ## Known gaps
 
 No item icons until `Icon` is set (`scripts/assign_item_icons.py` is unrun, editor Python). Market rows have no icons. Market page size is inferred from the largest page seen. Slots are rebuilt on every change (fine at 30 slots).
+
+## HUD minimap (feature/hud-minimap, unbuilt)
+
+Files: `DAUIMinimap`, `DAUIMinimapCapture`, `DAUIMinimapLogic`, `DAUIMinimapPrefs`, `DAUIMinimapTypes`, wired in `DAUIHud` and `DAUISubsystem`. `DAUI` now depends privately on `DAEncounters` and `DASimulation`, read-only, to tell enemies, animals and simulated NPCs apart.
+
+Compile trouble spots: `ADAUIMinimapCapture` (`USceneCaptureComponent2D` show flags `SetAtmosphere`/`SetVolumetricFog`, `UTextureRenderTarget2D::InitAutoFormat`), `FSlateBrush::SetUVRegion(FBox2f)`, the rounded-box dot brush (`ESlateBrushRoundingType::HalfHeightRadius`), `UImage::SetDesiredSizeOverride`, the mouse overrides on `UDAUIMinimap` (`NativeOnMouseCaptureLost`, `FReply::CaptureMouse(TakeWidget())`), nested non-reflected `enum class` and struct inside the `UCLASS`. Tests: `DA.UI.Minimap`.
+
+Editor setup: nothing is required. Optional, in Project Settings > Game > DarkAge UI > Minimap:
+- **Minimap Background**: Scene Capture (default, live top-down camera, no art), Map Texture (crops the map screen's picture; set Map Texture, World Min and World Max to match it), or Plain.
+- **Capture Height** must clear the tallest ground near the player (default 500 m). **Capture Lit** off draws unlit surface colours, readable at night.
+- **Minimap Class**: a Blueprint subclass of `DAUIMinimap` changes colours, sizes and scan rate in Class Defaults. Do not add widgets in its designer; the layout is built in C++.
+- **Show Other Players** is off: the map screen hides players too, and a minimap that shows them is a radar in PvP.
+- Theme: `DAUITheme` has a new **Minimap Frame** brush (Box or Border draw mode).
+- Any actor with the tag `Minimap.Hidden` never gets a dot.
+
+In PIE:
+- The minimap shows top right with your arrow in the middle. Dots: green simulated NPCs, red enemies and wolves, tan skittish or defensive animals. Dead ones vanish.
+- **N** hides and shows it; **+ / -** (or numpad) zoom. Open any screen (I, B, M, J) and the minimap gets buttons and a grip: drag it anywhere and it snaps to the nearest corner, drag the grip on its inner corner to resize, use the mouse wheel to zoom, "N up"/"Turn" switches between north-up and turning with the camera, Reset puts it back.
+- Quit and restart: position, size, zoom, rotation and hidden state come back (saved in `Saved/Config/<Platform>/GameUserSettings.ini`, section `/Script/DAUI.DAUIMinimapPrefs`).
+- Resize the game window: the minimap stays on screen and keeps its corner.
+- Check N, =, -, numpad + and - against the Input Mapping Contexts for clashes.
+- Cost: `stat scenerendering` or `profilegpu` with the minimap open; raise Capture Interval or lower Capture Resolution if the capture is expensive. Trees and roofs hide the ground under them from above.
+
+Known gaps: square only (a round minimap needs a masked material); no quest, market or party pins yet; guildmates are not shown even with players hidden; enemy definitions load on the client the first time a new kind comes near, which may hitch once.

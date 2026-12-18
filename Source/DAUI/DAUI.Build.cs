@@ -23,5 +23,12 @@ public class DAUI : ModuleRules
 			"DeveloperSettings",
 			"DAGameplay",
 		});
+
+		// Read-only, for the minimap's dots: which pawns are enemies, animals or simulated NPCs.
+		PrivateDependencyModuleNames.AddRange(new string[]
+		{
+			"DAEncounters",
+			"DASimulation",
+		});
 	}
 }

@@ -13,7 +13,8 @@ class UDAUITheme;
 
 /**
  * Owns the on-screen window for the local player: creates it once the player state exists, opens it with
- * the I (character), B (market), M (map) and J (bounties) keys and closes it with Escape. Also shows the combat HUD and the
+ * the I (character), B (market), M (map) and J (bounties) keys and closes it with Escape. N hides and shows the
+ * minimap and + / - zoom it; while a screen is open the minimap can be dragged, resized and zoomed with the mouse. Also shows the combat HUD and the
  * interaction prompt: the actor in front of the player that implements IDAInteractable is offered with E.
  * Runs only where there is a local player, never on a dedicated server.
  */
@@ -54,6 +55,10 @@ private:
 	void ToggleMap() { ToggleTab(MapTab); }
 	void ToggleBounties() { ToggleTab(BountyTab); }
 	void UpdateInteraction();
+	void ToggleMinimap();
+	void ZoomMinimapIn();
+	void ZoomMinimapOut();
+	class UDAUIMinimap* GetMinimap() const;
 	void Interact();
 
 	UPROPERTY(Transient)

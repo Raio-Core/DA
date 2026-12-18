@@ -16,6 +16,8 @@
 #include "DAPlayerState.h"
 #include "DAUIHudLogic.h"
 #include "DAUIMapLogic.h"
+#include "DAUIMinimap.h"
+#include "DAUISettings.h"
 #include "GameFramework/PlayerController.h"
 #include "DAUIWidgets.h"
 
@@ -42,6 +44,8 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 	if (WidgetTree && !WidgetTree->RootWidget)
 	{
 		UCanvasPanel* Canvas = WidgetTree->ConstructWidget<UCanvasPanel>();
+		// The canvas itself never takes the mouse, but the minimap inside it must be able to while a screen is open.
+		Canvas->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 
 		// Vitals, bottom left.
 		UVerticalBox* Vitals = WidgetTree->ConstructWidget<UVerticalBox>();
@@ -78,6 +82,23 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 		PromptSlot->SetAnchors(FAnchors(0.5f, 0.6f, 0.5f, 0.6f));
 		PromptSlot->SetAlignment(FVector2D(0.5f, 0.f));
 		PromptSlot->SetAutoSize(true);
+
+		// Minimap in a corner. It places and sizes itself from the player's saved choices.
+		const UDAUISettings* Settings = GetDefault<UDAUISettings>();
+		if (Settings->bMinimapEnabled)
+		{
+			TSubclassOf<UDAUIMinimap> MinimapClass = Settings->MinimapClass.IsNull() ? nullptr : Settings->MinimapClass.LoadSynchronous();
+			if (!MinimapClass)
+			{
+				MinimapClass = UDAUIMinimap::StaticClass();
+			}
+			Minimap = WidgetTree->ConstructWidget<UDAUIMinimap>(MinimapClass);
+			if (Minimap)
+			{
+				UCanvasPanelSlot* MinimapSlot = Canvas->AddChildToCanvas(Minimap);
+				MinimapSlot->SetZOrder(5);
+			}
+		}
 
 		WidgetTree->RootWidget = Canvas;
 	}

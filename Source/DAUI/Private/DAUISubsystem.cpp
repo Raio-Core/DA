@@ -6,6 +6,7 @@
 #include "DAPlayerState.h"
 #include "DAUI.h"
 #include "DAUIHud.h"
+#include "DAUIMinimap.h"
 #include "DAUIRoot.h"
 #include "DAUISettings.h"
 #include "DAUITheme.h"
@@ -170,6 +171,8 @@ void UDAUISubsystem::TryCreate()
 	Hud = CreateWidget<UDAUIHud>(PC, UDAUIHud::StaticClass());
 	if (Hud)
 	{
+		// Clicks pass through the HUD except where a child takes them (the minimap, while a screen is open).
+		Hud->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 		Hud->AddToViewport(10);
 	}
 	Root->AddToViewport(50);
@@ -192,6 +195,11 @@ void UDAUISubsystem::BindKeys(APlayerController* PC)
 	PC->InputComponent->BindKey(EKeys::J, IE_Pressed, this, &UDAUISubsystem::ToggleBounties);
 	PC->InputComponent->BindKey(EKeys::E, IE_Pressed, this, &UDAUISubsystem::Interact);
 	PC->InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &UDAUISubsystem::CloseWindow);
+	PC->InputComponent->BindKey(EKeys::N, IE_Pressed, this, &UDAUISubsystem::ToggleMinimap);
+	PC->InputComponent->BindKey(EKeys::Equals, IE_Pressed, this, &UDAUISubsystem::ZoomMinimapIn);
+	PC->InputComponent->BindKey(EKeys::Add, IE_Pressed, this, &UDAUISubsystem::ZoomMinimapIn);
+	PC->InputComponent->BindKey(EKeys::Hyphen, IE_Pressed, this, &UDAUISubsystem::ZoomMinimapOut);
+	PC->InputComponent->BindKey(EKeys::Subtract, IE_Pressed, this, &UDAUISubsystem::ZoomMinimapOut);
 }
 
 void UDAUISubsystem::ToggleTab(int32 Index)
@@ -225,6 +233,10 @@ void UDAUISubsystem::OpenTab(int32 Index)
 		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 		PC->SetInputMode(Mode);
 		PC->bShowMouseCursor = true;
+		if (UDAUIMinimap* Minimap = GetMinimap())
+		{
+			Minimap->SetEditable(true);
+		}
 	}
 }
 
@@ -242,5 +254,38 @@ void UDAUISubsystem::CloseWindow()
 	{
 		PC->SetInputMode(FInputModeGameOnly());
 		PC->bShowMouseCursor = false;
+	}
+	if (UDAUIMinimap* Minimap = GetMinimap())
+	{
+		Minimap->SetEditable(false);
+	}
+}
+
+UDAUIMinimap* UDAUISubsystem::GetMinimap() const
+{
+	return Hud ? Hud->GetMinimap() : nullptr;
+}
+
+void UDAUISubsystem::ToggleMinimap()
+{
+	if (UDAUIMinimap* Minimap = GetMinimap())
+	{
+		Minimap->ToggleShown();
+	}
+}
+
+void UDAUISubsystem::ZoomMinimapIn()
+{
+	if (UDAUIMinimap* Minimap = GetMinimap())
+	{
+		Minimap->ZoomBy(1);
+	}
+}
+
+void UDAUISubsystem::ZoomMinimapOut()
+{
+	if (UDAUIMinimap* Minimap = GetMinimap())
+	{
+		Minimap->ZoomBy(-1);
 	}
 }
