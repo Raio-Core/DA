@@ -9,6 +9,9 @@
 
 ADAInstancedScatter::ADAInstancedScatter()
 {
+	// Ground traces for villagers look past anything with this tag (see DASimulationNpcProxySubsystem).
+	Tags.Add(TEXT("DA.Scenery"));
+
 	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	Root->SetMobility(EComponentMobility::Static);
 	SetRootComponent(Root);

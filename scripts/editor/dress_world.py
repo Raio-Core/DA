@@ -145,7 +145,10 @@ for name, parts in raw.items():
 def house(name, x, y, yaw):
     ox, oy, oz, kit = templates[name]
     c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
-    z = ground(x, y)
+    # Stand on the lowest ground under the footprint (less a little), so no side hangs in the air on a slope.
+    hw = max(abs(p["t"][0] - ox) for p in kit) + 100
+    hh = max(abs(p["t"][1] - oy) for p in kit) + 100
+    z = min(ground(x + u * hw * c - v * hh * s, y + u * hw * s + v * hh * c) for u in (-1, 0, 1) for v in (-1, 0, 1)) - 20
     for p in kit:
         lx, ly, lz, roll, pitch, pyaw, sx, sy, sz = p["t"]
         dx, dy = lx - ox, ly - oy
@@ -185,6 +188,15 @@ for s in plan["sites"]:
                 px, py = [(cx + u, cy - r), (cx + r, cy + u), (cx - u, cy + r), (cx - r, cy - u)][edge]
                 add(WALL_MESH, px, py, ground(px, py) - 60, yaw + (0 if along_x else 90), (1.02, 1.0, 1.8))
 
+# ---------------------------------------------------------------- walkable area for villagers
+# One nav bounds volume per settlement; the mesh itself is built at run time around the player (navigation invoker).
+if "houses" in STAGES:
+    for s, (cx, cy, r) in zip(plan["sites"], footprints):
+        vol = eas.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(cx, cy, ground(cx, cy)))
+        vol.set_actor_label("SR_dress_nav")
+        half = r + 2500.0
+        vol.set_actor_scale3d(unreal.Vector(half / 100.0, half / 100.0, 30.0))       # the default brush is 200 cm a side
+
 # ---------------------------------------------------------------- roads and keep-clear
 by_id = {s["id"]: s for s in plan["sites"]}
 segments = [(by_id[r["from"]]["x"], by_id[r["from"]]["y"], by_id[r["to"]]["x"], by_id[r["to"]]["y"]) for r in plan["roads"]]
@@ -220,28 +232,90 @@ def noise(x, y, cell):
     return v(i, j) * (1 - a) * (1 - b) + v(i + 1, j) * a * (1 - b) + v(i, j + 1) * (1 - a) * b + v(i + 1, j + 1) * a * b
 
 
-# ---------------------------------------------------------------- trees and rocks (whole map)
-step = 2200.0
+# ---------------------------------------------------------------- biomes: trees, bushes, rocks (whole map)
+DMM = "/Game/DarkMedieval/Meshes/"
+SHRUBS = [DMM + "SM_Tall_Bush_0%d" % n for n in (1, 2, 3, 4)]
+DEAD_TREES = [DMM + "SM_Tree01_new", DMM + "SM_Tree02_New", DMM + "SM_Tree03_new"]
+DRY = [PLANTS + "DryPlant/SM_DryPlant00_V%d" % n for n in (1, 2, 3)] + [PLANTS + "DeadBroomBush/SM_DeadBroomBush_V%d" % n for n in (1, 2, 3)]
+FERN = [KIT_PLANTS + "SM_Fern_01", KIT_PLANTS + "SM_Fern_01_Var01"]
+ROT = (60000.0, 20000.0, 45000.0)   # centre x, y and radius of the Rootrot patch (matches the mood area below)
+# biome -> what grows. woods: share of the ground that is forest; per grid cell: trees in woods, lone trees outside,
+# shrubs, undergrowth plants, rocks.  Edit these numbers to make a biome denser or barer.
+BIOMES = {
+    "mountain":  dict(trees=PINES, woods=0.55, lone=0.06, shrubs=0.10, under=FERN, nunder=0.5, rocks=0.22),
+    "heartland": dict(trees=OAKS, woods=0.42, lone=0.07, shrubs=0.30, under=FERN, nunder=0.8, rocks=0.03),
+    "moor":      dict(trees=OAKS, woods=0.20, lone=0.05, shrubs=0.55, under=DRY, nunder=0.9, rocks=0.10),
+    "steppe":    dict(trees=OAKS, woods=0.08, lone=0.03, shrubs=0.15, under=DRY, nunder=1.6, rocks=0.14),
+    "riverside": dict(trees=OAKS, woods=0.30, lone=0.10, shrubs=0.45, under=FERN, nunder=1.4, rocks=0.04),
+    "rootrot":   dict(trees=DEAD_TREES, woods=0.60, lone=0.20, shrubs=0.0, under=DRY, nunder=1.2, rocks=0.10),
+}
+
+
+def biome(x, y, z):
+    u, v = (x + HALF) / (2 * HALF), (y + HALF) / (2 * HALF)
+    if (x - ROT[0]) ** 2 + (y - ROT[1]) ** 2 < ROT[2] ** 2:
+        return "rootrot"
+    if v > 0.72 or z > 7000:
+        return "mountain"
+    if z < 900:
+        return "riverside"
+    if u > 0.65:
+        return "steppe"
+    if u < 0.35 and v < 0.55:
+        return "moor"
+    return "heartland"
+
+
+def place(mesh, x, y, lo, hi, sink):
+    k = rng.uniform(lo, hi)
+    add(mesh, x, y, ground(x, y) - sink * k, rng.uniform(0, 360), (k, k, k))
+
+
+def clear(x, y, road=600, town=300):
+    return ground(x, y) > 100 and not in_town(x, y, town) and not near_road(x, y, road) and (x - start[0]) ** 2 + (y - start[1]) ** 2 > 900 ** 2
+
+
+step = 1600.0
 gx = -HALF + 3000
 while gx < HALF - 3000:
     gy = -HALF + 3000
     while gy < HALF - 3000:
-        x, y = gx + rng.uniform(-900, 900), gy + rng.uniform(-900, 900)
+        cx, cy = gx + rng.uniform(-600, 600), gy + rng.uniform(-600, 600)
         gy += step
-        z, sl = ground(x, y), slope(x, y)
-        if z < 200 or in_town(x, y, 600) or near_road(x, y, 800) or (x - start[0]) ** 2 + (y - start[1]) ** 2 < 1500 ** 2:
+        if not clear(cx, cy):
             continue
-        if sl > 0.35 and rng.random() < 0.25:
-            k = rng.uniform(0.8, 2.6)
-            add(rng.choice(BOULDERS[:1]), x, y, z - 30 * k, rng.uniform(0, 360), (k, k, k))
-        elif sl < 0.6 and noise(x, y, 26000.0) > 0.55 and z < 26000:
-            pine = z > 7000 or y > HALF * 0.4
-            k = rng.uniform(0.75, 1.35)
-            add(rng.choice(PINES if pine else OAKS), x, y, z - 25, rng.uniform(0, 360), (k, k, k))
-        elif rng.random() < 0.02:
-            k = rng.uniform(1.0, 3.0)
-            add(BOULDERS[1], x, y, z - 8, rng.uniform(0, 360), (k, k, k))
+        b = BIOMES[biome(cx, cy, ground(cx, cy))]
+        sl = slope(cx, cy)
+        forest = noise(cx, cy, 22000.0) > 1.0 - b["woods"] - 0.12 and sl < 0.6
+        if forest or rng.random() < b["lone"]:
+            place(rng.choice(b["trees"]), cx, cy, 0.7, 1.4, 25)
+        if rng.random() < b["shrubs"]:
+            place(rng.choice(SHRUBS), cx + rng.uniform(-700, 700), cy + rng.uniform(-700, 700), 0.6, 1.3, 10)
+        n = b["nunder"] * (1.5 if forest else 1.0)
+        while n > rng.random():
+            n -= 1.0
+            x, y = cx + rng.uniform(-750, 750), cy + rng.uniform(-750, 750)
+            if not near_road(x, y, 300):
+                place(rng.choice(b["under"]), x, y, 0.8, 1.6, 4)
+        if rng.random() < b["rocks"] * (3.0 if sl > 0.35 else 1.0):
+            big = sl > 0.35 and rng.random() < 0.35
+            x, y = cx + rng.uniform(-600, 600), cy + rng.uniform(-600, 600)
+            if big:
+                place(BOULDERS[0], x, y, 0.8, 2.6, 30)
+            else:
+                place(BOULDERS[1], x, y, 1.0, 3.0, 8)
     gx += step
+
+# roadside verges: grass and bushes where the player actually walks
+for ax, ay, bx, by in segments:
+    length = math.hypot(bx - ax, by - ay)
+    for t in range(int(length / 180.0)):
+        f = (t + rng.random()) * 180.0 / length
+        side = rng.choice((-1, 1)) * rng.uniform(360, 1400)
+        x = ax + (bx - ax) * f - (by - ay) / length * side
+        y = ay + (by - ay) * f + (bx - ax) / length * side
+        if ground(x, y) > 0 and not near_road(x, y, 320) and not in_town(x, y):
+            place(rng.choice(SHRUBS), x, y, 0.4, 0.8, 8) if rng.random() < 0.04 else place(rng.choice(GRASS), x, y, 0.6, 1.0, 4)
 
 
 # ---------------------------------------------------------------- grass around the start and every settlement
@@ -262,9 +336,9 @@ def meadow(cx, cy, inner, outer, count):
             add(rng.choice(LOW), x, y, ground(x, y) - 2, rng.uniform(0, 360), (k, k, k))
 
 
-meadow(start[0], start[1], 0, 14000, 26000)
+meadow(start[0], start[1], 0, 16000, 40000)
 for cx, cy, r in footprints:
-    meadow(cx, cy, r * 0.75, r + 6000, 1400)
+    meadow(cx, cy, r * 0.75, r + 9000, 3000)
 
 # ---------------------------------------------------------------- props, lanterns and the night mood (Dark Medieval pack)
 DM = "/Game/DarkMedieval/Meshes/"
@@ -303,12 +377,12 @@ if "mood" in STAGES:
     mood.set_editor_property("rootrot_areas", [area])
 
 # ---------------------------------------------------------------- spawn one instanced actor per category
-groups = {"houses": [], "trees": [], "rocks": [], "grass": [], "props": []}
+groups = {"houses": [], "trees": [], "rocks": [], "grass": [], "props": [], "shrubs": []}
 for key, transforms in batches.items():
     p = key[0]
-    g = "grass" if p in GRASS + LOW else "rocks" if p.startswith(ROCKS) else "trees" if p in OAKS + PINES else "props" if p.startswith("/Game/DarkMedieval/") else "houses"
+    g = "grass" if p in GRASS + LOW + FERN + DRY else "rocks" if p.startswith(ROCKS) else "trees" if p in OAKS + PINES + DEAD_TREES else "shrubs" if p in SHRUBS else "props" if p.startswith("/Game/DarkMedieval/") else "houses"
     groups[g].append((key, transforms))
-SETTINGS = {"houses": (True, 250000.0), "trees": (True, 250000.0), "rocks": (True, 150000.0), "grass": (False, 9000.0), "props": (True, 40000.0)}
+SETTINGS = {"houses": (True, 250000.0), "trees": (True, 250000.0), "rocks": (True, 150000.0), "grass": (False, 9000.0), "props": (True, 40000.0), "shrubs": (False, 40000.0)}
 total = 0
 for g, items in groups.items():
     actor = eas.spawn_actor_from_class(unreal.load_class(None, "/Script/DA.DAInstancedScatter"), unreal.Vector(0, 0, 0))
