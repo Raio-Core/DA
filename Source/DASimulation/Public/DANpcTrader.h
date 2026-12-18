@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "DANpcTypes.h"
+#include "DANpcMarketEconomy.h"
 
 class FDAItemCatalog;
 struct FDARegionalMarket;
@@ -15,6 +16,8 @@ struct FDAMarketPlaceResult;
 struct FDAMarketCollectResult;
 enum class EDAMarketResult : uint8;
 class UDANpcArchetype;
+struct FDANpcTradeGood;
+struct FDANpcTradePolicy;
 struct FDATraderId;
 
 /** What one market visit did. */
@@ -80,6 +83,28 @@ public:
 
 	/** One market visit for Npc through Market (one region). Moves only the NPC's own inventory and coin, through the market. */
 	static FDANpcTradeStats Visit(const FDAItemCatalog& Catalog, const UDANpcArchetype& Archetype, FDANpcRecord& Npc, IDANpcMarketPort& Market);
+
+	/**
+	 * The same visit with the home region's NPC bookkeeping: regional caps (FDANpcMarketLimits), the per-visit coin
+	 * cap, price memory, and the goods BuildNeedGoods adds when the archetype trades for its needs.
+	 */
+	static FDANpcTradeStats Visit(const FDAItemCatalog& Catalog, const UDANpcArchetype& Archetype, FDANpcRecord& Npc, IDANpcMarketPort& Market, const FDANpcVisitOptions& Options);
+
+	/**
+	 * The goods an NPC trades for its own life when TradePolicy.bTradeForNeeds is on, sorted by item ID:
+	 *  - demand: its preferred food for each need, enough for FoodStockSimHours less the other food it holds, and
+	 *    the inputs of its work recipes for CraftsToStock crafts. Inputs it makes itself are kept, not bought. Food it
+	 *    makes itself is bought only when it is hungry with nothing to eat, and then up to HungryBuyPercent.
+	 *  - supply: everything else it holds or has listed (crafted goods, harvests, loot) above KeepOtherItems, with its
+	 *    StartingItems kept as its kit. Anything it crafts is never listed under the inputs' cost x CraftProfitPercent.
+	 *  - price: the region's remembered price of recent trades, held inside the history band around the base price.
+	 * Items in TradePolicy.Goods and items the catalog doesn't know are left out.
+	 */
+	static TArray<FDANpcTradeGood> BuildNeedGoods(const FDAItemCatalog& Catalog, const UDANpcArchetype& Archetype, const FDANpcRecord& Npc,
+		const IDANpcMarketPort& Market, FDANpcRegionTradeState* Region = nullptr);
+
+	/** What ItemId is worth to an NPC of Policy now: the remembered (or last) trade price inside the history band, else the base price. */
+	static int64 AnchorPrice(const FDANpcTradePolicy& Policy, FName ItemId, int64 RememberedPrice);
 
 	/** The price an NPC would list Good at against these top-of-book prices (0 = no ask/bid). Never below the good's floor. */
 	static int64 ChooseSellPrice(int64 BestBid, int64 BestAsk, int64 BasePrice, int32 MinSellPercent);

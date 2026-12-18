@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "DANpcMarketEconomy.h"
 #include "DANpcNaming.h"
 #include "DAPlayerPersons.h"
 #include "DANpcSimulation.h"
@@ -183,6 +184,10 @@ private:
 
 	/** Copied from UDASimulationSettings at Initialize. */
 	bool bNpcTrading = false;
+	/** Copied from UDASimulationSettings at Initialize. */
+	FDANpcMarketLimits NpcMarketLimits;
+	/** NPC bookkeeping per region (today's caps, remembered prices). Plain data, not saved. */
+	TMap<FName, FDANpcRegionTradeState> RegionTrade;
 
 	/** Persistence section writer and reader. See DANpcPersistence.h. */
 	bool ExportSaved(TArray<uint8>& OutData) const;
