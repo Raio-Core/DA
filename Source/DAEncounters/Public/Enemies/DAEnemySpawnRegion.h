@@ -9,6 +9,18 @@
 
 class ADAEnemyCharacter;
 class UDASpawnTable;
+
+/** The built-in table a region uses when it has no SpawnTable asset. */
+UENUM(BlueprintType)
+enum class EDAStarterSpawnTable : uint8
+{
+	/** Wolves, bandits, skeletons and a brute. */
+	Wilds,
+	/** Deer herds, hares, boar, foxes, the odd bear and wolves. */
+	HuntingGrounds,
+	/** Wolf packs, a few deer, foxes and the odd bear. */
+	Uplands,
+};
 class UDAEnemyDefinition;
 
 /**
@@ -33,9 +45,12 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn")
 	TSoftObjectPtr<UDASpawnTable> SpawnTable;
 
-	/** With no SpawnTable set, fill the region from the built-in starter table (wolves, bandits, skeletons, a brute). */
+	/** With no SpawnTable set, fill the region from the built-in StarterTable. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn")
 	bool bUseStarterTableWhenEmpty = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn", meta = (EditCondition = "bUseStarterTableWhenEmpty"))
+	EDAStarterSpawnTable StarterTable = EDAStarterSpawnTable::Wilds;
 
 	/** Enemies appear anywhere inside this radius of the region's centre, in cm. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn", meta = (ClampMin = "100.0", Units = "cm"))

@@ -1,0 +1,159 @@
+{
+  "_comment": "Which mesh and clips each animal wears, by enemy definition ID. Meshes and clips come from the Animal Variety Pack, copied into the project at /Game/AnimalVarietyPack (not committed: the repo is public). Clips play from C++: idles while still, walk and run matched to speed (WalkAnimSpeed/RunAnimSpeed are the speeds the clips were made at), AttackAnims by attack name ('*' = any), DeathAnim instead of a ragdoll. MeshHeight/MeshYaw place the mesh in the capsule. An animal with no entry (Animal_Hare, Animal_Bear for now) keeps its actor's own look. Birds are ambient scenery (Project Settings > DarkAge Wildlife > Ambient Birds).",
+  "Creatures": [
+    {
+      "Id": "Animal_Deer",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Mesh": "/Game/AnimalVarietyPack/DeerStagAndDoe/Meshes/SK_DeerStag.SK_DeerStag",
+          "IdleAnims": [
+            "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_IdleBreathe.ANIM_DeerStag_IdleBreathe",
+            "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_IdleChew.ANIM_DeerStag_IdleChew",
+            "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_IdleGraze.ANIM_DeerStag_IdleGraze",
+            "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_IdleLookAround.ANIM_DeerStag_IdleLookAround",
+            "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_GrazeOnce.ANIM_DeerStag_GrazeOnce"
+          ],
+          "WalkAnim": "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_Walk.ANIM_DeerStag_Walk",
+          "RunAnim": "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_Run.ANIM_DeerStag_Run",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 800,
+          "AttackAnims": {
+            "*": "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_AntlersAttack.ANIM_DeerStag_AntlersAttack"
+          },
+          "DeathAnim": "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_Death.ANIM_DeerStag_Death",
+          "MeshHeight": -75,
+          "MeshYaw": -90,
+          "Scale": 1.0,
+          "CapsuleRadius": 45,
+          "CapsuleHalfHeight": 75
+        },
+        {
+          "Weight": 2,
+          "Mesh": "/Game/AnimalVarietyPack/DeerStagAndDoe/Meshes/SK_DeerDoe.SK_DeerDoe",
+          "IdleAnims": [
+            "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerDoe_IdleBreathe.ANIM_DeerDoe_IdleBreathe",
+            "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerDoe_IdleChew.ANIM_DeerDoe_IdleChew",
+            "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerDoe_IdleGraze.ANIM_DeerDoe_IdleGraze",
+            "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerDoe_IdleLookAround.ANIM_DeerDoe_IdleLookAround",
+            "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerDoe_GrazeOnce.ANIM_DeerDoe_GrazeOnce"
+          ],
+          "WalkAnim": "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerDoe_Walk.ANIM_DeerDoe_Walk",
+          "RunAnim": "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerDoe_Run.ANIM_DeerDoe_Run",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 800,
+          "AttackAnims": {},
+          "DeathAnim": "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerDoe_Death.ANIM_DeerDoe_Death",
+          "MeshHeight": -75,
+          "MeshYaw": -90,
+          "Scale": 1.0,
+          "CapsuleRadius": 45,
+          "CapsuleHalfHeight": 75
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Wolf",
+      "Looks": [
+        {
+          "Mesh": "/Game/AnimalVarietyPack/Wolf/Meshes/SK_Wolf.SK_Wolf",
+          "IdleAnims": [
+            "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_IdleBreathe.ANIM_Wolf_IdleBreathe",
+            "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_IdleLookAround.ANIM_Wolf_IdleLookAround",
+            "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_Howl.ANIM_Wolf_Howl"
+          ],
+          "WalkAnim": "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_Walk.ANIM_Wolf_Walk",
+          "RunAnim": "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_Run.ANIM_Wolf_Run",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 650,
+          "AttackAnims": {
+            "Bite": "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_Bite.ANIM_Wolf_Bite",
+            "Lunge": "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_JumpBite.ANIM_Wolf_JumpBite",
+            "*": "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_Bite.ANIM_Wolf_Bite"
+          },
+          "DeathAnim": "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_Death.ANIM_Wolf_Death",
+          "MeshHeight": -45,
+          "MeshYaw": -90,
+          "Scale": 1.0,
+          "CapsuleRadius": 40,
+          "CapsuleHalfHeight": 45
+        }
+      ]
+    },
+    {
+      "Id": "Animal_Fox",
+      "Looks": [
+        {
+          "Mesh": "/Game/AnimalVarietyPack/Fox/Meshes/SK_Fox.SK_Fox",
+          "IdleAnims": [
+            "/Game/AnimalVarietyPack/Fox/Animations/ANIM_Fox_IdleBreathe.ANIM_Fox_IdleBreathe",
+            "/Game/AnimalVarietyPack/Fox/Animations/ANIM_Fox_IdleLookAround.ANIM_Fox_IdleLookAround"
+          ],
+          "WalkAnim": "/Game/AnimalVarietyPack/Fox/Animations/ANIM_Fox_Walk.ANIM_Fox_Walk",
+          "RunAnim": "/Game/AnimalVarietyPack/Fox/Animations/ANIM_Fox_Run.ANIM_Fox_Run",
+          "WalkAnimSpeed": 120,
+          "RunAnimSpeed": 600,
+          "AttackAnims": {
+            "*": "/Game/AnimalVarietyPack/Fox/Animations/ANIM_Fox_Bite.ANIM_Fox_Bite"
+          },
+          "DeathAnim": "/Game/AnimalVarietyPack/Fox/Animations/ANIM_Fox_Death.ANIM_Fox_Death",
+          "MeshHeight": -28,
+          "MeshYaw": -90,
+          "Scale": 1.0,
+          "CapsuleRadius": 28,
+          "CapsuleHalfHeight": 28
+        }
+      ]
+    },
+    {
+      "Id": "Animal_Boar",
+      "Looks": [
+        {
+          "Mesh": "/Game/AnimalVarietyPack/Pig/Meshes/SK_Pig.SK_Pig",
+          "IdleAnims": [
+            "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_IdleBreathe.ANIM_Pig_IdleBreathe",
+            "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_IdleLookAround.ANIM_Pig_IdleLookAround",
+            "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_SniffleforFood.ANIM_Pig_SniffleforFood",
+            "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_Chew.ANIM_Pig_Chew"
+          ],
+          "WalkAnim": "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_Walk.ANIM_Pig_Walk",
+          "RunAnim": "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_Run.ANIM_Pig_Run",
+          "WalkAnimSpeed": 100,
+          "RunAnimSpeed": 450,
+          "AttackAnims": {
+            "Gore": "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_attack.ANIM_Pig_attack",
+            "Charge": "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_JumpAttack.ANIM_Pig_JumpAttack",
+            "*": "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_attack.ANIM_Pig_attack"
+          },
+          "DeathAnim": "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_Death.ANIM_Pig_Death",
+          "MeshHeight": -40,
+          "MeshYaw": -90,
+          "Scale": 1.0,
+          "CapsuleRadius": 40,
+          "CapsuleHalfHeight": 40
+        }
+      ]
+    }
+  ],
+  "Birds": [
+    {
+      "Id": "Crow",
+      "Weight": 1,
+      "Mesh": "/Game/AnimalVarietyPack/Crow/Meshes/SK_Crow.SK_Crow",
+      "IdleAnims": [
+        "/Game/AnimalVarietyPack/Crow/Animations/ANIM_Crow_IdleLookAround.ANIM_Crow_IdleLookAround",
+        "/Game/AnimalVarietyPack/Crow/Animations/ANIM_Crow_IdleScratchWing.ANIM_Crow_IdleScratchWing",
+        "/Game/AnimalVarietyPack/Crow/Animations/ANIM_Crow_IdleStretchWings.ANIM_Crow_IdleStretchWings",
+        "/Game/AnimalVarietyPack/Crow/Animations/ANIM_Crow_EatSomething.ANIM_Crow_EatSomething",
+        "/Game/AnimalVarietyPack/Crow/Animations/ANIM_Crow_EatSomething.ANIM_Crow_EatSomething"
+      ],
+      "WalkAnim": "/Game/AnimalVarietyPack/Crow/Animations/ANIM_Crow_Walk.ANIM_Crow_Walk",
+      "TakeOffAnim": "/Game/AnimalVarietyPack/Crow/Animations/ANIM_Crow_TakeOff.ANIM_Crow_TakeOff",
+      "FlyAnim": "/Game/AnimalVarietyPack/Crow/Animations/ANIM_Crow_Fly.ANIM_Crow_Fly",
+      "GlideAnim": "/Game/AnimalVarietyPack/Crow/Animations/ANIM_Crow_Glide.ANIM_Crow_Glide",
+      "LandAnim": "/Game/AnimalVarietyPack/Crow/Animations/ANIM_Crow_Landing.ANIM_Crow_Landing",
+      "MeshYaw": -90,
+      "Scale": 1.0
+    }
+  ]
+}
