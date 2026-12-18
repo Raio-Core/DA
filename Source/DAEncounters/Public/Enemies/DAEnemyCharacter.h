@@ -26,6 +26,10 @@ struct DAENCOUNTERS_API FDAEnemyKillEvent
 	TWeakObjectPtr<const class ADAEnemyCharacter> Enemy;
 	FName EnemyId;
 	FName Faction;
+	/** The power an outlaw or deserter came from; None for beasts and monsters. */
+	FName OriginFaction;
+	/** True for Rootrot-touched enemies (blighted beasts, the root-touched, the roots themselves). */
+	bool bRootrotTouched = false;
 	/** The region the enemy was spawned for; None for a hand-placed enemy. */
 	FName Region;
 	int32 Level = 1;
