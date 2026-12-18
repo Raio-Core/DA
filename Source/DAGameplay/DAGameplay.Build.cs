@@ -22,6 +22,9 @@ public class DAGameplay : ModuleRules
 
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
+			// World content JSON (Content/DarkAge/Data) read with FJsonObjectConverter.
+			"Json",
+			"JsonUtilities",
 			// UDAPersistenceSettings (Project Settings > Game > DarkAge Persistence).
 			"DeveloperSettings",
 			// FUniqueNetIdWrapper::ToString (stable trader IDs) lives in CoreOnline.

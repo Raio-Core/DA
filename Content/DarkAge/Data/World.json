@@ -1,0 +1,9080 @@
+{
+ "WorldName": "the Sundered Reach",
+ "WorldByname": "the Broken Hundreds",
+ "Continent": "Vesterholm",
+ "BlightName": "the Rootrot",
+ "Factions": [
+  {
+   "Id": "Faction_EmberCrown",
+   "Name": "the Hearthcrown",
+   "Adjective": "Hearthcrown",
+   "Capital": "Kingshearth",
+   "PackName": "Hearthcrown"
+  },
+  {
+   "Id": "Faction_Wyrdkin",
+   "Name": "the Barrow Clans",
+   "Adjective": "Barrow",
+   "Capital": "Mound of the First Fire",
+   "PackName": "Barrow Clans"
+  },
+  {
+   "Id": "Faction_GreyCloister",
+   "Name": "the Order of the Ashen Bell",
+   "Adjective": "Ashen Bell",
+   "Capital": "Bellhouse Prime",
+   "PackName": "Order of the Ashen Bell"
+  },
+  {
+   "Id": "Faction_SteppeHosts",
+   "Name": "the Saltgrass Hosts",
+   "Adjective": "Saltgrass",
+   "Capital": "The Salt Lick Camps",
+   "PackName": "Saltgrass Hosts"
+  },
+  {
+   "Id": "Faction_FreeCompanies",
+   "Name": "the Coinsworn Companies",
+   "Adjective": "Coinsworn",
+   "Capital": "Bondwick",
+   "PackName": "Coinsworn Companies"
+  },
+  {
+   "Id": "Faction_Netwardens",
+   "Name": "the Netwardens",
+   "Adjective": "Netwarden",
+   "Capital": "Mudhaven",
+   "PackName": "Netwardens"
+  },
+  {
+   "Id": "Faction_IronholdClans",
+   "Name": "the Ironhold Clans",
+   "Adjective": "Ironhold",
+   "Capital": "Gatesharn",
+   "PackName": "Ironhold Clans"
+  },
+  {
+   "Id": "Faction_Rootwise",
+   "Name": "the Rootwise",
+   "Adjective": "Rootwise",
+   "Capital": "Stiltmere",
+   "PackName": "Rootwise"
+  },
+  {
+   "Id": "Faction_LastWard",
+   "Name": "the Last Ward",
+   "Adjective": "Last Ward",
+   "Capital": "Whitewall",
+   "PackName": "Last Ward"
+  },
+  {
+   "Id": "Faction_Wellkeepers",
+   "Name": "the Wellkeepers",
+   "Adjective": "Wellkeeper",
+   "Capital": "Firstwell",
+   "PackName": "Wellkeepers"
+  }
+ ],
+ "Regions": [
+  {
+   "Id": "Region_GreatMarsh",
+   "Name": "the Great Marsh",
+   "Kind": "marsh",
+   "Faction": ""
+  },
+  {
+   "Id": "Region_SaltgrassSteppe",
+   "Name": "the Saltgrass Steppe",
+   "Kind": "steppe",
+   "Faction": ""
+  },
+  {
+   "Id": "Region_RedWaste",
+   "Name": "the Red Waste",
+   "Kind": "waste",
+   "Faction": ""
+  },
+  {
+   "Id": "Region_Rootwood",
+   "Name": "the Rootwood",
+   "Kind": "forest",
+   "Faction": ""
+  },
+  {
+   "Id": "Region_CairnHills",
+   "Name": "the Cairn Hills",
+   "Kind": "hills",
+   "Faction": ""
+  },
+  {
+   "Id": "Region_IronPeaks",
+   "Name": "the Iron Peaks",
+   "Kind": "mountains",
+   "Faction": ""
+  },
+  {
+   "Id": "Region_WolfbackHills",
+   "Name": "the Wolfback Hills",
+   "Kind": "hills",
+   "Faction": ""
+  },
+  {
+   "Id": "Region_Longwater",
+   "Name": "the River Longwater",
+   "Kind": "river",
+   "Faction": ""
+  },
+  {
+   "Id": "Region_Brant",
+   "Name": "the River Brant",
+   "Kind": "river",
+   "Faction": ""
+  },
+  {
+   "Id": "Region_Keld",
+   "Name": "the River Keld",
+   "Kind": "river",
+   "Faction": ""
+  },
+  {
+   "Id": "Region_SaltCreek",
+   "Name": "Salt Creek",
+   "Kind": "river",
+   "Faction": ""
+  },
+  {
+   "Id": "Region_WidowSea",
+   "Name": "the Widow Sea",
+   "Kind": "sea",
+   "Faction": ""
+  },
+  {
+   "Id": "Region_Emberford",
+   "Name": "Emberford",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Kingshearth",
+   "Name": "Kingshearth",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Tithewick",
+   "Name": "Tithewick",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_SaltmarshEnd",
+   "Name": "Saltmarsh End",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Barrowgate",
+   "Name": "Barrowgate",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_MillerSRest",
+   "Name": "Miller's Rest",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Oxbridge",
+   "Name": "Oxbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Fennor",
+   "Name": "Fennor",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_HighTithing",
+   "Name": "High Tithing",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Coldwell",
+   "Name": "Coldwell",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Ashcombe",
+   "Name": "Ashcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_ReeveSHolt",
+   "Name": "Reeve's Holt",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Stonecross",
+   "Name": "Stonecross",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_DunmoreHeath",
+   "Name": "Dunmore Heath",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_WexfordHollow",
+   "Name": "Wexford Hollow",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_GallowsAcre",
+   "Name": "Gallows Acre",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_LowerBrant",
+   "Name": "Lower Brant",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_UpperBrant",
+   "Name": "Upper Brant",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Thresham",
+   "Name": "Thresham",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_CoppiceEnd",
+   "Name": "Coppice End",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Harrowfield",
+   "Name": "Harrowfield",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Brackenholme",
+   "Name": "Brackenholme",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Millom",
+   "Name": "Millom",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Swineford",
+   "Name": "Swineford",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Kettleholme",
+   "Name": "Kettleholme",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Watchcombe",
+   "Name": "Watchcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_FenwickMajor",
+   "Name": "Fenwick Major",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_FenwickMinor",
+   "Name": "Fenwick Minor",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Oathstone",
+   "Name": "Oathstone",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Briarholt",
+   "Name": "Briarholt",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Tallowmere",
+   "Name": "Tallowmere",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_EastReeve",
+   "Name": "East Reeve",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Huskett",
+   "Name": "Huskett",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Grainthorpe",
+   "Name": "Grainthorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Loomwick",
+   "Name": "Loomwick",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Sallowdene",
+   "Name": "Sallowdene",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_PortAnselm",
+   "Name": "Port Anselm",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Cairnwick",
+   "Name": "Cairnwick",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Holtby",
+   "Name": "Holtby",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_NewTithing",
+   "Name": "New Tithing",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_MoundOfTheFirstFire",
+   "Name": "Mound of the First Fire",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Coldford",
+   "Name": "Coldford",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_AshenBarrow",
+   "Name": "Ashen Barrow",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Wolfdene",
+   "Name": "Wolfdene",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_StonemarkHollow",
+   "Name": "Stonemark Hollow",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_GrimshawSMound",
+   "Name": "Grimshaw's Mound",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Heatherwick",
+   "Name": "Heatherwick",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Barrowfoot",
+   "Name": "Barrowfoot",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_TheLongCairn",
+   "Name": "The Long Cairn",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Otterholme",
+   "Name": "Otterholme",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Thornbarrow",
+   "Name": "Thornbarrow",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Keldspring",
+   "Name": "Keldspring",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Rookholt",
+   "Name": "Rookholt",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Mossbarrow",
+   "Name": "Mossbarrow",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_HighMound",
+   "Name": "High Mound",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_SaltlickHollow",
+   "Name": "Saltlick Hollow",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Fenbarrow",
+   "Name": "Fenbarrow",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_TheNineHearths",
+   "Name": "The Nine Hearths",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Crowsfoot",
+   "Name": "Crowsfoot",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Brackenmound",
+   "Name": "Brackenmound",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Stoneshield",
+   "Name": "Stoneshield",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Eelbarrow",
+   "Name": "Eelbarrow",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_TheWidowSMound",
+   "Name": "The Widow's Mound",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_AshpitHollow",
+   "Name": "Ashpit Hollow",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_FordOfSpears",
+   "Name": "Ford of Spears",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Moundholt",
+   "Name": "Moundholt",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Coldbarrow",
+   "Name": "Coldbarrow",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Heftwick",
+   "Name": "Heftwick",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Barrowmere",
+   "Name": "Barrowmere",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Grimscaur",
+   "Name": "Grimscaur",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Thistledene",
+   "Name": "Thistledene",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_TheSingingMound",
+   "Name": "The Singing Mound",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Oxbarrow",
+   "Name": "Oxbarrow",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_LowCairn",
+   "Name": "Low Cairn",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Ravenholt",
+   "Name": "Ravenholt",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_MoundOfAshes",
+   "Name": "Mound of Ashes",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Springbarrow",
+   "Name": "Springbarrow",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_TheBrokenStone",
+   "Name": "The Broken Stone",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Harehope",
+   "Name": "Harehope",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_LastBarrow",
+   "Name": "Last Barrow",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_BellhousePrime",
+   "Name": "Bellhouse Prime",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_AshenCell",
+   "Name": "Ashen Cell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_NinthBellGrange",
+   "Name": "Ninth Bell Grange",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_PenitentSFord",
+   "Name": "Penitent's Ford",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Greywash",
+   "Name": "Greywash",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintSRest",
+   "Name": "Saint's Rest",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_CandlewickGrange",
+   "Name": "Candlewick Grange",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_TheMuffledTower",
+   "Name": "The Muffled Tower",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_AshfieldHospice",
+   "Name": "Ashfield Hospice",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Votive",
+   "Name": "Votive",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Psalmwick",
+   "Name": "Psalmwick",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_TheQuietGrange",
+   "Name": "The Quiet Grange",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_BellfounderSYard",
+   "Name": "Bellfounder's Yard",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_AshenSteps",
+   "Name": "Ashen Steps",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_GrangeOfTheClosedDoor",
+   "Name": "Grange of the Closed Door",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Waxholme",
+   "Name": "Waxholme",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_TheLowBell",
+   "Name": "The Low Bell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_PenanceMill",
+   "Name": "Penance Mill",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Ashgrove",
+   "Name": "Ashgrove",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_ChapelBarningham",
+   "Name": "Chapel Barningham",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_TheAshenFerry",
+   "Name": "The Ashen Ferry",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_ScriptoriumWick",
+   "Name": "Scriptorium Wick",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Bellmeadow",
+   "Name": "Bellmeadow",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_GrangeOfRoots",
+   "Name": "Grange of Roots",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_TheSilentFord",
+   "Name": "The Silent Ford",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_AshenHospiceMinor",
+   "Name": "Ashen Hospice Minor",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Vigil",
+   "Name": "Vigil",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Cowlbeck",
+   "Name": "Cowlbeck",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_TheBuriedChapel",
+   "Name": "The Buried Chapel",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_GrangeOfTheNinthHour",
+   "Name": "Grange of the Ninth Hour",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_AshenWell",
+   "Name": "Ashen Well",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Bellthorpe",
+   "Name": "Bellthorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_PenitentSRest",
+   "Name": "Penitent's Rest",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_TheAshenStair",
+   "Name": "The Ashen Stair",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_GrangeOfEmbers",
+   "Name": "Grange of Embers",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Waxford",
+   "Name": "Waxford",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_TheHushedVillage",
+   "Name": "The Hushed Village",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_AshenHolt",
+   "Name": "Ashen Holt",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_ChapelOfTheFord",
+   "Name": "Chapel of the Ford",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_LastBell",
+   "Name": "Last Bell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_TheSaltLickCamps",
+   "Name": "The Salt Lick Camps",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_BittergrassWells",
+   "Name": "Bittergrass Wells",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_HorsefairHollow",
+   "Name": "Horsefair Hollow",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheWindGraves",
+   "Name": "The Wind Graves",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_FarwaterCamp",
+   "Name": "Farwater Camp",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheBrokenWheel",
+   "Name": "The Broken Wheel",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_SaltpanEdge",
+   "Name": "Saltpan Edge",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_MareSRest",
+   "Name": "Mare's Rest",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheTallGrassFord",
+   "Name": "The Tall Grass Ford",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Dustwell",
+   "Name": "Dustwell",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheSmokingGround",
+   "Name": "The Smoking Ground",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_FoalCreek",
+   "Name": "Foal Creek",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheRedSaddleCamp",
+   "Name": "The Red Saddle Camp",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_LongManeHollow",
+   "Name": "Long Mane Hollow",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheAshWindCamp",
+   "Name": "The Ash Wind Camp",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_GreymareWells",
+   "Name": "Greymare Wells",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheCartGraves",
+   "Name": "The Cart Graves",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_SaltCreekCrossing",
+   "Name": "Salt Creek Crossing",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheHowlingCamp",
+   "Name": "The Howling Camp",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_BridleRock",
+   "Name": "Bridle Rock",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheMarePools",
+   "Name": "The Mare Pools",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_DrySeaCamp",
+   "Name": "Dry Sea Camp",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheBoneYards",
+   "Name": "The Bone Yards",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_SweetwaterCamp",
+   "Name": "Sweetwater Camp",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheLameHorseCamp",
+   "Name": "The Lame Horse Camp",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_WolfgrassCamp",
+   "Name": "Wolfgrass Camp",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheFarrierSWells",
+   "Name": "The Farrier's Wells",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_HighGrassCamp",
+   "Name": "High Grass Camp",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheSaltRoadCamp",
+   "Name": "The Salt Road Camp",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_EmberGrassCamp",
+   "Name": "Ember Grass Camp",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheWidowSHerd",
+   "Name": "The Widow's Herd",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_ColtCreek",
+   "Name": "Colt Creek",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheStoneHorse",
+   "Name": "The Stone Horse",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_BitterWellCamp",
+   "Name": "Bitter Well Camp",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheLongRideCamp",
+   "Name": "The Long Ride Camp",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_MilkCreek",
+   "Name": "Milk Creek",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheGrazingStones",
+   "Name": "The Grazing Stones",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_AshfallCamp",
+   "Name": "Ashfall Camp",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_TheLastWater",
+   "Name": "The Last Water",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_HorseboneHollow",
+   "Name": "Horsebone Hollow",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Bondwick",
+   "Name": "Bondwick",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_SpearmanSRest",
+   "Name": "Spearman's Rest",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_TheRedLedgerInnYard",
+   "Name": "The Red Ledger Inn-yard",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Coinford",
+   "Name": "Coinford",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_HalberdRow",
+   "Name": "Halberd Row",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_WidowSPortion",
+   "Name": "Widow's Portion",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_TheMusterField",
+   "Name": "The Muster Field",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Sealwick",
+   "Name": "Sealwick",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Paymere",
+   "Name": "Paymere",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_TheBrokenLance",
+   "Name": "The Broken Lance",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_ArmourerSHolt",
+   "Name": "Armourer's Holt",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_CasualtyWick",
+   "Name": "Casualty Wick",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_TheNinthCompanyYard",
+   "Name": "The Ninth Company Yard",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Oathcoin",
+   "Name": "Oathcoin",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Fletcham",
+   "Name": "Fletcham",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_TheGreyRanks",
+   "Name": "The Grey Ranks",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_BondmereGrange",
+   "Name": "Bondmere Grange",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_SutlerSRow",
+   "Name": "Sutler's Row",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_TheHalfPayHouses",
+   "Name": "The Half-Pay Houses",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Ironwick",
+   "Name": "Ironwick",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_TheCaptainsTable",
+   "Name": "The Captains' Table",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Musterbridge",
+   "Name": "Musterbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Woundwait",
+   "Name": "Woundwait",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_TheSealedChest",
+   "Name": "The Sealed Chest",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_PikestaffHollow",
+   "Name": "Pikestaff Hollow",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Lanceford",
+   "Name": "Lanceford",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_TheQuietMuster",
+   "Name": "The Quiet Muster",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_BonfireWick",
+   "Name": "Bonfire Wick",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Shieldmere",
+   "Name": "Shieldmere",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_TheLastMuster",
+   "Name": "The Last Muster",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Arrears",
+   "Name": "Arrears",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Campmarket",
+   "Name": "Campmarket",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_TheSurgeonSYard",
+   "Name": "The Surgeon's Yard",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_HalberdFord",
+   "Name": "Halberd Ford",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_PaywickMinor",
+   "Name": "Paywick Minor",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_TheVeteranSAcre",
+   "Name": "The Veteran's Acre",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_BondfireHollow",
+   "Name": "Bondfire Hollow",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Spearcart",
+   "Name": "Spearcart",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_TheEmptyPurse",
+   "Name": "The Empty Purse",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_FinalBond",
+   "Name": "Final Bond",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Thornshaw",
+   "Name": "Thornshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Greatburgh",
+   "Name": "Greatburgh",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Littlewick",
+   "Name": "Littlewick",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Oxton",
+   "Name": "Oxton",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Marshton",
+   "Name": "Marshton",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Ravenworth",
+   "Name": "Ravenworth",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Honeywick",
+   "Name": "Honeywick",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Swanwall",
+   "Name": "Swanwall",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Eastmoor",
+   "Name": "Eastmoor",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Broadbrook",
+   "Name": "Broadbrook",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Ashhill",
+   "Name": "Ashhill",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Aldergate",
+   "Name": "Aldergate",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Saltshaw",
+   "Name": "Saltshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Honeygate",
+   "Name": "Honeygate",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Littlegate",
+   "Name": "Littlegate",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Redwick",
+   "Name": "Redwick",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Southbrook",
+   "Name": "Southbrook",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Elmstead",
+   "Name": "Elmstead",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Lowford",
+   "Name": "Lowford",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Aldershaw",
+   "Name": "Aldershaw",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Greywick",
+   "Name": "Greywick",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Lowton",
+   "Name": "Lowton",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Elmfield",
+   "Name": "Elmfield",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Blackburgh",
+   "Name": "Blackburgh",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Wolfmoor",
+   "Name": "Wolfmoor",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Eastham",
+   "Name": "Eastham",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Kingwick",
+   "Name": "Kingwick",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Westgate",
+   "Name": "Westgate",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Ironden",
+   "Name": "Ironden",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Marshwick",
+   "Name": "Marshwick",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Broadgate",
+   "Name": "Broadgate",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Greyton",
+   "Name": "Greyton",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Honeymoor",
+   "Name": "Honeymoor",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Goldgate",
+   "Name": "Goldgate",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Queenley",
+   "Name": "Queenley",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Northford",
+   "Name": "Northford",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Oxburgh",
+   "Name": "Oxburgh",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Southham",
+   "Name": "Southham",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Greyden",
+   "Name": "Greyden",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Hartford",
+   "Name": "Hartford",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Westhurst",
+   "Name": "Westhurst",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Kingmoor",
+   "Name": "Kingmoor",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Ravenley",
+   "Name": "Ravenley",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Whiteford",
+   "Name": "Whiteford",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Eastthorpe",
+   "Name": "Eastthorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Newton",
+   "Name": "Newton",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Newbourne",
+   "Name": "Newbourne",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Lowden",
+   "Name": "Lowden",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Oxhill",
+   "Name": "Oxhill",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Redhill",
+   "Name": "Redhill",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Saltley",
+   "Name": "Saltley",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Millthorpe",
+   "Name": "Millthorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Southwick",
+   "Name": "Southwick",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Wheatmoor",
+   "Name": "Wheatmoor",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Marshmoor",
+   "Name": "Marshmoor",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Thorncombe",
+   "Name": "Thorncombe",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Bridgeworth",
+   "Name": "Bridgeworth",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Redcombe",
+   "Name": "Redcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Ironwall",
+   "Name": "Ironwall",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Eastburgh",
+   "Name": "Eastburgh",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Oakcombe",
+   "Name": "Oakcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Littlestead",
+   "Name": "Littlestead",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Queenburgh",
+   "Name": "Queenburgh",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Greatgate",
+   "Name": "Greatgate",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Alderhurst",
+   "Name": "Alderhurst",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Oldley",
+   "Name": "Oldley",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Thornfield",
+   "Name": "Thornfield",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Silverthorpe",
+   "Name": "Silverthorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Greatworth",
+   "Name": "Greatworth",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Oxwick",
+   "Name": "Oxwick",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Raventon",
+   "Name": "Raventon",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Stonefield",
+   "Name": "Stonefield",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Elmcombe",
+   "Name": "Elmcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Oakmoor",
+   "Name": "Oakmoor",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Millshaw",
+   "Name": "Millshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Oldstead",
+   "Name": "Oldstead",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Whitewick",
+   "Name": "Whitewick",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Blackhill",
+   "Name": "Blackhill",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Wolfburgh",
+   "Name": "Wolfburgh",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Blackmoor",
+   "Name": "Blackmoor",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Newburgh",
+   "Name": "Newburgh",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Whitebourne",
+   "Name": "Whitebourne",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Bridgestead",
+   "Name": "Bridgestead",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Wolfham",
+   "Name": "Wolfham",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Ashmoor",
+   "Name": "Ashmoor",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Honeythorpe",
+   "Name": "Honeythorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Whitemoor",
+   "Name": "Whitemoor",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Swanbourne",
+   "Name": "Swanbourne",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Oxley",
+   "Name": "Oxley",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Littlewall",
+   "Name": "Littlewall",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Honeybrook",
+   "Name": "Honeybrook",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Alderworth",
+   "Name": "Alderworth",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Bridgeley",
+   "Name": "Bridgeley",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Littleworth",
+   "Name": "Littleworth",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Marshshaw",
+   "Name": "Marshshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Whitewall",
+   "Name": "Whitewall",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Millhill",
+   "Name": "Millhill",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Northgate",
+   "Name": "Northgate",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Wolfhill",
+   "Name": "Wolfhill",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Swanton",
+   "Name": "Swanton",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Longley",
+   "Name": "Longley",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Oakley",
+   "Name": "Oakley",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Ironton",
+   "Name": "Ironton",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Ashbrook",
+   "Name": "Ashbrook",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Lowstead",
+   "Name": "Lowstead",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Westshaw",
+   "Name": "Westshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Millham",
+   "Name": "Millham",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Northburgh",
+   "Name": "Northburgh",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Ashden",
+   "Name": "Ashden",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Thornton",
+   "Name": "Thornton",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Ravenhurst",
+   "Name": "Ravenhurst",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Oldshaw",
+   "Name": "Oldshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Redden",
+   "Name": "Redden",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Littleton",
+   "Name": "Littleton",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Littleshaw",
+   "Name": "Littleshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Oldgate",
+   "Name": "Oldgate",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Redburgh",
+   "Name": "Redburgh",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Westley",
+   "Name": "Westley",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Queenham",
+   "Name": "Queenham",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Elmbrook",
+   "Name": "Elmbrook",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Goldwall",
+   "Name": "Goldwall",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Newley",
+   "Name": "Newley",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Hawstead",
+   "Name": "Hawstead",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Harthill",
+   "Name": "Harthill",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Kingthorpe",
+   "Name": "Kingthorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Eastgate",
+   "Name": "Eastgate",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Blackhurst",
+   "Name": "Blackhurst",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Ashham",
+   "Name": "Ashham",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Oxthorpe",
+   "Name": "Oxthorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Marshley",
+   "Name": "Marshley",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Wolfcombe",
+   "Name": "Wolfcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Lowhurst",
+   "Name": "Lowhurst",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Barleybourne",
+   "Name": "Barleybourne",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Swanford",
+   "Name": "Swanford",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Wolfley",
+   "Name": "Wolfley",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Hawden",
+   "Name": "Hawden",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Bridgehurst",
+   "Name": "Bridgehurst",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Queenhill",
+   "Name": "Queenhill",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Oldthorpe",
+   "Name": "Oldthorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Irongate",
+   "Name": "Irongate",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Redwall",
+   "Name": "Redwall",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Kinghurst",
+   "Name": "Kinghurst",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Marshwall",
+   "Name": "Marshwall",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Broadley",
+   "Name": "Broadley",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Redham",
+   "Name": "Redham",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Greybourne",
+   "Name": "Greybourne",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Barleyburgh",
+   "Name": "Barleyburgh",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Whitefield",
+   "Name": "Whitefield",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Whitehill",
+   "Name": "Whitehill",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Thornden",
+   "Name": "Thornden",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Wolfwick",
+   "Name": "Wolfwick",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Swangate",
+   "Name": "Swangate",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Wheatgate",
+   "Name": "Wheatgate",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Ironstead",
+   "Name": "Ironstead",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Swanwick",
+   "Name": "Swanwick",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Blackgate",
+   "Name": "Blackgate",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Marshham",
+   "Name": "Marshham",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Lowburgh",
+   "Name": "Lowburgh",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Alderton",
+   "Name": "Alderton",
+   "Kind": "settlement",
+   "Faction": "Faction_EmberCrown"
+  },
+  {
+   "Id": "Region_Nighthope",
+   "Name": "Nighthope",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Oathness",
+   "Name": "Oathness",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Oathey",
+   "Name": "Oathey",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Boarwater",
+   "Name": "Boarwater",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Blackholm",
+   "Name": "Blackholm",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Ironskar",
+   "Name": "Ironskar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Harethwaite",
+   "Name": "Harethwaite",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Torfell",
+   "Name": "Torfell",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Haregar",
+   "Name": "Haregar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Torshaw",
+   "Name": "Torshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Felllaw",
+   "Name": "Felllaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Ashburn",
+   "Name": "Ashburn",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Bonecleugh",
+   "Name": "Bonecleugh",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Crowcleugh",
+   "Name": "Crowcleugh",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Ravenshaw",
+   "Name": "Ravenshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Stonekeld",
+   "Name": "Stonekeld",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Boarhead",
+   "Name": "Boarhead",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Torford",
+   "Name": "Torford",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Hareford",
+   "Name": "Hareford",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Torrigg",
+   "Name": "Torrigg",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Skawshaw",
+   "Name": "Skawshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Thornvik",
+   "Name": "Thornvik",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Stoneburn",
+   "Name": "Stoneburn",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Glenwater",
+   "Name": "Glenwater",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Eaglewater",
+   "Name": "Eaglewater",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Ironfell",
+   "Name": "Ironfell",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Sealaw",
+   "Name": "Sealaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Oathshaw",
+   "Name": "Oathshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Bonekeld",
+   "Name": "Bonekeld",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Windshaw",
+   "Name": "Windshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Windhead",
+   "Name": "Windhead",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Fellthwaite",
+   "Name": "Fellthwaite",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Emberholm",
+   "Name": "Emberholm",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Staglaw",
+   "Name": "Staglaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Frostvik",
+   "Name": "Frostvik",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Grimcleugh",
+   "Name": "Grimcleugh",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Cairnwater",
+   "Name": "Cairnwater",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Cairnfell",
+   "Name": "Cairnfell",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Seaside",
+   "Name": "Seaside",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Bloodkeld",
+   "Name": "Bloodkeld",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Torey",
+   "Name": "Torey",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Harecleugh",
+   "Name": "Harecleugh",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Bearhead",
+   "Name": "Bearhead",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Blackwater",
+   "Name": "Blackwater",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Thornskar",
+   "Name": "Thornskar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Lynxwater",
+   "Name": "Lynxwater",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Stormhope",
+   "Name": "Stormhope",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Lynxvik",
+   "Name": "Lynxvik",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Stoneskar",
+   "Name": "Stoneskar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Windside",
+   "Name": "Windside",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Fellcleugh",
+   "Name": "Fellcleugh",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Boneholm",
+   "Name": "Boneholm",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Cairnvik",
+   "Name": "Cairnvik",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Lynxgar",
+   "Name": "Lynxgar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Thornness",
+   "Name": "Thornness",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Fellholm",
+   "Name": "Fellholm",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Windlaw",
+   "Name": "Windlaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Torwater",
+   "Name": "Torwater",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Cairnford",
+   "Name": "Cairnford",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Thornlaw",
+   "Name": "Thornlaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Nightgar",
+   "Name": "Nightgar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Eaglegar",
+   "Name": "Eaglegar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Ravenrigg",
+   "Name": "Ravenrigg",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Emberrigg",
+   "Name": "Emberrigg",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Dungar",
+   "Name": "Dungar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Crowkeld",
+   "Name": "Crowkeld",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Stagcleugh",
+   "Name": "Stagcleugh",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Bearness",
+   "Name": "Bearness",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Wolfshaw",
+   "Name": "Wolfshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Crowwater",
+   "Name": "Crowwater",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Eagleside",
+   "Name": "Eagleside",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Boneside",
+   "Name": "Boneside",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Windburn",
+   "Name": "Windburn",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Crowburn",
+   "Name": "Crowburn",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Staghope",
+   "Name": "Staghope",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Thornhope",
+   "Name": "Thornhope",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Blackgar",
+   "Name": "Blackgar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Torvik",
+   "Name": "Torvik",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Skawford",
+   "Name": "Skawford",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Gleney",
+   "Name": "Gleney",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Nightshaw",
+   "Name": "Nightshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Glenfell",
+   "Name": "Glenfell",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Lynxcleugh",
+   "Name": "Lynxcleugh",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Glenshaw",
+   "Name": "Glenshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Ashvik",
+   "Name": "Ashvik",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Oathhope",
+   "Name": "Oathhope",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Fellgar",
+   "Name": "Fellgar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Frostgar",
+   "Name": "Frostgar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Eaglevik",
+   "Name": "Eaglevik",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Harefell",
+   "Name": "Harefell",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Searigg",
+   "Name": "Searigg",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Wolfthwaite",
+   "Name": "Wolfthwaite",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Stagfell",
+   "Name": "Stagfell",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Crowhope",
+   "Name": "Crowhope",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Stagvik",
+   "Name": "Stagvik",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Seaholm",
+   "Name": "Seaholm",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Oathvik",
+   "Name": "Oathvik",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Stormgar",
+   "Name": "Stormgar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Blackshaw",
+   "Name": "Blackshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Blackburn",
+   "Name": "Blackburn",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Cairnkeld",
+   "Name": "Cairnkeld",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Crowthwaite",
+   "Name": "Crowthwaite",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Bloodgar",
+   "Name": "Bloodgar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Harekeld",
+   "Name": "Harekeld",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Staggar",
+   "Name": "Staggar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Glenhead",
+   "Name": "Glenhead",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Seavik",
+   "Name": "Seavik",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Glencleugh",
+   "Name": "Glencleugh",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Skawrigg",
+   "Name": "Skawrigg",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Eaglethwaite",
+   "Name": "Eaglethwaite",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Frostkeld",
+   "Name": "Frostkeld",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Wolfskar",
+   "Name": "Wolfskar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Grimholm",
+   "Name": "Grimholm",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Stormrigg",
+   "Name": "Stormrigg",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Lynxford",
+   "Name": "Lynxford",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Crowey",
+   "Name": "Crowey",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Bonegar",
+   "Name": "Bonegar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Embershaw",
+   "Name": "Embershaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Blackvik",
+   "Name": "Blackvik",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Stormey",
+   "Name": "Stormey",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Skawlaw",
+   "Name": "Skawlaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Harevik",
+   "Name": "Harevik",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Boarkeld",
+   "Name": "Boarkeld",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Dunvik",
+   "Name": "Dunvik",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Emberness",
+   "Name": "Emberness",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Bearhope",
+   "Name": "Bearhope",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Lynxrigg",
+   "Name": "Lynxrigg",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Bloodshaw",
+   "Name": "Bloodshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Frosthope",
+   "Name": "Frosthope",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Eagleness",
+   "Name": "Eagleness",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Boneey",
+   "Name": "Boneey",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Nightvik",
+   "Name": "Nightvik",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Emberey",
+   "Name": "Emberey",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Ashholm",
+   "Name": "Ashholm",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Seacleugh",
+   "Name": "Seacleugh",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Skawthwaite",
+   "Name": "Skawthwaite",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Ravencleugh",
+   "Name": "Ravencleugh",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Dunwater",
+   "Name": "Dunwater",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Ashshaw",
+   "Name": "Ashshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Nightness",
+   "Name": "Nightness",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Crowrigg",
+   "Name": "Crowrigg",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Boarlaw",
+   "Name": "Boarlaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Boneness",
+   "Name": "Boneness",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Boneshaw",
+   "Name": "Boneshaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Boarrigg",
+   "Name": "Boarrigg",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Thorngar",
+   "Name": "Thorngar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Fellness",
+   "Name": "Fellness",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Nightside",
+   "Name": "Nightside",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Thorncleugh",
+   "Name": "Thorncleugh",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Glenthwaite",
+   "Name": "Glenthwaite",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Eaglehope",
+   "Name": "Eaglehope",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Stagford",
+   "Name": "Stagford",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Stormwater",
+   "Name": "Stormwater",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Bearskar",
+   "Name": "Bearskar",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Frosthead",
+   "Name": "Frosthead",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Boneburn",
+   "Name": "Boneburn",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Torlaw",
+   "Name": "Torlaw",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Thornrigg",
+   "Name": "Thornrigg",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Crowholm",
+   "Name": "Crowholm",
+   "Kind": "settlement",
+   "Faction": "Faction_Wyrdkin"
+  },
+  {
+   "Id": "Region_Chapelcross",
+   "Name": "Chapelcross",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Anchorden",
+   "Name": "Anchorden",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintBranham",
+   "Name": "Saint Branham",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Bellcross",
+   "Name": "Bellcross",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintEdton",
+   "Name": "Saint Edton",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Cloisterham",
+   "Name": "Cloisterham",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Palmthorpe",
+   "Name": "Palmthorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Grangeworth",
+   "Name": "Grangeworth",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Penitentford",
+   "Name": "Penitentford",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintDelden",
+   "Name": "Saint Delden",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintAldcombe",
+   "Name": "Saint Aldcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Lavenderbridge",
+   "Name": "Lavenderbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintCorcross",
+   "Name": "Saint Corcross",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Abbeygrange",
+   "Name": "Abbeygrange",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Wellden",
+   "Name": "Wellden",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Relicwell",
+   "Name": "Relicwell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintIlley",
+   "Name": "Saint Illey",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintHelcross",
+   "Name": "Saint Helcross",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Bellfield",
+   "Name": "Bellfield",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Penitentwick",
+   "Name": "Penitentwick",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Crosscross",
+   "Name": "Crosscross",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Bellchapel",
+   "Name": "Bellchapel",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Anchorworth",
+   "Name": "Anchorworth",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Gracebridge",
+   "Name": "Gracebridge",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Cloisterton",
+   "Name": "Cloisterton",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Grangeford",
+   "Name": "Grangeford",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Scriptorcell",
+   "Name": "Scriptorcell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintEdchapel",
+   "Name": "Saint Edchapel",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Grangecombe",
+   "Name": "Grangecombe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Penitentcross",
+   "Name": "Penitentcross",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintFalwell",
+   "Name": "Saint Falwell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Hermitchapel",
+   "Name": "Hermitchapel",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Cellcross",
+   "Name": "Cellcross",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Vigilcell",
+   "Name": "Vigilcell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Anchorminster",
+   "Name": "Anchorminster",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintCorwick",
+   "Name": "Saint Corwick",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintFalstead",
+   "Name": "Saint Falstead",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Bellbridge",
+   "Name": "Bellbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Candlehurst",
+   "Name": "Candlehurst",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Palmwick",
+   "Name": "Palmwick",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Psalmford",
+   "Name": "Psalmford",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Crossbridge",
+   "Name": "Crossbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintKelcell",
+   "Name": "Saint Kelcell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintHelford",
+   "Name": "Saint Helford",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Hospicewell",
+   "Name": "Hospicewell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintFalworth",
+   "Name": "Saint Falworth",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Sanctumton",
+   "Name": "Sanctumton",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintKelchapel",
+   "Name": "Saint Kelchapel",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Sanctumwell",
+   "Name": "Sanctumwell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Wellhurst",
+   "Name": "Wellhurst",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintDelfield",
+   "Name": "Saint Delfield",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Hermitbridge",
+   "Name": "Hermitbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintKelford",
+   "Name": "Saint Kelford",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Ashwick",
+   "Name": "Ashwick",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Abbeyley",
+   "Name": "Abbeyley",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Shrineworth",
+   "Name": "Shrineworth",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Minstergate",
+   "Name": "Minstergate",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintCorcombe",
+   "Name": "Saint Corcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Relicford",
+   "Name": "Relicford",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Myrrhton",
+   "Name": "Myrrhton",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintHelthorpe",
+   "Name": "Saint Helthorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintGarley",
+   "Name": "Saint Garley",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Prioryminster",
+   "Name": "Prioryminster",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Pilgrimcross",
+   "Name": "Pilgrimcross",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintEdwell",
+   "Name": "Saint Edwell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Chapelhurst",
+   "Name": "Chapelhurst",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintDelham",
+   "Name": "Saint Delham",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintKelbridge",
+   "Name": "Saint Kelbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Shrineford",
+   "Name": "Shrineford",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Minsterhurst",
+   "Name": "Minsterhurst",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Scriptorley",
+   "Name": "Scriptorley",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Palmgrange",
+   "Name": "Palmgrange",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Candlegate",
+   "Name": "Candlegate",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Shrinegrange",
+   "Name": "Shrinegrange",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintCorford",
+   "Name": "Saint Corford",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Prioryford",
+   "Name": "Prioryford",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Minsterbridge",
+   "Name": "Minsterbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Hermitthorpe",
+   "Name": "Hermitthorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintBranhurst",
+   "Name": "Saint Branhurst",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Scriptorton",
+   "Name": "Scriptorton",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Relicminster",
+   "Name": "Relicminster",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Mercythorpe",
+   "Name": "Mercythorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Candlefield",
+   "Name": "Candlefield",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintAldley",
+   "Name": "Saint Aldley",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Penitentham",
+   "Name": "Penitentham",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Scriptorstead",
+   "Name": "Scriptorstead",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Palmbridge",
+   "Name": "Palmbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Graceham",
+   "Name": "Graceham",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintBranstead",
+   "Name": "Saint Branstead",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintBrancombe",
+   "Name": "Saint Brancombe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Hermitley",
+   "Name": "Hermitley",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintIlton",
+   "Name": "Saint Ilton",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintFalbridge",
+   "Name": "Saint Falbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintKelgate",
+   "Name": "Saint Kelgate",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Shrinecell",
+   "Name": "Shrinecell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Grangecross",
+   "Name": "Grangecross",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Candleminster",
+   "Name": "Candleminster",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Penitentcombe",
+   "Name": "Penitentcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Almscell",
+   "Name": "Almscell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Bellton",
+   "Name": "Bellton",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Gracegrange",
+   "Name": "Gracegrange",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintFalcombe",
+   "Name": "Saint Falcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Abbeycross",
+   "Name": "Abbeycross",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Sanctumstead",
+   "Name": "Sanctumstead",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Oratorythorpe",
+   "Name": "Oratorythorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Vigilworth",
+   "Name": "Vigilworth",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Pilgrimcombe",
+   "Name": "Pilgrimcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Penitentden",
+   "Name": "Penitentden",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Prioryworth",
+   "Name": "Prioryworth",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Vigilwell",
+   "Name": "Vigilwell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintEdcross",
+   "Name": "Saint Edcross",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Cloisterhurst",
+   "Name": "Cloisterhurst",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Minsterfield",
+   "Name": "Minsterfield",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Myrrhgate",
+   "Name": "Myrrhgate",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Hospicegate",
+   "Name": "Hospicegate",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Shrinethorpe",
+   "Name": "Shrinethorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Cloistercombe",
+   "Name": "Cloistercombe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Cellthorpe",
+   "Name": "Cellthorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Mercygate",
+   "Name": "Mercygate",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Pilgrimwell",
+   "Name": "Pilgrimwell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Oratorywell",
+   "Name": "Oratorywell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Psalmcell",
+   "Name": "Psalmcell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Psalmstead",
+   "Name": "Psalmstead",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Relicworth",
+   "Name": "Relicworth",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Chapelcombe",
+   "Name": "Chapelcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintDelcross",
+   "Name": "Saint Delcross",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintGarworth",
+   "Name": "Saint Garworth",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintGarwell",
+   "Name": "Saint Garwell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Bellworth",
+   "Name": "Bellworth",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Vigilfield",
+   "Name": "Vigilfield",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Relicgrange",
+   "Name": "Relicgrange",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintHelwell",
+   "Name": "Saint Helwell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Myrrhgrange",
+   "Name": "Myrrhgrange",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintHelbridge",
+   "Name": "Saint Helbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintDelworth",
+   "Name": "Saint Delworth",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Vigilden",
+   "Name": "Vigilden",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintIlbridge",
+   "Name": "Saint Ilbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Palmworth",
+   "Name": "Palmworth",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintAldcell",
+   "Name": "Saint Aldcell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Candlecross",
+   "Name": "Candlecross",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Minsterthorpe",
+   "Name": "Minsterthorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintAldworth",
+   "Name": "Saint Aldworth",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintEdwick",
+   "Name": "Saint Edwick",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintKelham",
+   "Name": "Saint Kelham",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Cellminster",
+   "Name": "Cellminster",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Sanctumcombe",
+   "Name": "Sanctumcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintKelminster",
+   "Name": "Saint Kelminster",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Anchorgrange",
+   "Name": "Anchorgrange",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Cloisterminster",
+   "Name": "Cloisterminster",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Palmcross",
+   "Name": "Palmcross",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Palmcell",
+   "Name": "Palmcell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintFalhurst",
+   "Name": "Saint Falhurst",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintCorbridge",
+   "Name": "Saint Corbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintAldton",
+   "Name": "Saint Aldton",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Prioryfield",
+   "Name": "Prioryfield",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Ashwell",
+   "Name": "Ashwell",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Almsgate",
+   "Name": "Almsgate",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_SaintDelchapel",
+   "Name": "Saint Delchapel",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Hermitcross",
+   "Name": "Hermitcross",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Graceden",
+   "Name": "Graceden",
+   "Kind": "settlement",
+   "Faction": "Faction_GreyCloister"
+  },
+  {
+   "Id": "Region_Kulannar",
+   "Name": "Kulannar",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Aslanhan",
+   "Name": "Aslanhan",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kumyurt",
+   "Name": "Kumyurt",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Batutobe",
+   "Name": "Batutobe",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Bozkent",
+   "Name": "Bozkent",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Aslankoy",
+   "Name": "Aslankoy",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Talger",
+   "Name": "Talger",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kulansu",
+   "Name": "Kulansu",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Bozhan",
+   "Name": "Bozhan",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Ogulsaray",
+   "Name": "Ogulsaray",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Berktobe",
+   "Name": "Berktobe",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Altynkuduk",
+   "Name": "Altynkuduk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Ilel",
+   "Name": "Ilel",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kyrbek",
+   "Name": "Kyrbek",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Togankuduk",
+   "Name": "Togankuduk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Temurkent",
+   "Name": "Temurkent",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Ilgol",
+   "Name": "Ilgol",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kulanger",
+   "Name": "Kulanger",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Bozgol",
+   "Name": "Bozgol",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kyrsu",
+   "Name": "Kyrsu",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Ulanbek",
+   "Name": "Ulanbek",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Batubek",
+   "Name": "Batubek",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Karahan",
+   "Name": "Karahan",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Iltobe",
+   "Name": "Iltobe",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kyrger",
+   "Name": "Kyrger",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Dumangol",
+   "Name": "Dumangol",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Esentobe",
+   "Name": "Esentobe",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Ulantas",
+   "Name": "Ulantas",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Tassay",
+   "Name": "Tassay",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Akkoy",
+   "Name": "Akkoy",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Boznar",
+   "Name": "Boznar",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Goktas",
+   "Name": "Goktas",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Ulankum",
+   "Name": "Ulankum",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kankuduk",
+   "Name": "Kankuduk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Temursay",
+   "Name": "Temursay",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Altynsaray",
+   "Name": "Altynsaray",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Bozoba",
+   "Name": "Bozoba",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kurtoba",
+   "Name": "Kurtoba",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Talkuduk",
+   "Name": "Talkuduk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Ulansay",
+   "Name": "Ulansay",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Ogulgol",
+   "Name": "Ogulgol",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Toganyurt",
+   "Name": "Toganyurt",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Talkent",
+   "Name": "Talkent",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Karabalyk",
+   "Name": "Karabalyk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Tasoba",
+   "Name": "Tasoba",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Esenkoy",
+   "Name": "Esenkoy",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Goksu",
+   "Name": "Goksu",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Demirbek",
+   "Name": "Demirbek",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Altynkum",
+   "Name": "Altynkum",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kurtsu",
+   "Name": "Kurtsu",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Celsay",
+   "Name": "Celsay",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Karatobe",
+   "Name": "Karatobe",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Demirsu",
+   "Name": "Demirsu",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Berksu",
+   "Name": "Berksu",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Suordu",
+   "Name": "Suordu",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Menguyurt",
+   "Name": "Menguyurt",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Karabel",
+   "Name": "Karabel",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Yelbel",
+   "Name": "Yelbel",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Demirkuduk",
+   "Name": "Demirkuduk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Gokbalyk",
+   "Name": "Gokbalyk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Akordu",
+   "Name": "Akordu",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Demirger",
+   "Name": "Demirger",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kulanhan",
+   "Name": "Kulanhan",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Karakuduk",
+   "Name": "Karakuduk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Aktas",
+   "Name": "Aktas",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Mengunar",
+   "Name": "Mengunar",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Aslankum",
+   "Name": "Aslankum",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Dumanhan",
+   "Name": "Dumanhan",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Susay",
+   "Name": "Susay",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kulanbel",
+   "Name": "Kulanbel",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Gokkent",
+   "Name": "Gokkent",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kumkoy",
+   "Name": "Kumkoy",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Aknar",
+   "Name": "Aknar",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Saryhan",
+   "Name": "Saryhan",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Taskoy",
+   "Name": "Taskoy",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kumoba",
+   "Name": "Kumoba",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kulankuduk",
+   "Name": "Kulankuduk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Ogulger",
+   "Name": "Ogulger",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Talkum",
+   "Name": "Talkum",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Yelger",
+   "Name": "Yelger",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Altyntobe",
+   "Name": "Altyntobe",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kumsay",
+   "Name": "Kumsay",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Toganger",
+   "Name": "Toganger",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Esenyurt",
+   "Name": "Esenyurt",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Tashan",
+   "Name": "Tashan",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Gokoba",
+   "Name": "Gokoba",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Talel",
+   "Name": "Talel",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Mengusay",
+   "Name": "Mengusay",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Batukum",
+   "Name": "Batukum",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Borgol",
+   "Name": "Borgol",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Menguoba",
+   "Name": "Menguoba",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Yelkuduk",
+   "Name": "Yelkuduk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Karayurt",
+   "Name": "Karayurt",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Mengusaray",
+   "Name": "Mengusaray",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Temurel",
+   "Name": "Temurel",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Yelkent",
+   "Name": "Yelkent",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Arslanhan",
+   "Name": "Arslanhan",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kyryurt",
+   "Name": "Kyryurt",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Esensay",
+   "Name": "Esensay",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Akhan",
+   "Name": "Akhan",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kulanel",
+   "Name": "Kulanel",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Aslanbek",
+   "Name": "Aslanbek",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kulankoy",
+   "Name": "Kulankoy",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kurtkoy",
+   "Name": "Kurtkoy",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Celbek",
+   "Name": "Celbek",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Sarykuduk",
+   "Name": "Sarykuduk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Dumanbalyk",
+   "Name": "Dumanbalyk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kulantas",
+   "Name": "Kulantas",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Ilkum",
+   "Name": "Ilkum",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Ilnar",
+   "Name": "Ilnar",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Altynsay",
+   "Name": "Altynsay",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Aslanbalyk",
+   "Name": "Aslanbalyk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Altynsu",
+   "Name": "Altynsu",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Temursaray",
+   "Name": "Temursaray",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Toganhan",
+   "Name": "Toganhan",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Ogulkoy",
+   "Name": "Ogulkoy",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Yelnar",
+   "Name": "Yelnar",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Arslanbalyk",
+   "Name": "Arslanbalyk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kyrtobe",
+   "Name": "Kyrtobe",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Mengukoy",
+   "Name": "Mengukoy",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Ogultobe",
+   "Name": "Ogultobe",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Karatas",
+   "Name": "Karatas",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Sukuduk",
+   "Name": "Sukuduk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Esentas",
+   "Name": "Esentas",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Aslantobe",
+   "Name": "Aslantobe",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kumger",
+   "Name": "Kumger",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Esensaray",
+   "Name": "Esensaray",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Altyntas",
+   "Name": "Altyntas",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Bozel",
+   "Name": "Bozel",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kumordu",
+   "Name": "Kumordu",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Temuroba",
+   "Name": "Temuroba",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Altynbalyk",
+   "Name": "Altynbalyk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Ogulkuduk",
+   "Name": "Ogulkuduk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Talkoy",
+   "Name": "Talkoy",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Batuel",
+   "Name": "Batuel",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Celkuduk",
+   "Name": "Celkuduk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kyrordu",
+   "Name": "Kyrordu",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Dumanbel",
+   "Name": "Dumanbel",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kanhan",
+   "Name": "Kanhan",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Berksaray",
+   "Name": "Berksaray",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Mengugol",
+   "Name": "Mengugol",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Mengubek",
+   "Name": "Mengubek",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Celel",
+   "Name": "Celel",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Karaoba",
+   "Name": "Karaoba",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Temursu",
+   "Name": "Temursu",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Arslantas",
+   "Name": "Arslantas",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Saryoba",
+   "Name": "Saryoba",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kyrel",
+   "Name": "Kyrel",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Demirbel",
+   "Name": "Demirbel",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Talsay",
+   "Name": "Talsay",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Batubalyk",
+   "Name": "Batubalyk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Ulansaray",
+   "Name": "Ulansaray",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Talbek",
+   "Name": "Talbek",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Toganbel",
+   "Name": "Toganbel",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Berkbalyk",
+   "Name": "Berkbalyk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Arslankoy",
+   "Name": "Arslankoy",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Yelsay",
+   "Name": "Yelsay",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kumkuduk",
+   "Name": "Kumkuduk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Kurtkuduk",
+   "Name": "Kurtkuduk",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Aksaray",
+   "Name": "Aksaray",
+   "Kind": "settlement",
+   "Faction": "Faction_SteppeHosts"
+  },
+  {
+   "Id": "Region_Sharphold",
+   "Name": "Sharphold",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Coinbridge",
+   "Name": "Coinbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Steelbridge",
+   "Name": "Steelbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bloodwall",
+   "Name": "Bloodwall",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Steelham",
+   "Name": "Steelham",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Redstead",
+   "Name": "Redstead",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Stonehold",
+   "Name": "Stonehold",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Freeworth",
+   "Name": "Freeworth",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Gatebridge",
+   "Name": "Gatebridge",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Boldham",
+   "Name": "Boldham",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Fortford",
+   "Name": "Fortford",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Stonefair",
+   "Name": "Stonefair",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Whiteley",
+   "Name": "Whiteley",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Hardfield",
+   "Name": "Hardfield",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Goldfort",
+   "Name": "Goldfort",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Coinfair",
+   "Name": "Coinfair",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bloodtown",
+   "Name": "Bloodtown",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Steelhold",
+   "Name": "Steelhold",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bondhold",
+   "Name": "Bondhold",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Spearham",
+   "Name": "Spearham",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Fortworth",
+   "Name": "Fortworth",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Lancecamp",
+   "Name": "Lancecamp",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Boldcamp",
+   "Name": "Boldcamp",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Grimcombe",
+   "Name": "Grimcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bannerworth",
+   "Name": "Bannerworth",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Hiremarket",
+   "Name": "Hiremarket",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Fortthorpe",
+   "Name": "Fortthorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Musterfair",
+   "Name": "Musterfair",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Sellley",
+   "Name": "Sellley",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Shieldworth",
+   "Name": "Shieldworth",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Freewick",
+   "Name": "Freewick",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Steelfield",
+   "Name": "Steelfield",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Crosscamp",
+   "Name": "Crosscamp",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Crossworth",
+   "Name": "Crossworth",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Hiregate",
+   "Name": "Hiregate",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Blackcombe",
+   "Name": "Blackcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Whitestead",
+   "Name": "Whitestead",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Oathstead",
+   "Name": "Oathstead",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Mustercross",
+   "Name": "Mustercross",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Payley",
+   "Name": "Payley",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Stonegate",
+   "Name": "Stonegate",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Oathbridge",
+   "Name": "Oathbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Campfair",
+   "Name": "Campfair",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Longfair",
+   "Name": "Longfair",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Sharpcamp",
+   "Name": "Sharpcamp",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Ironford",
+   "Name": "Ironford",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Boldfort",
+   "Name": "Boldfort",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bloodbridge",
+   "Name": "Bloodbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bannerfair",
+   "Name": "Bannerfair",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bannerpost",
+   "Name": "Bannerpost",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Redgate",
+   "Name": "Redgate",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Campford",
+   "Name": "Campford",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Stonewick",
+   "Name": "Stonewick",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Lancecross",
+   "Name": "Lancecross",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Grimworth",
+   "Name": "Grimworth",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Coinhold",
+   "Name": "Coinhold",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Hardworth",
+   "Name": "Hardworth",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Lancehold",
+   "Name": "Lancehold",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Redbridge",
+   "Name": "Redbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Lancetown",
+   "Name": "Lancetown",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Fortley",
+   "Name": "Fortley",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Campwick",
+   "Name": "Campwick",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Ironbridge",
+   "Name": "Ironbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Warbridge",
+   "Name": "Warbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Stoneham",
+   "Name": "Stoneham",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Hardcross",
+   "Name": "Hardcross",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Grimwall",
+   "Name": "Grimwall",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Campwall",
+   "Name": "Campwall",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Lancecombe",
+   "Name": "Lancecombe",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Sellstead",
+   "Name": "Sellstead",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Sharptown",
+   "Name": "Sharptown",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Mustercamp",
+   "Name": "Mustercamp",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Oathwall",
+   "Name": "Oathwall",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Crossstead",
+   "Name": "Crossstead",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Goldfair",
+   "Name": "Goldfair",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Sharpcombe",
+   "Name": "Sharpcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Boldfield",
+   "Name": "Boldfield",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Boldwick",
+   "Name": "Boldwick",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Ironhold",
+   "Name": "Ironhold",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Boldmarket",
+   "Name": "Boldmarket",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Oathham",
+   "Name": "Oathham",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Paycombe",
+   "Name": "Paycombe",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Longcombe",
+   "Name": "Longcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Selltown",
+   "Name": "Selltown",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Longfort",
+   "Name": "Longfort",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Longtown",
+   "Name": "Longtown",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bannerstead",
+   "Name": "Bannerstead",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Goldcross",
+   "Name": "Goldcross",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Fortgate",
+   "Name": "Fortgate",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Redcamp",
+   "Name": "Redcamp",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bloodfair",
+   "Name": "Bloodfair",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Goldstead",
+   "Name": "Goldstead",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bondtown",
+   "Name": "Bondtown",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Sellgate",
+   "Name": "Sellgate",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Grimfort",
+   "Name": "Grimfort",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Spearford",
+   "Name": "Spearford",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Crosstown",
+   "Name": "Crosstown",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Fortcamp",
+   "Name": "Fortcamp",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Musterford",
+   "Name": "Musterford",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Fortwick",
+   "Name": "Fortwick",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Coinstead",
+   "Name": "Coinstead",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Steelgate",
+   "Name": "Steelgate",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bloodcamp",
+   "Name": "Bloodcamp",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Steelcamp",
+   "Name": "Steelcamp",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Hirestead",
+   "Name": "Hirestead",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Crosspost",
+   "Name": "Crosspost",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Goldcombe",
+   "Name": "Goldcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Boldfair",
+   "Name": "Boldfair",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Steelley",
+   "Name": "Steelley",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bannerfort",
+   "Name": "Bannerfort",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bondfield",
+   "Name": "Bondfield",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Warwall",
+   "Name": "Warwall",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bloodham",
+   "Name": "Bloodham",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Shieldgate",
+   "Name": "Shieldgate",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Sellpost",
+   "Name": "Sellpost",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Steelthorpe",
+   "Name": "Steelthorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bloodfield",
+   "Name": "Bloodfield",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Grimwick",
+   "Name": "Grimwick",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bloodfort",
+   "Name": "Bloodfort",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Gatepost",
+   "Name": "Gatepost",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Forttown",
+   "Name": "Forttown",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Hardham",
+   "Name": "Hardham",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Longmarket",
+   "Name": "Longmarket",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Stonethorpe",
+   "Name": "Stonethorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Redthorpe",
+   "Name": "Redthorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Freefort",
+   "Name": "Freefort",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Hireford",
+   "Name": "Hireford",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Goldwick",
+   "Name": "Goldwick",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Grimhold",
+   "Name": "Grimhold",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Blackham",
+   "Name": "Blackham",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Fortstead",
+   "Name": "Fortstead",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Campfort",
+   "Name": "Campfort",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Shieldley",
+   "Name": "Shieldley",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Shieldcombe",
+   "Name": "Shieldcombe",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Whitefort",
+   "Name": "Whitefort",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Shieldcross",
+   "Name": "Shieldcross",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Blackthorpe",
+   "Name": "Blackthorpe",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bannerfield",
+   "Name": "Bannerfield",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Camppost",
+   "Name": "Camppost",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Redhold",
+   "Name": "Redhold",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bannerford",
+   "Name": "Bannerford",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Hirefair",
+   "Name": "Hirefair",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Shieldbridge",
+   "Name": "Shieldbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Blackfort",
+   "Name": "Blackfort",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bannerwick",
+   "Name": "Bannerwick",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Bondgate",
+   "Name": "Bondgate",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Freemarket",
+   "Name": "Freemarket",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Boldbridge",
+   "Name": "Boldbridge",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Hirefield",
+   "Name": "Hirefield",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Crossfair",
+   "Name": "Crossfair",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Warfield",
+   "Name": "Warfield",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Hirewall",
+   "Name": "Hirewall",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Stonefort",
+   "Name": "Stonefort",
+   "Kind": "settlement",
+   "Faction": "Faction_FreeCompanies"
+  },
+  {
+   "Id": "Region_Branmouth",
+   "Name": "Branmouth",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_GalmarshPort",
+   "Name": "Galmarsh-port",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_HarmarshPort",
+   "Name": "Harmarsh-port",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Wynford",
+   "Name": "Wynford",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Velness",
+   "Name": "Velness",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Osthaven",
+   "Name": "Osthaven",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Harstrand",
+   "Name": "Harstrand",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Branholm",
+   "Name": "Branholm",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Ashhaven",
+   "Name": "Ashhaven",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Renstrand",
+   "Name": "Renstrand",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Fenhaven",
+   "Name": "Fenhaven",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_AshmarshPort",
+   "Name": "Ashmarsh-port",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Voshaven",
+   "Name": "Voshaven",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_OstmarshPort",
+   "Name": "Ostmarsh-port",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Corhaven",
+   "Name": "Corhaven",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Velbay",
+   "Name": "Velbay",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Selmouth",
+   "Name": "Selmouth",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Kelwick",
+   "Name": "Kelwick",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Drafleet",
+   "Name": "Drafleet",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Alvbay",
+   "Name": "Alvbay",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Vosbay",
+   "Name": "Vosbay",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Oststrand",
+   "Name": "Oststrand",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_BelmarshPort",
+   "Name": "Belmarsh-port",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Velmouth",
+   "Name": "Velmouth",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Harmouth",
+   "Name": "Harmouth",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Corwick",
+   "Name": "Corwick",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Belwick",
+   "Name": "Belwick",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Corness",
+   "Name": "Corness",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Belstrand",
+   "Name": "Belstrand",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Selbay",
+   "Name": "Selbay",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Norhaven",
+   "Name": "Norhaven",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Norholm",
+   "Name": "Norholm",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Belholm",
+   "Name": "Belholm",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_KelmarshPort",
+   "Name": "Kelmarsh-port",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_VelmarshPort",
+   "Name": "Velmarsh-port",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Wynmouth",
+   "Name": "Wynmouth",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Alvhaven",
+   "Name": "Alvhaven",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Kelbay",
+   "Name": "Kelbay",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Renmouth",
+   "Name": "Renmouth",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Ashford",
+   "Name": "Ashford",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Branbay",
+   "Name": "Branbay",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Kelstrand",
+   "Name": "Kelstrand",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_RenmarshPort",
+   "Name": "Renmarsh-port",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Talness",
+   "Name": "Talness",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Vosholm",
+   "Name": "Vosholm",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Ostmouth",
+   "Name": "Ostmouth",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Draholm",
+   "Name": "Draholm",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Branford",
+   "Name": "Branford",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Marstrand",
+   "Name": "Marstrand",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Belness",
+   "Name": "Belness",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_CormarshPort",
+   "Name": "Cormarsh-port",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Harness",
+   "Name": "Harness",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Alvfleet",
+   "Name": "Alvfleet",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Marford",
+   "Name": "Marford",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Torness",
+   "Name": "Torness",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Galbay",
+   "Name": "Galbay",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Belhaven",
+   "Name": "Belhaven",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Belford",
+   "Name": "Belford",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_BranmarshPort",
+   "Name": "Branmarsh-port",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Galhaven",
+   "Name": "Galhaven",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_SelmarshPort",
+   "Name": "Selmarsh-port",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Kelfleet",
+   "Name": "Kelfleet",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Vosfleet",
+   "Name": "Vosfleet",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Selhaven",
+   "Name": "Selhaven",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Alvmouth",
+   "Name": "Alvmouth",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Ostfleet",
+   "Name": "Ostfleet",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Ostwick",
+   "Name": "Ostwick",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Ostness",
+   "Name": "Ostness",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Galstrand",
+   "Name": "Galstrand",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Torhaven",
+   "Name": "Torhaven",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Harford",
+   "Name": "Harford",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Harhaven",
+   "Name": "Harhaven",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Corstrand",
+   "Name": "Corstrand",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Torholm",
+   "Name": "Torholm",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Renford",
+   "Name": "Renford",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Norstrand",
+   "Name": "Norstrand",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Selwick",
+   "Name": "Selwick",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Talbay",
+   "Name": "Talbay",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Renbay",
+   "Name": "Renbay",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Selford",
+   "Name": "Selford",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_MarmarshPort",
+   "Name": "Marmarsh-port",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Norford",
+   "Name": "Norford",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Velholm",
+   "Name": "Velholm",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Velwick",
+   "Name": "Velwick",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Talhaven",
+   "Name": "Talhaven",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Wynhaven",
+   "Name": "Wynhaven",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Branfleet",
+   "Name": "Branfleet",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_VosmarshPort",
+   "Name": "Vosmarsh-port",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Marwick",
+   "Name": "Marwick",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Kelholm",
+   "Name": "Kelholm",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Kelness",
+   "Name": "Kelness",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Kelhaven",
+   "Name": "Kelhaven",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Torfleet",
+   "Name": "Torfleet",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Selholm",
+   "Name": "Selholm",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Talstrand",
+   "Name": "Talstrand",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Torstrand",
+   "Name": "Torstrand",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Branness",
+   "Name": "Branness",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Norness",
+   "Name": "Norness",
+   "Kind": "settlement",
+   "Faction": "Faction_Netwardens"
+  },
+  {
+   "Id": "Region_Thorfell",
+   "Name": "Thorfell",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Thorscar",
+   "Name": "Thorscar",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Kolstone",
+   "Name": "Kolstone",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Thorhelm",
+   "Name": "Thorhelm",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Durshaft",
+   "Name": "Durshaft",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Kargcrag",
+   "Name": "Kargcrag",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Ostvein",
+   "Name": "Ostvein",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Ulfcrag",
+   "Name": "Ulfcrag",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Thorpeak",
+   "Name": "Thorpeak",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Eisstone",
+   "Name": "Eisstone",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Ulfshaft",
+   "Name": "Ulfshaft",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Karghold",
+   "Name": "Karghold",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Skarnstone",
+   "Name": "Skarnstone",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Ostdelve",
+   "Name": "Ostdelve",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Thordelve",
+   "Name": "Thordelve",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Vorpeak",
+   "Name": "Vorpeak",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Ulfvein",
+   "Name": "Ulfvein",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Skarncrag",
+   "Name": "Skarncrag",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Modrpeak",
+   "Name": "Modrpeak",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Warghold",
+   "Name": "Warghold",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Grimvein",
+   "Name": "Grimvein",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Balcrag",
+   "Name": "Balcrag",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Zinnshaft",
+   "Name": "Zinnshaft",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Hargpeak",
+   "Name": "Hargpeak",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Hargvein",
+   "Name": "Hargvein",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Hargcrag",
+   "Name": "Hargcrag",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Kolpeak",
+   "Name": "Kolpeak",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Brunnpeak",
+   "Name": "Brunnpeak",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Balfell",
+   "Name": "Balfell",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Kargvein",
+   "Name": "Kargvein",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Steinpeak",
+   "Name": "Steinpeak",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Durfell",
+   "Name": "Durfell",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Brunnshaft",
+   "Name": "Brunnshaft",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Zinnscar",
+   "Name": "Zinnscar",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Balscar",
+   "Name": "Balscar",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Ankhold",
+   "Name": "Ankhold",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Kargscar",
+   "Name": "Kargscar",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Kolshaft",
+   "Name": "Kolshaft",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Durhold",
+   "Name": "Durhold",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Kolhold",
+   "Name": "Kolhold",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Harghelm",
+   "Name": "Harghelm",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Wargshaft",
+   "Name": "Wargshaft",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Zinnstone",
+   "Name": "Zinnstone",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Steinshaft",
+   "Name": "Steinshaft",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Balvein",
+   "Name": "Balvein",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Warghelm",
+   "Name": "Warghelm",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Skarnvein",
+   "Name": "Skarnvein",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Grimcrag",
+   "Name": "Grimcrag",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Grimdelve",
+   "Name": "Grimdelve",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Durstone",
+   "Name": "Durstone",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Tiefpeak",
+   "Name": "Tiefpeak",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Brunnstone",
+   "Name": "Brunnstone",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Eispeak",
+   "Name": "Eispeak",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Helmdelve",
+   "Name": "Helmdelve",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Thorstone",
+   "Name": "Thorstone",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Osthelm",
+   "Name": "Osthelm",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Vorhold",
+   "Name": "Vorhold",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Kargpeak",
+   "Name": "Kargpeak",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Wargpeak",
+   "Name": "Wargpeak",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Zinncrag",
+   "Name": "Zinncrag",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Wargcrag",
+   "Name": "Wargcrag",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Wargstone",
+   "Name": "Wargstone",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Vorstone",
+   "Name": "Vorstone",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Grimshaft",
+   "Name": "Grimshaft",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Karghelm",
+   "Name": "Karghelm",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Tieffell",
+   "Name": "Tieffell",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Ankscar",
+   "Name": "Ankscar",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Brunnvein",
+   "Name": "Brunnvein",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Hargdelve",
+   "Name": "Hargdelve",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Skarnfell",
+   "Name": "Skarnfell",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Kolscar",
+   "Name": "Kolscar",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Tiefhelm",
+   "Name": "Tiefhelm",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Helmshaft",
+   "Name": "Helmshaft",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Kolcrag",
+   "Name": "Kolcrag",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Zinnvein",
+   "Name": "Zinnvein",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Kargstone",
+   "Name": "Kargstone",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Kargfell",
+   "Name": "Kargfell",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Vorhelm",
+   "Name": "Vorhelm",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Helmhelm",
+   "Name": "Helmhelm",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Brunnscar",
+   "Name": "Brunnscar",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Eishold",
+   "Name": "Eishold",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Eisvein",
+   "Name": "Eisvein",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Helmvein",
+   "Name": "Helmvein",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Zinnfell",
+   "Name": "Zinnfell",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Steinfell",
+   "Name": "Steinfell",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Ulfscar",
+   "Name": "Ulfscar",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Ostscar",
+   "Name": "Ostscar",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Harghold",
+   "Name": "Harghold",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Skarnscar",
+   "Name": "Skarnscar",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Grimscar",
+   "Name": "Grimscar",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Skarnpeak",
+   "Name": "Skarnpeak",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Steinhold",
+   "Name": "Steinhold",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Ulfpeak",
+   "Name": "Ulfpeak",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Ulfhelm",
+   "Name": "Ulfhelm",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Eisscar",
+   "Name": "Eisscar",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Ulfstone",
+   "Name": "Ulfstone",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Balhold",
+   "Name": "Balhold",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Kolfell",
+   "Name": "Kolfell",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Durhelm",
+   "Name": "Durhelm",
+   "Kind": "settlement",
+   "Faction": "Faction_IronholdClans"
+  },
+  {
+   "Id": "Region_Osierfen",
+   "Name": "Osierfen",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Rushisle",
+   "Name": "Rushisle",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Saltfleet",
+   "Name": "Saltfleet",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Sedgemarsh",
+   "Name": "Sedgemarsh",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Saltfen",
+   "Name": "Saltfen",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Eelmere",
+   "Name": "Eelmere",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Tussfleet",
+   "Name": "Tussfleet",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Rushfleet",
+   "Name": "Rushfleet",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Sedgeisle",
+   "Name": "Sedgeisle",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Bogfen",
+   "Name": "Bogfen",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Rushrush",
+   "Name": "Rushrush",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Muddyke",
+   "Name": "Muddyke",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Tussbank",
+   "Name": "Tussbank",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Greyisle",
+   "Name": "Greyisle",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Meremere",
+   "Name": "Meremere",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Eelmarsh",
+   "Name": "Eelmarsh",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Osiermarsh",
+   "Name": "Osiermarsh",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Greydyke",
+   "Name": "Greydyke",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Mererush",
+   "Name": "Mererush",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Siltbank",
+   "Name": "Siltbank",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Poolisle",
+   "Name": "Poolisle",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Eelfen",
+   "Name": "Eelfen",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Bogbank",
+   "Name": "Bogbank",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Merefen",
+   "Name": "Merefen",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Willowrush",
+   "Name": "Willowrush",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Mossmere",
+   "Name": "Mossmere",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Eelbank",
+   "Name": "Eelbank",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Poolfleet",
+   "Name": "Poolfleet",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Poolmarsh",
+   "Name": "Poolmarsh",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Sedgefleet",
+   "Name": "Sedgefleet",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Hernpool",
+   "Name": "Hernpool",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Mosspool",
+   "Name": "Mosspool",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Alderrush",
+   "Name": "Alderrush",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Merepool",
+   "Name": "Merepool",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Saltmarsh",
+   "Name": "Saltmarsh",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Rushmere",
+   "Name": "Rushmere",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Withypool",
+   "Name": "Withypool",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Greyfleet",
+   "Name": "Greyfleet",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Willowisle",
+   "Name": "Willowisle",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Eelholme",
+   "Name": "Eelholme",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Siltmere",
+   "Name": "Siltmere",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Withymere",
+   "Name": "Withymere",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Hernmere",
+   "Name": "Hernmere",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Fenbank",
+   "Name": "Fenbank",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Tussmarsh",
+   "Name": "Tussmarsh",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Greymarsh",
+   "Name": "Greymarsh",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Bogmere",
+   "Name": "Bogmere",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Sedgebank",
+   "Name": "Sedgebank",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Mereholme",
+   "Name": "Mereholme",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Saltholme",
+   "Name": "Saltholme",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Reedisle",
+   "Name": "Reedisle",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Saltrush",
+   "Name": "Saltrush",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Siltholme",
+   "Name": "Siltholme",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Rushfen",
+   "Name": "Rushfen",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Withyholme",
+   "Name": "Withyholme",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Willowpool",
+   "Name": "Willowpool",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Siltmarsh",
+   "Name": "Siltmarsh",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Lowbank",
+   "Name": "Lowbank",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Rushdyke",
+   "Name": "Rushdyke",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Bogrush",
+   "Name": "Bogrush",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Lowrush",
+   "Name": "Lowrush",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Tussholme",
+   "Name": "Tussholme",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Fenholme",
+   "Name": "Fenholme",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Lowfleet",
+   "Name": "Lowfleet",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Willowfen",
+   "Name": "Willowfen",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Lowmarsh",
+   "Name": "Lowmarsh",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Poolfen",
+   "Name": "Poolfen",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Mudpool",
+   "Name": "Mudpool",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Lowpool",
+   "Name": "Lowpool",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Tussdyke",
+   "Name": "Tussdyke",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Sedgepool",
+   "Name": "Sedgepool",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Tusspool",
+   "Name": "Tusspool",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Reeddyke",
+   "Name": "Reeddyke",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Rushbank",
+   "Name": "Rushbank",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Greyholme",
+   "Name": "Greyholme",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Greypool",
+   "Name": "Greypool",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Eelpool",
+   "Name": "Eelpool",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Mereisle",
+   "Name": "Mereisle",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Aldermarsh",
+   "Name": "Aldermarsh",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Withymarsh",
+   "Name": "Withymarsh",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Mudbank",
+   "Name": "Mudbank",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Alderbank",
+   "Name": "Alderbank",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Alderpool",
+   "Name": "Alderpool",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Sedgemere",
+   "Name": "Sedgemere",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Reedholme",
+   "Name": "Reedholme",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Mudfen",
+   "Name": "Mudfen",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Osierrush",
+   "Name": "Osierrush",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Tussrush",
+   "Name": "Tussrush",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Poolmere",
+   "Name": "Poolmere",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Merebank",
+   "Name": "Merebank",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Alderdyke",
+   "Name": "Alderdyke",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Tussfen",
+   "Name": "Tussfen",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Alderfleet",
+   "Name": "Alderfleet",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Fenmere",
+   "Name": "Fenmere",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Osierbank",
+   "Name": "Osierbank",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Meredyke",
+   "Name": "Meredyke",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Lowdyke",
+   "Name": "Lowdyke",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Aldermere",
+   "Name": "Aldermere",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Mossmarsh",
+   "Name": "Mossmarsh",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Bogisle",
+   "Name": "Bogisle",
+   "Kind": "settlement",
+   "Faction": "Faction_Rootwise"
+  },
+  {
+   "Id": "Region_Tertaris",
+   "Name": "Tertaris",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Vesseth",
+   "Name": "Vesseth",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Valereth",
+   "Name": "Valereth",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Domnona",
+   "Name": "Domnona",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Domnaris",
+   "Name": "Domnaris",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Marcanum",
+   "Name": "Marcanum",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Valerira",
+   "Name": "Valerira",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Lucira",
+   "Name": "Lucira",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Quintaris",
+   "Name": "Quintaris",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Cassara",
+   "Name": "Cassara",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Cassaris",
+   "Name": "Cassaris",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Paulessa",
+   "Name": "Paulessa",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Helvaris",
+   "Name": "Helvaris",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Cassessa",
+   "Name": "Cassessa",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Quinteth",
+   "Name": "Quinteth",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Paulara",
+   "Name": "Paulara",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Cornanum",
+   "Name": "Cornanum",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Sabanum",
+   "Name": "Sabanum",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Aurelessa",
+   "Name": "Aurelessa",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Octavessa",
+   "Name": "Octavessa",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Flaveth",
+   "Name": "Flaveth",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Cornaris",
+   "Name": "Cornaris",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Maximaris",
+   "Name": "Maximaris",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Tarara",
+   "Name": "Tarara",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Cornara",
+   "Name": "Cornara",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Sabaris",
+   "Name": "Sabaris",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Julanum",
+   "Name": "Julanum",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Marcion",
+   "Name": "Marcion",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Marceth",
+   "Name": "Marceth",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Aemeth",
+   "Name": "Aemeth",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Lucion",
+   "Name": "Lucion",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Julira",
+   "Name": "Julira",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Jularis",
+   "Name": "Jularis",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Flavora",
+   "Name": "Flavora",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Sabion",
+   "Name": "Sabion",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Valeressa",
+   "Name": "Valeressa",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Sabora",
+   "Name": "Sabora",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Cornion",
+   "Name": "Cornion",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Flavona",
+   "Name": "Flavona",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Terteth",
+   "Name": "Terteth",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Helvona",
+   "Name": "Helvona",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Tareth",
+   "Name": "Tareth",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Lucara",
+   "Name": "Lucara",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Octavora",
+   "Name": "Octavora",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Aemona",
+   "Name": "Aemona",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Luceth",
+   "Name": "Luceth",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Helvanum",
+   "Name": "Helvanum",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Valeraris",
+   "Name": "Valeraris",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Helvessa",
+   "Name": "Helvessa",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Flavion",
+   "Name": "Flavion",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Vessona",
+   "Name": "Vessona",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Helvion",
+   "Name": "Helvion",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Cassanum",
+   "Name": "Cassanum",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Helveth",
+   "Name": "Helveth",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Quintanum",
+   "Name": "Quintanum",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Domnanum",
+   "Name": "Domnanum",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Tertion",
+   "Name": "Tertion",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Aemanum",
+   "Name": "Aemanum",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Aurelaris",
+   "Name": "Aurelaris",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Marcessa",
+   "Name": "Marcessa",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Nervora",
+   "Name": "Nervora",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Nervona",
+   "Name": "Nervona",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Flavessa",
+   "Name": "Flavessa",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Lucaris",
+   "Name": "Lucaris",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Flavara",
+   "Name": "Flavara",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Maximona",
+   "Name": "Maximona",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Valerora",
+   "Name": "Valerora",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Maximion",
+   "Name": "Maximion",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Tertira",
+   "Name": "Tertira",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Paulira",
+   "Name": "Paulira",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Julara",
+   "Name": "Julara",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Tertona",
+   "Name": "Tertona",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Octavara",
+   "Name": "Octavara",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Taressa",
+   "Name": "Taressa",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Aemira",
+   "Name": "Aemira",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Marcira",
+   "Name": "Marcira",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Nervaris",
+   "Name": "Nervaris",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Aurelora",
+   "Name": "Aurelora",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Lucanum",
+   "Name": "Lucanum",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Cornona",
+   "Name": "Cornona",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Tertanum",
+   "Name": "Tertanum",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Aemora",
+   "Name": "Aemora",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Vessara",
+   "Name": "Vessara",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Aurelanum",
+   "Name": "Aurelanum",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Nervanum",
+   "Name": "Nervanum",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Vession",
+   "Name": "Vession",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Aurelion",
+   "Name": "Aurelion",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Paulanum",
+   "Name": "Paulanum",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Marcora",
+   "Name": "Marcora",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Flavira",
+   "Name": "Flavira",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Flavaris",
+   "Name": "Flavaris",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Aureleth",
+   "Name": "Aureleth",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Quintion",
+   "Name": "Quintion",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Aurelona",
+   "Name": "Aurelona",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Octavanum",
+   "Name": "Octavanum",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Quintessa",
+   "Name": "Quintessa",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Quintona",
+   "Name": "Quintona",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Cornora",
+   "Name": "Cornora",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Helvara",
+   "Name": "Helvara",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Maximessa",
+   "Name": "Maximessa",
+   "Kind": "settlement",
+   "Faction": "Faction_LastWard"
+  },
+  {
+   "Id": "Region_Imrwell",
+   "Name": "Imrwell",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Jalrest",
+   "Name": "Jalrest",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Gampass",
+   "Name": "Gampass",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Velshade",
+   "Name": "Velshade",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Hassgate",
+   "Name": "Hassgate",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Tamsalt",
+   "Name": "Tamsalt",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Othrest",
+   "Name": "Othrest",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Veldune",
+   "Name": "Veldune",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Rashwell",
+   "Name": "Rashwell",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Imrshade",
+   "Name": "Imrshade",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Amrest",
+   "Name": "Amrest",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Urpass",
+   "Name": "Urpass",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Yasrock",
+   "Name": "Yasrock",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Zarwell",
+   "Name": "Zarwell",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Hassshade",
+   "Name": "Hassshade",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Hasspass",
+   "Name": "Hasspass",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Nasdune",
+   "Name": "Nasdune",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Urdune",
+   "Name": "Urdune",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Tardune",
+   "Name": "Tardune",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Yaspass",
+   "Name": "Yaspass",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Tamshade",
+   "Name": "Tamshade",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Sulsalt",
+   "Name": "Sulsalt",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Selsalt",
+   "Name": "Selsalt",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Gamrest",
+   "Name": "Gamrest",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Gamgate",
+   "Name": "Gamgate",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Nascamp",
+   "Name": "Nascamp",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Velgate",
+   "Name": "Velgate",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Kelpass",
+   "Name": "Kelpass",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Kelrock",
+   "Name": "Kelrock",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Sulrock",
+   "Name": "Sulrock",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Amsalt",
+   "Name": "Amsalt",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Naspass",
+   "Name": "Naspass",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Velspring",
+   "Name": "Velspring",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Rashspring",
+   "Name": "Rashspring",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Velsalt",
+   "Name": "Velsalt",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Urgate",
+   "Name": "Urgate",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Selcamp",
+   "Name": "Selcamp",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Jaldune",
+   "Name": "Jaldune",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Imrdune",
+   "Name": "Imrdune",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Zarsalt",
+   "Name": "Zarsalt",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Gamsalt",
+   "Name": "Gamsalt",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Qarrest",
+   "Name": "Qarrest",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Othdune",
+   "Name": "Othdune",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Bargate",
+   "Name": "Bargate",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Sulshade",
+   "Name": "Sulshade",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Rashshade",
+   "Name": "Rashshade",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Zarpass",
+   "Name": "Zarpass",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Othwell",
+   "Name": "Othwell",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Sulpass",
+   "Name": "Sulpass",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Keldune",
+   "Name": "Keldune",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Rashpass",
+   "Name": "Rashpass",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Sulgate",
+   "Name": "Sulgate",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Yasgate",
+   "Name": "Yasgate",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Rashsalt",
+   "Name": "Rashsalt",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Zargate",
+   "Name": "Zargate",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Sulspring",
+   "Name": "Sulspring",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Tarrest",
+   "Name": "Tarrest",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Zarrest",
+   "Name": "Zarrest",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Hassdune",
+   "Name": "Hassdune",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Tarshade",
+   "Name": "Tarshade",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Imrspring",
+   "Name": "Imrspring",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Hassrock",
+   "Name": "Hassrock",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Jalcamp",
+   "Name": "Jalcamp",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Imrrest",
+   "Name": "Imrrest",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Othcamp",
+   "Name": "Othcamp",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Nasrock",
+   "Name": "Nasrock",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Gamwell",
+   "Name": "Gamwell",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Amshade",
+   "Name": "Amshade",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Urshade",
+   "Name": "Urshade",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Zamrest",
+   "Name": "Zamrest",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Tarspring",
+   "Name": "Tarspring",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Qarcamp",
+   "Name": "Qarcamp",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Imrrock",
+   "Name": "Imrrock",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Yasshade",
+   "Name": "Yasshade",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Ursalt",
+   "Name": "Ursalt",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Othsalt",
+   "Name": "Othsalt",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Zarrock",
+   "Name": "Zarrock",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Yasspring",
+   "Name": "Yasspring",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Qarshade",
+   "Name": "Qarshade",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Hassspring",
+   "Name": "Hassspring",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Selspring",
+   "Name": "Selspring",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Velrock",
+   "Name": "Velrock",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Zarspring",
+   "Name": "Zarspring",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Velwell",
+   "Name": "Velwell",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Tamgate",
+   "Name": "Tamgate",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Jalpass",
+   "Name": "Jalpass",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Gamdune",
+   "Name": "Gamdune",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Sulrest",
+   "Name": "Sulrest",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Imrcamp",
+   "Name": "Imrcamp",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Tamrest",
+   "Name": "Tamrest",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Rashdune",
+   "Name": "Rashdune",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Tampass",
+   "Name": "Tampass",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Urrock",
+   "Name": "Urrock",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Qarspring",
+   "Name": "Qarspring",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Gamshade",
+   "Name": "Gamshade",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Kelgate",
+   "Name": "Kelgate",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Kelwell",
+   "Name": "Kelwell",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Rashrock",
+   "Name": "Rashrock",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Barspring",
+   "Name": "Barspring",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  },
+  {
+   "Id": "Region_Selgate",
+   "Name": "Selgate",
+   "Kind": "settlement",
+   "Faction": "Faction_Wellkeepers"
+  }
+ ]
+}

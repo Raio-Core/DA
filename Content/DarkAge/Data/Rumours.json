@@ -1,0 +1,1949 @@
+[
+ {
+  "Id": 1,
+  "Text": "They say the miller's son never drowned; he was seen begging two valleys east, wearing a scar he never had before.",
+  "Factions": []
+ },
+ {
+  "Id": 2,
+  "Text": "The old toll bridge is free now, they say, because the keeper hanged himself from its beam last winter.",
+  "Factions": []
+ },
+ {
+  "Id": 3,
+  "Text": "A white hart was seen in the pinewood, and where it steps, the blight will not grow, or so the hunters swear.",
+  "Factions": []
+ },
+ {
+  "Id": 4,
+  "Text": "The Hearthcrown's tax men buried a strongbox by the ford when the raiders came, and never came back for it.",
+  "Factions": [
+   "Faction_EmberCrown"
+  ]
+ },
+ {
+  "Id": 5,
+  "Text": "Old Mother Anselm's well has run sweet again, three years after it turned black as ink.",
+  "Factions": []
+ },
+ {
+  "Id": 6,
+  "Text": "They say the abbot keeps a second set of accounts, written in a hand no brother recognises.",
+  "Factions": []
+ },
+ {
+  "Id": 7,
+  "Text": "A riderless horse came down from the steppe with an empty saddle and a full purse still tied to it.",
+  "Factions": []
+ },
+ {
+  "Id": 8,
+  "Text": "The new reeve weighs grain with a stone that is heavier than the old reeve's stone, men say.",
+  "Factions": []
+ },
+ {
+  "Id": 9,
+  "Text": "Somewhere under the marsh there is a bell, and on still nights it tolls under the water.",
+  "Factions": []
+ },
+ {
+  "Id": 10,
+  "Text": "They say the Coinsworn Companies captain pays his men in clipped coin, and hangs any man who complains about it.",
+  "Factions": [
+   "Faction_FreeCompanies"
+  ]
+ },
+ {
+  "Id": 11,
+  "Text": "A shepherd found a door in the hillside where no door was, and a stair going down into dark.",
+  "Factions": []
+ },
+ {
+  "Id": 12,
+  "Text": "The lord's youngest son was not killed by fever; he was sent away in secret, some say, for a shameful deed.",
+  "Factions": []
+ },
+ {
+  "Id": 13,
+  "Text": "Salt has doubled in price at the coast because a whole fleet of salt boats went down in one storm.",
+  "Factions": []
+ },
+ {
+  "Id": 14,
+  "Text": "They say the Barrow Clans burned their own dead this winter instead of burying them, though none will say why.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 15,
+  "Text": "A pedlar sold a knife in the market that was recognised as a murdered man's knife, from two shires away.",
+  "Factions": []
+ },
+ {
+  "Id": 16,
+  "Text": "The standing stones hum when the wind is from the north, and cattle will not graze near them after dark.",
+  "Factions": []
+ },
+ {
+  "Id": 17,
+  "Text": "They say a woman in the next village gave birth to twins, and buried one in secret before the christening.",
+  "Factions": []
+ },
+ {
+  "Id": 18,
+  "Text": "The ferryman takes no coin from men travelling north, only from men travelling south. Nobody asks him why.",
+  "Factions": []
+ },
+ {
+  "Id": 19,
+  "Text": "A wolf with a collar of woven hair was killed near the sheepfolds, and the shepherds crossed themselves for a week.",
+  "Factions": []
+ },
+ {
+  "Id": 20,
+  "Text": "They say the old king's sword was not buried with him; it hangs in a farmhouse, used to prop a door.",
+  "Factions": []
+ },
+ {
+  "Id": 21,
+  "Text": "The grain in the lord's barn is counted twice a day now, though the harvest was the best in ten years.",
+  "Factions": []
+ },
+ {
+  "Id": 22,
+  "Text": "A blind beggar at the crossroads knows every traveller's name before they speak it, or so the carter swears.",
+  "Factions": []
+ },
+ {
+  "Id": 23,
+  "Text": "They say the Order of the Ashen Bell's new chapel was built over a pit, and the pit was filled with stones, not earth.",
+  "Factions": [
+   "Faction_GreyCloister"
+  ]
+ },
+ {
+  "Id": 24,
+  "Text": "Three men went up the valley to cut the black roots, and two came back. The third sends word by strangers.",
+  "Factions": []
+ },
+ {
+  "Id": 25,
+  "Text": "The innkeeper's ale has not weakened since his wife died, though the brewing was always her work, never his.",
+  "Factions": []
+ },
+ {
+  "Id": 26,
+  "Text": "They say a great fish in the lake wears a ring of gold through its lip, lost by a drowned lord.",
+  "Factions": []
+ },
+ {
+  "Id": 27,
+  "Text": "The beacon on the hill was lit last month with no enemy in sight, and the beacon-keeper was never punished.",
+  "Factions": []
+ },
+ {
+  "Id": 28,
+  "Text": "A child in the mill village speaks a tongue no one taught her, and the old folk will not listen to her.",
+  "Factions": []
+ },
+ {
+  "Id": 29,
+  "Text": "They say the Saltgrass Hosts' khan keeps a Crown-born wife, and that is why the raiding stopped on the eastern road.",
+  "Factions": [
+   "Faction_EmberCrown",
+   "Faction_SteppeHosts"
+  ]
+ },
+ {
+  "Id": 30,
+  "Text": "The hangman has left the shire, and no one has asked where he went, because hangings have stopped too.",
+  "Factions": []
+ },
+ {
+  "Id": 31,
+  "Text": "A merchant from the south paid in silver that turned to lead by morning, three markets running, they say.",
+  "Factions": []
+ },
+ {
+  "Id": 32,
+  "Text": "They say the black roots bleed a sap that cures fevers, and kills one man in ten who drinks it.",
+  "Factions": []
+ },
+ {
+  "Id": 33,
+  "Text": "The mill wheel turns some nights when the stream is frozen and no grain is being ground.",
+  "Factions": []
+ },
+ {
+  "Id": 34,
+  "Text": "A grave in the churchyard was found open and empty, with the earth piled neatly, as if swept.",
+  "Factions": []
+ },
+ {
+  "Id": 35,
+  "Text": "They say the free companies buried their pay chest before the last battle, and the only map died with the paymaster.",
+  "Factions": [
+   "Faction_FreeCompanies"
+  ]
+ },
+ {
+  "Id": 36,
+  "Text": "The widow at the ford gives bread to travellers and asks nothing, but her dog follows some of them home.",
+  "Factions": []
+ },
+ {
+  "Id": 37,
+  "Text": "A star fell into the bog last autumn, and the bog water near it has run warm all winter.",
+  "Factions": []
+ },
+ {
+  "Id": 38,
+  "Text": "They say the reeve's new horse was stolen from the bishop's stable, and the bishop dares not claim it.",
+  "Factions": []
+ },
+ {
+  "Id": 39,
+  "Text": "The old battlefield yields arrowheads after every rain, and once, a hand that had not finished rotting.",
+  "Factions": []
+ },
+ {
+  "Id": 40,
+  "Text": "A travelling tinker mended a pot in the village and left behind a coin older than the kingdom.",
+  "Factions": []
+ },
+ {
+  "Id": 41,
+  "Text": "They say the lake ice sang like a choir the night before the thaw, and three fishermen stayed ashore.",
+  "Factions": []
+ },
+ {
+  "Id": 42,
+  "Text": "The lord's hounds will not hunt in the west wood anymore, though the deer there are fat and unafraid.",
+  "Factions": []
+ },
+ {
+  "Id": 43,
+  "Text": "A woman was seen walking the ridge road in a wedding dress, forty years after her wedding day, they say.",
+  "Factions": []
+ },
+ {
+  "Id": 44,
+  "Text": "They say the Barrow Clans' oath-stone wept water in a dry summer, and the elders drank it and said nothing.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 45,
+  "Text": "The new priest hears confessions but writes nothing down, unlike the old priest, whose book was never found.",
+  "Factions": []
+ },
+ {
+  "Id": 46,
+  "Text": "A carter swears the road through the marsh is shorter than it was, by a full hour, since the roots came.",
+  "Factions": []
+ },
+ {
+  "Id": 47,
+  "Text": "They say a hoard of silver pennies lies in the barrow, but the barrow's door only opens for a seventh son.",
+  "Factions": []
+ },
+ {
+  "Id": 48,
+  "Text": "The smith's apprentice ran off with nothing but a hammer, and now good horseshoes turn up in villages miles away.",
+  "Factions": []
+ },
+ {
+  "Id": 49,
+  "Text": "A crow has nested in the gallows tree three springs running, and the crows there speak, or seem to.",
+  "Factions": []
+ },
+ {
+  "Id": 50,
+  "Text": "They say the Coinsworn Companies will march for whoever holds the old king's seal, and the seal has been missing for years.",
+  "Factions": [
+   "Faction_FreeCompanies"
+  ]
+ },
+ {
+  "Id": 51,
+  "Text": "The well at the crossroads never freezes, and men have seen their own faces in it, older than they are.",
+  "Factions": []
+ },
+ {
+  "Id": 52,
+  "Text": "A sheep was born with two heads in the spring, and the flock has thriven since, which troubles the shepherd more.",
+  "Factions": []
+ },
+ {
+  "Id": 53,
+  "Text": "They say the toll-keeper's daughter reads letters for travellers, and remembers every word she has ever read.",
+  "Factions": []
+ },
+ {
+  "Id": 54,
+  "Text": "The night the blight took the orchard, the apples fell upward, a drunk man swears, and he was not believed.",
+  "Factions": []
+ },
+ {
+  "Id": 55,
+  "Text": "A hooded man buys all the yew wood at market, every market, and no one knows where he takes it.",
+  "Factions": []
+ },
+ {
+  "Id": 56,
+  "Text": "They say the old road under the lake still has milestones, and divers' grandfathers once walked it dry-shod.",
+  "Factions": []
+ },
+ {
+  "Id": 57,
+  "Text": "The baker's bread rose the morning his enemy died, though his oven had been cold a week.",
+  "Factions": []
+ },
+ {
+  "Id": 58,
+  "Text": "A grey horse is seen at dusk on the battlefield, riderless, and it is counted a bad year when it is not.",
+  "Factions": []
+ },
+ {
+  "Id": 59,
+  "Text": "They say the Order of the Ashen Bell keeps a prisoner in the cellar who is fed well, prayed for daily, and never named.",
+  "Factions": [
+   "Faction_GreyCloister"
+  ]
+ },
+ {
+  "Id": 60,
+  "Text": "The ferryman's son has webbed toes, and the ferryman says it runs in the family, and says no more.",
+  "Factions": []
+ },
+ {
+  "Id": 61,
+  "Text": "A miller swears the well at the north ford ran red.",
+  "Factions": []
+ },
+ {
+  "Id": 62,
+  "Text": "A shepherd swears the cairn at the gallows crossroads left frost in a ring.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 63,
+  "Text": "A pedlar swears the watch fire at the north ford shed its bark in one night.",
+  "Factions": []
+ },
+ {
+  "Id": 64,
+  "Text": "A soldier swears the millstone at the gallows crossroads showed lights beneath the water.",
+  "Factions": []
+ },
+ {
+  "Id": 65,
+  "Text": "A fisherman swears the barrow door at the north ford turned sour overnight.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 66,
+  "Text": "A hunter swears the well at the gallows crossroads wept clear water.",
+  "Factions": []
+ },
+ {
+  "Id": 67,
+  "Text": "A beggar swears the cairn at the north ford hummed like a hive.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 68,
+  "Text": "A sailor swears the watch fire at the gallows crossroads bled sap.",
+  "Factions": []
+ },
+ {
+  "Id": 69,
+  "Text": "A swineherd swears the millstone at the north ford smoked without fire.",
+  "Factions": []
+ },
+ {
+  "Id": 70,
+  "Text": "A reeve swears the barrow door at the gallows crossroads stood dry, then full by dusk.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 71,
+  "Text": "The frost came before the harvest moon this year, and the apple trees bloomed a second time, which old wives call a hunger sign.",
+  "Factions": []
+ },
+ {
+  "Id": 72,
+  "Text": "Barley is cheaper at the coast than inland this autumn, though the roads are good and no war explains it.",
+  "Factions": []
+ },
+ {
+  "Id": 73,
+  "Text": "They say the Hearthcrown's youngest daughter will wed a Netwarden bargeman, and the court clerks have stopped denying it.",
+  "Factions": [
+   "Faction_EmberCrown",
+   "Faction_Netwardens"
+  ]
+ },
+ {
+  "Id": 74,
+  "Text": "A bear has taken three calves above the Ironhold passes, and it opens gates with its paw like a man.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 75,
+  "Text": "The south road is shut beyond the third well; the sand took a whole caravan's markers in one night's wind.",
+  "Factions": []
+ },
+ {
+  "Id": 76,
+  "Text": "Two Saltgrass riders came to market unarmed and bought wedding cloth, which frightened the cloth merchants more than any raid.",
+  "Factions": [
+   "Faction_SteppeHosts"
+  ]
+ },
+ {
+  "Id": 77,
+  "Text": "The old lord of the lower valley died owing money to his own steward, so the steward now holds the hall.",
+  "Factions": []
+ },
+ {
+  "Id": 78,
+  "Text": "Bees have left every hive in one village near the Rootwood, though the hives stand whole and the honey untouched.",
+  "Factions": []
+ },
+ {
+  "Id": 79,
+  "Text": "A Barrow Clan widow has challenged her husband's brother for the herd before the moot, and the elders let her speak first.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 80,
+  "Text": "They say the ferry toll at Brantmouth is now paid in iron nails, because good coin keeps vanishing from the toll box.",
+  "Factions": []
+ },
+ {
+  "Id": 81,
+  "Text": "They say the well near the north ford ran red three nights running.",
+  "Factions": []
+ },
+ {
+  "Id": 82,
+  "Text": "They say the cairn near the gallows crossroads left frost in a ring three nights running.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 83,
+  "Text": "They say the watch fire near the north ford shed its bark in one night three nights running.",
+  "Factions": []
+ },
+ {
+  "Id": 84,
+  "Text": "They say the millstone near the gallows crossroads showed lights beneath the water three nights running.",
+  "Factions": []
+ },
+ {
+  "Id": 85,
+  "Text": "They say the barrow door near the north ford turned sour overnight three nights running.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 86,
+  "Text": "They say the well near the gallows crossroads wept clear water three nights running.",
+  "Factions": []
+ },
+ {
+  "Id": 87,
+  "Text": "They say the cairn near the north ford hummed like a hive three nights running.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 88,
+  "Text": "They say the watch fire near the gallows crossroads bled sap three nights running.",
+  "Factions": []
+ },
+ {
+  "Id": 89,
+  "Text": "They say the millstone near the north ford smoked without fire three nights running.",
+  "Factions": []
+ },
+ {
+  "Id": 90,
+  "Text": "They say the barrow door near the gallows crossroads stood dry, then full by dusk three nights running.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 91,
+  "Text": "Rain fell on one side of the King's Causeway last week and not the other, for the length of a mile.",
+  "Factions": []
+ },
+ {
+  "Id": 92,
+  "Text": "The Order of the Ashen Bell's bell-ringers have begun wearing gloves, though none will say what the rope did to the last man's hands.",
+  "Factions": [
+   "Faction_GreyCloister"
+  ]
+ },
+ {
+  "Id": 93,
+  "Text": "Wool fetches half again its price where the Wellkeepers winter, and no one there will sell a fleece before spring.",
+  "Factions": [
+   "Faction_Wellkeepers"
+  ]
+ },
+ {
+  "Id": 94,
+  "Text": "A deserter from the Coinsworn works as a swineherd two valleys from his old company, and both sides pretend not to know.",
+  "Factions": [
+   "Faction_FreeCompanies"
+  ]
+ },
+ {
+  "Id": 95,
+  "Text": "They say a mare foaled in the Last Ward's stable with a white mark shaped like a sealed letter on its flank.",
+  "Factions": [
+   "Faction_LastWard"
+  ]
+ },
+ {
+  "Id": 96,
+  "Text": "Three weddings were held in one village on the same day, because the priest was leaving and no one trusted his successor.",
+  "Factions": []
+ },
+ {
+  "Id": 97,
+  "Text": "A travelling horse-doctor cured the reeve's stallion and refused payment, asking only to be forgotten by name in the parish roll.",
+  "Factions": []
+ },
+ {
+  "Id": 98,
+  "Text": "The tide left a boat high in a field this spring, a mile from the shore, with its nets still set.",
+  "Factions": []
+ },
+ {
+  "Id": 99,
+  "Text": "They say the Ironhold smiths have stopped marking their blades, so no man can tell whose steel failed in the fight.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 100,
+  "Text": "An heir was found for the empty farm by the marsh road: a girl raised by goatherds who knows the boundaries by heart.",
+  "Factions": []
+ },
+ {
+  "Id": 101,
+  "Text": "A miller claims the well at the north ford ran red; none go near it now.",
+  "Factions": []
+ },
+ {
+  "Id": 102,
+  "Text": "A shepherd claims the cairn at the gallows crossroads left frost in a ring; none go near it now.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 103,
+  "Text": "A pedlar claims the watch fire at the north ford shed its bark in one night; none go near it now.",
+  "Factions": []
+ },
+ {
+  "Id": 104,
+  "Text": "A soldier claims the millstone at the gallows crossroads showed lights beneath the water; none go near it now.",
+  "Factions": []
+ },
+ {
+  "Id": 105,
+  "Text": "A fisherman claims the barrow door at the north ford turned sour overnight; none go near it now.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 106,
+  "Text": "A hunter claims the well at the gallows crossroads wept clear water; none go near it now.",
+  "Factions": []
+ },
+ {
+  "Id": 107,
+  "Text": "A beggar claims the cairn at the north ford hummed like a hive; none go near it now.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 108,
+  "Text": "A sailor claims the watch fire at the gallows crossroads bled sap; none go near it now.",
+  "Factions": []
+ },
+ {
+  "Id": 109,
+  "Text": "A swineherd claims the millstone at the north ford smoked without fire; none go near it now.",
+  "Factions": []
+ },
+ {
+  "Id": 110,
+  "Text": "A reeve claims the barrow door at the gallows crossroads stood dry, then full by dusk; none go near it now.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 111,
+  "Text": "The corn stood ripe a month early in the Bellmarch, and the Order of the Ashen Bell harvested at night without saying why.",
+  "Factions": [
+   "Faction_GreyCloister"
+  ]
+ },
+ {
+  "Id": 112,
+  "Text": "A wolf has been seen following the tax cart at a distance, three journeys running, and the guards now feed it.",
+  "Factions": []
+ },
+ {
+  "Id": 113,
+  "Text": "They say the price of eels will fall, because the Rootwise have opened a mere they kept shut for twenty years.",
+  "Factions": [
+   "Faction_Rootwise"
+  ]
+ },
+ {
+  "Id": 114,
+  "Text": "Two brothers divided their father's boat by sawing it in half, and each half still floats, or so the coastmen swear.",
+  "Factions": []
+ },
+ {
+  "Id": 115,
+  "Text": "The new bridge stands finished, but the first cart across must be empty, by the builder's oath, and no one dares load it.",
+  "Factions": []
+ },
+ {
+  "Id": 116,
+  "Text": "A woman in the hill farms has buried three husbands and keeps their boots by the door, all facing outward.",
+  "Factions": []
+ },
+ {
+  "Id": 117,
+  "Text": "They say the Hearthcrown's huntsmen found a boar with an old spearhead grown into its shoulder, healed over and scarred.",
+  "Factions": [
+   "Faction_EmberCrown"
+  ]
+ },
+ {
+  "Id": 118,
+  "Text": "Salt pork from the south tastes of smoke this year, and the caravaneers blame a fire no one else remembers.",
+  "Factions": []
+ },
+ {
+  "Id": 119,
+  "Text": "The muster was called off at dawn because the lord's standard-bearer dreamed of rain, and the lord would not march without him.",
+  "Factions": []
+ },
+ {
+  "Id": 120,
+  "Text": "A debt unpaid for forty years was settled last market day in butter, and both families wept at the weighing.",
+  "Factions": []
+ },
+ {
+  "Id": 121,
+  "Text": "Word from the north ford: the well ran red on the saint's eve.",
+  "Factions": []
+ },
+ {
+  "Id": 122,
+  "Text": "Word from the gallows crossroads: the cairn left frost in a ring on the saint's eve.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 123,
+  "Text": "Word from the north ford: the watch fire shed its bark in one night on the saint's eve.",
+  "Factions": []
+ },
+ {
+  "Id": 124,
+  "Text": "Word from the gallows crossroads: the millstone showed lights beneath the water on the saint's eve.",
+  "Factions": []
+ },
+ {
+  "Id": 125,
+  "Text": "Word from the north ford: the barrow door turned sour overnight on the saint's eve.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 126,
+  "Text": "Word from the gallows crossroads: the well wept clear water on the saint's eve.",
+  "Factions": []
+ },
+ {
+  "Id": 127,
+  "Text": "Word from the north ford: the cairn hummed like a hive on the saint's eve.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 128,
+  "Text": "Word from the gallows crossroads: the watch fire bled sap on the saint's eve.",
+  "Factions": []
+ },
+ {
+  "Id": 129,
+  "Text": "Word from the north ford: the millstone smoked without fire on the saint's eve.",
+  "Factions": []
+ },
+ {
+  "Id": 130,
+  "Text": "Word from the gallows crossroads: the barrow door stood dry, then full by dusk on the saint's eve.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 131,
+  "Text": "They say geese flew north in the middle of winter over the steppe, and the Saltgrass Hosts' old women covered the children's ears.",
+  "Factions": [
+   "Faction_SteppeHosts"
+  ]
+ },
+ {
+  "Id": 132,
+  "Text": "The lower road floods now where it never flooded, since the beavers came back to the Brant after fifty years gone.",
+  "Factions": []
+ },
+ {
+  "Id": 133,
+  "Text": "The harbour chain at Mudhaven was raised twice last month for ships that no lookout ever saw.",
+  "Factions": []
+ },
+ {
+  "Id": 134,
+  "Text": "They say the Last Ward has taken in a Hearthcrown tax clerk who fled with nothing but the clothes he wore.",
+  "Factions": [
+   "Faction_EmberCrown",
+   "Faction_LastWard"
+  ]
+ },
+ {
+  "Id": 135,
+  "Text": "The ravens have gone from Whitewall's north tower for the first time in living memory, and the Ward will not replace them.",
+  "Factions": [
+   "Faction_LastWard"
+  ]
+ },
+ {
+  "Id": 136,
+  "Text": "A shepherd counted one sheep too many every night for a week, and on the eighth night the extra one was gone.",
+  "Factions": []
+ },
+ {
+  "Id": 137,
+  "Text": "They say lamp oil burns blue in the houses along one street in Bondwick, and the chandler swears his oil is honest.",
+  "Factions": []
+ },
+ {
+  "Id": 138,
+  "Text": "A marriage was stopped at the church door when the groom's mother named a prior betrothal no one had heard of.",
+  "Factions": []
+ },
+ {
+  "Id": 139,
+  "Text": "Iron is dear in the lowlands since two Ironhold carts came down empty, their drivers walking and saying nothing.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 140,
+  "Text": "An old soldier has taken to sleeping in the market cross shelter, claiming his pension was promised by a king long dead.",
+  "Factions": []
+ },
+ {
+  "Id": 141,
+  "Text": "The miller will not pass the north ford after dark, for the well there ran red.",
+  "Factions": []
+ },
+ {
+  "Id": 142,
+  "Text": "The shepherd will not pass the gallows crossroads after dark, for the cairn there left frost in a ring.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 143,
+  "Text": "The pedlar will not pass the north ford after dark, for the watch fire there shed its bark in one night.",
+  "Factions": []
+ },
+ {
+  "Id": 144,
+  "Text": "The soldier will not pass the gallows crossroads after dark, for the millstone there showed lights beneath the water.",
+  "Factions": []
+ },
+ {
+  "Id": 145,
+  "Text": "The fisherman will not pass the north ford after dark, for the barrow door there turned sour overnight.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 146,
+  "Text": "The hunter will not pass the gallows crossroads after dark, for the well there wept clear water.",
+  "Factions": []
+ },
+ {
+  "Id": 147,
+  "Text": "The beggar will not pass the north ford after dark, for the cairn there hummed like a hive.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 148,
+  "Text": "The sailor will not pass the gallows crossroads after dark, for the watch fire there bled sap.",
+  "Factions": []
+ },
+ {
+  "Id": 149,
+  "Text": "The swineherd will not pass the north ford after dark, for the millstone there smoked without fire.",
+  "Factions": []
+ },
+ {
+  "Id": 150,
+  "Text": "The reeve will not pass the gallows crossroads after dark, for the barrow door there stood dry, then full by dusk.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 151,
+  "Text": "The Netwarden ferry at Mudhaven crossed empty all last week, though folk waited on both banks and rang the bell hourly.",
+  "Factions": [
+   "Faction_Netwardens"
+  ]
+ },
+ {
+  "Id": 152,
+  "Text": "An Ironhold mine-mother burned her tally-stick before witnesses, and no delver will say which family's shares it carried.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 153,
+  "Text": "Rootwise children found a dry path through the Great Marsh where no causeway stands, and their elders forbade them its use.",
+  "Factions": [
+   "Faction_Rootwise"
+  ]
+ },
+ {
+  "Id": 154,
+  "Text": "A Wellkeeper caravan reached Firstwell two days early, its water skins full, and paid double share without being asked.",
+  "Factions": [
+   "Faction_Wellkeepers"
+  ]
+ },
+ {
+  "Id": 155,
+  "Text": "The Ashen Bell at Bellhouse Prime cracked during evensong, yet the crack was gone when the founders climbed to inspect it.",
+  "Factions": [
+   "Faction_GreyCloister"
+  ]
+ },
+ {
+  "Id": 156,
+  "Text": "Hearthcrown reeves seized a grain cart for unpaid hearthpenny, then returned it by night with the sacks sewn shut differently.",
+  "Factions": [
+   "Faction_EmberCrown"
+  ]
+ },
+ {
+  "Id": 157,
+  "Text": "Two Barrow Clans buried the same chief in separate mounds, each swearing the other mound holds a straw man.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 158,
+  "Text": "A Saltgrass outrider sold his horse to a Coinsworn captain, then stole it back and sold it again at another camp.",
+  "Factions": [
+   "Faction_SteppeHosts",
+   "Faction_FreeCompanies"
+  ]
+ },
+ {
+  "Id": 159,
+  "Text": "The Last Ward's clerks counted Whitewall's folk three times this year, though no plague, birth-season, or levy explains the third counting.",
+  "Factions": [
+   "Faction_LastWard"
+  ]
+ },
+ {
+  "Id": 160,
+  "Text": "Netwarden pilots refuse the northern channel since a lantern burned beneath the water and followed a barge half a league.",
+  "Factions": [
+   "Faction_Netwardens"
+  ]
+ },
+ {
+  "Id": 161,
+  "Text": "Two drovers swear the well at the north ford ran red; their master calls them liars.",
+  "Factions": []
+ },
+ {
+  "Id": 162,
+  "Text": "Two drovers swear the cairn at the gallows crossroads left frost in a ring; their master calls them liars.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 163,
+  "Text": "Two drovers swear the watch fire at the north ford shed its bark in one night; their master calls them liars.",
+  "Factions": []
+ },
+ {
+  "Id": 164,
+  "Text": "Two drovers swear the millstone at the gallows crossroads showed lights beneath the water; their master calls them liars.",
+  "Factions": []
+ },
+ {
+  "Id": 165,
+  "Text": "Two drovers swear the barrow door at the north ford turned sour overnight; their master calls them liars.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 166,
+  "Text": "Two drovers swear the well at the gallows crossroads wept clear water; their master calls them liars.",
+  "Factions": []
+ },
+ {
+  "Id": 167,
+  "Text": "Two drovers swear the cairn at the north ford hummed like a hive; their master calls them liars.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 168,
+  "Text": "Two drovers swear the watch fire at the gallows crossroads bled sap; their master calls them liars.",
+  "Factions": []
+ },
+ {
+  "Id": 169,
+  "Text": "Two drovers swear the millstone at the north ford smoked without fire; their master calls them liars.",
+  "Factions": []
+ },
+ {
+  "Id": 170,
+  "Text": "Two drovers swear the barrow door at the gallows crossroads stood dry, then full by dusk; their master calls them liars.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 171,
+  "Text": "A stranger in Kingshearth bought every map of the Rootwood offered for sale, paid fairly, and asked for none drawn anew.",
+  "Factions": []
+ },
+ {
+  "Id": 172,
+  "Text": "Ironhold smiths quenched a whole batch of spearheads in mare's milk, and will not tell what flaw they feared.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 173,
+  "Text": "The Rootwise root-ledger gained a page this spring written in a hand none of their bone-cutters admits to knowing.",
+  "Factions": [
+   "Faction_Rootwise"
+  ]
+ },
+ {
+  "Id": 174,
+  "Text": "Wellkeepers on the Suthran Track found their well-rope cut cleanly, the bucket untouched, and no tracks but their own beasts'.",
+  "Factions": [
+   "Faction_Wellkeepers"
+  ]
+ },
+ {
+  "Id": 175,
+  "Text": "A Coinsworn banner was seen over a village that hired no company, and the village paid its harvest tax early.",
+  "Factions": [
+   "Faction_FreeCompanies"
+  ]
+ },
+ {
+  "Id": 176,
+  "Text": "Ashen Bell novices sent to learn marsh-craft came home speaking fewer words than they left with, their master among them.",
+  "Factions": [
+   "Faction_GreyCloister"
+  ]
+ },
+ {
+  "Id": 177,
+  "Text": "Barrow oath-keepers dug up a buried sword at the Nine Stones and reburied it facing the opposite way before dawn.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 178,
+  "Text": "A Hearthcrown tax chest arrived at Stonecross one lock heavier than it left Kingshearth, and the guards swear nothing was added.",
+  "Factions": [
+   "Faction_EmberCrown"
+  ]
+ },
+ {
+  "Id": 179,
+  "Text": "Saltgrass mares foaled early across three camps this spring, and the Hosts' horse-masters blame a song sung at a wedding.",
+  "Factions": [
+   "Faction_SteppeHosts"
+  ]
+ },
+ {
+  "Id": 180,
+  "Text": "The ferry bell at Brantmouth tolls for crossings not yet happened, the tollkeeper says, whenever fog hides the far bank.",
+  "Factions": []
+ },
+ {
+  "Id": 181,
+  "Text": "A miller sold his horse cheap after the well at the north ford ran red.",
+  "Factions": []
+ },
+ {
+  "Id": 182,
+  "Text": "A shepherd sold his horse cheap after the cairn at the gallows crossroads left frost in a ring.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 183,
+  "Text": "A pedlar sold his horse cheap after the watch fire at the north ford shed its bark in one night.",
+  "Factions": []
+ },
+ {
+  "Id": 184,
+  "Text": "A soldier sold his horse cheap after the millstone at the gallows crossroads showed lights beneath the water.",
+  "Factions": []
+ },
+ {
+  "Id": 185,
+  "Text": "A fisherman sold his horse cheap after the barrow door at the north ford turned sour overnight.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 186,
+  "Text": "A hunter sold his horse cheap after the well at the gallows crossroads wept clear water.",
+  "Factions": []
+ },
+ {
+  "Id": 187,
+  "Text": "A beggar sold his horse cheap after the cairn at the north ford hummed like a hive.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 188,
+  "Text": "A sailor sold his horse cheap after the watch fire at the gallows crossroads bled sap.",
+  "Factions": []
+ },
+ {
+  "Id": 189,
+  "Text": "A swineherd sold his horse cheap after the millstone at the north ford smoked without fire.",
+  "Factions": []
+ },
+ {
+  "Id": 190,
+  "Text": "A reeve sold his horse cheap after the barrow door at the gallows crossroads stood dry, then full by dusk.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 191,
+  "Text": "A Netwarden barge sank at its moorings under no cargo, and rose again empty when the tide had turned twice.",
+  "Factions": [
+   "Faction_Netwardens"
+  ]
+ },
+ {
+  "Id": 192,
+  "Text": "Ironhold delvers sealed a rich copper seam after one shift, though the ore showed plainly and the valley owed debts.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 193,
+  "Text": "Rootwise eel-traps came up full of white shells for seven mornings, though no shellfish lives in the Reedmere's sweet water.",
+  "Factions": [
+   "Faction_Rootwise"
+  ]
+ },
+ {
+  "Id": 194,
+  "Text": "A Wellkeeper water-share was sold at three wells in one week by three different men, each holding the true knot-cord.",
+  "Factions": [
+   "Faction_Wellkeepers"
+  ]
+ },
+ {
+  "Id": 195,
+  "Text": "Whitewall's gate wardens turned away a lord's herald bearing the Hearthcrown's own seal, saying the wax smelled of wrong bees.",
+  "Factions": [
+   "Faction_EmberCrown",
+   "Faction_LastWard"
+  ]
+ },
+ {
+  "Id": 196,
+  "Text": "The Ashen Bell's root-cutters buried their tools outside a cleansed field and dug a second set rather than fetch them.",
+  "Factions": [
+   "Faction_GreyCloister"
+  ]
+ },
+ {
+  "Id": 197,
+  "Text": "A Barrow bride-price of forty swords arrived at the wrong clan's hall, and the hall kept it and feasted the messengers.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 198,
+  "Text": "Coinsworn recruits must now swear on an empty purse, a new custom no captain will explain to hired scribes.",
+  "Factions": [
+   "Faction_FreeCompanies"
+  ]
+ },
+ {
+  "Id": 199,
+  "Text": "A Saltgrass chief's youngest daughter outshot every outrider at the butts, and the prize saddle was quietly withheld from her.",
+  "Factions": [
+   "Faction_SteppeHosts"
+  ]
+ },
+ {
+  "Id": 200,
+  "Text": "The well at Salt Creek Crossing tasted of ash all summer, though no fire has burned within a day's ride.",
+  "Factions": []
+ },
+ {
+  "Id": 201,
+  "Text": "Old women at the north ford leave bread out since the well ran red.",
+  "Factions": []
+ },
+ {
+  "Id": 202,
+  "Text": "Old women at the gallows crossroads leave bread out since the cairn left frost in a ring.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 203,
+  "Text": "Old women at the north ford leave bread out since the watch fire shed its bark in one night.",
+  "Factions": []
+ },
+ {
+  "Id": 204,
+  "Text": "Old women at the gallows crossroads leave bread out since the millstone showed lights beneath the water.",
+  "Factions": []
+ },
+ {
+  "Id": 205,
+  "Text": "Old women at the north ford leave bread out since the barrow door turned sour overnight.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 206,
+  "Text": "Old women at the gallows crossroads leave bread out since the well wept clear water.",
+  "Factions": []
+ },
+ {
+  "Id": 207,
+  "Text": "Old women at the north ford leave bread out since the cairn hummed like a hive.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 208,
+  "Text": "Old women at the gallows crossroads leave bread out since the watch fire bled sap.",
+  "Factions": []
+ },
+ {
+  "Id": 209,
+  "Text": "Old women at the north ford leave bread out since the millstone smoked without fire.",
+  "Factions": []
+ },
+ {
+  "Id": 210,
+  "Text": "Old women at the gallows crossroads leave bread out since the barrow door stood dry, then full by dusk.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 211,
+  "Text": "Mudhaven's tide-gauge was found marked a hand's breadth higher than any living pilot remembers the water ever reaching.",
+  "Factions": []
+ },
+ {
+  "Id": 212,
+  "Text": "An Ironhold pack-train came down from the Long Stair missing its last mule, its packs, and the man leading it.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 213,
+  "Text": "Rootwise guides led a Hearthcrown tax party in circles for two days, then charged them rescue-toll at their own boundary stone.",
+  "Factions": [
+   "Faction_EmberCrown",
+   "Faction_Rootwise"
+  ]
+ },
+ {
+  "Id": 214,
+  "Text": "Wellkeeper elders broke a well's rim-stone rather than let a Coinsworn company draw beyond its purchased share.",
+  "Factions": [
+   "Faction_FreeCompanies",
+   "Faction_Wellkeepers"
+  ]
+ },
+ {
+  "Id": 215,
+  "Text": "The Last Ward opened its old granary for the first time in living memory and found the grain tallies already corrected.",
+  "Factions": [
+   "Faction_LastWard"
+  ]
+ },
+ {
+  "Id": 216,
+  "Text": "A bell-founder cast the same bell three times for Bellhouse Prime, and each casting bore a different founder's mark.",
+  "Factions": []
+ },
+ {
+  "Id": 217,
+  "Text": "Barrow mourners carried a dead chief's horse to his mound and found the mound already occupied by fresh bones.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 218,
+  "Text": "A Hearthcrown miller ground toll-free for one village all winter, and his millstones wore smooth as river pebbles by spring.",
+  "Factions": [
+   "Faction_EmberCrown"
+  ]
+ },
+ {
+  "Id": 219,
+  "Text": "Netwarden ferrymen will not carry a man who whistles on the water, though none can name the drowning that began it.",
+  "Factions": [
+   "Faction_Netwardens"
+  ]
+ },
+ {
+  "Id": 220,
+  "Text": "A lone traveller crossed the Red Waste afoot between wells, asked no water at Firstwell, and bought a child's wooden horse.",
+  "Factions": []
+ },
+ {
+  "Id": 221,
+  "Text": "The priest denies it, but the well at the north ford ran red before witnesses.",
+  "Factions": []
+ },
+ {
+  "Id": 222,
+  "Text": "The priest denies it, but the cairn at the gallows crossroads left frost in a ring before witnesses.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 223,
+  "Text": "The priest denies it, but the watch fire at the north ford shed its bark in one night before witnesses.",
+  "Factions": []
+ },
+ {
+  "Id": 224,
+  "Text": "The priest denies it, but the millstone at the gallows crossroads showed lights beneath the water before witnesses.",
+  "Factions": []
+ },
+ {
+  "Id": 225,
+  "Text": "The priest denies it, but the barrow door at the north ford turned sour overnight before witnesses.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 226,
+  "Text": "The priest denies it, but the well at the gallows crossroads wept clear water before witnesses.",
+  "Factions": []
+ },
+ {
+  "Id": 227,
+  "Text": "The priest denies it, but the cairn at the north ford hummed like a hive before witnesses.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 228,
+  "Text": "The priest denies it, but the watch fire at the gallows crossroads bled sap before witnesses.",
+  "Factions": []
+ },
+ {
+  "Id": 229,
+  "Text": "The priest denies it, but the millstone at the north ford smoked without fire before witnesses.",
+  "Factions": []
+ },
+ {
+  "Id": 230,
+  "Text": "The priest denies it, but the barrow door at the gallows crossroads stood dry, then full by dusk before witnesses.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 231,
+  "Text": "The Hearthcrown's heralds rode past the Bellmarch at night, and no man was told what message they carried east.",
+  "Factions": [
+   "Faction_EmberCrown"
+  ]
+ },
+ {
+  "Id": 232,
+  "Text": "A Barrow bride was stolen the eve of her wedding, and her kin blame the Ironhold, who blame her own brothers.",
+  "Factions": [
+   "Faction_Wyrdkin",
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 233,
+  "Text": "Three summers without rain have cracked the southern wells, and Wellkeepers now sell water by the cup, not the skin.",
+  "Factions": [
+   "Faction_Wellkeepers"
+  ]
+ },
+ {
+  "Id": 234,
+  "Text": "A Netwarden cog came into harbour with her crew bound and a strange flag at her mast none could read.",
+  "Factions": [
+   "Faction_Netwardens"
+  ]
+ },
+ {
+  "Id": 235,
+  "Text": "Root-cutters in the Rootwood found a child's shoe inside a hollow root, still warm, the diggers swear.",
+  "Factions": []
+ },
+ {
+  "Id": 236,
+  "Text": "The Last Ward has doubled the tax on salt, and the caravans are turning aside to the old dry road.",
+  "Factions": [
+   "Faction_LastWard"
+  ]
+ },
+ {
+  "Id": 237,
+  "Text": "Wolves took nine calves in one night near the Wolfback, yet left the shepherd's dog untouched and watching.",
+  "Factions": []
+ },
+ {
+  "Id": 238,
+  "Text": "An old order war-horn was dug from a midden at Whitewall, and when blown, every horse in the yard screamed.",
+  "Factions": [
+   "Faction_LastWard"
+  ]
+ },
+ {
+  "Id": 239,
+  "Text": "The Saltgrass Hosts are gathering beyond the Keld in numbers no trader remembers, though no raid has yet been called.",
+  "Factions": [
+   "Faction_SteppeHosts"
+  ]
+ },
+ {
+  "Id": 240,
+  "Text": "A funeral ship burned on the Widow Sea with no body aboard, and the Netwardens fined the mourners for the lie.",
+  "Factions": [
+   "Faction_Netwardens"
+  ]
+ },
+ {
+  "Id": 241,
+  "Text": "A miller found tracks at the north ford; by morning the well ran red.",
+  "Factions": []
+ },
+ {
+  "Id": 242,
+  "Text": "A shepherd found tracks at the gallows crossroads; by morning the cairn left frost in a ring.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 243,
+  "Text": "A pedlar found tracks at the north ford; by morning the watch fire shed its bark in one night.",
+  "Factions": []
+ },
+ {
+  "Id": 244,
+  "Text": "A soldier found tracks at the gallows crossroads; by morning the millstone showed lights beneath the water.",
+  "Factions": []
+ },
+ {
+  "Id": 245,
+  "Text": "A fisherman found tracks at the north ford; by morning the barrow door turned sour overnight.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 246,
+  "Text": "A hunter found tracks at the gallows crossroads; by morning the well wept clear water.",
+  "Factions": []
+ },
+ {
+  "Id": 247,
+  "Text": "A beggar found tracks at the north ford; by morning the cairn hummed like a hive.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 248,
+  "Text": "A sailor found tracks at the gallows crossroads; by morning the watch fire bled sap.",
+  "Factions": []
+ },
+ {
+  "Id": 249,
+  "Text": "A swineherd found tracks at the north ford; by morning the millstone smoked without fire.",
+  "Factions": []
+ },
+ {
+  "Id": 250,
+  "Text": "A reeve found tracks at the gallows crossroads; by morning the barrow door stood dry, then full by dusk.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 251,
+  "Text": "Drought has split the mere beds, and Rootwise children walk where their grandfathers poled boats, finding old coins in the mud.",
+  "Factions": [
+   "Faction_Rootwise"
+  ]
+ },
+ {
+  "Id": 252,
+  "Text": "The Order's bell-founder cast a bell that cracked at the first stroke, and the metal was buried, not melted down again.",
+  "Factions": [
+   "Faction_GreyCloister"
+  ]
+ },
+ {
+  "Id": 253,
+  "Text": "A Hearthcrown tax-collector was found tied to his own tally-post, his strongbox open and every penny left in it.",
+  "Factions": [
+   "Faction_EmberCrown"
+  ]
+ },
+ {
+  "Id": 254,
+  "Text": "Two Coinsworn companies claim the same contract at Bondwick, and both have sworn not to draw first.",
+  "Factions": [
+   "Faction_FreeCompanies"
+  ]
+ },
+ {
+  "Id": 255,
+  "Text": "Flood took the lower bridge in the night, yet by morning the ferrymen had boats chained where the road dips.",
+  "Factions": []
+ },
+ {
+  "Id": 256,
+  "Text": "A mare foaled twins on the steppe, both living, and the Hosts' horse-masters argue whether it means plenty or war.",
+  "Factions": []
+ },
+ {
+  "Id": 257,
+  "Text": "The Ironhold smiths have stopped selling spearheads to the Barrow Clans, though they still sell them ploughshares and kettles.",
+  "Factions": [
+   "Faction_Wyrdkin",
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 258,
+  "Text": "An old order road-marker was found re-cut with a new name, in letters no mason of Whitewall will own to carving.",
+  "Factions": [
+   "Faction_LastWard"
+  ]
+ },
+ {
+  "Id": 259,
+  "Text": "Root-cutters burn their gloves each night now, since the sap raised blisters shaped like small handprints on one man's arms.",
+  "Factions": []
+ },
+ {
+  "Id": 260,
+  "Text": "A wedding feast at Kingshearth ended with the bride's father challenging the groom's over a boundary stone moved in the night.",
+  "Factions": []
+ },
+ {
+  "Id": 261,
+  "Text": "Children at the north ford dare each other to touch the well that ran red.",
+  "Factions": []
+ },
+ {
+  "Id": 262,
+  "Text": "Children at the gallows crossroads dare each other to touch the cairn that left frost in a ring.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 263,
+  "Text": "Children at the north ford dare each other to touch the watch fire that shed its bark in one night.",
+  "Factions": []
+ },
+ {
+  "Id": 264,
+  "Text": "Children at the gallows crossroads dare each other to touch the millstone that showed lights beneath the water.",
+  "Factions": []
+ },
+ {
+  "Id": 265,
+  "Text": "Children at the north ford dare each other to touch the barrow door that turned sour overnight.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 266,
+  "Text": "Children at the gallows crossroads dare each other to touch the well that wept clear water.",
+  "Factions": []
+ },
+ {
+  "Id": 267,
+  "Text": "Children at the north ford dare each other to touch the cairn that hummed like a hive.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 268,
+  "Text": "Children at the gallows crossroads dare each other to touch the watch fire that bled sap.",
+  "Factions": []
+ },
+ {
+  "Id": 269,
+  "Text": "Children at the north ford dare each other to touch the millstone that smoked without fire.",
+  "Factions": []
+ },
+ {
+  "Id": 270,
+  "Text": "Children at the gallows crossroads dare each other to touch the barrow door that stood dry, then full by dusk.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 271,
+  "Text": "Ships from the Skerry Isles have been sighted standing off the coast, though those isles have stood empty fifty years.",
+  "Factions": []
+ },
+ {
+  "Id": 272,
+  "Text": "The Wellkeepers buried their dead guide standing upright at the crossroads, facing south, with his water-skin filled and sealed.",
+  "Factions": [
+   "Faction_Wellkeepers"
+  ]
+ },
+ {
+  "Id": 273,
+  "Text": "A drought in the Hearthlands has men digging old wells deeper, and one crew struck a paved floor no elder remembers.",
+  "Factions": [
+   "Faction_EmberCrown"
+  ]
+ },
+ {
+  "Id": 274,
+  "Text": "Wolves followed a Coinsworn baggage train three days, taking nothing, and the captain ordered no man to loose at them.",
+  "Factions": [
+   "Faction_FreeCompanies"
+  ]
+ },
+ {
+  "Id": 275,
+  "Text": "The Barrow Clans have sent a wreath to a Hearthcrown funeral, the first such honour between the houses in living memory.",
+  "Factions": [
+   "Faction_EmberCrown",
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 276,
+  "Text": "Salt-pans flooded at the new moon, and the coastmen say the tide came in twice in one day.",
+  "Factions": []
+ },
+ {
+  "Id": 277,
+  "Text": "A root-cutter's axe was found grown through by a root in one night, the edge turned toward his own door.",
+  "Factions": []
+ },
+ {
+  "Id": 278,
+  "Text": "The Netwardens have closed the harbour chain at dusk since a ship slipped out carrying a lord's stolen horses.",
+  "Factions": [
+   "Faction_Netwardens"
+  ]
+ },
+ {
+  "Id": 279,
+  "Text": "An old order banner, worm-eaten and grey, was raised over a hill farm, and men came from three valleys to see it.",
+  "Factions": []
+ },
+ {
+  "Id": 280,
+  "Text": "Tax men from the Hearthcrown were turned back at the marsh causeway, paid in fish, and told to come again at low water.",
+  "Factions": [
+   "Faction_EmberCrown"
+  ]
+ },
+ {
+  "Id": 281,
+  "Text": "The lord's men sealed the well at the north ford after it ran red; no reason given.",
+  "Factions": []
+ },
+ {
+  "Id": 282,
+  "Text": "The lord's men sealed the cairn at the gallows crossroads after it left frost in a ring; no reason given.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 283,
+  "Text": "The lord's men sealed the watch fire at the north ford after it shed its bark in one night; no reason given.",
+  "Factions": []
+ },
+ {
+  "Id": 284,
+  "Text": "The lord's men sealed the millstone at the gallows crossroads after it showed lights beneath the water; no reason given.",
+  "Factions": []
+ },
+ {
+  "Id": 285,
+  "Text": "The lord's men sealed the barrow door at the north ford after it turned sour overnight; no reason given.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 286,
+  "Text": "The lord's men sealed the well at the gallows crossroads after it wept clear water; no reason given.",
+  "Factions": []
+ },
+ {
+  "Id": 287,
+  "Text": "The lord's men sealed the cairn at the north ford after it hummed like a hive; no reason given.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 288,
+  "Text": "The lord's men sealed the watch fire at the gallows crossroads after it bled sap; no reason given.",
+  "Factions": []
+ },
+ {
+  "Id": 289,
+  "Text": "The lord's men sealed the millstone at the north ford after it smoked without fire; no reason given.",
+  "Factions": []
+ },
+ {
+  "Id": 290,
+  "Text": "The lord's men sealed the barrow door at the gallows crossroads after it stood dry, then full by dusk; no reason given.",
+  "Factions": [
+   "Faction_Wyrdkin"
+  ]
+ },
+ {
+  "Id": 291,
+  "Text": "Flood-wrack on the Brant left a boat in a tree, and its owner claims the river owes him a new one.",
+  "Factions": []
+ },
+ {
+  "Id": 292,
+  "Text": "The Saltgrass khan's youngest horse was buried with full honours, and mourners came from camps that have not spoken in years.",
+  "Factions": [
+   "Faction_SteppeHosts"
+  ]
+ },
+ {
+  "Id": 293,
+  "Text": "A wedding between a Rootwise maid and a Netwarden pilot was held on a raft, so neither family stood on the other's ground.",
+  "Factions": [
+   "Faction_Netwardens",
+   "Faction_Rootwise"
+  ]
+ },
+ {
+  "Id": 294,
+  "Text": "Root-cutters refuse the north slope now, saying the roots there grow toward voices, and fall silent when no man speaks.",
+  "Factions": []
+ },
+ {
+  "Id": 295,
+  "Text": "The Ironhold have dammed a high stream, and the lowland millers threaten war over the lessened water.",
+  "Factions": [
+   "Faction_IronholdClans"
+  ]
+ },
+ {
+  "Id": 296,
+  "Text": "A plough turned up a coffin of black stone in a Hearthland field, and no church will claim it nor let it be opened.",
+  "Factions": [
+   "Faction_EmberCrown"
+  ]
+ },
+ {
+  "Id": 297,
+  "Text": "Ships lie careened on the harbour mud a month early, for the tide has fallen lower than any pilot's grandfather marked.",
+  "Factions": []
+ },
+ {
+  "Id": 298,
+  "Text": "The Last Ward's granary was found unlocked three mornings running, nothing taken, and the Ward has changed the watch twice.",
+  "Factions": [
+   "Faction_LastWard"
+  ]
+ },
+ {
+  "Id": 299,
+  "Text": "Wolves denned in an empty toll-house, and the keeper pays them a sheep a month rather than lose the road's peace.",
+  "Factions": []
+ },
+ {
+  "Id": 300,
+  "Text": "A funeral in the Barrowdowns was held twice, for the corpse sat up during the first, or so the mourners swear.",
+  "Factions": []
+ },
+ {
+  "Id": 301,
+  "Text": "They say the bell at Millbrook rings itself on flood nights, though the village stands empty.",
+  "Factions": []
+ },
+ {
+  "Id": 302,
+  "Text": "A root-cutter in the Bellmarch dug up a root with a king's ring grown fast around it.",
+  "Factions": []
+ },
+ {
+  "Id": 303,
+  "Text": "The Widows' Fund lends to men who never come back, and collects from their sons.",
+  "Factions": []
+ },
+ {
+  "Id": 304,
+  "Text": "Salt smugglers cross the Tide Flats by a channel no League man has ever found.",
+  "Factions": [
+   "Faction_Netwardens"
+  ]
+ },
+ {
+  "Id": 305,
+  "Text": "The Last Ward at Whitewall still strikes no coin, yet their market lacks for nothing.",
+  "Factions": [
+   "Faction_LastWard"
+  ]
+ },
+ {
+  "Id": 306,
+  "Text": "A Coinsworn captain buried his company's war-chest somewhere along the Gallows Road.",
+  "Factions": [
+   "Faction_FreeCompanies"
+  ]
+ },
+ {
+  "Id": 307,
+  "Text": "The Rootwise pay their causeway toll in eels, but take strangers' toll in goods.",
+  "Factions": [
+   "Faction_Rootwise"
+  ]
+ },
+ {
+  "Id": 308,
+  "Text": "They say the ninth deep shaft was not closed for the root, but for what the root uncovered.",
+  "Factions": []
+ },
+ {
+  "Id": 309,
+  "Text": "A mare of the Saltgrass Hosts was traded for a whole village's winter grain, and both sides called it fair.",
+  "Factions": [
+   "Faction_SteppeHosts"
+  ]
+ },
+ {
+  "Id": 310,
+  "Text": "The bell that rang itself hangs in no tower now; the Order of the Ashen Bell keeps it under guard.",
+  "Factions": [
+   "Faction_GreyCloister"
+  ]
+ },
+ {
+  "Id": 311,
+  "Text": "An old Ald buys a horse at Whitewall, but only a meal anywhere else.",
+  "Factions": [
+   "Faction_LastWard"
+  ]
+ },
+ {
+  "Id": 312,
+  "Text": "The grave-diggers bury root-touched dead deeper than other men, and will not say why.",
+  "Factions": []
+ },
+ {
+  "Id": 313,
+  "Text": "A letter-carrier was found asleep across three borders in one night, his bag unopened.",
+  "Factions": []
+ },
+ {
+  "Id": 314,
+  "Text": "The well-keeper at the third well waters caravans that never arrive, every dusk, without fail.",
+  "Factions": [
+   "Faction_Wellkeepers"
+  ]
+ },
+ {
+  "Id": 315,
+  "Text": "They say the Rootwood's heart has been cut out twice, and twice grown back by spring.",
+  "Factions": []
+ },
+ {
+  "Id": 316,
+  "Text": "A clan chief swore at the Nine Stones with shoes on, and his oath held anyway.",
+  "Factions": []
+ },
+ {
+  "Id": 317,
+  "Text": "The salters weigh their cakes light in wartime and heavy in peace, or so the coastmen swear.",
+  "Factions": []
+ },
+ {
+  "Id": 318,
+  "Text": "One family on the Long Stair has carried ore down for nine generations and never owned a horse.",
+  "Factions": []
+ },
+ {
+  "Id": 319,
+  "Text": "The night watch at Whitewall still calls the hours in a tongue nobody else speaks.",
+  "Factions": [
+   "Faction_LastWard"
+  ]
+ },
+ {
+  "Id": 320,
+  "Text": "A free lance on the Gallows Road took service with both sides of one feud, on different days.",
+  "Factions": []
+ },
+ {
+  "Id": 321,
+  "Text": "They say fish are returning to the Brant weirs, blind no longer, but nobody eats them yet.",
+  "Factions": []
+ },
+ {
+  "Id": 322,
+  "Text": "The caravaneers' knot-cords are never untied, only cut, when a debt is finally paid.",
+  "Factions": []
+ },
+ {
+  "Id": 323,
+  "Text": "A hearthpenny clipped to half still passes at the Truce-Market, if the Coinsworn Companies' peace holds.",
+  "Factions": [
+   "Faction_FreeCompanies"
+  ]
+ },
+ {
+  "Id": 324,
+  "Text": "The bone-pickers found a battlefield last autumn that no living lord admits to fighting.",
+  "Factions": []
+ },
+ {
+  "Id": 325,
+  "Text": "They say a second sunken chapel stands under the Reedmere, and the marsh folk leave it fish.",
+  "Factions": []
+ },
+ {
+  "Id": 326,
+  "Text": "The charcoal-burners of the Wolfwood pay no tax, because no taxman has ever found their clearing.",
+  "Factions": []
+ },
+ {
+  "Id": 327,
+  "Text": "A bargemaster once carried a cargo he never opened from the hills to the sea, and retired rich.",
+  "Factions": []
+ },
+ {
+  "Id": 328,
+  "Text": "The moot thorn is dying, say the Hearthcrown's clerks, and a cutting has been taken in secret.",
+  "Factions": [
+   "Faction_EmberCrown"
+  ]
+ },
+ {
+  "Id": 329,
+  "Text": "They say the southern road has a well that appears on no keeper's list and gives sweet water.",
+  "Factions": []
+ },
+ {
+  "Id": 330,
+  "Text": "A root-cutter's widow keeps his rod still, and measures other men's fields for a penny.",
+  "Factions": []
+ }
+]

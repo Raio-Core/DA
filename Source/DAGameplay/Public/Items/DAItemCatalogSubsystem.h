@@ -45,7 +45,7 @@ public:
 private:
 	void LoadAllDefinitions();
 
-	/** Adds DAItemPresets for every preset ID no asset claimed, so a level plays before item assets exist. */
+	/** Adds DAItemPresets, then world-content items (Items.json), for every ID no asset claimed. */
 	void AddCodePresets();
 
 	UPROPERTY(Transient)

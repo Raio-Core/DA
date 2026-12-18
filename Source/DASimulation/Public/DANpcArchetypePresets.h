@@ -11,7 +11,8 @@ class UDANpcArchetype;
  * DANpcArchetype asset exists. Real assets win: an asset with the same name replaces its preset.
  *
  * IDs: Archetype_<Faction>_<Role>, e.g. Archetype_EmberCrown_Smith. Factions: EmberCrown, Wyrdkin, GreyCloister,
- * SteppeHosts, FreeCompanies. Roles:
+ * SteppeHosts, FreeCompanies (the original five; display names Hearthcrown, Barrow Clans, Order of the Ashen Bell, Saltgrass
+ * Hosts, Coinsworn Companies), Netwardens, IronholdClans, Rootwise, LastWard, Wellkeepers. Roles:
  *   Carpenter  saws logs into planks, fletches arrows          (needs logs, bone)
  *   Smith      smelts ore, forges weapons and tools            (needs iron ore)
  *   Tanner     tans hides, stitches jerkins                    (needs hides, sinew)

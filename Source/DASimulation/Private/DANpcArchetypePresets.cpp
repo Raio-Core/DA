@@ -5,7 +5,8 @@
 
 namespace DANpcArchetypePresetsPrivate
 {
-	const TCHAR* const FactionShort[] = {TEXT("EmberCrown"), TEXT("Wyrdkin"), TEXT("GreyCloister"), TEXT("SteppeHosts"), TEXT("FreeCompanies")};
+	const TCHAR* const FactionShort[] = {TEXT("EmberCrown"), TEXT("Wyrdkin"), TEXT("GreyCloister"), TEXT("SteppeHosts"), TEXT("FreeCompanies"),
+		TEXT("Netwardens"), TEXT("IronholdClans"), TEXT("Rootwise"), TEXT("LastWard"), TEXT("Wellkeepers")};
 	const TCHAR* const Roles[] = {TEXT("Carpenter"), TEXT("Smith"), TEXT("Tanner"), TEXT("Cook"), TEXT("Soldier"), TEXT("Labourer")};
 
 	FPrimaryAssetId ItemAsset(const TCHAR* ItemId) { return FPrimaryAssetId(FPrimaryAssetType(TEXT("DAItem")), FName(ItemId)); }

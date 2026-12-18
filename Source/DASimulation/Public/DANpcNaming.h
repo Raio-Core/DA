@@ -23,7 +23,8 @@ enum class EDASurnameRule : uint8
 
 /**
  * The names of one culture: given names by sex, family names, how a family name is handed down, and the words
- * used in titles. Built-in profiles cover the five factions; UDASimulationSettings can replace any of them.
+ * used in titles. Profiles come from world content (Naming.json, all ten factions);
+ * small built-in lists cover the five original factions if that file is missing; UDASimulationSettings can replace any of them.
  * Names are proper nouns and stay as plain strings; title words are plain strings too until text localisation is needed.
  */
 USTRUCT(BlueprintType)
@@ -31,11 +32,11 @@ struct DASIMULATION_API FDANamingProfile
 {
 	GENERATED_BODY()
 
-	/** Matches UDANpcArchetype::FactionId, e.g. "Faction_Wyrdkin". */
+	/** Matches UDANpcArchetype::FactionId, e.g. "Faction_Wyrdkin" (the Barrow Clans; IDs predate the display names). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Naming")
 	FName Faction;
 
-	/** How the faction reads in a title: "Wyrdkin" in "Wyrdkin tanner". Empty = left out. */
+	/** How the faction reads in a title: "Barrow" in "Barrow tanner". Empty = left out. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Naming")
 	FString FactionAdjective;
 
@@ -85,6 +86,19 @@ public:
 	 */
 	static void AssignIdentity(FDANpcRecord& Npc, const FDANpcSpawnParams& Params, const UDANpcArchetype& Archetype,
 		const FDANpcSimContext& Context, TFunctionRef<const FDANpcRecord*(FDANpcId)> FindNpc);
+
+	/**
+	 * World content: Content/DarkAge/Data/Naming.json, an array of profiles written with FDANamingProfile's field names
+	 * (generated from the world pack by scripts/data/import_world_pack.py). Entries with no Faction are dropped.
+	 * Returns false and sets OutError if the text is not a JSON array of profiles.
+	 */
+	static bool ParseProfilesJson(const FString& Json, TArray<FDANamingProfile>& OutProfiles, FString& OutError);
+
+	/** Reads the project's Naming.json. Empty (and a warning) if it is missing or bad, so the built-ins take over. */
+	static TArray<FDANamingProfile> LoadDataProfiles();
+
+	/** The data profiles, with each profile from Project Settings replacing the data profile of the same faction. */
+	static TArray<FDANamingProfile> MergeProfiles(const TArray<FDANamingProfile>& DataProfiles, const TArray<FDANamingProfile>& SettingsProfiles);
 
 	/** "Edda Wainwright". Either part may be empty. */
 	static FString MakeFullName(const FString& Given, const FString& Family);

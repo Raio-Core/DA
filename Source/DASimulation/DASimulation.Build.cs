@@ -21,5 +21,12 @@ public class DASimulation : ModuleRules
 			// Public: DASimulationSettings.h derives from UDeveloperSettings.
 			"DeveloperSettings",
 		});
+
+		PrivateDependencyModuleNames.AddRange(new string[]
+		{
+			// World content JSON (Content/DarkAge/Data) read with FJsonObjectConverter.
+			"Json",
+			"JsonUtilities",
+		});
 	}
 }

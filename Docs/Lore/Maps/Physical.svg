@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1060" width="1000" height="1060">
+<rect width="1000" height="1060" fill="#e9dcbc"/>
+<text x="500" y="34" font-family="Georgia,serif" font-size="26" text-anchor="middle" fill="#3a2f22">THE SUNDERED REACH — LAND, WATER, AND THE ROOTROT</text>
+<rect x="0" y="50" width="1000" height="1000" fill="#b9c9c4"/>
+<polygon points="60,0 1000,0 1000,1000 180,1000 160,940 130,860 90,780 60,700 30,620 60,540 40,460 80,380 50,300 70,200 40,100" fill="#e3d3a8" stroke="#6b5836" stroke-width="2"/>
+<polygon points="120,440 240,420 300,480 290,580 240,640 150,630 100,550" fill="#6f8f66" fill-opacity="0.8" stroke="#5a4632" stroke-width="1.2"/>
+<text x="205.71428571428572" y="584.2857142857143" font-family="Georgia,serif" font-size="14" font-style="italic" text-anchor="middle" fill="#33291d">The Great Marsh</text>
+<polygon points="640,280 840,280 990,320 990,680 860,730 680,690 630,500 640,360" fill="#d8c690" fill-opacity="0.8" stroke="#5a4632" stroke-width="1.2"/>
+<text x="783.75" y="530.0" font-family="Georgia,serif" font-size="14" font-style="italic" text-anchor="middle" fill="#33291d">The Saltgrass Steppe</text>
+<polygon points="140,800 400,780 620,790 840,820 860,1000 140,1000 120,900" fill="#cf9a6b" fill-opacity="0.8" stroke="#5a4632" stroke-width="1.2"/>
+<text x="445.71428571428567" y="920.0" font-family="Georgia,serif" font-size="14" font-style="italic" text-anchor="middle" fill="#33291d">The Red Waste</text>
+<polygon points="260,560 340,550 400,590 390,650 310,660 260,620" fill="#4d6b45" fill-opacity="0.8" stroke="#5a4632" stroke-width="1.2"/>
+<text x="326.66666666666663" y="655.0" font-family="Georgia,serif" font-size="14" font-style="italic" text-anchor="middle" fill="#33291d">The Rootwood</text>
+<path d="M189,201 L200,176 L211,201" fill="none" stroke="#6b5836" stroke-width="2"/>
+<path d="M269,161 L280,136 L291,161" fill="none" stroke="#6b5836" stroke-width="2"/>
+<path d="M349,131 L360,106 L371,131" fill="none" stroke="#6b5836" stroke-width="2"/>
+<path d="M429,121 L440,96 L451,121" fill="none" stroke="#6b5836" stroke-width="2"/>
+<path d="M509,141 L520,116 L531,141" fill="none" stroke="#6b5836" stroke-width="2"/>
+<path d="M559,191 L570,166 L581,191" fill="none" stroke="#6b5836" stroke-width="2"/>
+<text x="440" y="86" font-family="Georgia,serif" font-size="13" font-style="italic" text-anchor="middle" fill="#4a3d2c">The Cairn Hills / Iron Peaks</text>
+<path d="M569,191 L580,166 L591,191" fill="none" stroke="#6b5836" stroke-width="2"/>
+<path d="M619,241 L630,216 L641,241" fill="none" stroke="#6b5836" stroke-width="2"/>
+<path d="M669,291 L680,266 L691,291" fill="none" stroke="#6b5836" stroke-width="2"/>
+<path d="M729,341 L740,316 L751,341" fill="none" stroke="#6b5836" stroke-width="2"/>
+<path d="M779,371 L790,346 L801,371" fill="none" stroke="#6b5836" stroke-width="2"/>
+<text x="680" y="256" font-family="Georgia,serif" font-size="13" font-style="italic" text-anchor="middle" fill="#4a3d2c">The Wolfback Hills</text>
+<polyline points="440,250 400,330 370,410 330,470 280,520 220,550 160,570 120,590 60,600" fill="none" stroke="#4a6d8c" stroke-width="2.4"/>
+<text x="288" y="520" font-family="Georgia,serif" font-size="12" font-style="italic" fill="#33586b">River Longwater</text>
+<polyline points="260,210 250,290 270,370 240,450 200,510 170,560" fill="none" stroke="#4a6d8c" stroke-width="2.4"/>
+<text x="248" y="450" font-family="Georgia,serif" font-size="12" font-style="italic" fill="#33586b">River Brant</text>
+<polyline points="600,190 640,250 700,290 760,320 830,350 890,380" fill="none" stroke="#4a6d8c" stroke-width="2.4"/>
+<text x="768" y="320" font-family="Georgia,serif" font-size="12" font-style="italic" fill="#33586b">River Keld</text>
+<polyline points="800,490 760,550 790,620 740,680 700,730" fill="none" stroke="#4a6d8c" stroke-width="2.4"/>
+<text x="798" y="620" font-family="Georgia,serif" font-size="12" font-style="italic" fill="#33586b">Salt Creek</text>
+<polygon points="280,620 340,610 380,640 370,690 310,700 280,660" fill="#2e2320" fill-opacity="0.55" stroke="#1d1512" stroke-width="2"/>
+<path d="M326.66666666666663,653.3333333333334 Q303.3333333333333,636.6666666666667 280,620" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<path d="M326.66666666666663,653.3333333333334 Q333.33333333333326,631.6666666666667 340,610" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<path d="M326.66666666666663,653.3333333333334 Q353.33333333333326,646.6666666666667 380,640" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<path d="M326.66666666666663,653.3333333333334 Q348.33333333333326,671.6666666666667 370,690" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<path d="M326.66666666666663,653.3333333333334 Q318.3333333333333,676.6666666666667 310,700" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<path d="M326.66666666666663,653.3333333333334 Q303.3333333333333,656.6666666666667 280,660" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<text x="326.66666666666663" y="653.3333333333334" font-family="Georgia,serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#f0e2c4">ROOTWOOD HEART</text>
+<text x="326.66666666666663" y="669.3333333333334" font-family="Georgia,serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#f0e2c4">SEVERE</text>
+<polygon points="500,450 570,440 610,490 590,560 520,570 490,510" fill="#2e2320" fill-opacity="0.55" stroke="#1d1512" stroke-width="2"/>
+<path d="M546.6666666666666,503.33333333333337 Q523.3333333333333,476.66666666666674 500,450" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<path d="M546.6666666666666,503.33333333333337 Q558.3333333333333,471.66666666666674 570,440" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<path d="M546.6666666666666,503.33333333333337 Q578.3333333333333,496.66666666666674 610,490" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<path d="M546.6666666666666,503.33333333333337 Q568.3333333333333,531.6666666666667 590,560" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<path d="M546.6666666666666,503.33333333333337 Q533.3333333333333,536.6666666666667 520,570" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<path d="M546.6666666666666,503.33333333333337 Q518.3333333333333,506.66666666666674 490,510" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<text x="546.6666666666666" y="503.33333333333337" font-family="Georgia,serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#f0e2c4">ASHEN WASTE EDGE</text>
+<text x="546.6666666666666" y="519.3333333333334" font-family="Georgia,serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#f0e2c4">ACTIVE</text>
+<polygon points="160,550 230,540 260,590 230,650 170,640 150,590" fill="#2e2320" fill-opacity="0.55" stroke="#1d1512" stroke-width="2"/>
+<path d="M200.0,593.3333333333334 Q180.0,571.6666666666667 160,550" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<path d="M200.0,593.3333333333334 Q215.0,566.6666666666667 230,540" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<path d="M200.0,593.3333333333334 Q230.0,591.6666666666667 260,590" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<path d="M200.0,593.3333333333334 Q215.0,621.6666666666667 230,650" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<path d="M200.0,593.3333333333334 Q185.0,616.6666666666667 170,640" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<path d="M200.0,593.3333333333334 Q175.0,591.6666666666667 150,590" fill="none" stroke="#1d1512" stroke-width="1.2"/>
+<text x="200.0" y="593.3333333333334" font-family="Georgia,serif" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#f0e2c4">THE WET ROOTS</text>
+<text x="200.0" y="609.3333333333334" font-family="Georgia,serif" font-size="11" font-weight="bold" text-anchor="middle" fill="#f0e2c4">CREEPING</text>
+<rect x="316" y="496" width="8" height="8" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="328" y="506" font-family="Georgia,serif" font-size="12" font-weight="bold" fill="#33291d">Kingshearth</text>
+<rect x="676" y="166" width="8" height="8" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="688" y="176" font-family="Georgia,serif" font-size="12" font-weight="bold" fill="#33291d">Mound of the First Fire</text>
+<rect x="546" y="486" width="8" height="8" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="558" y="496" font-family="Georgia,serif" font-size="12" font-weight="bold" fill="#33291d">Bellhouse Prime</text>
+<rect x="796" y="526" width="8" height="8" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="808" y="536" font-family="Georgia,serif" font-size="12" font-weight="bold" fill="#33291d">The Salt Lick Camps</text>
+<rect x="416" y="706" width="8" height="8" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="428" y="716" font-family="Georgia,serif" font-size="12" font-weight="bold" fill="#33291d">Bondwick</text>
+<rect x="116" y="586" width="8" height="8" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="128" y="596" font-family="Georgia,serif" font-size="12" font-weight="bold" fill="#33291d">Mudhaven</text>
+<rect x="376" y="196" width="8" height="8" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="388" y="206" font-family="Georgia,serif" font-size="12" font-weight="bold" fill="#33291d">Gatesharn</text>
+<rect x="206" y="576" width="8" height="8" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="218" y="586" font-family="Georgia,serif" font-size="12" font-weight="bold" fill="#33291d">Stiltmere</text>
+<rect x="486" y="566" width="8" height="8" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="498" y="576" font-family="Georgia,serif" font-size="12" font-weight="bold" fill="#33291d">Whitewall</text>
+<rect x="416" y="886" width="8" height="8" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="428" y="896" font-family="Georgia,serif" font-size="12" font-weight="bold" fill="#33291d">Firstwell</text>
+<text x="30" y="90" font-family="Georgia,serif" font-size="15" font-style="italic" fill="#33586b">The Widow Sea</text>
+<g font-family="Georgia,serif"><circle cx="945" cy="100" r="26" fill="none" stroke="#3a2f22" stroke-width="1.5"/><text x="945" y="82" font-size="16" text-anchor="middle" fill="#3a2f22">N</text><path d="M945,88 L951,108 L945,103 L939,108 Z" fill="#3a2f22"/></g>
+<g font-family="Georgia,serif" font-size="12" fill="#3a2f22"><rect x="30" y="1018" width="120" height="6" fill="#3a2f22"/><text x="30" y="1012">0</text><text x="128" y="1012">120 miles</text></g>
+</svg>

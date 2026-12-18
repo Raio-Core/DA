@@ -1,0 +1,601 @@
+id,name,category,description
+1,Ashwood Spear,Weapons,"a fire-hardened ash shaft tipped with a leaf-shaped iron head, long enough to hold a boar or a man at bay."
+2,Iron Langseax,Weapons,"a single-edged blade as long as a man's forearm, worn at the belt by free men of the Hearthcrown."
+3,Oak-Hafted War Axe,Weapons,"a broad iron axe-head on a seasoned oak haft, heavy enough to split a shield rim."
+4,Riveted Short Sword,Weapons,"a plain double-edged blade with a riveted bone grip, the sidearm of common spearmen."
+5,Boar Spear,Weapons,"a stout spear with a crossbar below the head, so a charging beast cannot run up the shaft."
+6,Yew Hunting Bow,Weapons,"a self bow of yew heartwood, strung with twisted flax, prized by Clans hunters."
+7,Fletched War Arrows,Weapons,a sheaf of twenty-four ash arrows fletched with goose feather and tipped with bodkin points.
+8,Iron Mace,Weapons,"a solid iron head on a short haft, made to dent helms and break the bones beneath mail."
+9,Horseman's Pick,Weapons,"a curved iron beak on a long handle, carried by the Saltgrass Hosts to drag riders from the saddle."
+10,Long Knife,Weapons,"a single-edged knife with a blade a hand longer than a seax, used for work and for quarrels alike."
+11,Throwing Axe,Weapons,"a light, thin-bladed axe balanced for one throw before the shield-walls meet."
+12,War Hammer,Weapons,"an iron hammer with a square face and a short spike, favoured against armoured men."
+13,Iron-Tipped Lance,Weapons,"a long ash lance with a narrow iron head, couched under the arm in a charge."
+14,Sling of Braided Wool,Weapons,"a shepherd's sling with a pouch of woven wool, deadly with smooth river stones."
+15,Horn-and-Sinew Crossbow,Weapons,"a stiff bow of layered horn and sinew on an oak tiller, slow to span and hard to stop."
+16,Billhook,Weapons,"a hooked iron blade on a long pole, first made for hedging and now carried by levies."
+17,Broad-Bladed Sword,Weapons,"a wide, flat blade with a shallow fuller, an old pattern still forged in the Hearthcrown's smithies."
+18,Steppe Horse Bow,Weapons,"a short recurved bow of horn, wood, and sinew, shot from the saddle by the Saltgrass Hosts."
+19,Throwing Spears,Weapons,a pair of light javelins with long iron shanks that bend on impact and foul a shield.
+20,War Scythe,Weapons,"a scythe blade reset upright on a pole, a harvest tool turned to grim work."
+21,Iron Dagger,Weapons,"a plain double-edged dagger, the last argument of close fighting."
+22,Oak Club Bound in Iron,Weapons,"a knot of oak root shod with iron bands, cheap and brutal."
+23,Seax,Weapons,a short single-edged knife carried by nearly every man and woman for daily work.
+24,Short Bow of Elm,Weapons,"a plain hunting bow, weak against mail but quick in the woods."
+25,Iron Maul,Weapons,"a two-handed hammer with a long haft, as useful against a gate as against a helm."
+26,Pattern-Welded Sword,Weapons,"a blade of twisted iron rods forged together, showing watered patterns, a lord's weapon."
+27,Fire-Hardened Pike,Weapons,"a very long spear of ash with only a small iron head, meant to be braced in ranks."
+28,Antler-Handled Knife,Weapons,"a small utility blade with a grip of red deer antler, common among the Barrow Clans."
+29,Studded Cudgel,Weapons,"a short hardwood club set with iron studs, carried by toll-keepers and watchmen."
+30,Two-Handed Cleaver,Weapons,"a heavy single-edged blade swung with both hands, made to hew through shield and bone."
+31,Riveted Mail Shirt,Armour,"interlinked iron rings, each riveted shut, reaching to the thigh; a year's wages on a man's back."
+32,Boiled Leather Cuirass,Armour,"ox hide boiled in wax and moulded to the chest, hard as wood and far lighter than iron."
+33,Quilted Linen Coat,Armour,"thirty layers of linen stitched tight, worn under mail or alone by poorer men."
+34,Iron Cap Helm,Armour,"a simple iron skullcap, beaten from a single sheet, worn over a padded coif."
+35,Nasal Helm,Armour,"an iron helm with a bar guarding the nose, the common mark of a Crown man-at-arms."
+36,Mail Hauberk,Armour,"a long mail coat with sleeves, split at the skirts for riding, owned by thegns and captains."
+37,Leather Bracers,Armour,"thick hide guards for the forearms, worn by archers and working men alike."
+38,Mail Coif,Armour,"a hood of riveted rings covering head, neck, and shoulders beneath a helm."
+39,Horn Lamellar,Armour,"small plates of horn laced in rows on a leather backing, light armour favoured by the Saltgrass Hosts."
+40,Riveted Cloth Coat,Armour,"iron plates riveted between layers of canvas, hidden under a plain outer cloth."
+41,Oak Round Shield,Armour,"linden or oak boards bound with iron and faced with hide, painted with a lord's mark."
+42,Kite Shield,Armour,"a long shield tapering to a point, guarding a rider's body and leg in the press."
+43,Hide Buckler,Armour,"a small round shield of layered hide, carried by skirmishers and sailors."
+44,Iron Greaves,Armour,"shaped iron plates strapped over the shins, worn by men who fight on foot among spears."
+45,Splinted Arm Guards,Armour,"iron splints riveted to leather straps, protecting the sword arm."
+46,Bone Scale Shirt,Armour,"scales of bone and antler sewn overlapping on a linen shirt, old-fashioned but serviceable."
+47,Studded Leather Jerkin,Armour,"a hide coat set with iron studs, the best protection most levies will ever own."
+48,Hide Shield with Iron Boss,Armour,a plain board shield with a heavy iron boss to turn a blade and punch in the press.
+49,Padded Coif,Armour,a thick quilted hood worn under a helm or by itself against glancing blows.
+50,Iron-Rimmed Helm,Armour,"a leather helm stiffened with iron bands and rim, a compromise for men of middling means."
+51,Quilted Leggings,Armour,"padded linen defences for the thighs, worn beneath a mail skirt."
+52,Leather Gorget,Armour,a stiff collar of boiled hide guarding the throat against a cutting edge.
+53,Oak Tower Shield,Armour,"a tall shield of oak planks, planted in the ground to shelter crossbowmen while they span."
+54,Fur-Lined Felt Coat,Armour,"dense felted wool with a fur lining, no armour at all, yet it has turned more than one tired blade."
+55,Spangenhelm,Armour,"a helm of iron plates joined by bronze bands, an old pattern still made in the south of the Broken Hundreds."
+56,Iron Adze,Tools,"a curved blade set crosswise on a haft, for hollowing troughs, bowls, and boat planks."
+57,Drawknife,Tools,"a long blade with a handle at each end, drawn toward the body to shave wood smooth."
+58,Iron Auger,Tools,a spiral boring tool for drilling peg-holes in beams and ship timbers.
+59,Flint and Steel,Tools,"a knapped flint and a curved steel striker, carried in a tinder pouch by every traveller."
+60,Smith's Tongs,Tools,"long iron tongs with riveted jaws, for holding hot work at the forge."
+61,Ox-Hide Bellows,Tools,"a pair of great bellows of ox hide and oak boards, worked by a boy or a treadle."
+62,Hand Quern,Tools,"two round stones, the upper turned by a wooden handle, grinding a household's grain each morning."
+63,Iron Ploughshare,Tools,"the iron tooth of the plough, resharpened each season and guarded like treasure."
+64,Hewing Axe,Tools,"a broad, flat-sided axe for squaring logs into beams."
+65,Hemp Rope,Tools,"fifty paces of three-strand hemp rope, tarred against the wet."
+66,Iron Tent Pegs,Tools,"a bundle of forged pegs for tents, traps, and tethering horses."
+67,Whetstone,Tools,"a slab of fine sandstone in a wooden case, hung from the belt to keep an edge."
+68,Iron Barrel Hoops,Tools,"a set of forged hoops, ready for the cooper to drive onto a new cask."
+69,Clay Loom Weights,Tools,fired clay weights that hold the warp threads taut on an upright loom.
+70,Twine Fishing Net,Tools,"a net of knotted linen twine with cork floats and stone sinkers, mended a hundred times."
+71,Iron Fish Hooks,Tools,"a pouch of barbed hooks in three sizes, traded as eagerly as coin in river villages."
+72,Saddler's Awl,Tools,"a diamond-point awl for stitching leather, with a palm pad of thick hide."
+73,Carpenter's Mallet,Tools,"a head of seasoned beech on a short handle, for driving chisels and pegs."
+74,Stone Hammer,Tools,"a river cobble hafted in a split ash handle, for rough work where iron is too precious to risk."
+75,Iron Sickle,Tools,a curved toothed blade for reaping grain a handful at a time.
+76,Long Scythe,Tools,"a wide blade on a bent snath, mowing hay at a steady walking pace."
+77,Iron Cauldron,Tools,"a riveted iron pot with a bail handle, hung over the fire; often the richest thing in a house."
+78,Iron-Shod Spade,Tools,"a wooden spade edged with iron, for digging graves, ditches, and middens."
+79,Horn-Paned Lantern,Tools,a frame of iron and thin horn panes shielding a tallow candle from the wind.
+80,Beeswax Torch,Tools,"a bundle of rushes dipped in beeswax and tallow, burning bright and brief."
+81,Carved Bone Comb,Crafted Goods,"a double-sided comb cut from ox bone, with a beast's head carved on the spine."
+82,Strung Amber Beads,Crafted Goods,"a necklace of amber beads polished and strung on linen thread, a bride's wealth."
+83,Woven Wool Blanket,Crafted Goods,"a thick blanket of undyed wool in a checked weave, standard in every hall and camp."
+84,Madder-Red Linen Tunic,Crafted Goods,"a tunic dyed with madder root, the common red of feast-day clothes."
+85,Bone Dice,Crafted Goods,"a pair of dice cut from knucklebone, slightly crooked, and everyone at the table knows it."
+86,Oak Tankard,Crafted Goods,"a staved drinking vessel bound with hazel withies, holding a full measure of ale."
+87,Glazed Clay Jug,Crafted Goods,"a jug with a green lead glaze, made in the Hearthcrown's kiln towns."
+88,Iron Penannular Brooch,Crafted Goods,"a plain iron ring brooch with a pin, fastening cloaks across the Broken Hundreds."
+89,Silver Arm Ring,Crafted Goods,"a ring of twisted silver rods, worn as wealth and cut into pieces to pay a debt."
+90,Embroidered Belt,Crafted Goods,"a leather belt with wool embroidery in interlaced beasts, a year's patient work."
+91,Leather Waterskin,Crafted Goods,"a goatskin bag sealed with pitch, slung over the shoulder on the road."
+92,Carved Antler Spoon,Crafted Goods,"a spoon cut and smoothed from red deer antler, light and lasting."
+93,Soapstone Pot,Crafted Goods,"a cooking pot carved from soft soapstone, slow to heat and slower to cool."
+94,Willow Basket,Crafted Goods,"a carrying basket woven from osier willow, mended with twine where it wears."
+95,Fur-Lined Mittens,Crafted Goods,"mittens of hare fur and leather, sewn by Clans women for the deep winter."
+96,Tafl Board of Walnut,Crafted Goods,"a gaming board of walnut with pieces of bone and glass, for the king-and-raiders game."
+97,Ashwood Lyre,Crafted Goods,a six-string lyre with a body hollowed from a single block of ash.
+98,Carved Prayer Beads,Crafted Goods,a string of wooden beads worn smooth by the Order of the Ashen Bell's brethren at their devotions.
+99,Sealed Wax Tablet,Crafted Goods,"two wooden leaves filled with wax, for notes meant to be smoothed away."
+100,Vellum Ledger,Crafted Goods,"a bound book of calfskin leaves, ruled for accounts, kept under lock in a merchant's chest."
+101,Bolt of Undyed Wool,Trade Goods,"forty ells of plain woollen cloth, the backbone of trade in the Broken Hundreds."
+102,Cask of Salted Herring,Trade Goods,"a barrel of herring layered in salt, food for a village through the hungry months."
+103,Sack of Rye Grain,Trade Goods,"a hundredweight of rye, hardy grain that grows where wheat fails."
+104,Ingot of Bog Iron,Trade Goods,"a rough bloom of iron won from bog ore, ready for the smith's refining."
+105,Bundle of Beaver Pelts,Trade Goods,"prime winter pelts, scraped and stretched, worth silver in southern markets."
+106,Barrel of Train Oil,Trade Goods,"oil rendered from fish and sea beasts, for lamps, leather, and caulking."
+107,Cake of Beeswax,Trade Goods,"a pound of clean wax, for candles, seals, and the Order of the Ashen Bell's rites."
+108,Sack of Sea Salt,Trade Goods,"coarse salt boiled from seawater, taxed at every bridge and ford."
+109,Roll of Linen Cloth,Trade Goods,"fine flax linen, for shirts, shrouds, and altar cloths."
+110,Crate of Stockfish,Trade Goods,"cod dried stiff as boards on the wind, food that keeps for years."
+111,Tin Ingot,Trade Goods,"a bar of tin from the western mines, needed to make bronze."
+112,Copper Ingot,Trade Goods,"a bar of copper, for kettles, fittings, and the alloying of bronze."
+113,Sack of Hazelnuts,Trade Goods,"gathered nuts in their husks, winter stores and small trade in one."
+114,Pot of Heather Honey,Trade Goods,"a sealed clay pot of dark honey, sweetening and medicine both."
+115,Bundle of Raw Flax,Trade Goods,"retted flax stalks, ready to be broken, scutched, and spun."
+116,Bundle of Dried Woad,Trade Goods,"leaves of the woad plant, dried for the dyers' blue vats."
+117,Keg of Ale,Trade Goods,"a small keg of barley ale, brewed strong for travel and tribute."
+118,Wheel of Hard Cheese,Trade Goods,"a pressed cheese in a waxed rind, made to last a season in a storehouse."
+119,Slab of Soapstone,Trade Goods,"a cut block of soapstone, traded to carvers of pots, lamps, and weights."
+120,Bundle of Shed Antlers,Trade Goods,"red deer antlers gathered from the woods each spring, sold to cutters and carvers."
+121,Ash-hafted Seax,Weapons,"Forged for close work in the shield line, its edge kept keen with a whetstone."
+122,Ash-hafted Spear,Weapons,"Made to be thrown once, then followed up with a rush."
+123,Ash-hafted Francisca,Weapons,Balanced for a strong arm; the haft is wrapped where the hand grips hardest.
+124,Ash-hafted Hand Axe,Weapons,"A plain, honest weapon that has seen more than one winter campaign."
+125,Ash-hafted War Axe,Weapons,"Smith-marked at the base of the blade, as custom demands."
+126,Ash-hafted Long Knife,Weapons,Heavy enough to bite through boiled leather and mail alike.
+127,Ash-hafted Short Sword,Weapons,Kept oiled against the damp; rust is accounted a disgrace.
+128,Ash-hafted Hunting Spear,Weapons,"The edge is nicked from use, but the iron is sound."
+129,Ash-hafted Boar Spear,Weapons,"Carried by levy and lord's man alike, needing little upkeep."
+130,Ash-hafted Javelin,Weapons,Fitted with a lanyard loop so it is not lost in a press of men.
+131,Ash-hafted Throwing Axe,Weapons,"Forged for close work in the shield line, its edge kept keen with a whetstone."
+132,Ash-hafted Mace,Weapons,"Made to be thrown once, then followed up with a rush."
+133,Bog-Iron Seax,Weapons,Balanced for a strong arm; the haft is wrapped where the hand grips hardest.
+134,Bog-Iron Spear,Weapons,"A plain, honest weapon that has seen more than one winter campaign."
+135,Bog-Iron Francisca,Weapons,"Smith-marked at the base of the blade, as custom demands."
+136,Bog-Iron Hand Axe,Weapons,Heavy enough to bite through boiled leather and mail alike.
+137,Bog-Iron War Axe,Weapons,Kept oiled against the damp; rust is accounted a disgrace.
+138,Bog-Iron Long Knife,Weapons,"The edge is nicked from use, but the iron is sound."
+139,Bog-Iron Short Sword,Weapons,"Carried by levy and lord's man alike, needing little upkeep."
+140,Bog-Iron Hunting Spear,Weapons,Fitted with a lanyard loop so it is not lost in a press of men.
+141,Bog-Iron Boar Spear,Weapons,"Forged for close work in the shield line, its edge kept keen with a whetstone."
+142,Bog-Iron Javelin,Weapons,"Made to be thrown once, then followed up with a rush."
+143,Bog-Iron Throwing Axe,Weapons,Balanced for a strong arm; the haft is wrapped where the hand grips hardest.
+144,Bog-Iron Mace,Weapons,"A plain, honest weapon that has seen more than one winter campaign."
+145,Pattern-Welded Seax,Weapons,"Smith-marked at the base of the blade, as custom demands."
+146,Pattern-Welded Spear,Weapons,Heavy enough to bite through boiled leather and mail alike.
+147,Pattern-Welded Francisca,Weapons,Kept oiled against the damp; rust is accounted a disgrace.
+148,Pattern-Welded Hand Axe,Weapons,"The edge is nicked from use, but the iron is sound."
+149,Pattern-Welded War Axe,Weapons,"Carried by levy and lord's man alike, needing little upkeep."
+150,Pattern-Welded Long Knife,Weapons,Fitted with a lanyard loop so it is not lost in a press of men.
+151,Pattern-Welded Short Sword,Weapons,"Forged for close work in the shield line, its edge kept keen with a whetstone."
+152,Pattern-Welded Hunting Spear,Weapons,"Made to be thrown once, then followed up with a rush."
+153,Pattern-Welded Boar Spear,Weapons,Balanced for a strong arm; the haft is wrapped where the hand grips hardest.
+154,Pattern-Welded Javelin,Weapons,"A plain, honest weapon that has seen more than one winter campaign."
+155,Pattern-Welded Throwing Axe,Weapons,"Smith-marked at the base of the blade, as custom demands."
+156,Pattern-Welded Mace,Weapons,Heavy enough to bite through boiled leather and mail alike.
+157,Oak-hafted Seax,Weapons,Kept oiled against the damp; rust is accounted a disgrace.
+158,Oak-hafted Spear,Weapons,"The edge is nicked from use, but the iron is sound."
+159,Oak-hafted Francisca,Weapons,"Carried by levy and lord's man alike, needing little upkeep."
+160,Oak-hafted Hand Axe,Weapons,Fitted with a lanyard loop so it is not lost in a press of men.
+161,Oak-hafted War Axe,Weapons,"Forged for close work in the shield line, its edge kept keen with a whetstone."
+162,Oak-hafted Long Knife,Weapons,"Made to be thrown once, then followed up with a rush."
+163,Oak-hafted Short Sword,Weapons,Balanced for a strong arm; the haft is wrapped where the hand grips hardest.
+164,Oak-hafted Hunting Spear,Weapons,"A plain, honest weapon that has seen more than one winter campaign."
+165,Oak-hafted Boar Spear,Weapons,"Smith-marked at the base of the blade, as custom demands."
+166,Oak-hafted Javelin,Weapons,Heavy enough to bite through boiled leather and mail alike.
+167,Oak-hafted Throwing Axe,Weapons,Kept oiled against the damp; rust is accounted a disgrace.
+168,Oak-hafted Mace,Weapons,"The edge is nicked from use, but the iron is sound."
+169,Yew-hafted Seax,Weapons,"Carried by levy and lord's man alike, needing little upkeep."
+170,Yew-hafted Spear,Weapons,Fitted with a lanyard loop so it is not lost in a press of men.
+171,Yew-hafted Francisca,Weapons,"Forged for close work in the shield line, its edge kept keen with a whetstone."
+172,Yew-hafted Hand Axe,Weapons,"Made to be thrown once, then followed up with a rush."
+173,Yew-hafted War Axe,Weapons,Balanced for a strong arm; the haft is wrapped where the hand grips hardest.
+174,Yew-hafted Long Knife,Weapons,"A plain, honest weapon that has seen more than one winter campaign."
+175,Yew-hafted Short Sword,Weapons,"Smith-marked at the base of the blade, as custom demands."
+176,Yew-hafted Hunting Spear,Weapons,Heavy enough to bite through boiled leather and mail alike.
+177,Yew-hafted Boar Spear,Weapons,Kept oiled against the damp; rust is accounted a disgrace.
+178,Yew-hafted Javelin,Weapons,"The edge is nicked from use, but the iron is sound."
+179,Yew-hafted Throwing Axe,Weapons,"Carried by levy and lord's man alike, needing little upkeep."
+180,Yew-hafted Mace,Weapons,Fitted with a lanyard loop so it is not lost in a press of men.
+181,Horn-Gripped Seax,Weapons,"Forged for close work in the shield line, its edge kept keen with a whetstone."
+182,Horn-Gripped Spear,Weapons,"Made to be thrown once, then followed up with a rush."
+183,Horn-Gripped Francisca,Weapons,Balanced for a strong arm; the haft is wrapped where the hand grips hardest.
+184,Horn-Gripped Hand Axe,Weapons,"A plain, honest weapon that has seen more than one winter campaign."
+185,Horn-Gripped War Axe,Weapons,"Smith-marked at the base of the blade, as custom demands."
+186,Horn-Gripped Long Knife,Weapons,Heavy enough to bite through boiled leather and mail alike.
+187,Horn-Gripped Short Sword,Weapons,Kept oiled against the damp; rust is accounted a disgrace.
+188,Horn-Gripped Hunting Spear,Weapons,"The edge is nicked from use, but the iron is sound."
+189,Horn-Gripped Boar Spear,Weapons,"Carried by levy and lord's man alike, needing little upkeep."
+190,Horn-Gripped Javelin,Weapons,Fitted with a lanyard loop so it is not lost in a press of men.
+191,Horn-Gripped Throwing Axe,Weapons,"Forged for close work in the shield line, its edge kept keen with a whetstone."
+192,Horn-Gripped Mace,Weapons,"Made to be thrown once, then followed up with a rush."
+193,Leather-Bound Seax,Weapons,Balanced for a strong arm; the haft is wrapped where the hand grips hardest.
+194,Leather-Bound Spear,Weapons,"A plain, honest weapon that has seen more than one winter campaign."
+195,Leather-Bound Francisca,Weapons,"Smith-marked at the base of the blade, as custom demands."
+196,Leather-Bound Hand Axe,Weapons,Heavy enough to bite through boiled leather and mail alike.
+197,Leather-Bound War Axe,Weapons,Kept oiled against the damp; rust is accounted a disgrace.
+198,Leather-Bound Long Knife,Weapons,"The edge is nicked from use, but the iron is sound."
+199,Leather-Bound Short Sword,Weapons,"Carried by levy and lord's man alike, needing little upkeep."
+200,Leather-Bound Hunting Spear,Weapons,Fitted with a lanyard loop so it is not lost in a press of men.
+201,Leather-Bound Boar Spear,Weapons,"Forged for close work in the shield line, its edge kept keen with a whetstone."
+202,Leather-Bound Javelin,Weapons,"Made to be thrown once, then followed up with a rush."
+203,Leather-Bound Throwing Axe,Weapons,Balanced for a strong arm; the haft is wrapped where the hand grips hardest.
+204,Leather-Bound Mace,Weapons,"A plain, honest weapon that has seen more than one winter campaign."
+205,River-Iron Seax,Weapons,"Smith-marked at the base of the blade, as custom demands."
+206,River-Iron Spear,Weapons,Heavy enough to bite through boiled leather and mail alike.
+207,River-Iron Francisca,Weapons,Kept oiled against the damp; rust is accounted a disgrace.
+208,River-Iron Hand Axe,Weapons,"The edge is nicked from use, but the iron is sound."
+209,River-Iron War Axe,Weapons,"Carried by levy and lord's man alike, needing little upkeep."
+210,River-Iron Long Knife,Weapons,Fitted with a lanyard loop so it is not lost in a press of men.
+211,River-Iron Short Sword,Weapons,"Forged for close work in the shield line, its edge kept keen with a whetstone."
+212,River-Iron Hunting Spear,Weapons,"Made to be thrown once, then followed up with a rush."
+213,River-Iron Boar Spear,Weapons,Balanced for a strong arm; the haft is wrapped where the hand grips hardest.
+214,River-Iron Javelin,Weapons,"A plain, honest weapon that has seen more than one winter campaign."
+215,River-Iron Throwing Axe,Weapons,"Smith-marked at the base of the blade, as custom demands."
+216,River-Iron Mace,Weapons,Heavy enough to bite through boiled leather and mail alike.
+217,Charcoal-Forged Seax,Weapons,Kept oiled against the damp; rust is accounted a disgrace.
+218,Charcoal-Forged Spear,Weapons,"The edge is nicked from use, but the iron is sound."
+219,Charcoal-Forged Francisca,Weapons,"Carried by levy and lord's man alike, needing little upkeep."
+220,Charcoal-Forged Hand Axe,Weapons,Fitted with a lanyard loop so it is not lost in a press of men.
+221,Charcoal-Forged War Axe,Weapons,"Forged for close work in the shield line, its edge kept keen with a whetstone."
+222,Charcoal-Forged Long Knife,Weapons,"Made to be thrown once, then followed up with a rush."
+223,Charcoal-Forged Short Sword,Weapons,Balanced for a strong arm; the haft is wrapped where the hand grips hardest.
+224,Charcoal-Forged Hunting Spear,Weapons,"A plain, honest weapon that has seen more than one winter campaign."
+225,Charcoal-Forged Boar Spear,Weapons,"Smith-marked at the base of the blade, as custom demands."
+226,Charcoal-Forged Javelin,Weapons,Heavy enough to bite through boiled leather and mail alike.
+227,Charcoal-Forged Throwing Axe,Weapons,Kept oiled against the damp; rust is accounted a disgrace.
+228,Charcoal-Forged Mace,Weapons,"The edge is nicked from use, but the iron is sound."
+229,Bone-Gripped Seax,Weapons,"Carried by levy and lord's man alike, needing little upkeep."
+230,Bone-Gripped Spear,Weapons,Fitted with a lanyard loop so it is not lost in a press of men.
+231,Bone-Gripped Francisca,Weapons,"Forged for close work in the shield line, its edge kept keen with a whetstone."
+232,Bone-Gripped Hand Axe,Weapons,"Made to be thrown once, then followed up with a rush."
+233,Bone-Gripped War Axe,Weapons,Balanced for a strong arm; the haft is wrapped where the hand grips hardest.
+234,Bone-Gripped Long Knife,Weapons,"A plain, honest weapon that has seen more than one winter campaign."
+235,Bone-Gripped Short Sword,Weapons,"Smith-marked at the base of the blade, as custom demands."
+236,Bone-Gripped Hunting Spear,Weapons,Heavy enough to bite through boiled leather and mail alike.
+237,Bone-Gripped Boar Spear,Weapons,Kept oiled against the damp; rust is accounted a disgrace.
+238,Bone-Gripped Javelin,Weapons,"The edge is nicked from use, but the iron is sound."
+239,Bone-Gripped Throwing Axe,Weapons,"Carried by levy and lord's man alike, needing little upkeep."
+240,Bone-Gripped Mace,Weapons,Fitted with a lanyard loop so it is not lost in a press of men.
+241,Riveted Mail Shirt,Armour,Made to turn a glancing blow; a direct thrust will still find its mark.
+242,Riveted Padded Coat,Armour,"Stitched in close rows, the padding deadens the force of a strike."
+243,Riveted Leather Jerkin,Armour,The iron boss is dented from blows it has already stopped.
+244,Riveted Helm,Armour,"Repaired more than once, each patch a story the wearer may or may not tell."
+245,Riveted Shield,Armour,"Worn over a woollen tunic, lest the rings chafe the skin raw."
+246,Riveted Vambrace,Armour,Fitted by a smith who measured the man twice before cutting once.
+247,Riveted Greave,Armour,"Smells of oil and old sweat, as working armour should."
+248,Riveted Coif,Armour,"Light enough to march in, strong enough to stand in the line."
+249,Riveted Cuirass,Armour,The straps are new; the plates are older than the man who wears them.
+250,Riveted Brigand Coat,Armour,"Painted with the owner's mark, that his body may be known after battle."
+251,Boiled-Leather Mail Shirt,Armour,Made to turn a glancing blow; a direct thrust will still find its mark.
+252,Boiled-Leather Padded Coat,Armour,"Stitched in close rows, the padding deadens the force of a strike."
+253,Boiled-Leather Leather Jerkin,Armour,The iron boss is dented from blows it has already stopped.
+254,Boiled-Leather Helm,Armour,"Repaired more than once, each patch a story the wearer may or may not tell."
+255,Boiled-Leather Shield,Armour,"Worn over a woollen tunic, lest the rings chafe the skin raw."
+256,Boiled-Leather Vambrace,Armour,Fitted by a smith who measured the man twice before cutting once.
+257,Boiled-Leather Greave,Armour,"Smells of oil and old sweat, as working armour should."
+258,Boiled-Leather Coif,Armour,"Light enough to march in, strong enough to stand in the line."
+259,Boiled-Leather Cuirass,Armour,The straps are new; the plates are older than the man who wears them.
+260,Boiled-Leather Brigand Coat,Armour,"Painted with the owner's mark, that his body may be known after battle."
+261,Iron-Banded Mail Shirt,Armour,Made to turn a glancing blow; a direct thrust will still find its mark.
+262,Iron-Banded Padded Coat,Armour,"Stitched in close rows, the padding deadens the force of a strike."
+263,Iron-Banded Leather Jerkin,Armour,The iron boss is dented from blows it has already stopped.
+264,Iron-Banded Helm,Armour,"Repaired more than once, each patch a story the wearer may or may not tell."
+265,Iron-Banded Shield,Armour,"Worn over a woollen tunic, lest the rings chafe the skin raw."
+266,Iron-Banded Vambrace,Armour,Fitted by a smith who measured the man twice before cutting once.
+267,Iron-Banded Greave,Armour,"Smells of oil and old sweat, as working armour should."
+268,Iron-Banded Coif,Armour,"Light enough to march in, strong enough to stand in the line."
+269,Iron-Banded Cuirass,Armour,The straps are new; the plates are older than the man who wears them.
+270,Iron-Banded Brigand Coat,Armour,"Painted with the owner's mark, that his body may be known after battle."
+271,Ox-Hide Mail Shirt,Armour,Made to turn a glancing blow; a direct thrust will still find its mark.
+272,Ox-Hide Padded Coat,Armour,"Stitched in close rows, the padding deadens the force of a strike."
+273,Ox-Hide Leather Jerkin,Armour,The iron boss is dented from blows it has already stopped.
+274,Ox-Hide Helm,Armour,"Repaired more than once, each patch a story the wearer may or may not tell."
+275,Ox-Hide Shield,Armour,"Worn over a woollen tunic, lest the rings chafe the skin raw."
+276,Ox-Hide Vambrace,Armour,Fitted by a smith who measured the man twice before cutting once.
+277,Ox-Hide Greave,Armour,"Smells of oil and old sweat, as working armour should."
+278,Ox-Hide Coif,Armour,"Light enough to march in, strong enough to stand in the line."
+279,Ox-Hide Cuirass,Armour,The straps are new; the plates are older than the man who wears them.
+280,Ox-Hide Brigand Coat,Armour,"Painted with the owner's mark, that his body may be known after battle."
+281,Ring-Mail Mail Shirt,Armour,Made to turn a glancing blow; a direct thrust will still find its mark.
+282,Ring-Mail Padded Coat,Armour,"Stitched in close rows, the padding deadens the force of a strike."
+283,Ring-Mail Leather Jerkin,Armour,The iron boss is dented from blows it has already stopped.
+284,Ring-Mail Helm,Armour,"Repaired more than once, each patch a story the wearer may or may not tell."
+285,Ring-Mail Shield,Armour,"Worn over a woollen tunic, lest the rings chafe the skin raw."
+286,Ring-Mail Vambrace,Armour,Fitted by a smith who measured the man twice before cutting once.
+287,Ring-Mail Greave,Armour,"Smells of oil and old sweat, as working armour should."
+288,Ring-Mail Coif,Armour,"Light enough to march in, strong enough to stand in the line."
+289,Ring-Mail Cuirass,Armour,The straps are new; the plates are older than the man who wears them.
+290,Ring-Mail Brigand Coat,Armour,"Painted with the owner's mark, that his body may be known after battle."
+291,Quilted Wool Mail Shirt,Armour,Made to turn a glancing blow; a direct thrust will still find its mark.
+292,Quilted Wool Padded Coat,Armour,"Stitched in close rows, the padding deadens the force of a strike."
+293,Quilted Wool Leather Jerkin,Armour,The iron boss is dented from blows it has already stopped.
+294,Quilted Wool Helm,Armour,"Repaired more than once, each patch a story the wearer may or may not tell."
+295,Quilted Wool Shield,Armour,"Worn over a woollen tunic, lest the rings chafe the skin raw."
+296,Quilted Wool Vambrace,Armour,Fitted by a smith who measured the man twice before cutting once.
+297,Quilted Wool Greave,Armour,"Smells of oil and old sweat, as working armour should."
+298,Quilted Wool Coif,Armour,"Light enough to march in, strong enough to stand in the line."
+299,Quilted Wool Cuirass,Armour,The straps are new; the plates are older than the man who wears them.
+300,Quilted Wool Brigand Coat,Armour,"Painted with the owner's mark, that his body may be known after battle."
+301,Linen-Backed Mail Shirt,Armour,Made to turn a glancing blow; a direct thrust will still find its mark.
+302,Linen-Backed Padded Coat,Armour,"Stitched in close rows, the padding deadens the force of a strike."
+303,Linen-Backed Leather Jerkin,Armour,The iron boss is dented from blows it has already stopped.
+304,Linen-Backed Helm,Armour,"Repaired more than once, each patch a story the wearer may or may not tell."
+305,Linen-Backed Shield,Armour,"Worn over a woollen tunic, lest the rings chafe the skin raw."
+306,Linen-Backed Vambrace,Armour,Fitted by a smith who measured the man twice before cutting once.
+307,Linen-Backed Greave,Armour,"Smells of oil and old sweat, as working armour should."
+308,Linen-Backed Coif,Armour,"Light enough to march in, strong enough to stand in the line."
+309,Linen-Backed Cuirass,Armour,The straps are new; the plates are older than the man who wears them.
+310,Linen-Backed Brigand Coat,Armour,"Painted with the owner's mark, that his body may be known after battle."
+311,Bronze-Fitted Mail Shirt,Armour,Made to turn a glancing blow; a direct thrust will still find its mark.
+312,Bronze-Fitted Padded Coat,Armour,"Stitched in close rows, the padding deadens the force of a strike."
+313,Bronze-Fitted Leather Jerkin,Armour,The iron boss is dented from blows it has already stopped.
+314,Bronze-Fitted Helm,Armour,"Repaired more than once, each patch a story the wearer may or may not tell."
+315,Bronze-Fitted Shield,Armour,"Worn over a woollen tunic, lest the rings chafe the skin raw."
+316,Bronze-Fitted Vambrace,Armour,Fitted by a smith who measured the man twice before cutting once.
+317,Bronze-Fitted Greave,Armour,"Smells of oil and old sweat, as working armour should."
+318,Bronze-Fitted Coif,Armour,"Light enough to march in, strong enough to stand in the line."
+319,Bronze-Fitted Cuirass,Armour,The straps are new; the plates are older than the man who wears them.
+320,Bronze-Fitted Brigand Coat,Armour,"Painted with the owner's mark, that his body may be known after battle."
+321,Horn-Plated Mail Shirt,Armour,Made to turn a glancing blow; a direct thrust will still find its mark.
+322,Horn-Plated Padded Coat,Armour,"Stitched in close rows, the padding deadens the force of a strike."
+323,Horn-Plated Leather Jerkin,Armour,The iron boss is dented from blows it has already stopped.
+324,Horn-Plated Helm,Armour,"Repaired more than once, each patch a story the wearer may or may not tell."
+325,Horn-Plated Shield,Armour,"Worn over a woollen tunic, lest the rings chafe the skin raw."
+326,Horn-Plated Vambrace,Armour,Fitted by a smith who measured the man twice before cutting once.
+327,Horn-Plated Greave,Armour,"Smells of oil and old sweat, as working armour should."
+328,Horn-Plated Coif,Armour,"Light enough to march in, strong enough to stand in the line."
+329,Horn-Plated Cuirass,Armour,The straps are new; the plates are older than the man who wears them.
+330,Horn-Plated Brigand Coat,Armour,"Painted with the owner's mark, that his body may be known after battle."
+331,Oak-Bossed Mail Shirt,Armour,Made to turn a glancing blow; a direct thrust will still find its mark.
+332,Oak-Bossed Padded Coat,Armour,"Stitched in close rows, the padding deadens the force of a strike."
+333,Oak-Bossed Leather Jerkin,Armour,The iron boss is dented from blows it has already stopped.
+334,Oak-Bossed Helm,Armour,"Repaired more than once, each patch a story the wearer may or may not tell."
+335,Oak-Bossed Shield,Armour,"Worn over a woollen tunic, lest the rings chafe the skin raw."
+336,Oak-Bossed Vambrace,Armour,Fitted by a smith who measured the man twice before cutting once.
+337,Oak-Bossed Greave,Armour,"Smells of oil and old sweat, as working armour should."
+338,Oak-Bossed Coif,Armour,"Light enough to march in, strong enough to stand in the line."
+339,Oak-Bossed Cuirass,Armour,The straps are new; the plates are older than the man who wears them.
+340,Oak-Bossed Brigand Coat,Armour,"Painted with the owner's mark, that his body may be known after battle."
+341,Smith's Adze,Tools,Worn smooth by years of hands; the tool fits the work as a key fits a lock.
+342,Smith's Drawknife,Tools,"Kept in a leather roll, each piece in its appointed place."
+343,Smith's Auger,Tools,"The iron is good, though the handle has been replaced twice."
+344,Smith's Mallet,Tools,Used daily from first light; idleness rusts it faster than rain.
+345,Smith's Wedge,Tools,"Marked with its owner's sign, for tools wander if not watched."
+346,Smith's Sickle,Tools,A loan of this is a serious matter between neighbours.
+347,Smith's Scythe,Tools,"Simple in make, hard to replace this far from a market town."
+348,Smith's Billhook,Tools,The edge is kept keen; a blunt tool makes a slow worker and a foul temper.
+349,Smith's Pruning Hook,Tools,"Passed from father to son, and still good for a lifetime more."
+350,Smith's Shears,Tools,Made by the village smith in the slack weeks of winter.
+351,Cooper's Adze,Tools,Worn smooth by years of hands; the tool fits the work as a key fits a lock.
+352,Cooper's Drawknife,Tools,"Kept in a leather roll, each piece in its appointed place."
+353,Cooper's Auger,Tools,"The iron is good, though the handle has been replaced twice."
+354,Cooper's Mallet,Tools,Used daily from first light; idleness rusts it faster than rain.
+355,Cooper's Wedge,Tools,"Marked with its owner's sign, for tools wander if not watched."
+356,Cooper's Sickle,Tools,A loan of this is a serious matter between neighbours.
+357,Cooper's Scythe,Tools,"Simple in make, hard to replace this far from a market town."
+358,Cooper's Billhook,Tools,The edge is kept keen; a blunt tool makes a slow worker and a foul temper.
+359,Cooper's Pruning Hook,Tools,"Passed from father to son, and still good for a lifetime more."
+360,Cooper's Shears,Tools,Made by the village smith in the slack weeks of winter.
+361,Farrier's Adze,Tools,Worn smooth by years of hands; the tool fits the work as a key fits a lock.
+362,Farrier's Drawknife,Tools,"Kept in a leather roll, each piece in its appointed place."
+363,Farrier's Auger,Tools,"The iron is good, though the handle has been replaced twice."
+364,Farrier's Mallet,Tools,Used daily from first light; idleness rusts it faster than rain.
+365,Farrier's Wedge,Tools,"Marked with its owner's sign, for tools wander if not watched."
+366,Farrier's Sickle,Tools,A loan of this is a serious matter between neighbours.
+367,Farrier's Scythe,Tools,"Simple in make, hard to replace this far from a market town."
+368,Farrier's Billhook,Tools,The edge is kept keen; a blunt tool makes a slow worker and a foul temper.
+369,Farrier's Pruning Hook,Tools,"Passed from father to son, and still good for a lifetime more."
+370,Farrier's Shears,Tools,Made by the village smith in the slack weeks of winter.
+371,Miller's Adze,Tools,Worn smooth by years of hands; the tool fits the work as a key fits a lock.
+372,Miller's Drawknife,Tools,"Kept in a leather roll, each piece in its appointed place."
+373,Miller's Auger,Tools,"The iron is good, though the handle has been replaced twice."
+374,Miller's Mallet,Tools,Used daily from first light; idleness rusts it faster than rain.
+375,Miller's Wedge,Tools,"Marked with its owner's sign, for tools wander if not watched."
+376,Miller's Sickle,Tools,A loan of this is a serious matter between neighbours.
+377,Miller's Scythe,Tools,"Simple in make, hard to replace this far from a market town."
+378,Miller's Billhook,Tools,The edge is kept keen; a blunt tool makes a slow worker and a foul temper.
+379,Miller's Pruning Hook,Tools,"Passed from father to son, and still good for a lifetime more."
+380,Miller's Shears,Tools,Made by the village smith in the slack weeks of winter.
+381,Tanner's Adze,Tools,Worn smooth by years of hands; the tool fits the work as a key fits a lock.
+382,Tanner's Drawknife,Tools,"Kept in a leather roll, each piece in its appointed place."
+383,Tanner's Auger,Tools,"The iron is good, though the handle has been replaced twice."
+384,Tanner's Mallet,Tools,Used daily from first light; idleness rusts it faster than rain.
+385,Tanner's Wedge,Tools,"Marked with its owner's sign, for tools wander if not watched."
+386,Tanner's Sickle,Tools,A loan of this is a serious matter between neighbours.
+387,Tanner's Scythe,Tools,"Simple in make, hard to replace this far from a market town."
+388,Tanner's Billhook,Tools,The edge is kept keen; a blunt tool makes a slow worker and a foul temper.
+389,Tanner's Pruning Hook,Tools,"Passed from father to son, and still good for a lifetime more."
+390,Tanner's Shears,Tools,Made by the village smith in the slack weeks of winter.
+391,Carpenter's Adze,Tools,Worn smooth by years of hands; the tool fits the work as a key fits a lock.
+392,Carpenter's Drawknife,Tools,"Kept in a leather roll, each piece in its appointed place."
+393,Carpenter's Auger,Tools,"The iron is good, though the handle has been replaced twice."
+394,Carpenter's Mallet,Tools,Used daily from first light; idleness rusts it faster than rain.
+395,Carpenter's Wedge,Tools,"Marked with its owner's sign, for tools wander if not watched."
+396,Carpenter's Sickle,Tools,A loan of this is a serious matter between neighbours.
+397,Carpenter's Scythe,Tools,"Simple in make, hard to replace this far from a market town."
+398,Carpenter's Billhook,Tools,The edge is kept keen; a blunt tool makes a slow worker and a foul temper.
+399,Carpenter's Pruning Hook,Tools,"Passed from father to son, and still good for a lifetime more."
+400,Carpenter's Shears,Tools,Made by the village smith in the slack weeks of winter.
+401,Mason's Adze,Tools,Worn smooth by years of hands; the tool fits the work as a key fits a lock.
+402,Mason's Drawknife,Tools,"Kept in a leather roll, each piece in its appointed place."
+403,Mason's Auger,Tools,"The iron is good, though the handle has been replaced twice."
+404,Mason's Mallet,Tools,Used daily from first light; idleness rusts it faster than rain.
+405,Mason's Wedge,Tools,"Marked with its owner's sign, for tools wander if not watched."
+406,Mason's Sickle,Tools,A loan of this is a serious matter between neighbours.
+407,Mason's Scythe,Tools,"Simple in make, hard to replace this far from a market town."
+408,Mason's Billhook,Tools,The edge is kept keen; a blunt tool makes a slow worker and a foul temper.
+409,Mason's Pruning Hook,Tools,"Passed from father to son, and still good for a lifetime more."
+410,Mason's Shears,Tools,Made by the village smith in the slack weeks of winter.
+411,Weaver's Adze,Tools,Worn smooth by years of hands; the tool fits the work as a key fits a lock.
+412,Weaver's Drawknife,Tools,"Kept in a leather roll, each piece in its appointed place."
+413,Weaver's Auger,Tools,"The iron is good, though the handle has been replaced twice."
+414,Weaver's Mallet,Tools,Used daily from first light; idleness rusts it faster than rain.
+415,Weaver's Wedge,Tools,"Marked with its owner's sign, for tools wander if not watched."
+416,Weaver's Sickle,Tools,A loan of this is a serious matter between neighbours.
+417,Weaver's Scythe,Tools,"Simple in make, hard to replace this far from a market town."
+418,Weaver's Billhook,Tools,The edge is kept keen; a blunt tool makes a slow worker and a foul temper.
+419,Weaver's Pruning Hook,Tools,"Passed from father to son, and still good for a lifetime more."
+420,Weaver's Shears,Tools,Made by the village smith in the slack weeks of winter.
+421,Fletcher's Adze,Tools,Worn smooth by years of hands; the tool fits the work as a key fits a lock.
+422,Fletcher's Drawknife,Tools,"Kept in a leather roll, each piece in its appointed place."
+423,Fletcher's Auger,Tools,"The iron is good, though the handle has been replaced twice."
+424,Fletcher's Mallet,Tools,Used daily from first light; idleness rusts it faster than rain.
+425,Fletcher's Wedge,Tools,"Marked with its owner's sign, for tools wander if not watched."
+426,Fletcher's Sickle,Tools,A loan of this is a serious matter between neighbours.
+427,Fletcher's Scythe,Tools,"Simple in make, hard to replace this far from a market town."
+428,Fletcher's Billhook,Tools,The edge is kept keen; a blunt tool makes a slow worker and a foul temper.
+429,Fletcher's Pruning Hook,Tools,"Passed from father to son, and still good for a lifetime more."
+430,Fletcher's Shears,Tools,Made by the village smith in the slack weeks of winter.
+431,Shipwright's Adze,Tools,Worn smooth by years of hands; the tool fits the work as a key fits a lock.
+432,Shipwright's Drawknife,Tools,"Kept in a leather roll, each piece in its appointed place."
+433,Shipwright's Auger,Tools,"The iron is good, though the handle has been replaced twice."
+434,Shipwright's Mallet,Tools,Used daily from first light; idleness rusts it faster than rain.
+435,Shipwright's Wedge,Tools,"Marked with its owner's sign, for tools wander if not watched."
+436,Shipwright's Sickle,Tools,A loan of this is a serious matter between neighbours.
+437,Shipwright's Scythe,Tools,"Simple in make, hard to replace this far from a market town."
+438,Shipwright's Billhook,Tools,The edge is kept keen; a blunt tool makes a slow worker and a foul temper.
+439,Shipwright's Pruning Hook,Tools,"Passed from father to son, and still good for a lifetime more."
+440,Shipwright's Shears,Tools,Made by the village smith in the slack weeks of winter.
+441,Dyed Madder-Red Wool Cloak,Crafted Goods,Made by a named craftsman whose work is sought at every fair.
+442,Dyed Madder-Red Linen Shirt,Crafted Goods,"The stitching is fine and even, the mark of a patient hand."
+443,Dyed Madder-Red Carved Comb,Crafted Goods,Sold with the maker's word that it will outlast its buyer.
+444,Dyed Madder-Red Bone Dice Set,Crafted Goods,"A gift fit for a wedding, a christening, or a lord's feast day."
+445,Dyed Madder-Red Wooden Tankard,Crafted Goods,"Plain to look upon, but the making is better than it first appears."
+446,Dyed Madder-Red Clay Lamp,Crafted Goods,Carried home from the market wrapped in sacking against the rain.
+447,Dyed Madder-Red Woven Belt,Crafted Goods,"The pattern is an old one, worked the same way for three generations."
+448,Dyed Madder-Red Leather Satchel,Crafted Goods,"Costs more than the common sort, and is worth it."
+449,Dyed Madder-Red Horn Cup,Crafted Goods,"Made in the long evenings of winter, when the fields rest."
+450,Dyed Madder-Red Embroidered Gloves,Crafted Goods,"Bears a small carved mark under the rim, where only the owner looks."
+451,Undyed Grey Wool Cloak,Crafted Goods,Made by a named craftsman whose work is sought at every fair.
+452,Undyed Grey Linen Shirt,Crafted Goods,"The stitching is fine and even, the mark of a patient hand."
+453,Undyed Grey Carved Comb,Crafted Goods,Sold with the maker's word that it will outlast its buyer.
+454,Undyed Grey Bone Dice Set,Crafted Goods,"A gift fit for a wedding, a christening, or a lord's feast day."
+455,Undyed Grey Wooden Tankard,Crafted Goods,"Plain to look upon, but the making is better than it first appears."
+456,Undyed Grey Clay Lamp,Crafted Goods,Carried home from the market wrapped in sacking against the rain.
+457,Undyed Grey Woven Belt,Crafted Goods,"The pattern is an old one, worked the same way for three generations."
+458,Undyed Grey Leather Satchel,Crafted Goods,"Costs more than the common sort, and is worth it."
+459,Undyed Grey Horn Cup,Crafted Goods,"Made in the long evenings of winter, when the fields rest."
+460,Undyed Grey Embroidered Gloves,Crafted Goods,"Bears a small carved mark under the rim, where only the owner looks."
+461,Beeswaxed Wool Cloak,Crafted Goods,Made by a named craftsman whose work is sought at every fair.
+462,Beeswaxed Linen Shirt,Crafted Goods,"The stitching is fine and even, the mark of a patient hand."
+463,Beeswaxed Carved Comb,Crafted Goods,Sold with the maker's word that it will outlast its buyer.
+464,Beeswaxed Bone Dice Set,Crafted Goods,"A gift fit for a wedding, a christening, or a lord's feast day."
+465,Beeswaxed Wooden Tankard,Crafted Goods,"Plain to look upon, but the making is better than it first appears."
+466,Beeswaxed Clay Lamp,Crafted Goods,Carried home from the market wrapped in sacking against the rain.
+467,Beeswaxed Woven Belt,Crafted Goods,"The pattern is an old one, worked the same way for three generations."
+468,Beeswaxed Leather Satchel,Crafted Goods,"Costs more than the common sort, and is worth it."
+469,Beeswaxed Horn Cup,Crafted Goods,"Made in the long evenings of winter, when the fields rest."
+470,Beeswaxed Embroidered Gloves,Crafted Goods,"Bears a small carved mark under the rim, where only the owner looks."
+471,Silver-Mounted Wool Cloak,Crafted Goods,Made by a named craftsman whose work is sought at every fair.
+472,Silver-Mounted Linen Shirt,Crafted Goods,"The stitching is fine and even, the mark of a patient hand."
+473,Silver-Mounted Carved Comb,Crafted Goods,Sold with the maker's word that it will outlast its buyer.
+474,Silver-Mounted Bone Dice Set,Crafted Goods,"A gift fit for a wedding, a christening, or a lord's feast day."
+475,Silver-Mounted Wooden Tankard,Crafted Goods,"Plain to look upon, but the making is better than it first appears."
+476,Silver-Mounted Clay Lamp,Crafted Goods,Carried home from the market wrapped in sacking against the rain.
+477,Silver-Mounted Woven Belt,Crafted Goods,"The pattern is an old one, worked the same way for three generations."
+478,Silver-Mounted Leather Satchel,Crafted Goods,"Costs more than the common sort, and is worth it."
+479,Silver-Mounted Horn Cup,Crafted Goods,"Made in the long evenings of winter, when the fields rest."
+480,Silver-Mounted Embroidered Gloves,Crafted Goods,"Bears a small carved mark under the rim, where only the owner looks."
+481,Tin-Plated Wool Cloak,Crafted Goods,Made by a named craftsman whose work is sought at every fair.
+482,Tin-Plated Linen Shirt,Crafted Goods,"The stitching is fine and even, the mark of a patient hand."
+483,Tin-Plated Carved Comb,Crafted Goods,Sold with the maker's word that it will outlast its buyer.
+484,Tin-Plated Bone Dice Set,Crafted Goods,"A gift fit for a wedding, a christening, or a lord's feast day."
+485,Tin-Plated Wooden Tankard,Crafted Goods,"Plain to look upon, but the making is better than it first appears."
+486,Tin-Plated Clay Lamp,Crafted Goods,Carried home from the market wrapped in sacking against the rain.
+487,Tin-Plated Woven Belt,Crafted Goods,"The pattern is an old one, worked the same way for three generations."
+488,Tin-Plated Leather Satchel,Crafted Goods,"Costs more than the common sort, and is worth it."
+489,Tin-Plated Horn Cup,Crafted Goods,"Made in the long evenings of winter, when the fields rest."
+490,Tin-Plated Embroidered Gloves,Crafted Goods,"Bears a small carved mark under the rim, where only the owner looks."
+491,Oak Wool Cloak,Crafted Goods,Made by a named craftsman whose work is sought at every fair.
+492,Oak Linen Shirt,Crafted Goods,"The stitching is fine and even, the mark of a patient hand."
+493,Oak Carved Comb,Crafted Goods,Sold with the maker's word that it will outlast its buyer.
+494,Oak Bone Dice Set,Crafted Goods,"A gift fit for a wedding, a christening, or a lord's feast day."
+495,Oak Wooden Tankard,Crafted Goods,"Plain to look upon, but the making is better than it first appears."
+496,Oak Clay Lamp,Crafted Goods,Carried home from the market wrapped in sacking against the rain.
+497,Oak Woven Belt,Crafted Goods,"The pattern is an old one, worked the same way for three generations."
+498,Oak Leather Satchel,Crafted Goods,"Costs more than the common sort, and is worth it."
+499,Oak Horn Cup,Crafted Goods,"Made in the long evenings of winter, when the fields rest."
+500,Oak Embroidered Gloves,Crafted Goods,"Bears a small carved mark under the rim, where only the owner looks."
+501,Walnut Wool Cloak,Crafted Goods,Made by a named craftsman whose work is sought at every fair.
+502,Walnut Linen Shirt,Crafted Goods,"The stitching is fine and even, the mark of a patient hand."
+503,Walnut Carved Comb,Crafted Goods,Sold with the maker's word that it will outlast its buyer.
+504,Walnut Bone Dice Set,Crafted Goods,"A gift fit for a wedding, a christening, or a lord's feast day."
+505,Walnut Wooden Tankard,Crafted Goods,"Plain to look upon, but the making is better than it first appears."
+506,Walnut Clay Lamp,Crafted Goods,Carried home from the market wrapped in sacking against the rain.
+507,Walnut Woven Belt,Crafted Goods,"The pattern is an old one, worked the same way for three generations."
+508,Walnut Leather Satchel,Crafted Goods,"Costs more than the common sort, and is worth it."
+509,Walnut Horn Cup,Crafted Goods,"Made in the long evenings of winter, when the fields rest."
+510,Walnut Embroidered Gloves,Crafted Goods,"Bears a small carved mark under the rim, where only the owner looks."
+511,Goatskin Wool Cloak,Crafted Goods,Made by a named craftsman whose work is sought at every fair.
+512,Goatskin Linen Shirt,Crafted Goods,"The stitching is fine and even, the mark of a patient hand."
+513,Goatskin Carved Comb,Crafted Goods,Sold with the maker's word that it will outlast its buyer.
+514,Goatskin Bone Dice Set,Crafted Goods,"A gift fit for a wedding, a christening, or a lord's feast day."
+515,Goatskin Wooden Tankard,Crafted Goods,"Plain to look upon, but the making is better than it first appears."
+516,Goatskin Clay Lamp,Crafted Goods,Carried home from the market wrapped in sacking against the rain.
+517,Goatskin Woven Belt,Crafted Goods,"The pattern is an old one, worked the same way for three generations."
+518,Goatskin Leather Satchel,Crafted Goods,"Costs more than the common sort, and is worth it."
+519,Goatskin Horn Cup,Crafted Goods,"Made in the long evenings of winter, when the fields rest."
+520,Goatskin Embroidered Gloves,Crafted Goods,"Bears a small carved mark under the rim, where only the owner looks."
+521,Northern Salt Cake,Trade Goods,"Weighed before witnesses at the market cross, as law requires."
+522,Northern Wax Block,Trade Goods,Sealed with the merchant's mark; to break the seal is to buy the lot.
+523,Northern Honey Pot,Trade Goods,"Brought three weeks by cart, and the price remembers every mile."
+524,Northern Dried Fish Bundle,Trade Goods,"Good measure and full weight, or the seller answers to the reeve."
+525,Northern Smoked Ham,Trade Goods,Kept dry under oiled cloth; damp ruins more trade than thieves.
+526,Northern Wool Fleece,Trade Goods,"Sold by the stone, the bushel, or the bundle, as custom of the place directs."
+527,Northern Flax Bale,Trade Goods,A staple of every household; no feast and no fast is without it.
+528,Northern Iron Bar,Trade Goods,"The toll-keeper takes his cut at the gate, and grumbles it is too small."
+529,Northern Tin Ingot,Trade Goods,Bartered as often as bought — coin is scarce beyond the towns.
+530,Northern Amber Bead String,Trade Goods,"Stored in the merchant's loft, guarded by a dog of uncertain temper."
+531,River-Port Salt Cake,Trade Goods,"Weighed before witnesses at the market cross, as law requires."
+532,River-Port Wax Block,Trade Goods,Sealed with the merchant's mark; to break the seal is to buy the lot.
+533,River-Port Honey Pot,Trade Goods,"Brought three weeks by cart, and the price remembers every mile."
+534,River-Port Dried Fish Bundle,Trade Goods,"Good measure and full weight, or the seller answers to the reeve."
+535,River-Port Smoked Ham,Trade Goods,Kept dry under oiled cloth; damp ruins more trade than thieves.
+536,River-Port Wool Fleece,Trade Goods,"Sold by the stone, the bushel, or the bundle, as custom of the place directs."
+537,River-Port Flax Bale,Trade Goods,A staple of every household; no feast and no fast is without it.
+538,River-Port Iron Bar,Trade Goods,"The toll-keeper takes his cut at the gate, and grumbles it is too small."
+539,River-Port Tin Ingot,Trade Goods,Bartered as often as bought — coin is scarce beyond the towns.
+540,River-Port Amber Bead String,Trade Goods,"Stored in the merchant's loft, guarded by a dog of uncertain temper."
+541,Highland Salt Cake,Trade Goods,"Weighed before witnesses at the market cross, as law requires."
+542,Highland Wax Block,Trade Goods,Sealed with the merchant's mark; to break the seal is to buy the lot.
+543,Highland Honey Pot,Trade Goods,"Brought three weeks by cart, and the price remembers every mile."
+544,Highland Dried Fish Bundle,Trade Goods,"Good measure and full weight, or the seller answers to the reeve."
+545,Highland Smoked Ham,Trade Goods,Kept dry under oiled cloth; damp ruins more trade than thieves.
+546,Highland Wool Fleece,Trade Goods,"Sold by the stone, the bushel, or the bundle, as custom of the place directs."
+547,Highland Flax Bale,Trade Goods,A staple of every household; no feast and no fast is without it.
+548,Highland Iron Bar,Trade Goods,"The toll-keeper takes his cut at the gate, and grumbles it is too small."
+549,Highland Tin Ingot,Trade Goods,Bartered as often as bought — coin is scarce beyond the towns.
+550,Highland Amber Bead String,Trade Goods,"Stored in the merchant's loft, guarded by a dog of uncertain temper."
+551,Lowland Salt Cake,Trade Goods,"Weighed before witnesses at the market cross, as law requires."
+552,Lowland Wax Block,Trade Goods,Sealed with the merchant's mark; to break the seal is to buy the lot.
+553,Lowland Honey Pot,Trade Goods,"Brought three weeks by cart, and the price remembers every mile."
+554,Lowland Dried Fish Bundle,Trade Goods,"Good measure and full weight, or the seller answers to the reeve."
+555,Lowland Smoked Ham,Trade Goods,Kept dry under oiled cloth; damp ruins more trade than thieves.
+556,Lowland Wool Fleece,Trade Goods,"Sold by the stone, the bushel, or the bundle, as custom of the place directs."
+557,Lowland Flax Bale,Trade Goods,A staple of every household; no feast and no fast is without it.
+558,Lowland Iron Bar,Trade Goods,"The toll-keeper takes his cut at the gate, and grumbles it is too small."
+559,Lowland Tin Ingot,Trade Goods,Bartered as often as bought — coin is scarce beyond the towns.
+560,Lowland Amber Bead String,Trade Goods,"Stored in the merchant's loft, guarded by a dog of uncertain temper."
+561,Coastal Salt Cake,Trade Goods,"Weighed before witnesses at the market cross, as law requires."
+562,Coastal Wax Block,Trade Goods,Sealed with the merchant's mark; to break the seal is to buy the lot.
+563,Coastal Honey Pot,Trade Goods,"Brought three weeks by cart, and the price remembers every mile."
+564,Coastal Dried Fish Bundle,Trade Goods,"Good measure and full weight, or the seller answers to the reeve."
+565,Coastal Smoked Ham,Trade Goods,Kept dry under oiled cloth; damp ruins more trade than thieves.
+566,Coastal Wool Fleece,Trade Goods,"Sold by the stone, the bushel, or the bundle, as custom of the place directs."
+567,Coastal Flax Bale,Trade Goods,A staple of every household; no feast and no fast is without it.
+568,Coastal Iron Bar,Trade Goods,"The toll-keeper takes his cut at the gate, and grumbles it is too small."
+569,Coastal Tin Ingot,Trade Goods,Bartered as often as bought — coin is scarce beyond the towns.
+570,Coastal Amber Bead String,Trade Goods,"Stored in the merchant's loft, guarded by a dog of uncertain temper."
+571,Inland Salt Cake,Trade Goods,"Weighed before witnesses at the market cross, as law requires."
+572,Inland Wax Block,Trade Goods,Sealed with the merchant's mark; to break the seal is to buy the lot.
+573,Inland Honey Pot,Trade Goods,"Brought three weeks by cart, and the price remembers every mile."
+574,Inland Dried Fish Bundle,Trade Goods,"Good measure and full weight, or the seller answers to the reeve."
+575,Inland Smoked Ham,Trade Goods,Kept dry under oiled cloth; damp ruins more trade than thieves.
+576,Inland Wool Fleece,Trade Goods,"Sold by the stone, the bushel, or the bundle, as custom of the place directs."
+577,Inland Flax Bale,Trade Goods,A staple of every household; no feast and no fast is without it.
+578,Inland Iron Bar,Trade Goods,"The toll-keeper takes his cut at the gate, and grumbles it is too small."
+579,Inland Tin Ingot,Trade Goods,Bartered as often as bought — coin is scarce beyond the towns.
+580,Inland Amber Bead String,Trade Goods,"Stored in the merchant's loft, guarded by a dog of uncertain temper."
+581,Border Salt Cake,Trade Goods,"Weighed before witnesses at the market cross, as law requires."
+582,Border Wax Block,Trade Goods,Sealed with the merchant's mark; to break the seal is to buy the lot.
+583,Border Honey Pot,Trade Goods,"Brought three weeks by cart, and the price remembers every mile."
+584,Border Dried Fish Bundle,Trade Goods,"Good measure and full weight, or the seller answers to the reeve."
+585,Border Smoked Ham,Trade Goods,Kept dry under oiled cloth; damp ruins more trade than thieves.
+586,Border Wool Fleece,Trade Goods,"Sold by the stone, the bushel, or the bundle, as custom of the place directs."
+587,Border Flax Bale,Trade Goods,A staple of every household; no feast and no fast is without it.
+588,Border Iron Bar,Trade Goods,"The toll-keeper takes his cut at the gate, and grumbles it is too small."
+589,Border Tin Ingot,Trade Goods,Bartered as often as bought — coin is scarce beyond the towns.
+590,Border Amber Bead String,Trade Goods,"Stored in the merchant's loft, guarded by a dog of uncertain temper."
+591,Island Salt Cake,Trade Goods,"Weighed before witnesses at the market cross, as law requires."
+592,Island Wax Block,Trade Goods,Sealed with the merchant's mark; to break the seal is to buy the lot.
+593,Island Honey Pot,Trade Goods,"Brought three weeks by cart, and the price remembers every mile."
+594,Island Dried Fish Bundle,Trade Goods,"Good measure and full weight, or the seller answers to the reeve."
+595,Island Smoked Ham,Trade Goods,Kept dry under oiled cloth; damp ruins more trade than thieves.
+596,Island Wool Fleece,Trade Goods,"Sold by the stone, the bushel, or the bundle, as custom of the place directs."
+597,Island Flax Bale,Trade Goods,A staple of every household; no feast and no fast is without it.
+598,Island Iron Bar,Trade Goods,"The toll-keeper takes his cut at the gate, and grumbles it is too small."
+599,Island Tin Ingot,Trade Goods,Bartered as often as bought — coin is scarce beyond the towns.
+600,Island Amber Bead String,Trade Goods,"Stored in the merchant's loft, guarded by a dog of uncertain temper."

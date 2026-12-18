@@ -1,0 +1,303 @@
+{
+ "city_01": {
+  "Name": "The Salt Lick Camps",
+  "Region": "Region_TheSaltLickCamps",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "city",
+  "KnownFor": "The great gathering ground where the hosts trade horses and settle marriages."
+ },
+ "city_02": {
+  "Name": "Horsefair Hollow",
+  "Region": "Region_HorsefairHollow",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "city",
+  "KnownFor": "A seasonal camp that becomes the largest horse market in the Hundreds each autumn."
+ },
+ "hamlet_01": {
+  "Name": "Wolfdene",
+  "Region": "Region_Wolfdene",
+  "Faction": "Faction_Wyrdkin",
+  "Kind": "hamlet",
+  "KnownFor": "A wooded valley of hunters; wolfskins pay the clan's debts here."
+ },
+ "hamlet_02": {
+  "Name": "Bridle Rock",
+  "Region": "Region_BridleRock",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": "A camp under a rock shaped, generously, like a bridle; oaths are sworn on it."
+ },
+ "hamlet_03": {
+  "Name": "The Mare Pools",
+  "Region": "Region_TheMarePools",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": "Shallow pools where mares foal in the reeds; guarded through spring."
+ },
+ "hamlet_04": {
+  "Name": "Dry Sea Camp",
+  "Region": "Region_DrySeaCamp",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": "A camp on a cracked clay flat that looks like a lake bed; mirages trouble travellers."
+ },
+ "hamlet_05": {
+  "Name": "The Bone Yards",
+  "Region": "Region_TheBoneYards",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": "A camp by the hosts' old battleground; bones still surface after rain."
+ },
+ "hamlet_06": {
+  "Name": "Sweetwater Camp",
+  "Region": "Region_SweetwaterCamp",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": "The one sweet spring in bitter country; marriages are arranged here at midsummer."
+ },
+ "hamlet_07": {
+  "Name": "The Lame Horse Camp",
+  "Region": "Region_TheLameHorseCamp",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": "A camp of horse-healers and farriers; crippled stock is traded cheap and mended dear."
+ },
+ "hamlet_08": {
+  "Name": "Wolfgrass Camp",
+  "Region": "Region_WolfgrassCamp",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": "A camp in wolf country; its dogs are half the size of ponies, or so traders claim."
+ },
+ "hamlet_09": {
+  "Name": "The Farrier's Wells",
+  "Region": "Region_TheFarrierSWells",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": "A well camp with a permanent forge; the only anvil on the open grass."
+ },
+ "hamlet_10": {
+  "Name": "High Grass Camp",
+  "Region": "Region_HighGrassCamp",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": "A summer camp on the high grazing, struck and moved with the rains."
+ },
+ "hamlet_11": {
+  "Name": "Stonemark Hollow",
+  "Region": "Region_StonemarkHollow",
+  "Faction": "Faction_Wyrdkin",
+  "Kind": "hamlet",
+  "KnownFor": "Standing stones cut with nine clan marks, and a tenth stone left blank."
+ },
+ "hamlet_12": {
+  "Name": "The Salt Road Camp",
+  "Region": "Region_TheSaltRoadCamp",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": "A camp taxing the salt caravans in kind; its store tents are white with it."
+ },
+ "hamlet_13": {
+  "Name": "Ember Grass Camp",
+  "Region": "Region_EmberGrassCamp",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": "A camp where grass fires are set by custom each spring to renew the grazing."
+ },
+ "hamlet_14": {
+  "Name": "Grimshaw's Mound",
+  "Region": "Region_GrimshawSMound",
+  "Faction": "Faction_Wyrdkin",
+  "Kind": "hamlet",
+  "KnownFor": "A chieftain's burial hill with a village in its lee, wary of strangers."
+ },
+ "hamlet_15": {
+  "Name": "The Widow's Herd",
+  "Region": "Region_TheWidowSHerd",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": "A camp run by a widowed herd-mistress whose stock outnumbers any two families'."
+ },
+ "hamlet_16": {
+  "Name": "Colt Creek",
+  "Region": "Region_ColtCreek",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": "A camp where yearling colts are traded and races are run for bride-price."
+ },
+ "hamlet_17": {
+  "Name": "The Stone Horse",
+  "Region": "Region_TheStoneHorse",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": "A camp by a weathered standing stone; riders touch it for luck before long rides."
+ },
+ "hamlet_18": {
+  "Name": "Bitter Well Camp",
+  "Region": "Region_BitterWellCamp",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": "The water is drinkable and barely; its people pride themselves on needing less."
+ },
+ "hamlet_19": {
+  "Name": "The Long Ride Camp",
+  "Region": "Region_TheLongRideCamp",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": "The mustering ground from which the hosts' great rides set out."
+ },
+ "hamlet_20": {
+  "Name": "Milk Creek",
+  "Region": "Region_MilkCreek",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": "A camp famous for mare's milk, cheese, and a fermented drink that floors lowlanders."
+ },
+ "hold_01": {
+  "Name": "Bittergrass Wells",
+  "Region": "Region_BittergrassWells",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hold",
+  "KnownFor": "A well line in the dry grass; every camp's right to water is reckoned here."
+ },
+ "hold_02": {
+  "Name": "Farwater Camp",
+  "Region": "Region_FarwaterCamp",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hold",
+  "KnownFor": "The furthest reliable water on the eastern grazing; camps queue by seniority."
+ },
+ "town_01": {
+  "Name": "Saltpan Edge",
+  "Region": "Region_SaltpanEdge",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "town",
+  "KnownFor": "A camp at the white pans where salt is scraped and fought over."
+ },
+ "town_02": {
+  "Name": "Mound of the First Fire",
+  "Region": "Region_MoundOfTheFirstFire",
+  "Faction": "Faction_Wyrdkin",
+  "Kind": "town",
+  "KnownFor": "The oldest barrow; clan councils open here and no iron is worn."
+ },
+ "town_03": {
+  "Name": "The Last Water",
+  "Region": "Region_TheLastWater",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "town",
+  "KnownFor": "The final well before the dry country; no camp may refuse water here by custom."
+ },
+ "town_04": {
+  "Name": "The Wind Graves",
+  "Region": "Region_TheWindGraves",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "town",
+  "KnownFor": "A burial ground of low mounds where the riders leave their dead to the wind."
+ },
+ "town_05": {
+  "Name": "The Broken Wheel",
+  "Region": "Region_TheBrokenWheel",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "town",
+  "KnownFor": "A camp named for a trader's wagon abandoned a generation ago, now a landmark shrine."
+ },
+ "village_01": {
+  "Name": "Mare's Rest",
+  "Region": "Region_MareSRest",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "village",
+  "KnownFor": "A sheltered valley camp where brood mares are wintered."
+ },
+ "village_02": {
+  "Name": "Coldford",
+  "Region": "Region_Coldford",
+  "Faction": "Faction_Wyrdkin",
+  "Kind": "village",
+  "KnownFor": "The clans' river crossing, where bloodprice is paid in cattle at midsummer."
+ },
+ "village_03": {
+  "Name": "Ashen Barrow",
+  "Region": "Region_AshenBarrow",
+  "Faction": "Faction_Wyrdkin",
+  "Kind": "village",
+  "KnownFor": "A mound village whose dead are burned before burial since the Rootrot came near."
+ },
+ "village_04": {
+  "Name": "The Tall Grass Ford",
+  "Region": "Region_TheTallGrassFord",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "village",
+  "KnownFor": "A river camp where the grass stands over a rider's head in wet years."
+ },
+ "village_05": {
+  "Name": "Dustwell",
+  "Region": "Region_Dustwell",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "village",
+  "KnownFor": "A deep well camp; in drought years its water is measured by the cup."
+ },
+ "village_06": {
+  "Name": "The Smoking Ground",
+  "Region": "Region_TheSmokingGround",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "village",
+  "KnownFor": "A camp by ground that steams in winter; horses will not graze there."
+ },
+ "village_07": {
+  "Name": "Foal Creek",
+  "Region": "Region_FoalCreek",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "village",
+  "KnownFor": "A spring camp where the year's foals are first counted and named."
+ },
+ "village_08": {
+  "Name": "The Red Saddle Camp",
+  "Region": "Region_TheRedSaddleCamp",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "village",
+  "KnownFor": "Seat of a senior host family; its saddle-cloths are dyed with madder."
+ },
+ "village_09": {
+  "Name": "Long Mane Hollow",
+  "Region": "Region_LongManeHollow",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "village",
+  "KnownFor": "A camp of horse-breakers; every host sends its worst colts here."
+ },
+ "village_10": {
+  "Name": "The Ash Wind Camp",
+  "Region": "Region_TheAshWindCamp",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "village",
+  "KnownFor": "A camp downwind of the old burning-grounds; its people are said to dream true."
+ },
+ "village_11": {
+  "Name": "Greymare Wells",
+  "Region": "Region_GreymareWells",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "village",
+  "KnownFor": "Wells named for a mare that found water in the great drought, so the story goes."
+ },
+ "village_12": {
+  "Name": "The Cart Graves",
+  "Region": "Region_TheCartGraves",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "village",
+  "KnownFor": "A camp by a row of buried trader carts, markers of a bad year on the road."
+ },
+ "village_13": {
+  "Name": "Salt Creek Crossing",
+  "Region": "Region_SaltCreekCrossing",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "village",
+  "KnownFor": "Where caravan roads meet the grazing; tolls are taken in salt and news."
+ },
+ "village_14": {
+  "Name": "The Howling Camp",
+  "Region": "Region_TheHowlingCamp",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "village",
+  "KnownFor": "A winter camp in a wind-cut hollow; the sound keeps strangers awake and locals home."
+ }
+}

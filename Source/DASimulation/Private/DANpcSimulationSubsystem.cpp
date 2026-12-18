@@ -98,7 +98,8 @@ void UDANpcSimulationSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	SocialRules = Settings->Social;
 	bNpcTrading = Settings->bNpcTradingEnabled;
 	WorldSeed = static_cast<uint64>(Settings->WorldSeed);
-	NamingOverrides = Settings->NamingProfiles;
+	// World content names all ten factions; Project Settings can still replace any one of them.
+	NamingOverrides = FDANpcNaming::MergeProfiles(FDANpcNaming::LoadDataProfiles(), Settings->NamingProfiles);
 }
 
 void UDANpcSimulationSubsystem::Deinitialize()

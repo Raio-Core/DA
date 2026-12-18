@@ -72,7 +72,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement")
 	FName Region = TEXT("Region_Default");
 
-	/** Faction_EmberCrown, Faction_Wyrdkin, Faction_GreyCloister, Faction_SteppeHosts or Faction_FreeCompanies. */
+	/** A faction ID. IDs predate the display names: Faction_EmberCrown = the Hearthcrown, Faction_Wyrdkin = the Barrow Clans,
+	 *  Faction_GreyCloister = the Order of the Ashen Bell, Faction_SteppeHosts = the Saltgrass Hosts, Faction_FreeCompanies = the
+	 *  Coinsworn Companies; plus Faction_Netwardens, Faction_IronholdClans, Faction_Rootwise, Faction_LastWard, Faction_Wellkeepers. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement")
 	FName FactionId = TEXT("Faction_EmberCrown");
 

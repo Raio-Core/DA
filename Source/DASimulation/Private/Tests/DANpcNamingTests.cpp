@@ -233,18 +233,18 @@ bool FDANpcNamingTitleTest::RunTest(const FString& Parameters)
 	const FDANamingProfile& Profile = FDANpcNaming::FindProfile(nullptr, Wyrdkin);
 
 	FDANpcId Id = Sim.AddNpc(Context, Params);
-	TestEqual(TEXT("Common NPC"), FDANpcNaming::MakeTitle(*Sim.FindNpc(Id), Archetype, Profile), FString(TEXT("Edda Wainwright, Wyrdkin baker")));
+	TestEqual(TEXT("Common NPC"), FDANpcNaming::MakeTitle(*Sim.FindNpc(Id), Archetype, Profile), FString(TEXT("Edda Wainwright, Barrow baker")));
 
 	Params.Standing = EDANpcStanding::Journeyman;
 	Id = Sim.AddNpc(Context, Params);
-	TestEqual(TEXT("Journeyman"), FDANpcNaming::MakeTitle(*Sim.FindNpc(Id), Archetype, Profile), FString(TEXT("Edda Wainwright, Wyrdkin journeyman baker")));
+	TestEqual(TEXT("Journeyman"), FDANpcNaming::MakeTitle(*Sim.FindNpc(Id), Archetype, Profile), FString(TEXT("Edda Wainwright, Barrow journeyman baker")));
 
 	Params.Standing = EDANpcStanding::Master;
 	Id = Sim.AddNpc(Context, Params);
-	TestEqual(TEXT("Master"), FDANpcNaming::MakeTitle(*Sim.FindNpc(Id), Archetype, Profile), FString(TEXT("Edda Wainwright, Wyrdkin master baker")));
+	TestEqual(TEXT("Master"), FDANpcNaming::MakeTitle(*Sim.FindNpc(Id), Archetype, Profile), FString(TEXT("Edda Wainwright, Barrow master baker")));
 
 	TestEqual(TEXT("No archetype: faction only"), FDANpcNaming::MakeTitle(*Sim.FindNpc(Id), nullptr, FDANpcNaming::FindProfile(nullptr, Wyrdkin)),
-		FString(TEXT("Edda Wainwright, Wyrdkin master")));
+		FString(TEXT("Edda Wainwright, Barrow master")));
 
 	// An NPC with no faction gets the generic profile: no faction word.
 	Archetype->FactionId = NAME_None;
