@@ -17,7 +17,7 @@
 
 namespace DAItemDataImportTests
 {
-	constexpr EAutomationTestFlags TestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
+	constexpr EAutomationTestFlags ItemImportTestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
 
 	const TCHAR* const SampleJson = TEXT(R"([
 		{"Id":"Item_TestSpear","Name":"Test Spear","Description":"Long.","MaxStack":1,"Weight":3.5,
@@ -31,7 +31,7 @@ namespace DAItemDataImportTests
 
 using namespace DAItemDataImportTests;
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAItemDataParseTest, "DA.Gameplay.ItemData.ParsesRowsAndBuildsDefinitions", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAItemDataParseTest, "DA.Gameplay.ItemData.ParsesRowsAndBuildsDefinitions", ItemImportTestFlags)
 bool FDAItemDataParseTest::RunTest(const FString& Parameters)
 {
 	TArray<FDAItemDataRow> Rows;
@@ -71,7 +71,7 @@ bool FDAItemDataParseTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAItemDataProjectFileTest, "DA.Gameplay.ItemData.ProjectItemsAreValid", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAItemDataProjectFileTest, "DA.Gameplay.ItemData.ProjectItemsAreValid", ItemImportTestFlags)
 bool FDAItemDataProjectFileTest::RunTest(const FString& Parameters)
 {
 	const TArray<FDAItemDataRow> Rows = DAItemDataImport::LoadProjectItems();
