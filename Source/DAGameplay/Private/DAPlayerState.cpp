@@ -3,6 +3,7 @@
 #include "DAPlayerState.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
+#include "Chat/DAChatComponent.h"
 #include "Guilds/DAGuildComponent.h"
 #include "Infamy/DAInfamyComponent.h"
 #include "Interaction/DAServerInteraction.h"
@@ -32,6 +33,7 @@ ADAPlayerState::ADAPlayerState()
 	InfamyComponent = CreateDefaultSubobject<UDAInfamyComponent>(TEXT("InfamyComponent"));
 	GuildComponent = CreateDefaultSubobject<UDAGuildComponent>(TEXT("GuildComponent"));
 	InteractionComponent = CreateDefaultSubobject<UDAInteractionComponent>(TEXT("InteractionComponent"));
+	ChatComponent = CreateDefaultSubobject<UDAChatComponent>(TEXT("ChatComponent"));
 }
 
 UAbilitySystemComponent* ADAPlayerState::GetAbilitySystemComponent() const
