@@ -15,8 +15,13 @@ character's mesh is still empty (a Blueprint subclass with its own look always w
 - an attack clip when an attack's telegraph starts (by attack name, `"*"` = any), unless the attack has a montage;
 - the death clip on death instead of the ragdoll (no clip = ragdoll as before).
 
+Clips are blended by `UDALocomotionAnimInstance` (shared with NPCs): idles cross-fade, walk and run blend by smoothed
+speed and stay in step, attacks and death fade in over the top. Each look also sets `Acceleration`, `Braking` and
+`TurnRate` on the character's movement, so animals ease into a run, slow to a stop and curve round instead of
+snapping. Replicated movement smoothing covers the gap between network updates.
+
 Several looks per animal are picked by weight from a replicated `LookSeed` (from the spawn seed), so a deer is a stag
-or a doe on every machine alike. Animation is single-node (no Animation Blueprint), the cheapest a skeletal mesh can be.
+or a doe on every machine alike.
 
 Shipped data: Animal Variety Pack at `/Game/AnimalVarietyPack` (git-ignored; copy the pack's `Content/AnimalVarietyPack`
 into the project's `Content` on each machine): red deer (stag 1 : doe 2), wolf (`Enemy_Wolf`), fox (new preset

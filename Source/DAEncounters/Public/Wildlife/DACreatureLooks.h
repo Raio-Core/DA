@@ -42,6 +42,10 @@ struct DAENCOUNTERS_API FDACreatureLookJson
 	/** Capsule to fit the animal. 0 = keep the character's. */
 	UPROPERTY() float CapsuleRadius = 0.f;
 	UPROPERTY() float CapsuleHalfHeight = 0.f;
+	/** How quickly it gets up to speed and stops (cm/s per second), and turns (degrees per second). Lower = heavier, smoother. */
+	UPROPERTY() float Acceleration = 500.f;
+	UPROPERTY() float Braking = 600.f;
+	UPROPERTY() float TurnRate = 240.f;
 };
 
 USTRUCT()
@@ -101,6 +105,9 @@ struct DAENCOUNTERS_API FDACreatureLook
 	float Scale = 1.f;
 	float CapsuleRadius = 0.f;
 	float CapsuleHalfHeight = 0.f;
+	float Acceleration = 500.f;
+	float Braking = 600.f;
+	float TurnRate = 240.f;
 
 	/** The clip for an attack by name, else the "*" clip, else none. */
 	TSoftObjectPtr<UAnimSequenceBase> FindAttackAnim(FName AttackName) const;

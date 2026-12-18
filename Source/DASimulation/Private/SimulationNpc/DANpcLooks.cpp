@@ -12,6 +12,7 @@
 namespace DANpcLooksPrivate
 {
 	bool bLoaded = false;
+	FDANpcGaitSet FileGaits;
 	TArray<FDANpcLookRule> FileRules;
 	TArray<FDANpcLookRule> AllRules;
 
@@ -201,6 +202,7 @@ void FDANpcLooks::ResetCache()
 {
 	DANpcLooksPrivate::bLoaded = false;
 	DANpcLooksPrivate::FileRules.Reset();
+	DANpcLooksPrivate::FileGaits = FDANpcGaitSet();
 	DANpcLooksPrivate::AllRules.Reset();
 }
 
@@ -218,6 +220,10 @@ const TArray<FDANpcLookRule>& FDANpcLooks::GetRules()
 			if (!ParseJson(Json, FileRules, Error))
 			{
 				UE_LOG(LogDASimulation, Error, TEXT("NPC looks: %s: %s NPCs use the default bodies."), *Path, *Error);
+			}
+			if (!ParseGaits(Json, FileGaits, Error))
+			{
+				UE_LOG(LogDASimulation, Error, TEXT("NPC looks: %s: %s NPCs all walk alike."), *Path, *Error);
 			}
 		}
 		else
@@ -296,4 +302,101 @@ void FDANpcResolvedLook::TakeBody(const FDANpcBodyLook& Look)
 	bSetMeshPlacement = Look.bSetMeshPlacement;
 	MeshHeight = Look.MeshHeight;
 	MeshYaw = Look.MeshYaw;
+}
+
+bool FDANpcLooks::ParseGaits(const FString& Json, FDANpcGaitSet& Out, FString& OutError)
+{
+	using namespace DANpcLooksPrivate;
+	Out = FDANpcGaitSet();
+	FDANpcLookFileJson File;
+	if (!FJsonObjectConverter::JsonObjectStringToUStruct(Json, &File, 0, 0))
+	{
+		OutError = TEXT("NPC looks data is not a JSON object.");
+		return false;
+	}
+	Out.SpeedJitter = FMath::Clamp(File.GaitSpeedJitter, 0.f, 0.5f);
+	auto Anim = [](const FString& Path)
+	{
+		return Path.IsEmpty() ? TSoftObjectPtr<UAnimSequenceBase>() : TSoftObjectPtr<UAnimSequenceBase>(FSoftObjectPath(Path));
+	};
+	for (const FDANpcGaitJson& In : File.Gaits)
+	{
+		FDANpcGait Gait;
+		Gait.Name = In.Name.IsEmpty() ? NAME_None : FName(*In.Name);
+		Gait.Weight = In.Weight;
+		if (!ParseSex(In.Sex, Gait.Sex))
+		{
+			OutError = FString::Printf(TEXT("Gait %s has Sex \"%s\"; use Any, Female or Male."), *In.Name, *In.Sex);
+			return false;
+		}
+		Gait.SpeedScale = FMath::Clamp(In.SpeedScale, 0.3f, 2.f);
+		Gait.CadenceScale = FMath::Clamp(In.CadenceScale, 0.5f, 2.f);
+		for (const FDANpcPostureJson& Bone : In.Posture)
+		{
+			if (!Bone.Bone.IsEmpty())
+			{
+				FDABoneOffset Offset;
+				Offset.Bone = FName(*Bone.Bone);
+				Offset.Rotation = FRotator(Bone.Pitch, Bone.Yaw, Bone.Roll);
+				Gait.Posture.Add(Offset);
+			}
+		}
+		for (const FString& Idle : In.IdleAnims)
+		{
+			if (!Idle.IsEmpty())
+			{
+				Gait.IdleAnims.Add(Anim(Idle));
+			}
+		}
+		Gait.WalkAnim = Anim(In.WalkAnim);
+		Gait.RunAnim = Anim(In.RunAnim);
+		Gait.WalkAnimSpeed = FMath::Max(0.f, In.WalkAnimSpeed);
+		Gait.RunAnimSpeed = FMath::Max(0.f, In.RunAnimSpeed);
+		Out.Gaits.Add(MoveTemp(Gait));
+	}
+	return true;
+}
+
+const FDANpcGaitSet& FDANpcLooks::GetGaits()
+{
+	GetRules(); // Reads the file once for both.
+	return DANpcLooksPrivate::FileGaits;
+}
+
+FDANpcResolvedGait FDANpcLooks::ResolveGait(const FDANpcGaitSet& Set, int64 NpcId, EDANpcSex Sex)
+{
+	using namespace DANpcLooksPrivate;
+	FDANpcResolvedGait Result;
+	// Rolls of their own, so gait doesn't follow clothes.
+	const uint64 GaitRoll = Mix(static_cast<uint64>(NpcId) ^ 0x6A09E667F3BCC909ull);
+	const uint64 JitterRoll = Mix(GaitRoll);
+	const EDANpcLookSex LookSex = ToLookSex(Sex);
+	auto Fits = [LookSex](const FDANpcGait& Gait) { return Gait.Weight > 0 && (Gait.Sex == EDANpcLookSex::Any || Gait.Sex == LookSex); };
+	int64 Total = 0;
+	for (const FDANpcGait& Gait : Set.Gaits)
+	{
+		Total += Fits(Gait) ? Gait.Weight : 0;
+	}
+	if (Total > 0)
+	{
+		int64 Left = static_cast<int64>(GaitRoll % static_cast<uint64>(Total));
+		for (const FDANpcGait& Gait : Set.Gaits)
+		{
+			if (!Fits(Gait))
+			{
+				continue;
+			}
+			Left -= Gait.Weight;
+			if (Left < 0)
+			{
+				Result.Gait = &Gait;
+				break;
+			}
+		}
+	}
+	const float Jitter = (static_cast<float>(JitterRoll % 10001ull) / 10000.f * 2.f - 1.f) * Set.SpeedJitter;
+	Result.SpeedScale = (Result.Gait ? Result.Gait->SpeedScale : 1.f) * (1.f + Jitter);
+	// Half the pace change shows as quicker steps, half as longer strides.
+	Result.CadenceScale = (Result.Gait ? Result.Gait->CadenceScale : 1.f) * (1.f + Jitter * 0.5f);
+	return Result;
 }
