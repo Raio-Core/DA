@@ -4,6 +4,7 @@
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
 #include "Guilds/DAGuildComponent.h"
+#include "Parties/DAPartyComponent.h"
 #include "Infamy/DAInfamyComponent.h"
 #include "Interaction/DAServerInteraction.h"
 #include "Items/DAEquipmentComponent.h"
@@ -31,6 +32,7 @@ ADAPlayerState::ADAPlayerState()
 	LooterComponent = CreateDefaultSubobject<UDALooterComponent>(TEXT("LooterComponent"));
 	InfamyComponent = CreateDefaultSubobject<UDAInfamyComponent>(TEXT("InfamyComponent"));
 	GuildComponent = CreateDefaultSubobject<UDAGuildComponent>(TEXT("GuildComponent"));
+	PartyComponent = CreateDefaultSubobject<UDAPartyComponent>(TEXT("PartyComponent"));
 	InteractionComponent = CreateDefaultSubobject<UDAInteractionComponent>(TEXT("InteractionComponent"));
 }
 

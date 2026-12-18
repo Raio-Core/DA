@@ -81,6 +81,12 @@ public:
 	/** Server, C++: alt and guildmate detection. Empty means no two players count as associated. */
 	void SetAssociationProvider(FDAPlayerAssociationQuery InProvider) { AssociationProvider = MoveTemp(InProvider); }
 
+	/**
+	 * Server, C++: another association source beside the main one (parties), filed by name so systems don't replace
+	 * each other. Two players count as associated when any source says so. An empty query removes that source.
+	 */
+	void SetExtraAssociationProvider(FName Source, FDAPlayerAssociationQuery InProvider);
+
 	/** Server, C++: siege detection. A kill it approves gives no infamy (bounties can still be claimed). Empty means none. */
 	void SetSanctionedKillProvider(FDASanctionedKillQuery InProvider) { SanctionedKillProvider = MoveTemp(InProvider); }
 
@@ -131,6 +137,8 @@ private:
 	void RefreshNameplate(const FDAPlayerKey& Player);
 	void RefreshNameplate(ADAPlayerState& PlayerState, const FDAPlayerKey& Key);
 	ADAPlayerState* FindOnlinePlayer(const FDAPlayerKey& Player) const;
+	/** The main provider and every extra one, combined; empty when there are none. */
+	FDAPlayerAssociationQuery MakeAssociationQuery() const;
 
 	FDAInfamyRules Rules;
 	FDAPvPSeasonModifiers Season;
@@ -138,6 +146,7 @@ private:
 
 	TSharedPtr<IDABountyCoinBank> CoinBank;
 	FDAPlayerAssociationQuery AssociationProvider;
+	TMap<FName, FDAPlayerAssociationQuery> ExtraAssociationProviders;
 	FDASanctionedKillQuery SanctionedKillProvider;
 	TArray<FOwedPayment> Owed;
 

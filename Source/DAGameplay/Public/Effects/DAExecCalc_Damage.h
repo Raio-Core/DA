@@ -11,7 +11,8 @@
  *        x (1 + CritDamage/100) on a crit (CritChance % from the source)
  *        x FDAWeaponRules::ArmourMultiplier(damage type tag on the spec, target's Armour.Class tag)
  *        x (1 - DamageReduction/100) on the target, always (previously only applied with a shield up).
- * No damage at all while the target has State.Invulnerable (dodge i-frames).
+ * No damage at all while the target has State.Invulnerable (dodge i-frames), or when source and target are in the same
+ * party and the party rules don't allow friendly fire where the target stands (UDAPartySubsystem::IsDamageBlocked).
  * Output goes to the IncomingDamage meta attribute; the attribute set splits it across Shield and Health.
  */
 UCLASS()
