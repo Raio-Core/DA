@@ -4,6 +4,8 @@
 #include "DAQuestPurse.h"
 #include "DANpcArchetype.h"
 #include "DANpcSimulation.h"
+#include "Items/DAInventory.h"
+#include "Items/DARecipeDefinition.h"
 
 namespace
 {
@@ -53,6 +55,67 @@ namespace
 		// Emptier is more pressing: 0 at the threshold, 1 at empty. Hunger outranks the other reasons at equal pressure.
 		Out.Priority = 1.f + (Threshold - Hunger) / FMath::Max(0.01f, Threshold);
 		return true;
+	}
+
+	/** What this NPC pays per unit of ItemId: its own trade price if it trades the item, otherwise the default. */
+	int64 UnitPrice(const FDAQuestRules& Rules, const UDANpcArchetype& Archetype, FName ItemId)
+	{
+		for (const FDANpcTradeGood& Good : Archetype.TradePolicy.Goods)
+		{
+			if (Good.GetItemId() == ItemId)
+			{
+				return FMath::Max<int64>(1, Good.BasePrice);
+			}
+		}
+		return FMath::Max(1, Rules.WorkDefaultUnitPrice);
+	}
+
+	/** A supply order from a working NPC who cannot work, or false. */
+	bool TryWork(const FDAQuestGenInput& Input, const FDANpcRecord& Npc, const UDANpcArchetype& Archetype, FDAQuest& Out)
+	{
+		if (!Input.Rules.bWorkOrders || !Input.Catalog || Archetype.WorkRecipes.IsEmpty())
+		{
+			return false;
+		}
+		const UDARecipeDefinition* Stuck = nullptr;
+		for (const FPrimaryAssetId& RecipeId : Archetype.WorkRecipes)
+		{
+			const UDARecipeDefinition* Recipe = Input.Catalog->FindRecipeDefinition(RecipeId.PrimaryAssetName);
+			if (!Recipe || !Recipe->IsWellFormed())
+			{
+				continue;
+			}
+			if (Npc.Inventory.HasItems(Recipe->Inputs))
+			{
+				return false; // They can work: nothing to ask for.
+			}
+			if (!Stuck)
+			{
+				Stuck = Recipe; // Their favourite recipe is the one they ask help with.
+			}
+		}
+		if (!Stuck)
+		{
+			return false;
+		}
+		const int32 Batches = FMath::Max(1, Input.Rules.WorkOrderBatches);
+		for (const FDAItemAmount& Needed : Stuck->Inputs)
+		{
+			const int32 Have = Npc.Inventory.CountItem(Needed.GetItemId());
+			const int32 Short = Needed.Count * Batches - Have;
+			if (Short <= 0)
+			{
+				continue;
+			}
+			Out.Kind = EDAQuestKind::Deliver;
+			Out.Reason = EDAQuestReason::Work;
+			Out.ItemId = Needed.GetItemId();
+			Out.ItemCount = FMath::Clamp(Short, 1, FMath::Max(1, Input.Rules.MaxWorkOrderCount));
+			Out.RewardCoins = FDAQuestLogic::WorkReward(Input.Rules, Out.ItemCount, UnitPrice(Input.Rules, Archetype, Out.ItemId));
+			Out.Priority = Input.Rules.WorkPriority;
+			return Out.RewardCoins > 0;
+		}
+		return false;
 	}
 
 	bool TrySafety(const FDAQuestGenInput& Input, const FDANpcRecord& Npc, FDAQuest& Out)
@@ -141,7 +204,7 @@ void FDAQuestGenerator::Generate(const FDAQuestGenInput& Input, TArray<FDAQuest>
 		// Their most pressing need wins. Priorities are comparable across reasons by design.
 		FDAQuest Best;
 		bool bHave = false;
-		for (int32 Reason = 0; Reason < 3; ++Reason)
+		for (int32 Reason = 0; Reason < 4; ++Reason)
 		{
 			FDAQuest Candidate;
 			bool bOk = false;
@@ -149,7 +212,8 @@ void FDAQuestGenerator::Generate(const FDAQuestGenInput& Input, TArray<FDAQuest>
 			{
 			case 0: bOk = TryHunger(Input, Npc, *Archetype, Candidate); break;
 			case 1: bOk = TryGrievance(Input, Npc, Candidate); break;
-			default: bOk = TrySafety(Input, Npc, Candidate); break;
+			case 2: bOk = TrySafety(Input, Npc, Candidate); break;
+			default: bOk = TryWork(Input, Npc, *Archetype, Candidate); break;
 			}
 			// The asking NPC pays: if they cannot afford this reward, they do not ask for it.
 			if (bOk && (!Input.Purse || Input.Purse->GetCoins(Npc.Id) < Candidate.RewardCoins))

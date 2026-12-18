@@ -16,6 +16,7 @@ class UDAWalletComponent;
 class UDALooterComponent;
 class UDAInfamyComponent;
 class UDAGuildComponent;
+class UDAInteractionComponent;
 
 /**
  * Owns the player's Ability System Component so abilities, effects and attributes survive pawn death and respawn.
@@ -61,6 +62,8 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Guild")
 	UDAGuildComponent* GetGuildComponent() const { return GuildComponent; }
 
+	UDAInteractionComponent* GetInteractionComponent() const { return InteractionComponent; }
+
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Abilities")
 	TObjectPtr<UDAAbilitySystemComponent> AbilitySystemComponent;
@@ -92,4 +95,8 @@ private:
 	/** Sends guild and territory requests and shows the guild; written only by the server's guild subsystem. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Guild", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDAGuildComponent> GuildComponent;
+
+	/** Server-checked use of world actors: carcasses, gathering nodes, job boards, war banners. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDAInteractionComponent> InteractionComponent;
 };

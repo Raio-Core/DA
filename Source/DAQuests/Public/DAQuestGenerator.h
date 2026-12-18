@@ -6,6 +6,7 @@
 #include "DAQuestRules.h"
 #include "DAQuestTypes.h"
 
+class FDAItemCatalog;
 class FDANpcArchetypeSource;
 class FDANpcSimulation;
 class IDAQuestNpcPurse;
@@ -33,6 +34,9 @@ struct DAQUESTS_API FDAQuestGenInput
 
 	/** How many more offers the board has room for. */
 	int32 Room = 0;
+
+	/** Recipes, for work orders (what a working NPC is missing). Null = no work orders. */
+	const FDAItemCatalog* Catalog = nullptr;
 };
 
 /**
@@ -42,6 +46,8 @@ struct DAQUESTS_API FDAQuestGenInput
  *  - Grievance: a living NPC who saw, was hurt by or has heard of a robbery, assault or killing whose culprit is unknown
  *    (or not a player: players are the bounty system's business) asks for hostiles to be culled. How sure and how
  *    upset they are decides how pressing it is; how bad they remember it being decides how many kills.
+ *  - Work: a living NPC with work recipes who cannot craft any of them for want of an input posts a supply order for
+ *    the first missing input of their preferred recipe (Deliver), paid at their own price for it plus a premium.
  * A quest is offered only if the giver's own purse can pay the reward (see IDAQuestNpcPurse). Pure over the simulation's records: same world, same offers. Quest IDs are assigned by the caller.
  */
 struct DAQUESTS_API FDAQuestGenerator

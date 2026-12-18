@@ -70,8 +70,16 @@ void UDAQuestSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Super::OnWorldBeginPlay(InWorld);
 	if (!Purse.IsValid())
 	{
-		Purse = MakeShared<FDAQuestNullPurse>();
-		UE_LOG(LogDAQuests, Warning, TEXT("No NPC purse adapter set: every NPC is broke, so no quest will be offered"));
+		// Quest coin comes out of the asking NPC's own purse in the simulation.
+		if (UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this))
+		{
+			Purse = MakeShared<FDAQuestSimPurse>(Sim);
+		}
+		else
+		{
+			Purse = MakeShared<FDAQuestNullPurse>();
+			UE_LOG(LogDAQuests, Warning, TEXT("No NPC simulation: every NPC is broke, so no quest will be offered"));
+		}
 	}
 	const UDAQuestSettings* Settings = GetDefault<UDAQuestSettings>();
 	if (!Settings->bQuestsEnabled)
@@ -213,7 +221,16 @@ bool UDAQuestSubsystem::IsStillNeeded(const FDAQuest& Quest) const
 		return true;
 	}
 	const FDANpcRecord* Npc = Sim->GetSimulation().FindNpc(Quest.Giver);
-	return Npc && Npc->IsAlive() && Npc->Needs.Hunger < GetRules().HungerQuestBelow;
+	if (!Npc || !Npc->IsAlive())
+	{
+		return false;
+	}
+	if (Quest.Reason == EDAQuestReason::Work)
+	{
+		// Someone else (the market, another player) may have supplied them meanwhile.
+		return Npc->Inventory.CountItem(Quest.ItemId) < Quest.ItemCount;
+	}
+	return Npc->Needs.Hunger < GetRules().HungerQuestBelow;
 }
 
 void UDAQuestSubsystem::Refresh()
@@ -281,6 +298,7 @@ void UDAQuestSubsystem::Refresh()
 		Input.BusyGivers = Busy;
 		Input.Purse = Purse.Get();
 		Input.Room = Rules.MaxOffersPerRegion - Board.Num();
+		Input.Catalog = UDAItemCatalogSubsystem::Get(this);
 		TArray<FDAQuest> New;
 		FDAQuestGenerator::Generate(Input, New);
 		for (FDAQuest& Offer : New)
@@ -465,13 +483,14 @@ void UDAQuestSubsystem::HandleEnemyKilled(const FDAEnemyKillEvent& Event)
 
 bool UDAQuestSubsystem::BuildDialogue(const ADAPlayerState* Player, FDANpcId Npc, FDADialogueResult& Out) const
 {
-	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
 	const FDANpcRecord* Record = Sim ? Sim->GetSimulation().FindNpc(Npc) : nullptr;
 	if (!Player || !Record || !Record->IsAlive())
 	{
 		return false;
 	}
-	FDADialogueContext Context(Sim->GetSimulation(), Npc, FDAPersonRef::FromPlayer(Player->GetPlayerId()));
+	// The player's lasting person number, so the NPC talks to whoever they remember, across reconnects.
+	FDADialogueContext Context(Sim->GetSimulation(), Npc, Sim->GetPlayerPerson(Player));
 	// Different words each visit, but repeatable from the log: the seed is the sim hour the player asks in.
 	Context.Seed = static_cast<uint64>(Sim->GetSimTimeSeconds() / 3600.0);
 	if (const TArray<FDAQuest>* Board = Boards.Find(Record->HomeRegion))
@@ -541,6 +560,14 @@ FDAQuestView UDAQuestSubsystem::MakeView(const FDAQuest& Quest) const
 			}
 		}
 		View.Required = Quest.ItemCount;
+		if (Quest.Reason == EDAQuestReason::Work)
+		{
+			const FText Title = Sim ? Sim->GetNpcTitle(Quest.Giver) : FText::GetEmpty();
+			const FString Who = Title.IsEmpty() ? View.GiverName : Title.ToString();
+			View.Title = FString::Printf(TEXT("Wanted: %d x %s"), Quest.ItemCount, *ItemName);
+			View.Description = FString::Printf(TEXT("%s has run out and cannot work. Bring %d x %s to their door."), *Who, Quest.ItemCount, *ItemName);
+			return View;
+		}
 		View.Title = FString::Printf(TEXT("Food for %s"), *View.GiverName);
 		View.Description = FString::Printf(TEXT("%s is hungry and has nothing to eat. Bring %d x %s."), *View.GiverName, Quest.ItemCount, *ItemName);
 		return View;

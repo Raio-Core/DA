@@ -17,6 +17,13 @@ class UDASpawnTable;
  *   Enemy_Skeleton  slow undead, one wide slash
  *   Enemy_Brute     tanky, heavy ground slam and a swing
  *   Boss_Warlord    three phases, four telegraphed attacks
+ *
+ * Wild animals (no coin; butcher the carcass for meat, hide, fur, bone, sinew, antler):
+ *   Animal_Deer     skittish herds, outrun a man; the bow's quarry
+ *   Animal_Hare     skittish loner, tiny yield
+ *   Animal_Boar     defensive: ignores you until hurt, then gores and charges
+ *   Animal_Bear     defensive, mail-thick coat (blunt and pierce do better), huge yield
+ *   (Enemy_Wolf is now an aggressive animal too: fur instead of coin)
  */
 namespace DAEnemyPresets
 {
@@ -36,4 +43,7 @@ namespace DAEnemyPresets
 
 	/** A starter table: wolves, bandits, skeletons and a brute. No boss. */
 	DAENCOUNTERS_API UDASpawnTable* CreateWildsTable(UObject* Outer);
+
+	/** A starter hunting table: deer herds, hares, boar, the odd bear and wolves. */
+	DAENCOUNTERS_API UDASpawnTable* CreateHuntingGroundsTable(UObject* Outer);
 }

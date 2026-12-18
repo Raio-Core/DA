@@ -26,6 +26,8 @@ enum class EDAQuestReason : uint8
 	Safety,
 	/** An NPC remembers (or has heard) of a robbery, assault or killing. */
 	Grievance,
+	/** A working NPC (smith, tanner, cook...) is out of an input and cannot work: a job-board supply order. */
+	Work,
 };
 
 UENUM(BlueprintType)

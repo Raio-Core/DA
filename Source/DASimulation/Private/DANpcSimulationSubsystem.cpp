@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DANpcSimulationSubsystem.h"
+#include "DANpcArchetypePresets.h"
 #include "DANpcArchetype.h"
 #include "DANpcPersistence.h"
 #include "DANpcTrader.h"
@@ -13,6 +14,8 @@
 #include "Engine/World.h"
 #include "HAL/IConsoleManager.h"
 #include "Items/DAItemCatalogSubsystem.h"
+#include "GameFramework/PlayerState.h"
+#include "Market/DAMarketComponent.h"
 #include "Market/DAMarketSubsystem.h"
 #include "Persistence/DAPersistenceSubsystem.h"
 #include "UObject/Class.h"
@@ -141,6 +144,43 @@ void UDANpcSimulationSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		UE_LOG(LogDASimulation, Warning, TEXT("NPC trading is on but saving is not running: NPC orders would be lost on restart."));
 	}
+	// Which person number each player is to NPC memory. Saved beside the NPC records, so a grudge outlives a restart.
+	if (UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(this))
+	{
+		TWeakObjectPtr<UDANpcSimulationSubsystem> WeakThis(this);
+		Persistence->RegisterWorldSection(DAPlayerPersonPersistence::SectionId, DAPlayerPersonPersistence::SectionVersion,
+			[WeakThis](TArray<uint8>& OutData)
+			{
+				const UDANpcSimulationSubsystem* Self = WeakThis.Get();
+				if (!Self)
+				{
+					return false;
+				}
+				DAPlayerPersonPersistence::Write(Self->PlayerPersons, OutData);
+				return true;
+			},
+			[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+			{
+				UDANpcSimulationSubsystem* Self = WeakThis.Get();
+				FDAPlayerPersonRegistry Loaded;
+				if (!Self || !DAPlayerPersonPersistence::Read(SavedVersion, Data, Loaded, OutError))
+				{
+					return false;
+				}
+				// Anyone given a number before the save arrived keeps a fresh one after the saved range.
+				int64 Next = Loaded.GetNextId();
+				TMap<FName, int64> Merged = Loaded.GetAll();
+				for (const TPair<FName, int64>& Pair : Self->PlayerPersons.GetAll())
+				{
+					if (!Merged.Contains(Pair.Key))
+					{
+						Merged.Add(Pair.Key, Next++);
+					}
+				}
+				Self->PlayerPersons.Reset(MoveTemp(Merged), Next);
+				return true;
+			});
+	}
 
 	bRunning = true;
 	UE_LOG(LogDASimulation, Log, TEXT("NPC simulation running: %d archetypes, ratio %.2f, step %.0f sim s."),
@@ -152,7 +192,8 @@ void UDANpcSimulationSubsystem::LoadArchetypes()
 	Archetypes.Reset();
 	if (!UAssetManager::IsInitialized())
 	{
-		UE_LOG(LogDASimulation, Error, TEXT("NPC simulation: Asset Manager is not initialized; no archetypes loaded."));
+		UE_LOG(LogDASimulation, Error, TEXT("NPC simulation: Asset Manager is not initialized; code preset archetypes only."));
+		AddPresetArchetypes();
 		return;
 	}
 
@@ -161,6 +202,7 @@ void UDANpcSimulationSubsystem::LoadArchetypes()
 	AssetManager.GetPrimaryAssetIdList(UDANpcArchetype::ArchetypeAssetType, Ids);
 	if (Ids.IsEmpty())
 	{
+		AddPresetArchetypes();
 		return;
 	}
 
@@ -181,6 +223,25 @@ void UDANpcSimulationSubsystem::LoadArchetypes()
 			UE_LOG(LogDASimulation, Warning, TEXT("NPC simulation: %s did not load."), *Id.ToString());
 		}
 	}
+	AddPresetArchetypes();
+}
+
+void UDANpcSimulationSubsystem::AddPresetArchetypes()
+{
+	// Real assets win: a preset only fills an ID no asset claimed.
+	int32 Added = 0;
+	for (const FName Id : DANpcArchetypePresets::GetIds())
+	{
+		if (!Archetypes.Contains(Id))
+		{
+			if (UDANpcArchetype* Preset = DANpcArchetypePresets::Create(Id, this))
+			{
+				Archetypes.Add(Id, Preset);
+				++Added;
+			}
+		}
+	}
+	UE_LOG(LogDASimulation, Log, TEXT("NPC simulation: %d archetype(s) loaded, %d from code presets."), Archetypes.Num(), Added);
 }
 
 bool UDANpcSimulationSubsystem::IsTickable() const
@@ -389,6 +450,11 @@ const UDANpcArchetype* UDANpcSimulationSubsystem::FindArchetype(FName ArchetypeI
 FDAInventory* UDANpcSimulationSubsystem::GetMutableNpcInventory(FDANpcId Id)
 {
 	return bRunning ? Simulation.GetMutableInventory(Id) : nullptr;
+}
+
+FDANpcRecord* UDANpcSimulationSubsystem::GetMutableLivingNpc(FDANpcId Id)
+{
+	return bRunning ? Simulation.GetMutableLivingNpc(Id) : nullptr;
 }
 
 // ---- Debug console commands (not in shipping builds) ----
@@ -637,4 +703,13 @@ bool UDANpcSimulationSubsystem::ImportSaved(uint32 SavedVersion, const TArray<ui
 	Social.RestoreClocks(State.NextFactId, State.PendingGossipSeconds, State.GossipTicks, State.LastSpeakerId);
 	UE_LOG(LogDASimulation, Log, TEXT("NPC simulation: restored %d NPCs from the save"), Simulation.NumNpcs());
 	return true;
+}
+
+FDAPersonRef UDANpcSimulationSubsystem::GetPlayerPerson(const APlayerState* PlayerState)
+{
+	if (!PlayerState)
+	{
+		return FDAPersonRef();
+	}
+	return FDAPersonRef::FromPlayer(PlayerPersons.FindOrAssign(UDAMarketComponent::MakeTraderId(PlayerState).Key));
 }

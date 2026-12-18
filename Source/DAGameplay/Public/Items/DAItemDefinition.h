@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "GameplayTagContainer.h"
+#include "Items/DAWeaponTypes.h"
 #include "DAItemDefinition.generated.h"
 
 class UTexture2D;
@@ -63,6 +64,22 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Rules")
 	bool bTetherEligible = false;
 
+	// ---- Perishing ----
+
+	/**
+	 * World hours (the simulation's clock, not real time) a stack lasts before it goes bad. 0 = keeps forever.
+	 * The server's perishables pass turns the oldest units into SpoilsInto (or removes them if that is None).
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Rules", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float SpoilsAfterWorldHours = 0.f;
+
+	/** What a spoiled unit becomes. None = it rots away to nothing. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Rules")
+	FName SpoilsInto;
+
+	UFUNCTION(BlueprintPure, Category = "Item")
+	bool IsPerishable() const { return SpoilsAfterWorldHours > 0.f; }
+
 	// ---- Equipment ----
 
 	/** What kind of gear this is (Equip.Slot.Head, Equip.Slot.MainHand, ...). Empty means it cannot be worn. */
@@ -82,4 +99,18 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Item")
 	bool IsEquippable() const { return EquipSlot.IsValid(); }
+
+	// ---- Weapon and armour ----
+
+	/** Wielded in the main hand, this item is a weapon: the server's melee and ranged attacks use Weapon below. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Weapon")
+	bool bIsWeapon = false;
+
+	/** How the weapon fights. Start from FDAWeaponRules::MakePreset for its kind. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Weapon", meta = (EditCondition = "bIsWeapon"))
+	FDAWeaponStats Weapon;
+
+	/** Worn, this item counts as armour of this class. The wearer's heaviest piece decides how blows land on them. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Armour")
+	EDAArmourClass ArmourClass = EDAArmourClass::None;
 };

@@ -8,6 +8,7 @@
 #include "Engine/StreamableManager.h"
 #include "Engine/World.h"
 #include "Items/DAItemDefinition.h"
+#include "Items/DAItemPresets.h"
 #include "Items/DARecipeDefinition.h"
 
 namespace DAItemCatalogPrivate
@@ -70,14 +71,46 @@ void UDAItemCatalogSubsystem::LoadAllDefinitions()
 {
 	if (!UAssetManager::IsInitialized())
 	{
-		UE_LOG(LogDAGameplay, Error, TEXT("Item catalog: Asset Manager is not initialized; no items loaded."));
+		UE_LOG(LogDAGameplay, Error, TEXT("Item catalog: Asset Manager is not initialized; no item assets loaded, code presets only."));
+		AddCodePresets();
 		return;
 	}
 
 	DAItemCatalogPrivate::LoadType(UDAItemDefinition::ItemAssetType, Items);
 	DAItemCatalogPrivate::LoadType(UDARecipeDefinition::RecipeAssetType, Recipes);
+	AddCodePresets();
 
 	UE_LOG(LogDAGameplay, Log, TEXT("Item catalog: %d items, %d recipes."), Items.Num(), Recipes.Num());
+}
+
+void UDAItemCatalogSubsystem::AddCodePresets()
+{
+	// Real assets win: a preset is only added where no asset of that name loaded.
+	int32 AddedItems = 0;
+	for (const FName Id : DAItemPresets::GetItemIds())
+	{
+		if (!Items.Contains(Id))
+		{
+			if (UDAItemDefinition* Def = DAItemPresets::CreateItem(Id, this))
+			{
+				Items.Add(Id, Def);
+				++AddedItems;
+			}
+		}
+	}
+	int32 AddedRecipes = 0;
+	for (const FName Id : DAItemPresets::GetRecipeIds())
+	{
+		if (!Recipes.Contains(Id))
+		{
+			if (UDARecipeDefinition* Def = DAItemPresets::CreateRecipe(Id, this))
+			{
+				Recipes.Add(Id, Def);
+				++AddedRecipes;
+			}
+		}
+	}
+	UE_LOG(LogDAGameplay, Log, TEXT("Item catalog: added %d code preset item(s) and %d recipe(s) with no asset."), AddedItems, AddedRecipes);
 }
 
 const UDAItemDefinition* UDAItemCatalogSubsystem::FindItemDefinition(FName ItemId) const

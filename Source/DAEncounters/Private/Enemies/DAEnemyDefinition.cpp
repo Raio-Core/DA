@@ -44,7 +44,7 @@ FString UDAEnemyDefinition::Validate() const
 	{
 		return TEXT("Loot MinCoins is above MaxCoins.");
 	}
-	return FString();
+	return Animal.Validate();
 }
 
 #if WITH_EDITOR

@@ -8,9 +8,14 @@
 #include "Animation/AnimMontage.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
+#include "DAPlayerState.h"
 #include "Effects/DAGameplayEffects.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
+#include "Items/DAEquipmentComponent.h"
+#include "Items/DAInventoryComponent.h"
+#include "Items/DAItemCatalogSubsystem.h"
+#include "Items/DAItemDefinition.h"
 
 UDAGA_MeleeAttack::UDAGA_MeleeAttack()
 {
@@ -24,9 +29,42 @@ UDAGA_MeleeAttack::UDAGA_MeleeAttack()
 	Montage = TSoftObjectPtr<UAnimMontage>(FSoftObjectPath(TEXT("/Game/Variant_Combat/Anims/AM_ComboAttack.AM_ComboAttack")));
 }
 
+FDAWeaponStats UDAGA_MeleeAttack::ResolveWeapon() const
+{
+	// Unarmed: this ability's own defaults (read from the class default, since activation overwrites StaminaCost).
+	const UDAGA_MeleeAttack* Defaults = GetClass()->GetDefaultObject<UDAGA_MeleeAttack>();
+	FDAWeaponStats Unarmed = FDAWeaponRules::MakePreset(EDAWeaponKind::Unarmed);
+	Unarmed.BaseDamage = Defaults->BaseDamage;
+	Unarmed.Reach = FMath::Max(50.f, Defaults->Range);
+	Unarmed.Radius = Defaults->Radius;
+	Unarmed.HitDelay = Defaults->HitDelay;
+	Unarmed.SwingDuration = FMath::Max(Defaults->HitDelay, Defaults->SwingDuration);
+	Unarmed.StaminaCost = Defaults->GetStaminaCost();
+
+	// The ASC lives on the player state, and so does the gear.
+	const ADAPlayerState* PlayerState = Cast<ADAPlayerState>(GetOwningActorFromActorInfo());
+	const UDAEquipmentComponent* Equipment = PlayerState ? PlayerState->GetEquipmentComponent() : nullptr;
+	const FName WeaponId = Equipment ? Equipment->GetWieldedWeaponItem() : NAME_None;
+	if (WeaponId.IsNone())
+	{
+		return Unarmed;
+	}
+	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(GetOwningActorFromActorInfo());
+	const UDAItemDefinition* Def = Catalog ? Catalog->FindItemDefinition(WeaponId) : nullptr;
+	if (!Def || !Def->bIsWeapon || !FDAWeaponRules::Validate(Def->Weapon).IsEmpty())
+	{
+		return Unarmed;
+	}
+	return Def->Weapon;
+}
+
 void UDAGA_MeleeAttack::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 	const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
 {
+	// Gear decides the swing. The owning client has its full equipment, so it predicts the same cost the server charges.
+	ActiveWeapon = ResolveWeapon();
+	StaminaCost = ActiveWeapon.StaminaCost;
+
 	// Commit pays the stamina cost; it fails cleanly (nothing spent, no swing) if Stamina is too low.
 	if (!CommitAbility(Handle, ActorInfo, ActivationInfo))
 	{
@@ -34,7 +72,8 @@ void UDAGA_MeleeAttack::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 		return;
 	}
 
-	if (UAnimMontage* SwingMontage = Montage.LoadSynchronous())
+	const TSoftObjectPtr<UAnimMontage>& SwingMontageRef = ActiveWeapon.Montage.IsNull() ? Montage : ActiveWeapon.Montage;
+	if (UAnimMontage* SwingMontage = SwingMontageRef.LoadSynchronous())
 	{
 		if (UAbilityTask_PlayMontageAndWait* MontageTask =
 			UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, NAME_None, SwingMontage))
@@ -43,12 +82,12 @@ void UDAGA_MeleeAttack::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 		}
 	}
 
-	if (UAbilityTask_WaitDelay* HitTask = UAbilityTask_WaitDelay::WaitDelay(this, HitDelay))
+	if (UAbilityTask_WaitDelay* HitTask = UAbilityTask_WaitDelay::WaitDelay(this, ActiveWeapon.HitDelay))
 	{
 		HitTask->OnFinish.AddDynamic(this, &UDAGA_MeleeAttack::OnHitFrame);
 		HitTask->ReadyForActivation();
 	}
-	if (UAbilityTask_WaitDelay* EndTask = UAbilityTask_WaitDelay::WaitDelay(this, SwingDuration))
+	if (UAbilityTask_WaitDelay* EndTask = UAbilityTask_WaitDelay::WaitDelay(this, FMath::Max(ActiveWeapon.HitDelay, ActiveWeapon.SwingDuration)))
 	{
 		EndTask->OnFinish.AddDynamic(this, &UDAGA_MeleeAttack::OnSwingFinished);
 		EndTask->ReadyForActivation();
@@ -60,13 +99,36 @@ void UDAGA_MeleeAttack::OnHitFrame()
 	// Hit detection and damage are server-only; clients never decide who was hit.
 	if (HasAuthority(&CurrentActivationInfo))
 	{
-		ServerSweepAndApplyDamage();
+		if (ActiveWeapon.bRanged)
+		{
+			ServerShootAndApplyDamage();
+		}
+		else
+		{
+			ServerSweepAndApplyDamage();
+		}
 	}
 }
 
 void UDAGA_MeleeAttack::OnSwingFinished()
 {
 	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
+}
+
+bool UDAGA_MeleeAttack::ApplyHit(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FHitResult& Hit)
+{
+	FGameplayEffectContextHandle Context = SourceASC.MakeEffectContext();
+	Context.AddHitResult(Hit);
+	Context.AddSourceObject(this);
+	FGameplayEffectSpecHandle Spec = SourceASC.MakeOutgoingSpec(DamageEffect, GetAbilityLevel(), Context);
+	if (!Spec.IsValid())
+	{
+		return false;
+	}
+	Spec.Data->SetSetByCallerMagnitude(DAGameplayTags::Data_Damage, ActiveWeapon.BaseDamage);
+	Spec.Data->AddDynamicAssetTag(FDAWeaponRules::DamageTypeTag(ActiveWeapon.DamageType));
+	SourceASC.ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), &TargetASC);
+	return true;
 }
 
 void UDAGA_MeleeAttack::ServerSweepAndApplyDamage()
@@ -78,14 +140,15 @@ void UDAGA_MeleeAttack::ServerSweepAndApplyDamage()
 		return;
 	}
 
+	const float SweepRadius = ActiveWeapon.Radius;
 	const FVector Forward = Avatar->GetActorForwardVector();
-	const FVector Start = Avatar->GetActorLocation() + Forward * Radius;
-	const FVector End = Avatar->GetActorLocation() + Forward * Range;
+	const FVector Start = Avatar->GetActorLocation() + Forward * FMath::Min(SweepRadius, ActiveWeapon.Reach);
+	const FVector End = Avatar->GetActorLocation() + Forward * ActiveWeapon.Reach;
 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(DAMeleeSweep), false, Avatar);
 	TArray<FHitResult> Hits;
 	Avatar->GetWorld()->SweepMultiByObjectType(Hits, Start, End, FQuat::Identity,
-		FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeSphere(Radius), Params);
+		FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeSphere(SweepRadius), Params);
 
 	TSet<AActor*> AlreadyHit;
 	int32 NumDamaged = 0;
@@ -103,18 +166,73 @@ void UDAGA_MeleeAttack::ServerSweepAndApplyDamage()
 		{
 			continue;
 		}
-
-		FGameplayEffectContextHandle Context = SourceASC->MakeEffectContext();
-		Context.AddHitResult(Hit);
-		Context.AddSourceObject(this);
-		FGameplayEffectSpecHandle Spec = SourceASC->MakeOutgoingSpec(DamageEffect, GetAbilityLevel(), Context);
-		if (Spec.IsValid())
+		if (ApplyHit(*SourceASC, *TargetASC, Hit))
 		{
-			Spec.Data->SetSetByCallerMagnitude(DAGameplayTags::Data_Damage, BaseDamage);
-			SourceASC->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), TargetASC);
 			++NumDamaged;
 		}
 	}
 
-	UE_LOG(LogDAGameplay, Log, TEXT("%s melee sweep: %d hit(s), %d damaged"), *Avatar->GetName(), AlreadyHit.Num(), NumDamaged);
+	UE_LOG(LogDAGameplay, Log, TEXT("%s %s sweep: %d hit(s), %d damaged"), *Avatar->GetName(),
+		*UEnum::GetValueAsString(ActiveWeapon.Kind), AlreadyHit.Num(), NumDamaged);
+}
+
+void UDAGA_MeleeAttack::ServerShootAndApplyDamage()
+{
+	AActor* Avatar = GetAvatarActorFromActorInfo();
+	UAbilitySystemComponent* SourceASC = GetAbilitySystemComponentFromActorInfo();
+	UWorld* World = Avatar ? Avatar->GetWorld() : nullptr;
+	if (!Avatar || !SourceASC || !DamageEffect || !World)
+	{
+		return;
+	}
+
+	// Ammo comes out of the shooter's own inventory, on the server. No ammo, no shot (the stamina is already spent).
+	if (!ActiveWeapon.AmmoItemId.IsNone())
+	{
+		ADAPlayerState* PlayerState = Cast<ADAPlayerState>(GetOwningActorFromActorInfo());
+		UDAInventoryComponent* Inventory = PlayerState ? PlayerState->GetInventoryComponent() : nullptr;
+		if (!Inventory || Inventory->RemoveItem(ActiveWeapon.AmmoItemId, 1) != EDAInventoryResult::Success)
+		{
+			UE_LOG(LogDAGameplay, Log, TEXT("%s: no %s, shot not fired"), *Avatar->GetName(), *ActiveWeapon.AmmoItemId.ToString());
+			return;
+		}
+	}
+
+	// Aim: the server's view of the controller's rotation. The client only steers; it never says what was hit.
+	FVector EyeLocation;
+	FRotator EyeRotation;
+	Avatar->GetActorEyesViewPoint(EyeLocation, EyeRotation);
+	const FVector End = EyeLocation + EyeRotation.Vector() * ActiveWeapon.Reach;
+
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DARangedShot), false, Avatar);
+
+	// Walls and terrain stop the shot.
+	FCollisionObjectQueryParams Blockers(ECC_WorldStatic);
+	Blockers.AddObjectTypesToQuery(ECC_WorldDynamic);
+	FHitResult Block;
+	const float MaxDistance = World->LineTraceSingleByObjectType(Block, EyeLocation, End, Blockers, Params) ? Block.Distance : ActiveWeapon.Reach;
+
+	TArray<FHitResult> Hits;
+	World->SweepMultiByObjectType(Hits, EyeLocation, End, FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn),
+		FCollisionShape::MakeSphere(ActiveWeapon.Radius), Params);
+	Hits.Sort([](const FHitResult& A, const FHitResult& B) { return A.Distance < B.Distance; });
+
+	for (const FHitResult& Hit : Hits)
+	{
+		if (Hit.Distance > MaxDistance)
+		{
+			break;
+		}
+		AActor* Target = Hit.GetActor();
+		UAbilitySystemComponent* TargetASC = Target && Target != Avatar ? UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Target) : nullptr;
+		if (!TargetASC || TargetASC->HasMatchingGameplayTag(DAGameplayTags::State_Dead))
+		{
+			continue;
+		}
+		// One arrow, one target.
+		ApplyHit(*SourceASC, *TargetASC, Hit);
+		UE_LOG(LogDAGameplay, Log, TEXT("%s shot hit %s at %.0f cm"), *Avatar->GetName(), *Target->GetName(), Hit.Distance);
+		return;
+	}
+	UE_LOG(LogDAGameplay, Log, TEXT("%s shot missed"), *Avatar->GetName());
 }

@@ -5,11 +5,14 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DANpcNaming.h"
+#include "DAPlayerPersons.h"
 #include "DANpcSimulation.h"
 #include "DANpcSocial.h"
 #include "DANpcTypes.h"
 #include "DASimClock.h"
 #include "DANpcSimulationSubsystem.generated.h"
+
+class APlayerState;
 
 class UDANpcArchetype;
 
@@ -135,6 +138,12 @@ public:
 	/** Server-only access to a living NPC's inventory, for trades and rewards through the shared rules. */
 	FDAInventory* GetMutableNpcInventory(FDANpcId Id);
 
+	/**
+	 * Server-only access to a living NPC's whole record (coin for quest escrow and wages, inventory). Null for unknown or
+	 * dead NPCs, and always null on a client. C++ only; never reachable from an RPC.
+	 */
+	FDANpcRecord* GetMutableLivingNpc(FDANpcId Id);
+
 	const FDASimClock& GetClock() const { return Clock; }
 
 	/** Native read access to memories, rumour and their per-tick stats. */
@@ -143,8 +152,20 @@ public:
 	/** Runs a gossip tick now (debug). Server only. */
 	void RunGossipTickNow();
 
+	/**
+	 * Who this player is to NPC memory: a person number tied to their online-ID key for good, so NPCs remember the
+	 * same player across reconnects and restarts. Use it for every fact, memory or belief about a player; never the
+	 * per-session APlayerState::GetPlayerId. Server only; an invalid ref for null.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Memory")
+	FDAPersonRef GetPlayerPerson(const APlayerState* PlayerState);
+
+	const FDAPlayerPersonRegistry& GetPlayerPersons() const { return PlayerPersons; }
+
 private:
 	void LoadArchetypes();
+	/** Adds DANpcArchetypePresets for every preset ID no asset claimed. */
+	void AddPresetArchetypes();
 	FDANpcSimContext MakeContext(const FDAItemCatalog& Catalog, const FDANpcArchetypeSource& ArchetypeSource) const;
 	bool KillNpcInternal(FDANpcId Id, EDANpcDeathCause Cause, const FDAPersonRef& Killer, const FVector* Location);
 
@@ -157,6 +178,8 @@ private:
 	TArray<FDANamingProfile> NamingOverrides;
 	FDASimClock Clock;
 	bool bRunning = false;
+	/** Player key -> person number, saved as its own world section. */
+	FDAPlayerPersonRegistry PlayerPersons;
 
 	/** Copied from UDASimulationSettings at Initialize. */
 	bool bNpcTrading = false;

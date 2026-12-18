@@ -5,14 +5,17 @@
 #include "CoreMinimal.h"
 #include "DANpcTypes.h"
 
+
+#include "DANpcSimulationSubsystem.h"
+
 /**
  * Where quest coin comes from: the asking NPC's own purse. A quest is only offered if its giver can afford the reward,
  * the reward is taken from the giver when a player accepts (escrow), and it is given back if the quest is abandoned,
  * fails or expires. Nothing here creates coin.
  *
- * The NPC purse lives in the simulation (FDANpcRecord::Coins, added with NPC market trading). The adapter that
- * implements this over the simulation is a small follow-up once that work is on master; until one is set the
- * subsystem uses FDAQuestNullPurse, which makes every NPC broke, so no quest is offered. Safe by default.
+ * The NPC purse lives in the simulation (FDANpcRecord::Coins). FDAQuestSimPurse implements this over it and is what
+ * UDAQuestSubsystem uses in game; FDAQuestNullPurse (every NPC broke, so no quest is offered) is the fallback when
+ * there is no simulation.
  */
 class DAQUESTS_API IDAQuestNpcPurse
 {
@@ -36,4 +39,18 @@ public:
 	virtual int64 GetCoins(FDANpcId Npc) const override { return 0; }
 	virtual bool TryTake(FDANpcId Npc, int64 Amount) override { return Amount <= 0; }
 	virtual bool Give(FDANpcId Npc, int64 Amount) override { return false; }
+};
+
+/** The real purse: the NPC's own coin in the server simulation. Dead or unknown NPCs hold nothing and take nothing. */
+class DAQUESTS_API FDAQuestSimPurse : public IDAQuestNpcPurse
+{
+public:
+	explicit FDAQuestSimPurse(UDANpcSimulationSubsystem* InSim) : Sim(InSim) {}
+
+	virtual int64 GetCoins(FDANpcId Npc) const override;
+	virtual bool TryTake(FDANpcId Npc, int64 Amount) override;
+	virtual bool Give(FDANpcId Npc, int64 Amount) override;
+
+private:
+	TWeakObjectPtr<UDANpcSimulationSubsystem> Sim;
 };

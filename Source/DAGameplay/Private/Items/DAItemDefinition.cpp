@@ -52,6 +52,19 @@ EDataValidationResult UDAItemDefinition::IsDataValid(FDataValidationContext& Con
 	{
 		Context.AddWarning(LOCTEXT("EffectsNotGear", "Item has EquippedEffects but no EquipSlot, so they never apply."));
 	}
+	if (bIsWeapon)
+	{
+		const FString WeaponProblem = FDAWeaponRules::Validate(Weapon);
+		if (!WeaponProblem.IsEmpty())
+		{
+			Context.AddError(FText::Format(LOCTEXT("BadWeapon", "Weapon: {0}."), FText::FromString(WeaponProblem)));
+			Result = EDataValidationResult::Invalid;
+		}
+		if (!EquipSlot.IsValid())
+		{
+			Context.AddWarning(LOCTEXT("WeaponNotGear", "Item is a weapon but has no EquipSlot, so it can never be wielded."));
+		}
+	}
 	for (int32 Index = 0; Index < EquippedEffects.Num(); ++Index)
 	{
 		const TSubclassOf<UGameplayEffect>& EffectClass = EquippedEffects[Index];
