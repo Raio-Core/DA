@@ -59,6 +59,13 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
 	bool CanTalk() const { return bCanTalk; }
 
+	/** "Edda Wainwright, Barrow tanner": set by the server, replicated, for nameplates. */
+	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
+	FText GetTitle() const { return Title; }
+
+	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
+	bool IsDead() const { return bDead; }
+
 	/** Where the body is headed or what it is doing there. Replicated, for animation and effects. */
 	UFUNCTION(BlueprintPure, Category = "Simulation NPC|Errands")
 	EDANpcBodyErrand GetErrand() const { return Errand; }
