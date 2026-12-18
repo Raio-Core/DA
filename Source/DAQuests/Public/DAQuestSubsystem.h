@@ -11,6 +11,7 @@
 class ADAPlayerState;
 class AGameModeBase;
 class APlayerController;
+class APlayerState;
 class IDAQuestNpcPurse;
 class UDAQuestComponent;
 struct FDAEnemyKillEvent;
@@ -62,9 +63,10 @@ public:
 
 private:
 	const FDAQuestRules& GetRules() const;
-	UDAQuestComponent* EnsureComponent(APlayerController* Controller);
+	UDAQuestComponent* EnsureComponent(APlayerState* PlayerState);
 	void HandlePostLogin(AGameModeBase* GameMode, APlayerController* Controller);
 	void HandleEnemyKilled(const FDAEnemyKillEvent& Event);
+	void HandleNpcTalk(ADAPlayerState& Player, FDANpcId Npc);
 	void RebuildView(UDAQuestComponent& Component) const;
 	void CollectBusyGivers(TSet<FDANpcId>& OutGivers) const;
 	bool IsStillNeeded(const FDAQuest& Quest) const;
@@ -79,4 +81,5 @@ private:
 	FTimerHandle RefreshTimer;
 	FDelegateHandle PostLoginHandle;
 	FDelegateHandle KilledHandle;
+	FDelegateHandle TalkHandle;
 };
