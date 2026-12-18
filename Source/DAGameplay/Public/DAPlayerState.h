@@ -17,6 +17,7 @@ class UDALooterComponent;
 class UDAInfamyComponent;
 class UDAGuildComponent;
 class UDAInteractionComponent;
+class UDAShopperComponent;
 
 /**
  * Owns the player's Ability System Component so abilities, effects and attributes survive pawn death and respawn.
@@ -64,6 +65,9 @@ public:
 
 	UDAInteractionComponent* GetInteractionComponent() const { return InteractionComponent; }
 
+	UFUNCTION(BlueprintPure, Category = "Merchant")
+	UDAShopperComponent* GetShopperComponent() const { return ShopperComponent; }
+
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Abilities")
 	TObjectPtr<UDAAbilitySystemComponent> AbilitySystemComponent;
@@ -99,4 +103,8 @@ private:
 	/** Server-checked use of world actors: carcasses, gathering nodes, job boards, war banners. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDAInteractionComponent> InteractionComponent;
+
+	/** Sends this player's validated buy and sell requests to merchants. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Merchant", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDAShopperComponent> ShopperComponent;
 };
