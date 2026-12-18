@@ -90,6 +90,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Simulation NPC")
 	void SetCanTalk(bool bInCanTalk) { bCanTalk = bInCanTalk; }
 
+	/** True if this NPC keeps a shop: talking to them also opens it. */
+	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
+	bool KeepsShop() const { return bKeepsShop; }
+
 	// IDAInteractable (client prompt)
 	virtual FText GetInteractionPrompt(const APawn* Interactor) const override;
 	virtual void OnInteractLocal(APawn* Interactor) override;
@@ -291,6 +295,9 @@ private:
 	double MarketUntil = 0.0;
 	double LastNextTradeSimTime = -1.0;
 	float SecondsSinceErrandCheck = 0.f;
+
+	UPROPERTY(Replicated)
+	bool bKeepsShop = false;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Dead)
 	bool bDead = false;

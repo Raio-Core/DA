@@ -73,6 +73,7 @@ void ADASimulationNpc::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ADASimulationNpc, LookRole);
 	DOREPLIFETIME(ADASimulationNpc, LookSex);
 	DOREPLIFETIME(ADASimulationNpc, bCanTalk);
+	DOREPLIFETIME(ADASimulationNpc, bKeepsShop);
 	DOREPLIFETIME(ADASimulationNpc, Errand);
 	DOREPLIFETIME(ADASimulationNpc, bAtSpot);
 	DOREPLIFETIME(ADASimulationNpc, bDead);
@@ -95,6 +96,7 @@ void ADASimulationNpc::InitFromRecord(const FDANpcRecord& Record, const UDANpcAr
 	LookSex = Record.Sex;
 	Archetype = InArchetype;
 	Title = InTitle;
+	bKeepsShop = InArchetype && InArchetype->Shop.bKeepsShop;
 }
 
 void ADASimulationNpc::BeginPlay()
@@ -638,6 +640,10 @@ FText ADASimulationNpc::GetInteractionPrompt(const APawn* Interactor) const
 	if (!bCanTalk || bDead || Title.IsEmpty())
 	{
 		return FText::GetEmpty();
+	}
+	if (bKeepsShop)
+	{
+		return FText::Format(NSLOCTEXT("DASimulation", "NpcTradePrompt", "Talk and trade with {0}"), Title);
 	}
 	return FText::Format(NSLOCTEXT("DASimulation", "NpcTalkPrompt", "Talk to {0}"), Title);
 }
