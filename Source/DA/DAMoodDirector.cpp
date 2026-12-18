@@ -28,9 +28,9 @@ ADAMoodDirector::ADAMoodDirector()
 	Grade->bUnbound = true;
 	Grade->BlendWeight = 0.f;
 
-	Rootrot.LightIntensity = 1.5f;
+	Rootrot.LightIntensity = 2.5f;
 	Rootrot.LightColor = FLinearColor(0.45f, 0.40f, 0.25f);
-	Rootrot.FogDensity = 0.2f;
+	Rootrot.FogDensity = 0.12f;
 	Rootrot.FogColor = FLinearColor(0.09f, 0.08f, 0.04f);
 	Rootrot.Saturation = 0.65f;
 }
@@ -66,6 +66,9 @@ void ADAMoodDirector::BeginPlay()
 	if (ASkyLight* SkyActor = Sky.Get())
 	{
 		Day.SkyLightIntensity = SkyActor->GetLightComponent()->Intensity;
+		// The sky light has to re-capture as the sky darkens and brightens, or the ground goes black at night.
+		SkyActor->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+		SkyActor->GetLightComponent()->SetRealTimeCaptureEnabled(true);
 	}
 	if (AExponentialHeightFog* FogActor = Fog.Get())
 	{

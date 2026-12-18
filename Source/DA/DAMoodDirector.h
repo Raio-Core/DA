@@ -18,32 +18,32 @@ struct FDAMood
 	GENERATED_BODY()
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mood", meta = (ClampMin = "0"))
-	float LightIntensity = 1.2f;
+	float LightIntensity = 2.5f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mood")
 	FLinearColor LightColor = FLinearColor(0.33f, 0.44f, 0.46f);
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mood", meta = (ClampMin = "0"))
-	float SkyLightIntensity = 1.5f;
+	float SkyLightIntensity = 2.5f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mood", meta = (ClampMin = "0"))
-	float FogDensity = 0.08f;
+	float FogDensity = 0.04f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mood", meta = (ClampMin = "0.001"))
 	float FogHeightFalloff = 0.2f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mood")
-	FLinearColor FogColor = FLinearColor(0.09f, 0.11f, 0.15f);
+	FLinearColor FogColor = FLinearColor(0.12f, 0.15f, 0.22f);
 
 	/** Metres of clear air in front of the camera before fog starts. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mood", meta = (ClampMin = "0"))
 	float FogStartMetres = 8.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mood")
-	float ExposureBias = 0.36f;
+	float ExposureBias = 2.2f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mood")
-	float Contrast = 1.25f;
+	float Contrast = 1.08f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mood")
 	float Saturation = 0.92f;
