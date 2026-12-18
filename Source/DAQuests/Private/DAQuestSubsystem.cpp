@@ -640,6 +640,7 @@ bool UDAQuestSubsystem::BuildDialogue(const ADAPlayerState* Player, FDANpcId Npc
 		return (Def && !Def->DisplayName.IsEmpty()) ? Def->DisplayName.ToString() : Enemy.ToString();
 	};
 	FDADialogueBuilder::Build(Context, GetDefault<UDAQuestSettings>()->Dialogue, Out);
+	Out.NpcTitle = Sim->GetNpcTitle(Npc).ToString();
 	return true;
 }
 

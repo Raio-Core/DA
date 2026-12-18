@@ -212,18 +212,95 @@ Memories and family links live on the records. When world saving lands, also sav
 - No RPC reaches the simulation. Items enter or leave an NPC's inventory only through server code calling the
   shared `FDAInventory` rules, the same ones player inventories use.
 
-## Actors (hook only)
+## Actors (NPC bodies)
 
-No actors are spawned yet. The hooks for the proxy system that will spawn stand-in actors near players:
+`UDASimulationNpcProxySubsystem` (server) checks around each player every `RelevanceCheckInterval` seconds and spawns
+an `ADASimulationNpc` for each living NPC whose home is within `RelevanceRadius`, up to `MaxProxies`; it removes the
+body once every player is past `DespawnRadius`. The record stays the truth; the body only shows it, passes talk
+requests on (`OnTalkNative`) and reports being killed.
 
-- `GetAliveNpcsNear(Origin, Radius)`: living NPCs whose home is near a point, in ID order.
-- `OnNpcEvent`: what happened, so a proxy actor can play it out (eat, start work, die).
-- `FDANpcRecord::bHasProxyActor`: reserved for the proxy system to mark NPCs an actor is standing in for.
-- `HomeLocation` and `HomeRegion` on each record.
+Designer options, Project Settings > Game > DarkAge Simulation > NPC Bodies:
+- `bNpcBodiesEnabled` (on): turn every body off without touching the simulation.
+- `DefaultBodyLooks`: mesh + animation Blueprint + weight, for archetypes with no `Mesh` of their own (every code
+  preset). Picked from the NPC's ID, so an NPC looks the same on every machine and every visit. Defaults are the
+  template mannequins; point them at a character pack in `Content/ThirdParty` to dress the world.
+- `GroundTraceUp` / `GroundTraceDown`: how bodies find the ground under their home point.
 
-The plan: a proxy subsystem checks around each player every few seconds, spawns a lightweight replicated actor
-for each nearby NPC that reads its record, and despawns it when players leave. The record stays the truth;
-the actor only shows it.
+Per archetype, `Mesh` and `AnimClass` on the `DANpcArchetype` asset win over the defaults. A Blueprint body class
+(for a nameplate widget, different capsule or effects) goes in `DefaultGame.ini` under
+`[/Script/DASimulation.DASimulationNpcProxySubsystem]` as `SimulationNpcClass`; empty uses `ADASimulationNpc`.
+
+NPCs exist only where something adds them: in `Lvl_SunderedReach` each site has a `DASettlement` actor
+(placed by `scripts/editor/place_settlements.py`, population table `PEOPLE`) that founds its region once.
+
+### Looks (who wears what)
+
+A body's look comes from, in order: its archetype asset's `Mesh`/`AnimClass`, else the NPC looks data by faction,
+trade and sex, else a default body. Looks data = `LookRules` in Project Settings (NPC Bodies) plus
+`Content/DarkAge/Data/NpcLooks.json`; the most specific rule wins (faction+trade, trade, faction). A look is a body
+(empty = the default body for the NPC's sex), an animation Blueprint, a weight, a sex filter and an `Outfit` list of
+skeletal meshes that follow the body's animation by bone name (leader pose). In the file, `{Body}` in a path becomes
+`FemaleBody` or `MaleBody`, so a pack that dresses both mannequins needs one entry. The pick uses the NPC ID, so every
+machine shows the same clothes. Faction, trade and sex replicate on the body; nothing else is sent.
+
+The file's `Body` block is the body every look without its own `Mesh` wears: mesh, idle/walk/run clips, the speeds
+those clips were made at, and its placement in the capsule (`MeshHeight`, `MeshYaw`). A look with no Animation
+Blueprint plays its clips straight from C++ (single-node animation, no graph): idle below `IdleSpeedThreshold`, walk,
+then run above halfway between the two clip speeds, each sped up or slowed to the body's real speed (clamped to
+`MinAnimPlayRate`..`MaxAnimPlayRate` on the character) and started at a random point so crowds don't move in step.
+It is the cheapest animation a body can have; a look that sets `AnimClass` uses its Blueprint instead.
+
+The shipped file uses the ROG Modular Medieval Accessories and Robes pack at `/Game/ROG_Modular_Assets`
+(git-ignored: copy it into Content on each machine): its CC bodies (they have faces) with their own idle/walk/run
+clips, and the clothes fitted to them (`Characters_CC`). A catch-all rule gives everyone plain clothes; the six preset
+trades and Saltgrass and Barrow soldiers get their own. If a body does not load (no pack on this machine), the NPC
+gets a default body from Project Settings, unclothed. Clothing pieces that fail to load are skipped with a warning.
+
+### Performance (Project Settings > DarkAge Simulation > NPC Bodies > Performance)
+
+| Option | Default | What it does |
+|--------|---------|--------------|
+| `bUpdateRateOptimizations` | on | Distant bodies animate at a lower rate (URO). |
+| `bOnlyAnimateWhenSeen` | on | No bone updates for bodies no camera sees. |
+| `BodyDrawDistance` / `OutfitDrawDistance` | 6000 / 0 (= body) | Not drawn beyond this. |
+| `MinLOD` | 0 | Never finer than this detail level; 1-2 cuts triangles. |
+| `bBodiesCastShadows` / `bOutfitsCastShadows` | on / on | Shadow passes per piece. |
+| `bClothSimulation` | off | Cloth physics on cloaks and robes. |
+| `bFixedBounds` | on | No per-frame bounds work. |
+| `FarDistance` / `FarTickInterval` | 2500 / 0.4 s | Bodies with no player this close tick (and, on the server, move) less often. |
+| `NetUpdateFrequency` / `NetCullDistance` | 10 / 7000 | Network sends per second, and how far away players still get the body. |
+
+Clothes follow the body's pose and bounds (leader pose, `bUseBoundsFromLeaderPoseComponent`), so they add draw calls
+but no animation work. No material instances are created, so every body shares the pack's materials. How many bodies
+exist at once is still `MaxProxies` and `RelevanceRadius` on the proxy subsystem.
+
+### Errands (bodies walking)
+
+Each body (server) reads its record every `ErrandCheckInterval` and walks where the simulation says the NPC is:
+
+| Record | Errand | Where |
+|---|---|---|
+| `Resting` | Home | its home point |
+| `Working` | Work | its own fixed spot in the settlement's work area |
+| `Idle`, just traded | Market | a spot in the market square, for `MarketVisitSeconds` |
+| `Idle` | Wander | random points around the settlement, pausing `WanderPauseMin`-`WanderPauseMax` at each |
+
+A market visit is noticed when the record's `NextTradeSimTime` moves on, so it needs `bNpcTradingEnabled`.
+Bodies use a plain `AAIController`: through the nav mesh when `bUseNavMesh` and one exists, else straight over the
+ground. A stalled walk is retried `MaxMoveRetries` times, then the body waits there. The errand replicates and fires
+`OnErrandChanged` on every machine, for work loops and props in a Blueprint body. The body never changes the record.
+
+Places come from the region's `DASettlement` (Settlement > Places: `WorkArea`, `MarketArea` as draggable diamonds,
+radii, `WanderRadiusFraction`). A region with no settlement does everything within `HomelessWanderRadius` of home.
+Per-body tuning (walk speed, pauses) is on the body class defaults; make a Blueprint child to change it.
+
+### Names and talking (client, DAUI)
+
+`UDAUINameplates` floats each nearby body's replicated title over its head, nearest first, faded by distance and
+hidden behind walls. Project Settings > Game > DarkAge UI > Nameplates: on/off, range, fade, max count, height, font
+size, line of sight. Pressing E on a body sends the talk request; the server's `FDADialogueResult` opens
+`UDAUIDialogueWindow` (offered work, turn-ins, hire quotes). It closes on Farewell, Escape, the NPC dying or leaving, or
+the player walking past `TalkWalkAwayDistance` (DarkAge UI > Talking).
 
 ## Content setup
 

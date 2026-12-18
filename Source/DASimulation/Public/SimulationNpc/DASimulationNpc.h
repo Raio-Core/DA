@@ -8,12 +8,15 @@
 #include "GameFramework/Character.h"
 #include "Interaction/DAInteractable.h"
 #include "Interaction/DAServerInteraction.h"
+#include "SimulationNpc/DANpcBodyErrands.h"
 #include "DASimulationNpc.generated.h"
 
 class ADAPlayerState;
 class UDAAbilitySystemComponent;
 class UDAAttributeSet;
+class UAnimSequenceBase;
 class UDANpcArchetype;
+class USkeletalMeshComponent;
 
 /** Fired on the server when a player talks to a stand-in actor. The quest system answers with dialogue. */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FDAOnNpcTalkNative, ADAPlayerState& /*Player*/, FDANpcId /*Npc*/);
@@ -58,6 +61,21 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
 	bool CanTalk() const { return bCanTalk; }
 
+	/** "Edda Wainwright, Barrow tanner": set by the server, replicated, for nameplates. */
+	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
+	FText GetTitle() const { return Title; }
+
+	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
+	bool IsDead() const { return bDead; }
+
+	/** Where the body is headed or what it is doing there. Replicated, for animation and effects. */
+	UFUNCTION(BlueprintPure, Category = "Simulation NPC|Errands")
+	EDANpcBodyErrand GetErrand() const { return Errand; }
+
+	/** True once the body has reached its errand's spot (and is working, resting or pausing there). Server only. */
+	UFUNCTION(BlueprintPure, Category = "Simulation NPC|Errands")
+	bool HasArrived() const { return bArrived; }
+
 	/** Server only. */
 	UFUNCTION(BlueprintCallable, Category = "Simulation NPC")
 	void SetCanTalk(bool bInCanTalk) { bCanTalk = bInCanTalk; }
@@ -80,11 +98,84 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC", meta = (ClampMin = "0.1", Units = "s"))
 	float DeathLingerSeconds = 10.f;
 
+	/** Every machine: the errand changed (went to work, went home...). Play a work loop, sit down, pick up a tool. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Simulation NPC|Errands")
+	void OnErrandChanged(EDANpcBodyErrand NewErrand, EDANpcBodyErrand OldErrand);
+
+	/** Walking pace. The template mannequin's walk cycle matches about 150-200; its run starts near 300. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Errands", meta = (ClampMin = "10.0", Units = "cm/s"))
+	float WalkSpeed = 160.f;
+
+	/** Seconds between checks of what the NPC is doing in the simulation. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Errands", meta = (ClampMin = "0.1", Units = "s"))
+	float ErrandCheckInterval = 1.f;
+
+	/** Close enough to an errand's spot to count as there. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Errands", meta = (ClampMin = "10.0", Units = "cm"))
+	float ArriveRadius = 100.f;
+
+	/** Idle strollers pause this long (random in range) at each point before walking on. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Errands", meta = (ClampMin = "0.0", Units = "s"))
+	float WanderPauseMin = 5.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Errands", meta = (ClampMin = "0.0", Units = "s"))
+	float WanderPauseMax = 20.f;
+
+	/** After the NPC trades on the market, its body spends this long at the market square. Real seconds. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Errands", meta = (ClampMin = "0.0", Units = "s"))
+	float MarketVisitSeconds = 90.f;
+
+	/** Path around obstacles on the nav mesh when there is one; with none (or no path), walk straight. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Errands")
+	bool bUseNavMesh = true;
+
+	/** Times a stalled walk is re-issued before the body gives up and stays where it is until the next errand. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Errands", meta = (ClampMin = "0"))
+	int32 MaxMoveRetries = 3;
+
+	/** Below this speed a body with code-driven animation (a look with IdleAnim/WalkAnim, no AnimClass) plays its idle. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Animation", meta = (ClampMin = "0.0", Units = "cm/s"))
+	float IdleSpeedThreshold = 10.f;
+
+	/** Walk and run clips are sped up or slowed to match the body's speed, within these limits. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Animation", meta = (ClampMin = "0.1"))
+	float MinAnimPlayRate = 0.6f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Animation", meta = (ClampMin = "0.1"))
+	float MaxAnimPlayRate = 1.6f;
+
+	/** Seconds between checks of how far the nearest player is (for FarDistance tick throttling). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Performance", meta = (ClampMin = "0.1", Units = "s"))
+	float DistanceCheckInterval = 1.f;
+
 private:
+	/** Every machine with a screen: idle, walk or run clip to match the body's speed, played at a matching rate. */
+	void UpdateLocomotion();
+
+	/** Ticks less often while no player is within FarDistance (BodyPerformance). */
+	void UpdateTickRate();
+
+	/** BodyPerformance settings on the body or one clothing piece. */
+	void ApplyPerformance(USkeletalMeshComponent& Component, bool bOutfit) const;
+
 	void HandleOutOfHealth(AActor* DamageInstigator, float DamageTaken);
 
 	/** Server: show the death and remove the body after a while. The record is already dead. */
 	void BeginDeath();
+
+	/** Server: picks the errand from the record and keeps the body walking to it. */
+	void UpdateErrand(const FDANpcRecord& Record);
+
+	/** Server: the spot for the current errand, on the ground. */
+	FVector PickErrandSpot();
+
+	/** Server: walk to ErrandSpot, through the nav mesh if allowed and possible, else straight. */
+	void WalkToErrandSpot();
+
+	void SetErrand(EDANpcBodyErrand NewErrand);
+
+	UFUNCTION()
+	void OnRep_Errand(EDANpcBodyErrand OldErrand);
 
 	/** Mesh and animation from the archetype, if it has them. */
 	void ApplyVisuals();
@@ -108,8 +199,56 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_Archetype)
 	TObjectPtr<const UDANpcArchetype> Archetype;
 
+	/** What picks the look on every machine (see FDANpcLooks): faction, trade (or archetype name) and sex. */
+	UPROPERTY(Replicated)
+	FName LookFaction;
+
+	UPROPERTY(Replicated)
+	FName LookRole;
+
+	UPROPERTY(Replicated)
+	EDANpcSex LookSex = EDANpcSex::Female;
+
+	/** Clothes worn over the body, following its animation. Made on each machine from the look. */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USkeletalMeshComponent>> OutfitComponents;
+
+	/** Code-driven animation clips (no Animation Blueprint), loaded from the look. */
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequenceBase> IdleAnim;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequenceBase> WalkAnim;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequenceBase> RunAnim;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequenceBase> CurrentLocoAnim;
+
+	float WalkAnimSpeed = 150.f;
+	float RunAnimSpeed = 350.f;
+	bool bCodeLocomotion = false;
+	float NearTickInterval = 0.1f;
+	float SecondsSinceDistanceCheck = 0.f;
+	bool bFar = false;
+
 	UPROPERTY(Replicated)
 	bool bCanTalk = true;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Errand)
+	EDANpcBodyErrand Errand = EDANpcBodyErrand::None;
+
+	// Server-only errand state.
+	FVector HomeLocation = FVector::ZeroVector;
+	FVector ErrandSpot = FVector::ZeroVector;
+	bool bArrived = false;
+	int32 MoveRetries = 0;
+	int32 WanderCount = 0;
+	double PauseUntil = 0.0;
+	double MarketUntil = 0.0;
+	double LastNextTradeSimTime = -1.0;
+	float SecondsSinceErrandCheck = 0.f;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Dead)
 	bool bDead = false;
