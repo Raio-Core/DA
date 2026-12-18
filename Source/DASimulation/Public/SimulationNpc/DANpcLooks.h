@@ -7,14 +7,30 @@
 #include "DASimulationSettings.h"
 #include "DANpcLooks.generated.h"
 
-/** One look as written in NpcLooks.json. Paths are plain strings so "{Body}" can be filled in per sex. */
+/** A body as written in NpcLooks.json: mesh, animation and placement. Paths are plain strings so "{Body}" can be filled in per sex. */
 USTRUCT()
-struct DASIMULATION_API FDANpcLookJson
+struct DASIMULATION_API FDANpcLookBodyJson
 {
 	GENERATED_BODY()
 
 	UPROPERTY() FString Mesh;
 	UPROPERTY() FString AnimClass;
+	UPROPERTY() FString IdleAnim;
+	UPROPERTY() FString WalkAnim;
+	UPROPERTY() FString RunAnim;
+	UPROPERTY() float WalkAnimSpeed = 150.f;
+	UPROPERTY() float RunAnimSpeed = 350.f;
+	UPROPERTY() bool SetMeshPlacement = false;
+	UPROPERTY() float MeshHeight = -96.f;
+	UPROPERTY() float MeshYaw = -90.f;
+};
+
+/** One look as written in NpcLooks.json. A look with no Mesh takes the file's Body (mesh, animation and placement). */
+USTRUCT()
+struct DASIMULATION_API FDANpcLookJson : public FDANpcLookBodyJson
+{
+	GENERATED_BODY()
+
 	UPROPERTY() int32 Weight = 1;
 	/** "Any", "Female" or "Male". */
 	UPROPERTY() FString Sex = TEXT("Any");
@@ -42,6 +58,8 @@ struct DASIMULATION_API FDANpcLookFileJson
 
 	UPROPERTY() FString FemaleBody = TEXT("Quinn");
 	UPROPERTY() FString MaleBody = TEXT("Manny");
+	/** The body every look without its own Mesh wears. No Mesh here either = the default bodies in Project Settings. */
+	UPROPERTY() FDANpcLookBodyJson Body;
 	UPROPERTY() TArray<FDANpcLookRuleJson> Rules;
 };
 
@@ -50,7 +68,18 @@ struct DASIMULATION_API FDANpcResolvedLook
 {
 	TSoftObjectPtr<USkeletalMesh> Mesh;
 	TSoftClassPtr<UAnimInstance> AnimClass;
+	TSoftObjectPtr<UAnimSequenceBase> IdleAnim;
+	TSoftObjectPtr<UAnimSequenceBase> WalkAnim;
+	TSoftObjectPtr<UAnimSequenceBase> RunAnim;
+	float WalkAnimSpeed = 150.f;
+	float RunAnimSpeed = 350.f;
+	bool bSetMeshPlacement = false;
+	float MeshHeight = -96.f;
+	float MeshYaw = -90.f;
 	TArray<TSoftObjectPtr<USkeletalMesh>> Outfit;
+
+	/** Mesh, animation and placement from Look (not its clothes). */
+	void TakeBody(const FDANpcBodyLook& Look);
 };
 
 /** Per-faction, per-trade NPC looks: the data file plus Project Settings, and the pure rules that pick one. */
@@ -72,6 +101,9 @@ struct DASIMULATION_API FDANpcLooks
 	 */
 	static FDANpcResolvedLook Resolve(const TArray<FDANpcLookRule>& Rules, const TArray<FDANpcBodyLook>& DefaultBodies,
 		int64 NpcId, FName Faction, FName Role, EDANpcSex Sex);
+
+	/** A default body (no clothes) for this NPC's sex, picked from its ID. Used when no rule fits or a look's mesh is missing. */
+	static FDANpcResolvedLook DefaultBody(const TArray<FDANpcBodyLook>& DefaultBodies, int64 NpcId, EDANpcSex Sex);
 
 	/** "Faction_Wyrdkin" and "Wyrdkin" are the same faction. */
 	static FName NormalizeFaction(FName Faction);

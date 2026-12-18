@@ -3,6 +3,8 @@
 #include "SimulationNpc/DASimulationNpc.h"
 #include "AIController.h"
 #include "Animation/AnimInstance.h"
+#include "Animation/AnimSequenceBase.h"
+#include "Animation/AnimSingleNodeInstance.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "DAAbilitySystemComponent.h"
@@ -13,6 +15,8 @@
 #include "DASimulationSettings.h"
 #include "DAPlayerState.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "Net/UnrealNetwork.h"
@@ -93,9 +97,17 @@ void ADASimulationNpc::BeginPlay()
 	Super::BeginPlay();
 	AbilitySystemComponent->InitAbilityActorInfo(this, this);
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	NearTickInterval = PrimaryActorTick.TickInterval;
+	// Spread distance checks so bodies spawned together don't all check on the same frame.
+	SecondsSinceDistanceCheck = FMath::FRand() * DistanceCheckInterval;
 	ApplyVisuals();
 	if (HasAuthority())
 	{
+		const FDANpcBodyPerformance& Perf = GetDefault<UDASimulationSettings>()->BodyPerformance;
+		SetNetUpdateFrequency(Perf.NetUpdateFrequency);
+		SetMinNetUpdateFrequency(FMath::Min(5.f, Perf.NetUpdateFrequency));
+		SetNetCullDistanceSquared(FMath::Square(Perf.NetCullDistance));
+
 		if (Archetype && Archetype->DefaultAttributesEffect)
 		{
 			AbilitySystemComponent->ApplyDefaultAttributes(Archetype->DefaultAttributesEffect);
@@ -113,7 +125,21 @@ void ADASimulationNpc::EndPlay(const EEndPlayReason::Type EndPlayReason)
 void ADASimulationNpc::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	if (!HasAuthority() || bDead || !NpcId.IsValid())
+	if (bDead)
+	{
+		return;
+	}
+	if (bCodeLocomotion)
+	{
+		UpdateLocomotion();
+	}
+	SecondsSinceDistanceCheck += DeltaSeconds;
+	if (SecondsSinceDistanceCheck >= DistanceCheckInterval)
+	{
+		SecondsSinceDistanceCheck = 0.f;
+		UpdateTickRate();
+	}
+	if (!HasAuthority() || !NpcId.IsValid())
 	{
 		return;
 	}
@@ -306,6 +332,9 @@ void ADASimulationNpc::OnRep_Archetype()
 
 void ADASimulationNpc::ApplyVisuals()
 {
+	const UDASimulationSettings* Settings = GetDefault<UDASimulationSettings>();
+	USkeletalMeshComponent* Body = GetMesh();
+
 	// The archetype asset's own look wins. Everyone else (every code preset; on clients the archetype is null for those
 	// anyway) gets a look from the NPC looks data by faction, trade and sex, picked from the replicated ID: the same
 	// look on the server and every client.
@@ -317,17 +346,51 @@ void ADASimulationNpc::ApplyVisuals()
 	}
 	else
 	{
-		Look = FDANpcLooks::Resolve(FDANpcLooks::GetRules(), GetDefault<UDASimulationSettings>()->DefaultBodyLooks,
-			NpcId.Value, LookFaction, LookRole, LookSex);
+		Look = FDANpcLooks::Resolve(FDANpcLooks::GetRules(), Settings->DefaultBodyLooks, NpcId.Value, LookFaction, LookRole, LookSex);
 	}
-	if (USkeletalMesh* MeshAsset = Look.Mesh.LoadSynchronous())
+
+	USkeletalMesh* MeshAsset = Look.Mesh.LoadSynchronous();
+	if (!MeshAsset && !Look.Mesh.IsNull())
 	{
-		GetMesh()->SetSkeletalMesh(MeshAsset);
+		// The pack is not in this copy of the project (it is never committed): show a default body, unclothed, since
+		// the pack's clothes only fit the pack's body.
+		UE_LOG(LogDASimulation, Warning, TEXT("NPC body %s: mesh %s did not load; using a default body."), *GetName(), *Look.Mesh.ToString());
+		Look = FDANpcLooks::DefaultBody(Settings->DefaultBodyLooks, NpcId.Value, LookSex);
+		MeshAsset = Look.Mesh.LoadSynchronous();
 	}
+	if (MeshAsset)
+	{
+		Body->SetSkeletalMesh(MeshAsset);
+	}
+	if (Look.bSetMeshPlacement)
+	{
+		Body->SetRelativeLocationAndRotation(FVector(0.f, 0.f, Look.MeshHeight), FRotator(0.f, Look.MeshYaw, 0.f));
+	}
+
+	// Animation: a Blueprint if the look has one, else the look's idle/walk/run clips driven from code.
+	bCodeLocomotion = false;
+	CurrentLocoAnim = nullptr;
 	if (UClass* AnimClass = Look.AnimClass.LoadSynchronous())
 	{
-		GetMesh()->SetAnimInstanceClass(AnimClass);
+		Body->SetAnimationMode(EAnimationMode::AnimationBlueprint);
+		Body->SetAnimInstanceClass(AnimClass);
 	}
+	else
+	{
+		IdleAnim = Look.IdleAnim.LoadSynchronous();
+		WalkAnim = Look.WalkAnim.LoadSynchronous();
+		RunAnim = Look.RunAnim.LoadSynchronous();
+		WalkAnimSpeed = Look.WalkAnimSpeed;
+		RunAnimSpeed = Look.RunAnimSpeed;
+		// A dedicated server draws nothing, so it never needs the clips.
+		bCodeLocomotion = (IdleAnim || WalkAnim) && GetNetMode() != NM_DedicatedServer;
+		if (bCodeLocomotion)
+		{
+			Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+			UpdateLocomotion();
+		}
+	}
+	ApplyPerformance(*Body, false);
 
 	for (USkeletalMeshComponent* Old : OutfitComponents)
 	{
@@ -346,13 +409,110 @@ void ADASimulationNpc::ApplyVisuals()
 			continue;
 		}
 		USkeletalMeshComponent* Worn = NewObject<USkeletalMeshComponent>(this, NAME_None, RF_Transient);
-		Worn->SetupAttachment(GetMesh());
+		Worn->SetupAttachment(Body);
 		Worn->SetSkeletalMesh(Piece);
 		Worn->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Worn->SetLeaderPoseComponent(GetMesh());
-		Worn->VisibilityBasedAnimTickOption = GetMesh()->VisibilityBasedAnimTickOption;
+		// Follows the body's pose and bounds: no animation or bounds work of its own.
+		Worn->SetLeaderPoseComponent(Body);
+		Worn->bUseBoundsFromLeaderPoseComponent = true;
+		ApplyPerformance(*Worn, true);
 		Worn->RegisterComponent();
 		OutfitComponents.Add(Worn);
+	}
+}
+
+void ADASimulationNpc::ApplyPerformance(USkeletalMeshComponent& Component, bool bOutfit) const
+{
+	const FDANpcBodyPerformance& Perf = GetDefault<UDASimulationSettings>()->BodyPerformance;
+	Component.bEnableUpdateRateOptimizations = Perf.bUpdateRateOptimizations;
+	Component.VisibilityBasedAnimTickOption = Perf.bOnlyAnimateWhenSeen
+		? EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered
+		: EVisibilityBasedAnimTickOption::AlwaysTickPose;
+	const float DrawDistance = (bOutfit && Perf.OutfitDrawDistance > 0.f) ? Perf.OutfitDrawDistance : Perf.BodyDrawDistance;
+	Component.LDMaxDrawDistance = DrawDistance;
+	Component.SetCachedMaxDrawDistance(DrawDistance);
+	if (Perf.MinLOD > 0)
+	{
+		Component.bOverrideMinLod = true;
+		Component.SetMinLOD(Perf.MinLOD);
+	}
+	Component.SetCastShadow(bOutfit ? Perf.bOutfitsCastShadows : Perf.bBodiesCastShadows);
+	Component.bDisableClothSimulation = !Perf.bClothSimulation;
+	if (!Perf.bClothSimulation && Component.IsRegistered())
+	{
+		Component.SuspendClothingSimulation();
+	}
+	Component.bComponentUseFixedSkelBounds = Perf.bFixedBounds;
+	Component.SetGenerateOverlapEvents(false);
+}
+
+void ADASimulationNpc::UpdateLocomotion()
+{
+	USkeletalMeshComponent* Body = GetMesh();
+	const float Speed = GetVelocity().Size2D();
+	UAnimSequenceBase* Wanted = IdleAnim;
+	float Rate = 1.f;
+	if (WalkAnim && Speed > IdleSpeedThreshold)
+	{
+		const bool bRun = RunAnim && Speed > 0.5f * (WalkAnimSpeed + RunAnimSpeed);
+		Wanted = bRun ? RunAnim.Get() : WalkAnim.Get();
+		Rate = FMath::Clamp(Speed / (bRun ? RunAnimSpeed : WalkAnimSpeed), MinAnimPlayRate, FMath::Max(MinAnimPlayRate, MaxAnimPlayRate));
+	}
+	if (!Wanted)
+	{
+		Wanted = WalkAnim;
+	}
+	if (!Wanted || !Body)
+	{
+		return;
+	}
+	if (Wanted != CurrentLocoAnim)
+	{
+		CurrentLocoAnim = Wanted;
+		Body->PlayAnimation(Wanted, /*bLooping*/ true);
+		// Start each body at a different point in the clip, so a crowd doesn't breathe and step in unison.
+		if (UAnimSingleNodeInstance* Node = Body->GetSingleNodeInstance())
+		{
+			Node->SetPosition(FMath::FRand() * Wanted->GetPlayLength(), /*bFireNotifies*/ false);
+		}
+	}
+	if (UAnimSingleNodeInstance* Node = Body->GetSingleNodeInstance())
+	{
+		Node->SetPlayRate(Rate);
+	}
+}
+
+void ADASimulationNpc::UpdateTickRate()
+{
+	const FDANpcBodyPerformance& Perf = GetDefault<UDASimulationSettings>()->BodyPerformance;
+	bool bNowFar = false;
+	if (Perf.FarDistance > 0.f && Perf.FarTickInterval > NearTickInterval)
+	{
+		// The server knows every player; a client only its own, which is the one that matters for its screen.
+		double NearestSq = TNumericLimits<double>::Max();
+		bool bAnyPlayer = false;
+		for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+		{
+			const APlayerController* PC = It->Get();
+			const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+			if (Pawn)
+			{
+				bAnyPlayer = true;
+				NearestSq = FMath::Min(NearestSq, FVector::DistSquared(Pawn->GetActorLocation(), GetActorLocation()));
+			}
+		}
+		bNowFar = bAnyPlayer && NearestSq > FMath::Square(static_cast<double>(Perf.FarDistance));
+	}
+	if (bNowFar == bFar)
+	{
+		return;
+	}
+	bFar = bNowFar;
+	SetActorTickInterval(bFar ? Perf.FarTickInterval : NearTickInterval);
+	// Only the server's movement is throttled: clients keep smoothing replicated movement every frame.
+	if (HasAuthority())
+	{
+		GetCharacterMovement()->SetComponentTickInterval(bFar ? Perf.FarTickInterval : 0.f);
 	}
 }
 
