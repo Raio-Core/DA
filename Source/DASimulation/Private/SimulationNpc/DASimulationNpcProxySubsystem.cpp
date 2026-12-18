@@ -3,6 +3,8 @@
 #include "SimulationNpc/DASimulationNpcProxySubsystem.h"
 #include "DANpcSimulationSubsystem.h"
 #include "DASimulation.h"
+#include "DASimulationSettings.h"
+#include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -24,15 +26,29 @@ bool UDASimulationNpcProxySubsystem::ShouldCreateSubsystem(UObject* Outer) const
 void UDASimulationNpcProxySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
-	if (InWorld.GetNetMode() == NM_Client || SimulationNpcClass.IsNull())
+	if (InWorld.GetNetMode() == NM_Client)
 	{
 		return;
 	}
-	LoadedClass = SimulationNpcClass.LoadSynchronous();
-	if (!LoadedClass)
+	if (!GetDefault<UDASimulationSettings>()->bNpcBodiesEnabled)
 	{
-		UE_LOG(LogDASimulation, Warning, TEXT("NPC bodies are off: %s did not load."), *SimulationNpcClass.ToString());
+		UE_LOG(LogDASimulation, Log, TEXT("NPC bodies are turned off in Project Settings."));
+		return;
 	}
+	if (SimulationNpcClass.IsNull())
+	{
+		LoadedClass = ADASimulationNpc::StaticClass();
+	}
+	else
+	{
+		LoadedClass = SimulationNpcClass.LoadSynchronous();
+		if (!LoadedClass)
+		{
+			UE_LOG(LogDASimulation, Warning, TEXT("NPC bodies: %s did not load; using ADASimulationNpc."), *SimulationNpcClass.ToString());
+			LoadedClass = ADASimulationNpc::StaticClass();
+		}
+	}
+	UE_LOG(LogDASimulation, Log, TEXT("NPC bodies on: %s within %.0f cm of a player, at most %d."), *LoadedClass->GetName(), RelevanceRadius, MaxProxies);
 }
 
 void UDASimulationNpcProxySubsystem::Deinitialize()
@@ -124,7 +140,7 @@ ADASimulationNpc* UDASimulationNpcProxySubsystem::ForceSpawnProxy(FDANpcId NpcId
 	{
 		return nullptr;
 	}
-	const FTransform Where(Record->HomeLocation);
+	const FTransform Where = FindSpawnTransform(Record->HomeLocation);
 	ADASimulationNpc* Proxy = GetWorld()->SpawnActorDeferred<ADASimulationNpc>(LoadedClass, Where, nullptr, nullptr,
 		ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
 	if (!Proxy)
@@ -150,6 +166,32 @@ void UDASimulationNpcProxySubsystem::DespawnProxy(FDANpcId NpcId)
 		Proxy->Destroy();
 	}
 	OnNpcProxyDespawned.Broadcast(NpcId);
+}
+
+FTransform UDASimulationNpcProxySubsystem::FindSpawnTransform(const FVector& Home) const
+{
+	// Homes are planned flat around the settlement's centre, so on hills they sit in or above the ground.
+	const UDASimulationSettings* Settings = GetDefault<UDASimulationSettings>();
+	const ADASimulationNpc* Defaults = LoadedClass ? LoadedClass->GetDefaultObject<ADASimulationNpc>() : nullptr;
+	const float HalfHeight = Defaults ? Defaults->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 96.f;
+
+	FHitResult Hit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DANpcBodyGround), false);
+	const FVector Start = Home + FVector(0.0, 0.0, Settings->GroundTraceUp);
+	const FVector End = Home - FVector(0.0, 0.0, Settings->GroundTraceDown);
+	FVector Feet = Home;
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_WorldStatic, Params))
+	{
+		Feet = Hit.ImpactPoint;
+	}
+	// Nothing below: the ground rises higher than GroundTraceUp here (a hillside), so look again from much higher.
+	else if (GetWorld()->LineTraceSingleByChannel(Hit, Home + FVector(0.0, 0.0, Settings->GroundTraceDown), Home, ECC_WorldStatic, Params))
+	{
+		Feet = Hit.ImpactPoint;
+	}
+	// Face a scattered direction so a crowd doesn't all stare one way; stable per home.
+	const float Yaw = static_cast<float>(GetTypeHash(Home) % 360u);
+	return FTransform(FRotator(0.f, Yaw, 0.f), Feet + FVector(0.0, 0.0, HalfHeight + 2.0));
 }
 
 ADASimulationNpc* UDASimulationNpcProxySubsystem::GetProxyActor(FDANpcId NpcId) const
