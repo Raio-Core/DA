@@ -8,6 +8,10 @@
 #include "Items/DAItemTypes.h"
 #include "DANpcArchetype.generated.h"
 
+class UAnimInstance;
+class UGameplayEffect;
+class USkeletalMesh;
+
 /** How one need behaves for an archetype. All rates are per simulation hour. */
 USTRUCT(BlueprintType)
 struct DASIMULATION_API FDANeedRule
@@ -223,6 +227,18 @@ public:
 	/** How this NPC buys and sells on the regional markets. Does nothing unless bTrades and the server setting are on. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Trade")
 	FDANpcTradePolicy TradePolicy;
+
+	/** Visual: skeletal mesh for actors representing NPCs of this archetype. Leave empty to use default. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Visuals")
+	TSoftObjectPtr<USkeletalMesh> Mesh;
+
+	/** Visual: animation Blueprint for actors representing NPCs of this archetype. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Visuals")
+	TSoftClassPtr<UAnimInstance> AnimClass;
+
+	/** Effect applied on spawn to set starting attributes on the actor's ASC. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Visuals")
+	TSubclassOf<UGameplayEffect> DefaultAttributesEffect;
 };
 
 /**

@@ -1,4 +1,4 @@
-# DAQuests status (unbuilt)
+# DAQuests status
 
 Done: quest types, tuning and pure rules, generator, `UDAQuestSubsystem` (server boards, accept with escrow, abandon, all-or-nothing
 turn-in, wallet payout, kill credit from `ADAEnemyCharacter::OnEnemyKilledNative`), `UDAQuestComponent` (ID-only RPCs, owner-only
@@ -15,6 +15,18 @@ live in a region. Preset archetypes (`DANpcArchetypePresets`) start with coin; `
 of its favourite recipe, paid at its own trade price plus `WorkPremiumPercent`. `ADAJobBoard` (DALivelihoods) is the in-world
 board: interacting asks for the region's board through `UDAQuestComponent::RequestBoard`. Tests: `DA.Quests.Work.*`.
 
-Later: subsystem turn-in tests (needs a world fixture); escort quests (need NPC actors that walk a route; undesigned).
-Known gaps: no giver-proximity check until NPC actors exist; players are not keyed by a persistent character ID; quests not persisted;
-if a giver dies while a quest is open, the reserved coin is lost with them.
+## Saving
+`DAQuestPersistence`: world section `DAQuests` (boards and the next quest ID) and player section `DAQuestLog` (accepted quests),
+registered in `UDAQuestSubsystem::OnWorldBeginPlay`. Tests: `DA.Quests.Saving.*`, including a real checkpoint and reload.
+
+## Giver death
+When a giver dies, their offers come down and every accepted quest of theirs ends as `GiverUnavailable`, including finished hunts
+waiting to be paid. The reserved coin is lost with them. Test: `DA.Quests.Subsystem.GiverDeathEndsTheirQuests`.
+
+## Talking to NPC bodies
+`ADASimulationNpc` (DASimulation) is the stand-in actor; interacting fires `OnTalkNative`, which this module answers with dialogue.
+Bodies are off until `SimulationNpcClass` is set in `DefaultGame.ini` (see `DASimulationNpcProxySubsystem.h`).
+
+Later: more subsystem turn-in tests (`FTestWorld` in DAQuestPersistenceTests.cpp is the fixture); escort quests (undesigned).
+Known gaps: the turn-in distance check (`TurnInRadiusCm`) is off by default; players are not keyed by a persistent character ID;
+a listen-server host logs in before saved sections are registered, so their quest log is kept in the save but not applied.

@@ -31,4 +31,8 @@ public:
 	/** Quests off without removing anything, e.g. for combat test maps. */
 	UPROPERTY(Config, EditAnywhere, Category = "Quests")
 	bool bQuestsEnabled = true;
+
+	/** Player must be within this many cm of the giver's home to turn in. 0 = no proximity check. */
+	UPROPERTY(Config, EditAnywhere, Category = "Quests", meta = (ClampMin = "0", Units = "cm"))
+	float TurnInRadiusCm = 0.f;
 };
