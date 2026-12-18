@@ -10,6 +10,7 @@ import unreal
 
 ROOT = "D:/Work Station/Projects/UE/DA"
 MAP = "/Game/DarkAge/Maps/Lvl_SunderedReach"
+STAGES = {"ground", "foliage"}          # add "houses" to swap the grey boxes and walls for the house kit
 MAT_PATH, MAT_NAME = "/Game/DarkAge/World", "M_SR_Ground"
 N, SCALE_XY, SCALE_Z = 1009, 800.0, 200.0
 HALF = (N - 1) * SCALE_XY / 2.0
@@ -18,9 +19,10 @@ ROCKS = "/Game/Megascans/3D_Assets/"
 SURF = "/Game/Megascans/Surfaces/"
 HOUSES = "/Game/Medieval_Environment/Medieval_Houses_Vol2/"
 
-GRASS = [PLANTS + "WheatGrassA/SM_WheatGrass00_V4", PLANTS + "WheatGrassA/SM_WheatGrass00_V5", PLANTS + "WheatGrassB/SM_WheatGrass01_V3",
-         PLANTS + "WheatGrassB/SM_WheatGrass01_V4", PLANTS + "WheatGrassB/SM_WheatGrass01_V5"]
-LOW = [PLANTS + "LeafyDandelions/SM_LeafyDandelions_00", PLANTS + "LeafyDandelions/SM_LeafyDandelions_02",
+# Grass and ferns are the ready-made ones from the Medieval Houses kit's landscape; Megascans only for low ground cover.
+KIT_PLANTS = "/Game/Medieval_Environment/Real_Landscape/Default/Meshes/Plants/"
+GRASS = [KIT_PLANTS + "SM_Grass_01", KIT_PLANTS + "SM_Grass_01_Var01", KIT_PLANTS + "SM_Grass_Long_01", KIT_PLANTS + "SM_Grass_Long_01_Var01"]
+LOW = [KIT_PLANTS + "SM_Fern_01", PLANTS + "LeafyDandelions/SM_LeafyDandelions_00", PLANTS + "LeafyDandelions/SM_LeafyDandelions_02",
        PLANTS + "GroundCoverA/SM_GroundCover_02", PLANTS + "GroundCoverA/SM_GroundCover_06"]
 OAKS = ["/Game/Medieval_Environment/Real_Landscape/Default/Meshes/Trees/SM_White_Oak_01",
         "/Game/Medieval_Environment/Real_Landscape/Default/Meshes/Trees/SM_White_Oak_02"]
@@ -33,7 +35,7 @@ data = array.array("H")
 with open(ROOT + "/Saved/Terrain/sundered_reach.r16", "rb") as f:
     data.fromfile(f, N * N)
 plan = json.load(open(ROOT + "/Data/World/sundered_reach_sites.json"))
-raw = json.load(open(ROOT + "/Saved/Export/houses_raw.json"))   # made by export_houses.py
+raw = json.load(open(ROOT + "/Saved/Export/houses_raw.json")) if "houses" in STAGES else {}   # made by export_houses.py
 rng = random.Random(plan.get("seed", 1) + 3)
 
 
@@ -118,7 +120,7 @@ els.load_level(MAP)
 material = build_material()
 for a in eas.get_all_level_actors():
     label = a.get_actor_label()
-    if label.startswith(("SR_dress_", "SR_house_", "SR_hall_", "SR_wall_")):
+    if label.startswith("SR_dress_") or ("houses" in STAGES and label.startswith(("SR_house_", "SR_hall_", "SR_wall_"))):
         eas.destroy_actor(a)
     elif a.get_class().get_name() == "Landscape":
         a.set_editor_property("landscape_material", material)
@@ -164,11 +166,12 @@ for s in plan["sites"]:
             bx = cx + (gi - side / 2.0 + 0.5) * spacing + rng.uniform(-300, 300)
             by = cy + (gj - side / 2.0 + 0.5) * spacing + rng.uniform(-300, 300)
             kind = "hall" if placed == 0 and s["kind"] != "hamlet" else ("small" if s["kind"] == "hamlet" else "house")
-            house(rng.choice(HOUSE_MAPS[kind]), bx, by, rng.choice((0, 90, 180, 270)) + rng.uniform(-8, 8))
+            if "houses" in STAGES:
+                house(rng.choice(HOUSE_MAPS[kind]), bx, by, rng.choice((0, 90, 180, 270)) + rng.uniform(-8, 8))
             placed += 1
     radius = spacing * side / 2.0 + 800
     footprints.append((cx, cy, radius))
-    if s["kind"] in ("hold", "city"):                       # curtain wall of stone pieces, 4 m each
+    if "houses" in STAGES and s["kind"] in ("hold", "city"):   # curtain wall of stone pieces, 4 m each
         r = radius + 900
         wall = unreal.load_asset(WALL_MESH)
         ext = wall.get_bounds().box_extent
@@ -267,7 +270,7 @@ for cx, cy, r in footprints:
 groups = {"houses": [], "trees": [], "rocks": [], "grass": []}
 for key, transforms in batches.items():
     p = key[0]
-    g = "grass" if p.startswith(PLANTS) else "rocks" if p.startswith(ROCKS) else "trees" if p in OAKS + PINES else "houses"
+    g = "grass" if p in GRASS + LOW else "rocks" if p.startswith(ROCKS) else "trees" if p in OAKS + PINES else "houses"
     groups[g].append((key, transforms))
 SETTINGS = {"houses": (True, 250000.0), "trees": (True, 250000.0), "rocks": (True, 150000.0), "grass": (False, 9000.0)}
 total = 0
