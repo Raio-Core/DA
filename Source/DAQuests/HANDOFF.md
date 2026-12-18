@@ -20,8 +20,9 @@ board: interacting asks for the region's board through `UDAQuestComponent::Reque
 registered in `UDAQuestSubsystem::OnWorldBeginPlay`. Tests: `DA.Quests.Saving.*`, including a real checkpoint and reload.
 
 ## Giver death
-When a giver dies, their offers come down and every accepted quest of theirs ends as `GiverUnavailable`, including finished hunts
-waiting to be paid. The reserved coin is lost with them. Test: `DA.Quests.Subsystem.GiverDeathEndsTheirQuests`.
+When a giver dies, their offers come down and their unfinished accepted quests end as `GiverUnavailable`; that reserved coin is lost
+with them. A finished hunt is still paid, because the reward was taken from the giver when the player accepted.
+Test: `DA.Quests.Subsystem.GiverDeathEndsOnlyUnfinishedQuests`.
 
 ## Talking to NPC bodies
 `ADASimulationNpc` (DASimulation) is the stand-in actor; interacting fires `OnTalkNative`, which this module answers with dialogue.

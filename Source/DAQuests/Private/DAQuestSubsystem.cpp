@@ -291,7 +291,7 @@ void UDAQuestSubsystem::CollectBusyGivers(TSet<FDANpcId>& OutGivers) const
 }
 
 /**
- * True while the world still needs this quest done. Every quest ends with its giver. Hunts otherwise stay until they
+ * True while the world still needs this quest done. Unfinished quests end with their giver. Hunts otherwise stay until they
  * expire, and a delivery also stops being needed once the giver has been fed or supplied.
  */
 bool UDAQuestSubsystem::IsStillNeeded(const FDAQuest& Quest) const
@@ -301,15 +301,16 @@ bool UDAQuestSubsystem::IsStillNeeded(const FDAQuest& Quest) const
 	{
 		return false;
 	}
+	// Finished work is always owed: the reward was taken from the giver at accept, so it is paid even if they died since.
+	if (Quest.Status == EDAQuestStatus::ReadyToTurnIn)
+	{
+		return true;
+	}
 	// A dead giver has no purse to refund into, so RefundEscrow logs the reserved coin as lost with them.
 	const FDANpcRecord* Npc = Sim->GetSimulation().FindNpc(Quest.Giver);
 	if (!Npc || !Npc->IsAlive())
 	{
 		return false;
-	}
-	if (Quest.Status == EDAQuestStatus::ReadyToTurnIn)
-	{
-		return true; // Done: waiting only to be paid, giver is alive.
 	}
 	if (FDAQuestLogic::IsExpired(Quest, Sim->GetSimTimeSeconds()))
 	{
@@ -358,9 +359,7 @@ void UDAQuestSubsystem::Refresh()
 			{
 				if (!IsStillNeeded(Active[Index]))
 				{
-					// Finished work never expires: it only ends here because the giver died.
-					const bool bExpired = Active[Index].Status != EDAQuestStatus::ReadyToTurnIn
-						&& FDAQuestLogic::IsExpired(Active[Index], Sim->GetSimTimeSeconds());
+					const bool bExpired = FDAQuestLogic::IsExpired(Active[Index], Sim->GetSimTimeSeconds());
 					Component->SendResult(Active[Index].QuestId, bExpired ? EDAQuestResult::Expired : EDAQuestResult::GiverUnavailable);
 					RefundEscrow(Active[Index]);
 					Active.RemoveAt(Index);
@@ -490,15 +489,16 @@ EDAQuestResult UDAQuestSubsystem::TurnIn(ADAPlayerState* Player, int64 QuestId)
 		return EDAQuestResult::CannotPayReward;
 	}
 
-	// Refresh fails a dead giver's quests on its timer; this covers the gap until it next runs.
+	// A finished hunt is paid from the reserved reward even if the giver has died. Anything unfinished ends with them:
+	// Refresh does that on its timer, and this covers the gap until it next runs.
 	const FDANpcRecord* Giver = Sim->GetSimulation().FindNpc(Quest->Giver);
-	if (!Giver || !Giver->IsAlive())
+	if (Quest->Status != EDAQuestStatus::ReadyToTurnIn && (!Giver || !Giver->IsAlive()))
 	{
 		return EDAQuestResult::GiverUnavailable;
 	}
-	// Optional: the player must be near the giver's home. No pawn means not there.
+	// Optional: the player must be near the giver's home, dead or not. No pawn means not there.
 	const float TurnInRadius = GetDefault<UDAQuestSettings>()->TurnInRadiusCm;
-	if (TurnInRadius > 0.f)
+	if (TurnInRadius > 0.f && Giver)
 	{
 		const APawn* Pawn = Player->GetPawn();
 		if (!Pawn || FVector::DistSquared(Pawn->GetActorLocation(), Giver->HomeLocation) > FMath::Square(static_cast<double>(TurnInRadius)))

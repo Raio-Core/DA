@@ -14,6 +14,7 @@
 #include "DAQuestComponent.h"
 #include "DAQuestPersistence.h"
 #include "DAQuestSubsystem.h"
+#include "Economy/DAWalletComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -326,7 +327,7 @@ bool FDAQuestSaveRestartTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAQuestGiverDeathTest, "DA.Quests.Subsystem.GiverDeathEndsTheirQuests", DAQuestPersistenceTests::Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAQuestGiverDeathTest, "DA.Quests.Subsystem.GiverDeathEndsOnlyUnfinishedQuests", DAQuestPersistenceTests::Flags)
 bool FDAQuestGiverDeathTest::RunTest(const FString& Parameters)
 {
 	using namespace DAQuestPersistenceTests;
@@ -353,7 +354,7 @@ bool FDAQuestGiverDeathTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Accepted"), Test.Quests->Accept(Player, Order->QuestId), EDAQuestResult::Ok);
 	TestEqual(TEXT("The reward is reserved"), Test.CoinsOf(Doomed), CoinsBefore - Order->RewardCoins);
 
-	// A finished hunt for each of two givers: only the dead one's is lost.
+	// A finished hunt for each of two givers, one of whom is about to die: both must be paid.
 	FDAQuest Finished = MakeHunt(1000, Vale);
 	Finished.Status = EDAQuestStatus::ReadyToTurnIn;
 	Finished.Progress = Finished.KillsRequired;
@@ -368,13 +369,18 @@ bool FDAQuestGiverDeathTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Nothing ends while the givers live"), Log->GetServerQuests().Num(), 3);
 
 	TestTrue(TEXT("Two givers die"), Test.Sim->KillNpc(Doomed) && Test.Sim->KillNpc(Offering));
-	TestEqual(TEXT("Turn-in before the next refresh is refused"), Test.Quests->TurnIn(Player, 1000), EDAQuestResult::GiverUnavailable);
+	TestEqual(TEXT("An unfinished order is refused before the next refresh"), Test.Quests->TurnIn(Player, Order->QuestId), EDAQuestResult::GiverUnavailable);
 	Test.Quests->Refresh();
-	TestTrue(TEXT("Only the survivor's quest is left"), Log->GetServerQuests().Num() == 1 && Log->GetServerQuests()[0].QuestId == 1001);
+	TestTrue(TEXT("The unfinished order is gone, both finished hunts stay"),
+		Log->GetServerQuests().Num() == 2 && !Log->FindServerQuest(Order->QuestId) && Log->FindServerQuest(1000) && Log->FindServerQuest(1001));
 	TestEqual(TEXT("A corpse is not paid"), Test.CoinsOf(Doomed), CoinsBefore - Order->RewardCoins);
 	TestFalse(TEXT("The other dead giver's offer left the board"),
 		Test.Board().ContainsByPredicate([Offering](const FDAQuest& Q) { return Q.Giver == Offering; }));
-	TestEqual(TEXT("The survivor still pays"), Test.Quests->TurnIn(Player, 1001), EDAQuestResult::Ok);
+	const int64 WalletBefore = Player->GetWalletComponent()->GetCoins();
+	TestEqual(TEXT("The dead giver's finished hunt is paid"), Test.Quests->TurnIn(Player, 1000), EDAQuestResult::Ok);
+	TestEqual(TEXT("With the reserved coin"), Player->GetWalletComponent()->GetCoins(), WalletBefore + Finished.RewardCoins);
+	TestEqual(TEXT("Only once"), Test.Quests->TurnIn(Player, 1000), EDAQuestResult::UnknownQuest);
+	TestEqual(TEXT("The survivor's is paid too"), Test.Quests->TurnIn(Player, 1001), EDAQuestResult::Ok);
 	return true;
 }
 
