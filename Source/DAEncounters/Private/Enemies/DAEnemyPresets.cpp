@@ -23,6 +23,7 @@ namespace DAEnemyPresets
 		const FName Hare(TEXT("Animal_Hare"));
 		const FName Boar(TEXT("Animal_Boar"));
 		const FName Bear(TEXT("Animal_Bear"));
+		const FName Fox(TEXT("Animal_Fox"));
 		const FName Soldier(TEXT("Enemy_Soldier"));
 
 		FDALootEntry Yield(const TCHAR* ItemId, int32 Min, int32 Max, int32 ChanceBasisPoints = 10000)
@@ -114,6 +115,18 @@ namespace DAEnemyPresets
 				Def.Animal.FleeSpeed = 850.f;
 				Def.Animal.HerdRadius = 0.f;
 				Def.Animal.GrazeRadius = 400.f;
+			}
+			else if (Id == Fox)
+			{
+				Fill(Def, TEXT("Red Fox"), TEXT("Wildlife"), 1, 20.f, 0.f, 600.f, 0, 0);
+				Def.Attacks.Add(MakeAttack(TEXT("Bite"), EDAAttackShapeKind::Cone, 120.f, 4.f, 0.5f, 0.6f, 2.f, 110.f, 0.f, 60.f));
+				MakeAnimal(Def, EDAAnimalTemperament::Skittish, EDAArmourClass::None,
+					{Yield(TEXT("Item_Fur"), 1, 1), Yield(TEXT("Item_RawMeat"), 1, 1, 5000)});
+				Def.Animal.StartleRadius = 1200.f;
+				Def.Animal.FleeDistance = 3000.f;
+				Def.Animal.FleeSpeed = 900.f;
+				Def.Animal.HerdRadius = 0.f;
+				Def.Animal.GrazeRadius = 800.f;
 			}
 			else if (Id == Boar)
 			{
@@ -218,7 +231,7 @@ namespace DAEnemyPresets
 
 	TArray<FName> GetAllIds()
 	{
-		return { Wolf, Bandit, Skeleton, Brute, Warlord, Deer, Hare, Boar, Bear, Soldier };
+		return { Wolf, Bandit, Skeleton, Brute, Warlord, Deer, Hare, Boar, Bear, Fox, Soldier };
 	}
 
 	UDAEnemyDefinition* Create(FName Id, UObject* Outer)
@@ -304,7 +317,28 @@ namespace DAEnemyPresets
 		AddEntry(Boar, 1, 3, 240.f);
 		AddEntry(Bear, 0, 1, 900.f);
 		AddEntry(Wolf, 0, 2, 300.f);
+		AddEntry(Fox, 1, 2, 180.f);
 		// Herds graze together; spacing keeps them from spawning stacked.
+		Table->MinSpacing = 300.f;
+		return Table;
+	}
+
+	UDASpawnTable* CreateUplandsTable(UObject* Outer)
+	{
+		UDASpawnTable* Table = NewObject<UDASpawnTable>(Outer ? Outer : GetTransientPackage(), TEXT("SpawnTable_Uplands"), RF_Transient);
+		auto AddEntry = [Table](FName Id, int32 Min, int32 Max, float Respawn)
+		{
+			FDASpawnEntry Entry;
+			Entry.Enemy = FPrimaryAssetId(UDAEnemyDefinition::AssetType, Id);
+			Entry.MinCount = Min;
+			Entry.MaxCount = Max;
+			Entry.RespawnSeconds = Respawn;
+			Table->Entries.Add(Entry);
+		};
+		AddEntry(Wolf, 2, 4, 240.f);
+		AddEntry(Deer, 2, 4, 240.f);
+		AddEntry(Fox, 0, 2, 180.f);
+		AddEntry(Bear, 0, 1, 900.f);
 		Table->MinSpacing = 300.f;
 		return Table;
 	}
