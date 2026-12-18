@@ -11,12 +11,22 @@
 class UAnimInstance;
 class USkeletalMesh;
 
-/** One look an NPC body can have when its archetype sets none. */
+/** Which NPCs a look is for. */
+UENUM(BlueprintType)
+enum class EDANpcLookSex : uint8
+{
+	Any,
+	Female,
+	Male,
+};
+
+/** One look an NPC body can have when its archetype sets none: a body, its animation, and clothes worn over it. */
 USTRUCT(BlueprintType)
 struct DASIMULATION_API FDANpcBodyLook
 {
 	GENERATED_BODY()
 
+	/** The body. Empty in a look rule = the default body (DefaultBodyLooks) for the NPC's sex. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies")
 	TSoftObjectPtr<USkeletalMesh> Mesh;
 
@@ -27,6 +37,39 @@ struct DASIMULATION_API FDANpcBodyLook
 	/** Higher = picked more often among the looks. 0 = never. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies", meta = (ClampMin = "0", UIMax = "10"))
 	int32 Weight = 1;
+
+	/** Only NPCs of this sex get this look. If none of a rule's looks fit an NPC, any of them can be used. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies")
+	EDANpcLookSex Sex = EDANpcLookSex::Any;
+
+	/**
+	 * Clothes and armour worn over the body (shirt, trousers, boots, cloak...). Each piece follows the body's
+	 * animation by bone name (leader pose), so pieces must be skinned to a skeleton with the body's bone names.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies")
+	TArray<TSoftObjectPtr<USkeletalMesh>> Outfit;
+};
+
+/**
+ * Looks for NPCs of one faction and/or trade. The most specific matching rule wins: faction and trade, then trade
+ * alone, then faction alone. Rules come from Content/DarkAge/Data/NpcLooks.json and from LookRules in Project Settings
+ * (which win over the file at the same specificity).
+ */
+USTRUCT(BlueprintType)
+struct DASIMULATION_API FDANpcLookRule
+{
+	GENERATED_BODY()
+
+	/** "Faction_Wyrdkin" or "Wyrdkin". None = any faction. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies")
+	FName Faction;
+
+	/** A preset trade (Carpenter, Smith, Tanner, Cook, Soldier, Labourer) or an archetype asset's name. None = any. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies")
+	FName Role;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies")
+	TArray<FDANpcBodyLook> Looks;
 };
 
 /**
@@ -90,6 +133,10 @@ public:
 	 */
 	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies")
 	TArray<FDANpcBodyLook> DefaultBodyLooks;
+
+	/** Per-faction and per-trade looks, on top of Content/DarkAge/Data/NpcLooks.json (these win when equally specific). */
+	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies")
+	TArray<FDANpcLookRule> LookRules;
 
 	/**
 	 * Bodies spawn on the ground found by a trace from this far above to GroundTraceDown below their home point. Keep it

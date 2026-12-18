@@ -13,9 +13,11 @@ UDASimulationSettings::UDASimulationSettings()
 	FDANpcBodyLook Manny;
 	Manny.Mesh = TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple")));
 	Manny.AnimClass = Unarmed;
+	Manny.Sex = EDANpcLookSex::Male;
 	FDANpcBodyLook Quinn;
 	Quinn.Mesh = TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple")));
 	Quinn.AnimClass = Unarmed;
+	Quinn.Sex = EDANpcLookSex::Female;
 	DefaultBodyLooks = { Manny, Quinn };
 }
 
