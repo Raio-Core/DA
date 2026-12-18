@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `EnhancedInputSubsystems.h` include
 
 ### Fixed
+- Guild coin: a player whose own save isn't loaded or kept (load failed, a second login with the same ID, a session-only ID) can no longer deposit to or withdraw from a guild treasury, which could duplicate or lose coin on restart (`EDAGuildResult::SaveNotReady`, `UDAPersistenceSubsystem::IsPlayerSaved`). The coin move is now `DAGuildTreasury` (actor-free, checks before any coin moves, undoes a failed step), with tests under `DA.Gameplay.Guild.TreasuryTransfer` and `DA.Gameplay.Persistence.Guilds.TreasuryAfterTransfers`
 - Compilation error: `AddMappingContext` not a member of `UEnhancedInputComponent`
 - Compilation error: `DefaultMappingContexts` undeclared identifier
 - Movement direction inversion (D key moved forward, A key moved backward)
