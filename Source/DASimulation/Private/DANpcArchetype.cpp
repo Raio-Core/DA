@@ -39,6 +39,18 @@ const FDANeedRule& UDANpcArchetype::GetNeedRule(EDANeed Need) const
 	}
 }
 
+int64 FDANpcTradePolicy::GetBasePrice(FName ItemId) const
+{
+	for (const FDANpcPriceHint& Hint : PriceHints)
+	{
+		if (Hint.GetItemId() == ItemId && Hint.BasePrice >= 1)
+		{
+			return Hint.BasePrice;
+		}
+	}
+	return FMath::Max<int64>(1, DefaultBasePrice);
+}
+
 #if WITH_EDITOR
 EDataValidationResult UDANpcArchetype::IsDataValid(FDataValidationContext& Context) const
 {
@@ -71,6 +83,19 @@ EDataValidationResult UDANpcArchetype::IsDataValid(FDataValidationContext& Conte
 			Context.AddError(LOCTEXT("BadStartingItem", "Starting items need a DAItem and a count of 1 or more."));
 			Result = EDataValidationResult::Invalid;
 		}
+	}
+	for (const FDANpcPriceHint& Hint : TradePolicy.PriceHints)
+	{
+		if (Hint.GetItemId().IsNone() || Hint.BasePrice < 1)
+		{
+			Context.AddError(LOCTEXT("BadPriceHint", "Trade price hints need a DAItem and a base price of 1 or more."));
+			Result = EDataValidationResult::Invalid;
+		}
+	}
+	if (TradePolicy.HistoryMinPercent > TradePolicy.HistoryMaxPercent)
+	{
+		Context.AddError(LOCTEXT("BadHistoryBand", "Trade HistoryMinPercent must not be above HistoryMaxPercent."));
+		Result = EDataValidationResult::Invalid;
 	}
 	return Result;
 }

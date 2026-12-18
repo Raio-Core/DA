@@ -97,6 +97,7 @@ void UDANpcSimulationSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Clock.Configure(Settings->TimeRatio, Settings->StepSimSeconds, Settings->MaxStepsPerFrame);
 	SocialRules = Settings->Social;
 	bNpcTrading = Settings->bNpcTradingEnabled;
+	NpcMarketLimits = Settings->NpcMarketLimits;
 	WorldSeed = static_cast<uint64>(Settings->WorldSeed);
 	// World content names all ten factions; Project Settings can still replace any one of them.
 	NamingOverrides = FDANpcNaming::MergeProfiles(FDANpcNaming::LoadDataProfiles(), Settings->NamingProfiles);
@@ -107,6 +108,7 @@ void UDANpcSimulationSubsystem::Deinitialize()
 	bRunning = false;
 	PendingEvents.Reset();
 	Archetypes.Reset();
+	RegionTrade.Reset();
 	Super::Deinitialize();
 }
 
@@ -672,7 +674,11 @@ void UDANpcSimulationSubsystem::RunMarketVisits(const FDAItemCatalog& Catalog, c
 			continue;
 		}
 		DANpcSimulationSubsystemPrivate::FWorldMarketPort Port(*Markets, Npc->HomeRegion);
-		FDANpcTrader::Visit(Catalog, *Archetype, *Npc, Port);
+		FDANpcVisitOptions Options;
+		Options.Region = &RegionTrade.FindOrAdd(Npc->HomeRegion);
+		Options.Limits = &NpcMarketLimits;
+		Options.SimTimeSeconds = Now;
+		FDANpcTrader::Visit(Catalog, *Archetype, *Npc, Port, Options);
 	}
 }
 
