@@ -62,6 +62,8 @@ enum class EDAQuestResult : uint8
 	TooFrequent,
 	NoAuthority,
 	NoSimulation,
+	/** The player is not close enough to the giver to turn in. */
+	TooFarFromGiver,
 };
 
 /**

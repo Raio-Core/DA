@@ -6,6 +6,7 @@
 #include "DAPlayerState.h"
 #include "DAQuestComponent.h"
 #include "DAQuestGenerator.h"
+#include "DAQuestPersistence.h"
 #include "DAQuestPurse.h"
 #include "DAQuestSettings.h"
 #include "DAQuests.h"
@@ -16,9 +17,14 @@
 #include "Engine/World.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerState.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
+#include "Persistence/DAPersistenceSubsystem.h"
+#include "SimulationNpc/DASimulationNpc.h"
 #include "TimerManager.h"
 
 namespace
@@ -74,11 +80,12 @@ void UDAQuestSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		if (UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this))
 		{
 			Purse = MakeShared<FDAQuestSimPurse>(Sim);
+			UE_LOG(LogDAQuests, Log, TEXT("Quest NPC purse adapter connected to simulation subsystem"));
 		}
 		else
 		{
 			Purse = MakeShared<FDAQuestNullPurse>();
-			UE_LOG(LogDAQuests, Warning, TEXT("No NPC simulation: every NPC is broke, so no quest will be offered"));
+			UE_LOG(LogDAQuests, Warning, TEXT("No NPC simulation subsystem found: every NPC is broke, so no quest will be offered"));
 		}
 	}
 	const UDAQuestSettings* Settings = GetDefault<UDAQuestSettings>();
@@ -86,8 +93,91 @@ void UDAQuestSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		return;
 	}
+
+	// Persistence: world section (boards + next quest id) and player section (active quest log).
+	if (UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(this))
+	{
+		TWeakObjectPtr<UDAQuestSubsystem> WeakThis(this);
+		Persistence->RegisterWorldSection(DAQuestPersistence::WorldSectionId, DAQuestPersistence::SectionVersion,
+			[WeakThis](TArray<uint8>& OutData)
+			{
+				const UDAQuestSubsystem* Self = WeakThis.Get();
+				if (!Self)
+				{
+					return false;
+				}
+				DAQuestPersistence::FWorldState State;
+				State.NextQuestId = Self->NextQuestId;
+				State.Boards = Self->Boards;
+				DAQuestPersistence::WriteWorld(State, OutData);
+				return true;
+			},
+			[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+			{
+				UDAQuestSubsystem* Self = WeakThis.Get();
+				if (!Self)
+				{
+					return false;
+				}
+				DAQuestPersistence::FWorldState State;
+				if (!DAQuestPersistence::ReadWorld(SavedVersion, Data, State, OutError))
+				{
+					return false;
+				}
+				// Never go backwards: a player loaded before the world may already hold a higher ID.
+				Self->NextQuestId = FMath::Max(Self->NextQuestId, State.NextQuestId);
+				Self->Boards = MoveTemp(State.Boards);
+				return true;
+			});
+
+		Persistence->RegisterPlayerSection(DAQuestPersistence::PlayerSectionId, DAQuestPersistence::SectionVersion,
+			[WeakThis](const APlayerState& PlayerState, TArray<uint8>& OutData)
+			{
+				const UDAQuestSubsystem* Self = WeakThis.Get();
+				if (!Self)
+				{
+					return false;
+				}
+				if (const UDAQuestComponent* Component = PlayerState.FindComponentByClass<UDAQuestComponent>())
+				{
+					DAQuestPersistence::FPlayerState State;
+					State.Quests = Component->GetServerQuests();
+					DAQuestPersistence::WritePlayer(State, OutData);
+					return true;
+				}
+				return false;
+			},
+			[WeakThis](APlayerState& PlayerState, uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+			{
+				UDAQuestSubsystem* Self = WeakThis.Get();
+				if (!Self)
+				{
+					return false;
+				}
+				DAQuestPersistence::FPlayerState State;
+				if (!DAQuestPersistence::ReadPlayer(SavedVersion, Data, State, OutError))
+				{
+					return false;
+				}
+				// IDs are never reused, even if the world section that held the counter was lost.
+				for (const FDAQuest& Quest : State.Quests)
+				{
+					Self->NextQuestId = FMath::Max(Self->NextQuestId, Quest.QuestId + 1);
+				}
+				UDAQuestComponent* Component = Self->EnsureComponent(&PlayerState);
+				Component->GetServerQuests() = MoveTemp(State.Quests);
+				Self->RebuildView(*Component);
+				return true;
+			});
+	}
+	else
+	{
+		UE_LOG(LogDAQuests, Warning, TEXT("Quests are on but saving is not running: quest logs and boards will be lost on restart."));
+	}
+
 	PostLoginHandle = FGameModeEvents::OnGameModePostLoginEvent().AddUObject(this, &UDAQuestSubsystem::HandlePostLogin);
 	KilledHandle = ADAEnemyCharacter::OnEnemyKilledNative.AddUObject(this, &UDAQuestSubsystem::HandleEnemyKilled);
+	TalkHandle = ADASimulationNpc::OnTalkNative.AddUObject(this, &UDAQuestSubsystem::HandleNpcTalk);
 	InWorld.GetTimerManager().SetTimer(RefreshTimer, this, &UDAQuestSubsystem::Refresh, FMath::Max(1.f, Settings->RefreshSeconds), true);
 
 	// Players who joined before this subsystem started listening.
@@ -97,7 +187,7 @@ void UDAQuestSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		{
 			if (PlayerState)
 			{
-				EnsureComponent(PlayerState->GetPlayerController());
+				EnsureComponent(PlayerState);
 			}
 		}
 	}
@@ -111,12 +201,12 @@ void UDAQuestSubsystem::Deinitialize()
 	}
 	FGameModeEvents::OnGameModePostLoginEvent().Remove(PostLoginHandle);
 	ADAEnemyCharacter::OnEnemyKilledNative.Remove(KilledHandle);
+	ADASimulationNpc::OnTalkNative.Remove(TalkHandle);
 	Super::Deinitialize();
 }
 
-UDAQuestComponent* UDAQuestSubsystem::EnsureComponent(APlayerController* Controller)
+UDAQuestComponent* UDAQuestSubsystem::EnsureComponent(APlayerState* PlayerState)
 {
-	APlayerState* PlayerState = Controller ? Controller->PlayerState.Get() : nullptr;
 	if (!PlayerState)
 	{
 		return nullptr;
@@ -136,7 +226,7 @@ void UDAQuestSubsystem::HandlePostLogin(AGameModeBase* GameMode, APlayerControll
 	// The event is global: only this world's logins count.
 	if (GameMode && GameMode->GetWorld() == GetWorld())
 	{
-		EnsureComponent(Controller);
+		EnsureComponent(Controller ? Controller->PlayerState.Get() : nullptr);
 	}
 }
 
@@ -200,7 +290,10 @@ void UDAQuestSubsystem::CollectBusyGivers(TSet<FDANpcId>& OutGivers) const
 	}
 }
 
-/** True while the world still needs this quest done. Hunt quests stay until they expire; a delivery stops being needed once the giver is fed or dead. */
+/**
+ * True while the world still needs this quest done. Unfinished quests end with their giver. Hunts otherwise stay until they
+ * expire, and a delivery also stops being needed once the giver has been fed or supplied.
+ */
 bool UDAQuestSubsystem::IsStillNeeded(const FDAQuest& Quest) const
 {
 	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
@@ -208,9 +301,16 @@ bool UDAQuestSubsystem::IsStillNeeded(const FDAQuest& Quest) const
 	{
 		return false;
 	}
+	// Finished work is always owed: the reward was taken from the giver at accept, so it is paid even if they died since.
 	if (Quest.Status == EDAQuestStatus::ReadyToTurnIn)
 	{
-		return true; // Done: waiting only to be paid.
+		return true;
+	}
+	// A dead giver has no purse to refund into, so RefundEscrow logs the reserved coin as lost with them.
+	const FDANpcRecord* Npc = Sim->GetSimulation().FindNpc(Quest.Giver);
+	if (!Npc || !Npc->IsAlive())
+	{
+		return false;
 	}
 	if (FDAQuestLogic::IsExpired(Quest, Sim->GetSimTimeSeconds()))
 	{
@@ -218,12 +318,7 @@ bool UDAQuestSubsystem::IsStillNeeded(const FDAQuest& Quest) const
 	}
 	if (Quest.Kind != EDAQuestKind::Deliver)
 	{
-		return true;
-	}
-	const FDANpcRecord* Npc = Sim->GetSimulation().FindNpc(Quest.Giver);
-	if (!Npc || !Npc->IsAlive())
-	{
-		return false;
+		return true; // Hunts stay until they expire, as long as the giver lives
 	}
 	if (Quest.Reason == EDAQuestReason::Work)
 	{
@@ -262,7 +357,7 @@ void UDAQuestSubsystem::Refresh()
 			TArray<FDAQuest>& Active = Component->GetServerQuests();
 			for (int32 Index = Active.Num() - 1; Index >= 0; --Index)
 			{
-				if (!IsStillNeeded(Active[Index]) && Active[Index].Status != EDAQuestStatus::ReadyToTurnIn)
+				if (!IsStillNeeded(Active[Index]))
 				{
 					const bool bExpired = FDAQuestLogic::IsExpired(Active[Index], Sim->GetSimTimeSeconds());
 					Component->SendResult(Active[Index].QuestId, bExpired ? EDAQuestResult::Expired : EDAQuestResult::GiverUnavailable);
@@ -394,6 +489,24 @@ EDAQuestResult UDAQuestSubsystem::TurnIn(ADAPlayerState* Player, int64 QuestId)
 		return EDAQuestResult::CannotPayReward;
 	}
 
+	// A finished hunt is paid from the reserved reward even if the giver has died. Anything unfinished ends with them:
+	// Refresh does that on its timer, and this covers the gap until it next runs.
+	const FDANpcRecord* Giver = Sim->GetSimulation().FindNpc(Quest->Giver);
+	if (Quest->Status != EDAQuestStatus::ReadyToTurnIn && (!Giver || !Giver->IsAlive()))
+	{
+		return EDAQuestResult::GiverUnavailable;
+	}
+	// Optional: the player must be near the giver's home, dead or not. No pawn means not there.
+	const float TurnInRadius = GetDefault<UDAQuestSettings>()->TurnInRadiusCm;
+	if (TurnInRadius > 0.f && Giver)
+	{
+		const APawn* Pawn = Player->GetPawn();
+		if (!Pawn || FVector::DistSquared(Pawn->GetActorLocation(), Giver->HomeLocation) > FMath::Square(static_cast<double>(TurnInRadius)))
+		{
+			return EDAQuestResult::TooFarFromGiver;
+		}
+	}
+
 	if (Quest->Kind == EDAQuestKind::Hunt)
 	{
 		if (Quest->Status != EDAQuestStatus::ReadyToTurnIn)
@@ -480,6 +593,18 @@ void UDAQuestSubsystem::HandleEnemyKilled(const FDAEnemyKillEvent& Event)
 }
 
 // ---- Dialogue ----
+
+void UDAQuestSubsystem::HandleNpcTalk(ADAPlayerState& Player, FDANpcId Npc)
+{
+	// The event is global: only this world's players count. The interaction channel already checked range and liveness.
+	if (Player.GetWorld() == GetWorld())
+	{
+		if (UDAQuestComponent* Component = EnsureComponent(&Player))
+		{
+			Component->RequestTalk(Npc);
+		}
+	}
+}
 
 bool UDAQuestSubsystem::BuildDialogue(const ADAPlayerState* Player, FDANpcId Npc, FDADialogueResult& Out) const
 {

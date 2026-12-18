@@ -3,7 +3,8 @@
 using UnrealBuildTool;
 
 // Server-side living-world simulation: actor-free NPC records, needs, decisions and production.
-// Depends on DAGameplay only for the shared item, recipe and inventory types. No GAS, no characters.
+// Depends on DAGameplay for the shared item, recipe and inventory types. The simulation itself uses no GAS and no actors;
+// only the stand-in bodies in SimulationNpc/ do.
 public class DASimulation : ModuleRules
 {
 	public DASimulation(ReadOnlyTargetRules Target) : base(Target)
@@ -15,6 +16,8 @@ public class DASimulation : ModuleRules
 			"Core",
 			"CoreUObject",
 			"Engine",
+			// Public: ADASimulationNpc (the stand-in body) is an IAbilitySystemInterface.
+			"GameplayAbilities",
 			"GameplayTags",
 			// Public: NPC records hold an FDAInventory and archetypes reference FDAItemAmount.
 			"DAGameplay",
