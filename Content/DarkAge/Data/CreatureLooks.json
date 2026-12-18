@@ -1,5 +1,5 @@
 {
-  "_comment": "Which mesh and clips each animal wears, by enemy definition ID. Meshes and clips come from the Animal Variety Pack, copied into the project at /Game/AnimalVarietyPack (not committed: the repo is public). Clips play from C++: idles while still, walk and run matched to speed (WalkAnimSpeed/RunAnimSpeed are the speeds the clips were made at), AttackAnims by attack name ('*' = any), DeathAnim instead of a ragdoll. MeshHeight/MeshYaw place the mesh in the capsule. An animal with no entry (Animal_Hare, Animal_Bear for now) keeps its actor's own look. Birds are ambient scenery (Project Settings > DarkAge Wildlife > Ambient Birds).",
+  "_comment": "Which mesh and clips each animal wears, by enemy definition ID. Meshes and clips come from the Animal Variety Pack, copied into the project at /Game/AnimalVarietyPack (not committed: the repo is public). Clips play from C++: idles while still, walk and run matched to speed (WalkAnimSpeed/RunAnimSpeed are the speeds the clips were made at), AttackAnims by attack name ('*' = any), DeathAnim instead of a ragdoll. MeshHeight/MeshYaw place the mesh in the capsule. An animal with no entry (Animal_Hare, Animal_Bear for now) keeps its actor's own look. Birds are ambient scenery (Project Settings > DarkAge Wildlife > Ambient Birds). Acceleration/Braking (cm/s per second) and TurnRate (deg/s) make starts, stops and turns gradual: lower = heavier and smoother.",
   "Creatures": [
     {
       "Id": "Animal_Deer",
@@ -26,7 +26,10 @@
           "MeshYaw": -90,
           "Scale": 1.0,
           "CapsuleRadius": 45,
-          "CapsuleHalfHeight": 75
+          "CapsuleHalfHeight": 75,
+          "Acceleration": 400,
+          "Braking": 500,
+          "TurnRate": 200
         },
         {
           "Weight": 2,
@@ -48,7 +51,10 @@
           "MeshYaw": -90,
           "Scale": 1.0,
           "CapsuleRadius": 45,
-          "CapsuleHalfHeight": 75
+          "CapsuleHalfHeight": 75,
+          "Acceleration": 400,
+          "Braking": 500,
+          "TurnRate": 200
         }
       ]
     },
@@ -76,7 +82,10 @@
           "MeshYaw": -90,
           "Scale": 1.0,
           "CapsuleRadius": 40,
-          "CapsuleHalfHeight": 45
+          "CapsuleHalfHeight": 45,
+          "Acceleration": 700,
+          "Braking": 800,
+          "TurnRate": 300
         }
       ]
     },
@@ -101,7 +110,10 @@
           "MeshYaw": -90,
           "Scale": 1.0,
           "CapsuleRadius": 28,
-          "CapsuleHalfHeight": 28
+          "CapsuleHalfHeight": 28,
+          "Acceleration": 600,
+          "Braking": 700,
+          "TurnRate": 320
         }
       ]
     },
@@ -130,7 +142,10 @@
           "MeshYaw": -90,
           "Scale": 1.0,
           "CapsuleRadius": 40,
-          "CapsuleHalfHeight": 40
+          "CapsuleHalfHeight": 40,
+          "Acceleration": 450,
+          "Braking": 600,
+          "TurnRate": 200
         }
       ]
     }

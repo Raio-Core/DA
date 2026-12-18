@@ -248,7 +248,27 @@ those clips were made at, and its placement in the capsule (`MeshHeight`, `MeshY
 Blueprint plays its clips straight from C++ (single-node animation, no graph): idle below `IdleSpeedThreshold`, walk,
 then run above halfway between the two clip speeds, each sped up or slowed to the body's real speed (clamped to
 `MinAnimPlayRate`..`MaxAnimPlayRate` on the character) and started at a random point so crowds don't move in step.
-It is the cheapest animation a body can have; a look that sets `AnimClass` uses its Blueprint instead.
+Clips are played by `UDALocomotionAnimInstance` (DAGameplay, `Animation/`): a native anim instance with no graph
+that blends idles, walk and run by a smoothed speed (walk and run share one phase so the feet stay in step), cross-
+fades between idles, fades starting and stopping over `AnimBlendTime`, plays one-shot actions on top, and adds a
+posture (bone rotations). A look that sets `AnimClass` uses its Blueprint instead.
+
+### Gaits (no two walk alike)
+
+`Gaits` in NpcLooks.json: each NPC gets one by weight (its own roll, not tied to clothes), plus a pace jitter of
++-`GaitSpeedJitter`. A gait sets `SpeedScale` (real walking speed, applied on the server), `CadenceScale` (step rate),
+`Posture` and optionally its own `WalkAnim`/`RunAnim`/`IdleAnims`. Clips from another skeleton play only if
+`FDASmoothBodies::CanPlayOn` says so (same skeleton, or listed as a Compatible Skeleton); otherwise the body's own clips
+are used. Shipped: Steady, Unhurried, Brisk, Weary, Proud, plus Relaxed, Cheerful, Watchful and Purposeful using the
+MoCap Online pack (UE4 mannequin skeleton, same bone names as the CC bodies) at `/Game/MCO_Mocap_Basics`.
+
+### Smooth at a distance
+
+Far-off bodies looked jerky for three reasons, all fixed: the server moved far bodies only every `FarTickInterval`
+(now only with `bThrottleFarMovement`, default off); Update Rate Optimizations held skipped frames (now interpolated,
+`FDASmoothBodies::ApplyMeshPerformance`); and clips switched hard as replicated speed flickered (now smoothed and
+blended). Replicated movement smoothing is stretched to cover the gap between net updates
+(`FDASmoothBodies::SmoothReplicatedMovement`).
 
 The shipped file uses the ROG Modular Medieval Accessories and Robes pack at `/Game/ROG_Modular_Assets`
 (git-ignored: copy it into Content on each machine): its CC bodies (they have faces) with their own idle/walk/run
@@ -267,7 +287,8 @@ gets a default body from Project Settings, unclothed. Clothing pieces that fail 
 | `bBodiesCastShadows` / `bOutfitsCastShadows` | on / on | Shadow passes per piece. |
 | `bClothSimulation` | off | Cloth physics on cloaks and robes. |
 | `bFixedBounds` | on | No per-frame bounds work. |
-| `FarDistance` / `FarTickInterval` | 2500 / 0.4 s | Bodies with no player this close tick (and, on the server, move) less often. |
+| `FarDistance` / `FarTickInterval` | 2500 / 0.4 s | Bodies with no player this close check errands less often. |
+| `bThrottleFarMovement` | off | Also move far bodies less often on the server (cheaper, but steppy). |
 | `NetUpdateFrequency` / `NetCullDistance` | 10 / 7000 | Network sends per second, and how far away players still get the body. |
 
 Clothes follow the body's pose and bounds (leader pose, `bUseBoundsFromLeaderPoseComponent`), so they add draw calls

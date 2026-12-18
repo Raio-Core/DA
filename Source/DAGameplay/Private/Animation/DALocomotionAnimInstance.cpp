@@ -1,0 +1,277 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "Animation/DALocomotionAnimInstance.h"
+#include "AnimationRuntime.h"
+#include "Animation/AnimNodeBase.h"
+#include "Animation/AnimationPoseData.h"
+#include "Animation/AnimSequenceBase.h"
+#include "BonePose.h"
+#include "GameFramework/Pawn.h"
+
+namespace DALocomotionPrivate
+{
+	uint32 Next(uint32& Roll)
+	{
+		Roll = Roll * 1664525u + 1013904223u;
+		return Roll >> 8;
+	}
+
+	float Unit(uint32& Roll)
+	{
+		return static_cast<float>(Next(Roll) & 0xFFFF) / 65535.f;
+	}
+
+	float Length(const UAnimSequenceBase* Clip)
+	{
+		return Clip ? FMath::Max(0.01f, Clip->GetPlayLength()) : 1.f;
+	}
+
+	float Wrap(float Time, float Len)
+	{
+		return Len > 0.f ? FMath::Fmod(FMath::Fmod(Time, Len) + Len, Len) : 0.f;
+	}
+
+	float Approach(float Value, float Target, float DeltaSeconds, float Seconds)
+	{
+		return Seconds <= 0.f ? Target : FMath::FInterpConstantTo(Value, Target, DeltaSeconds, 1.f / Seconds);
+	}
+}
+
+// ---- Game thread ----
+
+void UDALocomotionAnimInstance::SetLocomotion(const FDALocomotionSet& InSet, uint32 Seed)
+{
+	using namespace DALocomotionPrivate;
+	Set = InSet;
+	Set.Idles.RemoveAll([](const TObjectPtr<UAnimSequenceBase>& Clip) { return Clip == nullptr; });
+	Roll = Seed | 1u;
+	Phase = Unit(Roll);
+	ActiveIdleSlot = 0;
+	IdleClip[0] = Set.Idles.Num() > 0 ? static_cast<int32>(Next(Roll) % static_cast<uint32>(Set.Idles.Num())) : INDEX_NONE;
+	IdleClip[1] = INDEX_NONE;
+	IdleTime[0] = IdleClip[0] != INDEX_NONE ? Unit(Roll) * Length(Set.Idles[IdleClip[0]]) : 0.f;
+	IdleWeight[0] = 1.f;
+	IdleWeight[1] = 0.f;
+	SmoothedSpeed = 0.f;
+	MoveWeight = 0.f;
+	bMoving = false;
+}
+
+void UDALocomotionAnimInstance::PlayAction(UAnimSequenceBase* Clip, bool bHold, float PlayRate)
+{
+	if (!Clip)
+	{
+		return;
+	}
+	Action.Clip = Clip;
+	Action.Time = 0.f;
+	Action.Rate = FMath::Max(0.05f, PlayRate);
+	Action.bHold = bHold;
+	ActionClipRef = Clip;
+	// Keep the current weight so a new attack straight after another doesn't snap.
+}
+
+void UDALocomotionAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
+{
+	Super::NativeUpdateAnimation(DeltaSeconds);
+	using namespace DALocomotionPrivate;
+	Layers.Reset();
+
+	// Speed, smoothed: replicated movement arrives in steps, and the legs shouldn't.
+	const APawn* Owner = TryGetPawnOwner();
+	const float RawSpeed = Owner ? Owner->GetVelocity().Size2D() : 0.f;
+	SmoothedSpeed = FMath::FInterpTo(SmoothedSpeed, RawSpeed, DeltaSeconds, SpeedSmoothing);
+
+	// Start above 1.5x the threshold, stop below it: no flicker around one number.
+	if (!Set.Walk)
+	{
+		bMoving = false;
+	}
+	else if (bMoving)
+	{
+		bMoving = SmoothedSpeed > IdleSpeedThreshold;
+	}
+	else
+	{
+		bMoving = SmoothedSpeed > IdleSpeedThreshold * 1.5f;
+	}
+	MoveWeight = Approach(MoveWeight, bMoving ? 1.f : 0.f, DeltaSeconds, BlendTime);
+
+	// Walk and run share one phase, so the feet stay in step while they blend.
+	const float WalkSpeed = FMath::Max(1.f, Set.WalkSpeed);
+	const float RunSpeed = FMath::Max(WalkSpeed + 1.f, Set.RunSpeed);
+	const float TargetRun = Set.Run ? FMath::Clamp((SmoothedSpeed - WalkSpeed) / (RunSpeed - WalkSpeed), 0.f, 1.f) : 0.f;
+	RunAlpha = FMath::FInterpTo(RunAlpha, TargetRun, DeltaSeconds, 8.f);
+	if (MoveWeight > 0.f && Set.Walk)
+	{
+		const float StrideSpeed = FMath::Lerp(WalkSpeed, RunSpeed, RunAlpha);
+		// While slowing to a stop, keep stepping at the slowest rate rather than freezing mid-stride.
+		const float Rate = FMath::Clamp(SmoothedSpeed / StrideSpeed, MinPlayRate, FMath::Max(MinPlayRate, MaxPlayRate)) * Set.CadenceScale;
+		const float WalkLen = Length(Set.Walk);
+		const float RunLen = Set.Run ? Length(Set.Run) : WalkLen;
+		const float Cycle = FMath::Lerp(WalkLen, RunLen, RunAlpha) / FMath::Max(0.05f, Rate);
+		Phase = FMath::Fmod(Phase + DeltaSeconds / FMath::Max(0.05f, Cycle), 1.f);
+		Layers.Emplace(Set.Walk, Phase * WalkLen, MoveWeight * (1.f - RunAlpha));
+		if (Set.Run && RunAlpha > 0.f)
+		{
+			Layers.Emplace(Set.Run, Phase * RunLen, MoveWeight * RunAlpha);
+		}
+	}
+
+	// Idles: two slots cross-fading, a new random idle each time the current one is nearly done.
+	const float StandWeight = 1.f - MoveWeight;
+	if (Set.Idles.Num() > 0)
+	{
+		const int32 Active = ActiveIdleSlot;
+		const int32 Other = 1 - Active;
+		for (int32 Slot = 0; Slot < 2; ++Slot)
+		{
+			if (IdleClip[Slot] != INDEX_NONE && Set.Idles.IsValidIndex(IdleClip[Slot]))
+			{
+				IdleTime[Slot] += DeltaSeconds;
+			}
+		}
+		if (IdleClip[Active] == INDEX_NONE || !Set.Idles.IsValidIndex(IdleClip[Active]))
+		{
+			IdleClip[Active] = 0;
+			IdleTime[Active] = 0.f;
+		}
+		const float ActiveLen = Length(Set.Idles[IdleClip[Active]]);
+		if (Set.Idles.Num() > 1 && IdleTime[Active] >= ActiveLen - IdleBlendTime && IdleWeight[Other] <= 0.f)
+		{
+			int32 NextClip = static_cast<int32>(Next(Roll) % static_cast<uint32>(Set.Idles.Num()));
+			if (NextClip == IdleClip[Active])
+			{
+				NextClip = (NextClip + 1) % Set.Idles.Num();
+			}
+			IdleClip[Other] = NextClip;
+			IdleTime[Other] = 0.f;
+			ActiveIdleSlot = Other;
+		}
+		IdleWeight[ActiveIdleSlot] = Approach(IdleWeight[ActiveIdleSlot], 1.f, DeltaSeconds, IdleBlendTime);
+		IdleWeight[1 - ActiveIdleSlot] = Approach(IdleWeight[1 - ActiveIdleSlot], 0.f, DeltaSeconds, IdleBlendTime);
+		for (int32 Slot = 0; Slot < 2; ++Slot)
+		{
+			if (IdleWeight[Slot] > 0.f && Set.Idles.IsValidIndex(IdleClip[Slot]))
+			{
+				UAnimSequenceBase* Clip = Set.Idles[IdleClip[Slot]];
+				Layers.Emplace(Clip, Wrap(IdleTime[Slot], Length(Clip)), StandWeight * IdleWeight[Slot]);
+			}
+		}
+	}
+	else if (Set.Walk && StandWeight > 0.f)
+	{
+		// No idle clip: stand mid-stride rather than in the bind pose.
+		Layers.Emplace(Set.Walk, Phase * Length(Set.Walk), StandWeight);
+	}
+
+	// One-shot action over everything.
+	if (Action.Clip)
+	{
+		const float Len = Length(Action.Clip);
+		Action.Time += DeltaSeconds * Action.Rate;
+		const bool bEnding = !Action.bHold && Action.Time >= Len - ActionBlendTime;
+		Action.Weight = Approach(Action.Weight, bEnding ? 0.f : 1.f, DeltaSeconds, ActionBlendTime);
+		if (bEnding && Action.Weight <= 0.f)
+		{
+			Action = FActionState();
+			ActionClipRef = nullptr;
+		}
+		else
+		{
+			for (FDAPoseLayer& Layer : Layers)
+			{
+				Layer.Weight *= 1.f - Action.Weight;
+			}
+			Layers.Emplace(Action.Clip, FMath::Min(Action.Time, Len), Action.Weight);
+		}
+	}
+	Layers.RemoveAll([](const FDAPoseLayer& Layer) { return Layer.Weight <= KINDA_SMALL_NUMBER || !Layer.Clip; });
+}
+
+FAnimInstanceProxy* UDALocomotionAnimInstance::CreateAnimInstanceProxy()
+{
+	return new FDALocomotionAnimProxy(this);
+}
+
+void UDALocomotionAnimInstance::DestroyAnimInstanceProxy(FAnimInstanceProxy* InProxy)
+{
+	delete static_cast<FDALocomotionAnimProxy*>(InProxy);
+}
+
+// ---- Proxy (may run off the game thread) ----
+
+void FDALocomotionAnimProxy::PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds)
+{
+	FAnimInstanceProxy::PreUpdate(InAnimInstance, DeltaSeconds);
+	if (const UDALocomotionAnimInstance* Instance = Cast<UDALocomotionAnimInstance>(InAnimInstance))
+	{
+		Layers = Instance->GetLayers();
+		Posture = Instance->GetPosture();
+	}
+}
+
+bool FDALocomotionAnimProxy::Evaluate(FPoseContext& Output)
+{
+	float AccumulatedWeight = 0.f;
+	FPoseContext Accumulated(Output);
+	for (const FDAPoseLayer& Layer : Layers)
+	{
+		if (!Layer.Clip || Layer.Weight <= KINDA_SMALL_NUMBER)
+		{
+			continue;
+		}
+		FPoseContext Sample(Output);
+		FAnimationPoseData SampleData(Sample);
+		Layer.Clip->GetAnimationPose(SampleData, FAnimExtractContext(static_cast<double>(Layer.Time), false));
+		if (AccumulatedWeight <= 0.f)
+		{
+			Accumulated.Pose = Sample.Pose;
+			Accumulated.Curve = Sample.Curve;
+			Accumulated.CustomAttributes = Sample.CustomAttributes;
+			AccumulatedWeight = Layer.Weight;
+			continue;
+		}
+		// Running weighted average: what's accumulated so far against this layer.
+		const float WeightOfAccumulated = AccumulatedWeight / (AccumulatedWeight + Layer.Weight);
+		FPoseContext Blended(Output);
+		FAnimationPoseData AccumulatedData(Accumulated);
+		FAnimationPoseData BlendedData(Blended);
+		FAnimationRuntime::BlendTwoPosesTogether(AccumulatedData, SampleData, WeightOfAccumulated, BlendedData);
+		Accumulated.Pose = Blended.Pose;
+		Accumulated.Curve = Blended.Curve;
+		Accumulated.CustomAttributes = Blended.CustomAttributes;
+		AccumulatedWeight += Layer.Weight;
+	}
+
+	if (AccumulatedWeight <= 0.f)
+	{
+		Output.ResetToRefPose();
+	}
+	else
+	{
+		Output.Pose = Accumulated.Pose;
+		Output.Curve = Accumulated.Curve;
+		Output.CustomAttributes = Accumulated.CustomAttributes;
+	}
+
+	if (Posture.Num() > 0)
+	{
+		const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
+		for (const FDABoneOffset& Offset : Posture)
+		{
+			const int32 MeshIndex = Bones.GetPoseBoneIndexForBoneName(Offset.Bone);
+			if (MeshIndex == INDEX_NONE)
+			{
+				continue;
+			}
+			const FCompactPoseBoneIndex Index = Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex));
+			if (Index.IsValid())
+			{
+				FTransform& Local = Output.Pose[Index];
+				Local.SetRotation((Local.GetRotation() * FQuat(Offset.Rotation)).GetNormalized());
+			}
+		}
+	}
+	return true;
+}
