@@ -40,6 +40,9 @@ public:
 
 	mutable FDAOnOutOfHealth OnOutOfHealth;
 
+	/** Server: drops Shield and Health to zero and fires OnOutOfHealth once, as a killing blow would. For admin and scripted deaths. */
+	void ForceOutOfHealth(AActor* Instigator);
+
 	/** One hook for every damage hit in every world (infamy uses it to see who started a fight). Filter by world. */
 	static FDAOnAnyDamageTaken OnAnyDamageTakenNative;
 

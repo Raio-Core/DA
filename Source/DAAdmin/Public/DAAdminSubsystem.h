@@ -1,0 +1,63 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Subsystems/WorldSubsystem.h"
+#include "DAAdminCommands.h"
+#include "DAAdminTypes.h"
+#include "DAAdminSubsystem.generated.h"
+
+class AGameModeBase;
+class APlayerController;
+
+/**
+ * Server side of the admin suite, one per game world. Gives every player controller a UDAAdminComponent at login,
+ * decides each player's role, runs commands through FDAAdminRegistry, and writes the audit log.
+ * On a client world it exists but does nothing.
+ */
+UCLASS()
+class DAADMIN_API UDAAdminSubsystem : public UWorldSubsystem
+{
+	GENERATED_BODY()
+
+public:
+	static UDAAdminSubsystem* Get(const UObject* WorldContextObject);
+
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void Deinitialize() override;
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+
+	/** The ID used for role grants: the player state's unique net ID as a string, or empty. */
+	static FString GetPlayerId(const APlayerController* PlayerController);
+
+	/** Display name for messages and the audit log. */
+	static FString GetPlayerName(const APlayerController* PlayerController);
+
+	/** Works out a player's role from session grants, standing grants and the development rules. Server only. */
+	EDAAdminRole ResolveRole(const APlayerController* PlayerController) const;
+
+	/** Grants a role until the server restarts (or until changed again), and applies it now if the player is online. */
+	void SetSessionRole(APlayerController* PlayerController, EDAAdminRole NewRole);
+
+	/**
+	 * Runs one command line on the server. Caller is null for the dedicated server's own console, which counts as
+	 * Owner. Writes the audit log. Server only.
+	 */
+	FDAAdminResult RunCommand(APlayerController* Caller, const FString& Line);
+
+	bool IsServerWorld() const;
+
+protected:
+	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+
+private:
+	void HandlePostLogin(AGameModeBase* GameMode, APlayerController* NewPlayer);
+	void EnsureAdminComponent(APlayerController* PlayerController);
+	void WriteAudit(APlayerController* Caller, EDAAdminRole Role, const FString& Line, const FDAAdminResult& Result) const;
+
+	/** Roles given in game with "da role", keyed by player ID. Not saved. */
+	TMap<FString, EDAAdminRole> SessionRoles;
+
+	FDelegateHandle PostLoginHandle;
+};
