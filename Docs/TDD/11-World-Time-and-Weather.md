@@ -65,5 +65,5 @@ settings), seeded by `UDASimulationSettings::WorldSeed` and the NPC ID. A child 
 parent links (father's, mother's or either, per profile), else a sibling's, else a new one. Marriage renames nobody.
 Names are fixed when the NPC is created: linking family afterwards does not rename.
 
-`UDANpcArchetype` gained `FactionId` and `RoleTitle`. `GetNpcTitle` returns "Edda Wainwright, Wyrdkin tanner"
+`UDANpcArchetype` gained `FactionId` and `RoleTitle`. `GetNpcTitle` returns "Edda Wainwright, Barrow tanner"
 (name, faction word, standing word if any, role).

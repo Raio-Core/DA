@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1060" width="1000" height="1060">
+<rect width="1000" height="1060" fill="#e9dcbc"/>
+<text x="500" y="34" font-family="Georgia,serif" font-size="26" text-anchor="middle" fill="#3a2f22">THE SUNDERED REACH — THE TEN POWERS</text>
+<rect x="0" y="50" width="1000" height="1000" fill="#b9c9c4"/>
+<polygon points="60,0 1000,0 1000,1000 180,1000 160,940 130,860 90,780 60,700 30,620 60,540 40,460 80,380 50,300 70,200 40,100" fill="#e3d3a8" stroke="#6b5836" stroke-width="2"/>
+<polygon points="140,300 340,270 470,310 480,440 440,520 460,580 380,620 240,600 150,520 120,400" fill="#c9a86a" fill-opacity="0.75" stroke="#5a4632" stroke-width="1.6"/>
+<polygon points="560,40 760,20 880,80 900,200 840,300 680,300 580,220 540,120" fill="#9a8f7a" fill-opacity="0.75" stroke="#5a4632" stroke-width="1.6"/>
+<polygon points="470,310 580,300 660,360 660,480 620,580 500,600 460,580 480,440" fill="#b0a1b8" fill-opacity="0.75" stroke="#5a4632" stroke-width="1.6"/>
+<polygon points="680,300 840,300 920,260 990,340 990,660 880,720 700,680 640,520 660,400" fill="#cfc084" fill-opacity="0.75" stroke="#5a4632" stroke-width="1.6"/>
+<polygon points="340,600 500,600 620,580 640,680 580,800 400,800 330,700" fill="#a89a7f" fill-opacity="0.75" stroke="#5a4632" stroke-width="1.6"/>
+<polygon points="80,380 160,400 180,500 150,580 170,660 130,720 60,700 30,620 60,540 40,460" fill="#7fa3a8" fill-opacity="0.75" stroke="#5a4632" stroke-width="1.6"/>
+<polygon points="220,60 400,30 560,40 580,140 520,220 380,240 260,200 200,130" fill="#8d8577" fill-opacity="0.75" stroke="#5a4632" stroke-width="1.6"/>
+<polygon points="120,440 240,420 300,480 290,580 240,640 150,630 100,550" fill="#7d9b76" fill-opacity="0.75" stroke="#5a4632" stroke-width="1.6"/>
+<polygon points="450,490 530,490 540,550 470,570 440,530" fill="#c4b49a" fill-opacity="0.75" stroke="#5a4632" stroke-width="1.6"/>
+<polygon points="180,820 400,800 580,800 800,840 840,1000 160,1000 140,900" fill="#d3ac7e" fill-opacity="0.75" stroke="#5a4632" stroke-width="1.6"/>
+<polyline points="440,200 400,280 370,360 330,420 280,470 220,500 160,520 120,540 60,550" fill="none" stroke="#4a6d8c" stroke-width="2"/>
+<polyline points="260,160 250,240 270,320 240,400 200,460 170,510" fill="none" stroke="#4a6d8c" stroke-width="2"/>
+<polyline points="600,140 640,200 700,240 760,270 830,300 890,330" fill="none" stroke="#4a6d8c" stroke-width="2"/>
+<polyline points="800,440 760,500 790,570 740,630 700,680" fill="none" stroke="#4a6d8c" stroke-width="2"/>
+<polyline points="100,390 190,480 300,380 320,450 380,490 490,520" fill="none" stroke="#7a5c33" stroke-width="1.4" stroke-dasharray="6 4"/>
+<polyline points="490,520 520,630 420,660 480,690 570,740 600,780 420,840" fill="none" stroke="#7a5c33" stroke-width="1.4" stroke-dasharray="6 4"/>
+<polyline points="320,450 470,410 510,380 550,440 590,490 640,550" fill="none" stroke="#7a5c33" stroke-width="1.4" stroke-dasharray="6 4"/>
+<polyline points="420,840 300,870 550,880 440,930 660,910 580,1000" fill="none" stroke="#7a5c33" stroke-width="1.4" stroke-dasharray="6 4"/>
+<polyline points="850,270 790,220 630,190 440,350 320,450" fill="none" stroke="#7a5c33" stroke-width="1.4" stroke-dasharray="6 4"/>
+<polyline points="190,480 150,470 210,530 250,570 360,540" fill="none" stroke="#7a5c33" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="300" y="510" font-family="Georgia,serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#33291d">THE HEARTHCROWN</text>
+<text x="720" y="210" font-family="Georgia,serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#33291d">THE BARROW CLANS</text>
+<text x="560" y="500" font-family="Georgia,serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#33291d">THE ORDER OF THE ASHEN BELL</text>
+<text x="820" y="550" font-family="Georgia,serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#33291d">THE SALTGRASS HOSTS</text>
+<text x="480" y="740" font-family="Georgia,serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#33291d">THE COINSWORN COMPANIES</text>
+<text x="100" y="600" font-family="Georgia,serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#33291d">THE NETWARDENS</text>
+<text x="390" y="180" font-family="Georgia,serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#33291d">THE IRONHOLD CLANS</text>
+<text x="200" y="580" font-family="Georgia,serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#33291d">THE ROOTWISE</text>
+<text x="490" y="570" font-family="Georgia,serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#33291d">THE LAST WARD</text>
+<text x="500" y="960" font-family="Georgia,serif" font-size="15" font-weight="bold" text-anchor="middle" fill="#33291d">THE WELLKEEPERS</text>
+<circle cx="40" cy="150" r="3.2" fill="#3a2f22"/>
+<text x="46" y="154" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c"></text>
+<circle cx="50" cy="350" r="3.2" fill="#3a2f22"/>
+<text x="56" y="354" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c"></text>
+<circle cx="40" cy="510" r="3.2" fill="#3a2f22"/>
+<text x="46" y="514" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c"></text>
+<circle cx="30" cy="670" r="3.2" fill="#3a2f22"/>
+<text x="36" y="674" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c"></text>
+<circle cx="90" cy="830" r="3.2" fill="#3a2f22"/>
+<text x="96" y="834" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c"></text>
+<circle cx="160" cy="990" r="3.2" fill="#3a2f22"/>
+<text x="166" y="994" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c"></text>
+<rect x="315" y="495" width="10" height="10" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="329" y="508" font-family="Georgia,serif" font-size="13" font-weight="bold" fill="#33291d">Kingshearth</text>
+<circle cx="300" cy="430" r="3.2" fill="#3a2f22"/>
+<text x="306" y="434" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Emberford</text>
+<circle cx="270" cy="380" r="3.2" fill="#3a2f22"/>
+<text x="276" y="384" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Oxbridge</text>
+<circle cx="190" cy="530" r="3.2" fill="#3a2f22"/>
+<text x="196" y="534" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Lower Brant</text>
+<circle cx="100" cy="440" r="3.2" fill="#3a2f22"/>
+<text x="106" y="444" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Port Anselm</text>
+<circle cx="380" cy="540" r="3.2" fill="#3a2f22"/>
+<text x="386" y="544" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Stonecross</text>
+<circle cx="360" cy="590" r="3.2" fill="#3a2f22"/>
+<text x="366" y="594" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Grainthorpe</text>
+<circle cx="440" cy="400" r="3.2" fill="#3a2f22"/>
+<text x="446" y="404" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Barrowgate</text>
+<rect x="675" y="165" width="10" height="10" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="689" y="178" font-family="Georgia,serif" font-size="13" font-weight="bold" fill="#33291d">Mound of the First Fire</text>
+<circle cx="630" cy="240" r="3.2" fill="#3a2f22"/>
+<text x="636" y="244" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Coldford</text>
+<circle cx="710" cy="220" r="3.2" fill="#3a2f22"/>
+<text x="716" y="224" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Stonemark Hollow</text>
+<circle cx="740" cy="140" r="3.2" fill="#3a2f22"/>
+<text x="746" y="144" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">High Mound</text>
+<circle cx="790" cy="270" r="3.2" fill="#3a2f22"/>
+<text x="796" y="274" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Oxbarrow</text>
+<circle cx="850" cy="320" r="3.2" fill="#3a2f22"/>
+<text x="856" y="324" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Last Barrow</text>
+<rect x="545" y="485" width="10" height="10" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="559" y="498" font-family="Georgia,serif" font-size="13" font-weight="bold" fill="#33291d">Bellhouse Prime</text>
+<circle cx="510" cy="430" r="3.2" fill="#3a2f22"/>
+<text x="516" y="434" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Saint's Rest</text>
+<circle cx="590" cy="540" r="3.2" fill="#3a2f22"/>
+<text x="596" y="544" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">The Muffled Tower</text>
+<circle cx="520" cy="520" r="3.2" fill="#3a2f22"/>
+<text x="526" y="524" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Ashfield Hospice</text>
+<circle cx="470" cy="460" r="3.2" fill="#3a2f22"/>
+<text x="476" y="464" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Scriptorium Wick</text>
+<circle cx="640" cy="600" r="3.2" fill="#3a2f22"/>
+<text x="646" y="604" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Last Bell</text>
+<rect x="795" y="525" width="10" height="10" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="809" y="538" font-family="Georgia,serif" font-size="13" font-weight="bold" fill="#33291d">The Salt Lick Camps</text>
+<circle cx="840" cy="600" r="3.2" fill="#3a2f22"/>
+<text x="846" y="604" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Horsefair Hollow</text>
+<circle cx="740" cy="450" r="3.2" fill="#3a2f22"/>
+<text x="746" y="454" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Bittergrass Wells</text>
+<circle cx="930" cy="430" r="3.2" fill="#3a2f22"/>
+<text x="936" y="434" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Farwater Camp</text>
+<circle cx="880" cy="690" r="3.2" fill="#3a2f22"/>
+<text x="886" y="694" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Saltpan Edge</text>
+<circle cx="710" cy="710" r="3.2" fill="#3a2f22"/>
+<text x="716" y="714" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">The Last Water</text>
+<rect x="415" y="705" width="10" height="10" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="429" y="718" font-family="Georgia,serif" font-size="13" font-weight="bold" fill="#33291d">Bondwick</text>
+<circle cx="480" cy="740" r="3.2" fill="#3a2f22"/>
+<text x="486" y="744" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Coinford</text>
+<circle cx="520" cy="680" r="3.2" fill="#3a2f22"/>
+<text x="526" y="684" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Oathcoin</text>
+<circle cx="440" cy="780" r="3.2" fill="#3a2f22"/>
+<text x="446" y="784" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">The Muster Field</text>
+<circle cx="570" cy="790" r="3.2" fill="#3a2f22"/>
+<text x="576" y="794" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Paymere</text>
+<circle cx="600" cy="830" r="3.2" fill="#3a2f22"/>
+<text x="606" y="834" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Final Bond</text>
+<rect x="115" y="585" width="10" height="10" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="129" y="598" font-family="Georgia,serif" font-size="13" font-weight="bold" fill="#33291d">Mudhaven</text>
+<circle cx="150" cy="520" r="3.2" fill="#3a2f22"/>
+<text x="156" y="524" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Eelford</text>
+<circle cx="130" cy="650" r="3.2" fill="#3a2f22"/>
+<text x="136" y="654" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Ferrywick</text>
+<circle cx="80" cy="480" r="3.2" fill="#3a2f22"/>
+<text x="86" y="484" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Herringstaithe</text>
+<rect x="375" y="195" width="10" height="10" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="389" y="208" font-family="Georgia,serif" font-size="13" font-weight="bold" fill="#33291d">Gatesharn</text>
+<circle cx="440" cy="160" r="3.2" fill="#3a2f22"/>
+<text x="446" y="164" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Deepdelve</text>
+<circle cx="310" cy="230" r="3.2" fill="#3a2f22"/>
+<text x="316" y="234" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Coldforge</text>
+<circle cx="490" cy="220" r="3.2" fill="#3a2f22"/>
+<text x="496" y="224" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Orebridge</text>
+<rect x="205" y="575" width="10" height="10" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="219" y="588" font-family="Georgia,serif" font-size="13" font-weight="bold" fill="#33291d">Stiltmere</text>
+<circle cx="250" cy="620" r="3.2" fill="#3a2f22"/>
+<text x="256" y="624" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Reedhollow</text>
+<circle cx="180" cy="630" r="3.2" fill="#3a2f22"/>
+<text x="186" y="634" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Stillwater</text>
+<circle cx="260" cy="530" r="3.2" fill="#3a2f22"/>
+<text x="266" y="534" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Heronstand</text>
+<rect x="485" y="565" width="10" height="10" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="499" y="578" font-family="Georgia,serif" font-size="13" font-weight="bold" fill="#33291d">Whitewall</text>
+<circle cx="510" cy="590" r="3.2" fill="#3a2f22"/>
+<text x="516" y="594" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Sealgate</text>
+<circle cx="460" cy="550" r="3.2" fill="#3a2f22"/>
+<text x="466" y="554" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Tollbridge End</text>
+<rect x="415" y="885" width="10" height="10" fill="#8c2f26" stroke="#3a2f22"/>
+<text x="429" y="898" font-family="Georgia,serif" font-size="13" font-weight="bold" fill="#33291d">Firstwell</text>
+<circle cx="440" cy="980" r="3.2" fill="#3a2f22"/>
+<text x="446" y="984" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">The Third Well</text>
+<circle cx="550" cy="930" r="3.2" fill="#3a2f22"/>
+<text x="556" y="934" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Glassmarket</text>
+<circle cx="300" cy="920" r="3.2" fill="#3a2f22"/>
+<text x="306" y="924" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Saltpan End</text>
+<circle cx="660" cy="960" r="3.2" fill="#3a2f22"/>
+<text x="666" y="964" font-family="Georgia,serif" font-size="10.5" fill="#4a3d2c">Dead Tree</text>
+<text x="30" y="90" font-family="Georgia,serif" font-size="15" font-style="italic" fill="#33586b">The Widow Sea</text>
+<g font-family="Georgia,serif"><circle cx="945" cy="100" r="26" fill="none" stroke="#3a2f22" stroke-width="1.5"/><text x="945" y="82" font-size="16" text-anchor="middle" fill="#3a2f22">N</text><path d="M945,88 L951,108 L945,103 L939,108 Z" fill="#3a2f22"/></g>
+<g font-family="Georgia,serif" font-size="12" fill="#3a2f22"><rect x="30" y="1018" width="120" height="6" fill="#3a2f22"/><text x="30" y="1012">0</text><text x="128" y="1012">120 miles</text></g>
+</svg>

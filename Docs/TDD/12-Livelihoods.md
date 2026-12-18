@@ -38,10 +38,10 @@ and player strength, field radius, standing and influence changes, soldier and b
 are under DarkAge Quests. Weapons, items, recipes and animals are data; presets only fill gaps.
 
 The war map is data: `+FactionWars=(A=...,B=...)` lines under `[/Script/DALivelihoods.DALivelihoodSettings]` in
-`Config/DefaultGame.ini` (also editable in Project Settings). The code declares no wars. The Free Companies are neutral
+`Config/DefaultGame.ini` (also editable in Project Settings). The code declares no wars. The Coinsworn Companies are neutral
 by design: mercenaries sell to whoever pays, so a pair naming them is ignored and they fight only as hirelings.
 
-Proposals Raioix has not settled: the war map (Ember Crown vs Steppe Hosts and Wyrdkin, Grey Cloister vs Wyrdkin) and
+Proposals Raioix has not settled: the war map (Hearthcrown vs Saltgrass Hosts and the Barrow Clans, Order of the Ashen Bell vs the Barrow Clans) and
 every number above.
 
 ## Saving

@@ -1,0 +1,1501 @@
+id,name,faction,known_for
+1,Emberford,Hearthcrown,The king's ford over the ash-grey river; tolls here fill the crown's coffers first.
+2,Kingshearth,Hearthcrown,"Seat of the crown, where the great hearth in the hall is never let die."
+3,Tithewick,Hearthcrown,A grain village that renders double tithe and resents it openly.
+4,Saltmarsh End,Hearthcrown,Brine pans and salt workers; the crown's salt monopoly is enforced here.
+5,Barrowgate,Hearthcrown,"A walled town on the old road, named for the mound by its north gate."
+6,Miller's Rest,Hearthcrown,"Three watermills on one short stream, and constant quarrels over water rights."
+7,Oxbridge,Hearthcrown,"A stone bridge wide enough for ox teams, built by a king two reigns dead."
+8,Fennor,Hearthcrown,"A fen-edge village of eel traps, osier beds, and damp churches."
+9,High Tithing,Hearthcrown,A hill village that keeps the crown's grain tallies for the whole shire.
+10,Coldwell,Hearthcrown,"A spring that never freezes, and a queue of the sick every spring."
+11,Ashcombe,Hearthcrown,A valley village rebuilt twice after burnings; chimneys outnumber houses.
+12,Reeve's Holt,Hearthcrown,A woodland hamlet where the king's reeve keeps a store of seized goods.
+13,Stonecross,Hearthcrown,A market town grown around a weathered cross and a fair held at harvest.
+14,Dunmore Heath,Hearthcrown,"A heath village of turf cutters and sheep, poor soil and poorer tempers."
+15,Wexford Hollow,Hearthcrown,Known for apple orchards and a cider press the size of a barn.
+16,Gallows Acre,Hearthcrown,A crossroads village named for the crown's gallows oak; travellers hurry through.
+17,Lower Brant,Hearthcrown,"A river port of barges, ropewalks, and warehouses smelling of tar."
+18,Upper Brant,Hearthcrown,The ferry town above the falls; nothing passes downstream untaxed.
+19,Thresham,Hearthcrown,The shire's threshing barns stand here; harvest gangs lodge all autumn.
+20,Coppice End,Hearthcrown,Charcoal burners and coppice woods; the air tastes of smoke year-round.
+21,Harrowfield,Hearthcrown,"Rich ploughland, and the crown's model demesne farm, held up to every tenant as the standard."
+22,Brackenholme,Hearthcrown,"A village on a river island, reached by a causeway that floods each winter."
+23,Millom,Hearthcrown,Iron-stone diggings and a bloomery whose slag heaps are older than the church.
+24,Swineford,Hearthcrown,Pig markets every fortnight; the drove roads are worn a foot deep.
+25,Kettleholme,Hearthcrown,Potters' clay pits and kilns; half the shire eats off Kettleholme ware.
+26,Watchcombe,Hearthcrown,A beacon hill village; its watchers are paid in grain and exemption from tithe.
+27,Fenwick Major,Hearthcrown,"The larger of two fen villages, known for reed thatch and boatwrights."
+28,Fenwick Minor,Hearthcrown,The smaller; known for feuding with Fenwick Major over fishing rights.
+29,Oathstone,Hearthcrown,A village where crown oaths are sworn on a stone worn smooth by hands.
+30,Briarholt,Hearthcrown,A thorny wood's edge; famous for honey and for bees that guard it.
+31,Tallowmere,Hearthcrown,Candle-makers and renderers by a dark lake; the smell reaches before the houses do.
+32,East Reeve,Hearthcrown,The easternmost crown village; its reeve answers for the whole border road.
+33,Huskett,Hearthcrown,"A small port of herring boats and net-menders, silver-poor and storm-rich."
+34,Grainthorpe,Hearthcrown,Granaries on stilts against rats and flood; the shire's reserve corn is kept here.
+35,Loomwick,Hearthcrown,Weaver's cottages and a fulling mill; crown cloth is woven here under seal.
+36,Sallowdene,Hearthcrown,"Willow country; basket-makers, withy beds, and drowned lanes in spring."
+37,Port Anselm,Hearthcrown,"The crown's only true harbour; dues, pilots, and a chain across the haven mouth."
+38,Cairnwick,Hearthcrown,"A coastal village that piles stone cairns for drowned sailors, named or not."
+39,Holtby,Hearthcrown,A hunting lodge village serving the king's forest; venison appears and no one asks.
+40,New Tithing,Hearthcrown,"A planted village of resettled families, still called ""new"" after sixty years."
+41,Mound of the First Fire,Barrow Clans,The oldest barrow; clan councils open here and no iron is worn.
+42,Coldford,Barrow Clans,"The clans' river crossing, where bloodprice is paid in cattle at midsummer."
+43,Ashen Barrow,Barrow Clans,A mound village whose dead are burned before burial since the Rootrot came near.
+44,Wolfdene,Barrow Clans,A wooded valley of hunters; wolfskins pay the clan's debts here.
+45,Stonemark Hollow,Barrow Clans,"Standing stones cut with nine clan marks, and a tenth stone left blank."
+46,Grimshaw's Mound,Barrow Clans,"A chieftain's burial hill with a village in its lee, wary of strangers."
+47,Heatherwick,Barrow Clans,"Heather honey, black sheep, and women who keep the clan tallies."
+48,Barrowfoot,Barrow Clans,"Houses dug partway into the mound's foot; warm in winter, whispered about."
+49,The Long Cairn,Barrow Clans,"A settlement along a ridge of linked cairns, each one a family's dead."
+50,Otterholme,Barrow Clans,River-island village of fishers; otters are clan-kin here and never hunted.
+51,Thornbarrow,Barrow Clans,A mound ringed with planted thorn; brides are carried through one gap in it.
+52,Keldspring,Barrow Clans,"A cold spring village where clan oaths are washed, not just spoken."
+53,Rookholt,Barrow Clans,A rookery wood; the birds are counted like cattle and their theft is theft.
+54,Mossbarrow,Barrow Clans,A damp mound village of peat cutters and bog-iron gatherers.
+55,High Mound,Barrow Clans,The tallest barrow in clan country; beacon fires here can be seen three valleys off.
+56,Saltlick Hollow,Barrow Clans,Deer and cattle gather at the salt rocks; hunting rights are allotted by lot.
+57,Fenbarrow,Barrow Clans,"A mound that stands in flooded fen half the year, reached by boat."
+58,The Nine Hearths,Barrow Clans,"Nine households around one fire hall, each bound to keep the fire one week in nine."
+59,Crowsfoot,Barrow Clans,"Three lanes meeting at a gallows-oak; clan justice is done here, quickly."
+60,Brackenmound,Barrow Clans,A fern-covered barrow village known for strong ale and longer memories.
+61,Stoneshield,Barrow Clans,"A hill village behind a dry-stone wall built, they say, in one winter."
+62,Eelbarrow,Barrow Clans,Fen-edge mound; eels are smoked here and traded as far as the coast.
+63,The Widow's Mound,Barrow Clans,Ruled by a council of widows since the men died in one bad winter.
+64,Ashpit Hollow,Barrow Clans,Charcoal and ash for soap-making; clan glass beads are made here too.
+65,Ford of Spears,Barrow Clans,A crossing where feuds are settled by single combat at low water.
+66,Moundholt,Barrow Clans,A wood village that plants an oak on the mound for every chieftain buried.
+67,Coldbarrow,Barrow Clans,"A mound that frosts in midsummer; no one digs there, and no one says why."
+68,Heftwick,Barrow Clans,Sheep hefted to their hills for generations; the shepherds know every stone.
+69,Barrowmere,Barrow Clans,A lake village whose barrow is an island; the dead are ferried out at dusk.
+70,Grimscaur,Barrow Clans,A scarred hillside settlement of quarrymen; clan gravestones are cut here.
+71,Thistledene,Barrow Clans,"A valley of thistle and thorn, famous for stubborn mules and stubborner folk."
+72,The Singing Mound,Barrow Clans,Wind in the barrow's vents makes a low note; singers come to learn it.
+73,Oxbarrow,Barrow Clans,A mound village rich in oxen; the autumn cattle fair is the clans' biggest.
+74,Low Cairn,Barrow Clans,"A small mound, a small village, and an outsized reputation for hospitality."
+75,Ravenholt,Barrow Clans,A dark wood village; ravens are fed at the hall door by custom.
+76,Mound of Ashes,Barrow Clans,A burned hall's mound; the village rebuilt beside it and never on it.
+77,Springbarrow,Barrow Clans,"A mound with a well inside it, drawn only by the mound-keeper's family."
+78,The Broken Stone,Barrow Clans,"A clan village split by a feud, marked by a mark-stone cut in half."
+79,Harehope,Barrow Clans,A sheltered valley of hares and archers; clan bowmen are raised here.
+80,Last Barrow,Barrow Clans,"The furthest mound, at the edge of clan country, facing the grasslands."
+81,Bellhouse Prime,Order of the Ashen Bell,The mother house; its bell is muffled with ash and rung only for the blighted dead.
+82,Ashen Cell,Order of the Ashen Bell,A hermit village of single cells around a silent chapel.
+83,Ninth Bell Grange,Order of the Ashen Bell,A farm grange that rings nine small bells a day and explains none of them.
+84,Penitent's Ford,Order of the Ashen Bell,A crossing where pilgrims wash before approaching the order's shrine.
+85,Greywash,Order of the Ashen Bell,A laundry village; the order's robes and the shrouds of three shires are washed here.
+86,Saint's Rest,Order of the Ashen Bell,A hospice village for travellers and the dying; no payment is asked or refused.
+87,Candlewick Grange,Order of the Ashen Bell,The order's wax and candle farm; beehives stand in ordered rows like a choir.
+88,The Muffled Tower,Order of the Ashen Bell,A bell tower wrapped in felt and ash-cloth; its village speaks softly by habit.
+89,Ashfield Hospice,Order of the Ashen Bell,A village grown around a house for those sickened by the Rootrot's ground.
+90,Votive,Order of the Ashen Bell,A shrine village of wax offerings; thousands of small wax hands hang in the chapel.
+91,Psalmwick,Order of the Ashen Bell,A village where the hours are sung aloud and work stops at each one.
+92,The Quiet Grange,Order of the Ashen Bell,"A farm where speech is rationed; its grain, however, is famous and dear."
+93,Bellfounder's Yard,Order of the Ashen Bell,Bronze-workers' village; every bell in the order is cast and voiced here.
+94,Ashen Steps,Order of the Ashen Bell,"A hillside village of pilgrim stairs, worn into bowls by knees."
+95,Grange of the Closed Door,Order of the Ashen Bell,Its chapel door has been shut forty years; offerings are left outside.
+96,Waxholme,Order of the Ashen Bell,A river-island grange of candle-makers and copyists of prayer rolls.
+97,The Low Bell,Order of the Ashen Bell,A village whose bell hangs at ground level since the tower fell; rung by hand.
+98,Penance Mill,Order of the Ashen Bell,"A mill that grinds free for widows one day a week, by the order's rule."
+99,Ashgrove,Order of the Ashen Bell,"An orchard grange planted over an old burning-ground; the fruit is given, never sold."
+100,Chapel Barningham,Order of the Ashen Bell,A barn converted to a chapel in a plague year and never converted back.
+101,The Ashen Ferry,Order of the Ashen Bell,The order's ferrymen carry the dead free and the living for a prayer.
+102,Scriptorium Wick,Order of the Ashen Bell,A copying village; its scribes produce the order's rolls and half the crown's writs.
+103,Bellmeadow,Order of the Ashen Bell,A hay village that endows one bell a generation for the mother house.
+104,Grange of Roots,Order of the Ashen Bell,A farm studying which crops sicken near blighted ground; its ledgers are guarded.
+105,The Silent Ford,Order of the Ashen Bell,"A crossing kept by two brothers under vows; they point, they do not speak."
+106,Ashen Hospice Minor,Order of the Ashen Bell,"A small hospice village that takes only children, and turns away no fever."
+107,Vigil,Order of the Ashen Bell,A village that keeps a watcher awake in the chapel every night of the year.
+108,Cowlbeck,Order of the Ashen Bell,A stream village of robe-weavers; grey wool from here clothes the whole order.
+109,The Buried Chapel,Order of the Ashen Bell,A village built over a chapel sunk into the earth; services are held above it.
+110,Grange of the Ninth Hour,Order of the Ashen Bell,"Its workers rest at the ninth hour by rule, whatever the season or harvest."
+111,Ashen Well,Order of the Ashen Bell,A well village; the water is blessed daily and carted to sick hamlets.
+112,Bellthorpe,Order of the Ashen Bell,A thorpe where every house owes one day a year to bell-maintenance.
+113,Penitent's Rest,Order of the Ashen Bell,A lodging village for pilgrims walking off a sentence of penance.
+114,The Ashen Stair,Order of the Ashen Bell,"A cliff village of steps, donkeys, and a chapel that leans and stands."
+115,Grange of Embers,Order of the Ashen Bell,The order's charcoal farm; its burners are all lay brothers under vows.
+116,Waxford,Order of the Ashen Bell,"A ford village trading in wax and honey, tithed to the mother house."
+117,The Hushed Village,Order of the Ashen Bell,"No bell, no market cries, no dogs by rule; traders find it unnerving and profitable."
+118,Ashen Holt,Order of the Ashen Bell,A wood grange raising pigs on mast for the hospices' kitchens.
+119,Chapel of the Ford,Order of the Ashen Bell,A ford chapel with a village of toll-free lodging and very plain food.
+120,Last Bell,Order of the Ashen Bell,"The order's furthest grange, facing the grasslands; its bell answers the mother house's on feast days, weather permitting."
+121,The Salt Lick Camps,Saltgrass Hosts,The great gathering ground where the hosts trade horses and settle marriages.
+122,Bittergrass Wells,Saltgrass Hosts,A well line in the dry grass; every camp's right to water is reckoned here.
+123,Horsefair Hollow,Saltgrass Hosts,A seasonal camp that becomes the largest horse market in the Hundreds each autumn.
+124,The Wind Graves,Saltgrass Hosts,A burial ground of low mounds where the riders leave their dead to the wind.
+125,Farwater Camp,Saltgrass Hosts,The furthest reliable water on the eastern grazing; camps queue by seniority.
+126,The Broken Wheel,Saltgrass Hosts,"A camp named for a trader's wagon abandoned a generation ago, now a landmark shrine."
+127,Saltpan Edge,Saltgrass Hosts,A camp at the white pans where salt is scraped and fought over.
+128,Mare's Rest,Saltgrass Hosts,A sheltered valley camp where brood mares are wintered.
+129,The Tall Grass Ford,Saltgrass Hosts,A river camp where the grass stands over a rider's head in wet years.
+130,Dustwell,Saltgrass Hosts,A deep well camp; in drought years its water is measured by the cup.
+131,The Smoking Ground,Saltgrass Hosts,A camp by ground that steams in winter; horses will not graze there.
+132,Foal Creek,Saltgrass Hosts,A spring camp where the year's foals are first counted and named.
+133,The Red Saddle Camp,Saltgrass Hosts,Seat of a senior host family; its saddle-cloths are dyed with madder.
+134,Long Mane Hollow,Saltgrass Hosts,A camp of horse-breakers; every host sends its worst colts here.
+135,The Ash Wind Camp,Saltgrass Hosts,A camp downwind of the old burning-grounds; its people are said to dream true.
+136,Greymare Wells,Saltgrass Hosts,"Wells named for a mare that found water in the great drought, so the story goes."
+137,The Cart Graves,Saltgrass Hosts,"A camp by a row of buried trader carts, markers of a bad year on the road."
+138,Salt Creek Crossing,Saltgrass Hosts,Where caravan roads meet the grazing; tolls are taken in salt and news.
+139,The Howling Camp,Saltgrass Hosts,A winter camp in a wind-cut hollow; the sound keeps strangers awake and locals home.
+140,Bridle Rock,Saltgrass Hosts,"A camp under a rock shaped, generously, like a bridle; oaths are sworn on it."
+141,The Mare Pools,Saltgrass Hosts,Shallow pools where mares foal in the reeds; guarded through spring.
+142,Dry Sea Camp,Saltgrass Hosts,A camp on a cracked clay flat that looks like a lake bed; mirages trouble travellers.
+143,The Bone Yards,Saltgrass Hosts,A camp by the hosts' old battleground; bones still surface after rain.
+144,Sweetwater Camp,Saltgrass Hosts,The one sweet spring in bitter country; marriages are arranged here at midsummer.
+145,The Lame Horse Camp,Saltgrass Hosts,A camp of horse-healers and farriers; crippled stock is traded cheap and mended dear.
+146,Wolfgrass Camp,Saltgrass Hosts,"A camp in wolf country; its dogs are half the size of ponies, or so traders claim."
+147,The Farrier's Wells,Saltgrass Hosts,A well camp with a permanent forge; the only anvil on the open grass.
+148,High Grass Camp,Saltgrass Hosts,"A summer camp on the high grazing, struck and moved with the rains."
+149,The Salt Road Camp,Saltgrass Hosts,A camp taxing the salt caravans in kind; its store tents are white with it.
+150,Ember Grass Camp,Saltgrass Hosts,A camp where grass fires are set by custom each spring to renew the grazing.
+151,The Widow's Herd,Saltgrass Hosts,A camp run by a widowed herd-mistress whose stock outnumbers any two families'.
+152,Colt Creek,Saltgrass Hosts,A camp where yearling colts are traded and races are run for bride-price.
+153,The Stone Horse,Saltgrass Hosts,A camp by a weathered standing stone; riders touch it for luck before long rides.
+154,Bitter Well Camp,Saltgrass Hosts,The water is drinkable and barely; its people pride themselves on needing less.
+155,The Long Ride Camp,Saltgrass Hosts,The mustering ground from which the hosts' great rides set out.
+156,Milk Creek,Saltgrass Hosts,"A camp famous for mare's milk, cheese, and a fermented drink that floors lowlanders."
+157,The Grazing Stones,Saltgrass Hosts,A camp among old boundary stones whose makers no one remembers.
+158,Ashfall Camp,Saltgrass Hosts,A camp that moves ahead of the burning season; its tents are patched with hide.
+159,The Last Water,Saltgrass Hosts,The final well before the dry country; no camp may refuse water here by custom.
+160,Horsebone Hollow,Saltgrass Hosts,"A hollow white with old bones, used as a landmark and a warning."
+161,Bondwick,Coinsworn Companies,"A town where company contracts are written, sealed, and witnessed for a fee."
+162,Spearman's Rest,Coinsworn Companies,A village of retired hired spears; every garden fence is a pike shaft.
+163,The Red Ledger Inn-yard,Coinsworn Companies,A walled yard town where companies muster and their debts are read aloud.
+164,Coinford,Coinsworn Companies,A ford town where pay-chests are exchanged under guard at each new moon.
+165,Halberd Row,Coinsworn Companies,A street-village of weapon-smiths serving the companies; no ploughshares made here.
+166,Widow's Portion,Coinsworn Companies,A village endowed to keep dead soldiers' widows; companies pay into it by contract.
+167,The Muster Field,Coinsworn Companies,"A permanent camp town on the spring muster ground, empty half the year."
+168,Sealwick,Coinsworn Companies,A village of notaries and seal-cutters; a forged seal hangs a man here.
+169,Paymere,Coinsworn Companies,A lake town where companies winter and spend; prices double when the lake freezes.
+170,The Broken Lance,Coinsworn Companies,A camp town named for its inn sign and for the company that retired there whole.
+171,Armourer's Holt,Coinsworn Companies,A wood-edge village of mail-menders and harness-makers.
+172,Casualty Wick,Coinsworn Companies,"A village of surgeons, bone-setters, and carters who follow the companies."
+173,The Ninth Company Yard,Coinsworn Companies,"A muster yard that one famous company rents in perpetuity, empty or not."
+174,Oathcoin,Coinsworn Companies,A market town where new companies swear on the great coin kept in its chapel.
+175,Fletcham,Coinsworn Companies,Arrow-makers and bowstave traders; companies buy out the whole year's making.
+176,The Grey Ranks,Coinsworn Companies,A retirement village of old soldiers who drill the town boys on feast days.
+177,Bondmere Grange,Coinsworn Companies,A farm that provisions companies on credit against sealed bonds.
+178,Sutler's Row,Coinsworn Companies,"A camp-followers' town of traders, cooks, and laundresses that moves with the musters."
+179,The Half-Pay Houses,Coinsworn Companies,A village where wounded men live on half-pay owed by three companies.
+180,Ironwick,Coinsworn Companies,A smithing village under contract to shoe and arm one company exclusively.
+181,The Captains' Table,Coinsworn Companies,A town whose inn seats captains by seniority; the order has caused two duels.
+182,Musterbridge,Coinsworn Companies,A bridge town that charges companies by the spear at crossing.
+183,Woundwait,Coinsworn Companies,A hospice village by an old battlefield; men still arrive claiming old wounds and old pay.
+184,The Sealed Chest,Coinsworn Companies,A strongroom village built around the companies' shared pay vault and its six keyholders.
+185,Pikestaff Hollow,Coinsworn Companies,A village that cuts and seasons pike shafts; its woods are guarded like coin.
+186,Lanceford,Coinsworn Companies,A ford town where a company once held the crossing a full winter for pay.
+187,The Quiet Muster,Coinsworn Companies,A muster ground where a company assembled and never marched; the town lives off the story.
+188,Bonfire Wick,Coinsworn Companies,"A village that burns the old contract rolls each new year, in public, with ale."
+189,Shieldmere,Coinsworn Companies,A lake village of shield-makers; painted shields dry on every gable.
+190,The Last Muster,Coinsworn Companies,"The furthest company town, at the edge of the Hundreds, hiring for roads no one else will walk."
+191,Arrears,Coinsworn Companies,A village named for what it is owed; its people take payment in kind and remember every pennyweight.
+192,Campmarket,Coinsworn Companies,"A market town that exists only when the companies are in camp, and is richer than most that stand all year."
+193,The Surgeon's Yard,Coinsworn Companies,A yard town of leeches and sawbones attached to no company and loyal to all coin.
+194,Halberd Ford,Coinsworn Companies,A ford where two companies fought over precedence; the dead are buried on both banks.
+195,Paywick Minor,Coinsworn Companies,A small pay-village that handles the companies' widows' portions and orphans' shares.
+196,The Veteran's Acre,Coinsworn Companies,A village of one-acre plots granted to men who served twenty campaigns.
+197,Bondfire Hollow,Coinsworn Companies,A hollow where defaulted bonds are burned and defaulters' names read out.
+198,Spearcart,Coinsworn Companies,"A village of carters who move company baggage; their carts are armoured, their mules are not."
+199,The Empty Purse,Coinsworn Companies,"A camp town that lives by lending to soldiers between pays, at rates the order condemns."
+200,Final Bond,Coinsworn Companies,"The last village on the companies' road; every contract ends, and every deserter is sought, here."
+201,Thornshaw,Hearthcrown,known for a market cross where tolls are taken in grain.
+202,Greatburgh,Hearthcrown,known for a water mill that grinds for three villages round.
+203,Littlewick,Hearthcrown,"known for a toll bridge over a slow, reed-choked river."
+204,Oxton,Hearthcrown,known for a royal manor with a hall of carved oak.
+205,Marshton,Hearthcrown,"known for a weekly fair for cattle, cloth and salt."
+206,Ravenworth,Hearthcrown,known for a ferry landing busy at harvest time.
+207,Honeywick,Hearthcrown,known for granaries that feed the king's household in winter.
+208,Swanwall,Hearthcrown,known for a mint that strikes small silver pennies.
+209,Eastmoor,Hearthcrown,known for a stud farm breeding destriers for the crown.
+210,Broadbrook,Hearthcrown,known for a quarry of pale stone for church and wall.
+211,Ashhill,Hearthcrown,known for a fulling mill and a row of dyers' vats.
+212,Aldergate,Hearthcrown,known for a hunting lodge used by the king's huntsmen.
+213,Saltshaw,Hearthcrown,known for a salt pan works along the marsh edge.
+214,Honeygate,Hearthcrown,known for a garrison that watches the old Roman road.
+215,Littlegate,Hearthcrown,"known for a vineyard on a south-facing slope, rare this far north."
+216,Redwick,Hearthcrown,known for a tannery whose stink carries a mile downwind.
+217,Southbrook,Hearthcrown,known for a shrine where travellers leave iron nails for luck.
+218,Elmstead,Hearthcrown,known for a beacon hill lit when raiders are sighted.
+219,Lowford,Hearthcrown,known for a pottery kiln firing red ware for the region.
+220,Aldershaw,Hearthcrown,known for a fish weir that takes eels by the barrel.
+221,Greywick,Hearthcrown,known for a market cross where tolls are taken in grain.
+222,Lowton,Hearthcrown,known for a water mill that grinds for three villages round.
+223,Elmfield,Hearthcrown,"known for a toll bridge over a slow, reed-choked river."
+224,Blackburgh,Hearthcrown,known for a royal manor with a hall of carved oak.
+225,Wolfmoor,Hearthcrown,"known for a weekly fair for cattle, cloth and salt."
+226,Eastham,Hearthcrown,known for a ferry landing busy at harvest time.
+227,Kingwick,Hearthcrown,known for granaries that feed the king's household in winter.
+228,Westgate,Hearthcrown,known for a mint that strikes small silver pennies.
+229,Ironden,Hearthcrown,known for a stud farm breeding destriers for the crown.
+230,Marshwick,Hearthcrown,known for a quarry of pale stone for church and wall.
+231,Broadgate,Hearthcrown,known for a fulling mill and a row of dyers' vats.
+232,Greyton,Hearthcrown,known for a hunting lodge used by the king's huntsmen.
+233,Honeymoor,Hearthcrown,known for a salt pan works along the marsh edge.
+234,Goldgate,Hearthcrown,known for a garrison that watches the old Roman road.
+235,Queenley,Hearthcrown,"known for a vineyard on a south-facing slope, rare this far north."
+236,Northford,Hearthcrown,known for a tannery whose stink carries a mile downwind.
+237,Oxburgh,Hearthcrown,known for a shrine where travellers leave iron nails for luck.
+238,Southham,Hearthcrown,known for a beacon hill lit when raiders are sighted.
+239,Greyden,Hearthcrown,known for a pottery kiln firing red ware for the region.
+240,Hartford,Hearthcrown,known for a fish weir that takes eels by the barrel.
+241,Westhurst,Hearthcrown,known for a market cross where tolls are taken in grain.
+242,Kingmoor,Hearthcrown,known for a water mill that grinds for three villages round.
+243,Ravenley,Hearthcrown,"known for a toll bridge over a slow, reed-choked river."
+244,Whiteford,Hearthcrown,known for a royal manor with a hall of carved oak.
+245,Eastthorpe,Hearthcrown,"known for a weekly fair for cattle, cloth and salt."
+246,Newton,Hearthcrown,known for a ferry landing busy at harvest time.
+247,Newbourne,Hearthcrown,known for granaries that feed the king's household in winter.
+248,Lowden,Hearthcrown,known for a mint that strikes small silver pennies.
+249,Oxhill,Hearthcrown,known for a stud farm breeding destriers for the crown.
+250,Redhill,Hearthcrown,known for a quarry of pale stone for church and wall.
+251,Saltley,Hearthcrown,known for a fulling mill and a row of dyers' vats.
+252,Millthorpe,Hearthcrown,known for a hunting lodge used by the king's huntsmen.
+253,Southwick,Hearthcrown,known for a salt pan works along the marsh edge.
+254,Wheatmoor,Hearthcrown,known for a garrison that watches the old Roman road.
+255,Marshmoor,Hearthcrown,"known for a vineyard on a south-facing slope, rare this far north."
+256,Thorncombe,Hearthcrown,known for a tannery whose stink carries a mile downwind.
+257,Bridgeworth,Hearthcrown,known for a shrine where travellers leave iron nails for luck.
+258,Redcombe,Hearthcrown,known for a beacon hill lit when raiders are sighted.
+259,Ironwall,Hearthcrown,known for a pottery kiln firing red ware for the region.
+260,Eastburgh,Hearthcrown,known for a fish weir that takes eels by the barrel.
+261,Oakcombe,Hearthcrown,known for a market cross where tolls are taken in grain.
+262,Littlestead,Hearthcrown,known for a water mill that grinds for three villages round.
+263,Queenburgh,Hearthcrown,"known for a toll bridge over a slow, reed-choked river."
+264,Greatgate,Hearthcrown,known for a royal manor with a hall of carved oak.
+265,Alderhurst,Hearthcrown,"known for a weekly fair for cattle, cloth and salt."
+266,Oldley,Hearthcrown,known for a ferry landing busy at harvest time.
+267,Thornfield,Hearthcrown,known for granaries that feed the king's household in winter.
+268,Silverthorpe,Hearthcrown,known for a mint that strikes small silver pennies.
+269,Greatworth,Hearthcrown,known for a stud farm breeding destriers for the crown.
+270,Oxwick,Hearthcrown,known for a quarry of pale stone for church and wall.
+271,Raventon,Hearthcrown,known for a fulling mill and a row of dyers' vats.
+272,Stonefield,Hearthcrown,known for a hunting lodge used by the king's huntsmen.
+273,Elmcombe,Hearthcrown,known for a salt pan works along the marsh edge.
+274,Oakmoor,Hearthcrown,known for a garrison that watches the old Roman road.
+275,Millshaw,Hearthcrown,"known for a vineyard on a south-facing slope, rare this far north."
+276,Oldstead,Hearthcrown,known for a tannery whose stink carries a mile downwind.
+277,Whitewick,Hearthcrown,known for a shrine where travellers leave iron nails for luck.
+278,Blackhill,Hearthcrown,known for a beacon hill lit when raiders are sighted.
+279,Wolfburgh,Hearthcrown,known for a pottery kiln firing red ware for the region.
+280,Blackmoor,Hearthcrown,known for a fish weir that takes eels by the barrel.
+281,Newburgh,Hearthcrown,known for a market cross where tolls are taken in grain.
+282,Whitebourne,Hearthcrown,known for a water mill that grinds for three villages round.
+283,Bridgestead,Hearthcrown,"known for a toll bridge over a slow, reed-choked river."
+284,Wolfham,Hearthcrown,known for a royal manor with a hall of carved oak.
+285,Ashmoor,Hearthcrown,"known for a weekly fair for cattle, cloth and salt."
+286,Honeythorpe,Hearthcrown,known for a ferry landing busy at harvest time.
+287,Whitemoor,Hearthcrown,known for granaries that feed the king's household in winter.
+288,Swanbourne,Hearthcrown,known for a mint that strikes small silver pennies.
+289,Oxley,Hearthcrown,known for a stud farm breeding destriers for the crown.
+290,Littlewall,Hearthcrown,known for a quarry of pale stone for church and wall.
+291,Honeybrook,Hearthcrown,known for a fulling mill and a row of dyers' vats.
+292,Alderworth,Hearthcrown,known for a hunting lodge used by the king's huntsmen.
+293,Bridgeley,Hearthcrown,known for a salt pan works along the marsh edge.
+294,Littleworth,Hearthcrown,known for a garrison that watches the old Roman road.
+295,Marshshaw,Hearthcrown,"known for a vineyard on a south-facing slope, rare this far north."
+296,Whitewall,Hearthcrown,known for a tannery whose stink carries a mile downwind.
+297,Millhill,Hearthcrown,known for a shrine where travellers leave iron nails for luck.
+298,Northgate,Hearthcrown,known for a beacon hill lit when raiders are sighted.
+299,Wolfhill,Hearthcrown,known for a pottery kiln firing red ware for the region.
+300,Swanton,Hearthcrown,known for a fish weir that takes eels by the barrel.
+301,Longley,Hearthcrown,known for a market cross where tolls are taken in grain.
+302,Oakley,Hearthcrown,known for a water mill that grinds for three villages round.
+303,Ironton,Hearthcrown,"known for a toll bridge over a slow, reed-choked river."
+304,Ashbrook,Hearthcrown,known for a royal manor with a hall of carved oak.
+305,Lowstead,Hearthcrown,"known for a weekly fair for cattle, cloth and salt."
+306,Westshaw,Hearthcrown,known for a ferry landing busy at harvest time.
+307,Millham,Hearthcrown,known for granaries that feed the king's household in winter.
+308,Northburgh,Hearthcrown,known for a mint that strikes small silver pennies.
+309,Ashden,Hearthcrown,known for a stud farm breeding destriers for the crown.
+310,Thornton,Hearthcrown,known for a quarry of pale stone for church and wall.
+311,Ravenhurst,Hearthcrown,known for a fulling mill and a row of dyers' vats.
+312,Oldshaw,Hearthcrown,known for a hunting lodge used by the king's huntsmen.
+313,Redden,Hearthcrown,known for a salt pan works along the marsh edge.
+314,Littleton,Hearthcrown,known for a garrison that watches the old Roman road.
+315,Ironwick,Hearthcrown,"known for a vineyard on a south-facing slope, rare this far north."
+316,Littleshaw,Hearthcrown,known for a tannery whose stink carries a mile downwind.
+317,Oldgate,Hearthcrown,known for a shrine where travellers leave iron nails for luck.
+318,Redburgh,Hearthcrown,known for a beacon hill lit when raiders are sighted.
+319,Westley,Hearthcrown,known for a pottery kiln firing red ware for the region.
+320,Queenham,Hearthcrown,known for a fish weir that takes eels by the barrel.
+321,Elmbrook,Hearthcrown,known for a market cross where tolls are taken in grain.
+322,Goldwall,Hearthcrown,known for a water mill that grinds for three villages round.
+323,Newley,Hearthcrown,"known for a toll bridge over a slow, reed-choked river."
+324,Hawstead,Hearthcrown,known for a royal manor with a hall of carved oak.
+325,Harthill,Hearthcrown,"known for a weekly fair for cattle, cloth and salt."
+326,Kingthorpe,Hearthcrown,known for a ferry landing busy at harvest time.
+327,Eastgate,Hearthcrown,known for granaries that feed the king's household in winter.
+328,Blackhurst,Hearthcrown,known for a mint that strikes small silver pennies.
+329,Ashham,Hearthcrown,known for a stud farm breeding destriers for the crown.
+330,Oxthorpe,Hearthcrown,known for a quarry of pale stone for church and wall.
+331,Marshley,Hearthcrown,known for a fulling mill and a row of dyers' vats.
+332,Wolfcombe,Hearthcrown,known for a hunting lodge used by the king's huntsmen.
+333,Lowhurst,Hearthcrown,known for a salt pan works along the marsh edge.
+334,Barleybourne,Hearthcrown,known for a garrison that watches the old Roman road.
+335,Swanford,Hearthcrown,"known for a vineyard on a south-facing slope, rare this far north."
+336,Wolfley,Hearthcrown,known for a tannery whose stink carries a mile downwind.
+337,Hawden,Hearthcrown,known for a shrine where travellers leave iron nails for luck.
+338,Bridgehurst,Hearthcrown,known for a beacon hill lit when raiders are sighted.
+339,Queenhill,Hearthcrown,known for a pottery kiln firing red ware for the region.
+340,Oldthorpe,Hearthcrown,known for a fish weir that takes eels by the barrel.
+341,Irongate,Hearthcrown,known for a market cross where tolls are taken in grain.
+342,Redwall,Hearthcrown,known for a water mill that grinds for three villages round.
+343,Kinghurst,Hearthcrown,"known for a toll bridge over a slow, reed-choked river."
+344,Marshwall,Hearthcrown,known for a royal manor with a hall of carved oak.
+345,Broadley,Hearthcrown,"known for a weekly fair for cattle, cloth and salt."
+346,Redham,Hearthcrown,known for a ferry landing busy at harvest time.
+347,Greybourne,Hearthcrown,known for granaries that feed the king's household in winter.
+348,Barleyburgh,Hearthcrown,known for a mint that strikes small silver pennies.
+349,Whitefield,Hearthcrown,known for a stud farm breeding destriers for the crown.
+350,Whitehill,Hearthcrown,known for a quarry of pale stone for church and wall.
+351,Thornden,Hearthcrown,known for a fulling mill and a row of dyers' vats.
+352,Wolfwick,Hearthcrown,known for a hunting lodge used by the king's huntsmen.
+353,Swangate,Hearthcrown,known for a salt pan works along the marsh edge.
+354,Wheatgate,Hearthcrown,known for a garrison that watches the old Roman road.
+355,Ironstead,Hearthcrown,"known for a vineyard on a south-facing slope, rare this far north."
+356,Swanwick,Hearthcrown,known for a tannery whose stink carries a mile downwind.
+357,Blackgate,Hearthcrown,known for a shrine where travellers leave iron nails for luck.
+358,Marshham,Hearthcrown,known for a beacon hill lit when raiders are sighted.
+359,Lowburgh,Hearthcrown,known for a pottery kiln firing red ware for the region.
+360,Alderton,Hearthcrown,known for a fish weir that takes eels by the barrel.
+361,Nighthope,Barrow Clans,known for an oath stone where blood prices are sworn and settled.
+362,Oathness,Barrow Clans,known for a cattle fold built to withstand night reiving.
+363,Oathey,Barrow Clans,known for a chieftain's hall with a roof of turf and whalebone.
+364,Boarwater,Barrow Clans,known for a hot spring where the wounded are brought to heal.
+365,Blackholm,Barrow Clans,known for a standing stone circle older than any clan name.
+366,Ironskar,Barrow Clans,known for a salmon leap fished by right of ancient custom.
+367,Harethwaite,Barrow Clans,known for a peat cutting shared by four kindreds in turn.
+368,Torfell,Barrow Clans,known for a beacon cairn manned through the winter dark.
+369,Haregar,Barrow Clans,known for a burial ground of low mounds and carved posts.
+370,Torshaw,Barrow Clans,known for a meeting hollow where grudges are aired at midsummer.
+371,Felllaw,Barrow Clans,known for a wolf-hunting lodge paid in pelts each spring.
+372,Ashburn,Barrow Clans,known for a sea cave where smuggled salt is landed by night.
+373,Bonecleugh,Barrow Clans,"known for a horse fair where clan mares are traded, never sold to strangers."
+374,Crowcleugh,Barrow Clans,known for a smithy famed for pattern-welded blades.
+375,Ravenshaw,Barrow Clans,known for a granary pit sealed against raiders and damp.
+376,Stonekeld,Barrow Clans,known for a watchtower of dry stone above the pass.
+377,Boarhead,Barrow Clans,known for a sacred grove where no axe may be lifted.
+378,Torford,Barrow Clans,known for a ford where a famous ambush is still retold.
+379,Hareford,Barrow Clans,known for a winter shieling ground above the flood line.
+380,Torrigg,Barrow Clans,known for a skald's house where the old feuds are kept in verse.
+381,Skawshaw,Barrow Clans,known for an oath stone where blood prices are sworn and settled.
+382,Thornvik,Barrow Clans,known for a cattle fold built to withstand night reiving.
+383,Stoneburn,Barrow Clans,known for a chieftain's hall with a roof of turf and whalebone.
+384,Glenwater,Barrow Clans,known for a hot spring where the wounded are brought to heal.
+385,Eaglewater,Barrow Clans,known for a standing stone circle older than any clan name.
+386,Ironfell,Barrow Clans,known for a salmon leap fished by right of ancient custom.
+387,Sealaw,Barrow Clans,known for a peat cutting shared by four kindreds in turn.
+388,Oathshaw,Barrow Clans,known for a beacon cairn manned through the winter dark.
+389,Bonekeld,Barrow Clans,known for a burial ground of low mounds and carved posts.
+390,Windshaw,Barrow Clans,known for a meeting hollow where grudges are aired at midsummer.
+391,Windhead,Barrow Clans,known for a wolf-hunting lodge paid in pelts each spring.
+392,Fellthwaite,Barrow Clans,known for a sea cave where smuggled salt is landed by night.
+393,Emberholm,Barrow Clans,"known for a horse fair where clan mares are traded, never sold to strangers."
+394,Staglaw,Barrow Clans,known for a smithy famed for pattern-welded blades.
+395,Frostvik,Barrow Clans,known for a granary pit sealed against raiders and damp.
+396,Grimcleugh,Barrow Clans,known for a watchtower of dry stone above the pass.
+397,Cairnwater,Barrow Clans,known for a sacred grove where no axe may be lifted.
+398,Cairnfell,Barrow Clans,known for a ford where a famous ambush is still retold.
+399,Seaside,Barrow Clans,known for a winter shieling ground above the flood line.
+400,Bloodkeld,Barrow Clans,known for a skald's house where the old feuds are kept in verse.
+401,Torey,Barrow Clans,known for an oath stone where blood prices are sworn and settled.
+402,Harecleugh,Barrow Clans,known for a cattle fold built to withstand night reiving.
+403,Bearhead,Barrow Clans,known for a chieftain's hall with a roof of turf and whalebone.
+404,Blackwater,Barrow Clans,known for a hot spring where the wounded are brought to heal.
+405,Thornskar,Barrow Clans,known for a standing stone circle older than any clan name.
+406,Lynxwater,Barrow Clans,known for a salmon leap fished by right of ancient custom.
+407,Stormhope,Barrow Clans,known for a peat cutting shared by four kindreds in turn.
+408,Lynxvik,Barrow Clans,known for a beacon cairn manned through the winter dark.
+409,Stoneskar,Barrow Clans,known for a burial ground of low mounds and carved posts.
+410,Windside,Barrow Clans,known for a meeting hollow where grudges are aired at midsummer.
+411,Fellcleugh,Barrow Clans,known for a wolf-hunting lodge paid in pelts each spring.
+412,Boneholm,Barrow Clans,known for a sea cave where smuggled salt is landed by night.
+413,Cairnvik,Barrow Clans,"known for a horse fair where clan mares are traded, never sold to strangers."
+414,Lynxgar,Barrow Clans,known for a smithy famed for pattern-welded blades.
+415,Thornness,Barrow Clans,known for a granary pit sealed against raiders and damp.
+416,Fellholm,Barrow Clans,known for a watchtower of dry stone above the pass.
+417,Windlaw,Barrow Clans,known for a sacred grove where no axe may be lifted.
+418,Torwater,Barrow Clans,known for a ford where a famous ambush is still retold.
+419,Cairnford,Barrow Clans,known for a winter shieling ground above the flood line.
+420,Thornlaw,Barrow Clans,known for a skald's house where the old feuds are kept in verse.
+421,Nightgar,Barrow Clans,known for an oath stone where blood prices are sworn and settled.
+422,Eaglegar,Barrow Clans,known for a cattle fold built to withstand night reiving.
+423,Ravenrigg,Barrow Clans,known for a chieftain's hall with a roof of turf and whalebone.
+424,Emberrigg,Barrow Clans,known for a hot spring where the wounded are brought to heal.
+425,Dungar,Barrow Clans,known for a standing stone circle older than any clan name.
+426,Crowkeld,Barrow Clans,known for a salmon leap fished by right of ancient custom.
+427,Stagcleugh,Barrow Clans,known for a peat cutting shared by four kindreds in turn.
+428,Bearness,Barrow Clans,known for a beacon cairn manned through the winter dark.
+429,Wolfshaw,Barrow Clans,known for a burial ground of low mounds and carved posts.
+430,Crowwater,Barrow Clans,known for a meeting hollow where grudges are aired at midsummer.
+431,Eagleside,Barrow Clans,known for a wolf-hunting lodge paid in pelts each spring.
+432,Boneside,Barrow Clans,known for a sea cave where smuggled salt is landed by night.
+433,Windburn,Barrow Clans,"known for a horse fair where clan mares are traded, never sold to strangers."
+434,Crowburn,Barrow Clans,known for a smithy famed for pattern-welded blades.
+435,Staghope,Barrow Clans,known for a granary pit sealed against raiders and damp.
+436,Thornhope,Barrow Clans,known for a watchtower of dry stone above the pass.
+437,Blackgar,Barrow Clans,known for a sacred grove where no axe may be lifted.
+438,Torvik,Barrow Clans,known for a ford where a famous ambush is still retold.
+439,Skawford,Barrow Clans,known for a winter shieling ground above the flood line.
+440,Gleney,Barrow Clans,known for a skald's house where the old feuds are kept in verse.
+441,Nightshaw,Barrow Clans,known for an oath stone where blood prices are sworn and settled.
+442,Glenfell,Barrow Clans,known for a cattle fold built to withstand night reiving.
+443,Lynxcleugh,Barrow Clans,known for a chieftain's hall with a roof of turf and whalebone.
+444,Glenshaw,Barrow Clans,known for a hot spring where the wounded are brought to heal.
+445,Ashvik,Barrow Clans,known for a standing stone circle older than any clan name.
+446,Oathhope,Barrow Clans,known for a salmon leap fished by right of ancient custom.
+447,Fellgar,Barrow Clans,known for a peat cutting shared by four kindreds in turn.
+448,Frostgar,Barrow Clans,known for a beacon cairn manned through the winter dark.
+449,Eaglevik,Barrow Clans,known for a burial ground of low mounds and carved posts.
+450,Harefell,Barrow Clans,known for a meeting hollow where grudges are aired at midsummer.
+451,Searigg,Barrow Clans,known for a wolf-hunting lodge paid in pelts each spring.
+452,Wolfthwaite,Barrow Clans,known for a sea cave where smuggled salt is landed by night.
+453,Stagfell,Barrow Clans,"known for a horse fair where clan mares are traded, never sold to strangers."
+454,Crowhope,Barrow Clans,known for a smithy famed for pattern-welded blades.
+455,Stagvik,Barrow Clans,known for a granary pit sealed against raiders and damp.
+456,Seaholm,Barrow Clans,known for a watchtower of dry stone above the pass.
+457,Oathvik,Barrow Clans,known for a sacred grove where no axe may be lifted.
+458,Stormgar,Barrow Clans,known for a ford where a famous ambush is still retold.
+459,Blackshaw,Barrow Clans,known for a winter shieling ground above the flood line.
+460,Blackburn,Barrow Clans,known for a skald's house where the old feuds are kept in verse.
+461,Cairnkeld,Barrow Clans,known for an oath stone where blood prices are sworn and settled.
+462,Crowthwaite,Barrow Clans,known for a cattle fold built to withstand night reiving.
+463,Bloodgar,Barrow Clans,known for a chieftain's hall with a roof of turf and whalebone.
+464,Harekeld,Barrow Clans,known for a hot spring where the wounded are brought to heal.
+465,Staggar,Barrow Clans,known for a standing stone circle older than any clan name.
+466,Glenhead,Barrow Clans,known for a salmon leap fished by right of ancient custom.
+467,Seavik,Barrow Clans,known for a peat cutting shared by four kindreds in turn.
+468,Glencleugh,Barrow Clans,known for a beacon cairn manned through the winter dark.
+469,Skawrigg,Barrow Clans,known for a burial ground of low mounds and carved posts.
+470,Eaglethwaite,Barrow Clans,known for a meeting hollow where grudges are aired at midsummer.
+471,Frostkeld,Barrow Clans,known for a wolf-hunting lodge paid in pelts each spring.
+472,Wolfskar,Barrow Clans,known for a sea cave where smuggled salt is landed by night.
+473,Grimholm,Barrow Clans,"known for a horse fair where clan mares are traded, never sold to strangers."
+474,Stormrigg,Barrow Clans,known for a smithy famed for pattern-welded blades.
+475,Lynxford,Barrow Clans,known for a granary pit sealed against raiders and damp.
+476,Crowey,Barrow Clans,known for a watchtower of dry stone above the pass.
+477,Bonegar,Barrow Clans,known for a sacred grove where no axe may be lifted.
+478,Embershaw,Barrow Clans,known for a ford where a famous ambush is still retold.
+479,Blackvik,Barrow Clans,known for a winter shieling ground above the flood line.
+480,Stormey,Barrow Clans,known for a skald's house where the old feuds are kept in verse.
+481,Skawlaw,Barrow Clans,known for an oath stone where blood prices are sworn and settled.
+482,Harevik,Barrow Clans,known for a cattle fold built to withstand night reiving.
+483,Boarkeld,Barrow Clans,known for a chieftain's hall with a roof of turf and whalebone.
+484,Dunvik,Barrow Clans,known for a hot spring where the wounded are brought to heal.
+485,Emberness,Barrow Clans,known for a standing stone circle older than any clan name.
+486,Bearhope,Barrow Clans,known for a salmon leap fished by right of ancient custom.
+487,Lynxrigg,Barrow Clans,known for a peat cutting shared by four kindreds in turn.
+488,Bloodshaw,Barrow Clans,known for a beacon cairn manned through the winter dark.
+489,Frosthope,Barrow Clans,known for a burial ground of low mounds and carved posts.
+490,Eagleness,Barrow Clans,known for a meeting hollow where grudges are aired at midsummer.
+491,Boneey,Barrow Clans,known for a wolf-hunting lodge paid in pelts each spring.
+492,Nightvik,Barrow Clans,known for a sea cave where smuggled salt is landed by night.
+493,Emberey,Barrow Clans,"known for a horse fair where clan mares are traded, never sold to strangers."
+494,Emberford,Barrow Clans,known for a smithy famed for pattern-welded blades.
+495,Ashholm,Barrow Clans,known for a granary pit sealed against raiders and damp.
+496,Seacleugh,Barrow Clans,known for a watchtower of dry stone above the pass.
+497,Skawthwaite,Barrow Clans,known for a sacred grove where no axe may be lifted.
+498,Ravencleugh,Barrow Clans,known for a ford where a famous ambush is still retold.
+499,Dunwater,Barrow Clans,known for a winter shieling ground above the flood line.
+500,Ashshaw,Barrow Clans,known for a skald's house where the old feuds are kept in verse.
+501,Nightness,Barrow Clans,known for an oath stone where blood prices are sworn and settled.
+502,Crowrigg,Barrow Clans,known for a cattle fold built to withstand night reiving.
+503,Boarlaw,Barrow Clans,known for a chieftain's hall with a roof of turf and whalebone.
+504,Boneness,Barrow Clans,known for a hot spring where the wounded are brought to heal.
+505,Boneshaw,Barrow Clans,known for a standing stone circle older than any clan name.
+506,Boarrigg,Barrow Clans,known for a salmon leap fished by right of ancient custom.
+507,Thorngar,Barrow Clans,known for a peat cutting shared by four kindreds in turn.
+508,Fellness,Barrow Clans,known for a beacon cairn manned through the winter dark.
+509,Nightside,Barrow Clans,known for a burial ground of low mounds and carved posts.
+510,Thorncleugh,Barrow Clans,known for a meeting hollow where grudges are aired at midsummer.
+511,Glenthwaite,Barrow Clans,known for a wolf-hunting lodge paid in pelts each spring.
+512,Eaglehope,Barrow Clans,known for a sea cave where smuggled salt is landed by night.
+513,Stagford,Barrow Clans,"known for a horse fair where clan mares are traded, never sold to strangers."
+514,Stormwater,Barrow Clans,known for a smithy famed for pattern-welded blades.
+515,Bearskar,Barrow Clans,known for a granary pit sealed against raiders and damp.
+516,Frosthead,Barrow Clans,known for a watchtower of dry stone above the pass.
+517,Boneburn,Barrow Clans,known for a sacred grove where no axe may be lifted.
+518,Torlaw,Barrow Clans,known for a ford where a famous ambush is still retold.
+519,Thornrigg,Barrow Clans,known for a winter shieling ground above the flood line.
+520,Crowholm,Barrow Clans,known for a skald's house where the old feuds are kept in verse.
+521,Chapelcross,Order of the Ashen Bell,known for a healing well whose water is carried to the sick for miles.
+522,Anchorden,Order of the Ashen Bell,known for a scriptorium copying psalters through the winter.
+523,Saint Branham,Order of the Ashen Bell,known for a hospice giving bread and a bed to any pilgrim.
+524,Bellcross,Order of the Ashen Bell,"known for a bell tower rung at dawn, dusk and in fog."
+525,Saint Edton,Order of the Ashen Bell,known for a herb garden tended for physic and poultice.
+526,Cloisterham,Order of the Ashen Bell,known for a reliquary chapel drawing pilgrims each feast day.
+527,Palmthorpe,Order of the Ashen Bell,known for a tithe barn storing grain against famine years.
+528,Grangeworth,Order of the Ashen Bell,known for a leper house set apart beyond the fields.
+529,Penitentford,Order of the Ashen Bell,known for a school where oblates learn their letters.
+530,Saint Delden,Order of the Ashen Bell,known for a dove cote whose birds carry messages between houses.
+531,Saint Aldcombe,Order of the Ashen Bell,known for a vineyard kept for altar wine alone.
+532,Lavenderbridge,Order of the Ashen Bell,known for a workshop carving altarpieces and grave slabs.
+533,Saint Corcross,Order of the Ashen Bell,known for a ferry kept free for pilgrims by endowment.
+534,Abbeygrange,Order of the Ashen Bell,"known for a hermitage on a crag, reached by a rope ladder."
+535,Wellden,Order of the Ashen Bell,known for a granary that lends seed corn at no interest.
+536,Relicwell,Order of the Ashen Bell,known for a candle works supplying churches for a day's ride round.
+537,Saint Illey,Order of the Ashen Bell,known for a guest hall where even armed men must leave their swords.
+538,Saint Helcross,Order of the Ashen Bell,known for a burial ground for the unclaimed dead of the roads.
+539,Bellfield,Order of the Ashen Bell,known for a press house making oil from nuts and seed.
+540,Penitentwick,Order of the Ashen Bell,known for a watch kept through the night in prayer for the drowned.
+541,Crosscross,Order of the Ashen Bell,known for a healing well whose water is carried to the sick for miles.
+542,Bellchapel,Order of the Ashen Bell,known for a scriptorium copying psalters through the winter.
+543,Anchorworth,Order of the Ashen Bell,known for a hospice giving bread and a bed to any pilgrim.
+544,Gracebridge,Order of the Ashen Bell,"known for a bell tower rung at dawn, dusk and in fog."
+545,Cloisterton,Order of the Ashen Bell,known for a herb garden tended for physic and poultice.
+546,Grangeford,Order of the Ashen Bell,known for a reliquary chapel drawing pilgrims each feast day.
+547,Scriptorcell,Order of the Ashen Bell,known for a tithe barn storing grain against famine years.
+548,Saint Edchapel,Order of the Ashen Bell,known for a leper house set apart beyond the fields.
+549,Grangecombe,Order of the Ashen Bell,known for a school where oblates learn their letters.
+550,Penitentcross,Order of the Ashen Bell,known for a dove cote whose birds carry messages between houses.
+551,Saint Falwell,Order of the Ashen Bell,known for a vineyard kept for altar wine alone.
+552,Hermitchapel,Order of the Ashen Bell,known for a workshop carving altarpieces and grave slabs.
+553,Cellcross,Order of the Ashen Bell,known for a ferry kept free for pilgrims by endowment.
+554,Vigilcell,Order of the Ashen Bell,"known for a hermitage on a crag, reached by a rope ladder."
+555,Anchorminster,Order of the Ashen Bell,known for a granary that lends seed corn at no interest.
+556,Saint Corwick,Order of the Ashen Bell,known for a candle works supplying churches for a day's ride round.
+557,Saint Falstead,Order of the Ashen Bell,known for a guest hall where even armed men must leave their swords.
+558,Bellbridge,Order of the Ashen Bell,known for a burial ground for the unclaimed dead of the roads.
+559,Candlehurst,Order of the Ashen Bell,known for a press house making oil from nuts and seed.
+560,Palmwick,Order of the Ashen Bell,known for a watch kept through the night in prayer for the drowned.
+561,Psalmford,Order of the Ashen Bell,known for a healing well whose water is carried to the sick for miles.
+562,Crossbridge,Order of the Ashen Bell,known for a scriptorium copying psalters through the winter.
+563,Saint Kelcell,Order of the Ashen Bell,known for a hospice giving bread and a bed to any pilgrim.
+564,Saint Helford,Order of the Ashen Bell,"known for a bell tower rung at dawn, dusk and in fog."
+565,Hospicewell,Order of the Ashen Bell,known for a herb garden tended for physic and poultice.
+566,Saint Falworth,Order of the Ashen Bell,known for a reliquary chapel drawing pilgrims each feast day.
+567,Sanctumton,Order of the Ashen Bell,known for a tithe barn storing grain against famine years.
+568,Saint Kelchapel,Order of the Ashen Bell,known for a leper house set apart beyond the fields.
+569,Sanctumwell,Order of the Ashen Bell,known for a school where oblates learn their letters.
+570,Wellhurst,Order of the Ashen Bell,known for a dove cote whose birds carry messages between houses.
+571,Saint Delfield,Order of the Ashen Bell,known for a vineyard kept for altar wine alone.
+572,Hermitbridge,Order of the Ashen Bell,known for a workshop carving altarpieces and grave slabs.
+573,Saint Kelford,Order of the Ashen Bell,known for a ferry kept free for pilgrims by endowment.
+574,Ashwick,Order of the Ashen Bell,"known for a hermitage on a crag, reached by a rope ladder."
+575,Abbeyley,Order of the Ashen Bell,known for a granary that lends seed corn at no interest.
+576,Shrineworth,Order of the Ashen Bell,known for a candle works supplying churches for a day's ride round.
+577,Minstergate,Order of the Ashen Bell,known for a guest hall where even armed men must leave their swords.
+578,Saint Corcombe,Order of the Ashen Bell,known for a burial ground for the unclaimed dead of the roads.
+579,Relicford,Order of the Ashen Bell,known for a press house making oil from nuts and seed.
+580,Myrrhton,Order of the Ashen Bell,known for a watch kept through the night in prayer for the drowned.
+581,Saint Helthorpe,Order of the Ashen Bell,known for a healing well whose water is carried to the sick for miles.
+582,Saint Garley,Order of the Ashen Bell,known for a scriptorium copying psalters through the winter.
+583,Prioryminster,Order of the Ashen Bell,known for a hospice giving bread and a bed to any pilgrim.
+584,Pilgrimcross,Order of the Ashen Bell,"known for a bell tower rung at dawn, dusk and in fog."
+585,Saint Edwell,Order of the Ashen Bell,known for a herb garden tended for physic and poultice.
+586,Chapelhurst,Order of the Ashen Bell,known for a reliquary chapel drawing pilgrims each feast day.
+587,Saint Delham,Order of the Ashen Bell,known for a tithe barn storing grain against famine years.
+588,Saint Kelbridge,Order of the Ashen Bell,known for a leper house set apart beyond the fields.
+589,Shrineford,Order of the Ashen Bell,known for a school where oblates learn their letters.
+590,Minsterhurst,Order of the Ashen Bell,known for a dove cote whose birds carry messages between houses.
+591,Scriptorley,Order of the Ashen Bell,known for a vineyard kept for altar wine alone.
+592,Palmgrange,Order of the Ashen Bell,known for a workshop carving altarpieces and grave slabs.
+593,Candlegate,Order of the Ashen Bell,known for a ferry kept free for pilgrims by endowment.
+594,Shrinegrange,Order of the Ashen Bell,"known for a hermitage on a crag, reached by a rope ladder."
+595,Saint Corford,Order of the Ashen Bell,known for a granary that lends seed corn at no interest.
+596,Prioryford,Order of the Ashen Bell,known for a candle works supplying churches for a day's ride round.
+597,Minsterbridge,Order of the Ashen Bell,known for a guest hall where even armed men must leave their swords.
+598,Hermitthorpe,Order of the Ashen Bell,known for a burial ground for the unclaimed dead of the roads.
+599,Saint Branhurst,Order of the Ashen Bell,known for a press house making oil from nuts and seed.
+600,Scriptorton,Order of the Ashen Bell,known for a watch kept through the night in prayer for the drowned.
+601,Relicminster,Order of the Ashen Bell,known for a healing well whose water is carried to the sick for miles.
+602,Mercythorpe,Order of the Ashen Bell,known for a scriptorium copying psalters through the winter.
+603,Candlefield,Order of the Ashen Bell,known for a hospice giving bread and a bed to any pilgrim.
+604,Saint Aldley,Order of the Ashen Bell,"known for a bell tower rung at dawn, dusk and in fog."
+605,Penitentham,Order of the Ashen Bell,known for a herb garden tended for physic and poultice.
+606,Scriptorstead,Order of the Ashen Bell,known for a reliquary chapel drawing pilgrims each feast day.
+607,Palmbridge,Order of the Ashen Bell,known for a tithe barn storing grain against famine years.
+608,Graceham,Order of the Ashen Bell,known for a leper house set apart beyond the fields.
+609,Saint Branstead,Order of the Ashen Bell,known for a school where oblates learn their letters.
+610,Saint Brancombe,Order of the Ashen Bell,known for a dove cote whose birds carry messages between houses.
+611,Hermitley,Order of the Ashen Bell,known for a vineyard kept for altar wine alone.
+612,Saint Ilton,Order of the Ashen Bell,known for a workshop carving altarpieces and grave slabs.
+613,Saint Falbridge,Order of the Ashen Bell,known for a ferry kept free for pilgrims by endowment.
+614,Saint Kelgate,Order of the Ashen Bell,"known for a hermitage on a crag, reached by a rope ladder."
+615,Shrinecell,Order of the Ashen Bell,known for a granary that lends seed corn at no interest.
+616,Grangecross,Order of the Ashen Bell,known for a candle works supplying churches for a day's ride round.
+617,Candleminster,Order of the Ashen Bell,known for a guest hall where even armed men must leave their swords.
+618,Penitentcombe,Order of the Ashen Bell,known for a burial ground for the unclaimed dead of the roads.
+619,Almscell,Order of the Ashen Bell,known for a press house making oil from nuts and seed.
+620,Bellton,Order of the Ashen Bell,known for a watch kept through the night in prayer for the drowned.
+621,Gracegrange,Order of the Ashen Bell,known for a healing well whose water is carried to the sick for miles.
+622,Saint Falcombe,Order of the Ashen Bell,known for a scriptorium copying psalters through the winter.
+623,Abbeycross,Order of the Ashen Bell,known for a hospice giving bread and a bed to any pilgrim.
+624,Sanctumstead,Order of the Ashen Bell,"known for a bell tower rung at dawn, dusk and in fog."
+625,Oratorythorpe,Order of the Ashen Bell,known for a herb garden tended for physic and poultice.
+626,Vigilworth,Order of the Ashen Bell,known for a reliquary chapel drawing pilgrims each feast day.
+627,Pilgrimcombe,Order of the Ashen Bell,known for a tithe barn storing grain against famine years.
+628,Penitentden,Order of the Ashen Bell,known for a leper house set apart beyond the fields.
+629,Prioryworth,Order of the Ashen Bell,known for a school where oblates learn their letters.
+630,Vigilwell,Order of the Ashen Bell,known for a dove cote whose birds carry messages between houses.
+631,Saint Edcross,Order of the Ashen Bell,known for a vineyard kept for altar wine alone.
+632,Cloisterhurst,Order of the Ashen Bell,known for a workshop carving altarpieces and grave slabs.
+633,Minsterfield,Order of the Ashen Bell,known for a ferry kept free for pilgrims by endowment.
+634,Myrrhgate,Order of the Ashen Bell,"known for a hermitage on a crag, reached by a rope ladder."
+635,Hospicegate,Order of the Ashen Bell,known for a granary that lends seed corn at no interest.
+636,Shrinethorpe,Order of the Ashen Bell,known for a candle works supplying churches for a day's ride round.
+637,Cloistercombe,Order of the Ashen Bell,known for a guest hall where even armed men must leave their swords.
+638,Cellthorpe,Order of the Ashen Bell,known for a burial ground for the unclaimed dead of the roads.
+639,Mercygate,Order of the Ashen Bell,known for a press house making oil from nuts and seed.
+640,Pilgrimwell,Order of the Ashen Bell,known for a watch kept through the night in prayer for the drowned.
+641,Oratorywell,Order of the Ashen Bell,known for a healing well whose water is carried to the sick for miles.
+642,Psalmcell,Order of the Ashen Bell,known for a scriptorium copying psalters through the winter.
+643,Psalmstead,Order of the Ashen Bell,known for a hospice giving bread and a bed to any pilgrim.
+644,Relicworth,Order of the Ashen Bell,"known for a bell tower rung at dawn, dusk and in fog."
+645,Chapelcombe,Order of the Ashen Bell,known for a herb garden tended for physic and poultice.
+646,Saint Delcross,Order of the Ashen Bell,known for a reliquary chapel drawing pilgrims each feast day.
+647,Saint Garworth,Order of the Ashen Bell,known for a tithe barn storing grain against famine years.
+648,Saint Garwell,Order of the Ashen Bell,known for a leper house set apart beyond the fields.
+649,Bellworth,Order of the Ashen Bell,known for a school where oblates learn their letters.
+650,Vigilfield,Order of the Ashen Bell,known for a dove cote whose birds carry messages between houses.
+651,Relicgrange,Order of the Ashen Bell,known for a vineyard kept for altar wine alone.
+652,Saint Helwell,Order of the Ashen Bell,known for a workshop carving altarpieces and grave slabs.
+653,Myrrhgrange,Order of the Ashen Bell,known for a ferry kept free for pilgrims by endowment.
+654,Saint Helbridge,Order of the Ashen Bell,"known for a hermitage on a crag, reached by a rope ladder."
+655,Saint Delworth,Order of the Ashen Bell,known for a granary that lends seed corn at no interest.
+656,Vigilden,Order of the Ashen Bell,known for a candle works supplying churches for a day's ride round.
+657,Saint Ilbridge,Order of the Ashen Bell,known for a guest hall where even armed men must leave their swords.
+658,Palmworth,Order of the Ashen Bell,known for a burial ground for the unclaimed dead of the roads.
+659,Saint Aldcell,Order of the Ashen Bell,known for a press house making oil from nuts and seed.
+660,Candlecross,Order of the Ashen Bell,known for a watch kept through the night in prayer for the drowned.
+661,Minsterthorpe,Order of the Ashen Bell,known for a healing well whose water is carried to the sick for miles.
+662,Saint Aldworth,Order of the Ashen Bell,known for a scriptorium copying psalters through the winter.
+663,Saint Edwick,Order of the Ashen Bell,known for a hospice giving bread and a bed to any pilgrim.
+664,Saint Kelham,Order of the Ashen Bell,"known for a bell tower rung at dawn, dusk and in fog."
+665,Cellminster,Order of the Ashen Bell,known for a herb garden tended for physic and poultice.
+666,Sanctumcombe,Order of the Ashen Bell,known for a reliquary chapel drawing pilgrims each feast day.
+667,Saint Kelminster,Order of the Ashen Bell,known for a tithe barn storing grain against famine years.
+668,Anchorgrange,Order of the Ashen Bell,known for a leper house set apart beyond the fields.
+669,Cloisterminster,Order of the Ashen Bell,known for a school where oblates learn their letters.
+670,Palmcross,Order of the Ashen Bell,known for a dove cote whose birds carry messages between houses.
+671,Palmcell,Order of the Ashen Bell,known for a vineyard kept for altar wine alone.
+672,Saint Falhurst,Order of the Ashen Bell,known for a workshop carving altarpieces and grave slabs.
+673,Saint Corbridge,Order of the Ashen Bell,known for a ferry kept free for pilgrims by endowment.
+674,Saint Aldton,Order of the Ashen Bell,"known for a hermitage on a crag, reached by a rope ladder."
+675,Prioryfield,Order of the Ashen Bell,known for a granary that lends seed corn at no interest.
+676,Ashwell,Order of the Ashen Bell,known for a candle works supplying churches for a day's ride round.
+677,Almsgate,Order of the Ashen Bell,known for a guest hall where even armed men must leave their swords.
+678,Saint Delchapel,Order of the Ashen Bell,known for a burial ground for the unclaimed dead of the roads.
+679,Hermitcross,Order of the Ashen Bell,known for a press house making oil from nuts and seed.
+680,Graceden,Order of the Ashen Bell,known for a watch kept through the night in prayer for the drowned.
+681,Kulannar,Saltgrass Hosts,"known for a winter camp in a sheltered hollow, ringed with wagons."
+682,Aslanhan,Saltgrass Hosts,known for a horse market where a thousand head change hands at the new moon.
+683,Kumyurt,Saltgrass Hosts,"known for a well of sweet water, guarded and taxed by custom."
+684,Batutobe,Saltgrass Hosts,known for a summer pasture rich in salt grass.
+685,Bozkent,Saltgrass Hosts,known for a crossing place where the river runs shallow over gravel.
+686,Aslankoy,Saltgrass Hosts,known for a felt-makers' camp supplying tents to half the steppe.
+687,Talger,Saltgrass Hosts,known for a remount station holding fresh horses for messengers.
+688,Kulansu,Saltgrass Hosts,known for a burial ground of stone riders facing east.
+689,Bozhan,Saltgrass Hosts,known for a salt lick drawing herds from three days' ride.
+690,Ogulsaray,Saltgrass Hosts,known for a smiths' camp shoeing horses through the migration season.
+691,Berktobe,Saltgrass Hosts,known for a ford camp where tolls are paid in mares' milk and hides.
+692,Altynkuduk,Saltgrass Hosts,"known for a wintering ground beside a frozen lake, rich in fish."
+693,Ilel,Saltgrass Hosts,known for a meeting place of clans for marriage and horse racing.
+694,Kyrbek,Saltgrass Hosts,known for a leather works curing hides for saddles and armour.
+695,Togankuduk,Saltgrass Hosts,known for a shrine of ribbons tied to a lone tree in open grass.
+696,Temurkent,Saltgrass Hosts,known for a lookout knoll watching the settled lands to the west.
+697,Ilgol,Saltgrass Hosts,known for a mare-milking station famous for strong fermented drink.
+698,Kulanger,Saltgrass Hosts,known for a reed bed camp harvesting shafts for arrows.
+699,Bozgol,Saltgrass Hosts,"known for a bone-carvers' camp trading toggles, dice and combs."
+700,Kyrsu,Saltgrass Hosts,known for a sheltered valley where foals are dropped in spring.
+701,Ulanbek,Saltgrass Hosts,"known for a winter camp in a sheltered hollow, ringed with wagons."
+702,Batubek,Saltgrass Hosts,known for a horse market where a thousand head change hands at the new moon.
+703,Karahan,Saltgrass Hosts,"known for a well of sweet water, guarded and taxed by custom."
+704,Iltobe,Saltgrass Hosts,known for a summer pasture rich in salt grass.
+705,Kyrger,Saltgrass Hosts,known for a crossing place where the river runs shallow over gravel.
+706,Dumangol,Saltgrass Hosts,known for a felt-makers' camp supplying tents to half the steppe.
+707,Esentobe,Saltgrass Hosts,known for a remount station holding fresh horses for messengers.
+708,Ulantas,Saltgrass Hosts,known for a burial ground of stone riders facing east.
+709,Tassay,Saltgrass Hosts,known for a salt lick drawing herds from three days' ride.
+710,Akkoy,Saltgrass Hosts,known for a smiths' camp shoeing horses through the migration season.
+711,Boznar,Saltgrass Hosts,known for a ford camp where tolls are paid in mares' milk and hides.
+712,Goktas,Saltgrass Hosts,"known for a wintering ground beside a frozen lake, rich in fish."
+713,Ulankum,Saltgrass Hosts,known for a meeting place of clans for marriage and horse racing.
+714,Kankuduk,Saltgrass Hosts,known for a leather works curing hides for saddles and armour.
+715,Temursay,Saltgrass Hosts,known for a shrine of ribbons tied to a lone tree in open grass.
+716,Altynsaray,Saltgrass Hosts,known for a lookout knoll watching the settled lands to the west.
+717,Bozoba,Saltgrass Hosts,known for a mare-milking station famous for strong fermented drink.
+718,Kurtoba,Saltgrass Hosts,known for a reed bed camp harvesting shafts for arrows.
+719,Talkuduk,Saltgrass Hosts,"known for a bone-carvers' camp trading toggles, dice and combs."
+720,Ulansay,Saltgrass Hosts,known for a sheltered valley where foals are dropped in spring.
+721,Ogulgol,Saltgrass Hosts,"known for a winter camp in a sheltered hollow, ringed with wagons."
+722,Toganyurt,Saltgrass Hosts,known for a horse market where a thousand head change hands at the new moon.
+723,Talkent,Saltgrass Hosts,"known for a well of sweet water, guarded and taxed by custom."
+724,Karabalyk,Saltgrass Hosts,known for a summer pasture rich in salt grass.
+725,Tasoba,Saltgrass Hosts,known for a crossing place where the river runs shallow over gravel.
+726,Esenkoy,Saltgrass Hosts,known for a felt-makers' camp supplying tents to half the steppe.
+727,Goksu,Saltgrass Hosts,known for a remount station holding fresh horses for messengers.
+728,Demirbek,Saltgrass Hosts,known for a burial ground of stone riders facing east.
+729,Altynkum,Saltgrass Hosts,known for a salt lick drawing herds from three days' ride.
+730,Kurtsu,Saltgrass Hosts,known for a smiths' camp shoeing horses through the migration season.
+731,Celsay,Saltgrass Hosts,known for a ford camp where tolls are paid in mares' milk and hides.
+732,Karatobe,Saltgrass Hosts,"known for a wintering ground beside a frozen lake, rich in fish."
+733,Demirsu,Saltgrass Hosts,known for a meeting place of clans for marriage and horse racing.
+734,Berksu,Saltgrass Hosts,known for a leather works curing hides for saddles and armour.
+735,Suordu,Saltgrass Hosts,known for a shrine of ribbons tied to a lone tree in open grass.
+736,Menguyurt,Saltgrass Hosts,known for a lookout knoll watching the settled lands to the west.
+737,Karabel,Saltgrass Hosts,known for a mare-milking station famous for strong fermented drink.
+738,Yelbel,Saltgrass Hosts,known for a reed bed camp harvesting shafts for arrows.
+739,Demirkuduk,Saltgrass Hosts,"known for a bone-carvers' camp trading toggles, dice and combs."
+740,Gokbalyk,Saltgrass Hosts,known for a sheltered valley where foals are dropped in spring.
+741,Akordu,Saltgrass Hosts,"known for a winter camp in a sheltered hollow, ringed with wagons."
+742,Demirger,Saltgrass Hosts,known for a horse market where a thousand head change hands at the new moon.
+743,Kulanhan,Saltgrass Hosts,"known for a well of sweet water, guarded and taxed by custom."
+744,Karakuduk,Saltgrass Hosts,known for a summer pasture rich in salt grass.
+745,Aktas,Saltgrass Hosts,known for a crossing place where the river runs shallow over gravel.
+746,Mengunar,Saltgrass Hosts,known for a felt-makers' camp supplying tents to half the steppe.
+747,Aslankum,Saltgrass Hosts,known for a remount station holding fresh horses for messengers.
+748,Dumanhan,Saltgrass Hosts,known for a burial ground of stone riders facing east.
+749,Susay,Saltgrass Hosts,known for a salt lick drawing herds from three days' ride.
+750,Kulanbel,Saltgrass Hosts,known for a smiths' camp shoeing horses through the migration season.
+751,Gokkent,Saltgrass Hosts,known for a ford camp where tolls are paid in mares' milk and hides.
+752,Kumkoy,Saltgrass Hosts,"known for a wintering ground beside a frozen lake, rich in fish."
+753,Aknar,Saltgrass Hosts,known for a meeting place of clans for marriage and horse racing.
+754,Saryhan,Saltgrass Hosts,known for a leather works curing hides for saddles and armour.
+755,Taskoy,Saltgrass Hosts,known for a shrine of ribbons tied to a lone tree in open grass.
+756,Kumoba,Saltgrass Hosts,known for a lookout knoll watching the settled lands to the west.
+757,Kulankuduk,Saltgrass Hosts,known for a mare-milking station famous for strong fermented drink.
+758,Ogulger,Saltgrass Hosts,known for a reed bed camp harvesting shafts for arrows.
+759,Talkum,Saltgrass Hosts,"known for a bone-carvers' camp trading toggles, dice and combs."
+760,Yelger,Saltgrass Hosts,known for a sheltered valley where foals are dropped in spring.
+761,Altyntobe,Saltgrass Hosts,"known for a winter camp in a sheltered hollow, ringed with wagons."
+762,Kumsay,Saltgrass Hosts,known for a horse market where a thousand head change hands at the new moon.
+763,Toganger,Saltgrass Hosts,"known for a well of sweet water, guarded and taxed by custom."
+764,Esenyurt,Saltgrass Hosts,known for a summer pasture rich in salt grass.
+765,Tashan,Saltgrass Hosts,known for a crossing place where the river runs shallow over gravel.
+766,Gokoba,Saltgrass Hosts,known for a felt-makers' camp supplying tents to half the steppe.
+767,Talel,Saltgrass Hosts,known for a remount station holding fresh horses for messengers.
+768,Mengusay,Saltgrass Hosts,known for a burial ground of stone riders facing east.
+769,Batukum,Saltgrass Hosts,known for a salt lick drawing herds from three days' ride.
+770,Borgol,Saltgrass Hosts,known for a smiths' camp shoeing horses through the migration season.
+771,Menguoba,Saltgrass Hosts,known for a ford camp where tolls are paid in mares' milk and hides.
+772,Yelkuduk,Saltgrass Hosts,"known for a wintering ground beside a frozen lake, rich in fish."
+773,Karayurt,Saltgrass Hosts,known for a meeting place of clans for marriage and horse racing.
+774,Mengusaray,Saltgrass Hosts,known for a leather works curing hides for saddles and armour.
+775,Temurel,Saltgrass Hosts,known for a shrine of ribbons tied to a lone tree in open grass.
+776,Yelkent,Saltgrass Hosts,known for a lookout knoll watching the settled lands to the west.
+777,Arslanhan,Saltgrass Hosts,known for a mare-milking station famous for strong fermented drink.
+778,Kyryurt,Saltgrass Hosts,known for a reed bed camp harvesting shafts for arrows.
+779,Esensay,Saltgrass Hosts,"known for a bone-carvers' camp trading toggles, dice and combs."
+780,Akhan,Saltgrass Hosts,known for a sheltered valley where foals are dropped in spring.
+781,Kulanel,Saltgrass Hosts,"known for a winter camp in a sheltered hollow, ringed with wagons."
+782,Aslanbek,Saltgrass Hosts,known for a horse market where a thousand head change hands at the new moon.
+783,Kulankoy,Saltgrass Hosts,"known for a well of sweet water, guarded and taxed by custom."
+784,Kurtkoy,Saltgrass Hosts,known for a summer pasture rich in salt grass.
+785,Celbek,Saltgrass Hosts,known for a crossing place where the river runs shallow over gravel.
+786,Sarykuduk,Saltgrass Hosts,known for a felt-makers' camp supplying tents to half the steppe.
+787,Dumanbalyk,Saltgrass Hosts,known for a remount station holding fresh horses for messengers.
+788,Kulantas,Saltgrass Hosts,known for a burial ground of stone riders facing east.
+789,Ilkum,Saltgrass Hosts,known for a salt lick drawing herds from three days' ride.
+790,Ilnar,Saltgrass Hosts,known for a smiths' camp shoeing horses through the migration season.
+791,Altynsay,Saltgrass Hosts,known for a ford camp where tolls are paid in mares' milk and hides.
+792,Aslanbalyk,Saltgrass Hosts,"known for a wintering ground beside a frozen lake, rich in fish."
+793,Altynsu,Saltgrass Hosts,known for a meeting place of clans for marriage and horse racing.
+794,Temursaray,Saltgrass Hosts,known for a leather works curing hides for saddles and armour.
+795,Toganhan,Saltgrass Hosts,known for a shrine of ribbons tied to a lone tree in open grass.
+796,Ogulkoy,Saltgrass Hosts,known for a lookout knoll watching the settled lands to the west.
+797,Yelnar,Saltgrass Hosts,known for a mare-milking station famous for strong fermented drink.
+798,Arslanbalyk,Saltgrass Hosts,known for a reed bed camp harvesting shafts for arrows.
+799,Kyrtobe,Saltgrass Hosts,"known for a bone-carvers' camp trading toggles, dice and combs."
+800,Mengukoy,Saltgrass Hosts,known for a sheltered valley where foals are dropped in spring.
+801,Ogultobe,Saltgrass Hosts,"known for a winter camp in a sheltered hollow, ringed with wagons."
+802,Karatas,Saltgrass Hosts,known for a horse market where a thousand head change hands at the new moon.
+803,Sukuduk,Saltgrass Hosts,"known for a well of sweet water, guarded and taxed by custom."
+804,Esentas,Saltgrass Hosts,known for a summer pasture rich in salt grass.
+805,Aslantobe,Saltgrass Hosts,known for a crossing place where the river runs shallow over gravel.
+806,Kumger,Saltgrass Hosts,known for a felt-makers' camp supplying tents to half the steppe.
+807,Esensaray,Saltgrass Hosts,known for a remount station holding fresh horses for messengers.
+808,Altyntas,Saltgrass Hosts,known for a burial ground of stone riders facing east.
+809,Bozel,Saltgrass Hosts,known for a salt lick drawing herds from three days' ride.
+810,Kumordu,Saltgrass Hosts,known for a smiths' camp shoeing horses through the migration season.
+811,Temuroba,Saltgrass Hosts,known for a ford camp where tolls are paid in mares' milk and hides.
+812,Altynbalyk,Saltgrass Hosts,"known for a wintering ground beside a frozen lake, rich in fish."
+813,Ogulkuduk,Saltgrass Hosts,known for a meeting place of clans for marriage and horse racing.
+814,Talkoy,Saltgrass Hosts,known for a leather works curing hides for saddles and armour.
+815,Batuel,Saltgrass Hosts,known for a shrine of ribbons tied to a lone tree in open grass.
+816,Celkuduk,Saltgrass Hosts,known for a lookout knoll watching the settled lands to the west.
+817,Kyrordu,Saltgrass Hosts,known for a mare-milking station famous for strong fermented drink.
+818,Dumanbel,Saltgrass Hosts,known for a reed bed camp harvesting shafts for arrows.
+819,Kanhan,Saltgrass Hosts,"known for a bone-carvers' camp trading toggles, dice and combs."
+820,Berksaray,Saltgrass Hosts,known for a sheltered valley where foals are dropped in spring.
+821,Mengugol,Saltgrass Hosts,"known for a winter camp in a sheltered hollow, ringed with wagons."
+822,Mengubek,Saltgrass Hosts,known for a horse market where a thousand head change hands at the new moon.
+823,Celel,Saltgrass Hosts,"known for a well of sweet water, guarded and taxed by custom."
+824,Karaoba,Saltgrass Hosts,known for a summer pasture rich in salt grass.
+825,Temursu,Saltgrass Hosts,known for a crossing place where the river runs shallow over gravel.
+826,Arslantas,Saltgrass Hosts,known for a felt-makers' camp supplying tents to half the steppe.
+827,Saryoba,Saltgrass Hosts,known for a remount station holding fresh horses for messengers.
+828,Kyrel,Saltgrass Hosts,known for a burial ground of stone riders facing east.
+829,Demirbel,Saltgrass Hosts,known for a salt lick drawing herds from three days' ride.
+830,Talsay,Saltgrass Hosts,known for a smiths' camp shoeing horses through the migration season.
+831,Batubalyk,Saltgrass Hosts,known for a ford camp where tolls are paid in mares' milk and hides.
+832,Ulansaray,Saltgrass Hosts,"known for a wintering ground beside a frozen lake, rich in fish."
+833,Talbek,Saltgrass Hosts,known for a meeting place of clans for marriage and horse racing.
+834,Toganbel,Saltgrass Hosts,known for a leather works curing hides for saddles and armour.
+835,Berkbalyk,Saltgrass Hosts,known for a shrine of ribbons tied to a lone tree in open grass.
+836,Arslankoy,Saltgrass Hosts,known for a lookout knoll watching the settled lands to the west.
+837,Yelsay,Saltgrass Hosts,known for a mare-milking station famous for strong fermented drink.
+838,Kumkuduk,Saltgrass Hosts,known for a reed bed camp harvesting shafts for arrows.
+839,Kurtkuduk,Saltgrass Hosts,"known for a bone-carvers' camp trading toggles, dice and combs."
+840,Aksaray,Saltgrass Hosts,known for a sheltered valley where foals are dropped in spring.
+841,Sharphold,Coinsworn Companies,known for a hiring fair where companies take the coin each spring.
+842,Coinbridge,Coinsworn Companies,known for a muster field scarred by a decade of drill and brawls.
+843,Steelbridge,Coinsworn Companies,known for a toll post farmed out to a company of spearmen.
+844,Bloodwall,Coinsworn Companies,known for a fortified granary held against all comers by contract.
+845,Steelham,Coinsworn Companies,known for a swordsmiths' row working only for ready money.
+846,Redstead,Coinsworn Companies,"known for a surgeons' hall patching men for a fee, questions unasked."
+847,Stonehold,Coinsworn Companies,known for a horse coper's yard selling remounts to any banner.
+848,Freeworth,Coinsworn Companies,known for a dice hall where a month's pay changes hands in a night.
+849,Gatebridge,Coinsworn Companies,known for a paymaster's office guarded day and night.
+850,Boldham,Coinsworn Companies,"known for a camp-followers' market of sutlers, laundresses and farriers."
+851,Fortford,Coinsworn Companies,known for a bridge garrison collecting tolls for a distant lord.
+852,Stonefair,Coinsworn Companies,known for a retired soldiers' colony granted land for past service.
+853,Bondwick,Coinsworn Companies,known for a training ground where raw recruits are made into spearmen.
+854,Whiteley,Coinsworn Companies,known for a armoury hiring out mail and helms by the season.
+855,Hardfield,Coinsworn Companies,known for a neutral ground where rival companies parley under truce.
+856,Goldfort,Coinsworn Companies,known for a winter quarters town grown rich on soldiers' pay.
+857,Coinfair,Coinsworn Companies,known for a ferry held by a company since the old king's time.
+858,Bloodtown,Coinsworn Companies,known for a bounty office posting rewards for deserters and thieves.
+859,Steelhold,Coinsworn Companies,known for a chapel where men of a dozen faiths are buried side by side.
+860,Bondhold,Coinsworn Companies,known for a mustering inn where contracts are sealed in wax and wine.
+861,Spearham,Coinsworn Companies,known for a hiring fair where companies take the coin each spring.
+862,Fortworth,Coinsworn Companies,known for a muster field scarred by a decade of drill and brawls.
+863,Whitewall,Coinsworn Companies,known for a toll post farmed out to a company of spearmen.
+864,Lancecamp,Coinsworn Companies,known for a fortified granary held against all comers by contract.
+865,Boldcamp,Coinsworn Companies,known for a swordsmiths' row working only for ready money.
+866,Grimcombe,Coinsworn Companies,"known for a surgeons' hall patching men for a fee, questions unasked."
+867,Bannerworth,Coinsworn Companies,known for a horse coper's yard selling remounts to any banner.
+868,Hiremarket,Coinsworn Companies,known for a dice hall where a month's pay changes hands in a night.
+869,Fortthorpe,Coinsworn Companies,known for a paymaster's office guarded day and night.
+870,Musterfair,Coinsworn Companies,"known for a camp-followers' market of sutlers, laundresses and farriers."
+871,Sellley,Coinsworn Companies,known for a bridge garrison collecting tolls for a distant lord.
+872,Shieldworth,Coinsworn Companies,known for a retired soldiers' colony granted land for past service.
+873,Freewick,Coinsworn Companies,known for a training ground where raw recruits are made into spearmen.
+874,Steelfield,Coinsworn Companies,known for a armoury hiring out mail and helms by the season.
+875,Crosscamp,Coinsworn Companies,known for a neutral ground where rival companies parley under truce.
+876,Crossworth,Coinsworn Companies,known for a winter quarters town grown rich on soldiers' pay.
+877,Hiregate,Coinsworn Companies,known for a ferry held by a company since the old king's time.
+878,Blackcombe,Coinsworn Companies,known for a bounty office posting rewards for deserters and thieves.
+879,Whitestead,Coinsworn Companies,known for a chapel where men of a dozen faiths are buried side by side.
+880,Oathstead,Coinsworn Companies,known for a mustering inn where contracts are sealed in wax and wine.
+881,Mustercross,Coinsworn Companies,known for a hiring fair where companies take the coin each spring.
+882,Payley,Coinsworn Companies,known for a muster field scarred by a decade of drill and brawls.
+883,Stonegate,Coinsworn Companies,known for a toll post farmed out to a company of spearmen.
+884,Oathbridge,Coinsworn Companies,known for a fortified granary held against all comers by contract.
+885,Campfair,Coinsworn Companies,known for a swordsmiths' row working only for ready money.
+886,Longfair,Coinsworn Companies,"known for a surgeons' hall patching men for a fee, questions unasked."
+887,Sharpcamp,Coinsworn Companies,known for a horse coper's yard selling remounts to any banner.
+888,Ironford,Coinsworn Companies,known for a dice hall where a month's pay changes hands in a night.
+889,Boldfort,Coinsworn Companies,known for a paymaster's office guarded day and night.
+890,Bloodbridge,Coinsworn Companies,"known for a camp-followers' market of sutlers, laundresses and farriers."
+891,Bannerfair,Coinsworn Companies,known for a bridge garrison collecting tolls for a distant lord.
+892,Bannerpost,Coinsworn Companies,known for a retired soldiers' colony granted land for past service.
+893,Redgate,Coinsworn Companies,known for a training ground where raw recruits are made into spearmen.
+894,Campford,Coinsworn Companies,known for a armoury hiring out mail and helms by the season.
+895,Stonewick,Coinsworn Companies,known for a neutral ground where rival companies parley under truce.
+896,Lancecross,Coinsworn Companies,known for a winter quarters town grown rich on soldiers' pay.
+897,Grimworth,Coinsworn Companies,known for a ferry held by a company since the old king's time.
+898,Coinhold,Coinsworn Companies,known for a bounty office posting rewards for deserters and thieves.
+899,Hardworth,Coinsworn Companies,known for a chapel where men of a dozen faiths are buried side by side.
+900,Lancehold,Coinsworn Companies,known for a mustering inn where contracts are sealed in wax and wine.
+901,Ironwick,Coinsworn Companies,known for a hiring fair where companies take the coin each spring.
+902,Redbridge,Coinsworn Companies,known for a muster field scarred by a decade of drill and brawls.
+903,Lancetown,Coinsworn Companies,known for a toll post farmed out to a company of spearmen.
+904,Goldwall,Coinsworn Companies,known for a fortified granary held against all comers by contract.
+905,Fortley,Coinsworn Companies,known for a swordsmiths' row working only for ready money.
+906,Campwick,Coinsworn Companies,"known for a surgeons' hall patching men for a fee, questions unasked."
+907,Ironbridge,Coinsworn Companies,known for a horse coper's yard selling remounts to any banner.
+908,Warbridge,Coinsworn Companies,known for a dice hall where a month's pay changes hands in a night.
+909,Stoneham,Coinsworn Companies,known for a paymaster's office guarded day and night.
+910,Hardcross,Coinsworn Companies,"known for a camp-followers' market of sutlers, laundresses and farriers."
+911,Grimwall,Coinsworn Companies,known for a bridge garrison collecting tolls for a distant lord.
+912,Campwall,Coinsworn Companies,known for a retired soldiers' colony granted land for past service.
+913,Crossbridge,Coinsworn Companies,known for a training ground where raw recruits are made into spearmen.
+914,Lancecombe,Coinsworn Companies,known for a armoury hiring out mail and helms by the season.
+915,Sellstead,Coinsworn Companies,known for a neutral ground where rival companies parley under truce.
+916,Sharptown,Coinsworn Companies,known for a winter quarters town grown rich on soldiers' pay.
+917,Mustercamp,Coinsworn Companies,known for a ferry held by a company since the old king's time.
+918,Oathwall,Coinsworn Companies,known for a bounty office posting rewards for deserters and thieves.
+919,Crossstead,Coinsworn Companies,known for a chapel where men of a dozen faiths are buried side by side.
+920,Goldfair,Coinsworn Companies,known for a mustering inn where contracts are sealed in wax and wine.
+921,Sharpcombe,Coinsworn Companies,known for a hiring fair where companies take the coin each spring.
+922,Boldfield,Coinsworn Companies,known for a muster field scarred by a decade of drill and brawls.
+923,Boldwick,Coinsworn Companies,known for a toll post farmed out to a company of spearmen.
+924,Ironhold,Coinsworn Companies,known for a fortified granary held against all comers by contract.
+925,Boldmarket,Coinsworn Companies,known for a swordsmiths' row working only for ready money.
+926,Oathham,Coinsworn Companies,"known for a surgeons' hall patching men for a fee, questions unasked."
+927,Paycombe,Coinsworn Companies,known for a horse coper's yard selling remounts to any banner.
+928,Longcombe,Coinsworn Companies,known for a dice hall where a month's pay changes hands in a night.
+929,Redwick,Coinsworn Companies,known for a paymaster's office guarded day and night.
+930,Selltown,Coinsworn Companies,"known for a camp-followers' market of sutlers, laundresses and farriers."
+931,Longfort,Coinsworn Companies,known for a bridge garrison collecting tolls for a distant lord.
+932,Longtown,Coinsworn Companies,known for a retired soldiers' colony granted land for past service.
+933,Bannerstead,Coinsworn Companies,known for a training ground where raw recruits are made into spearmen.
+934,Coinford,Coinsworn Companies,known for a armoury hiring out mail and helms by the season.
+935,Goldcross,Coinsworn Companies,known for a neutral ground where rival companies parley under truce.
+936,Fortgate,Coinsworn Companies,known for a winter quarters town grown rich on soldiers' pay.
+937,Redcamp,Coinsworn Companies,known for a ferry held by a company since the old king's time.
+938,Bloodfair,Coinsworn Companies,known for a bounty office posting rewards for deserters and thieves.
+939,Goldstead,Coinsworn Companies,known for a chapel where men of a dozen faiths are buried side by side.
+940,Bondtown,Coinsworn Companies,known for a mustering inn where contracts are sealed in wax and wine.
+941,Sellgate,Coinsworn Companies,known for a hiring fair where companies take the coin each spring.
+942,Grimfort,Coinsworn Companies,known for a muster field scarred by a decade of drill and brawls.
+943,Spearford,Coinsworn Companies,known for a toll post farmed out to a company of spearmen.
+944,Crosstown,Coinsworn Companies,known for a fortified granary held against all comers by contract.
+945,Fortcamp,Coinsworn Companies,known for a swordsmiths' row working only for ready money.
+946,Musterford,Coinsworn Companies,"known for a surgeons' hall patching men for a fee, questions unasked."
+947,Fortwick,Coinsworn Companies,known for a horse coper's yard selling remounts to any banner.
+948,Coinstead,Coinsworn Companies,known for a dice hall where a month's pay changes hands in a night.
+949,Steelgate,Coinsworn Companies,known for a paymaster's office guarded day and night.
+950,Bloodcamp,Coinsworn Companies,"known for a camp-followers' market of sutlers, laundresses and farriers."
+951,Steelcamp,Coinsworn Companies,known for a bridge garrison collecting tolls for a distant lord.
+952,Hirestead,Coinsworn Companies,known for a retired soldiers' colony granted land for past service.
+953,Crosspost,Coinsworn Companies,known for a training ground where raw recruits are made into spearmen.
+954,Goldcombe,Coinsworn Companies,known for a armoury hiring out mail and helms by the season.
+955,Boldfair,Coinsworn Companies,known for a neutral ground where rival companies parley under truce.
+956,Steelley,Coinsworn Companies,known for a winter quarters town grown rich on soldiers' pay.
+957,Bannerfort,Coinsworn Companies,known for a ferry held by a company since the old king's time.
+958,Bondfield,Coinsworn Companies,known for a bounty office posting rewards for deserters and thieves.
+959,Warwall,Coinsworn Companies,known for a chapel where men of a dozen faiths are buried side by side.
+960,Bloodham,Coinsworn Companies,known for a mustering inn where contracts are sealed in wax and wine.
+961,Shieldgate,Coinsworn Companies,known for a hiring fair where companies take the coin each spring.
+962,Sellpost,Coinsworn Companies,known for a muster field scarred by a decade of drill and brawls.
+963,Steelthorpe,Coinsworn Companies,known for a toll post farmed out to a company of spearmen.
+964,Bloodfield,Coinsworn Companies,known for a fortified granary held against all comers by contract.
+965,Grimwick,Coinsworn Companies,known for a swordsmiths' row working only for ready money.
+966,Bloodfort,Coinsworn Companies,"known for a surgeons' hall patching men for a fee, questions unasked."
+967,Gatepost,Coinsworn Companies,known for a horse coper's yard selling remounts to any banner.
+968,Forttown,Coinsworn Companies,known for a dice hall where a month's pay changes hands in a night.
+969,Hardham,Coinsworn Companies,known for a paymaster's office guarded day and night.
+970,Longmarket,Coinsworn Companies,"known for a camp-followers' market of sutlers, laundresses and farriers."
+971,Stonethorpe,Coinsworn Companies,known for a bridge garrison collecting tolls for a distant lord.
+972,Redthorpe,Coinsworn Companies,known for a retired soldiers' colony granted land for past service.
+973,Freefort,Coinsworn Companies,known for a training ground where raw recruits are made into spearmen.
+974,Hireford,Coinsworn Companies,known for a armoury hiring out mail and helms by the season.
+975,Goldwick,Coinsworn Companies,known for a neutral ground where rival companies parley under truce.
+976,Grimhold,Coinsworn Companies,known for a winter quarters town grown rich on soldiers' pay.
+977,Blackham,Coinsworn Companies,known for a ferry held by a company since the old king's time.
+978,Fortstead,Coinsworn Companies,known for a bounty office posting rewards for deserters and thieves.
+979,Campfort,Coinsworn Companies,known for a chapel where men of a dozen faiths are buried side by side.
+980,Shieldley,Coinsworn Companies,known for a mustering inn where contracts are sealed in wax and wine.
+981,Shieldcombe,Coinsworn Companies,known for a hiring fair where companies take the coin each spring.
+982,Whitefort,Coinsworn Companies,known for a muster field scarred by a decade of drill and brawls.
+983,Shieldcross,Coinsworn Companies,known for a toll post farmed out to a company of spearmen.
+984,Blackthorpe,Coinsworn Companies,known for a fortified granary held against all comers by contract.
+985,Bannerfield,Coinsworn Companies,known for a swordsmiths' row working only for ready money.
+986,Camppost,Coinsworn Companies,"known for a surgeons' hall patching men for a fee, questions unasked."
+987,Redhold,Coinsworn Companies,known for a horse coper's yard selling remounts to any banner.
+988,Bannerford,Coinsworn Companies,known for a dice hall where a month's pay changes hands in a night.
+989,Hirefair,Coinsworn Companies,known for a paymaster's office guarded day and night.
+990,Shieldbridge,Coinsworn Companies,"known for a camp-followers' market of sutlers, laundresses and farriers."
+991,Blackfort,Coinsworn Companies,known for a bridge garrison collecting tolls for a distant lord.
+992,Bannerwick,Coinsworn Companies,known for a retired soldiers' colony granted land for past service.
+993,Bondgate,Coinsworn Companies,known for a training ground where raw recruits are made into spearmen.
+994,Freemarket,Coinsworn Companies,known for a armoury hiring out mail and helms by the season.
+995,Boldbridge,Coinsworn Companies,known for a neutral ground where rival companies parley under truce.
+996,Hirefield,Coinsworn Companies,known for a winter quarters town grown rich on soldiers' pay.
+997,Crossfair,Coinsworn Companies,known for a ferry held by a company since the old king's time.
+998,Warfield,Coinsworn Companies,known for a bounty office posting rewards for deserters and thieves.
+999,Hirewall,Coinsworn Companies,known for a chapel where men of a dozen faiths are buried side by side.
+1000,Stonefort,Coinsworn Companies,known for a mustering inn where contracts are sealed in wax and wine.
+1001,Branmouth,Netwardens,Known for its tidal mill and its trade in salt fish.
+1002,Galmarsh-port,Netwardens,Known for the fish market at dawn and its trade in stockfish.
+1003,Harmarsh-port,Netwardens,Known for its sail-loft and its trade in tar.
+1004,Wynford,Netwardens,Known for the ferrymen's guildhall and its trade in hemp rope.
+1005,Velness,Netwardens,Known for its pilots who know every sandbar and its trade in oak barrels.
+1006,Osthaven,Netwardens,Known for the merchants' weigh-house and its trade in dried eels.
+1007,Harstrand,Netwardens,Known for a lighthouse of stacked stone and its trade in river grain.
+1008,Branholm,Netwardens,Known for the bonded warehouses and its trade in wool cloth.
+1009,Ashhaven,Netwardens,Known for its fog bell and its trade in amber beads.
+1010,Renstrand,Netwardens,Known for the customs house and its trade in iron nails.
+1011,Fenhaven,Netwardens,Known for its beacon hill and its trade in ship timber.
+1012,Ashmarsh-port,Netwardens,Known for the salt pans below the walls and its trade in smoked herring.
+1013,Voshaven,Netwardens,Known for its shipwrights' yard and its trade in canvas sailcloth.
+1014,Ostmarsh-port,Netwardens,Known for the net-menders' quarter and its trade in pitch.
+1015,Corhaven,Netwardens,Known for its winter ice harbour and its trade in glass beads.
+1016,Velbay,Netwardens,Known for the rope-walk and its trade in woollen cloaks.
+1017,Selmouth,Netwardens,Known for its deep-water quay and its trade in barley malt.
+1018,Kelwick,Netwardens,Known for the drowned church bell heard at low tide and its trade in walrus ivory.
+1019,Drafleet,Netwardens,Known for a bridge of seven arches and its trade in soapstone pots.
+1020,Alvbay,Netwardens,Known for the toll chain across the channel and its trade in linseed oil.
+1021,Vosbay,Netwardens,Known for its tidal mill and its trade in salt fish.
+1022,Oststrand,Netwardens,Known for the fish market at dawn and its trade in stockfish.
+1023,Belmarsh-port,Netwardens,Known for its sail-loft and its trade in tar.
+1024,Velmouth,Netwardens,Known for the ferrymen's guildhall and its trade in hemp rope.
+1025,Harmouth,Netwardens,Known for its pilots who know every sandbar and its trade in oak barrels.
+1026,Corwick,Netwardens,Known for the merchants' weigh-house and its trade in dried eels.
+1027,Belwick,Netwardens,Known for a lighthouse of stacked stone and its trade in river grain.
+1028,Corness,Netwardens,Known for the bonded warehouses and its trade in wool cloth.
+1029,Belstrand,Netwardens,Known for its fog bell and its trade in amber beads.
+1030,Selbay,Netwardens,Known for the customs house and its trade in iron nails.
+1031,Norhaven,Netwardens,Known for its beacon hill and its trade in ship timber.
+1032,Norholm,Netwardens,Known for the salt pans below the walls and its trade in smoked herring.
+1033,Belholm,Netwardens,Known for its shipwrights' yard and its trade in canvas sailcloth.
+1034,Kelmarsh-port,Netwardens,Known for the net-menders' quarter and its trade in pitch.
+1035,Velmarsh-port,Netwardens,Known for its winter ice harbour and its trade in glass beads.
+1036,Wynmouth,Netwardens,Known for the rope-walk and its trade in woollen cloaks.
+1037,Alvhaven,Netwardens,Known for its deep-water quay and its trade in barley malt.
+1038,Kelbay,Netwardens,Known for the drowned church bell heard at low tide and its trade in walrus ivory.
+1039,Renmouth,Netwardens,Known for a bridge of seven arches and its trade in soapstone pots.
+1040,Ashford,Netwardens,Known for the toll chain across the channel and its trade in linseed oil.
+1041,Branbay,Netwardens,Known for its tidal mill and its trade in salt fish.
+1042,Kelstrand,Netwardens,Known for the fish market at dawn and its trade in stockfish.
+1043,Renmarsh-port,Netwardens,Known for its sail-loft and its trade in tar.
+1044,Talness,Netwardens,Known for the ferrymen's guildhall and its trade in hemp rope.
+1045,Vosholm,Netwardens,Known for its pilots who know every sandbar and its trade in oak barrels.
+1046,Ostmouth,Netwardens,Known for the merchants' weigh-house and its trade in dried eels.
+1047,Draholm,Netwardens,Known for a lighthouse of stacked stone and its trade in river grain.
+1048,Branford,Netwardens,Known for the bonded warehouses and its trade in wool cloth.
+1049,Marstrand,Netwardens,Known for its fog bell and its trade in amber beads.
+1050,Belness,Netwardens,Known for the customs house and its trade in iron nails.
+1051,Cormarsh-port,Netwardens,Known for its beacon hill and its trade in ship timber.
+1052,Harness,Netwardens,Known for the salt pans below the walls and its trade in smoked herring.
+1053,Alvfleet,Netwardens,Known for its shipwrights' yard and its trade in canvas sailcloth.
+1054,Marford,Netwardens,Known for the net-menders' quarter and its trade in pitch.
+1055,Torness,Netwardens,Known for its winter ice harbour and its trade in glass beads.
+1056,Galbay,Netwardens,Known for the rope-walk and its trade in woollen cloaks.
+1057,Belhaven,Netwardens,Known for its deep-water quay and its trade in barley malt.
+1058,Belford,Netwardens,Known for the drowned church bell heard at low tide and its trade in walrus ivory.
+1059,Branmarsh-port,Netwardens,Known for a bridge of seven arches and its trade in soapstone pots.
+1060,Galhaven,Netwardens,Known for the toll chain across the channel and its trade in linseed oil.
+1061,Selmarsh-port,Netwardens,Known for its tidal mill and its trade in salt fish.
+1062,Kelfleet,Netwardens,Known for the fish market at dawn and its trade in stockfish.
+1063,Vosfleet,Netwardens,Known for its sail-loft and its trade in tar.
+1064,Selhaven,Netwardens,Known for the ferrymen's guildhall and its trade in hemp rope.
+1065,Alvmouth,Netwardens,Known for its pilots who know every sandbar and its trade in oak barrels.
+1066,Ostfleet,Netwardens,Known for the merchants' weigh-house and its trade in dried eels.
+1067,Ostwick,Netwardens,Known for a lighthouse of stacked stone and its trade in river grain.
+1068,Ostness,Netwardens,Known for the bonded warehouses and its trade in wool cloth.
+1069,Galstrand,Netwardens,Known for its fog bell and its trade in amber beads.
+1070,Ashholm,Netwardens,Known for the customs house and its trade in iron nails.
+1071,Torhaven,Netwardens,Known for its beacon hill and its trade in ship timber.
+1072,Harford,Netwardens,Known for the salt pans below the walls and its trade in smoked herring.
+1073,Harhaven,Netwardens,Known for its shipwrights' yard and its trade in canvas sailcloth.
+1074,Corstrand,Netwardens,Known for the net-menders' quarter and its trade in pitch.
+1075,Torholm,Netwardens,Known for its winter ice harbour and its trade in glass beads.
+1076,Renford,Netwardens,Known for the rope-walk and its trade in woollen cloaks.
+1077,Norstrand,Netwardens,Known for its deep-water quay and its trade in barley malt.
+1078,Selwick,Netwardens,Known for the drowned church bell heard at low tide and its trade in walrus ivory.
+1079,Talbay,Netwardens,Known for a bridge of seven arches and its trade in soapstone pots.
+1080,Renbay,Netwardens,Known for the toll chain across the channel and its trade in linseed oil.
+1081,Selford,Netwardens,Known for its tidal mill and its trade in salt fish.
+1082,Marmarsh-port,Netwardens,Known for the fish market at dawn and its trade in stockfish.
+1083,Norford,Netwardens,Known for its sail-loft and its trade in tar.
+1084,Velholm,Netwardens,Known for the ferrymen's guildhall and its trade in hemp rope.
+1085,Velwick,Netwardens,Known for its pilots who know every sandbar and its trade in oak barrels.
+1086,Talhaven,Netwardens,Known for the merchants' weigh-house and its trade in dried eels.
+1087,Wynhaven,Netwardens,Known for a lighthouse of stacked stone and its trade in river grain.
+1088,Branfleet,Netwardens,Known for the bonded warehouses and its trade in wool cloth.
+1089,Vosmarsh-port,Netwardens,Known for its fog bell and its trade in amber beads.
+1090,Marwick,Netwardens,Known for the customs house and its trade in iron nails.
+1091,Kelholm,Netwardens,Known for its beacon hill and its trade in ship timber.
+1092,Kelness,Netwardens,Known for the salt pans below the walls and its trade in smoked herring.
+1093,Kelhaven,Netwardens,Known for its shipwrights' yard and its trade in canvas sailcloth.
+1094,Torfleet,Netwardens,Known for the net-menders' quarter and its trade in pitch.
+1095,Torford,Netwardens,Known for its winter ice harbour and its trade in glass beads.
+1096,Selholm,Netwardens,Known for the rope-walk and its trade in woollen cloaks.
+1097,Talstrand,Netwardens,Known for its deep-water quay and its trade in barley malt.
+1098,Torstrand,Netwardens,Known for the drowned church bell heard at low tide and its trade in walrus ivory.
+1099,Branness,Netwardens,Known for a bridge of seven arches and its trade in soapstone pots.
+1100,Norness,Netwardens,Known for the toll chain across the channel and its trade in linseed oil.
+1101,Thorfell,Ironhold Clans,Known for the great adit that runs a mile under the mountain and its trade in bog iron.
+1102,Thorscar,Ironhold Clans,Known for its terraced slag heaps now green with moss and its trade in bright copper.
+1103,Kolstone,Ironhold Clans,Known for the shrine of candles at the pit mouth and its trade in tin.
+1104,Thorhelm,Ironhold Clans,Known for its smelting terraces and its trade in lead pigs.
+1105,Durshaft,Ironhold Clans,Known for the ropeway down to the valley and its trade in charcoal.
+1106,Kargcrag,Ironhold Clans,Known for its sled-road down the scree and its trade in quern stones.
+1107,Ostvein,Ironhold Clans,Known for the miners' chapel cut in rock and its trade in millstones.
+1108,Ulfcrag,Ironhold Clans,Known for its assay house and its trade in wool from hardy sheep.
+1109,Thorpeak,Ironhold Clans,Known for the ice-house that keeps meat all summer and its trade in goat cheese.
+1110,Eisstone,Ironhold Clans,Known for its ore-crushing waterwheel and its trade in pine resin.
+1111,Ulfshaft,Ironhold Clans,Known for the hot spring where miners bathe and its trade in hammered tools.
+1112,Karghold,Ironhold Clans,Known for its echoing council cavern and its trade in nails and hinges.
+1113,Skarnstone,Ironhold Clans,Known for the charcoal burners' terraces and its trade in salt pork.
+1114,Ostdelve,Ironhold Clans,Known for its goat paths older than any road and its trade in dried mushrooms.
+1115,Thordelve,Ironhold Clans,Known for the wind-scoured pass gate and its trade in honey.
+1116,Vorpeak,Ironhold Clans,Known for its avalanche walls and its trade in timber props.
+1117,Ulfvein,Ironhold Clans,Known for the thunder-hole where blasting echoes and its trade in woad dye.
+1118,Skarncrag,Ironhold Clans,Known for its blacksmiths who shoe mules for the ore trains and its trade in leather bellows.
+1119,Modrpeak,Ironhold Clans,Known for the bell that marks the shift change and its trade in iron blooms.
+1120,Warghold,Ironhold Clans,Known for its store-caves in the cliff and its trade in slate shingles.
+1121,Grimvein,Ironhold Clans,Known for the great adit that runs a mile under the mountain and its trade in bog iron.
+1122,Balcrag,Ironhold Clans,Known for its terraced slag heaps now green with moss and its trade in bright copper.
+1123,Zinnshaft,Ironhold Clans,Known for the shrine of candles at the pit mouth and its trade in tin.
+1124,Hargpeak,Ironhold Clans,Known for its smelting terraces and its trade in lead pigs.
+1125,Hargvein,Ironhold Clans,Known for the ropeway down to the valley and its trade in charcoal.
+1126,Hargcrag,Ironhold Clans,Known for its sled-road down the scree and its trade in quern stones.
+1127,Kolpeak,Ironhold Clans,Known for the miners' chapel cut in rock and its trade in millstones.
+1128,Brunnpeak,Ironhold Clans,Known for its assay house and its trade in wool from hardy sheep.
+1129,Balfell,Ironhold Clans,Known for the ice-house that keeps meat all summer and its trade in goat cheese.
+1130,Kargvein,Ironhold Clans,Known for its ore-crushing waterwheel and its trade in pine resin.
+1131,Steinpeak,Ironhold Clans,Known for the hot spring where miners bathe and its trade in hammered tools.
+1132,Durfell,Ironhold Clans,Known for its echoing council cavern and its trade in nails and hinges.
+1133,Brunnshaft,Ironhold Clans,Known for the charcoal burners' terraces and its trade in salt pork.
+1134,Zinnscar,Ironhold Clans,Known for its goat paths older than any road and its trade in dried mushrooms.
+1135,Balscar,Ironhold Clans,Known for the wind-scoured pass gate and its trade in honey.
+1136,Ankhold,Ironhold Clans,Known for its avalanche walls and its trade in timber props.
+1137,Kargscar,Ironhold Clans,Known for the thunder-hole where blasting echoes and its trade in woad dye.
+1138,Kolshaft,Ironhold Clans,Known for its blacksmiths who shoe mules for the ore trains and its trade in leather bellows.
+1139,Durhold,Ironhold Clans,Known for the bell that marks the shift change and its trade in iron blooms.
+1140,Kolhold,Ironhold Clans,Known for its store-caves in the cliff and its trade in slate shingles.
+1141,Harghelm,Ironhold Clans,Known for the great adit that runs a mile under the mountain and its trade in bog iron.
+1142,Wargshaft,Ironhold Clans,Known for its terraced slag heaps now green with moss and its trade in bright copper.
+1143,Zinnstone,Ironhold Clans,Known for the shrine of candles at the pit mouth and its trade in tin.
+1144,Steinshaft,Ironhold Clans,Known for its smelting terraces and its trade in lead pigs.
+1145,Balvein,Ironhold Clans,Known for the ropeway down to the valley and its trade in charcoal.
+1146,Warghelm,Ironhold Clans,Known for its sled-road down the scree and its trade in quern stones.
+1147,Skarnvein,Ironhold Clans,Known for the miners' chapel cut in rock and its trade in millstones.
+1148,Grimcrag,Ironhold Clans,Known for its assay house and its trade in wool from hardy sheep.
+1149,Grimdelve,Ironhold Clans,Known for the ice-house that keeps meat all summer and its trade in goat cheese.
+1150,Durstone,Ironhold Clans,Known for its ore-crushing waterwheel and its trade in pine resin.
+1151,Tiefpeak,Ironhold Clans,Known for the hot spring where miners bathe and its trade in hammered tools.
+1152,Brunnstone,Ironhold Clans,Known for its echoing council cavern and its trade in nails and hinges.
+1153,Eispeak,Ironhold Clans,Known for the charcoal burners' terraces and its trade in salt pork.
+1154,Helmdelve,Ironhold Clans,Known for its goat paths older than any road and its trade in dried mushrooms.
+1155,Thorstone,Ironhold Clans,Known for the wind-scoured pass gate and its trade in honey.
+1156,Osthelm,Ironhold Clans,Known for its avalanche walls and its trade in timber props.
+1157,Vorhold,Ironhold Clans,Known for the thunder-hole where blasting echoes and its trade in woad dye.
+1158,Kargpeak,Ironhold Clans,Known for its blacksmiths who shoe mules for the ore trains and its trade in leather bellows.
+1159,Wargpeak,Ironhold Clans,Known for the bell that marks the shift change and its trade in iron blooms.
+1160,Zinncrag,Ironhold Clans,Known for its store-caves in the cliff and its trade in slate shingles.
+1161,Wargcrag,Ironhold Clans,Known for the great adit that runs a mile under the mountain and its trade in bog iron.
+1162,Wargstone,Ironhold Clans,Known for its terraced slag heaps now green with moss and its trade in bright copper.
+1163,Vorstone,Ironhold Clans,Known for the shrine of candles at the pit mouth and its trade in tin.
+1164,Grimshaft,Ironhold Clans,Known for its smelting terraces and its trade in lead pigs.
+1165,Karghelm,Ironhold Clans,Known for the ropeway down to the valley and its trade in charcoal.
+1166,Tieffell,Ironhold Clans,Known for its sled-road down the scree and its trade in quern stones.
+1167,Ankscar,Ironhold Clans,Known for the miners' chapel cut in rock and its trade in millstones.
+1168,Brunnvein,Ironhold Clans,Known for its assay house and its trade in wool from hardy sheep.
+1169,Hargdelve,Ironhold Clans,Known for the ice-house that keeps meat all summer and its trade in goat cheese.
+1170,Skarnfell,Ironhold Clans,Known for its ore-crushing waterwheel and its trade in pine resin.
+1171,Kolscar,Ironhold Clans,Known for the hot spring where miners bathe and its trade in hammered tools.
+1172,Tiefhelm,Ironhold Clans,Known for its echoing council cavern and its trade in nails and hinges.
+1173,Helmshaft,Ironhold Clans,Known for the charcoal burners' terraces and its trade in salt pork.
+1174,Kolcrag,Ironhold Clans,Known for its goat paths older than any road and its trade in dried mushrooms.
+1175,Zinnvein,Ironhold Clans,Known for the wind-scoured pass gate and its trade in honey.
+1176,Kargstone,Ironhold Clans,Known for its avalanche walls and its trade in timber props.
+1177,Kargfell,Ironhold Clans,Known for the thunder-hole where blasting echoes and its trade in woad dye.
+1178,Vorhelm,Ironhold Clans,Known for its blacksmiths who shoe mules for the ore trains and its trade in leather bellows.
+1179,Helmhelm,Ironhold Clans,Known for the bell that marks the shift change and its trade in iron blooms.
+1180,Brunnscar,Ironhold Clans,Known for its store-caves in the cliff and its trade in slate shingles.
+1181,Eishold,Ironhold Clans,Known for the great adit that runs a mile under the mountain and its trade in bog iron.
+1182,Eisvein,Ironhold Clans,Known for its terraced slag heaps now green with moss and its trade in bright copper.
+1183,Helmvein,Ironhold Clans,Known for the shrine of candles at the pit mouth and its trade in tin.
+1184,Zinnfell,Ironhold Clans,Known for its smelting terraces and its trade in lead pigs.
+1185,Steinfell,Ironhold Clans,Known for the ropeway down to the valley and its trade in charcoal.
+1186,Ulfscar,Ironhold Clans,Known for its sled-road down the scree and its trade in quern stones.
+1187,Ostscar,Ironhold Clans,Known for the miners' chapel cut in rock and its trade in millstones.
+1188,Harghold,Ironhold Clans,Known for its assay house and its trade in wool from hardy sheep.
+1189,Skarnscar,Ironhold Clans,Known for the ice-house that keeps meat all summer and its trade in goat cheese.
+1190,Grimscar,Ironhold Clans,Known for its ore-crushing waterwheel and its trade in pine resin.
+1191,Skarnpeak,Ironhold Clans,Known for the hot spring where miners bathe and its trade in hammered tools.
+1192,Steinhold,Ironhold Clans,Known for its echoing council cavern and its trade in nails and hinges.
+1193,Ulfpeak,Ironhold Clans,Known for the charcoal burners' terraces and its trade in salt pork.
+1194,Ulfhelm,Ironhold Clans,Known for its goat paths older than any road and its trade in dried mushrooms.
+1195,Eisscar,Ironhold Clans,Known for the wind-scoured pass gate and its trade in honey.
+1196,Ulfstone,Ironhold Clans,Known for its avalanche walls and its trade in timber props.
+1197,Balhold,Ironhold Clans,Known for the thunder-hole where blasting echoes and its trade in woad dye.
+1198,Kolfell,Ironhold Clans,Known for its blacksmiths who shoe mules for the ore trains and its trade in leather bellows.
+1199,Grimhold,Ironhold Clans,Known for the bell that marks the shift change and its trade in iron blooms.
+1200,Durhelm,Ironhold Clans,Known for its store-caves in the cliff and its trade in slate shingles.
+1201,Osierfen,Rootwise,Known for its houses on stilts above the flood and its trade in eels.
+1202,Rushisle,Rootwise,Known for the eel-fair at first frost and its trade in reeds for thatch.
+1203,Saltfleet,Rootwise,Known for its silent boatmen and its trade in osier withies.
+1204,Sedgemarsh,Rootwise,Known for the causeway that vanishes each spring and its trade in peat turves.
+1205,Saltfen,Rootwise,Known for its turf-roofed chapel and its trade in wildfowl.
+1206,Eelmere,Rootwise,Known for the summer grazing on the saltings and its trade in frogs and snails for the pot.
+1207,Tussfleet,Rootwise,Known for its punt-builders and its trade in marsh honey.
+1208,Rushfleet,Rootwise,Known for the mist that swallows sound and its trade in bog myrtle.
+1209,Sedgeisle,Rootwise,Known for its fever that comes with the autumn fog and its trade in salt from the pans.
+1210,Bogfen,Rootwise,Known for the heron rookery on the dead oaks and its trade in dried fish.
+1211,Rushrush,Rootwise,Known for its boardwalk streets and its trade in wicker traps.
+1212,Muddyke,Rootwise,Known for the lanterns hung for lost travellers and its trade in goose feathers.
+1213,Tussbank,Rootwise,Known for its reed-cutters' common and its trade in reed mats.
+1214,Greyisle,Rootwise,Known for the old stone laid dry above the water and its trade in tarred rope.
+1215,Meremere,Rootwise,Known for its duck-decoy ponds and its trade in bog iron lumps.
+1216,Eelmarsh,Rootwise,Known for the drowned bell-tower in the mere and its trade in medicinal leeches.
+1217,Osiermarsh,Rootwise,Known for its leech-gatherers and its trade in swan skins.
+1218,Greydyke,Rootwise,Known for the shrine where offerings hang in the alders and its trade in willow bark.
+1219,Mererush,Rootwise,Known for its maze of shifting channels and its trade in smoked tench.
+1220,Siltbank,Rootwise,Known for the peat stacks like black walls and its trade in rushlights.
+1221,Poolisle,Rootwise,Known for its houses on stilts above the flood and its trade in eels.
+1222,Eelfen,Rootwise,Known for the eel-fair at first frost and its trade in reeds for thatch.
+1223,Bogbank,Rootwise,Known for its silent boatmen and its trade in osier withies.
+1224,Merefen,Rootwise,Known for the causeway that vanishes each spring and its trade in peat turves.
+1225,Willowrush,Rootwise,Known for its turf-roofed chapel and its trade in wildfowl.
+1226,Mossmere,Rootwise,Known for the summer grazing on the saltings and its trade in frogs and snails for the pot.
+1227,Eelbank,Rootwise,Known for its punt-builders and its trade in marsh honey.
+1228,Poolfleet,Rootwise,Known for the mist that swallows sound and its trade in bog myrtle.
+1229,Poolmarsh,Rootwise,Known for its fever that comes with the autumn fog and its trade in salt from the pans.
+1230,Sedgefleet,Rootwise,Known for the heron rookery on the dead oaks and its trade in dried fish.
+1231,Hernpool,Rootwise,Known for its boardwalk streets and its trade in wicker traps.
+1232,Mosspool,Rootwise,Known for the lanterns hung for lost travellers and its trade in goose feathers.
+1233,Alderrush,Rootwise,Known for its reed-cutters' common and its trade in reed mats.
+1234,Merepool,Rootwise,Known for the old stone laid dry above the water and its trade in tarred rope.
+1235,Saltmarsh,Rootwise,Known for its duck-decoy ponds and its trade in bog iron lumps.
+1236,Rushmere,Rootwise,Known for the drowned bell-tower in the mere and its trade in medicinal leeches.
+1237,Withypool,Rootwise,Known for its leech-gatherers and its trade in swan skins.
+1238,Greyfleet,Rootwise,Known for the shrine where offerings hang in the alders and its trade in willow bark.
+1239,Willowisle,Rootwise,Known for its maze of shifting channels and its trade in smoked tench.
+1240,Eelholme,Rootwise,Known for the peat stacks like black walls and its trade in rushlights.
+1241,Siltmere,Rootwise,Known for its houses on stilts above the flood and its trade in eels.
+1242,Withymere,Rootwise,Known for the eel-fair at first frost and its trade in reeds for thatch.
+1243,Hernmere,Rootwise,Known for its silent boatmen and its trade in osier withies.
+1244,Fenbank,Rootwise,Known for the causeway that vanishes each spring and its trade in peat turves.
+1245,Tussmarsh,Rootwise,Known for its turf-roofed chapel and its trade in wildfowl.
+1246,Greymarsh,Rootwise,Known for the summer grazing on the saltings and its trade in frogs and snails for the pot.
+1247,Bogmere,Rootwise,Known for its punt-builders and its trade in marsh honey.
+1248,Sedgebank,Rootwise,Known for the mist that swallows sound and its trade in bog myrtle.
+1249,Mereholme,Rootwise,Known for its fever that comes with the autumn fog and its trade in salt from the pans.
+1250,Saltholme,Rootwise,Known for the heron rookery on the dead oaks and its trade in dried fish.
+1251,Reedisle,Rootwise,Known for its boardwalk streets and its trade in wicker traps.
+1252,Saltrush,Rootwise,Known for the lanterns hung for lost travellers and its trade in goose feathers.
+1253,Siltholme,Rootwise,Known for its reed-cutters' common and its trade in reed mats.
+1254,Rushfen,Rootwise,Known for the old stone laid dry above the water and its trade in tarred rope.
+1255,Withyholme,Rootwise,Known for its duck-decoy ponds and its trade in bog iron lumps.
+1256,Willowpool,Rootwise,Known for the drowned bell-tower in the mere and its trade in medicinal leeches.
+1257,Siltmarsh,Rootwise,Known for its leech-gatherers and its trade in swan skins.
+1258,Lowbank,Rootwise,Known for the shrine where offerings hang in the alders and its trade in willow bark.
+1259,Rushdyke,Rootwise,Known for its maze of shifting channels and its trade in smoked tench.
+1260,Bogrush,Rootwise,Known for the peat stacks like black walls and its trade in rushlights.
+1261,Lowrush,Rootwise,Known for its houses on stilts above the flood and its trade in eels.
+1262,Tussholme,Rootwise,Known for the eel-fair at first frost and its trade in reeds for thatch.
+1263,Fenholme,Rootwise,Known for its silent boatmen and its trade in osier withies.
+1264,Lowfleet,Rootwise,Known for the causeway that vanishes each spring and its trade in peat turves.
+1265,Willowfen,Rootwise,Known for its turf-roofed chapel and its trade in wildfowl.
+1266,Lowmarsh,Rootwise,Known for the summer grazing on the saltings and its trade in frogs and snails for the pot.
+1267,Poolfen,Rootwise,Known for its punt-builders and its trade in marsh honey.
+1268,Mudpool,Rootwise,Known for the mist that swallows sound and its trade in bog myrtle.
+1269,Lowpool,Rootwise,Known for its fever that comes with the autumn fog and its trade in salt from the pans.
+1270,Tussdyke,Rootwise,Known for the heron rookery on the dead oaks and its trade in dried fish.
+1271,Sedgepool,Rootwise,Known for its boardwalk streets and its trade in wicker traps.
+1272,Tusspool,Rootwise,Known for the lanterns hung for lost travellers and its trade in goose feathers.
+1273,Reeddyke,Rootwise,Known for its reed-cutters' common and its trade in reed mats.
+1274,Rushbank,Rootwise,Known for the old stone laid dry above the water and its trade in tarred rope.
+1275,Greyholme,Rootwise,Known for its duck-decoy ponds and its trade in bog iron lumps.
+1276,Greypool,Rootwise,Known for the drowned bell-tower in the mere and its trade in medicinal leeches.
+1277,Eelpool,Rootwise,Known for its leech-gatherers and its trade in swan skins.
+1278,Mereisle,Rootwise,Known for the shrine where offerings hang in the alders and its trade in willow bark.
+1279,Aldermarsh,Rootwise,Known for its maze of shifting channels and its trade in smoked tench.
+1280,Withymarsh,Rootwise,Known for the peat stacks like black walls and its trade in rushlights.
+1281,Mudbank,Rootwise,Known for its houses on stilts above the flood and its trade in eels.
+1282,Alderbank,Rootwise,Known for the eel-fair at first frost and its trade in reeds for thatch.
+1283,Alderpool,Rootwise,Known for its silent boatmen and its trade in osier withies.
+1284,Sedgemere,Rootwise,Known for the causeway that vanishes each spring and its trade in peat turves.
+1285,Reedholme,Rootwise,Known for its turf-roofed chapel and its trade in wildfowl.
+1286,Mudfen,Rootwise,Known for the summer grazing on the saltings and its trade in frogs and snails for the pot.
+1287,Osierrush,Rootwise,Known for its punt-builders and its trade in marsh honey.
+1288,Tussrush,Rootwise,Known for the mist that swallows sound and its trade in bog myrtle.
+1289,Poolmere,Rootwise,Known for its fever that comes with the autumn fog and its trade in salt from the pans.
+1290,Merebank,Rootwise,Known for the heron rookery on the dead oaks and its trade in dried fish.
+1291,Alderdyke,Rootwise,Known for its boardwalk streets and its trade in wicker traps.
+1292,Tussfen,Rootwise,Known for the lanterns hung for lost travellers and its trade in goose feathers.
+1293,Alderfleet,Rootwise,Known for its reed-cutters' common and its trade in reed mats.
+1294,Fenmere,Rootwise,Known for the old stone laid dry above the water and its trade in tarred rope.
+1295,Osierbank,Rootwise,Known for its duck-decoy ponds and its trade in bog iron lumps.
+1296,Meredyke,Rootwise,Known for the drowned bell-tower in the mere and its trade in medicinal leeches.
+1297,Lowdyke,Rootwise,Known for its leech-gatherers and its trade in swan skins.
+1298,Aldermere,Rootwise,Known for the shrine where offerings hang in the alders and its trade in willow bark.
+1299,Mossmarsh,Rootwise,Known for its maze of shifting channels and its trade in smoked tench.
+1300,Bogisle,Rootwise,Known for the peat stacks like black walls and its trade in rushlights.
+1301,Tertaris,Last Ward,Known for its law court that still sits under the old arch and its trade in old wine.
+1302,Vesseth,Last Ward,Known for the granary built for a siege that never came and its trade in olive oil.
+1303,Valereth,Last Ward,Known for its fountain court and its trade in fine glass.
+1304,Domnona,Last Ward,Known for the aqueduct that yet runs sweet and its trade in marble offcuts.
+1305,Domnaris,Last Ward,Known for its mint that strikes small silver and its trade in dyed silk.
+1306,Marcanum,Last Ward,Known for the tomb-street outside the walls and its trade in law scrolls.
+1307,Valerira,Last Ward,Known for its archive of land-charters and its trade in bronze lamps.
+1308,Lucira,Last Ward,Known for the theatre now used for markets and its trade in engraved seals.
+1309,Quintaris,Last Ward,Known for its harbour chain of old iron and its trade in grain from the river farms.
+1310,Cassara,Last Ward,Known for the forum paved with named stones and its trade in salt.
+1311,Cassaris,Last Ward,Known for its wall of fitted stone without mortar and its trade in fig cakes.
+1312,Paulessa,Last Ward,Known for the senate-house roofed in bronze and its trade in wool of the first quality.
+1313,Helvaris,Last Ward,Known for its bathhouse kept warm by custom and debt and its trade in ink and parchment.
+1314,Cassessa,Last Ward,Known for the library chained in the tower and its trade in silver plate.
+1315,Quinteth,Last Ward,Known for its public scales and its trade in spiced preserves.
+1316,Paulara,Last Ward,Known for the old milestone at its gate and its trade in tile and brick.
+1317,Cornanum,Last Ward,Known for its census taken every seventh year and its trade in saffron.
+1318,Sabanum,Last Ward,Known for the cistern that has never run dry and its trade in ivory combs.
+1319,Aurelessa,Last Ward,Known for its college of clerks and its trade in worked bronze.
+1320,Octavessa,Last Ward,Known for the aqueduct arches turned to houses and its trade in sweet oil.
+1321,Flaveth,Last Ward,Known for its law court that still sits under the old arch and its trade in old wine.
+1322,Cornaris,Last Ward,Known for the granary built for a siege that never came and its trade in olive oil.
+1323,Maximaris,Last Ward,Known for its fountain court and its trade in fine glass.
+1324,Tarara,Last Ward,Known for the aqueduct that yet runs sweet and its trade in marble offcuts.
+1325,Cornara,Last Ward,Known for its mint that strikes small silver and its trade in dyed silk.
+1326,Sabaris,Last Ward,Known for the tomb-street outside the walls and its trade in law scrolls.
+1327,Julanum,Last Ward,Known for its archive of land-charters and its trade in bronze lamps.
+1328,Marcion,Last Ward,Known for the theatre now used for markets and its trade in engraved seals.
+1329,Marceth,Last Ward,Known for its harbour chain of old iron and its trade in grain from the river farms.
+1330,Aemeth,Last Ward,Known for the forum paved with named stones and its trade in salt.
+1331,Lucion,Last Ward,Known for its wall of fitted stone without mortar and its trade in fig cakes.
+1332,Julira,Last Ward,Known for the senate-house roofed in bronze and its trade in wool of the first quality.
+1333,Jularis,Last Ward,Known for its bathhouse kept warm by custom and debt and its trade in ink and parchment.
+1334,Flavora,Last Ward,Known for the library chained in the tower and its trade in silver plate.
+1335,Sabion,Last Ward,Known for its public scales and its trade in spiced preserves.
+1336,Valeressa,Last Ward,Known for the old milestone at its gate and its trade in tile and brick.
+1337,Sabora,Last Ward,Known for its census taken every seventh year and its trade in saffron.
+1338,Cornion,Last Ward,Known for the cistern that has never run dry and its trade in ivory combs.
+1339,Flavona,Last Ward,Known for its college of clerks and its trade in worked bronze.
+1340,Terteth,Last Ward,Known for the aqueduct arches turned to houses and its trade in sweet oil.
+1341,Helvona,Last Ward,Known for its law court that still sits under the old arch and its trade in old wine.
+1342,Tareth,Last Ward,Known for the granary built for a siege that never came and its trade in olive oil.
+1343,Lucara,Last Ward,Known for its fountain court and its trade in fine glass.
+1344,Octavora,Last Ward,Known for the aqueduct that yet runs sweet and its trade in marble offcuts.
+1345,Aemona,Last Ward,Known for its mint that strikes small silver and its trade in dyed silk.
+1346,Luceth,Last Ward,Known for the tomb-street outside the walls and its trade in law scrolls.
+1347,Helvanum,Last Ward,Known for its archive of land-charters and its trade in bronze lamps.
+1348,Valeraris,Last Ward,Known for the theatre now used for markets and its trade in engraved seals.
+1349,Helvessa,Last Ward,Known for its harbour chain of old iron and its trade in grain from the river farms.
+1350,Flavion,Last Ward,Known for the forum paved with named stones and its trade in salt.
+1351,Vessona,Last Ward,Known for its wall of fitted stone without mortar and its trade in fig cakes.
+1352,Helvion,Last Ward,Known for the senate-house roofed in bronze and its trade in wool of the first quality.
+1353,Cassanum,Last Ward,Known for its bathhouse kept warm by custom and debt and its trade in ink and parchment.
+1354,Helveth,Last Ward,Known for the library chained in the tower and its trade in silver plate.
+1355,Quintanum,Last Ward,Known for its public scales and its trade in spiced preserves.
+1356,Domnanum,Last Ward,Known for the old milestone at its gate and its trade in tile and brick.
+1357,Tertion,Last Ward,Known for its census taken every seventh year and its trade in saffron.
+1358,Aemanum,Last Ward,Known for the cistern that has never run dry and its trade in ivory combs.
+1359,Aurelaris,Last Ward,Known for its college of clerks and its trade in worked bronze.
+1360,Marcessa,Last Ward,Known for the aqueduct arches turned to houses and its trade in sweet oil.
+1361,Nervora,Last Ward,Known for its law court that still sits under the old arch and its trade in old wine.
+1362,Nervona,Last Ward,Known for the granary built for a siege that never came and its trade in olive oil.
+1363,Flavessa,Last Ward,Known for its fountain court and its trade in fine glass.
+1364,Lucaris,Last Ward,Known for the aqueduct that yet runs sweet and its trade in marble offcuts.
+1365,Flavara,Last Ward,Known for its mint that strikes small silver and its trade in dyed silk.
+1366,Maximona,Last Ward,Known for the tomb-street outside the walls and its trade in law scrolls.
+1367,Valerora,Last Ward,Known for its archive of land-charters and its trade in bronze lamps.
+1368,Maximion,Last Ward,Known for the theatre now used for markets and its trade in engraved seals.
+1369,Tertira,Last Ward,Known for its harbour chain of old iron and its trade in grain from the river farms.
+1370,Paulira,Last Ward,Known for the forum paved with named stones and its trade in salt.
+1371,Julara,Last Ward,Known for its wall of fitted stone without mortar and its trade in fig cakes.
+1372,Tertona,Last Ward,Known for the senate-house roofed in bronze and its trade in wool of the first quality.
+1373,Octavara,Last Ward,Known for its bathhouse kept warm by custom and debt and its trade in ink and parchment.
+1374,Taressa,Last Ward,Known for the library chained in the tower and its trade in silver plate.
+1375,Aemira,Last Ward,Known for its public scales and its trade in spiced preserves.
+1376,Marcira,Last Ward,Known for the old milestone at its gate and its trade in tile and brick.
+1377,Nervaris,Last Ward,Known for its census taken every seventh year and its trade in saffron.
+1378,Aurelora,Last Ward,Known for the cistern that has never run dry and its trade in ivory combs.
+1379,Lucanum,Last Ward,Known for its college of clerks and its trade in worked bronze.
+1380,Cornona,Last Ward,Known for the aqueduct arches turned to houses and its trade in sweet oil.
+1381,Tertanum,Last Ward,Known for its law court that still sits under the old arch and its trade in old wine.
+1382,Aemora,Last Ward,Known for the granary built for a siege that never came and its trade in olive oil.
+1383,Vessara,Last Ward,Known for its fountain court and its trade in fine glass.
+1384,Aurelanum,Last Ward,Known for the aqueduct that yet runs sweet and its trade in marble offcuts.
+1385,Nervanum,Last Ward,Known for its mint that strikes small silver and its trade in dyed silk.
+1386,Vession,Last Ward,Known for the tomb-street outside the walls and its trade in law scrolls.
+1387,Aurelion,Last Ward,Known for its archive of land-charters and its trade in bronze lamps.
+1388,Paulanum,Last Ward,Known for the theatre now used for markets and its trade in engraved seals.
+1389,Marcora,Last Ward,Known for its harbour chain of old iron and its trade in grain from the river farms.
+1390,Flavira,Last Ward,Known for the forum paved with named stones and its trade in salt.
+1391,Flavaris,Last Ward,Known for its wall of fitted stone without mortar and its trade in fig cakes.
+1392,Aureleth,Last Ward,Known for the senate-house roofed in bronze and its trade in wool of the first quality.
+1393,Quintion,Last Ward,Known for its bathhouse kept warm by custom and debt and its trade in ink and parchment.
+1394,Aurelona,Last Ward,Known for the library chained in the tower and its trade in silver plate.
+1395,Octavanum,Last Ward,Known for its public scales and its trade in spiced preserves.
+1396,Quintessa,Last Ward,Known for the old milestone at its gate and its trade in tile and brick.
+1397,Quintona,Last Ward,Known for its census taken every seventh year and its trade in saffron.
+1398,Cornora,Last Ward,Known for the cistern that has never run dry and its trade in ivory combs.
+1399,Helvara,Last Ward,Known for its college of clerks and its trade in worked bronze.
+1400,Maximessa,Last Ward,Known for the aqueduct arches turned to houses and its trade in sweet oil.
+1401,Imrwell,Wellkeepers,Known for its great cistern under the square and its trade in salt slabs.
+1402,Jalrest,Wellkeepers,Known for the salt road's first staging post and its trade in dates.
+1403,Gampass,Wellkeepers,Known for its storytellers' fire and its trade in dried figs.
+1404,Velshade,Wellkeepers,Known for the caravanserai with room for two hundred camels and its trade in camels.
+1405,Hassgate,Wellkeepers,Known for its pigeon tower and its trade in goatskins.
+1406,Tamsalt,Wellkeepers,Known for the toll of water owed by every caravan and its trade in frankincense resin.
+1407,Othrest,Wellkeepers,Known for its well that never fails in the dry months and its trade in myrrh.
+1408,Veldune,Wellkeepers,Known for the shrine where travellers leave a stone and its trade in dyed wool.
+1409,Rashwell,Wellkeepers,Known for its flat roofs white with lime and its trade in copper ware.
+1410,Imrshade,Wellkeepers,Known for the watch-tower over the pass and its trade in glass bottles.
+1411,Amrest,Wellkeepers,Known for its shaded arcade and its trade in dried apricots.
+1412,Urpass,Wellkeepers,Known for the scorpion-catchers and its trade in lentils.
+1413,Yasrock,Wellkeepers,Known for its date groves and its trade in hard cheese.
+1414,Zarwell,Wellkeepers,Known for the old well dug by a queen's order and its trade in ostrich feathers.
+1415,Hassshade,Wellkeepers,Known for its buried granaries and its trade in worked leather.
+1416,Hasspass,Wellkeepers,Known for the market held at night in summer and its trade in saffron threads.
+1417,Nasdune,Wellkeepers,Known for its camel market at new moon and its trade in pomegranate syrup.
+1418,Urdune,Wellkeepers,Known for the beacon lit for late caravans and its trade in camel-hair cloth.
+1419,Tardune,Wellkeepers,Known for its wind-catchers on every roof and its trade in bronze bells.
+1420,Yaspass,Wellkeepers,Known for the reservoir dammed in the wadi and its trade in sweet gums.
+1421,Tamshade,Wellkeepers,Known for its great cistern under the square and its trade in salt slabs.
+1422,Sulsalt,Wellkeepers,Known for the salt road's first staging post and its trade in dates.
+1423,Selsalt,Wellkeepers,Known for its storytellers' fire and its trade in dried figs.
+1424,Gamrest,Wellkeepers,Known for the caravanserai with room for two hundred camels and its trade in camels.
+1425,Gamgate,Wellkeepers,Known for its pigeon tower and its trade in goatskins.
+1426,Nascamp,Wellkeepers,Known for the toll of water owed by every caravan and its trade in frankincense resin.
+1427,Velgate,Wellkeepers,Known for its well that never fails in the dry months and its trade in myrrh.
+1428,Kelpass,Wellkeepers,Known for the shrine where travellers leave a stone and its trade in dyed wool.
+1429,Kelrock,Wellkeepers,Known for its flat roofs white with lime and its trade in copper ware.
+1430,Sulrock,Wellkeepers,Known for the watch-tower over the pass and its trade in glass bottles.
+1431,Amsalt,Wellkeepers,Known for its shaded arcade and its trade in dried apricots.
+1432,Naspass,Wellkeepers,Known for the scorpion-catchers and its trade in lentils.
+1433,Velspring,Wellkeepers,Known for its date groves and its trade in hard cheese.
+1434,Rashspring,Wellkeepers,Known for the old well dug by a queen's order and its trade in ostrich feathers.
+1435,Velsalt,Wellkeepers,Known for its buried granaries and its trade in worked leather.
+1436,Urgate,Wellkeepers,Known for the market held at night in summer and its trade in saffron threads.
+1437,Selcamp,Wellkeepers,Known for its camel market at new moon and its trade in pomegranate syrup.
+1438,Jaldune,Wellkeepers,Known for the beacon lit for late caravans and its trade in camel-hair cloth.
+1439,Imrdune,Wellkeepers,Known for its wind-catchers on every roof and its trade in bronze bells.
+1440,Zarsalt,Wellkeepers,Known for the reservoir dammed in the wadi and its trade in sweet gums.
+1441,Gamsalt,Wellkeepers,Known for its great cistern under the square and its trade in salt slabs.
+1442,Qarrest,Wellkeepers,Known for the salt road's first staging post and its trade in dates.
+1443,Othdune,Wellkeepers,Known for its storytellers' fire and its trade in dried figs.
+1444,Bargate,Wellkeepers,Known for the caravanserai with room for two hundred camels and its trade in camels.
+1445,Sulshade,Wellkeepers,Known for its pigeon tower and its trade in goatskins.
+1446,Rashshade,Wellkeepers,Known for the toll of water owed by every caravan and its trade in frankincense resin.
+1447,Zarpass,Wellkeepers,Known for its well that never fails in the dry months and its trade in myrrh.
+1448,Othwell,Wellkeepers,Known for the shrine where travellers leave a stone and its trade in dyed wool.
+1449,Sulpass,Wellkeepers,Known for its flat roofs white with lime and its trade in copper ware.
+1450,Keldune,Wellkeepers,Known for the watch-tower over the pass and its trade in glass bottles.
+1451,Rashpass,Wellkeepers,Known for its shaded arcade and its trade in dried apricots.
+1452,Sulgate,Wellkeepers,Known for the scorpion-catchers and its trade in lentils.
+1453,Yasgate,Wellkeepers,Known for its date groves and its trade in hard cheese.
+1454,Rashsalt,Wellkeepers,Known for the old well dug by a queen's order and its trade in ostrich feathers.
+1455,Zargate,Wellkeepers,Known for its buried granaries and its trade in worked leather.
+1456,Sulspring,Wellkeepers,Known for the market held at night in summer and its trade in saffron threads.
+1457,Tarrest,Wellkeepers,Known for its camel market at new moon and its trade in pomegranate syrup.
+1458,Zarrest,Wellkeepers,Known for the beacon lit for late caravans and its trade in camel-hair cloth.
+1459,Hassdune,Wellkeepers,Known for its wind-catchers on every roof and its trade in bronze bells.
+1460,Tarshade,Wellkeepers,Known for the reservoir dammed in the wadi and its trade in sweet gums.
+1461,Imrspring,Wellkeepers,Known for its great cistern under the square and its trade in salt slabs.
+1462,Hassrock,Wellkeepers,Known for the salt road's first staging post and its trade in dates.
+1463,Jalcamp,Wellkeepers,Known for its storytellers' fire and its trade in dried figs.
+1464,Imrrest,Wellkeepers,Known for the caravanserai with room for two hundred camels and its trade in camels.
+1465,Othcamp,Wellkeepers,Known for its pigeon tower and its trade in goatskins.
+1466,Nasrock,Wellkeepers,Known for the toll of water owed by every caravan and its trade in frankincense resin.
+1467,Gamwell,Wellkeepers,Known for its well that never fails in the dry months and its trade in myrrh.
+1468,Amshade,Wellkeepers,Known for the shrine where travellers leave a stone and its trade in dyed wool.
+1469,Urshade,Wellkeepers,Known for its flat roofs white with lime and its trade in copper ware.
+1470,Zamrest,Wellkeepers,Known for the watch-tower over the pass and its trade in glass bottles.
+1471,Tarspring,Wellkeepers,Known for its shaded arcade and its trade in dried apricots.
+1472,Qarcamp,Wellkeepers,Known for the scorpion-catchers and its trade in lentils.
+1473,Imrrock,Wellkeepers,Known for its date groves and its trade in hard cheese.
+1474,Yasshade,Wellkeepers,Known for the old well dug by a queen's order and its trade in ostrich feathers.
+1475,Ursalt,Wellkeepers,Known for its buried granaries and its trade in worked leather.
+1476,Othsalt,Wellkeepers,Known for the market held at night in summer and its trade in saffron threads.
+1477,Zarrock,Wellkeepers,Known for its camel market at new moon and its trade in pomegranate syrup.
+1478,Yasspring,Wellkeepers,Known for the beacon lit for late caravans and its trade in camel-hair cloth.
+1479,Qarshade,Wellkeepers,Known for its wind-catchers on every roof and its trade in bronze bells.
+1480,Hassspring,Wellkeepers,Known for the reservoir dammed in the wadi and its trade in sweet gums.
+1481,Selspring,Wellkeepers,Known for its great cistern under the square and its trade in salt slabs.
+1482,Velrock,Wellkeepers,Known for the salt road's first staging post and its trade in dates.
+1483,Zarspring,Wellkeepers,Known for its storytellers' fire and its trade in dried figs.
+1484,Velwell,Wellkeepers,Known for the caravanserai with room for two hundred camels and its trade in camels.
+1485,Tamgate,Wellkeepers,Known for its pigeon tower and its trade in goatskins.
+1486,Jalpass,Wellkeepers,Known for the toll of water owed by every caravan and its trade in frankincense resin.
+1487,Gamdune,Wellkeepers,Known for its well that never fails in the dry months and its trade in myrrh.
+1488,Sulrest,Wellkeepers,Known for the shrine where travellers leave a stone and its trade in dyed wool.
+1489,Imrcamp,Wellkeepers,Known for its flat roofs white with lime and its trade in copper ware.
+1490,Tamrest,Wellkeepers,Known for the watch-tower over the pass and its trade in glass bottles.
+1491,Rashdune,Wellkeepers,Known for its shaded arcade and its trade in dried apricots.
+1492,Tampass,Wellkeepers,Known for the scorpion-catchers and its trade in lentils.
+1493,Urrock,Wellkeepers,Known for its date groves and its trade in hard cheese.
+1494,Qarspring,Wellkeepers,Known for the old well dug by a queen's order and its trade in ostrich feathers.
+1495,Gamshade,Wellkeepers,Known for its buried granaries and its trade in worked leather.
+1496,Kelgate,Wellkeepers,Known for the market held at night in summer and its trade in saffron threads.
+1497,Kelwell,Wellkeepers,Known for its camel market at new moon and its trade in pomegranate syrup.
+1498,Rashrock,Wellkeepers,Known for the beacon lit for late caravans and its trade in camel-hair cloth.
+1499,Barspring,Wellkeepers,Known for its wind-catchers on every roof and its trade in bronze bells.
+1500,Selgate,Wellkeepers,Known for the reservoir dammed in the wadi and its trade in sweet gums.

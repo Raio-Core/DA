@@ -103,7 +103,7 @@ public:
 	TArray<FDANpcId> GetRelatives(FDANpcId Id) const;
 
 	/**
-	 * The NPC's name and calling for a nameplate or dialogue: "Edda Wainwright, Wyrdkin tanner". Empty for an unknown
+	 * The NPC's name and calling for a nameplate or dialogue: "Edda Wainwright, Barrow tanner". Empty for an unknown
 	 * NPC or on a client. Server only: send the text to clients that need it, never trust a client's own.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Identity")

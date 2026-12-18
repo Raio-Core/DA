@@ -4,6 +4,10 @@
 #include "DANpcArchetype.h"
 #include "DANpcSimulation.h"
 #include "DASimRandom.h"
+#include "DASimulation.h"
+#include "JsonObjectConverter.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 
 namespace DANpcNamingPrivate
 {
@@ -15,7 +19,7 @@ namespace DANpcNamingPrivate
 	{
 		FDANamingProfile Profile;
 		Profile.Faction = TEXT("Faction_EmberCrown");
-		Profile.FactionAdjective = TEXT("Ember Crown");
+		Profile.FactionAdjective = TEXT("Hearthcrown");
 		Profile.SurnameRule = EDASurnameRule::FromFather;
 		Profile.FemaleNames = { TEXT("Isolde"), TEXT("Mathilde"), TEXT("Aveline"), TEXT("Cecily"), TEXT("Elinor"), TEXT("Odette"), TEXT("Rosamund"), TEXT("Sibyl"), TEXT("Beatrix"), TEXT("Clemence"), TEXT("Margery"), TEXT("Alys") };
 		Profile.MaleNames = { TEXT("Aldous"), TEXT("Bertrand"), TEXT("Godfrey"), TEXT("Hugh"), TEXT("Reynard"), TEXT("Theobald"), TEXT("Lucan"), TEXT("Edmund"), TEXT("Gervase"), TEXT("Raoul"), TEXT("Piers"), TEXT("Aymer") };
@@ -25,7 +29,7 @@ namespace DANpcNamingPrivate
 	{
 		FDANamingProfile Profile;
 		Profile.Faction = TEXT("Faction_Wyrdkin");
-		Profile.FactionAdjective = TEXT("Wyrdkin");
+		Profile.FactionAdjective = TEXT("Barrow");
 		Profile.SurnameRule = EDASurnameRule::FromFather;
 		Profile.FemaleNames = { TEXT("Edda"), TEXT("Hild"), TEXT("Sunniva"), TEXT("Ragna"), TEXT("Thyra"), TEXT("Eira"), TEXT("Brenna"), TEXT("Aldith"), TEXT("Wynn"), TEXT("Yrsa"), TEXT("Gytha"), TEXT("Osla") };
 		Profile.MaleNames = { TEXT("Bram"), TEXT("Osric"), TEXT("Torvald"), TEXT("Eadric"), TEXT("Hrolf"), TEXT("Wulfric"), TEXT("Leif"), TEXT("Gorm"), TEXT("Aldwin"), TEXT("Ketil"), TEXT("Ivar"), TEXT("Hakon") };
@@ -35,7 +39,7 @@ namespace DANpcNamingPrivate
 	{
 		FDANamingProfile Profile;
 		Profile.Faction = TEXT("Faction_GreyCloister");
-		Profile.FactionAdjective = TEXT("Grey Cloister");
+		Profile.FactionAdjective = TEXT("Ashen Bell");
 		Profile.SurnameRule = EDASurnameRule::Either;
 		Profile.FemaleNames = { TEXT("Agatha"), TEXT("Benedicta"), TEXT("Clara"), TEXT("Hilaria"), TEXT("Lucia"), TEXT("Perpetua"), TEXT("Scholastica"), TEXT("Verena"), TEXT("Honora"), TEXT("Thecla"), TEXT("Cordula"), TEXT("Edith") };
 		Profile.MaleNames = { TEXT("Ambrose"), TEXT("Anselm"), TEXT("Cyprian"), TEXT("Dunstan"), TEXT("Ignatius"), TEXT("Jerome"), TEXT("Lucian"), TEXT("Osmund"), TEXT("Basil"), TEXT("Cuthbert"), TEXT("Fabian"), TEXT("Silas") };
@@ -45,7 +49,7 @@ namespace DANpcNamingPrivate
 	{
 		FDANamingProfile Profile;
 		Profile.Faction = TEXT("Faction_SteppeHosts");
-		Profile.FactionAdjective = TEXT("Steppe");
+		Profile.FactionAdjective = TEXT("Saltgrass");
 		Profile.SurnameRule = EDASurnameRule::FromFather;
 		Profile.FemaleNames = { TEXT("Altani"), TEXT("Burte"), TEXT("Khulan"), TEXT("Sorkhan"), TEXT("Yesui"), TEXT("Naran"), TEXT("Oyun"), TEXT("Tsetseg"), TEXT("Saran"), TEXT("Hulan"), TEXT("Odval"), TEXT("Narantsetseg") };
 		Profile.MaleNames = { TEXT("Temur"), TEXT("Batu"), TEXT("Arghun"), TEXT("Chagan"), TEXT("Nergui"), TEXT("Berke"), TEXT("Khasar"), TEXT("Dorgon"), TEXT("Boroo"), TEXT("Tegus"), TEXT("Ulzii"), TEXT("Zorigt") };
@@ -55,7 +59,7 @@ namespace DANpcNamingPrivate
 	{
 		FDANamingProfile Profile;
 		Profile.Faction = TEXT("Faction_FreeCompanies");
-		Profile.FactionAdjective = TEXT("Free Company");
+		Profile.FactionAdjective = TEXT("Coinsworn");
 		Profile.SurnameRule = EDASurnameRule::Either;
 		Profile.FemaleNames = { TEXT("Tamsin"), TEXT("Maren"), TEXT("Jessa"), TEXT("Bryn"), TEXT("Corinna"), TEXT("Dagny"), TEXT("Lark"), TEXT("Petra"), TEXT("Sable"), TEXT("Rhosyn"), TEXT("Wren"), TEXT("Ottoline") };
 		Profile.MaleNames = { TEXT("Corwin"), TEXT("Dane"), TEXT("Garrick"), TEXT("Harl"), TEXT("Jory"), TEXT("Rook"), TEXT("Tobias"), TEXT("Varek"), TEXT("Finn"), TEXT("Alder"), TEXT("Pike"), TEXT("Lorcan") };
@@ -87,7 +91,7 @@ const FDANamingProfile& FDANpcNaming::GetGenericProfile()
 {
 	static const FDANamingProfile Generic = []
 	{
-		// Same lists as the Free Companies (a mix of everywhere), with no faction word in the title.
+		// Same lists as the Coinsworn Companies (Faction_FreeCompanies) (a mix of everywhere), with no faction word in the title.
 		FDANamingProfile Profile = *FindBuiltInProfile(TEXT("Faction_FreeCompanies"));
 		Profile.Faction = NAME_None;
 		Profile.FactionAdjective.Empty();
@@ -118,6 +122,56 @@ const FDANamingProfile& FDANpcNaming::FindProfile(const TArray<FDANamingProfile>
 		}
 	}
 	return GetGenericProfile();
+}
+
+bool FDANpcNaming::ParseProfilesJson(const FString& Json, TArray<FDANamingProfile>& OutProfiles, FString& OutError)
+{
+	OutProfiles.Reset();
+	TArray<FDANamingProfile> Parsed;
+	if (!FJsonObjectConverter::JsonArrayStringToUStruct(Json, &Parsed, 0, 0))
+	{
+		OutError = TEXT("Naming data is not a JSON array of naming profiles.");
+		return false;
+	}
+	for (FDANamingProfile& Profile : Parsed)
+	{
+		if (!Profile.Faction.IsNone())
+		{
+			OutProfiles.Add(MoveTemp(Profile));
+		}
+	}
+	return true;
+}
+
+TArray<FDANamingProfile> FDANpcNaming::LoadDataProfiles()
+{
+	TArray<FDANamingProfile> Profiles;
+	const FString Path = FPaths::ProjectContentDir() / TEXT("DarkAge/Data/Naming.json");
+	FString Json;
+	if (!FFileHelper::LoadFileToString(Json, *Path))
+	{
+		UE_LOG(LogDASimulation, Warning, TEXT("Naming: %s not found; using the built-in names."), *Path);
+		return Profiles;
+	}
+	FString Error;
+	if (!ParseProfilesJson(Json, Profiles, Error))
+	{
+		UE_LOG(LogDASimulation, Error, TEXT("Naming: %s: %s Using the built-in names."), *Path, *Error);
+	}
+	return Profiles;
+}
+
+TArray<FDANamingProfile> FDANpcNaming::MergeProfiles(const TArray<FDANamingProfile>& DataProfiles, const TArray<FDANamingProfile>& SettingsProfiles)
+{
+	TArray<FDANamingProfile> Merged = SettingsProfiles;
+	for (const FDANamingProfile& Profile : DataProfiles)
+	{
+		if (!Merged.ContainsByPredicate([&Profile](const FDANamingProfile& Existing) { return Existing.Faction == Profile.Faction; }))
+		{
+			Merged.Add(Profile);
+		}
+	}
+	return Merged;
 }
 
 FString FDANpcNaming::MakeFullName(const FString& Given, const FString& Family)

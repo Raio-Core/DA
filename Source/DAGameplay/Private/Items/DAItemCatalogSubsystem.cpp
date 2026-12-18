@@ -7,6 +7,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/StreamableManager.h"
 #include "Engine/World.h"
+#include "Items/DAItemDataImport.h"
 #include "Items/DAItemDefinition.h"
 #include "Items/DAItemPresets.h"
 #include "Items/DARecipeDefinition.h"
@@ -111,6 +112,21 @@ void UDAItemCatalogSubsystem::AddCodePresets()
 		}
 	}
 	UE_LOG(LogDAGameplay, Log, TEXT("Item catalog: added %d code preset item(s) and %d recipe(s) with no asset."), AddedItems, AddedRecipes);
+
+	// World content (Content/DarkAge/Data/Items.json) last: an asset or a code preset with the same ID wins.
+	int32 AddedData = 0;
+	for (const FDAItemDataRow& Row : DAItemDataImport::LoadProjectItems())
+	{
+		if (!Items.Contains(Row.Id))
+		{
+			if (UDAItemDefinition* Def = DAItemDataImport::CreateItem(Row, this))
+			{
+				Items.Add(Row.Id, Def);
+				++AddedData;
+			}
+		}
+	}
+	UE_LOG(LogDAGameplay, Log, TEXT("Item catalog: added %d world-content item(s)."), AddedData);
 }
 
 const UDAItemDefinition* UDAItemCatalogSubsystem::FindItemDefinition(FName ItemId) const
