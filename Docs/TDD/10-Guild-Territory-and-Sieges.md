@@ -45,15 +45,20 @@ covered by automation tests that run in a second (`DA.Gameplay.Guild`, `DA.Gamep
 
 The treasury is an `int64` on the guild. It pays claim costs, daily upkeep and siege declarations.
 
-Player coins move through `IDAGuildCoinBank` (`TakeFromPlayer`, `GiveToPlayer`), installed with
-`UDAGuildSubsystem::SetCoinBank`. Until something installs one, deposits and withdrawals answer `NoCoinBank`.
-This keeps the guild code free of the regional markets PR (13); after both are merged, a small adapter over
-the player wallet can be installed by the game mode, the same way the bounty coin bank works (PR 15).
+Player coins move through `IDAGuildCoinBank` (`TakeFromPlayer`, `GiveToPlayer`). When server saving is on, the
+guild subsystem installs `FDAWalletGuildBank` over the player wallets, and it only works while saving is running.
+With no bank, deposits and withdrawals answer `NoCoinBank`. The coin move itself is `DAGuildTreasury::Deposit` and
+`DAGuildTreasury::Withdraw` (actor-free, tested with a fake bank that can fail).
 
-- **Deposit:** the bank takes the player's coins first, then the treasury is credited. If crediting fails, the
-  coins go back.
-- **Withdraw:** needs the withdraw rank. The treasury is debited first, then the bank pays the player. If the
-  payment fails, the treasury gets the coins back.
+- **Checks first:** amount, membership, rank, balance and treasury overflow are all checked before any coin moves.
+- **Saved players only:** the treasury is in the world checkpoint and the wallet in the player's record, written in
+  the same checkpoint. A player whose own save failed to load, a second login with the same ID, or a player with a
+  session-only ID gets `SaveNotReady`, because their wallet isn't written and coin would be duplicated or lost on
+  restart (`UDAPersistenceSubsystem::IsPlayerSaved`, switch `bRequireSavedPlayerForCoin`).
+- **Deposit:** any member. The bank takes the player's coins first, then the treasury is credited. If crediting
+  fails, the coins go back.
+- **Withdraw:** needs the withdraw rank (Leader by default, never Recruit). The treasury is debited first, then the
+  bank pays the player. If the payment fails (offline, or at the coin cap), the treasury gets the coins back.
 
 So coins are never created or lost by a failed step. Dev builds have `DA.Guild.GrantTreasury` for testing.
 
