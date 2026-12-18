@@ -64,7 +64,13 @@ void ADAEnemySpawnRegion::PopulateRegion()
 	Table = SpawnTable.IsNull() ? nullptr : SpawnTable.LoadSynchronous();
 	if (!Table && bUseStarterTableWhenEmpty)
 	{
-		Table = DAEnemyPresets::CreateWildsTable(this);
+		switch (StarterTable)
+		{
+		case EDAStarterSpawnTable::HuntingGrounds: Table = DAEnemyPresets::CreateHuntingGroundsTable(this); break;
+		case EDAStarterSpawnTable::Uplands: Table = DAEnemyPresets::CreateUplandsTable(this); break;
+		case EDAStarterSpawnTable::Wilds:
+		default: Table = DAEnemyPresets::CreateWildsTable(this); break;
+		}
 	}
 	if (!Table)
 	{

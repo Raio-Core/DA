@@ -236,5 +236,106 @@
         }
       ]
     }
+  ],
+  "_gaits_comment": "Gaits: how each NPC walks, picked per NPC by weight (a separate roll from clothes), plus +-GaitSpeedJitter on everyone's pace. SpeedScale changes real walking speed; CadenceScale changes step rate at that speed. Posture rotates bones (degrees, bone space; on this skeleton Yaw bends spine/neck forward or back: check the sign in the editor). Gaits with their own clips use the MoCap Online pack at /Game/MCO_Mocap_Basics (UE4 mannequin skeleton): they play only once SKEL_CC_Male/SKEL_CC_Female list UE4_Mannequin_Skeleton as a Compatible Skeleton; until then those NPCs use the body's own clips with the gait's pace and posture.",
+  "GaitSpeedJitter": 0.08,
+  "Gaits": [
+    {
+      "Name": "Steady",
+      "Weight": 4
+    },
+    {
+      "Name": "Unhurried",
+      "Weight": 3,
+      "SpeedScale": 0.85,
+      "CadenceScale": 0.95
+    },
+    {
+      "Name": "Brisk",
+      "Weight": 2,
+      "SpeedScale": 1.15,
+      "CadenceScale": 1.08
+    },
+    {
+      "Name": "Weary",
+      "Weight": 2,
+      "SpeedScale": 0.8,
+      "CadenceScale": 0.92,
+      "Posture": [
+        {
+          "Bone": "spine_02",
+          "Yaw": 5
+        },
+        {
+          "Bone": "spine_03",
+          "Yaw": 4
+        },
+        {
+          "Bone": "neck_01",
+          "Yaw": 6
+        }
+      ]
+    },
+    {
+      "Name": "Proud",
+      "Weight": 1,
+      "SpeedScale": 1.05,
+      "Posture": [
+        {
+          "Bone": "spine_03",
+          "Yaw": -4
+        },
+        {
+          "Bone": "head",
+          "Yaw": -3
+        }
+      ]
+    },
+    {
+      "Name": "Relaxed",
+      "Weight": 2,
+      "WalkAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Walk_F_IPC.MOB1_Walk_F_IPC",
+      "WalkAnimSpeed": 160,
+      "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Jog_F_IPC.MOB1_Jog_F_IPC",
+      "RunAnimSpeed": 320,
+      "IdleAnims": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_11_Listening_Loop.Convo_11_Listening_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_01_Low_Key_Loop.Convo_01_Low_Key_Loop"
+      ]
+    },
+    {
+      "Name": "Cheerful",
+      "Weight": 1,
+      "SpeedScale": 1.05,
+      "WalkAnim": "/Game/MCO_Mocap_Basics/Animation/Walks/In_Place/Walk_02_Cheerful_Loop_IP.Walk_02_Cheerful_Loop_IP",
+      "WalkAnimSpeed": 160,
+      "IdleAnims": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_11_Listening_Loop.Convo_11_Listening_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_01_Low_Key_Loop.Convo_01_Low_Key_Loop"
+      ]
+    },
+    {
+      "Name": "Watchful",
+      "Weight": 1,
+      "SpeedScale": 0.9,
+      "WalkAnim": "/Game/MCO_Mocap_Basics/Animation/Walks/In_Place/Walk_06_Look_Around_Loop_IP.Walk_06_Look_Around_Loop_IP",
+      "WalkAnimSpeed": 140,
+      "IdleAnims": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_11_Listening_Loop.Convo_11_Listening_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_01_Low_Key_Loop.Convo_01_Low_Key_Loop"
+      ]
+    },
+    {
+      "Name": "Purposeful",
+      "Weight": 1,
+      "SpeedScale": 1.2,
+      "WalkAnim": "/Game/MCO_Mocap_Basics/Animation/Walks/In_Place/Walk_13_Power_Walk_Loop_IP.Walk_13_Power_Walk_Loop_IP",
+      "WalkAnimSpeed": 185,
+      "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Run_F_IPC.MOB1_Run_F_IPC",
+      "RunAnimSpeed": 420
+    }
   ]
 }

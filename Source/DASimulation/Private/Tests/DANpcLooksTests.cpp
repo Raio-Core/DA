@@ -141,4 +141,60 @@ bool FDANpcLooksFileBodyTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcGaitsTest, "DA.Simulation.NpcBody.Looks.Gaits",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+bool FDANpcGaitsTest::RunTest(const FString& Parameters)
+{
+	const TCHAR* Json = TEXT(R"json({
+		"GaitSpeedJitter": 0.1,
+		"Gaits": [
+			{ "Name": "Steady", "Weight": 3 },
+			{ "Name": "Weary", "Weight": 1, "SpeedScale": 0.8, "Posture": [ { "Bone": "spine_02", "Yaw": 5 } ] },
+			{ "Name": "Strut", "Weight": 1, "Sex": "Male", "SpeedScale": 1.2, "WalkAnim": "/Game/M/Walk.Walk", "WalkAnimSpeed": 180 },
+			{ "Name": "Never", "Weight": 0 }
+		]
+	})json");
+	FDANpcGaitSet Set;
+	FString Error;
+	TestTrue(TEXT("Gaits parse"), FDANpcLooks::ParseGaits(Json, Set, Error));
+	TestEqual(TEXT("Four gaits"), Set.Gaits.Num(), 4);
+	TestTrue(TEXT("Jitter read"), FMath::IsNearlyEqual(Set.SpeedJitter, 0.1f));
+	if (Set.Gaits.Num() == 4)
+	{
+		TestEqual(TEXT("Posture bone"), Set.Gaits[1].Posture.Num(), 1);
+		TestTrue(TEXT("Posture yaw"), FMath::IsNearlyEqual(Set.Gaits[1].Posture[0].Rotation.Yaw, 5.f));
+		TestEqual(TEXT("Own walk clip"), Set.Gaits[2].WalkAnim.ToString(), FString(TEXT("/Game/M/Walk.Walk")));
+	}
+
+	TMap<FName, int32> Counts;
+	float MinScale = 10.f;
+	float MaxScale = 0.f;
+	for (int64 Id = 1; Id <= 600; ++Id)
+	{
+		const FDANpcResolvedGait Female = FDANpcLooks::ResolveGait(Set, Id, EDANpcSex::Female);
+		if (!TestNotNull(TEXT("Everyone gets a gait"), Female.Gait))
+		{
+			return false;
+		}
+		TestTrue(TEXT("Male-only gait never for women"), Female.Gait->Name != FName(TEXT("Strut")));
+		TestTrue(TEXT("Weight 0 never picked"), Female.Gait->Name != FName(TEXT("Never")));
+		Counts.FindOrAdd(Female.Gait->Name)++;
+		const float Base = Female.Gait->SpeedScale;
+		TestTrue(TEXT("Pace within jitter of the gait"), Female.SpeedScale >= Base * 0.9f - 0.001f && Female.SpeedScale <= Base * 1.1f + 0.001f);
+		MinScale = FMath::Min(MinScale, Female.SpeedScale / Base);
+		MaxScale = FMath::Max(MaxScale, Female.SpeedScale / Base);
+	}
+	TestTrue(TEXT("Steady most common"), Counts.FindRef(TEXT("Steady")) > Counts.FindRef(TEXT("Weary")));
+	TestTrue(TEXT("Paces really vary"), MaxScale - MinScale > 0.1f);
+	TestEqual(TEXT("Same NPC, same pace"), FDANpcLooks::ResolveGait(Set, 42, EDANpcSex::Male).SpeedScale,
+		FDANpcLooks::ResolveGait(Set, 42, EDANpcSex::Male).SpeedScale);
+
+	const FDANpcResolvedGait None = FDANpcLooks::ResolveGait(FDANpcGaitSet(), 5, EDANpcSex::Male);
+	TestNull(TEXT("No gaits: none"), None.Gait);
+	TestTrue(TEXT("...but the pace still varies"), None.SpeedScale > 0.9f && None.SpeedScale < 1.1f);
+
+	TestFalse(TEXT("Bad sex refused"), FDANpcLooks::ParseGaits(TEXT(R"({"Gaits":[{"Name":"X","Sex":"Both"}]})"), Set, Error));
+	return true;
+}
+
 #endif

@@ -130,11 +130,18 @@ struct DASIMULATION_API FDANpcBodyPerformance
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Performance")
 	bool bFixedBounds = true;
 
-	/** Bodies farther than this from every player tick (movement, errands) less often. 0 = never throttle. */
+	/** Bodies farther than this from every player check their errands less often. 0 = never throttle. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Performance", meta = (ClampMin = "0.0", Units = "cm"))
 	float FarDistance = 2500.f;
 
-	/** Seconds between ticks for far bodies. Near bodies use the character's own tick interval. */
+	/**
+	 * Also tick far bodies' movement less often on the server. Saves server time but makes distant walkers move in
+	 * visible steps for anyone who can still see them, so it is off by default.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Performance")
+	bool bThrottleFarMovement = false;
+
+	/** Seconds between ticks for far bodies (errand checks; movement too if bThrottleFarMovement). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Performance", meta = (ClampMin = "0.0", UIMax = "2.0", Units = "s"))
 	float FarTickInterval = 0.4f;
 

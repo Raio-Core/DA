@@ -133,7 +133,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Errands", meta = (ClampMin = "0"))
 	int32 MaxMoveRetries = 3;
 
-	/** Below this speed a body with code-driven animation (a look with IdleAnim/WalkAnim, no AnimClass) plays its idle. */
+	/** Below this speed a body with code-driven animation (a look with IdleAnim/WalkAnim, no AnimClass) stands. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Animation", meta = (ClampMin = "0.0", Units = "cm/s"))
 	float IdleSpeedThreshold = 10.f;
 
@@ -144,14 +144,19 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Animation", meta = (ClampMin = "0.1"))
 	float MaxAnimPlayRate = 1.6f;
 
+	/** Seconds to fade between standing and walking. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Animation", meta = (ClampMin = "0.0", Units = "s"))
+	float AnimBlendTime = 0.3f;
+
+	/** How quickly the legs follow the body's real speed. Lower = smoother over choppy network updates. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Animation", meta = (ClampMin = "0.5"))
+	float AnimSpeedSmoothing = 6.f;
+
 	/** Seconds between checks of how far the nearest player is (for FarDistance tick throttling). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Performance", meta = (ClampMin = "0.1", Units = "s"))
 	float DistanceCheckInterval = 1.f;
 
 private:
-	/** Every machine with a screen: idle, walk or run clip to match the body's speed, played at a matching rate. */
-	void UpdateLocomotion();
-
 	/** Ticks less often while no player is within FarDistance (BodyPerformance). */
 	void UpdateTickRate();
 
@@ -213,22 +218,12 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<USkeletalMeshComponent>> OutfitComponents;
 
-	/** Code-driven animation clips (no Animation Blueprint), loaded from the look. */
+	/** Clips the code-driven animation plays, held here so they stay loaded. */
 	UPROPERTY(Transient)
-	TObjectPtr<UAnimSequenceBase> IdleAnim;
+	TArray<TObjectPtr<UAnimSequenceBase>> LocomotionClips;
 
-	UPROPERTY(Transient)
-	TObjectPtr<UAnimSequenceBase> WalkAnim;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UAnimSequenceBase> RunAnim;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UAnimSequenceBase> CurrentLocoAnim;
-
-	float WalkAnimSpeed = 150.f;
-	float RunAnimSpeed = 350.f;
-	bool bCodeLocomotion = false;
+	/** This NPC's pace from its gait (and jitter): multiplies WalkSpeed. */
+	float GaitSpeedScale = 1.f;
 	float NearTickInterval = 0.1f;
 	float SecondsSinceDistanceCheck = 0.f;
 	bool bFar = false;
