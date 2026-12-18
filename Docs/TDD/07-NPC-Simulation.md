@@ -233,7 +233,25 @@ Per archetype, `Mesh` and `AnimClass` on the `DANpcArchetype` asset win over the
 NPCs exist only where something adds them: in `Lvl_SunderedReach` each site has a `DASettlement` actor
 (placed by `scripts/editor/place_settlements.py`, population table `PEOPLE`) that founds its region once.
 
-Not yet: bodies stand at home. Walking between home, work and market from the record's current activity is next.
+### Errands (bodies walking)
+
+Each body (server) reads its record every `ErrandCheckInterval` and walks where the simulation says the NPC is:
+
+| Record | Errand | Where |
+|---|---|---|
+| `Resting` | Home | its home point |
+| `Working` | Work | its own fixed spot in the settlement's work area |
+| `Idle`, just traded | Market | a spot in the market square, for `MarketVisitSeconds` |
+| `Idle` | Wander | random points around the settlement, pausing `WanderPauseMin`-`WanderPauseMax` at each |
+
+A market visit is noticed when the record's `NextTradeSimTime` moves on, so it needs `bNpcTradingEnabled`.
+Bodies use a plain `AAIController`: through the nav mesh when `bUseNavMesh` and one exists, else straight over the
+ground. A stalled walk is retried `MaxMoveRetries` times, then the body waits there. The errand replicates and fires
+`OnErrandChanged` on every machine, for work loops and props in a Blueprint body. The body never changes the record.
+
+Places come from the region's `DASettlement` (Settlement > Places: `WorkArea`, `MarketArea` as draggable diamonds,
+radii, `WanderRadiusFraction`). A region with no settlement does everything within `HomelessWanderRadius` of home.
+Per-body tuning (walk speed, pauses) is on the body class defaults; make a Blueprint child to change it.
 
 ## Content setup
 

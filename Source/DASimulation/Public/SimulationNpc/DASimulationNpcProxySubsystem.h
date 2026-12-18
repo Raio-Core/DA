@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "DANpcTypes.h"
+#include "SimulationNpc/DANpcBodyErrands.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "UObject/SoftObjectPtr.h"
 #include "DASimulationNpcProxySubsystem.generated.h"
@@ -76,6 +77,16 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "NPC Proxy")
 	TArray<ADASimulationNpc*> GetActiveProxies() const;
 
+	/** Where bodies of Region work, trade and stroll. Settlements call this at begin play; the last call wins. */
+	UFUNCTION(BlueprintCallable, Category = "NPC Proxy")
+	void SetRegionPlaces(FName Region, const FDANpcRegionPlaces& Places);
+
+	/** Region's places, or places around Home (WanderRadius from Project Settings) if none were set. */
+	FDANpcRegionPlaces GetRegionPlaces(FName Region, const FVector& Home) const;
+
+	/** The ground under or near Point (two traces, see NPC Bodies settings), or Point itself if there is none. */
+	FVector FindGroundPoint(const FVector& Point) const;
+
 private:
 	void UpdateRelevance();
 
@@ -83,6 +94,8 @@ private:
 	FTransform FindSpawnTransform(const FVector& Home) const;
 
 	TMap<FDANpcId, TWeakObjectPtr<ADASimulationNpc>> ActiveProxies;
+
+	TMap<FName, FDANpcRegionPlaces> RegionPlaces;
 
 	UPROPERTY(Transient)
 	TSubclassOf<ADASimulationNpc> LoadedClass;
