@@ -10,7 +10,7 @@ import unreal
 
 ROOT = "D:/Work Station/Projects/UE/DA"
 MAP = "/Game/DarkAge/Maps/Lvl_SunderedReach"
-STAGES = {"ground", "foliage"}          # add "houses" to swap the grey boxes and walls for the house kit
+STAGES = {"ground", "foliage", "houses"}          # add "houses" to swap the grey boxes and walls for the house kit
 MAT_PATH, MAT_NAME = "/Game/DarkAge/World", "M_SR_Ground"
 N, SCALE_XY, SCALE_Z = 1009, 800.0, 200.0
 HALF = (N - 1) * SCALE_XY / 2.0
