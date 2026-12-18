@@ -25,11 +25,27 @@ class UDASpawnTable;
  *   Animal_Bear     defensive, mail-thick coat (blunt and pierce do better), huge yield
  *   Animal_Fox      skittish loner, a pelt
  *   (Enemy_Wolf is now an aggressive animal too: fur instead of coin)
+ *
+ * From the world lore (Docs/Lore, Docs/TDD/14-Lore-Enemies.md):
+ *   Enemy_Rootrot_*         the Rootrot's beasts, root-touched people and the severed roots themselves (faction Rootrot)
+ *   Enemy_Outlaw_<Power>    one outlaw kind per power, e.g. Enemy_Outlaw_EmberCrown, the Hearthcrown poacher
+ *   Enemy_Deserter_<Power>  one deserter kind per power, e.g. Enemy_Deserter_LastWard, a Ward crossbowman who ran
+ *   Boss_GraftKnot          the Knot at the Graft-Stone: severed runs grown back together (Rootrot)
+ *   Boss_SealEater          the Seal-Eater, a Coinsworn captain who broke his contract
+ *   Boss_PyreWarden         the Pyre-Warden, an Ashen Bell zealot who burns fields standing
+ *   Boss_HillReturned       the One the Hills Gave Back, a root-taken Barrow chieftain
+ * Every boss drops a trophy item that exists as a DAItem code preset (DAItemPresets), so it drops before any asset does.
  */
 namespace DAEnemyPresets
 {
-	/** Item the boss drops. It must exist as a DAItem asset to drop; until then it is skipped with a warning. */
+	/** The Hollow Warlord's trophy, Item_WarlordBanner (a DAItem code preset; an asset of the same name replaces it). */
 	DAENCOUNTERS_API extern const FName BossTrophyItemId;
+
+	/** Enemies of this faction are the Rootrot's: blighted beasts, the root-touched and the roots. */
+	DAENCOUNTERS_API extern const FName RootrotFaction;
+
+	/** Outlaws and deserters of every power fight as this faction; OriginFaction says which power they came from. */
+	DAENCOUNTERS_API extern const FName OutlawFaction;
 
 	DAENCOUNTERS_API TArray<FName> GetAllIds();
 
@@ -50,4 +66,30 @@ namespace DAEnemyPresets
 
 	/** High, rough ground: wolf packs, a few deer, foxes and the odd bear. */
 	DAENCOUNTERS_API UDASpawnTable* CreateUplandsTable(UObject* Outer);
+
+	// ---- From the world lore ----
+
+	/** The ten powers' faction IDs, elder five first (IDs predate the display names: Faction_EmberCrown = Hearthcrown). */
+	DAENCOUNTERS_API const TArray<FName>& GetPowerFactionIds();
+
+	/** Every Rootrot preset (beasts, root-touched, roots), not counting bosses. */
+	DAENCOUNTERS_API TArray<FName> GetRootrotIds();
+
+	/** The outlaw and the deserter preset of one power, outlaw first. Empty for an unknown faction. */
+	DAENCOUNTERS_API TArray<FName> GetOutlawIds(FName OriginFaction);
+
+	/** Every boss preset, the Hollow Warlord first. */
+	DAENCOUNTERS_API TArray<FName> GetBossIds();
+
+	/** The trophy item a boss preset always drops, or None if the ID is not a boss preset. */
+	DAENCOUNTERS_API FName GetTrophyItemId(FName BossId);
+
+	/** Blighted ground: root-touched, rootsick beasts and severed runs, with the odd rejoined root or root-gnawed bear. */
+	DAENCOUNTERS_API UDASpawnTable* CreateRootrotTable(UObject* Outer);
+
+	/** An outlaw camp of one power: its outlaws, a deserter or two, and the odd common bandit. Null for an unknown faction. */
+	DAENCOUNTERS_API UDASpawnTable* CreateOutlawCampTable(FName OriginFaction, UObject* Outer);
+
+	/** A boss lair: exactly one boss on a long respawn, plus the followers that fit it. Null if BossId is not a boss preset. */
+	DAENCOUNTERS_API UDASpawnTable* CreateBossLairTable(FName BossId, UObject* Outer);
 }
