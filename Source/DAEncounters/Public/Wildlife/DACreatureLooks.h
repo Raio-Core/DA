@@ -1,0 +1,146 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "DACreatureLooks.generated.h"
+
+class UAnimSequenceBase;
+class UMaterialInterface;
+class USkeletalMesh;
+
+/**
+ * One look an animal can have, as written in Content/DarkAge/Data/CreatureLooks.json. Clips are played straight from
+ * C++ (no Animation Blueprint): idles while still, walk and run matched to speed, an attack clip when an attack's
+ * telegraph starts, a death clip instead of a ragdoll.
+ */
+USTRUCT()
+struct DAENCOUNTERS_API FDACreatureLookJson
+{
+	GENERATED_BODY()
+
+	/** Higher = picked more often among the creature's looks (stag and doe, grey and dark wolf). 0 = never. */
+	UPROPERTY() int32 Weight = 1;
+	UPROPERTY() FString Mesh;
+	/** Material per slot; an empty entry keeps the mesh's own. For colour variants of one mesh. */
+	UPROPERTY() TArray<FString> Materials;
+	/** Played standing still; a new one is picked each time one ends (breathe, look around, graze...). */
+	UPROPERTY() TArray<FString> IdleAnims;
+	UPROPERTY() FString WalkAnim;
+	UPROPERTY() FString RunAnim;
+	/** How fast the feet move in WalkAnim and RunAnim at normal play rate. Tune until they stop sliding. */
+	UPROPERTY() float WalkAnimSpeed = 150.f;
+	UPROPERTY() float RunAnimSpeed = 600.f;
+	/** Attack name (from the enemy definition, e.g. "Bite") -> clip. "*" = any attack without its own. */
+	UPROPERTY() TMap<FString, FString> AttackAnims;
+	/** Played once when it dies, holding the last frame. Empty = ragdoll. */
+	UPROPERTY() FString DeathAnim;
+	/** Mesh placement in the capsule: height of its feet (usually minus the capsule half height) and yaw. */
+	UPROPERTY() float MeshHeight = -60.f;
+	UPROPERTY() float MeshYaw = -90.f;
+	UPROPERTY() float Scale = 1.f;
+	/** Capsule to fit the animal. 0 = keep the character's. */
+	UPROPERTY() float CapsuleRadius = 0.f;
+	UPROPERTY() float CapsuleHalfHeight = 0.f;
+};
+
+USTRUCT()
+struct DAENCOUNTERS_API FDACreatureEntryJson
+{
+	GENERATED_BODY()
+
+	/** Enemy definition ID: Animal_Deer, Enemy_Wolf... */
+	UPROPERTY() FString Id;
+	UPROPERTY() TArray<FDACreatureLookJson> Looks;
+};
+
+/** An ambient bird kind (crow...). */
+USTRUCT()
+struct DAENCOUNTERS_API FDABirdLookJson
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Id;
+	UPROPERTY() int32 Weight = 1;
+	UPROPERTY() FString Mesh;
+	/** Played on the ground between strolls (look around, peck, preen...). */
+	UPROPERTY() TArray<FString> IdleAnims;
+	UPROPERTY() FString WalkAnim;
+	UPROPERTY() FString TakeOffAnim;
+	UPROPERTY() FString FlyAnim;
+	UPROPERTY() FString GlideAnim;
+	UPROPERTY() FString LandAnim;
+	UPROPERTY() float MeshYaw = -90.f;
+	UPROPERTY() float Scale = 1.f;
+};
+
+USTRUCT()
+struct DAENCOUNTERS_API FDACreatureLooksFileJson
+{
+	GENERATED_BODY()
+
+	UPROPERTY() TArray<FDACreatureEntryJson> Creatures;
+	UPROPERTY() TArray<FDABirdLookJson> Birds;
+};
+
+/** A creature look with its paths resolved. Loaded on demand by whoever wears it. */
+struct DAENCOUNTERS_API FDACreatureLook
+{
+	int32 Weight = 1;
+	TSoftObjectPtr<USkeletalMesh> Mesh;
+	TArray<TSoftObjectPtr<UMaterialInterface>> Materials;
+	TArray<TSoftObjectPtr<UAnimSequenceBase>> IdleAnims;
+	TSoftObjectPtr<UAnimSequenceBase> WalkAnim;
+	TSoftObjectPtr<UAnimSequenceBase> RunAnim;
+	float WalkAnimSpeed = 150.f;
+	float RunAnimSpeed = 600.f;
+	TMap<FName, TSoftObjectPtr<UAnimSequenceBase>> AttackAnims;
+	TSoftObjectPtr<UAnimSequenceBase> DeathAnim;
+	float MeshHeight = -60.f;
+	float MeshYaw = -90.f;
+	float Scale = 1.f;
+	float CapsuleRadius = 0.f;
+	float CapsuleHalfHeight = 0.f;
+
+	/** The clip for an attack by name, else the "*" clip, else none. */
+	TSoftObjectPtr<UAnimSequenceBase> FindAttackAnim(FName AttackName) const;
+};
+
+struct DAENCOUNTERS_API FDABirdLook
+{
+	FName Id;
+	int32 Weight = 1;
+	TSoftObjectPtr<USkeletalMesh> Mesh;
+	TArray<TSoftObjectPtr<UAnimSequenceBase>> IdleAnims;
+	TSoftObjectPtr<UAnimSequenceBase> WalkAnim;
+	TSoftObjectPtr<UAnimSequenceBase> TakeOffAnim;
+	TSoftObjectPtr<UAnimSequenceBase> FlyAnim;
+	TSoftObjectPtr<UAnimSequenceBase> GlideAnim;
+	TSoftObjectPtr<UAnimSequenceBase> LandAnim;
+	float MeshYaw = -90.f;
+	float Scale = 1.f;
+};
+
+struct DAENCOUNTERS_API FDACreatureLookSet
+{
+	TMap<FName, TArray<FDACreatureLook>> Creatures;
+	TArray<FDABirdLook> Birds;
+};
+
+/** CreatureLooks.json: reading it, and the pure rules that pick a look. */
+struct DAENCOUNTERS_API FDACreatureLooks
+{
+	/** Parses the file's text. False (and OutError) if it is not the expected shape. */
+	static bool ParseJson(const FString& Json, FDACreatureLookSet& Out, FString& OutError);
+
+	/** The data file, read once and cached. Empty if missing. */
+	static const FDACreatureLookSet& Get();
+
+	/** Drops the cache so the next Get reads the file again (tests, hot reload). */
+	static void ResetCache();
+
+	/** A weighted pick from Seed: the same seed gives the same look on every machine. Null if none (or all weight 0). */
+	static const FDACreatureLook* Pick(const FDACreatureLookSet& Set, FName CreatureId, uint32 Seed);
+
+	static const FDABirdLook* PickBird(const FDACreatureLookSet& Set, uint32 Seed);
+};
