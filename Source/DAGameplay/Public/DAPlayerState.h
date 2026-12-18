@@ -17,6 +17,7 @@ class UDALooterComponent;
 class UDAInfamyComponent;
 class UDAGuildComponent;
 class UDAInteractionComponent;
+class UDASkillComponent;
 
 /**
  * Owns the player's Ability System Component so abilities, effects and attributes survive pawn death and respawn.
@@ -25,6 +26,7 @@ class UDAInteractionComponent;
  * Also owns the player's inventory, coin wallet and market access, each replicated to the owner only.
  * Also carries the infamy nameplate state (tier and bounty flag, seen by everyone)
  * and the guild view (name and tag seen by everyone, roster and treasury owner only).
+ * Also owns the player's use-based skills (owner only).
  */
 UCLASS()
 class DAGAMEPLAY_API ADAPlayerState : public APlayerState, public IAbilitySystemInterface
@@ -64,6 +66,9 @@ public:
 
 	UDAInteractionComponent* GetInteractionComponent() const { return InteractionComponent; }
 
+	UFUNCTION(BlueprintPure, Category = "Skills")
+	UDASkillComponent* GetSkillComponent() const { return SkillComponent; }
+
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Abilities")
 	TObjectPtr<UDAAbilitySystemComponent> AbilitySystemComponent;
@@ -99,4 +104,8 @@ private:
 	/** Server-checked use of world actors: carcasses, gathering nodes, job boards, war banners. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDAInteractionComponent> InteractionComponent;
+
+	/** Classless, use-based skills; changed only by the server from uses it saw happen. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Skills", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDASkillComponent> SkillComponent;
 };
