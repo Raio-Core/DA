@@ -15,6 +15,7 @@ class ADAPlayerState;
 class UDAAbilitySystemComponent;
 class UDAAttributeSet;
 class UDANpcArchetype;
+class USkeletalMeshComponent;
 
 /** Fired on the server when a player talks to a stand-in actor. The quest system answers with dialogue. */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FDAOnNpcTalkNative, ADAPlayerState& /*Player*/, FDANpcId /*Npc*/);
@@ -172,6 +173,20 @@ private:
 
 	UPROPERTY(ReplicatedUsing = OnRep_Archetype)
 	TObjectPtr<const UDANpcArchetype> Archetype;
+
+	/** What picks the look on every machine (see FDANpcLooks): faction, trade (or archetype name) and sex. */
+	UPROPERTY(Replicated)
+	FName LookFaction;
+
+	UPROPERTY(Replicated)
+	FName LookRole;
+
+	UPROPERTY(Replicated)
+	EDANpcSex LookSex = EDANpcSex::Female;
+
+	/** Clothes worn over the body, following its animation. Made on each machine from the look. */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USkeletalMeshComponent>> OutfitComponents;
 
 	UPROPERTY(Replicated)
 	bool bCanTalk = true;

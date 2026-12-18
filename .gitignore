@@ -76,3 +76,5 @@ Desktop.ini
 
 # Shader cache
 *.shadercache
+# Purchased packs migrated into Content on the PC (licensed, not redistributable; the repo is public)
+/Content/ROG_Modular_Assets/
