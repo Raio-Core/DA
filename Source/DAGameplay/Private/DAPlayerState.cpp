@@ -11,6 +11,7 @@
 #include "Items/DAInventoryComponent.h"
 #include "Market/DAMarketComponent.h"
 #include "Loot/DALooterComponent.h"
+#include "Merchant/DAShopperComponent.h"
 
 ADAPlayerState::ADAPlayerState()
 {
@@ -32,6 +33,7 @@ ADAPlayerState::ADAPlayerState()
 	InfamyComponent = CreateDefaultSubobject<UDAInfamyComponent>(TEXT("InfamyComponent"));
 	GuildComponent = CreateDefaultSubobject<UDAGuildComponent>(TEXT("GuildComponent"));
 	InteractionComponent = CreateDefaultSubobject<UDAInteractionComponent>(TEXT("InteractionComponent"));
+	ShopperComponent = CreateDefaultSubobject<UDAShopperComponent>(TEXT("ShopperComponent"));
 }
 
 UAbilitySystemComponent* ADAPlayerState::GetAbilitySystemComponent() const
