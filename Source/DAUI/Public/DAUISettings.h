@@ -61,6 +61,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Nameplates")
 	bool bNameplatesNeedLineOfSight = true;
 
+	/** Show what an NPC says when it greets you ("Good day to you.") under its name for a few seconds. */
+	UPROPERTY(Config, EditAnywhere, Category = "Nameplates")
+	bool bShowNpcGreetings = true;
+
 	// ---- Talking ----
 
 	/** The talk window closes when the player walks this far from the NPC. */

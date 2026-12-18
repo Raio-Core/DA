@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimInstanceProxy.h"
+#include "Animation/DALookAt.h"
 #include "DALocomotionAnimInstance.generated.h"
 
 class UAnimSequenceBase;
@@ -84,8 +85,18 @@ struct DAGAMEPLAY_API FDALocomotionAnimProxy : public FAnimInstanceProxy
 	virtual void PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds) override;
 	virtual bool Evaluate(FPoseContext& Output) override;
 
+	/** Turns the head, neck and eye bones by the look-at deltas. */
+	void ApplyLookAt(FPoseContext& Output) const;
+
 	TArray<FDAPoseLayer> Layers;
 	TArray<FDABoneOffset> Posture;
+
+	/** Look-at turn in component space, applied after posture. Identity = not looking (no cost). */
+	bool bLooking = false;
+	FQuat LookHeadDelta = FQuat::Identity;
+	FQuat LookEyeDelta = FQuat::Identity;
+	TArray<FDALookBone> LookHeadBones;
+	TArray<FName> LookEyeBones;
 };
 
 /**
@@ -108,6 +119,22 @@ public:
 	void PlayAction(UAnimSequenceBase* Clip, bool bHold = false, float PlayRate = 1.f);
 
 	bool IsPlayingAction() const { return Action.Clip != nullptr; }
+
+	/**
+	 * Turns the head (and eyes, if the skeleton has eye bones) toward Target's eyes, within the look limits, eased.
+	 * Null lets go and the head turns back to the front. Cosmetic: call it on clients only.
+	 */
+	void SetLookTarget(const AActor* Target);
+	const AActor* GetLookTarget() const { return LookTarget.Get(); }
+
+	/** How far and how fast the head and eyes turn, and which bones do it. */
+	void SetLookAtLimits(const FDALookAtLimits& InLimits);
+	const FDALookAtLimits& GetLookAtLimits() const { return LookLimits; }
+
+	/** True while the head is turned at all (looking, or still turning back to the front). */
+	bool IsLooking() const { return bLookActive; }
+	const FQuat& GetLookHeadDelta() const { return LookHeadDelta; }
+	const FQuat& GetLookEyeDelta() const { return LookEyeDelta; }
 
 	/** Seconds to fade between standing and moving, and between idles. */
 	float BlendTime = 0.25f;
@@ -153,6 +180,16 @@ private:
 	TObjectPtr<UAnimSequenceBase> ActionClipRef;
 
 	FActionState Action;
+
+	/** Game thread: eases the head toward the look target and works out the bone turns the proxy applies. */
+	void UpdateLookAt(float DeltaSeconds);
+
+	FDALookAtLimits LookLimits;
+	TWeakObjectPtr<const AActor> LookTarget;
+	FDALookAngles LookCurrent;
+	FQuat LookHeadDelta = FQuat::Identity;
+	FQuat LookEyeDelta = FQuat::Identity;
+	bool bLookActive = false;
 
 	float SmoothedSpeed = 0.f;
 	float MoveWeight = 0.f;

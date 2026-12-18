@@ -315,6 +315,39 @@ Places come from the region's `DASettlement` (Settlement > Places: `WorkArea`, `
 radii, `WanderRadiusFraction`). A region with no settlement does everything within `HomelessWanderRadius` of home.
 Per-body tuning (walk speed, pauses) is on the body class defaults; make a Blueprint child to change it.
 
+### Glancing and greeting (client look, server greeting)
+
+`UDANpcAttentionComponent` sits on every `ADASimulationNpc`.
+
+**Glance (client side, nothing sent).** A few times a second each body looks at the players its machine knows of
+(`FDANpcGlance`): the nearest one within `NoticeRange` and `NoticeHalfAngle` catches its eye for 1.5 to 3.5 s, then it
+looks away and rests 3 to 8 s. Someone walking off, behind it, or out of reach of head plus eyes ends the glance early.
+Bodies far from the local player check once a second. C++ animated bodies (`UDALocomotionAnimInstance`) turn the neck,
+head and eye bones themselves: eased, capped in speed, smaller head turns while walking, eyes taking what the head can't
+reach (`FDALookAtMath`). The bone list (`Look > HeadBones`, `EyeBones`) names mannequin, Character Creator and MetaHuman
+bones; missing ones are skipped and the shares rescaled. A body nobody looks at costs nothing in the animation. An
+Animation Blueprint body reads `GetLookTarget` and `GetLookAngles` for a Look At node.
+
+**Greeting (chosen on the server).** Once a second (`CheckInterval`) a body looks for a player within `GreetRadius` in
+front of it it can see, not greeted (or skipped) in the last `PerPlayerCooldownSeconds`, and greets them
+`GreetChance` of the time, at most every `NpcCooldownSeconds`. `FDANpcGreetingRules` picks the kind from the record:
+
+1. Hostile to someone it believes hurt it or its family (fearful instead if its Safety is low).
+2. Fearful of a Notorious or worse player, wary of a Wanted one or one it has heard bad things about (infamy tier from
+   `UDAInfamySubsystem`; opinion from its memories, rumours included, weighted by confidence and salience, more for
+   deeds done to itself or kin).
+3. Grieving if a relative died in the last `GriefSimHours`.
+4. Grateful to someone who helped it or its family; then hungry, tired (or resting), warm to someone it likes.
+5. Otherwise a nod or a plain hello.
+
+The server sends one unreliable multicast: the kind (one byte), a line number (one byte) and the player. Clients look the
+words up (`DANpcGreetingLines.cpp`, localizable), show them under the NPC's nameplate for `BarkSeconds` (DarkAge UI >
+Nameplates > `bShowNpcGreetings`), hold the greeted player's gaze for `GreetLookSeconds`, play the gesture clip for that
+kind if `Greetings > Gestures` has one that fits the skeleton, and fire `OnGreeted` (bind it in a Blueprint body for
+sounds or custom gestures). Nothing a client sends feeds the choice.
+
+Tuning: Project Settings > Game > DarkAge Simulation > NPC Bodies > Glance and Greetings.
+
 ### Names and talking (client, DAUI)
 
 `UDAUINameplates` floats each nearby body's replicated title over its head, nearest first, faded by distance and
@@ -370,6 +403,8 @@ objects.
 | `Rumour.RetellWaitsForCooldown` | A story is retold once, then not again until the cooldown ends. |
 | `Rumour.SameSeedSameRumours` | Two runs with one seed give identical memories; another seed differs. |
 | `Rumour.RegionBeliefsAboutAPlayer` | Region query: believers grow as word spreads, confidence filter, other region and innocent player see nothing. |
+| `NpcBody.Glance.*` | Nearest in range and in view, notice cone, walking reach, glance length then cooldown, letting go when someone walks off or behind, a greeting holding the gaze, deterministic rolls. |
+| `NpcBody.Greeting.*` | Opinion from memories (kin and self weighting, confidence floor, lost culprit), grief window, the priority order with infamy tiers, lines and seeds, cooldowns. `Greeting.Text` checks every line has words. |
 
 Run them:
 
