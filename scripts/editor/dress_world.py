@@ -10,7 +10,7 @@ import unreal
 
 ROOT = "D:/Work Station/Projects/UE/DA"
 MAP = "/Game/DarkAge/Maps/Lvl_SunderedReach"
-STAGES = {"ground", "foliage", "houses"}          # add "houses" to swap the grey boxes and walls for the house kit
+STAGES = {"ground", "foliage", "houses", "mood"}          # add "houses" to swap the grey boxes and walls for the house kit
 MAT_PATH, MAT_NAME = "/Game/DarkAge/World", "M_SR_Ground"
 N, SCALE_XY, SCALE_Z = 1009, 800.0, 200.0
 HALF = (N - 1) * SCALE_XY / 2.0
@@ -266,13 +266,49 @@ meadow(start[0], start[1], 0, 14000, 26000)
 for cx, cy, r in footprints:
     meadow(cx, cy, r * 0.75, r + 6000, 1400)
 
+# ---------------------------------------------------------------- props, lanterns and the night mood (Dark Medieval pack)
+DM = "/Game/DarkMedieval/Meshes/"
+LAMP = DM + "SM_DM_StreetLamp_01"
+PROPS = [DM + n for n in ("SM_DM_Barrel_01", "SM_Wood_Barrel_01", "SM_Crate_01", "SM_Wooden_Crate", "SM_DM_Sack01", "SM_BENCH",
+                          "SM_Table01", "SM_WoodCart01", "SM_HorseCart01")]
+LANTERNS = {"hamlet": 2, "village": 4, "town": 8, "city": 14, "hold": 6}
+lamp_spots = []
+if "mood" in STAGES:
+    for s, (cx, cy, r) in zip(plan["sites"], footprints):
+        for i in range(LANTERNS[s["kind"]]):                      # lamps on a ring round the middle
+            a = 2 * math.pi * i / LANTERNS[s["kind"]] + 0.4
+            d = min(r * 0.45, 900 + 120 * LANTERNS[s["kind"]])
+            x, y = cx + d * math.cos(a), cy + d * math.sin(a)
+            add(LAMP, x, y, ground(x, y), math.degrees(a))
+            lamp_spots.append((x, y, ground(x, y)))
+        for i in range(s["buildings"] * 2):                       # clutter between the houses
+            x, y = cx + rng.uniform(-r, r) * 0.8, cy + rng.uniform(-r, r) * 0.8
+            add(rng.choice(PROPS), x, y, ground(x, y), rng.uniform(0, 360))
+        add(DM + "SM_Old_Well_01", cx + 350, cy - 350, ground(cx + 350, cy - 350), rng.uniform(0, 360))
+    for x, y, z in lamp_spots:
+        lamp = eas.spawn_actor_from_class(unreal.PointLight, unreal.Vector(x, y, z + 320))
+        lamp.set_actor_label("SR_dress_lantern")
+        lamp.set_editor_property("tags", ["DA.Lantern"])
+        c = lamp.point_light_component
+        c.set_mobility(unreal.ComponentMobility.MOVABLE)
+        c.set_editor_property("intensity", 0.0)
+        c.set_editor_property("attenuation_radius", 1400.0)
+        c.set_editor_property("light_color", unreal.Color(r=255, g=166, b=87, a=255))
+        c.set_editor_property("cast_shadows", False)
+        c.set_editor_property("max_draw_distance", 20000.0)
+    mood = eas.spawn_actor_from_class(unreal.load_class(None, "/Script/DA.DAMoodDirector"), unreal.Vector(0, 0, 0))
+    mood.set_actor_label("SR_dress_mood")
+    area = unreal.DAMoodArea()
+    area.center, area.radius = unreal.Vector(60000, 20000, 0), 45000.0     # one Rootrot patch, about 1 km north-east
+    mood.set_editor_property("rootrot_areas", [area])
+
 # ---------------------------------------------------------------- spawn one instanced actor per category
-groups = {"houses": [], "trees": [], "rocks": [], "grass": []}
+groups = {"houses": [], "trees": [], "rocks": [], "grass": [], "props": []}
 for key, transforms in batches.items():
     p = key[0]
-    g = "grass" if p in GRASS + LOW else "rocks" if p.startswith(ROCKS) else "trees" if p in OAKS + PINES else "houses"
+    g = "grass" if p in GRASS + LOW else "rocks" if p.startswith(ROCKS) else "trees" if p in OAKS + PINES else "props" if p.startswith("/Game/DarkMedieval/") else "houses"
     groups[g].append((key, transforms))
-SETTINGS = {"houses": (True, 250000.0), "trees": (True, 250000.0), "rocks": (True, 150000.0), "grass": (False, 9000.0)}
+SETTINGS = {"houses": (True, 250000.0), "trees": (True, 250000.0), "rocks": (True, 150000.0), "grass": (False, 9000.0), "props": (True, 40000.0)}
 total = 0
 for g, items in groups.items():
     actor = eas.spawn_actor_from_class(unreal.load_class(None, "/Script/DA.DAInstancedScatter"), unreal.Vector(0, 0, 0))
