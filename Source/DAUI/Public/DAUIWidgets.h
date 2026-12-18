@@ -102,8 +102,30 @@ namespace DAUIBuild
 	DAUI_API FLinearColor AccentColor();
 	DAUI_API FLinearColor BadColor();
 	DAUI_API FLinearColor DimTextColor();
+	/** Parchment: the default body text colour on the umber panels. */
+	DAUI_API FLinearColor TextColor();
+	/** A shade lighter than the panel, for list rows and insets. */
+	DAUI_API FLinearColor RowColor();
+	/** Muted green for good news (paid, agreed, done). */
+	DAUI_API FLinearColor GoodColor();
 
+	/** Body text. White (the default) is drawn in TextColor so every screen shares the parchment tone. */
 	DAUI_API UTextBlock* Text(UWidgetTree& Tree, const FText& Content, int32 Size = 14, const FLinearColor& Color = FLinearColor::White);
+
+	/** Bold text in the theme's bold font, for headings and names. */
+	DAUI_API UTextBlock* BoldText(UWidgetTree& Tree, const FText& Content, int32 Size = 16, const FLinearColor& Color = FLinearColor::White);
+
+	/** A thin gold rule across the full width. */
+	DAUI_API UWidget* Divider(UWidgetTree& Tree, float Thickness = 1.f);
+
+	/** A row background (umber inset) with Content inside and some padding. */
+	DAUI_API UBorder* Inset(UWidgetTree& Tree, UWidget* Content, const FMargin& Padding = FMargin(8.f, 6.f));
+
+	/** A small boxed key label, such as [E], for prompts and the keybind list. OutLabel lets the caller change the key later. */
+	DAUI_API UBorder* KeyCap(UWidgetTree& Tree, const FText& Key, UTextBlock*& OutLabel, int32 Size = 14);
+
+	/** Shows a feedback line: good news in GoodColor, refusals in BadColor. */
+	DAUI_API void SetFeedback(UTextBlock* Block, const FText& Message, bool bGood);
 
 	/** A plain button with a text label. */
 	DAUI_API UButton* TextButton(UWidgetTree& Tree, const FText& Label, int32 Size = 14);

@@ -8,6 +8,8 @@
 
 class UDAUITheme;
 class UTexture2D;
+class USoundClass;
+class USoundMix;
 
 /** Project Settings > Game > DarkAge UI. Which theme to use and how the map screen maps the world onto its picture. */
 UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "DarkAge UI"))
@@ -35,4 +37,23 @@ public:
 	/** World X/Y (cm) at the top-right corner of the map picture. X is north (up), Y is east (right). */
 	UPROPERTY(Config, EditAnywhere, Category = "Map")
 	FVector2D WorldMax = FVector2D(100000.0, 100000.0);
+
+	/**
+	 * Sound mix the settings screen pushes to set volumes. With no mix, only Master works (it scales the whole game).
+	 * Each class below is optional; a slider whose class is unset still saves its value but changes nothing.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Audio")
+	TSoftObjectPtr<USoundMix> VolumeMix;
+
+	/** If set, Master uses this class through the mix instead of scaling the whole game. */
+	UPROPERTY(Config, EditAnywhere, Category = "Audio")
+	TSoftObjectPtr<USoundClass> MasterClass;
+	UPROPERTY(Config, EditAnywhere, Category = "Audio")
+	TSoftObjectPtr<USoundClass> MusicClass;
+	UPROPERTY(Config, EditAnywhere, Category = "Audio")
+	TSoftObjectPtr<USoundClass> EffectsClass;
+	UPROPERTY(Config, EditAnywhere, Category = "Audio")
+	TSoftObjectPtr<USoundClass> AmbientClass;
+	UPROPERTY(Config, EditAnywhere, Category = "Audio")
+	TSoftObjectPtr<USoundClass> VoiceClass;
 };

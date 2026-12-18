@@ -34,6 +34,9 @@ public:
 	void CloseWindow();
 	bool IsWindowOpen() const { return bOpen; }
 
+	/** While the settings screen waits for a key to bind, hotkeys are ignored. (WIP: not read yet.) */
+	void SetKeyCaptureActive(bool bActive) { bKeyCapture = bActive; }
+
 	/** Tab order of the default window. */
 	static constexpr int32 CharacterTab = 0;
 	static constexpr int32 MarketTab = 1;
@@ -72,4 +75,5 @@ private:
 	TWeakObjectPtr<APlayerController> BoundController;
 	bool bOpen = false;
 	bool bKeysBound = false;
+	bool bKeyCapture = false;
 };

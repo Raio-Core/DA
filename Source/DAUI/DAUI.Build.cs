@@ -22,6 +22,10 @@ public class DAUI : ModuleRules
 			"GameplayAbilities",
 			"DeveloperSettings",
 			"DAGameplay",
+			"DASimulation",
+			"DAQuests",
+			"DALivelihoods",
+			"EnhancedInput",
 		});
 	}
 }
