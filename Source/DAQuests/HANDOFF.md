@@ -26,7 +26,7 @@ Test: `DA.Quests.Subsystem.GiverDeathEndsOnlyUnfinishedQuests`.
 
 ## Talking to NPC bodies
 `ADASimulationNpc` (DASimulation) is the stand-in actor; interacting fires `OnTalkNative`, which this module answers with dialogue.
-Bodies are off until `SimulationNpcClass` is set in `DefaultGame.ini` (see `DASimulationNpcProxySubsystem.h`).
+Bodies are on by default (Project Settings > DarkAge Simulation > NPC Bodies); see `DASimulationNpcProxySubsystem.h`.
 
 Later: more subsystem turn-in tests (`FTestWorld` in DAQuestPersistenceTests.cpp is the fixture); escort quests (undesigned).
 Known gaps: the turn-in distance check (`TurnInRadiusCm`) is off by default; players are not keyed by a persistent character ID;

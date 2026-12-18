@@ -8,6 +8,27 @@
 #include "DANpcNaming.h"
 #include "DASimulationSettings.generated.h"
 
+class UAnimInstance;
+class USkeletalMesh;
+
+/** One look an NPC body can have when its archetype sets none. */
+USTRUCT(BlueprintType)
+struct DASIMULATION_API FDANpcBodyLook
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies")
+	TSoftObjectPtr<USkeletalMesh> Mesh;
+
+	/** Animation Blueprint for Mesh's skeleton. It should read speed from the character's movement. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies")
+	TSoftClassPtr<UAnimInstance> AnimClass;
+
+	/** Higher = picked more often among the looks. 0 = never. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies", meta = (ClampMin = "0", UIMax = "10"))
+	int32 Weight = 1;
+};
+
 /**
  * Project Settings > Game > DarkAge Simulation. Saved to Config/DefaultGame.ini.
  * Tuning only: the rules themselves are C++ (FDANpcSimulation) and per-archetype data (UDANpcArchetype).
@@ -52,6 +73,37 @@ public:
 	/** Replaces the built-in names for a faction (matched by Faction). Factions not listed keep the built-ins. */
 	UPROPERTY(Config, EditAnywhere, Category = "Naming")
 	TArray<FDANamingProfile> NamingProfiles;
+
+	// ---- NPC Bodies ----
+
+	/**
+	 * Gives simulated NPCs near players a visible body (ADASimulationNpc, or the class set on
+	 * DASimulationNpcProxySubsystem.SimulationNpcClass). Off = the NPCs still live, unseen.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies")
+	bool bNpcBodiesEnabled = true;
+
+	/**
+	 * Looks for bodies whose archetype has no Mesh (every code-preset archetype). Picked per NPC from its ID, so the
+	 * same NPC always looks the same on every machine. Defaults are the template mannequins; point these at a
+	 * purchased character pack's meshes (in Content/ThirdParty, not committed) to dress the world.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies")
+	TArray<FDANpcBodyLook> DefaultBodyLooks;
+
+	/**
+	 * Bodies spawn on the ground found by a trace from this far above to GroundTraceDown below their home point. Keep it
+	 * below a house's height: a trace that starts inside a building passes through it to the floor instead of landing on
+	 * the roof. If nothing is found, a second trace looks down from GroundTraceDown above (for steep hillsides).
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies", meta = (ClampMin = "0.0", Units = "cm"))
+	float GroundTraceUp = 300.f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies", meta = (ClampMin = "0.0", Units = "cm"))
+	float GroundTraceDown = 5000.f;
+
+	/** The look for an NPC with this ID from DefaultBodyLooks, or null if there are none. */
+	const FDANpcBodyLook* PickDefaultBodyLook(int64 NpcIdValue) const;
 
 	/** Memory capacity and fading, witnesses, and how rumours spread and degrade. Read when the world starts. */
 	UPROPERTY(Config, EditAnywhere, Category = "Memory and Rumour", meta = (ShowOnlyInnerProperties))
