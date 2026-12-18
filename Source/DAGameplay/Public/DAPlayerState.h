@@ -17,6 +17,7 @@ class UDALooterComponent;
 class UDAInfamyComponent;
 class UDAGuildComponent;
 class UDAInteractionComponent;
+class UDAChatComponent;
 
 /**
  * Owns the player's Ability System Component so abilities, effects and attributes survive pawn death and respawn.
@@ -25,6 +26,7 @@ class UDAInteractionComponent;
  * Also owns the player's inventory, coin wallet and market access, each replicated to the owner only.
  * Also carries the infamy nameplate state (tier and bounty flag, seen by everyone)
  * and the guild view (name and tag seen by everyone, roster and treasury owner only).
+ * Also sends and receives the player's chat (ignore list owner only).
  */
 UCLASS()
 class DAGAMEPLAY_API ADAPlayerState : public APlayerState, public IAbilitySystemInterface
@@ -64,6 +66,9 @@ public:
 
 	UDAInteractionComponent* GetInteractionComponent() const { return InteractionComponent; }
 
+	UFUNCTION(BlueprintPure, Category = "Chat")
+	UDAChatComponent* GetChatComponent() const { return ChatComponent; }
+
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Abilities")
 	TObjectPtr<UDAAbilitySystemComponent> AbilitySystemComponent;
@@ -99,4 +104,8 @@ private:
 	/** Server-checked use of world actors: carcasses, gathering nodes, job boards, war banners. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDAInteractionComponent> InteractionComponent;
+
+	/** Sends chat requests and receives delivered lines; the server's chat subsystem decides who hears what. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Chat", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDAChatComponent> ChatComponent;
 };
