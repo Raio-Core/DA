@@ -9,6 +9,7 @@
 #include "DASimulationSettings.generated.h"
 
 class UAnimInstance;
+class UAnimSequenceBase;
 class USkeletalMesh;
 
 /** Which NPCs a look is for. */
@@ -30,9 +31,44 @@ struct DASIMULATION_API FDANpcBodyLook
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies")
 	TSoftObjectPtr<USkeletalMesh> Mesh;
 
-	/** Animation Blueprint for Mesh's skeleton. It should read speed from the character's movement. */
+	/**
+	 * Animation Blueprint for Mesh's skeleton. It should read speed from the character's movement. Leave empty to use
+	 * IdleAnim/WalkAnim/RunAnim instead: no Blueprint needed, and cheaper for crowds.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies")
 	TSoftClassPtr<UAnimInstance> AnimClass;
+
+	/** Played standing still when AnimClass is empty. Must be for Mesh's skeleton. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Animation")
+	TSoftObjectPtr<UAnimSequenceBase> IdleAnim;
+
+	/** Played walking when AnimClass is empty. Sped up or slowed to match the body's real speed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Animation")
+	TSoftObjectPtr<UAnimSequenceBase> WalkAnim;
+
+	/** Played above halfway between WalkAnimSpeed and RunAnimSpeed. Empty = keep walking, just faster. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Animation")
+	TSoftObjectPtr<UAnimSequenceBase> RunAnim;
+
+	/** How fast the feet move in WalkAnim at normal play rate. Tune until the feet stop sliding. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Animation", meta = (ClampMin = "1.0", Units = "cm/s"))
+	float WalkAnimSpeed = 150.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Animation", meta = (ClampMin = "1.0", Units = "cm/s"))
+	float RunAnimSpeed = 350.f;
+
+	/**
+	 * Place Mesh in the capsule with MeshHeight and MeshYaw instead of the character's own placement (feet at -96,
+	 * facing -90: right for the template mannequins). For packs whose meshes are built facing another way.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Placement")
+	bool bSetMeshPlacement = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Placement", meta = (EditCondition = "bSetMeshPlacement", Units = "cm"))
+	float MeshHeight = -96.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Placement", meta = (EditCondition = "bSetMeshPlacement", Units = "deg"))
+	float MeshYaw = -90.f;
 
 	/** Higher = picked more often among the looks. 0 = never. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies", meta = (ClampMin = "0", UIMax = "10"))
@@ -48,6 +84,67 @@ struct DASIMULATION_API FDANpcBodyLook
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies")
 	TArray<TSoftObjectPtr<USkeletalMesh>> Outfit;
+};
+
+/**
+ * What NPC bodies cost to draw, animate, move and send. Every body near a player pays these, so they decide how many
+ * townsfolk a scene can hold. Read when a body spawns.
+ */
+USTRUCT(BlueprintType)
+struct DASIMULATION_API FDANpcBodyPerformance
+{
+	GENERATED_BODY()
+
+	/** Distant bodies animate at a lower rate (Update Rate Optimizations). Big saving in crowds; barely visible. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Performance")
+	bool bUpdateRateOptimizations = true;
+
+	/** Skip all bone updates for bodies no camera can see (behind you, behind walls). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Performance")
+	bool bOnlyAnimateWhenSeen = true;
+
+	/** Bodies farther than this from the camera are not drawn. 0 = no limit (they still despawn at the proxy radius). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Performance", meta = (ClampMin = "0.0", Units = "cm"))
+	float BodyDrawDistance = 6000.f;
+
+	/** Clothes farther than this are not drawn. 0 = same as BodyDrawDistance. Smaller saves draw calls but shows bare bodies. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Performance", meta = (ClampMin = "0.0", Units = "cm"))
+	float OutfitDrawDistance = 0.f;
+
+	/** Never use detail levels finer than this (0 = full detail up close). 1 or 2 halves the triangles of every body. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Performance", meta = (ClampMin = "0", ClampMax = "7"))
+	int32 MinLOD = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Performance")
+	bool bBodiesCastShadows = true;
+
+	/** Off saves a shadow pass per clothing piece; the body's own shadow still shows. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Performance")
+	bool bOutfitsCastShadows = true;
+
+	/** Cloth physics on cloaks and robes. Costly per body: off by default for townsfolk (they still move with the body). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Performance")
+	bool bClothSimulation = false;
+
+	/** Use the mesh's fixed bounds instead of recomputing them every frame. Cheaper; rare pop-out at screen edges. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Performance")
+	bool bFixedBounds = true;
+
+	/** Bodies farther than this from every player tick (movement, errands) less often. 0 = never throttle. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Performance", meta = (ClampMin = "0.0", Units = "cm"))
+	float FarDistance = 2500.f;
+
+	/** Seconds between ticks for far bodies. Near bodies use the character's own tick interval. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Performance", meta = (ClampMin = "0.0", UIMax = "2.0", Units = "s"))
+	float FarTickInterval = 0.4f;
+
+	/** How often a body sends its position to players. Walking townsfolk look fine at 5-10. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Performance", meta = (ClampMin = "1.0", UIMax = "30.0"))
+	float NetUpdateFrequency = 10.f;
+
+	/** Players farther than this are not sent the body at all. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "NPC Bodies|Performance", meta = (ClampMin = "0.0", Units = "cm"))
+	float NetCullDistance = 7000.f;
 };
 
 /**
@@ -152,6 +249,10 @@ public:
 	/** How far bodies stroll from home in a region with no settlement to give them a work area and market. */
 	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies", meta = (ClampMin = "0.0", Units = "cm"))
 	float HomelessWanderRadius = 1000.f;
+
+	/** Drawing, animation, ticking and network cost of every NPC body. */
+	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies|Performance", meta = (ShowOnlyInnerProperties))
+	FDANpcBodyPerformance BodyPerformance;
 
 	/** The look for an NPC with this ID from DefaultBodyLooks, or null if there are none. */
 	const FDANpcBodyLook* PickDefaultBodyLook(int64 NpcIdValue) const;

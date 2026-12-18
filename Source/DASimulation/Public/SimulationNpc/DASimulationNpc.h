@@ -14,6 +14,7 @@
 class ADAPlayerState;
 class UDAAbilitySystemComponent;
 class UDAAttributeSet;
+class UAnimSequenceBase;
 class UDANpcArchetype;
 class USkeletalMeshComponent;
 
@@ -132,7 +133,31 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Errands", meta = (ClampMin = "0"))
 	int32 MaxMoveRetries = 3;
 
+	/** Below this speed a body with code-driven animation (a look with IdleAnim/WalkAnim, no AnimClass) plays its idle. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Animation", meta = (ClampMin = "0.0", Units = "cm/s"))
+	float IdleSpeedThreshold = 10.f;
+
+	/** Walk and run clips are sped up or slowed to match the body's speed, within these limits. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Animation", meta = (ClampMin = "0.1"))
+	float MinAnimPlayRate = 0.6f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Animation", meta = (ClampMin = "0.1"))
+	float MaxAnimPlayRate = 1.6f;
+
+	/** Seconds between checks of how far the nearest player is (for FarDistance tick throttling). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Simulation NPC|Performance", meta = (ClampMin = "0.1", Units = "s"))
+	float DistanceCheckInterval = 1.f;
+
 private:
+	/** Every machine with a screen: idle, walk or run clip to match the body's speed, played at a matching rate. */
+	void UpdateLocomotion();
+
+	/** Ticks less often while no player is within FarDistance (BodyPerformance). */
+	void UpdateTickRate();
+
+	/** BodyPerformance settings on the body or one clothing piece. */
+	void ApplyPerformance(USkeletalMeshComponent& Component, bool bOutfit) const;
+
 	void HandleOutOfHealth(AActor* DamageInstigator, float DamageTaken);
 
 	/** Server: show the death and remove the body after a while. The record is already dead. */
@@ -187,6 +212,26 @@ private:
 	/** Clothes worn over the body, following its animation. Made on each machine from the look. */
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<USkeletalMeshComponent>> OutfitComponents;
+
+	/** Code-driven animation clips (no Animation Blueprint), loaded from the look. */
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequenceBase> IdleAnim;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequenceBase> WalkAnim;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequenceBase> RunAnim;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequenceBase> CurrentLocoAnim;
+
+	float WalkAnimSpeed = 150.f;
+	float RunAnimSpeed = 350.f;
+	bool bCodeLocomotion = false;
+	float NearTickInterval = 0.1f;
+	float SecondsSinceDistanceCheck = 0.f;
+	bool bFar = false;
 
 	UPROPERTY(Replicated)
 	bool bCanTalk = true;

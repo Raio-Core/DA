@@ -97,4 +97,48 @@ bool FDANpcLooksResolveTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcLooksFileBodyTest, "DA.Simulation.NpcBody.Looks.FileBodyAndClips",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+bool FDANpcLooksFileBodyTest::RunTest(const FString& Parameters)
+{
+	using namespace DANpcLooksTests;
+	const TCHAR* Json = TEXT(R"json({
+		"FemaleBody": "CC_Female", "MaleBody": "CC_Male",
+		"Body": {
+			"Mesh": "/Game/Pack/{Body}/SK_{Body}.SK_{Body}",
+			"IdleAnim": "/Game/Pack/{Body}/A_{Body}_Idle.A_{Body}_Idle",
+			"WalkAnim": "/Game/Pack/{Body}/A_{Body}_Walk.A_{Body}_Walk",
+			"WalkAnimSpeed": 140, "SetMeshPlacement": true, "MeshHeight": -90, "MeshYaw": 0
+		},
+		"Rules": [
+			{ "Looks": [ { "Outfit": [ "/Game/Pack/Clothes/{Body}/Shirt.Shirt" ] } ] },
+			{ "Role": "Smith", "Looks": [ { "Mesh": "/Game/Other/Smith.Smith" } ] }
+		]
+	})json");
+	TArray<FDANpcLookRule> Rules;
+	FString Error;
+	TestTrue(TEXT("Parses"), FDANpcLooks::ParseJson(Json, Rules, Error));
+	const TArray<FDANpcBodyLook> Bodies = DefaultBodies();
+
+	const FDANpcResolvedLook Man = FDANpcLooks::Resolve(Rules, Bodies, 21, TEXT("Faction_EmberCrown"), TEXT("Cook"), EDANpcSex::Male);
+	TestEqual(TEXT("Catch-all rule wears the file's body"), Man.Mesh.ToString(), FString(TEXT("/Game/Pack/CC_Male/SK_CC_Male.SK_CC_Male")));
+	TestEqual(TEXT("...with its idle clip"), Man.IdleAnim.ToString(), FString(TEXT("/Game/Pack/CC_Male/A_CC_Male_Idle.A_CC_Male_Idle")));
+	TestTrue(TEXT("...its walk speed and placement"), FMath::IsNearlyEqual(Man.WalkAnimSpeed, 140.f) && Man.bSetMeshPlacement
+		&& FMath::IsNearlyEqual(Man.MeshHeight, -90.f) && FMath::IsNearlyEqual(Man.MeshYaw, 0.f));
+	TestTrue(TEXT("...and the clothes for his body"), OutfitHas(Man, TEXT("/Game/Pack/Clothes/CC_Male/Shirt.Shirt")));
+	TestTrue(TEXT("No run clip given"), Man.RunAnim.IsNull());
+
+	const FDANpcResolvedLook Woman = FDANpcLooks::Resolve(Rules, Bodies, 22, NAME_None, TEXT("Cook"), EDANpcSex::Female);
+	TestEqual(TEXT("Female body for women"), Woman.Mesh.ToString(), FString(TEXT("/Game/Pack/CC_Female/SK_CC_Female.SK_CC_Female")));
+
+	const FDANpcResolvedLook Smith = FDANpcLooks::Resolve(Rules, Bodies, 23, NAME_None, TEXT("Smith"), EDANpcSex::Male);
+	TestEqual(TEXT("A look's own Mesh beats the file's body"), Smith.Mesh.ToString(), FString(TEXT("/Game/Other/Smith.Smith")));
+	TestTrue(TEXT("...and brings none of its clips"), Smith.IdleAnim.IsNull() && !Smith.bSetMeshPlacement);
+
+	const FDANpcResolvedLook Fallback = FDANpcLooks::DefaultBody(Bodies, 21, EDANpcSex::Male);
+	TestEqual(TEXT("Fallback is the default body for the sex"), Fallback.Mesh.ToString(), FString(TEXT("/Game/Template/Manny.Manny")));
+	TestEqual(TEXT("...with no clothes"), Fallback.Outfit.Num(), 0);
+	return true;
+}
+
 #endif

@@ -2,6 +2,7 @@
 
 #include "SimulationNpc/DANpcLooks.h"
 #include "Animation/AnimInstance.h"
+#include "Animation/AnimSequenceBase.h"
 #include "DASimulation.h"
 #include "Engine/SkeletalMesh.h"
 #include "JsonObjectConverter.h"
@@ -35,9 +36,25 @@ namespace DANpcLooksPrivate
 		return false;
 	}
 
+	/** A look with no Mesh of its own takes the file's Body: mesh, animation and placement. */
+	FDANpcLookJson WithBody(const FDANpcLookJson& In, const FDANpcLookBodyJson& Body)
+	{
+		if (!In.Mesh.IsEmpty() || Body.Mesh.IsEmpty())
+		{
+			return In;
+		}
+		FDANpcLookJson Out = In;
+		static_cast<FDANpcLookBodyJson&>(Out) = Body;
+		return Out;
+	}
+
 	FDANpcBodyLook ToLook(const FDANpcLookJson& In, EDANpcLookSex Sex, const FString& BodyToken)
 	{
 		auto Fill = [&BodyToken](const FString& Path) { return BodyToken.IsEmpty() ? Path : Path.Replace(TEXT("{Body}"), *BodyToken); };
+		auto Anim = [&Fill](const FString& Path)
+		{
+			return Path.IsEmpty() ? TSoftObjectPtr<UAnimSequenceBase>() : TSoftObjectPtr<UAnimSequenceBase>(FSoftObjectPath(Fill(Path)));
+		};
 		FDANpcBodyLook Look;
 		Look.Sex = Sex;
 		Look.Weight = In.Weight;
@@ -49,6 +66,14 @@ namespace DANpcLooksPrivate
 		{
 			Look.AnimClass = TSoftClassPtr<UAnimInstance>(FSoftObjectPath(Fill(In.AnimClass)));
 		}
+		Look.IdleAnim = Anim(In.IdleAnim);
+		Look.WalkAnim = Anim(In.WalkAnim);
+		Look.RunAnim = Anim(In.RunAnim);
+		Look.WalkAnimSpeed = FMath::Max(1.f, In.WalkAnimSpeed);
+		Look.RunAnimSpeed = FMath::Max(1.f, In.RunAnimSpeed);
+		Look.bSetMeshPlacement = In.SetMeshPlacement;
+		Look.MeshHeight = In.MeshHeight;
+		Look.MeshYaw = In.MeshYaw;
 		for (const FString& Piece : In.Outfit)
 		{
 			if (!Piece.IsEmpty())
@@ -61,9 +86,12 @@ namespace DANpcLooksPrivate
 
 	bool UsesBodyToken(const FDANpcLookJson& In)
 	{
-		if (In.Mesh.Contains(TEXT("{Body}")) || In.AnimClass.Contains(TEXT("{Body}")))
+		for (const FString* Path : { &In.Mesh, &In.AnimClass, &In.IdleAnim, &In.WalkAnim, &In.RunAnim })
 		{
-			return true;
+			if (Path->Contains(TEXT("{Body}")))
+			{
+				return true;
+			}
 		}
 		return In.Outfit.ContainsByPredicate([](const FString& Piece) { return Piece.Contains(TEXT("{Body}")); });
 	}
@@ -142,8 +170,9 @@ bool FDANpcLooks::ParseJson(const FString& Json, TArray<FDANpcLookRule>& OutRule
 		FDANpcLookRule Rule;
 		Rule.Faction = InRule.Faction.IsEmpty() ? NAME_None : FName(*InRule.Faction);
 		Rule.Role = InRule.Role.IsEmpty() ? NAME_None : FName(*InRule.Role);
-		for (const FDANpcLookJson& InLook : InRule.Looks)
+		for (const FDANpcLookJson& RawLook : InRule.Looks)
 		{
+			const FDANpcLookJson InLook = WithBody(RawLook, File.Body);
 			EDANpcLookSex Sex;
 			if (!ParseSex(InLook.Sex, Sex))
 			{
@@ -221,26 +250,50 @@ FDANpcResolvedLook FDANpcLooks::Resolve(const TArray<FDANpcLookRule>& Rules, con
 		}
 	}
 
-	FDANpcResolvedLook Result;
 	const uint64 Seed = Mix(static_cast<uint64>(NpcId));
 	const FDANpcBodyLook* Look = Best ? Pick(Best->Looks, LookSex, Seed) : nullptr;
-	if (Look)
+	if (!Look || Look->Mesh.IsNull())
 	{
-		Result.Mesh = Look->Mesh;
-		Result.AnimClass = Look->AnimClass;
-		Result.Outfit = Look->Outfit;
-	}
-	if (Result.Mesh.IsNull())
-	{
-		// Clothes over the default body for this sex (a second roll, so body and outfit don't vary together).
-		if (const FDANpcBodyLook* Body = Pick(DefaultBodies, LookSex, Mix(Seed)))
+		// Clothes (if any) over the default body for this sex.
+		FDANpcResolvedLook Result = DefaultBody(DefaultBodies, NpcId, Sex);
+		if (Look)
 		{
-			Result.Mesh = Body->Mesh;
-			if (Result.AnimClass.IsNull())
+			Result.Outfit = Look->Outfit;
+			if (!Look->AnimClass.IsNull())
 			{
-				Result.AnimClass = Body->AnimClass;
+				Result.AnimClass = Look->AnimClass;
 			}
 		}
+		return Result;
+	}
+	FDANpcResolvedLook Result;
+	Result.TakeBody(*Look);
+	Result.Outfit = Look->Outfit;
+	return Result;
+}
+
+FDANpcResolvedLook FDANpcLooks::DefaultBody(const TArray<FDANpcBodyLook>& DefaultBodies, int64 NpcId, EDANpcSex Sex)
+{
+	using namespace DANpcLooksPrivate;
+	// A second roll from the ID, so body and outfit don't vary together.
+	FDANpcResolvedLook Result;
+	if (const FDANpcBodyLook* Body = Pick(DefaultBodies, ToLookSex(Sex), Mix(Mix(static_cast<uint64>(NpcId)))))
+	{
+		Result.TakeBody(*Body);
 	}
 	return Result;
+}
+
+void FDANpcResolvedLook::TakeBody(const FDANpcBodyLook& Look)
+{
+	Mesh = Look.Mesh;
+	AnimClass = Look.AnimClass;
+	IdleAnim = Look.IdleAnim;
+	WalkAnim = Look.WalkAnim;
+	RunAnim = Look.RunAnim;
+	WalkAnimSpeed = Look.WalkAnimSpeed;
+	RunAnimSpeed = Look.RunAnimSpeed;
+	bSetMeshPlacement = Look.bSetMeshPlacement;
+	MeshHeight = Look.MeshHeight;
+	MeshYaw = Look.MeshYaw;
 }
