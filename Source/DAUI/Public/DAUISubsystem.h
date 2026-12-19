@@ -22,6 +22,7 @@ class UDAUITheme;
  * interaction prompt: the actor in front of the player that implements IDAInteractable is offered with E.
  * Names float over nearby NPC bodies, and talking to one opens the talk window when the server's answer arrives; it
  * closes with Farewell, Escape, or by walking away.
+ * Minimap keys (Project Settings > DarkAge UI - Minimap): N shows/hides it, Shift+N edits its layout, = and - zoom.
  * Runs only where there is a local player, never on a dedicated server.
  */
 UCLASS(Config = Game)
@@ -45,6 +46,10 @@ public:
 	void CloseDialogue();
 	bool IsDialogueOpen() const { return bDialogueOpen; }
 
+	/** Edit the minimap's place and size with the mouse, or finish (and save). */
+	void SetMinimapLayoutMode(bool bOn);
+	bool IsMinimapLayoutMode() const;
+
 	/** Tab order of the default window. */
 	static constexpr int32 CharacterTab = 0;
 	static constexpr int32 MarketTab = 1;
@@ -64,6 +69,9 @@ private:
 	void ToggleMarket() { ToggleTab(MarketTab); }
 	void ToggleMap() { ToggleTab(MapTab); }
 	void ToggleBounties() { ToggleTab(BountyTab); }
+	void HandleMinimapToggleKey();
+	void MinimapZoomIn();
+	void MinimapZoomOut();
 	void UpdateInteraction();
 	void Interact();
 	void BindQuests(APlayerController* PC);
