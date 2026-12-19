@@ -1,0 +1,21 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "Loop/DALoopEvents.h"
+
+FDALoopClientEvents::FOnOpen& FDALoopClientEvents::OnOpenStation()
+{
+	static FOnOpen Event;
+	return Event;
+}
+
+FDALoopClientEvents::FOnOpen& FDALoopClientEvents::OnOpenMerchant()
+{
+	static FOnOpen Event;
+	return Event;
+}
+
+FDALoopClientEvents::FOnOpen& FDALoopClientEvents::OnOpenLoot()
+{
+	static FOnOpen Event;
+	return Event;
+}

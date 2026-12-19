@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/TimerHandle.h"
+#include "Infamy/DABountyPayouts.h"
 #include "Infamy/DAInfamyLedger.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DAInfamySubsystem.generated.h"
@@ -53,6 +54,9 @@ public:
 
 	/** The whole state, for persistence and admin tools. */
 	const FDAInfamyLedger& GetLedger() const { return Ledger; }
+
+	/** Bounty payments the bank couldn't take yet, kept owed and retried every tick. Saved with the ledger. */
+	const FDABountyPayouts& GetPayouts() const { return Payouts; }
 
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Infamy")
 	float GetInfamy(const APlayerState* Player) const;
@@ -121,19 +125,12 @@ protected:
 	bool bInstallGearScorePowerRating = true;
 
 private:
-	struct FOwedPayment
-	{
-		FDAPlayerKey Player;
-		int64 Amount = 0;
-		EDABountyCoinReason Reason = EDABountyCoinReason::BountyRewardMinted;
-	};
-
 	bool IsServerWorld() const;
+	/** Replaces the ledger and owed payments with a saved world section (see DAInfamyPersistence). */
+	bool ImportSaved(uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError);
 	void HandlePlayerDied(const FDAPlayerDeathEvent& Event);
 	void HandleDamageTaken(AActor* Victim, AActor* InstigatorActor, float Damage);
 	void TickInfamy();
-	void Pay(const FDAPlayerKey& Player, int64 Amount, EDABountyCoinReason Reason);
-	void PayOwed();
 	void RefreshNameplate(const FDAPlayerKey& Player);
 	void RefreshNameplate(ADAPlayerState& PlayerState, const FDAPlayerKey& Key);
 	ADAPlayerState* FindOnlinePlayer(const FDAPlayerKey& Player) const;
@@ -148,7 +145,7 @@ private:
 	FDAPlayerAssociationQuery AssociationProvider;
 	TMap<FName, FDAPlayerAssociationQuery> ExtraAssociationProviders;
 	FDASanctionedKillQuery SanctionedKillProvider;
-	TArray<FOwedPayment> Owed;
+	FDABountyPayouts Payouts;
 
 	FTimerHandle TickHandle;
 	FDelegateHandle DeathHandle;

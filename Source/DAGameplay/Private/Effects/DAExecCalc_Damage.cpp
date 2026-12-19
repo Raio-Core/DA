@@ -7,6 +7,7 @@
 #include "DAGameplayTags.h"
 #include "Items/DAWeaponTypes.h"
 #include "Parties/DAPartySubsystem.h"
+#include "Season/DASeasonSubsystem.h"
 
 namespace
 {
@@ -93,6 +94,12 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 		const EDAArmourClass Armour = EvalParams.TargetTags ? FDAWeaponRules::ArmourFromTags(*EvalParams.TargetTags) : EDAArmourClass::None;
 		Damage *= FDAWeaponRules::ArmourMultiplier(DamageType, Armour);
 	}
+
+	// Seasonal PvP rule: scales player-on-player hits by the zone tier the target stands in. 1 for anything else.
+	const UAbilitySystemComponent* SourceASC = ExecutionParams.GetSourceAbilitySystemComponent();
+	const UAbilitySystemComponent* TargetASC = ExecutionParams.GetTargetAbilitySystemComponent();
+	Damage *= UDASeasonSubsystem::GetPvPDamageMultiplier(SourceASC ? SourceASC->GetAvatarActor() : nullptr,
+		TargetASC ? TargetASC->GetAvatarActor() : nullptr);
 
 	Damage *= 1.f - FMath::Clamp(DamageReduction, 0.f, 100.f) / 100.f;
 
