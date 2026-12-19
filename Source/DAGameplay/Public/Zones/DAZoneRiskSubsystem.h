@@ -129,6 +129,15 @@ public:
 	 */
 	void SetPowerRatingProvider(TFunction<float(const ADAPlayerState&)> Provider) { PowerRatingProvider = MoveTemp(Provider); }
 
+#if !UE_BUILD_SHIPPING
+	/**
+	 * Dev/admin only: makes every lookup on this machine return Tier (with its built-in rules) until turned off.
+	 * Server-side, so death drops follow it; clients keep showing the mapped zones.
+	 */
+	void DevSetTierOverride(bool bEnable, EDAZoneRiskTier Tier);
+	bool DevGetTierOverride(EDAZoneRiskTier& OutTier) const;
+#endif
+
 	/** Server: fires after every player death, drops done. */
 	FDAOnPlayerDiedNative OnPlayerDiedNative;
 
@@ -164,4 +173,8 @@ private:
 
 	TFunction<float(const ADAPlayerState&)> PowerRatingProvider;
 	uint64 DeathCounter = 0;
+
+	/** Dev override (see DevSetTierOverride). Never set in Shipping. */
+	bool bDevTierOverride = false;
+	EDAZoneRiskTier DevOverrideTier = EDAZoneRiskTier::Safe;
 };

@@ -258,7 +258,7 @@ TStatId UDANpcSimulationSubsystem::GetStatId() const
 void UDANpcSimulationSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	if (!bRunning)
+	if (!bRunning || bDevPaused)
 	{
 		return;
 	}
@@ -274,7 +274,12 @@ void UDANpcSimulationSubsystem::Tick(float DeltaTime)
 	{
 		return;
 	}
+	RunSteps(*Catalog, Steps);
+}
 
+void UDANpcSimulationSubsystem::RunSteps(const UDAItemCatalogSubsystem& InCatalog, int32 Steps)
+{
+	const UDAItemCatalogSubsystem* Catalog = &InCatalog;
 	const DANpcSimulationSubsystemPrivate::FSubsystemArchetypes ArchetypeSource(*this);
 	const FDANpcSimContext Context = MakeContext(*Catalog, ArchetypeSource);
 	for (int32 Step = 0; Step < Steps; ++Step)
@@ -714,3 +719,37 @@ FDAPersonRef UDANpcSimulationSubsystem::GetPlayerPerson(const APlayerState* Play
 	}
 	return FDAPersonRef::FromPlayer(PlayerPersons.FindOrAssign(UDAMarketComponent::MakeTraderId(PlayerState).Key));
 }
+
+#if !UE_BUILD_SHIPPING
+void UDANpcSimulationSubsystem::DevSetPaused(bool bPaused)
+{
+	bDevPaused = bPaused;
+	UE_LOG(LogDASimulation, Warning, TEXT("NPC simulation: DEV %s"), bPaused ? TEXT("paused") : TEXT("resumed"));
+}
+
+void UDANpcSimulationSubsystem::DevSetTimeRatio(float NewRatio)
+{
+	const UDASimulationSettings* Settings = GetDefault<UDASimulationSettings>();
+	const float Ratio = FMath::Clamp(NewRatio, 0.f, 1000.f);
+	Clock.Configure(Ratio, Settings->StepSimSeconds, Settings->MaxStepsPerFrame);
+	UE_LOG(LogDASimulation, Warning, TEXT("NPC simulation: DEV time ratio %.2f"), Ratio);
+}
+
+int32 UDANpcSimulationSubsystem::DevRunSimSeconds(double SimSeconds)
+{
+	const UDAItemCatalogSubsystem* Catalog = bRunning ? UDAItemCatalogSubsystem::Get(this) : nullptr;
+	const double Step = Clock.GetStepSimSeconds();
+	if (!Catalog || Step <= 0.0)
+	{
+		return 0;
+	}
+	// At most one sim day per call, so a typo cannot hang the server.
+	const int32 Steps = FMath::Clamp(FMath::CeilToInt(FMath::Min(SimSeconds, 86400.0) / Step), 0, 100000);
+	if (Steps > 0)
+	{
+		RunSteps(*Catalog, Steps);
+	}
+	UE_LOG(LogDASimulation, Warning, TEXT("NPC simulation: DEV ran %d steps (%.0f sim s)"), Steps, Steps * Step);
+	return Steps;
+}
+#endif

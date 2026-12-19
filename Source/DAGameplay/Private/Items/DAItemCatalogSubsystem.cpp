@@ -140,3 +140,11 @@ const UDARecipeDefinition* UDAItemCatalogSubsystem::FindRecipeDefinition(FName R
 	const TObjectPtr<UDARecipeDefinition>* Found = Recipes.Find(RecipeId);
 	return Found ? Found->Get() : nullptr;
 }
+
+TArray<FName> UDAItemCatalogSubsystem::GetItemIds() const
+{
+	TArray<FName> Ids;
+	Items.GetKeys(Ids);
+	Ids.Sort(FNameLexicalLess());
+	return Ids;
+}

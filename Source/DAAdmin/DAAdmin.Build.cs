@@ -19,6 +19,8 @@ public class DAAdmin : ModuleRules
 			"InputCore",
 			// Public: UDAAdminSettings derives from UDeveloperSettings.
 			"DeveloperSettings",
+			// Public: UDAAdminPanel is a UUserWidget.
+			"UMG",
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[]
@@ -27,6 +29,10 @@ public class DAAdmin : ModuleRules
 			"GameplayTags",
 			// Player state, wallet, inventory, item catalog, attribute set, State.Invulnerable tag.
 			"DAGameplay",
+			// Extras: NPC simulation and world time views and controls.
+			"DASimulation",
+			"Slate",
+			"SlateCore",
 		});
 
 		// Developer cheats (god mode, free items and coin, speed) are compiled out of Shipping builds entirely.

@@ -102,8 +102,33 @@ FDAZoneRiskInfo UDAZoneRiskSubsystem::GetZoneAt(const FVector& Location) const
 	}
 
 	const int32 Picked = FDAZoneResolver::PickZone(Candidates);
+#if !UE_BUILD_SHIPPING
+	if (bDevTierOverride)
+	{
+		FDAZoneRiskInfo Forced = Infos.IsValidIndex(Picked) ? Infos[Picked] : GetDefaultZone();
+		Forced.Tier = DevOverrideTier;
+		Forced.Rules = FDADeathDropRules::MakeDefault(DevOverrideTier);
+		return Forced;
+	}
+#endif
 	return Infos.IsValidIndex(Picked) ? Infos[Picked] : GetDefaultZone();
 }
+
+#if !UE_BUILD_SHIPPING
+void UDAZoneRiskSubsystem::DevSetTierOverride(bool bEnable, EDAZoneRiskTier Tier)
+{
+	bDevTierOverride = bEnable;
+	DevOverrideTier = Tier;
+	UE_LOG(LogDAGameplay, Warning, TEXT("Zone risk: DEV tier override %s (%s)"), bEnable ? TEXT("on") : TEXT("off"),
+		*UEnum::GetValueAsString(Tier));
+}
+
+bool UDAZoneRiskSubsystem::DevGetTierOverride(EDAZoneRiskTier& OutTier) const
+{
+	OutTier = DevOverrideTier;
+	return bDevTierOverride;
+}
+#endif
 
 // ---- Death ----
 

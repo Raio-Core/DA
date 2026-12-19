@@ -40,6 +40,9 @@ public:
 	const UDARecipeDefinition* BP_FindRecipeDefinition(FName RecipeId) const { return FindRecipeDefinition(RecipeId); }
 
 	int32 NumItems() const { return Items.Num(); }
+
+	/** Every item ID in the catalog, sorted. For tools and debug views (admin items command). */
+	TArray<FName> GetItemIds() const;
 	int32 NumRecipes() const { return Recipes.Num(); }
 
 private:
