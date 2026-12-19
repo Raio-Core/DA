@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Lore enemies in `DAEncounters` (unbuilt): nine Rootrot enemies (beasts, root-touched, roots), an outlaw and a deserter for each of the ten powers, four bosses (the Knot at the Graft-Stone, the Seal-Eater, the Pyre-Warden, the One the Hills Gave Back) with phases and one trophy each, Rootrot and trophy items, a salt-tanning recipe, `OriginFaction` and `bRootrotTouched` on enemy definitions and kill events, Rootrot, outlaw camp and boss lair choices in the spawn region `StarterTable` dropdown so they can be placed without a spawn table asset. Tests under `DA.Encounters.Lore`; notes in `Docs/TDD/14-Lore-Enemies.md`
 - World names (unbuilt): `FDAWorldNames` reads faction and region names from `Content/DarkAge/Data/World.json`, so dialogue, quest text and war banners say "the Great Marsh" and "the Hearthcrown" instead of `Region_GreatMarsh` and `EmberCrown`. IDs the file does not know are shown readably ("Region_OldMill" reads "Old Mill"). Tests under `DA.Simulation.WorldNames`
 - World clock, sun, moon, seasons and weather in `DASimulation` (unbuilt): `ADAWorldEnvironment` replicates one world time read from the simulation clock (so the runtime 4:1 ratio is followed), `FDAWorldTime` computes sun and moon position, phase and season, and `FDAWeatherTimeline` rolls seeded, replayable weather per region (clear, overcast, rain, storm, fog, snow) with smooth transitions. The sun and moon turn on a separate, faster sky clock (default two real hours a day, tunable) while date, seasons, moon phase and weather stay on world time, and the clock is saved in the world checkpoint. Sky and cloud setups read `GetSkyState` and `GetWeather`; no sky asset is wired in. Tests under `DA.Simulation.World`; notes in `Docs/TDD/11-World-Time-and-Weather.md`
 - NPC identity: generated given and family names per faction (five built-in profiles), family names inherited through parent and sibling links, `FactionId` and `RoleTitle` on `UDANpcArchetype`, and `GetNpcTitle` for "Edda Wainwright, Wyrdkin tanner". Tests under `DA.Simulation.Naming`
@@ -49,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `EnhancedInputSubsystems.h` include
 
 ### Fixed
+- `DA.Encounters.Lore.IdsUniqueAndBuild` crashed the editor (`ObjectItem->GetRefCount() == 0` assert): `DAEnemyPresets::Create` made a preset with the same name and outer as one the `FindPreset` cache still held. Enemy presets and code spawn tables now go in a fresh transient package when their name is taken, so IDs stay the same and nothing held is replaced
 - Compilation error: `AddMappingContext` not a member of `UEnhancedInputComponent`
 - Compilation error: `DefaultMappingContexts` undeclared identifier
 - Movement direction inversion (D key moved forward, A key moved backward)
