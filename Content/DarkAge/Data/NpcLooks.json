@@ -1,0 +1,548 @@
+{
+  "_comment": "NPC looks by faction and trade. Bodies, clips and clothes come from the ROG Modular Medieval Accessories and Robes pack (its CC bodies, which have faces), migrated into the project at /Game/ROG_Modular_Assets (not committed: the repo is public). {Body} becomes FemaleBody or MaleBody per NPC sex. A look with no Mesh wears the Body below; if that does not load (pack missing), NPCs fall back to the default bodies in Project Settings > DarkAge Simulation > NPC Bodies, unclothed. Most specific rule wins: faction+trade, trade, faction, then the catch-all rule (no Faction, no Role).",
+  "FemaleBody": "CC_Female",
+  "MaleBody": "CC_Male",
+  "Body": {
+    "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/{Body}/SK_{Body}.SK_{Body}",
+    "IdleAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/{Body}/Animations/A_{Body}_Idle.A_{Body}_Idle",
+    "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/{Body}/Animations/A_{Body}_Walk_Fwd.A_{Body}_Walk_Fwd",
+    "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/{Body}/Animations/A_{Body}_Run_Fwd.A_{Body}_Run_Fwd",
+    "WalkAnimSpeed": 150,
+    "RunAnimSpeed": 350,
+    "SetMeshPlacement": true,
+    "MeshHeight": -96,
+    "MeshYaw": -90
+  },
+  "Rules": [
+    {
+      "_comment": "Everyone with no more specific rule: plain townsfolk clothes.",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1"
+          ]
+        },
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Cloaks/SK_Cloak_01_Type1_Dark_Grey.SK_Cloak_01_Type1_Dark_Grey"
+          ]
+        },
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Robes/SK_Chest_90_Type5_Robe_T1_m3.SK_Chest_90_Type5_Robe_T1_m3"
+          ]
+        }
+      ]
+    },
+    {
+      "Role": "Labourer",
+      "Looks": [
+        {
+          "Weight": 2,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Gloves/SK_Gloves_19_Type2_Wraps.SK_Gloves_19_Type2_Wraps"
+          ]
+        },
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1"
+          ]
+        },
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Cloaks/SK_Cloak_01_Type1_Dark_Grey.SK_Cloak_01_Type1_Dark_Grey"
+          ]
+        }
+      ]
+    },
+    {
+      "Role": "Cook",
+      "Looks": [
+        {
+          "Weight": 2,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Robes/SK_Chest_90_Type5_Robe_T1_m1.SK_Chest_90_Type5_Robe_T1_m1"
+          ]
+        },
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Robes/SK_Chest_90_Type5_Robe_T1_m2.SK_Chest_90_Type5_Robe_T1_m2"
+          ]
+        }
+      ]
+    },
+    {
+      "Role": "Carpenter",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Gloves/SK_Gloves_07_Type3_Medium_T1_m1.SK_Gloves_07_Type3_Medium_T1_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Shoulders/SK_Shoulders_16_Rods_Leather.SK_Shoulders_16_Rods_Leather"
+          ]
+        },
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Gloves/SK_Gloves_07_Type3_Medium_T1_m2_set_Forester.SK_Gloves_07_Type3_Medium_T1_m2_set_Forester"
+          ]
+        }
+      ]
+    },
+    {
+      "Role": "Tanner",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Gloves/SK_Gloves_08_Type3_Medium_T2_m1.SK_Gloves_08_Type3_Medium_T2_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Shoulders/SK_Shoulders_10_Medium_T1_m1.SK_Shoulders_10_Medium_T1_m1"
+          ]
+        },
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Gloves/SK_Gloves_08_Type3_Medium_T2_m2_set_Forester.SK_Gloves_08_Type3_Medium_T2_m2_set_Forester",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Cloaks/SK_Cloak_04_Type2.SK_Cloak_04_Type2"
+          ]
+        }
+      ]
+    },
+    {
+      "Role": "Smith",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Gloves/SK_Gloves_13_Type3_Heavy_T1.SK_Gloves_13_Type3_Heavy_T1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Bracers/SK_L_Bracer_02.SK_L_Bracer_02",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Bracers/SK_R_Bracer_02.SK_R_Bracer_02"
+          ]
+        }
+      ]
+    },
+    {
+      "Role": "Soldier",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Helms/SK_Helm_03_Type1_Light_T4.SK_Helm_03_Type1_Light_T4",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Gloves/SK_Gloves_17_Type3_Heavy_T5_m7_set_Guard.SK_Gloves_17_Type3_Heavy_T5_m7_set_Guard",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Shoulders/SK_Shoulders_09_Heavy_T6_m7_set_Guard.SK_Shoulders_09_Heavy_T6_m7_set_Guard",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Cloaks/SK_Cloak_02_Type1_set_Guard.SK_Cloak_02_Type1_set_Guard"
+          ]
+        }
+      ]
+    },
+    {
+      "Faction": "Faction_SteppeHosts",
+      "Role": "Soldier",
+      "Looks": [
+        {
+          "Weight": 2,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Helms/SK_Helm_03_Type1_Light_T4.SK_Helm_03_Type1_Light_T4",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Gloves/SK_Gloves_17_Type3_Heavy_T5_m2_set_Bronze.SK_Gloves_17_Type3_Heavy_T5_m2_set_Bronze",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Shoulders/SK_Shoulders_09_Heavy_T6_m2_set_Bronze.SK_Shoulders_09_Heavy_T6_m2_set_Bronze",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Cloaks/SK_Cloak_02_Type1_Yellow.SK_Cloak_02_Type1_Yellow"
+          ]
+        },
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Gloves/SK_Gloves_17_Type3_Heavy_T5_m2_set_Bronze.SK_Gloves_17_Type3_Heavy_T5_m2_set_Bronze",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Shoulders/SK_Shoulders_14_Medium_T5_m2_set_Bronze.SK_Shoulders_14_Medium_T5_m2_set_Bronze",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Cloaks/SK_Cloak_01_Type1_Yellow.SK_Cloak_01_Type1_Yellow"
+          ]
+        }
+      ]
+    },
+    {
+      "Faction": "Faction_Wyrdkin",
+      "Role": "Soldier",
+      "Looks": [
+        {
+          "Weight": 2,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Helms/SK_Helm_03_Type1_Light_T4.SK_Helm_03_Type1_Light_T4",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Gloves/SK_Gloves_17_Type3_Heavy_T5_m4_set_HeavyBlack.SK_Gloves_17_Type3_Heavy_T5_m4_set_HeavyBlack",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Shoulders/SK_Shoulders_21_Spikes_Leather.SK_Shoulders_21_Spikes_Leather",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Cloaks/SK_Cloak_06_Type2_Wolf.SK_Cloak_06_Type2_Wolf"
+          ]
+        },
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Gloves/SK_Gloves_17_Type3_Heavy_T5_m5_set_Crow.SK_Gloves_17_Type3_Heavy_T5_m5_set_Crow",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Shoulders/SK_Shoulders_09_Heavy_T6_m5_set_Crow.SK_Shoulders_09_Heavy_T6_m5_set_Crow",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/{Body}/Cloaks/SK_Cloak_05_Type1_Crow.SK_Cloak_05_Type1_Crow"
+          ]
+        }
+      ]
+    }
+  ],
+  "_gaits_comment": "Gaits: how each NPC walks, picked per NPC by weight (a separate roll from clothes), plus +-GaitSpeedJitter on everyone's pace. SpeedScale changes real walking speed; CadenceScale changes step rate at that speed. Posture rotates bones (degrees, bone space; on this skeleton Yaw bends spine/neck forward or back: check the sign in the editor). Gaits with their own clips use the MoCap Online pack at /Game/MCO_Mocap_Basics (UE4 mannequin skeleton): they play only once SKEL_CC_Male/SKEL_CC_Female list UE4_Mannequin_Skeleton as a Compatible Skeleton; until then those NPCs use the body's own clips with the gait's pace and posture.",
+  "GaitSpeedJitter": 0.08,
+  "Gaits": [
+    {
+      "Name": "Steady",
+      "Weight": 4
+    },
+    {
+      "Name": "Unhurried",
+      "Weight": 3,
+      "SpeedScale": 0.85,
+      "CadenceScale": 0.95
+    },
+    {
+      "Name": "Brisk",
+      "Weight": 2,
+      "SpeedScale": 1.15,
+      "CadenceScale": 1.08
+    },
+    {
+      "Name": "Weary",
+      "Weight": 2,
+      "SpeedScale": 0.8,
+      "CadenceScale": 0.92,
+      "Posture": [
+        {
+          "Bone": "spine_02",
+          "Yaw": 5
+        },
+        {
+          "Bone": "spine_03",
+          "Yaw": 4
+        },
+        {
+          "Bone": "neck_01",
+          "Yaw": 6
+        }
+      ]
+    },
+    {
+      "Name": "Proud",
+      "Weight": 1,
+      "SpeedScale": 1.05,
+      "Posture": [
+        {
+          "Bone": "spine_03",
+          "Yaw": -4
+        },
+        {
+          "Bone": "head",
+          "Yaw": -3
+        }
+      ]
+    },
+    {
+      "Name": "Relaxed",
+      "Weight": 2,
+      "WalkAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Walk_F_IPC.MOB1_Walk_F_IPC",
+      "WalkAnimSpeed": 160,
+      "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Jog_F_IPC.MOB1_Jog_F_IPC",
+      "RunAnimSpeed": 320,
+      "IdleAnims": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_11_Listening_Loop.Convo_11_Listening_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_01_Low_Key_Loop.Convo_01_Low_Key_Loop"
+      ]
+    },
+    {
+      "Name": "Cheerful",
+      "Weight": 1,
+      "SpeedScale": 1.05,
+      "WalkAnim": "/Game/MCO_Mocap_Basics/Animation/Walks/In_Place/Walk_02_Cheerful_Loop_IP.Walk_02_Cheerful_Loop_IP",
+      "WalkAnimSpeed": 160,
+      "IdleAnims": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_11_Listening_Loop.Convo_11_Listening_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_01_Low_Key_Loop.Convo_01_Low_Key_Loop"
+      ]
+    },
+    {
+      "Name": "Watchful",
+      "Weight": 1,
+      "SpeedScale": 0.9,
+      "WalkAnim": "/Game/MCO_Mocap_Basics/Animation/Walks/In_Place/Walk_06_Look_Around_Loop_IP.Walk_06_Look_Around_Loop_IP",
+      "WalkAnimSpeed": 140,
+      "IdleAnims": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_11_Listening_Loop.Convo_11_Listening_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_01_Low_Key_Loop.Convo_01_Low_Key_Loop"
+      ]
+    },
+    {
+      "Name": "Purposeful",
+      "Weight": 1,
+      "SpeedScale": 1.2,
+      "WalkAnim": "/Game/MCO_Mocap_Basics/Animation/Walks/In_Place/Walk_13_Power_Walk_Loop_IP.Walk_13_Power_Walk_Loop_IP",
+      "WalkAnimSpeed": 185,
+      "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Run_F_IPC.MOB1_Run_F_IPC",
+      "RunAnimSpeed": 420
+    }
+  ],
+  "_activities_comment": "Activities: what a body does once it reaches its errand's spot. Entries for the errand and the NPC's trade win; else entries for the errand with no Role. Several fitting entries = each NPC keeps one, by Weight, from its ID. Clips loop in random order with a cross-fade (list one twice to play it more often); the Prop (a static mesh) sits on Socket while the loop plays. Clips here are on the UE4 mannequin skeleton (Easy Building System at /Game/EasyBuildingSystem, MoCap Online at /Game/MCO_Mocap_Basics): they play on the CC bodies only once SKEL_CC_Male/SKEL_CC_Female list those skeletons as Compatible Skeletons. Until then the NPC stands with its idles and holds no prop. PropLocation/PropRotation place the prop in the hand: the long tools (pickaxe, hatchet, mallet) fit at zero; the spoon and cup are moved into the palm (fingers point to -X, palm faces +Y, thumb is +Z).",
+  "Activities": [
+    {
+      "Errand": "Work",
+      "Role": "Labourer",
+      "Weight": 2,
+      "Clips": [
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_PickAxe_Act.A_Mannequin_PickAxe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_PickAxe_Act.A_Mannequin_PickAxe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_PickAxe_Act.A_Mannequin_PickAxe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Pickaxe_Idle.A_Mannequin_Pickaxe_Idle"
+      ],
+      "Prop": "/Game/EasyBuildingSystem/Meshes/Tools/Polygonal/SM_Polygonal_Pickaxe.SM_Polygonal_Pickaxe",
+      "Socket": "hand_r",
+      "PropLocation": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "PropRotation": {
+        "Pitch": 0,
+        "Yaw": 0,
+        "Roll": 0
+      }
+    },
+    {
+      "Errand": "Work",
+      "Role": "Labourer",
+      "Weight": 2,
+      "Clips": [
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Idle.A_Mannequin_Axe_Idle"
+      ],
+      "Prop": "/Game/EasyBuildingSystem/Meshes/Tools/Polygonal/SM_Polygonal_Hatchet.SM_Polygonal_Hatchet",
+      "Socket": "hand_r",
+      "PropLocation": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "PropRotation": {
+        "Pitch": 0,
+        "Yaw": 0,
+        "Roll": 0
+      }
+    },
+    {
+      "Errand": "Work",
+      "Role": "Labourer",
+      "Weight": 1,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Crouch_Idle_V2_IPC.MOB1_Crouch_Idle_V2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Crouch_Idle_V2_IPC.MOB1_Crouch_Idle_V2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC"
+      ]
+    },
+    {
+      "Errand": "Work",
+      "Role": "Carpenter",
+      "Weight": 2,
+      "Clips": [
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Idle.A_Mannequin_Axe_Idle"
+      ],
+      "Prop": "/Game/EasyBuildingSystem/Meshes/Tools/Polygonal/SM_Poly_Mallet.SM_Poly_Mallet",
+      "Socket": "hand_r",
+      "PropLocation": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "PropRotation": {
+        "Pitch": 0,
+        "Yaw": 0,
+        "Roll": 0
+      }
+    },
+    {
+      "Errand": "Work",
+      "Role": "Carpenter",
+      "Weight": 1,
+      "Clips": [
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Idle.A_Mannequin_Axe_Idle"
+      ],
+      "Prop": "/Game/EasyBuildingSystem/Meshes/Tools/Polygonal/SM_Polygonal_Hatchet.SM_Polygonal_Hatchet",
+      "Socket": "hand_r",
+      "PropLocation": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "PropRotation": {
+        "Pitch": 0,
+        "Yaw": 0,
+        "Roll": 0
+      }
+    },
+    {
+      "Errand": "Work",
+      "Role": "Smith",
+      "Weight": 1,
+      "Clips": [
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_PickAxe_Act.A_Mannequin_PickAxe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_PickAxe_Act.A_Mannequin_PickAxe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_PickAxe_Act.A_Mannequin_PickAxe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Pickaxe_Idle.A_Mannequin_Pickaxe_Idle"
+      ],
+      "Prop": "/Game/EasyBuildingSystem/Meshes/Tools/Polygonal/SM_Poly_Mallet.SM_Poly_Mallet",
+      "Socket": "hand_r",
+      "PropLocation": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "PropRotation": {
+        "Pitch": 0,
+        "Yaw": 0,
+        "Roll": 0
+      }
+    },
+    {
+      "Errand": "Work",
+      "Role": "Tanner",
+      "Weight": 1,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Crouch_Idle_V2_IPC.MOB1_Crouch_Idle_V2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Crouch_Idle_V2_IPC.MOB1_Crouch_Idle_V2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_01_Low_Key_Loop.Convo_01_Low_Key_Loop"
+      ]
+    },
+    {
+      "Errand": "Work",
+      "Role": "Cook",
+      "Weight": 1,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Crouch_Idle_V2_IPC.MOB1_Crouch_Idle_V2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Crouch_Idle_V2_IPC.MOB1_Crouch_Idle_V2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC"
+      ],
+      "Prop": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01WoodenSpoon01.SM_MKA01WoodenSpoon01",
+      "Socket": "hand_r",
+      "PropLocation": {
+        "X": -8,
+        "Y": 2.5,
+        "Z": 6
+      },
+      "PropRotation": {
+        "Pitch": 0,
+        "Yaw": 0,
+        "Roll": -90
+      }
+    },
+    {
+      "Errand": "Work",
+      "Role": "Soldier",
+      "Weight": 1,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Fgt_v1_IPC.MOB1_Stand_Relaxed_Fgt_v1_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Fgt_v4_IPC.MOB1_Stand_Relaxed_Fgt_v4_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC"
+      ]
+    },
+    {
+      "Errand": "Work",
+      "Weight": 1,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_11_Listening_Loop.Convo_11_Listening_Loop"
+      ]
+    },
+    {
+      "Errand": "Market",
+      "Weight": 3,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_01_Low_Key_Loop.Convo_01_Low_Key_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_11_Listening_Loop.Convo_11_Listening_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC"
+      ]
+    },
+    {
+      "Errand": "Market",
+      "Weight": 1,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_11_Listening_Loop.Convo_11_Listening_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC"
+      ],
+      "Prop": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01ClayCup01.SM_MKA01ClayCup01",
+      "Socket": "hand_r",
+      "PropLocation": {
+        "X": -14.5,
+        "Y": 5,
+        "Z": 0
+      },
+      "PropRotation": {
+        "Pitch": -90,
+        "Yaw": 0,
+        "Roll": 0
+      }
+    }
+  ]
+}

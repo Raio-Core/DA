@@ -77,3 +77,15 @@ EDataValidationResult UDANpcArchetype::IsDataValid(FDataValidationContext& Conte
 #endif
 
 #undef LOCTEXT_NAMESPACE
+
+bool UDANpcArchetype::IsShiftHour(float Hour) const
+{
+	if (!bWorksShifts || FMath::IsNearlyEqual(ShiftStartHour, ShiftEndHour))
+	{
+		return false;
+	}
+	// A start after the end wraps past midnight (a night watch).
+	return ShiftStartHour < ShiftEndHour
+		? (Hour >= ShiftStartHour && Hour < ShiftEndHour)
+		: (Hour >= ShiftStartHour || Hour < ShiftEndHour);
+}
