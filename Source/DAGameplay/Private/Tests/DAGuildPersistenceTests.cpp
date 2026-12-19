@@ -4,6 +4,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Guilds/DAGuildTreasury.h"
 #include "Persistence/DAGuildPersistence.h"
 #include <limits>
 
@@ -93,6 +94,56 @@ namespace DAGuildPersistenceTests
 	bool ReadBack(const TArray<uint8>& Bytes, FDAGuildRoster& Roster, FDATerritoryMap& Map, FString& Error)
 	{
 		return DAGuildPersistence::Read(DAGuildPersistence::SectionVersion, Bytes, Roster, Map, Error);
+	}
+
+	/** Wallets in a map, standing in for the player records saved in the same checkpoint. Can be told to fail. */
+	class FWalletsBank : public IDAGuildCoinBank
+	{
+	public:
+		TMap<FDAPlayerKey, int64> Wallets;
+		bool bFail = false;
+
+		virtual bool TakeFromPlayer(const FDAPlayerKey& Who, int64 Amount) override
+		{
+			int64* Coins = Wallets.Find(Who);
+			if (bFail || !Coins || Amount <= 0 || *Coins < Amount)
+			{
+				return false;
+			}
+			*Coins -= Amount;
+			return true;
+		}
+
+		virtual bool GiveToPlayer(const FDAPlayerKey& Who, int64 Amount) override
+		{
+			int64* Coins = Wallets.Find(Who);
+			if (bFail || !Coins || Amount <= 0)
+			{
+				return false;
+			}
+			*Coins += Amount;
+			return true;
+		}
+
+		int64 Total() const
+		{
+			int64 Sum = 0;
+			for (const TPair<FDAPlayerKey, int64>& Pair : Wallets)
+			{
+				Sum += Pair.Value;
+			}
+			return Sum;
+		}
+	};
+
+	int64 TotalTreasury(const FDAGuildRoster& Roster)
+	{
+		int64 Sum = 0;
+		for (const TPair<FDAGuildId, FDAGuild>& Pair : Roster.Guilds)
+		{
+			Sum += Pair.Value.Treasury;
+		}
+		return Sum;
 	}
 }
 
@@ -211,6 +262,75 @@ bool FDAGuildPersistenceRefusesBadDataTest::RunTest(const FString& Parameters)
 		Huge[i] = 0xFF; // guild count far beyond the bytes left
 	}
 	TestFalse(TEXT("A huge count allocates nothing and is refused"), ReadBack(Huge, R, M, Error));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAGuildPersistenceTreasuryTransfersTest, "DA.Gameplay.Persistence.Guilds.TreasuryAfterTransfers", DAGuildPersistenceTests::Flags)
+bool FDAGuildPersistenceTreasuryTransfersTest::RunTest(const FString& Parameters)
+{
+	using namespace DAGuildPersistenceTests;
+	FDAGuildRules Rules;
+	Rules.WithdrawRank = EDAGuildRank::Officer;
+	const int64 Now = 1800000000;
+
+	// Founded and joined through the real rules, so the save holds what a server would hold.
+	FDAGuildRoster Roster;
+	FDATerritoryMap Map;
+	FDAGuildId Ash;
+	TestEqual(TEXT("Found"), Roster.CreateGuild(FDAPlayerKey(TEXT("lead")), TEXT("Ash Wardens"), TEXT("ASH"), Now, Rules, &Ash), EDAGuildResult::Ok);
+	Roster.Invite(FDAPlayerKey(TEXT("lead")), FDAPlayerKey(TEXT("off")), Now, Rules);
+	Roster.AcceptInvite(FDAPlayerKey(TEXT("off")), Ash, Now, Rules);
+	Roster.SetRank(FDAPlayerKey(TEXT("lead")), FDAPlayerKey(TEXT("off")), EDAGuildRank::Officer, Rules);
+	Roster.Invite(FDAPlayerKey(TEXT("lead")), FDAPlayerKey(TEXT("rec")), Now, Rules);
+	Roster.AcceptInvite(FDAPlayerKey(TEXT("rec")), Ash, Now, Rules);
+
+	FWalletsBank Bank;
+	Bank.Wallets.Add(FDAPlayerKey(TEXT("lead")), 1000);
+	Bank.Wallets.Add(FDAPlayerKey(TEXT("off")), 500);
+	Bank.Wallets.Add(FDAPlayerKey(TEXT("rec")), 250);
+	const int64 Start = Bank.Total();
+
+	TestEqual(TEXT("Leader deposits"), DAGuildTreasury::Deposit(Roster, &Bank, FDAPlayerKey(TEXT("lead")), 800), EDAGuildResult::Ok);
+	TestEqual(TEXT("Recruit deposits"), DAGuildTreasury::Deposit(Roster, &Bank, FDAPlayerKey(TEXT("rec")), 250), EDAGuildResult::Ok);
+	TestEqual(TEXT("Officer withdraws"), DAGuildTreasury::Withdraw(Roster, &Bank, FDAPlayerKey(TEXT("off")), 300, Rules), EDAGuildResult::Ok);
+	TestEqual(TEXT("Recruit can't withdraw"), DAGuildTreasury::Withdraw(Roster, &Bank, FDAPlayerKey(TEXT("rec")), 1, Rules), EDAGuildResult::RankTooLow);
+
+	TArray<uint8> Before;
+	DAGuildPersistence::Write(Roster, Map, Before);
+
+	// Failed transfers change nothing that is saved.
+	Bank.bFail = true;
+	TestEqual(TEXT("Failed deposit"), DAGuildTreasury::Deposit(Roster, &Bank, FDAPlayerKey(TEXT("off")), 100), EDAGuildResult::CoinTransferFailed);
+	TestEqual(TEXT("Failed withdrawal"), DAGuildTreasury::Withdraw(Roster, &Bank, FDAPlayerKey(TEXT("lead")), 100, Rules), EDAGuildResult::CoinTransferFailed);
+	Bank.bFail = false;
+	TArray<uint8> After;
+	DAGuildPersistence::Write(Roster, Map, After);
+	TestTrue(TEXT("Failed transfers leave the saved bytes as they were"), After == Before);
+
+	// Reload, as after a restart. Wallets are the player records from the same checkpoint.
+	FDAGuildRoster Loaded;
+	FDATerritoryMap LoadedMap;
+	FString Error;
+	TestTrue(*FString::Printf(TEXT("Reads back (%s)"), *Error), ReadBack(After, Loaded, LoadedMap, Error));
+	TestEqual(TEXT("Treasury kept"), TotalTreasury(Loaded), int64(750));
+	TestEqual(TEXT("Wallets plus treasury equal what players started with"), Bank.Total() + TotalTreasury(Loaded), Start);
+
+	// The reloaded roster still knows who may do what.
+	TestEqual(TEXT("Recruit still can't withdraw after reload"), DAGuildTreasury::Withdraw(Loaded, &Bank, FDAPlayerKey(TEXT("rec")), 1, Rules), EDAGuildResult::RankTooLow);
+	TestEqual(TEXT("Officer still can after reload"), DAGuildTreasury::Withdraw(Loaded, &Bank, FDAPlayerKey(TEXT("off")), 750, Rules), EDAGuildResult::Ok);
+	TestEqual(TEXT("Zero deposit refused after reload"), DAGuildTreasury::Deposit(Loaded, &Bank, FDAPlayerKey(TEXT("rec")), 0), EDAGuildResult::InvalidAmount);
+	TestEqual(TEXT("Emptied"), TotalTreasury(Loaded), int64(0));
+	TestEqual(TEXT("Still nothing made or lost"), Bank.Total() + TotalTreasury(Loaded), Start);
+
+	// The largest treasury survives a round trip.
+	Loaded.FindGuild(Ash)->Treasury = MAX_int64;
+	TArray<uint8> Max;
+	DAGuildPersistence::Write(Loaded, LoadedMap, Max);
+	FDAGuildRoster MaxLoaded;
+	FDATerritoryMap MaxMap;
+	TestTrue(TEXT("Largest treasury reads back"), ReadBack(Max, MaxLoaded, MaxMap, Error));
+	TestEqual(TEXT("Largest treasury kept"), TotalTreasury(MaxLoaded), MAX_int64);
+	TestEqual(TEXT("Full treasury refuses a deposit"), DAGuildTreasury::Deposit(MaxLoaded, &Bank, FDAPlayerKey(TEXT("lead")), 1), EDAGuildResult::InvalidAmount);
 	return true;
 }
 

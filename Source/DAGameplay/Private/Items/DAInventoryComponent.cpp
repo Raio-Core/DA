@@ -10,6 +10,8 @@
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DARecipeDefinition.h"
 #include "Net/UnrealNetwork.h"
+#include "Skills/DASkillActivities.h"
+#include "Skills/DASkillComponent.h"
 #include "TimerManager.h"
 
 // ---- FDAInventorySlotEntry (client callbacks) ----
@@ -295,7 +297,13 @@ void UDAInventoryComponent::ServerRequestCraft_Implementation(const FPrimaryAsse
 	}
 
 	ActiveRecipeId = Recipe->GetRecipeId();
-	const float Seconds = FMath::Max(0.f, Recipe->CraftSeconds);
+	float Seconds = FMath::Max(0.f, Recipe->CraftSeconds);
+	// Skill in the recipe's craft makes it quicker (decided here on the server; the client is told the result).
+	if (const UDASkillComponent* Skills = UDASkillComponent::FindFor(GetOwner()))
+	{
+		const TArray<FName> Activities = DASkillActivities::ForRecipe(*Recipe);
+		Seconds *= Skills->GetMultiplier(EDASkillEffect::CraftTime, Activities);
+	}
 	OnCraftStarted.Broadcast(ActiveRecipeId, Seconds);
 	ClientCraftStarted(ActiveRecipeId, Seconds);
 

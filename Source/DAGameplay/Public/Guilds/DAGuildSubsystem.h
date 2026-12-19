@@ -25,9 +25,10 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnTerritoryEventNative, const FDATerritor
  * as sanctioned war (no infamy).
  *
  * Siege windows run on real UTC time so players can plan around them. Coins move between players and treasuries
- * only through an IDAGuildCoinBank set by the economy; until one is set, deposits and withdrawals are refused.
+ * only through an IDAGuildCoinBank (player wallets, installed when server saving is on) and DAGuildTreasury; with no
+ * bank, deposits and withdrawals are refused. A player whose own save isn't loaded or kept can't move coin either.
  *
- * Not saved yet: the roster and map live in memory and reset when the server restarts.
+ * Saved: the roster and the player-made territory state are the "DAGuilds" world section (DAGuildPersistence).
  *
  * Config (DefaultGame.ini), all optional:
  *   [/Script/DAGameplay.DAGuildSubsystem]
@@ -122,6 +123,14 @@ protected:
 	UPROPERTY(Config)
 	bool bInstallInfamyHooks = true;
 
+	/**
+	 * Deposits and withdrawals need the player's own save loaded and kept (UDAPersistenceSubsystem::IsPlayerSaved).
+	 * Leave on: turning it off lets coin move between a wallet that isn't saved and a treasury that is. Only for a
+	 * custom coin bank on a server that saves both sides some other way.
+	 */
+	UPROPERTY(Config)
+	bool bRequireSavedPlayerForCoin = true;
+
 private:
 	bool IsServerWorld() const;
 	void TickGuilds();
@@ -131,6 +140,8 @@ private:
 	void RefreshViews();
 	TMap<FDAPlayerKey, ADAPlayerState*> GatherOnlinePlayers();
 	ADATerritoryVolume* FindVolumeAt(const FVector& Location) const;
+	/** Coin bank set, and the actor's own save is loaded and kept. Ok or the reason not. */
+	EDAGuildResult CheckCoinMoveAllowed(const ADAPlayerState* Actor) const;
 	static FDAPlayerKey KeyOf(const ADAPlayerState* PlayerState);
 	static bool IsAlive(const ADAPlayerState* PlayerState);
 
