@@ -127,6 +127,60 @@ struct DASIMULATION_API FDANpcTradePolicy
 };
 
 /**
+ * How an NPC keeps a shop: players walk up and buy straight from the NPC's own stock, or sell to them out of the NPC's
+ * own purse. Nothing is minted and nothing appears from nowhere: a shop can only sell what the NPC holds above the
+ * stock it keeps for itself (the same line its market trading draws), and only buy what it wants with coin it has.
+ * Prices start from each trade good's BasePrice (or the regional market's last price, held inside the good's band)
+ * and move with the NPC's own stock, so a run on a shop makes it dearer and a glut makes it pay less.
+ * Data only; the rules are FDAShopLogic in DALivelihoods.
+ */
+USTRUCT(BlueprintType)
+struct DASIMULATION_API FDANpcShopPolicy
+{
+	GENERATED_BODY()
+
+	/** Players can trade with NPCs of this kind face to face. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop")
+	bool bKeepsShop = false;
+
+	/** What the NPC asks per unit, as a share of the reference price, when it has plenty to sell. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "100", ClampMax = "1000", Units = "Percent"))
+	int32 MarkupPercent = 125;
+
+	/** The asking price climbs to this share of the marked-up price on the last unit they will part with. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "100", ClampMax = "1000", Units = "Percent"))
+	int32 ScarcityPercent = 175;
+
+	/** Units for sale at which the price no longer drops. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "1", UIMax = "100"))
+	int32 PlentifulUnits = 10;
+
+	/** The NPC buys from players (what it wants for itself or its work). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop")
+	bool bBuysFromPlayers = true;
+
+	/** What the NPC pays per unit, as a share of the reference price, when it has none. Always below MarkupPercent. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "1", ClampMax = "100", Units = "Percent"))
+	int32 BuyPercent = 70;
+
+	/** ... falling to this share of that on the last unit it still wants. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "1", ClampMax = "100", Units = "Percent"))
+	int32 GlutPercent = 50;
+
+	/** World hour the shop opens (0..24). Equal to CloseHour means always open. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "0.0", ClampMax = "24.0", Units = "Hours"))
+	float OpenHour = 6.f;
+
+	/** World hour the shop shuts. Below OpenHour means it is open past midnight. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "0.0", ClampMax = "24.0", Units = "Hours"))
+	float CloseHour = 21.f;
+
+	/** Off this share for a customer the NPC remembers helping them or theirs. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Shop", meta = (ClampMin = "0", ClampMax = "50", Units = "Percent"))
+	int32 FriendDiscountPercent = 10;
+};
+
+/**
  * The rules for a kind of NPC: a baker, a miner, a guard. Records point at an archetype by ID, so a balance
  * change here applies to every NPC of that kind on the next step. Tuning lives here; logic lives in C++.
  */
@@ -249,6 +303,10 @@ public:
 	/** How this NPC buys and sells on the regional markets. Does nothing unless bTrades and the server setting are on. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Trade")
 	FDANpcTradePolicy TradePolicy;
+
+	/** Whether and how players can buy from and sell to this NPC face to face. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Shop")
+	FDANpcShopPolicy Shop;
 
 	/** Visual: skeletal mesh for actors representing NPCs of this archetype. Leave empty to use default. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Visuals")

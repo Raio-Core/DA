@@ -1,0 +1,251 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+// NPC shops as pure rules (FDAShopLogic): hours, prices that move with the NPC's own stock, and buys and sells that
+// either move coin and goods between the two sides exactly or change nothing. No world, no actors.
+// Run: UnrealEditor-Cmd.exe DA.uproject -ExecCmds="Automation RunTests DA.Livelihoods.Shop;Quit" -unattended -nullrhi -nosound
+
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "DALivelihoodTestCatalog.h"
+#include "DANpcArchetype.h"
+#include "DANpcTypes.h"
+#include "Items/DAInventory.h"
+#include "Items/DAItemDefinition.h"
+#include "Shops/DAShopLogic.h"
+
+namespace DAShopTests
+{
+	const FName Log(TEXT("Item_Log"));
+	const FName Plank(TEXT("Item_Plank"));
+	const FName Bread(TEXT("Item_NotTradedHere"));
+
+	FDANpcTradeGood Good(FName Item, int32 Keep, int32 BuyUpTo, int64 Base)
+	{
+		FDANpcTradeGood G;
+		G.Item = FPrimaryAssetId(UDAItemDefinition::ItemAssetType, Item);
+		G.KeepStock = Keep;
+		G.BuyUpTo = BuyUpTo;
+		G.BasePrice = Base;
+		return G;
+	}
+
+	/** A carpenter: sells planks above the 2 it keeps, buys logs up to 10. 50 coin held back from trading. */
+	struct FShopFixture
+	{
+		DALivelihoodTests::FPresetCatalog Catalog;
+		TStrongObjectPtr<UDANpcArchetype> Archetype;
+		FDANpcRecord Npc;
+		FDAInventory PlayerBag;
+		int64 PlayerCoins = 500;
+
+		FShopFixture()
+		{
+			Archetype.Reset(NewObject<UDANpcArchetype>(GetTransientPackage(), TEXT("Npc_TestCarpenter"), RF_Transient));
+			Archetype->Shop.bKeepsShop = true;
+			Archetype->TradePolicy.CoinReserve = 50;
+			Archetype->TradePolicy.Goods = { Good(Plank, 2, 0, 10), Good(Log, 0, 10, 8) };
+			Npc.Inventory.Initialize(8);
+			Npc.Inventory.AddItem(Catalog, Plank, 12);
+			Npc.Coins = 200;
+			PlayerBag.Initialize(8);
+		}
+
+		int64 TotalCoins() const { return PlayerCoins + Npc.Coins; }
+		int32 TotalItems(FName Item) const { return PlayerBag.CountItem(Item) + Npc.Inventory.CountItem(Item); }
+	};
+}
+
+using namespace DAShopTests;
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAShopHoursTest, "DA.Livelihoods.Shop.Hours", DALivelihoodTests::Flags)
+bool FDAShopHoursTest::RunTest(const FString& Parameters)
+{
+	FDANpcShopPolicy Day;
+	Day.OpenHour = 6.f;
+	Day.CloseHour = 21.f;
+	TestFalse(TEXT("Shut before dawn"), FDAShopLogic::IsOpen(Day, 5.9f));
+	TestTrue(TEXT("Open at opening time"), FDAShopLogic::IsOpen(Day, 6.f));
+	TestTrue(TEXT("Open at noon"), FDAShopLogic::IsOpen(Day, 12.f));
+	TestFalse(TEXT("Shut at closing time"), FDAShopLogic::IsOpen(Day, 21.f));
+
+	FDANpcShopPolicy Tavern;
+	Tavern.OpenHour = 16.f;
+	Tavern.CloseHour = 2.f;
+	TestTrue(TEXT("Night hours run past midnight"), FDAShopLogic::IsOpen(Tavern, 1.f));
+	TestTrue(TEXT("Night hours, evening"), FDAShopLogic::IsOpen(Tavern, 20.f));
+	TestFalse(TEXT("Night hours, morning"), FDAShopLogic::IsOpen(Tavern, 9.f));
+
+	FDANpcShopPolicy Always;
+	Always.OpenHour = 0.f;
+	Always.CloseHour = 0.f;
+	TestTrue(TEXT("Equal hours mean always open"), FDAShopLogic::IsOpen(Always, 3.f));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAShopPricesTest, "DA.Livelihoods.Shop.PricesFollowStock", DALivelihoodTests::Flags)
+bool FDAShopPricesTest::RunTest(const FString& Parameters)
+{
+	const FDANpcShopPolicy Policy;
+	const FDANpcTradeGood Planks = Good(Plank, 2, 0, 10);
+
+	TestEqual(TEXT("No market price: base price"), FDAShopLogic::ReferencePrice(Planks, 0), int64(10));
+	TestEqual(TEXT("Market price inside the band is used"), FDAShopLogic::ReferencePrice(Planks, 12), int64(12));
+	TestEqual(TEXT("A crashed market is held at the floor"), FDAShopLogic::ReferencePrice(Planks, 1), int64(6));
+	TestEqual(TEXT("A spiked market is held at the ceiling"), FDAShopLogic::ReferencePrice(Planks, 999), int64(15));
+
+	const int64 Plenty = FDAShopLogic::UnitSellPrice(Policy, 10, Policy.PlentifulUnits, false);
+	const int64 LastOne = FDAShopLogic::UnitSellPrice(Policy, 10, 1, false);
+	TestTrue(TEXT("The last unit costs more than one from a full shelf"), LastOne > Plenty);
+	TestTrue(TEXT("A friend pays less"), FDAShopLogic::UnitSellPrice(Policy, 10, Policy.PlentifulUnits, true) < Plenty);
+	TestTrue(TEXT("Asking price is above the reference"), Plenty > 10);
+
+	const int64 FirstBought = FDAShopLogic::UnitBuyPrice(Policy, 10, 0, 10);
+	const int64 LastBought = FDAShopLogic::UnitBuyPrice(Policy, 10, 9, 10);
+	TestTrue(TEXT("They pay less as they fill up"), LastBought < FirstBought);
+	TestTrue(TEXT("They pay below the reference"), FirstBought < 10);
+	TestTrue(TEXT("Never a free unit"), FDAShopLogic::UnitBuyPrice(Policy, 1, 9, 10) >= 1 && FDAShopLogic::UnitSellPrice(Policy, 1, 99, true) >= 1);
+
+	const int64 Three = FDAShopLogic::QuotePlayerBuys(Policy, Planks, 10, 12, 3, false);
+	TestEqual(TEXT("A bulk deal is the sum of its units"), Three,
+		FDAShopLogic::UnitSellPrice(Policy, 10, 10, false) + FDAShopLogic::UnitSellPrice(Policy, 10, 9, false) + FDAShopLogic::UnitSellPrice(Policy, 10, 8, false));
+	TestEqual(TEXT("They keep their own stock back"), FDAShopLogic::QuotePlayerBuys(Policy, Planks, 10, 12, 11, false), int64(-1));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAShopNoPumpTest, "DA.Livelihoods.Shop.NeverBuysAndSellsTheSameGood", DALivelihoodTests::Flags)
+bool FDAShopNoPumpTest::RunTest(const FString& Parameters)
+{
+	for (const FDANpcTradeGood& G : { Good(Plank, 2, 0, 10), Good(Log, 0, 10, 8), Good(Log, 4, 6, 8), Good(Log, 8, 3, 8) })
+	{
+		for (int32 Held = 0; Held <= 20; ++Held)
+		{
+			const bool bSells = FDAShopLogic::ForSale(G, Held) > 0;
+			const bool bBuys = FDAShopLogic::Wanted(G, Held) > 0;
+			TestFalse(*FString::Printf(TEXT("Keep %d, buy up to %d, holding %d: not both"), G.KeepStock, G.BuyUpTo, Held), bSells && bBuys);
+		}
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAShopPlayerBuysTest, "DA.Livelihoods.Shop.PlayerBuys", DALivelihoodTests::Flags)
+bool FDAShopPlayerBuysTest::RunTest(const FString& Parameters)
+{
+	FShopFixture F;
+	const int64 Coins = F.TotalCoins();
+	const int32 Planks = F.TotalItems(Plank);
+
+	int64 Total = 0;
+	const EDAShopResult Ok = FDAShopLogic::PlayerBuys(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, Plank, 3, 10, false, 0, Total);
+	TestTrue(TEXT("Bought"), Ok == EDAShopResult::Ok);
+	TestTrue(TEXT("Paid something"), Total > 0);
+	TestEqual(TEXT("Planks moved to the player"), F.PlayerBag.CountItem(Plank), 3);
+	TestEqual(TEXT("No coin made or lost"), F.TotalCoins(), Coins);
+	TestEqual(TEXT("No planks made or lost"), F.TotalItems(Plank), Planks);
+	TestEqual(TEXT("The coin went to the NPC"), F.Npc.Coins, int64(200) + Total);
+
+	auto Unchanged = [&](const TCHAR* What, EDAShopResult Expected, FName Item, int32 Count, int64 MaxTotal)
+	{
+		const int64 PlayerBefore = F.PlayerCoins;
+		const int64 NpcBefore = F.Npc.Coins;
+		const int32 BagBefore = F.PlayerBag.CountItem(Plank);
+		int64 Out = 123;
+		const EDAShopResult Result = FDAShopLogic::PlayerBuys(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, Item, Count, 10, false, MaxTotal, Out);
+		TestTrue(*FString::Printf(TEXT("%s: refused as expected"), What), Result == Expected);
+		TestEqual(*FString::Printf(TEXT("%s: player coin unchanged"), What), F.PlayerCoins, PlayerBefore);
+		TestEqual(*FString::Printf(TEXT("%s: NPC coin unchanged"), What), F.Npc.Coins, NpcBefore);
+		TestEqual(*FString::Printf(TEXT("%s: bag unchanged"), What), F.PlayerBag.CountItem(Plank), BagBefore);
+		TestEqual(*FString::Printf(TEXT("%s: no total"), What), Out, int64(0));
+	};
+	Unchanged(TEXT("More than they spare"), EDAShopResult::NotEnoughStock, Plank, 8, 0);
+	Unchanged(TEXT("Price above the limit"), EDAShopResult::PriceChanged, Plank, 2, 1);
+	Unchanged(TEXT("Not a trade good"), EDAShopResult::NotTraded, Bread, 1, 0);
+	Unchanged(TEXT("Zero count"), EDAShopResult::BadCount, Plank, 0, 0);
+	F.PlayerCoins = 5;
+	Unchanged(TEXT("Cannot afford"), EDAShopResult::CannotAfford, Plank, 2, 0);
+	F.PlayerCoins = 500;
+
+	F.Npc.bAlive = false;
+	Unchanged(TEXT("The dead keep no shop"), EDAShopResult::NotAlive, Plank, 1, 0);
+	F.Npc.bAlive = true;
+	F.Archetype->Shop.bKeepsShop = false;
+	Unchanged(TEXT("Not a shopkeeper"), EDAShopResult::NotAShop, Plank, 1, 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAShopPlayerSellsTest, "DA.Livelihoods.Shop.PlayerSells", DALivelihoodTests::Flags)
+bool FDAShopPlayerSellsTest::RunTest(const FString& Parameters)
+{
+	FShopFixture F;
+	F.PlayerBag.AddItem(F.Catalog, Log, 6);
+	const int64 Coins = F.TotalCoins();
+	const int32 Logs = F.TotalItems(Log);
+
+	int64 Total = 0;
+	TestTrue(TEXT("Sold"), FDAShopLogic::PlayerSells(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, 100000, Log, 4, 8, 0, Total) == EDAShopResult::Ok);
+	TestTrue(TEXT("Was paid"), Total > 0);
+	TestEqual(TEXT("Logs moved to the NPC"), F.Npc.Inventory.CountItem(Log), 4);
+	TestEqual(TEXT("No coin made or lost"), F.TotalCoins(), Coins);
+	TestEqual(TEXT("No logs made or lost"), F.TotalItems(Log), Logs);
+
+	int64 Out = 0;
+	TestTrue(TEXT("Cannot sell what you lack"), FDAShopLogic::PlayerSells(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, 100000, Log, 5, 8, 0, Out) == EDAShopResult::MissingItems);
+	TestTrue(TEXT("Below the player's floor"), FDAShopLogic::PlayerSells(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, 100000, Log, 1, 8, 1000, Out) == EDAShopResult::PriceChanged);
+	TestTrue(TEXT("Player purse full"), FDAShopLogic::PlayerSells(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, 0, Log, 1, 8, 0, Out) == EDAShopResult::NoRoom);
+	F.PlayerBag.AddItem(F.Catalog, Plank, 1);
+	TestTrue(TEXT("They do not buy what they sell"), FDAShopLogic::PlayerSells(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, 100000, Plank, 1, 10, 0, Out) == EDAShopResult::NotWanted);
+
+	// The NPC never spends the coin it keeps back for itself.
+	F.Npc.Coins = 52;
+	TestTrue(TEXT("Shop too poor above its reserve"), FDAShopLogic::PlayerSells(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, 100000, Log, 1, 8, 0, Out) == EDAShopResult::ShopCannotAfford);
+	TestEqual(TEXT("Reserve untouched"), F.Npc.Coins, int64(52));
+
+	F.Npc.Coins = 1000;
+	F.Archetype->Shop.bBuysFromPlayers = false;
+	TestTrue(TEXT("Some shops only sell"), FDAShopLogic::PlayerSells(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, 100000, Log, 1, 8, 0, Out) == EDAShopResult::NotWanted);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAShopRoundTripTest, "DA.Livelihoods.Shop.RoundTripLosesCoin", DALivelihoodTests::Flags)
+bool FDAShopRoundTripTest::RunTest(const FString& Parameters)
+{
+	// A carpenter who both keeps and buys logs: buy what they spare, then offer it back. The player must come out
+	// behind, or a player could drain the shop's purse by trading back and forth.
+	FShopFixture F;
+	F.Archetype->TradePolicy.Goods = { Good(Log, 2, 6, 8) };
+	F.Npc.Inventory.AddItem(F.Catalog, Log, 10);
+	const int64 Start = F.PlayerCoins;
+
+	int64 Paid = 0;
+	TestTrue(TEXT("Bought the spare logs"), FDAShopLogic::PlayerBuys(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, Log, 4, 8, false, 0, Paid) == EDAShopResult::Ok);
+	int64 Got = 0;
+	const EDAShopResult Back = FDAShopLogic::PlayerSells(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, 100000, Log, 4, 8, 0, Got);
+	TestTrue(TEXT("At their keep line they want none back"), Back == EDAShopResult::NotWanted);
+	TestTrue(TEXT("The player is never ahead"), F.PlayerCoins <= Start);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAShopEntriesTest, "DA.Livelihoods.Shop.Entries", DALivelihoodTests::Flags)
+bool FDAShopEntriesTest::RunTest(const FString& Parameters)
+{
+	FShopFixture F;
+	F.PlayerBag.AddItem(F.Catalog, Log, 3);
+	TArray<FDAShopEntry> Entries;
+	FDAShopLogic::BuildEntries(*F.Archetype, F.Npc, &F.PlayerBag, false, [](FName) { return int64(0); }, Entries);
+	if (!TestEqual(TEXT("One line per trade good"), Entries.Num(), 2))
+	{
+		return true;
+	}
+	TestTrue(TEXT("Archetype order"), Entries[0].ItemId == Plank && Entries[1].ItemId == Log);
+	TestEqual(TEXT("Planks for sale above the keep line"), Entries[0].ForSale, 10);
+	TestTrue(TEXT("Planks priced"), Entries[0].SellPrice > 0);
+	TestEqual(TEXT("Planks not wanted"), Entries[0].Wanted, 0);
+	TestEqual(TEXT("Logs not for sale"), Entries[1].ForSale, 0);
+	TestEqual(TEXT("Logs wanted up to the cap"), Entries[1].Wanted, 10);
+	TestTrue(TEXT("Logs priced"), Entries[1].BuyPrice > 0);
+	TestEqual(TEXT("Shows what the player carries"), Entries[1].PlayerHas, 3);
+	return true;
+}
+
+#endif
