@@ -12,6 +12,7 @@
 #include "Items/DAInventoryComponent.h"
 #include "Market/DAMarketComponent.h"
 #include "Loot/DALooterComponent.h"
+#include "Skills/DASkillComponent.h"
 
 ADAPlayerState::ADAPlayerState()
 {
@@ -34,6 +35,7 @@ ADAPlayerState::ADAPlayerState()
 	GuildComponent = CreateDefaultSubobject<UDAGuildComponent>(TEXT("GuildComponent"));
 	InteractionComponent = CreateDefaultSubobject<UDAInteractionComponent>(TEXT("InteractionComponent"));
 	ChatComponent = CreateDefaultSubobject<UDAChatComponent>(TEXT("ChatComponent"));
+	SkillComponent = CreateDefaultSubobject<UDASkillComponent>(TEXT("SkillComponent"));
 }
 
 UAbilitySystemComponent* ADAPlayerState::GetAbilitySystemComponent() const

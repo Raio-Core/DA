@@ -71,6 +71,8 @@ enum class EDAGuildResult : uint8
 	SiegeLocked,
 	RateLimited,
 	ServerError,
+	/** The player's own save isn't loaded or isn't kept (load failed, second login, session-only ID): no coin moves. */
+	SaveNotReady,
 };
 
 /** Every tunable number for guilds, as plain data so the rules are testable without a world. Placeholders until playtests. */
@@ -226,8 +228,8 @@ struct DAGAMEPLAY_API FDAGuildInvite
 };
 
 /**
- * Moves coins between a player's own coins and a guild treasury. The regional markets stack (PR 13) owns player
- * coins, so the guild system only talks to this interface; an adapter onto the wallet is added after the merge.
+ * Moves coins between a player's own coins and a guild treasury. The server uses FDAWalletGuildBank (player
+ * wallets); tests use a fake. DAGuildTreasury drives it so a failed step is always undone.
  */
 class DAGAMEPLAY_API IDAGuildCoinBank
 {
