@@ -19,6 +19,7 @@
 #include "Market/DAMarketSubsystem.h"
 #include "Persistence/DAPersistenceSubsystem.h"
 #include "UObject/Class.h"
+#include "World/DAWorldEnvironmentSettings.h"
 
 namespace DANpcSimulationSubsystemPrivate
 {
@@ -322,6 +323,7 @@ FDANpcSimContext UDANpcSimulationSubsystem::MakeContext(const FDAItemCatalog& Ca
 	FDANpcSimContext Context(Catalog, ArchetypeSource, Clock.GetTimeRatio());
 	Context.WorldSeed = WorldSeed;
 	Context.NamingOverrides = &NamingOverrides;
+	Context.CalendarOffsetSeconds = GetDefault<UDAWorldEnvironmentSettings>()->Time.ToCalendarSeconds(0.0);
 	return Context;
 }
 

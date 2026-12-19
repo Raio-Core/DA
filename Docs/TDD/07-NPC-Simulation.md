@@ -74,10 +74,18 @@ NPCs are processed in ID order. Dead NPCs are skipped entirely.
    `StarvationDeathSimHours`, the NPC dies. This is off (0) by default so a missing food chain can't empty a
    town; turn it on per archetype once the economy can feed them.
 5. **Choosing.** An idle NPC rests if Rest or Safety is below its threshold. Otherwise it starts the first
-   recipe in its `WorkRecipes` list that it has the inputs for. Otherwise it stays idle.
+   recipe in its `WorkRecipes` list that it has the inputs for. Otherwise, during its shift (`bWorksShifts`,
+   `ShiftStartHour`..`ShiftEndHour` on the world clock, default 07:00 to 18:00, soldiers 06:00 to 20:00; a start
+   after the end wraps midnight), it works its trade in blocks of `ShiftBlockSimHours` (cut to end with the shift):
+   `Working` with no recipe, which makes nothing but sends its body to its work spot. Otherwise it stays idle.
+   Crafting always comes first, at any hour. The world-clock hour comes from `FDANpcSimContext::HourAt`
+   (`CalendarOffsetSeconds` = the world time rules' start hour and day).
+
+Preset crafters start with a day or so of materials (carpenter 6 logs and 3 bones, smith 8 iron ore, tanner 6 hides,
+cook 6 raw meat and 2 salt); after that they buy inputs at the market or post work orders like anyone.
 
 Each of these raises an `FDANpcEvent` (Ate, StartedResting, FinishedResting, StartedWork, Crafted,
-CraftFailed, Died). The subsystem broadcasts them through `OnNpcEvent`, and the social system turns each Died
+CraftFailed, FinishedShift, Died). The subsystem broadcasts them through `OnNpcEvent`, and the social system turns each Died
 event into memories (see below).
 
 Safety has no threat model yet. It decays at its archetype rate (0 by default) and recovers by resting at home.
@@ -239,18 +247,137 @@ memory are not saved: after a restart they start fresh, which only makes NPCs mo
 
 Tests: `DANpcTraderTests.cpp` and `DANpcMarketEconomyTests.cpp`, filter `DA.Simulation.Trade`.
 
-## Actors (hook only)
+## Actors (NPC bodies)
 
-No actors are spawned yet. The hooks for the proxy system that will spawn stand-in actors near players:
+`UDASimulationNpcProxySubsystem` (server) checks around each player every `RelevanceCheckInterval` seconds and spawns
+an `ADASimulationNpc` for each living NPC whose home is within `RelevanceRadius`, up to `MaxProxies`; it removes the
+body once every player is past `DespawnRadius`. The record stays the truth; the body only shows it, passes talk
+requests on (`OnTalkNative`) and reports being killed.
 
-- `GetAliveNpcsNear(Origin, Radius)`: living NPCs whose home is near a point, in ID order.
-- `OnNpcEvent`: what happened, so a proxy actor can play it out (eat, start work, die).
-- `FDANpcRecord::bHasProxyActor`: reserved for the proxy system to mark NPCs an actor is standing in for.
-- `HomeLocation` and `HomeRegion` on each record.
+Designer options, Project Settings > Game > DarkAge Simulation > NPC Bodies:
+- `bNpcBodiesEnabled` (on): turn every body off without touching the simulation.
+- `DefaultBodyLooks`: mesh + animation Blueprint + weight, for archetypes with no `Mesh` of their own (every code
+  preset). Picked from the NPC's ID, so an NPC looks the same on every machine and every visit. Defaults are the
+  template mannequins; point them at a character pack in `Content/ThirdParty` to dress the world.
+- `GroundTraceUp` / `GroundTraceDown`: how bodies find the ground under their home point.
 
-The plan: a proxy subsystem checks around each player every few seconds, spawns a lightweight replicated actor
-for each nearby NPC that reads its record, and despawns it when players leave. The record stays the truth;
-the actor only shows it.
+Per archetype, `Mesh` and `AnimClass` on the `DANpcArchetype` asset win over the defaults. A Blueprint body class
+(for a nameplate widget, different capsule or effects) goes in `DefaultGame.ini` under
+`[/Script/DASimulation.DASimulationNpcProxySubsystem]` as `SimulationNpcClass`; empty uses `ADASimulationNpc`.
+
+NPCs exist only where something adds them: in `Lvl_SunderedReach` each site has a `DASettlement` actor
+(placed by `scripts/editor/place_settlements.py`, population table `PEOPLE`) that founds its region once.
+
+### Looks (who wears what)
+
+A body's look comes from, in order: its archetype asset's `Mesh`/`AnimClass`, else the NPC looks data by faction,
+trade and sex, else a default body. Looks data = `LookRules` in Project Settings (NPC Bodies) plus
+`Content/DarkAge/Data/NpcLooks.json`; the most specific rule wins (faction+trade, trade, faction). A look is a body
+(empty = the default body for the NPC's sex), an animation Blueprint, a weight, a sex filter and an `Outfit` list of
+skeletal meshes that follow the body's animation by bone name (leader pose). In the file, `{Body}` in a path becomes
+`FemaleBody` or `MaleBody`, so a pack that dresses both mannequins needs one entry. The pick uses the NPC ID, so every
+machine shows the same clothes. Faction, trade and sex replicate on the body; nothing else is sent.
+
+The file's `Body` block is the body every look without its own `Mesh` wears: mesh, idle/walk/run clips, the speeds
+those clips were made at, and its placement in the capsule (`MeshHeight`, `MeshYaw`). A look with no Animation
+Blueprint plays its clips straight from C++ (single-node animation, no graph): idle below `IdleSpeedThreshold`, walk,
+then run above halfway between the two clip speeds, each sped up or slowed to the body's real speed (clamped to
+`MinAnimPlayRate`..`MaxAnimPlayRate` on the character) and started at a random point so crowds don't move in step.
+Clips are played by `UDALocomotionAnimInstance` (DAGameplay, `Animation/`): a native anim instance with no graph
+that blends idles, walk and run by a smoothed speed (walk and run share one phase so the feet stay in step), cross-
+fades between idles, fades starting and stopping over `AnimBlendTime`, plays one-shot actions on top, and adds a
+posture (bone rotations). A look that sets `AnimClass` uses its Blueprint instead.
+
+### Gaits (no two walk alike)
+
+`Gaits` in NpcLooks.json: each NPC gets one by weight (its own roll, not tied to clothes), plus a pace jitter of
++-`GaitSpeedJitter`. A gait sets `SpeedScale` (real walking speed, applied on the server), `CadenceScale` (step rate),
+`Posture` and optionally its own `WalkAnim`/`RunAnim`/`IdleAnims`. Clips from another skeleton play only if
+`FDASmoothBodies::CanPlayOn` says so (same skeleton, or listed as a Compatible Skeleton); otherwise the body's own clips
+are used. Shipped: Steady, Unhurried, Brisk, Weary, Proud, plus Relaxed, Cheerful, Watchful and Purposeful using the
+MoCap Online pack (UE4 mannequin skeleton, same bone names as the CC bodies) at `/Game/MCO_Mocap_Basics`.
+
+### Activities (work loops at the spot)
+
+Once a body reaches its errand's spot the server sets the replicated `bAtSpot` (`IsAtErrandSpot()`), and every
+machine that draws looks up an activity with `FDANpcActivities::Resolve`: entries in the `Activities` section of
+NpcLooks.json for the errand and the NPC's trade win, else the errand's entries with no `Role`; several fitting entries
+are split by `Weight`, picked from the NPC's ID (the same job every shift, on every machine). The activity's `Clips`
+replace the idles while standing (`UDALocomotionAnimInstance::SetStandingClips`, random order, cross-faded); its `Prop`
+(a static mesh) is attached to `Socket` (default `hand_r`) at `PropLocation`/`PropRotation`/`PropScale`, only while the
+loop really plays. Leaving the spot or a new errand fades back to idles and hides the prop. `bPlayActivities` on the
+body turns it off; `OnActivityChanged` lets a Blueprint add sounds or effects.
+
+Shipped: labourers dig (pickaxe) or chop (hatchet) or crouch at a task; carpenters chop or hammer (mallet); smiths
+strike (mallet); tanners and cooks crouch at their work (cooks hold a wooden spoon); soldiers stand guard in fighting
+stances; anyone else at work stands and listens; at the market NPCs chat and listen, some holding a cup. Clips come
+from Easy Building System (`/Game/EasyBuildingSystem`) and MoCap Online; props from Easy Building System's tools and
+the Medieval Fantasy Kitchen Accessories pack (`/Game/Medieval_Kitchen_Accesories_01`). All three packs are
+git-ignored and copied into Content per machine. The clips are on UE4-mannequin skeletons, so they play on CC bodies
+only once both packs' `UE4_Mannequin_Skeleton` assets are listed as Compatible Skeletons on `SKEL_CC_Male` and
+`SKEL_CC_Female`; until then the NPC stands with its idles and holds nothing. Prop offsets ship at zero and need
+tuning in the editor.
+
+### Smooth at a distance
+
+Far-off bodies looked jerky for three reasons, all fixed: the server moved far bodies only every `FarTickInterval`
+(now only with `bThrottleFarMovement`, default off); Update Rate Optimizations held skipped frames (now interpolated,
+`FDASmoothBodies::ApplyMeshPerformance`); and clips switched hard as replicated speed flickered (now smoothed and
+blended). Replicated movement smoothing is stretched to cover the gap between net updates
+(`FDASmoothBodies::SmoothReplicatedMovement`).
+
+The shipped file uses the ROG Modular Medieval Accessories and Robes pack at `/Game/ROG_Modular_Assets`
+(git-ignored: copy it into Content on each machine): its CC bodies (they have faces) with their own idle/walk/run
+clips, and the clothes fitted to them (`Characters_CC`). A catch-all rule gives everyone plain clothes; the six preset
+trades and Saltgrass and Barrow soldiers get their own. If a body does not load (no pack on this machine), the NPC
+gets a default body from Project Settings, unclothed. Clothing pieces that fail to load are skipped with a warning.
+
+### Performance (Project Settings > DarkAge Simulation > NPC Bodies > Performance)
+
+| Option | Default | What it does |
+|--------|---------|--------------|
+| `bUpdateRateOptimizations` | on | Distant bodies animate at a lower rate (URO). |
+| `bOnlyAnimateWhenSeen` | on | No bone updates for bodies no camera sees. |
+| `BodyDrawDistance` / `OutfitDrawDistance` | 6000 / 0 (= body) | Not drawn beyond this. |
+| `MinLOD` | 0 | Never finer than this detail level; 1-2 cuts triangles. |
+| `bBodiesCastShadows` / `bOutfitsCastShadows` | on / on | Shadow passes per piece. |
+| `bClothSimulation` | off | Cloth physics on cloaks and robes. |
+| `bFixedBounds` | on | No per-frame bounds work. |
+| `FarDistance` / `FarTickInterval` | 2500 / 0.4 s | Bodies with no player this close check errands less often. |
+| `bThrottleFarMovement` | off | Also move far bodies less often on the server (cheaper, but steppy). |
+| `NetUpdateFrequency` / `NetCullDistance` | 10 / 7000 | Network sends per second, and how far away players still get the body. |
+
+Clothes follow the body's pose and bounds (leader pose, `bUseBoundsFromLeaderPoseComponent`), so they add draw calls
+but no animation work. No material instances are created, so every body shares the pack's materials. How many bodies
+exist at once is still `MaxProxies` and `RelevanceRadius` on the proxy subsystem.
+
+### Errands (bodies walking)
+
+Each body (server) reads its record every `ErrandCheckInterval` and walks where the simulation says the NPC is:
+
+| Record | Errand | Where |
+|---|---|---|
+| `Resting` | Home | its home point |
+| `Working` | Work | its own fixed spot in the settlement's work area |
+| `Idle`, just traded | Market | a spot in the market square, for `MarketVisitSeconds` |
+| `Idle` | Wander | random points around the settlement, pausing `WanderPauseMin`-`WanderPauseMax` at each |
+
+A market visit is noticed when the record's `NextTradeSimTime` moves on, so it needs `bNpcTradingEnabled`.
+Bodies use a plain `AAIController`: through the nav mesh when `bUseNavMesh` and one exists, else straight over the
+ground. A stalled walk is retried `MaxMoveRetries` times, then the body waits there. The errand replicates and fires
+`OnErrandChanged` on every machine, for work loops and props in a Blueprint body. The body never changes the record.
+
+Places come from the region's `DASettlement` (Settlement > Places: `WorkArea`, `MarketArea` as draggable diamonds,
+radii, `WanderRadiusFraction`). A region with no settlement does everything within `HomelessWanderRadius` of home.
+Per-body tuning (walk speed, pauses) is on the body class defaults; make a Blueprint child to change it.
+
+### Names and talking (client, DAUI)
+
+`UDAUINameplates` floats each nearby body's replicated title over its head, nearest first, faded by distance and
+hidden behind walls. Project Settings > Game > DarkAge UI > Nameplates: on/off, range, fade, max count, height, font
+size, line of sight. Pressing E on a body sends the talk request; the server's `FDADialogueResult` opens
+`UDAUIDialogueWindow` (offered work, turn-ins, hire quotes). It closes on Farewell, Escape, the NPC dying or leaving, or
+the player walking past `TalkWalkAwayDistance` (DarkAge UI > Talking).
 
 ## Content setup
 

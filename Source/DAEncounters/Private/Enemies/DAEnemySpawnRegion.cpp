@@ -64,7 +64,11 @@ void ADAEnemySpawnRegion::PopulateRegion()
 	Table = SpawnTable.IsNull() ? nullptr : SpawnTable.LoadSynchronous();
 	if (!Table && bUseStarterTableWhenEmpty)
 	{
-		Table = DAEnemyPresets::CreateWildsTable(this);
+		Table = DAEnemyPresets::CreateStarterTable(StarterTable, StarterFaction, StarterBoss, this);
+		if (!Table)
+		{
+			UE_LOG(LogDAEncounters, Warning, TEXT("%s: the outlaw camp needs a known StarterFaction and the boss lair a known StarterBoss"), *GetName());
+		}
 	}
 	if (!Table)
 	{
