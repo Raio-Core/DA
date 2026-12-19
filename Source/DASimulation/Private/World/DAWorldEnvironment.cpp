@@ -73,7 +73,7 @@ void ADAWorldEnvironment::ReadServerTime(float DeltaSeconds, double& OutWorldSec
 	}
 
 	// No running simulation (turned off, or a map without one): keep time at the project's ratio.
-	OutRatio = FMath::Max(0.f, GetDefault<UDASimulationSettings>()->TimeRatio);
+	OutRatio = FallbackRatioOverride >= 0.f ? FallbackRatioOverride : FMath::Max(0.f, GetDefault<UDASimulationSettings>()->TimeRatio);
 	FallbackSeconds += static_cast<double>(FMath::Max(0.f, DeltaSeconds)) * OutRatio;
 	OutWorldSeconds = FallbackSeconds;
 }
@@ -351,6 +351,132 @@ void ADAWorldEnvironment::OnRep_Regions()
 		}
 		LastSeenStates.Add(Entry.Region, Entry.Current.State);
 	}
+}
+
+// ---- Admin control ----
+
+bool ADAWorldEnvironment::AdminSetSkyHour(double Hour)
+{
+	if (!HasAuthority() || !FMath::IsFinite(Hour))
+	{
+		return false;
+	}
+	Hour = FMath::Fmod(Hour, 24.0);
+	if (Hour < 0.0)
+	{
+		Hour += 24.0;
+	}
+
+	if (GetConfiguredSkyDayRealSeconds() > 0.f)
+	{
+		ServerSkyDayFraction = Hour / 24.0;
+	}
+	else
+	{
+		const double NowHour = FDAWorldTime::Compute(GetDefault<UDAWorldEnvironmentSettings>()->Time, ServerWorldSeconds).WorldHour;
+		double HoursAhead = FMath::Fmod(Hour - NowHour + 24.0, 24.0);
+		if (HoursAhead < 0.0)
+		{
+			HoursAhead += 24.0;
+		}
+		AdminAdvanceWorldTime(HoursAhead * 3600.0);
+		ServerSkyDayFraction = Hour / 24.0;
+	}
+	PublishTimeSync();
+	ForceNetUpdate();
+	UE_LOG(LogDASimulation, Log, TEXT("World environment: sky set to hour %.2f by admin."), Hour);
+	return true;
+}
+
+bool ADAWorldEnvironment::AdminAdvanceWorldTime(double WorldSeconds)
+{
+	if (!HasAuthority() || !FMath::IsFinite(WorldSeconds) || WorldSeconds <= 0.0)
+	{
+		return false;
+	}
+	// Same offset the restore path uses, so the simulation's raw clock is untouched and the sky never runs backwards.
+	WorldOffsetSeconds += WorldSeconds;
+	ServerWorldSeconds += WorldSeconds;
+	if (GetConfiguredSkyDayRealSeconds() <= 0.f)
+	{
+		ServerSkyDayFraction = FDAWorldTime::Compute(GetDefault<UDAWorldEnvironmentSettings>()->Time, ServerWorldSeconds).WorldHour / 24.0;
+	}
+	PublishTimeSync();
+	ForceNetUpdate(); // weather catches up in the next Tick
+	UE_LOG(LogDASimulation, Log, TEXT("World environment: skipped %.0f world seconds by admin."), WorldSeconds);
+	return true;
+}
+
+bool ADAWorldEnvironment::AdminSetTimeRatio(float NewRatio)
+{
+	if (!HasAuthority() || !FMath::IsFinite(NewRatio) || NewRatio < 0.f)
+	{
+		return false;
+	}
+	if (UDANpcSimulationSubsystem* Simulation = UDANpcSimulationSubsystem::Get(this); Simulation && Simulation->IsSimulationRunning())
+	{
+		Simulation->SetTimeRatio(NewRatio);
+	}
+	FallbackRatioOverride = NewRatio; // also covers the simulation stopping later
+	// Tick sees the new ratio and publishes it to clients at once.
+	return true;
+}
+
+bool ADAWorldEnvironment::AdminForceWeather(FName Region, EDAWeatherState State, float Intensity, double DurationWorldSeconds)
+{
+	if (!HasAuthority() || !FMath::IsFinite(DurationWorldSeconds) || DurationWorldSeconds <= 0.0)
+	{
+		return false;
+	}
+
+	TArray<FName> Targets;
+	if (Region.IsNone())
+	{
+		Timelines.GetKeys(Targets);
+	}
+	else
+	{
+		StartRegion(Region);
+		Targets.Add(Region);
+	}
+
+	const UDAWorldEnvironmentSettings* Settings = GetDefault<UDAWorldEnvironmentSettings>();
+	bool bAny = false;
+	for (const FName Target : Targets)
+	{
+		FDAWeatherTimeline* Timeline = Timelines.Find(Target);
+		FDARegionWeather* Entry = Regions.FindByPredicate([Target](const FDARegionWeather& Candidate) { return Candidate.Region == Target; });
+		if (!Timeline || !Entry)
+		{
+			continue;
+		}
+		const EDAWeatherState Before = Entry->Current.State;
+		Timeline->ForceCurrent(Settings->Weather, Settings->FindClimate(Target), Settings->Time, Target, State, Intensity,
+			ServerWorldSeconds, DurationWorldSeconds);
+		Entry->Current = Timeline->GetCurrent();
+		Entry->Next = Timeline->GetNext();
+		if (Before != State)
+		{
+			OnWeatherChanged.Broadcast(Target, Before, State);
+		}
+		bAny = true;
+	}
+	if (bAny)
+	{
+		ForceNetUpdate();
+	}
+	return bAny;
+}
+
+TArray<FName> ADAWorldEnvironment::GetWeatherRegions() const
+{
+	TArray<FName> Out;
+	Out.Reserve(Regions.Num());
+	for (const FDARegionWeather& Entry : Regions)
+	{
+		Out.Add(Entry.Region);
+	}
+	return Out;
 }
 
 // ---- UDAWorldEnvironmentSubsystem ----
