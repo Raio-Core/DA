@@ -1,7 +1,7 @@
 # 14 · Admin and debug suite
 
 Status: **UNBUILT**. Written in the cloud without an Unreal compiler; nothing here has been compiled or run.
-Branches `feature/admin-core` (piece 1) and `feature/admin-world` (piece 2, world commands). Module `DAAdmin`, loaded by every target.
+Branches `feature/admin-core` (piece 1) `feature/admin-world` (piece 2, world commands) and `feature/admin-spawn` (piece 3, spawning and game state). Module `DAAdmin`, loaded by every target.
 
 ## How to use it
 
@@ -32,6 +32,15 @@ Press `~` and type `da help`. In the editor (PIE) and in single-player you are a
 | `da weather [state] [0-1] [length] [region]` | Developer | No args lists every region's weather. `da weather storm 0.8 3h reach`. No region = everywhere. Holds for the length (default 6 world hours), then the seeded weather carries on. |
 | `da skip <length>` | Developer, **dev builds only** | Skip world time (`30m`, `6h`, `2d`, `"1d 6h"`): date, season, moon, weather jump. NPCs are not fast-forwarded. |
 | `da timescale <ratio / pause / reset>` | Developer, **dev builds only** | World seconds per real second for everything; `pause` stops the world. |
+| `da enemies [filter]` | Developer | Enemy and animal IDs. |
+| `da spawn <id> [count]` | Developer | Spawn enemies or animals where you look (`da spawn wolf 5`, `da spawn Animal_Deer 8`). The prefix can be left off. |
+| `da despawn [target / <radius m> / spawned]` | Developer | Remove enemies and animals with no loot. |
+| `da killall [radius m]` | Developer, **dev builds only** | Kill enemies and animals around you (normal death, loot drops). |
+| `da npc <faction> <role> [count] [region]` | Developer | Add living NPCs to the simulation, home where you look. Region comes from the nearest living NPC unless named. |
+| `da factions` | Moderator | Faction IDs. |
+| `da standing [faction] [value / +n / -n] [player]` | Developer | Show or set faction standing (-100 to 100). |
+| `da quests [region / refresh]` | Moderator | Quest boards, one board's offers, or refill them all now. |
+| `da quest <accept / abandon> <id> [player]` | Developer | Give or drop a quest. |
 
 Player names match exactly first, then by a unique part of the name. Quote names with spaces.
 
@@ -58,8 +67,8 @@ Player names match exactly first, then by a unique part of the name. Quote names
 1. ~~World commands~~ (piece 2). Server hooks added: `ADAWorldEnvironment::AdminSetSkyHour / AdminAdvanceWorldTime /
    AdminSetTimeRatio / AdminForceWeather`, `UDANpcSimulationSubsystem::SetTimeRatio`, `FDAWeatherTimeline::ForceCurrent`.
    NPC mood and drive edits moved to Inspect, where you pick the NPC first.
-2. **Spawning.** `da spawn enemy|animal|npc <id> [count]`, `da despawn target`, `da killall [radius]`, faction standing
-   and infamy edits, quest grant/complete/reset.
+2. ~~Spawning~~ (piece 3). Left for later: infamy edits (the ledger has no setter yet) and force-completing a
+   quest (needs a referee hook in DAQuests).
 3. **Admin panel (DAUI).** A C++-built window (F10) for staff: player list with buttons, teleport bookmarks, item and
    enemy pickers with search, time/weather sliders, all calling the same `RunCommand` pipe. Hidden for players.
 4. **Debug overlays.** Toggleable world-space and HUD overlays: NPC state above heads (action, drives, errand),
