@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DAQuestSubsystem.h"
+#include "World/DAWorldNames.h"
 #include "DANpcArchetype.h"
 #include "DANpcSimulationSubsystem.h"
 #include "DAPlayerState.h"
@@ -672,7 +673,7 @@ FDAQuestView UDAQuestSubsystem::MakeView(const FDAQuest& Quest) const
 	{
 		View.SimHoursLeft = static_cast<float>(FMath::Max(0.0, Quest.ExpiresSimTime - Sim->GetSimTimeSeconds()) / 3600.0);
 	}
-	const FString Place = Quest.Region.IsNone() ? FString(TEXT("the area")) : Quest.Region.ToString().Replace(TEXT("_"), TEXT(" "));
+	const FString Place = Quest.Region.IsNone() ? FString(TEXT("the area")) : FDAWorldNames::Get().RegionName(Quest.Region);
 
 	if (Quest.Kind == EDAQuestKind::Deliver)
 	{
