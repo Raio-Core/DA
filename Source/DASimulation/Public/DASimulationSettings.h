@@ -102,6 +102,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies", meta = (ClampMin = "0.0", Units = "cm"))
 	float GroundTraceDown = 5000.f;
 
+	/** How far bodies stroll from home in a region with no settlement to give them a work area and market. */
+	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies", meta = (ClampMin = "0.0", Units = "cm"))
+	float HomelessWanderRadius = 1000.f;
+
 	/** The look for an NPC with this ID from DefaultBodyLooks, or null if there are none. */
 	const FDANpcBodyLook* PickDefaultBodyLook(int64 NpcIdValue) const;
 

@@ -55,6 +55,7 @@ void UDASimulationNpcProxySubsystem::Deinitialize()
 {
 	// The world is going away and takes the actors with it.
 	ActiveProxies.Reset();
+	RegionPlaces.Reset();
 	LoadedClass = nullptr;
 	Super::Deinitialize();
 }
@@ -168,30 +169,50 @@ void UDASimulationNpcProxySubsystem::DespawnProxy(FDANpcId NpcId)
 	OnNpcProxyDespawned.Broadcast(NpcId);
 }
 
-FTransform UDASimulationNpcProxySubsystem::FindSpawnTransform(const FVector& Home) const
+FVector UDASimulationNpcProxySubsystem::FindGroundPoint(const FVector& Point) const
 {
-	// Homes are planned flat around the settlement's centre, so on hills they sit in or above the ground.
+	// Homes and errand points are planned flat around a centre, so on hills they sit in or above the ground.
 	const UDASimulationSettings* Settings = GetDefault<UDASimulationSettings>();
-	const ADASimulationNpc* Defaults = LoadedClass ? LoadedClass->GetDefaultObject<ADASimulationNpc>() : nullptr;
-	const float HalfHeight = Defaults ? Defaults->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 96.f;
-
 	FHitResult Hit;
-	FCollisionQueryParams Params(SCENE_QUERY_STAT(DANpcBodyGround), false);
-	const FVector Start = Home + FVector(0.0, 0.0, Settings->GroundTraceUp);
-	const FVector End = Home - FVector(0.0, 0.0, Settings->GroundTraceDown);
-	FVector Feet = Home;
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(DANpcBodyGround), false);
+	const FVector Start = Point + FVector(0.0, 0.0, Settings->GroundTraceUp);
+	const FVector End = Point - FVector(0.0, 0.0, Settings->GroundTraceDown);
 	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_WorldStatic, Params))
 	{
-		Feet = Hit.ImpactPoint;
+		return Hit.ImpactPoint;
 	}
 	// Nothing below: the ground rises higher than GroundTraceUp here (a hillside), so look again from much higher.
-	else if (GetWorld()->LineTraceSingleByChannel(Hit, Home + FVector(0.0, 0.0, Settings->GroundTraceDown), Home, ECC_WorldStatic, Params))
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Point + FVector(0.0, 0.0, Settings->GroundTraceDown), Point, ECC_WorldStatic, Params))
 	{
-		Feet = Hit.ImpactPoint;
+		return Hit.ImpactPoint;
 	}
+	return Point;
+}
+
+FTransform UDASimulationNpcProxySubsystem::FindSpawnTransform(const FVector& Home) const
+{
+	const ADASimulationNpc* Defaults = LoadedClass ? LoadedClass->GetDefaultObject<ADASimulationNpc>() : nullptr;
+	const float HalfHeight = Defaults ? Defaults->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 96.f;
 	// Face a scattered direction so a crowd doesn't all stare one way; stable per home.
 	const float Yaw = static_cast<float>(GetTypeHash(Home) % 360u);
-	return FTransform(FRotator(0.f, Yaw, 0.f), Feet + FVector(0.0, 0.0, HalfHeight + 2.0));
+	return FTransform(FRotator(0.f, Yaw, 0.f), FindGroundPoint(Home) + FVector(0.0, 0.0, HalfHeight + 2.0));
+}
+
+void UDASimulationNpcProxySubsystem::SetRegionPlaces(FName Region, const FDANpcRegionPlaces& Places)
+{
+	if (!Region.IsNone())
+	{
+		RegionPlaces.Add(Region, Places);
+	}
+}
+
+FDANpcRegionPlaces UDASimulationNpcProxySubsystem::GetRegionPlaces(FName Region, const FVector& Home) const
+{
+	if (const FDANpcRegionPlaces* Found = RegionPlaces.Find(Region))
+	{
+		return *Found;
+	}
+	return FDANpcRegionPlaces::AroundHome(Home, GetDefault<UDASimulationSettings>()->HomelessWanderRadius);
 }
 
 ADASimulationNpc* UDASimulationNpcProxySubsystem::GetProxyActor(FDANpcId NpcId) const
