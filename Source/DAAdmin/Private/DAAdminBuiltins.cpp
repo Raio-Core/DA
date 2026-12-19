@@ -374,7 +374,7 @@ namespace DAAdminBuiltins
 			}});
 
 		R.Register({TEXT("role"), {TEXT("setrole")}, TEXT("<player> <none|mod|gm|dev|owner>"),
-			TEXT("Gives a player a role until the server restarts. You can only give roles below your own."),
+			TEXT("Gives a player a role, saved across restarts (none removes it). You can only give roles below your own."),
 			CatPlayers, EDAAdminRole::Developer, false,
 			[](FDAAdminContext& Ctx)
 			{
@@ -398,8 +398,8 @@ namespace DAAdminBuiltins
 				{
 					return FDAAdminResult::Fail(TEXT("Admin subsystem missing."));
 				}
-				Admin->SetSessionRole(Target, NewRole);
-				return FDAAdminResult::Ok(FString::Printf(TEXT("%s is now %s (until restart; add a Grant in settings to keep it)."),
+				Admin->SetSessionRole(Target, NewRole, Ctx.Caller ? UDAAdminSubsystem::GetPlayerName(Ctx.Caller) : FString(TEXT("server console")));
+				return FDAAdminResult::Ok(FString::Printf(TEXT("%s is now %s (saved; see da roles)."),
 					*UDAAdminSubsystem::GetPlayerName(Target), *DAAdmin::RoleName(NewRole)));
 			}});
 	}

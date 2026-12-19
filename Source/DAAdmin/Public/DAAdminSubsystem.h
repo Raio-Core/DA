@@ -10,6 +10,7 @@
 #include "DAAdminSubsystem.generated.h"
 
 class AGameModeBase;
+struct FUniqueNetIdRepl;
 class APlayerController;
 
 /**
@@ -38,8 +39,11 @@ public:
 	/** Works out a player's role from session grants, standing grants and the development rules. Server only. */
 	EDAAdminRole ResolveRole(const APlayerController* PlayerController) const;
 
-	/** Grants a role until the server restarts (or until changed again), and applies it now if the player is online. */
-	void SetSessionRole(APlayerController* PlayerController, EDAAdminRole NewRole);
+	/**
+	 * Grants a role now and saves it (players with a platform ID keep it across restarts; Player removes the saved
+	 * grant). By names who gave it, for the file.
+	 */
+	void SetSessionRole(APlayerController* PlayerController, EDAAdminRole NewRole, const FString& By = FString());
 
 	/**
 	 * Runs one command line on the server. Caller is null for the dedicated server's own console, which counts as
@@ -65,6 +69,23 @@ public:
 	/** Folder for this map's admin files: Saved/DAAdmin/<map>/. */
 	FString GetMapSaveDir() const;
 
+	// ---- Moderation (saved in Saved/DAAdmin/Moderation.json) ----
+
+	/** Bans a player ID until Until (FDateTime(0) = permanent) and kicks them if online. */
+	void Ban(const FString& PlayerId, const FString& Name, const FString& Reason, const FString& By, FDateTime Until);
+	bool Unban(const FString& PlayerIdOrName);
+
+	/** Mutes stop a player's chat once chat exists; IsMuted is the hook for it. */
+	void Mute(const FString& PlayerId, const FString& Name, const FString& Reason, const FString& By, FDateTime Until);
+	bool Unmute(const FString& PlayerIdOrName);
+	bool IsMuted(const FString& PlayerId) const;
+
+	/** Live (not expired) bans or mutes, as lines for the console. */
+	TArray<FString> DescribeSanctions(bool bBans) const;
+
+	/** Saved in-game role grants, as lines. */
+	TArray<FString> DescribeSavedRoles() const;
+
 	/** Keeps a loaded asset (an enemy definition) alive while things spawned from it exist. */
 	void KeepAlive(UObject* Object);
 
@@ -81,6 +102,15 @@ private:
 
 	FDelegateHandle PostLoginHandle;
 	FTimerHandle OverlayTimer;
+
+	void HandlePreLogin(AGameModeBase* GameMode, const FUniqueNetIdRepl& NewPlayer, FString& ErrorMessage);
+	void LoadModeration();
+	void SaveModeration() const;
+	FString ModerationPath() const;
+
+	FDelegateHandle PreLoginHandle;
+	TSharedPtr<struct FDAAdminModerationFile> Moderation;
+	bool bModerationLoaded = false;
 
 	TArray<TWeakObjectPtr<AActor>> SpawnedActors;
 	TMap<TWeakObjectPtr<const APlayerController>, TWeakObjectPtr<AActor>> Selected;
