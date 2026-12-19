@@ -262,6 +262,27 @@ posture (bone rotations). A look that sets `AnimClass` uses its Blueprint instea
 are used. Shipped: Steady, Unhurried, Brisk, Weary, Proud, plus Relaxed, Cheerful, Watchful and Purposeful using the
 MoCap Online pack (UE4 mannequin skeleton, same bone names as the CC bodies) at `/Game/MCO_Mocap_Basics`.
 
+### Activities (work loops at the spot)
+
+Once a body reaches its errand's spot the server sets the replicated `bAtSpot` (`IsAtErrandSpot()`), and every
+machine that draws looks up an activity with `FDANpcActivities::Resolve`: entries in the `Activities` section of
+NpcLooks.json for the errand and the NPC's trade win, else the errand's entries with no `Role`; several fitting entries
+are split by `Weight`, picked from the NPC's ID (the same job every shift, on every machine). The activity's `Clips`
+replace the idles while standing (`UDALocomotionAnimInstance::SetStandingClips`, random order, cross-faded); its `Prop`
+(a static mesh) is attached to `Socket` (default `hand_r`) at `PropLocation`/`PropRotation`/`PropScale`, only while the
+loop really plays. Leaving the spot or a new errand fades back to idles and hides the prop. `bPlayActivities` on the
+body turns it off; `OnActivityChanged` lets a Blueprint add sounds or effects.
+
+Shipped: labourers dig (pickaxe) or chop (hatchet) or crouch at a task; carpenters chop or hammer (mallet); smiths
+strike (mallet); tanners and cooks crouch at their work (cooks hold a wooden spoon); soldiers stand guard in fighting
+stances; anyone else at work stands and listens; at the market NPCs chat and listen, some holding a cup. Clips come
+from Easy Building System (`/Game/EasyBuildingSystem`) and MoCap Online; props from Easy Building System's tools and
+the Medieval Fantasy Kitchen Accessories pack (`/Game/Medieval_Kitchen_Accesories_01`). All three packs are
+git-ignored and copied into Content per machine. The clips are on UE4-mannequin skeletons, so they play on CC bodies
+only once both packs' `UE4_Mannequin_Skeleton` assets are listed as Compatible Skeletons on `SKEL_CC_Male` and
+`SKEL_CC_Female`; until then the NPC stands with its idles and holds nothing. Prop offsets ship at zero and need
+tuning in the editor.
+
 ### Smooth at a distance
 
 Far-off bodies looked jerky for three reasons, all fixed: the server moved far bodies only every `FarTickInterval`
