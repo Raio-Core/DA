@@ -1,0 +1,85 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "DAUIShopLogic.h"
+#include "DAUIFormat.h"
+
+#define LOCTEXT_NAMESPACE "DAUIShopLogic"
+
+namespace DAUIShopLogic
+{
+	FText Result(EDAShopResult Result)
+	{
+		switch (Result)
+		{
+		case EDAShopResult::Ok:               return LOCTEXT("SOk", "Done.");
+		case EDAShopResult::Disabled:         return LOCTEXT("SDisabled", "No one trades here.");
+		case EDAShopResult::UnknownNpc:       return LOCTEXT("SUnknown", "They are not here.");
+		case EDAShopResult::NotAlive:         return LOCTEXT("SDead", "They are dead.");
+		case EDAShopResult::NotAShop:         return LOCTEXT("SNotShop", "They keep no shop.");
+		case EDAShopResult::Closed:           return LOCTEXT("SClosed", "The shop is shut. Come back in working hours.");
+		case EDAShopResult::Refused:          return LOCTEXT("SRefused", "They remember what you did, and will not deal with you.");
+		case EDAShopResult::OutOfRange:       return LOCTEXT("SRange", "You are too far away.");
+		case EDAShopResult::NotTraded:        return LOCTEXT("SNotTraded", "They do not deal in that.");
+		case EDAShopResult::NotEnoughStock:   return LOCTEXT("SStock", "They do not have that many to spare.");
+		case EDAShopResult::NotWanted:        return LOCTEXT("SNotWanted", "They do not want that.");
+		case EDAShopResult::CannotAfford:     return LOCTEXT("SAfford", "You cannot afford it.");
+		case EDAShopResult::ShopCannotAfford: return LOCTEXT("SShopAfford", "They cannot afford to buy that from you.");
+		case EDAShopResult::NoRoom:           return LOCTEXT("SNoRoom", "You have no room for it.");
+		case EDAShopResult::MissingItems:     return LOCTEXT("SMissing", "You do not have that to sell.");
+		case EDAShopResult::ShopNoRoom:       return LOCTEXT("SShopRoom", "They have no room for it.");
+		case EDAShopResult::BadCount:         return LOCTEXT("SCount", "That is not a number they will deal in.");
+		case EDAShopResult::PriceChanged:     return LOCTEXT("SPrice", "The price has changed. Look again before you trade.");
+		case EDAShopResult::TooFrequent:      return LOCTEXT("SFrequent", "Slow down a moment.");
+		}
+		return FText::GetEmpty();
+	}
+
+	FText Clock(float Hour)
+	{
+		const int32 Minutes = FMath::RoundToInt(FMath::Fmod(FMath::Max(0.f, Hour), 24.f) * 60.f) % (24 * 60);
+		return FText::FromString(FString::Printf(TEXT("%02d:%02d"), Minutes / 60, Minutes % 60));
+	}
+
+	FText Hours(const FDAShopView& View)
+	{
+		if (FMath::IsNearlyEqual(View.OpenHour, View.CloseHour))
+		{
+			return LOCTEXT("AlwaysOpen", "Open day and night");
+		}
+		if (!View.bOpen)
+		{
+			return FText::Format(LOCTEXT("Shut", "Shut. Opens at {0}"), Clock(View.OpenHour));
+		}
+		return FText::Format(LOCTEXT("OpenHours", "Open {0} to {1}"), Clock(View.OpenHour), Clock(View.CloseHour));
+	}
+
+	FText ForSale(const FDAShopEntry& Entry)
+	{
+		if (Entry.ForSale <= 0 || Entry.SellPrice <= 0)
+		{
+			return FText::GetEmpty();
+		}
+		return FText::Format(LOCTEXT("ForSale", "{0} for sale, {1} each"), Entry.ForSale, DAUIFormat::Coins(Entry.SellPrice));
+	}
+
+	FText Wanted(const FDAShopEntry& Entry)
+	{
+		if (Entry.Wanted <= 0 || Entry.BuyPrice <= 0)
+		{
+			return FText::GetEmpty();
+		}
+		return FText::Format(LOCTEXT("Wanted", "Wants {0}, pays {1} each (you have {2})"), Entry.Wanted, DAUIFormat::Coins(Entry.BuyPrice), Entry.PlayerHas);
+	}
+
+	bool CanBuy(const FDAShopView& View, const FDAShopEntry& Entry)
+	{
+		return View.bOpen && Entry.ForSale > 0 && Entry.SellPrice > 0;
+	}
+
+	bool CanSell(const FDAShopView& View, const FDAShopEntry& Entry)
+	{
+		return View.bOpen && Entry.Wanted > 0 && Entry.BuyPrice > 0 && Entry.PlayerHas > 0 && View.ShopCoins >= Entry.BuyPrice;
+	}
+}
+
+#undef LOCTEXT_NAMESPACE

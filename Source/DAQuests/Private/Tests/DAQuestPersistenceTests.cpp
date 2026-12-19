@@ -20,6 +20,7 @@
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
 #include "HAL/FileManager.h"
+#include "Items/DAInventory.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
 #include "Persistence/DAPersistenceSubsystem.h"
@@ -154,7 +155,14 @@ namespace DAQuestPersistenceTests
 			FDANpcSpawnParams Params;
 			Params.ArchetypeId = DANpcArchetypePresets::MakeId(TEXT("Faction_EmberCrown"), TEXT("Smith"));
 			Params.HomeRegion = Vale;
-			return Sim->AddNpc(Params);
+			const FDANpcId Id = Sim->AddNpc(Params);
+			// Preset smiths start with ore; these tests need one that has run out.
+			if (FDAInventory* Inventory = Sim->GetMutableNpcInventory(Id))
+			{
+				const FName Ore(TEXT("Item_IronOre"));
+				Inventory->RemoveItem(Ore, Inventory->CountItem(Ore));
+			}
+			return Id;
 		}
 
 		ADAPlayerState* AddPlayer()

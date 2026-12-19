@@ -18,7 +18,10 @@ class UDARecipeDefinition;
  *   Worked         Item_Plank, Item_IronIngot, Item_Leather, Item_Arrow
  *   Weapons        Item_Dagger, Item_Sword, Item_Axe, Item_Spear, Item_Bow, Item_Staff
  *   Armour         Item_Robe (cloth), Item_LeatherJerkin, Item_MailShirt, Item_PlateCuirass
- *   Recipes        cooking, salting, tanning, sawing, smelting, fletching, and one recipe per weapon and armour
+ *   Rootrot        Item_PaleRoot, Item_GreySap, Item_BlightedMeat, Item_BlightedHide, Item_RootWardensTally,
+ *                  Item_GraftingKnife, Item_RootHook (dropped by the Rootrot enemies and root-cutters)
+ *   Trophies       Item_WarlordBanner, Item_GraftHeartwood, Item_CompanySeal, Item_PyreBell, Item_RootBoundTorc (one per boss)
+ *   Recipes        cooking, salting, tanning (also salt-tanning grey-veined hides), sawing, smelting, fletching, and one recipe per weapon and armour
  */
 namespace DAItemPresets
 {
