@@ -23,6 +23,7 @@ class UDASpawnTable;
  *   Animal_Hare     skittish loner, tiny yield
  *   Animal_Boar     defensive: ignores you until hurt, then gores and charges
  *   Animal_Bear     defensive, mail-thick coat (blunt and pierce do better), huge yield
+ *   Animal_Fox      skittish loner, a pelt
  *   (Enemy_Wolf is now an aggressive animal too: fur instead of coin)
  */
 namespace DAEnemyPresets
@@ -44,6 +45,9 @@ namespace DAEnemyPresets
 	/** A starter table: wolves, bandits, skeletons and a brute. No boss. */
 	DAENCOUNTERS_API UDASpawnTable* CreateWildsTable(UObject* Outer);
 
-	/** A starter hunting table: deer herds, hares, boar, the odd bear and wolves. */
+	/** A starter hunting table: deer herds, hares, boar, foxes, the odd bear and wolves. */
 	DAENCOUNTERS_API UDASpawnTable* CreateHuntingGroundsTable(UObject* Outer);
+
+	/** High, rough ground: wolf packs, a few deer, foxes and the odd bear. */
+	DAENCOUNTERS_API UDASpawnTable* CreateUplandsTable(UObject* Outer);
 }
