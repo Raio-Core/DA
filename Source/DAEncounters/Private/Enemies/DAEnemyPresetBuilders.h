@@ -5,6 +5,8 @@
 #include "CoreMinimal.h"
 #include "Boss/DABossDefinition.h"
 #include "Enemies/DAEnemyDefinition.h"
+#include "UObject/Package.h"
+#include "UObject/UObjectGlobals.h"
 
 /**
  * Small helpers shared by the code presets (DAEnemyPresets.cpp, DAEnemyLorePresets.cpp). Private to the module: they
@@ -12,6 +14,25 @@
  */
 namespace DAEnemyPresetBuilders
 {
+	/**
+	 * Where a new preset object called Name should live: Outer (or the transient package) unless an object with that
+	 * name is already there, then a fresh transient package. A preset's object name is its ID, so two live presets with
+	 * one ID must never share an outer: NewObject would replace the first in place, and asserts if anything still holds
+	 * it (the FindPreset cache does). The name, and so the ID, stays the same either way.
+	 */
+	inline UObject* OuterForPreset(UObject* Outer, FName Name)
+	{
+		UObject* Wanted = Outer ? Outer : GetTransientPackage();
+		if (!FindObjectFast<UObject>(Wanted, Name))
+		{
+			return Wanted;
+		}
+		const FName PackageName = MakeUniqueObjectName(nullptr, UPackage::StaticClass(), FName(TEXT("/Temp/DAEnemyPresets")));
+		UPackage* Fresh = CreatePackage(*PackageName.ToString());
+		Fresh->SetFlags(RF_Transient);
+		return Fresh;
+	}
+
 	inline FDALootEntry Yield(const TCHAR* ItemId, int32 Min, int32 Max, int32 ChanceBasisPoints = 10000)
 	{
 		FDALootEntry Entry;

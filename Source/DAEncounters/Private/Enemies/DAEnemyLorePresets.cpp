@@ -567,7 +567,8 @@ namespace DAEnemyPresets
 
 		UDASpawnTable* NewTable(UObject* Outer, const FString& Name)
 		{
-			return NewObject<UDASpawnTable>(Outer ? Outer : GetTransientPackage(), FName(*Name), RF_Transient);
+			const FName TableName(*Name);
+			return NewObject<UDASpawnTable>(DAEnemyPresetBuilders::OuterForPreset(Outer, TableName), TableName, RF_Transient);
 		}
 	}
 

@@ -202,7 +202,7 @@ namespace DAEnemyPresets
 			return nullptr;
 		}
 		UClass* Class = IsBoss(Id) ? UDABossDefinition::StaticClass() : UDAEnemyDefinition::StaticClass();
-		UDAEnemyDefinition* Def = NewObject<UDAEnemyDefinition>(Outer ? Outer : GetTransientPackage(), Class, Id, RF_Transient);
+		UDAEnemyDefinition* Def = NewObject<UDAEnemyDefinition>(DAEnemyPresetBuilders::OuterForPreset(Outer, Id), Class, Id, RF_Transient);
 		Build(*Def, Id);
 		return Def;
 	}
@@ -244,7 +244,7 @@ namespace DAEnemyPresets
 
 	UDASpawnTable* CreateWildsTable(UObject* Outer)
 	{
-		UDASpawnTable* Table = NewObject<UDASpawnTable>(Outer ? Outer : GetTransientPackage(), TEXT("SpawnTable_Wilds"), RF_Transient);
+		UDASpawnTable* Table = NewObject<UDASpawnTable>(DAEnemyPresetBuilders::OuterForPreset(Outer, TEXT("SpawnTable_Wilds")), TEXT("SpawnTable_Wilds"), RF_Transient);
 		auto AddEntry = [Table](FName Id, int32 Min, int32 Max, float Respawn)
 		{
 			FDASpawnEntry Entry;
@@ -283,7 +283,7 @@ namespace DAEnemyPresets
 
 	UDASpawnTable* CreateHuntingGroundsTable(UObject* Outer)
 	{
-		UDASpawnTable* Table = NewObject<UDASpawnTable>(Outer ? Outer : GetTransientPackage(), TEXT("SpawnTable_HuntingGrounds"), RF_Transient);
+		UDASpawnTable* Table = NewObject<UDASpawnTable>(DAEnemyPresetBuilders::OuterForPreset(Outer, TEXT("SpawnTable_HuntingGrounds")), TEXT("SpawnTable_HuntingGrounds"), RF_Transient);
 		auto AddEntry = [Table](FName Id, int32 Min, int32 Max, float Respawn)
 		{
 			FDASpawnEntry Entry;
@@ -306,7 +306,7 @@ namespace DAEnemyPresets
 
 	UDASpawnTable* CreateUplandsTable(UObject* Outer)
 	{
-		UDASpawnTable* Table = NewObject<UDASpawnTable>(Outer ? Outer : GetTransientPackage(), TEXT("SpawnTable_Uplands"), RF_Transient);
+		UDASpawnTable* Table = NewObject<UDASpawnTable>(DAEnemyPresetBuilders::OuterForPreset(Outer, TEXT("SpawnTable_Uplands")), TEXT("SpawnTable_Uplands"), RF_Transient);
 		auto AddEntry = [Table](FName Id, int32 Min, int32 Max, float Respawn)
 		{
 			FDASpawnEntry Entry;
