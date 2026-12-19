@@ -6,6 +6,7 @@
 #include "DANpcArchetypePresets.h"
 #include "DANpcSimulationSubsystem.h"
 #include "Engine/World.h"
+#include "SimulationNpc/DASimulationNpcProxySubsystem.h"
 #include "EngineUtils.h"
 #include "TimerManager.h"
 
@@ -51,6 +52,18 @@ void ADASettlement::BeginPlay()
 	Super::BeginPlay();
 	if (HasAuthority())
 	{
+		if (UDASimulationNpcProxySubsystem* Bodies = UDASimulationNpcProxySubsystem::Get(this))
+		{
+			const FTransform& Xf = GetActorTransform();
+			FDANpcRegionPlaces Places;
+			Places.WorkCentre = Xf.TransformPosition(WorkArea);
+			Places.WorkRadius = WorkAreaRadius;
+			Places.MarketCentre = Xf.TransformPosition(MarketArea);
+			Places.MarketRadius = MarketAreaRadius;
+			Places.WanderCentre = GetActorLocation();
+			Places.WanderRadius = Radius * WanderRadiusFraction;
+			Bodies->SetRegionPlaces(Region, Places);
+		}
 		GetWorldTimerManager().SetTimer(SeedTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { SeedIfEmpty(); }), FMath::Max(0.01f, SeedDelaySeconds), false);
 	}
 }

@@ -212,18 +212,54 @@ Memories and family links live on the records. When world saving lands, also sav
 - No RPC reaches the simulation. Items enter or leave an NPC's inventory only through server code calling the
   shared `FDAInventory` rules, the same ones player inventories use.
 
-## Actors (hook only)
+## Actors (NPC bodies)
 
-No actors are spawned yet. The hooks for the proxy system that will spawn stand-in actors near players:
+`UDASimulationNpcProxySubsystem` (server) checks around each player every `RelevanceCheckInterval` seconds and spawns
+an `ADASimulationNpc` for each living NPC whose home is within `RelevanceRadius`, up to `MaxProxies`; it removes the
+body once every player is past `DespawnRadius`. The record stays the truth; the body only shows it, passes talk
+requests on (`OnTalkNative`) and reports being killed.
 
-- `GetAliveNpcsNear(Origin, Radius)`: living NPCs whose home is near a point, in ID order.
-- `OnNpcEvent`: what happened, so a proxy actor can play it out (eat, start work, die).
-- `FDANpcRecord::bHasProxyActor`: reserved for the proxy system to mark NPCs an actor is standing in for.
-- `HomeLocation` and `HomeRegion` on each record.
+Designer options, Project Settings > Game > DarkAge Simulation > NPC Bodies:
+- `bNpcBodiesEnabled` (on): turn every body off without touching the simulation.
+- `DefaultBodyLooks`: mesh + animation Blueprint + weight, for archetypes with no `Mesh` of their own (every code
+  preset). Picked from the NPC's ID, so an NPC looks the same on every machine and every visit. Defaults are the
+  template mannequins; point them at a character pack in `Content/ThirdParty` to dress the world.
+- `GroundTraceUp` / `GroundTraceDown`: how bodies find the ground under their home point.
 
-The plan: a proxy subsystem checks around each player every few seconds, spawns a lightweight replicated actor
-for each nearby NPC that reads its record, and despawns it when players leave. The record stays the truth;
-the actor only shows it.
+Per archetype, `Mesh` and `AnimClass` on the `DANpcArchetype` asset win over the defaults. A Blueprint body class
+(for a nameplate widget, different capsule or effects) goes in `DefaultGame.ini` under
+`[/Script/DASimulation.DASimulationNpcProxySubsystem]` as `SimulationNpcClass`; empty uses `ADASimulationNpc`.
+
+NPCs exist only where something adds them: in `Lvl_SunderedReach` each site has a `DASettlement` actor
+(placed by `scripts/editor/place_settlements.py`, population table `PEOPLE`) that founds its region once.
+
+### Errands (bodies walking)
+
+Each body (server) reads its record every `ErrandCheckInterval` and walks where the simulation says the NPC is:
+
+| Record | Errand | Where |
+|---|---|---|
+| `Resting` | Home | its home point |
+| `Working` | Work | its own fixed spot in the settlement's work area |
+| `Idle`, just traded | Market | a spot in the market square, for `MarketVisitSeconds` |
+| `Idle` | Wander | random points around the settlement, pausing `WanderPauseMin`-`WanderPauseMax` at each |
+
+A market visit is noticed when the record's `NextTradeSimTime` moves on, so it needs `bNpcTradingEnabled`.
+Bodies use a plain `AAIController`: through the nav mesh when `bUseNavMesh` and one exists, else straight over the
+ground. A stalled walk is retried `MaxMoveRetries` times, then the body waits there. The errand replicates and fires
+`OnErrandChanged` on every machine, for work loops and props in a Blueprint body. The body never changes the record.
+
+Places come from the region's `DASettlement` (Settlement > Places: `WorkArea`, `MarketArea` as draggable diamonds,
+radii, `WanderRadiusFraction`). A region with no settlement does everything within `HomelessWanderRadius` of home.
+Per-body tuning (walk speed, pauses) is on the body class defaults; make a Blueprint child to change it.
+
+### Names and talking (client, DAUI)
+
+`UDAUINameplates` floats each nearby body's replicated title over its head, nearest first, faded by distance and
+hidden behind walls. Project Settings > Game > DarkAge UI > Nameplates: on/off, range, fade, max count, height, font
+size, line of sight. Pressing E on a body sends the talk request; the server's `FDADialogueResult` opens
+`UDAUIDialogueWindow` (offered work, turn-ins, hire quotes). It closes on Farewell, Escape, the NPC dying or leaving, or
+the player walking past `TalkWalkAwayDistance` (DarkAge UI > Talking).
 
 ## Content setup
 
