@@ -243,9 +243,36 @@ skeletal meshes that follow the body's animation by bone name (leader pose). In 
 `FemaleBody` or `MaleBody`, so a pack that dresses both mannequins needs one entry. The pick uses the NPC ID, so every
 machine shows the same clothes. Faction, trade and sex replicate on the body; nothing else is sent.
 
-The shipped file dresses the six preset trades, plus Saltgrass and Barrow soldiers, from the ROG Modular Medieval
-Accessories and Robes pack at `/Game/ROG_Modular_Assets` (git-ignored: copy it into Content on each machine).
-Pieces that fail to load are skipped with a warning, so a machine without the pack shows bare mannequins.
+The file's `Body` block is the body every look without its own `Mesh` wears: mesh, idle/walk/run clips, the speeds
+those clips were made at, and its placement in the capsule (`MeshHeight`, `MeshYaw`). A look with no Animation
+Blueprint plays its clips straight from C++ (single-node animation, no graph): idle below `IdleSpeedThreshold`, walk,
+then run above halfway between the two clip speeds, each sped up or slowed to the body's real speed (clamped to
+`MinAnimPlayRate`..`MaxAnimPlayRate` on the character) and started at a random point so crowds don't move in step.
+It is the cheapest animation a body can have; a look that sets `AnimClass` uses its Blueprint instead.
+
+The shipped file uses the ROG Modular Medieval Accessories and Robes pack at `/Game/ROG_Modular_Assets`
+(git-ignored: copy it into Content on each machine): its CC bodies (they have faces) with their own idle/walk/run
+clips, and the clothes fitted to them (`Characters_CC`). A catch-all rule gives everyone plain clothes; the six preset
+trades and Saltgrass and Barrow soldiers get their own. If a body does not load (no pack on this machine), the NPC
+gets a default body from Project Settings, unclothed. Clothing pieces that fail to load are skipped with a warning.
+
+### Performance (Project Settings > DarkAge Simulation > NPC Bodies > Performance)
+
+| Option | Default | What it does |
+|--------|---------|--------------|
+| `bUpdateRateOptimizations` | on | Distant bodies animate at a lower rate (URO). |
+| `bOnlyAnimateWhenSeen` | on | No bone updates for bodies no camera sees. |
+| `BodyDrawDistance` / `OutfitDrawDistance` | 6000 / 0 (= body) | Not drawn beyond this. |
+| `MinLOD` | 0 | Never finer than this detail level; 1-2 cuts triangles. |
+| `bBodiesCastShadows` / `bOutfitsCastShadows` | on / on | Shadow passes per piece. |
+| `bClothSimulation` | off | Cloth physics on cloaks and robes. |
+| `bFixedBounds` | on | No per-frame bounds work. |
+| `FarDistance` / `FarTickInterval` | 2500 / 0.4 s | Bodies with no player this close tick (and, on the server, move) less often. |
+| `NetUpdateFrequency` / `NetCullDistance` | 10 / 7000 | Network sends per second, and how far away players still get the body. |
+
+Clothes follow the body's pose and bounds (leader pose, `bUseBoundsFromLeaderPoseComponent`), so they add draw calls
+but no animation work. No material instances are created, so every body shares the pack's materials. How many bodies
+exist at once is still `MaxProxies` and `RelevanceRadius` on the proxy subsystem.
 
 ### Errands (bodies walking)
 
