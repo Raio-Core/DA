@@ -102,6 +102,24 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Fly")
 	FKey FlyDownKey = EKeys::LeftControl;
 
+	// ---- Panel ----
+
+	/** Opens and closes the admin panel (staff only). */
+	UPROPERTY(Config, EditAnywhere, Category = "Panel")
+	FKey PanelKey = EKeys::F10;
+
+	/** Lines of command results the panel keeps. */
+	UPROPERTY(Config, EditAnywhere, Category = "Panel", meta = (ClampMin = "10", UIMax = "500"))
+	int32 PanelLogLines = 80;
+
+	/** Text size in the panel. */
+	UPROPERTY(Config, EditAnywhere, Category = "Panel", meta = (ClampMin = "8", UIMax = "24"))
+	int32 PanelFontSize = 11;
+
+	/** Extra buttons on the Quick tab: label and the command after "da" (for example Label="Sunrise", Command="time 6"). */
+	UPROPERTY(Config, EditAnywhere, Category = "Panel")
+	TMap<FString, FString> CustomButtons;
+
 	// ---- Feedback and audit ----
 
 	/** Show command results on screen as well as in the console and log. Non-Shipping only. */
