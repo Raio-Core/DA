@@ -23,6 +23,9 @@ public class DAUI : ModuleRules
 			"DeveloperSettings",
 			"Json",
 			"DAGameplay",
+			"DASimulation",
+			"DAQuests",
+			"DALivelihoods",
 		});
 	}
 }
