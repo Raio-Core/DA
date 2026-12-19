@@ -154,4 +154,13 @@ namespace DAAdmin
 
 	/** Time of day: "18", "6.5" or "18:30". 0 <= hour < 24. */
 	DAADMIN_API bool ParseHour(const FString& Text, double& OutHour);
+
+	/** A name safe to use as a file name and bookmark key: letters, digits, - and _ only, at most 48 characters. Empty if nothing is left. */
+	DAADMIN_API FString SanitizeName(const FString& Text);
+
+	/** Rounds each axis to the nearest multiple of Grid (no change when Grid <= 0). */
+	DAADMIN_API FVector SnapToGrid(const FVector& Location, double Grid);
+
+	/** Rounds an angle to the nearest multiple of Step and wraps it into (-180, 180] (no snapping when Step <= 0). */
+	DAADMIN_API double SnapAngle(double Degrees, double Step);
 }

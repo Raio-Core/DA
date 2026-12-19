@@ -62,6 +62,22 @@ server checks roles exactly as for the console; hover a button to see its comman
   location, owner. Also `da inspect me`, `da inspect <player>`, `da inspect npc <id>`.
 - `da npcset <target | id> <food | rest | safety | coin> <value>` (Developer): change a living NPC to test reactions.
 
+## Building blocks, bookmarks and test states
+
+Files live on the server under `Saved/DAAdmin/<map>/` (bookmarks, props) and `Saved/DAAdmin/TestStates/`. The panel
+has a **Build** tab with a Name field and buttons for all of these.
+
+- **Bookmarks** (Game Master): `da mark <name> [note]`, `da marks`, `da go <name>`, `da unmark <name>`. Per map,
+  shared by all staff.
+- **Test states** (Developer, dev builds only): `da state save <name>` stores your position, bag, coin, sky hour and
+  weather; `da state load <name>` puts them all back (bag and coin are replaced through the save system's restore
+  path; position is skipped on a different map); `da state list`, `da state delete <name>`.
+- **Block-out props** (Developer): `da place <cube|sphere|cylinder|cone|plane|/mesh/path> [scale]` places a prop where
+  you aim, snapped to the grid and sitting on the surface, and selects it. `da select` (aimed prop), `da nudge x y z
+  [cm]` (grid steps by default), `da rot <yaw> [pitch] [roll]` (snapped), `da scale <f>`, `da dup [x y z]`, `da del`.
+  `da props save|load|clear|list` keeps a map's props in JSON. Only props placed this way can be selected; level
+  geometry is never moved. Settings: Place Grid, Rotation Snap, Prop Aliases, Max Props.
+
 ## Debug overlays
 
 `da overlay <npcs|enemies|players|sim|perf|nav|all|off> [on|off]` (Developer, dev builds only; the layer name toggles).
@@ -103,8 +119,6 @@ of the staff member and sends them only to that person; the client draws them wi
 3. ~~Admin panel~~ (piece 4, module `DAAdminUI`). Bookmarks get buttons with piece 7.
 4. ~~Debug overlays~~ (piece 5). Later: AI paths, settlement and region bounds, per-class actor counts.
 5. ~~Inspect~~ (piece 6). Later: NPC memories and relationship edges in the sheet, player quest list.
-6. **Building blocks and test states.** Placement helpers (grid/rotation snap, surface align, duplicate, nudge) for
-   level dressing in game, saved teleport bookmarks per map, and quick save/load of a named test state (position,
-   bag, purse, time, weather) so a bug can be reproduced in one command.
+6. ~~Building blocks and test states~~ (piece 7). Later: a gizmo-style mouse drag, and exporting props to a level.
 7. **Persistence for roles and bans.** Grants and bans stored with the server save instead of only ini, plus
    `da ban`/`da mute` with durations, once the backend is chosen.
