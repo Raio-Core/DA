@@ -127,6 +127,9 @@ bool FDACreatureLooks::ParseJson(const FString& Json, FDACreatureLookSet& Out, F
 			Look.Scale = In.Scale > 0.f ? In.Scale : 1.f;
 			Look.CapsuleRadius = FMath::Max(0.f, In.CapsuleRadius);
 			Look.CapsuleHalfHeight = FMath::Max(0.f, In.CapsuleHalfHeight);
+			Look.Acceleration = FMath::Max(10.f, In.Acceleration);
+			Look.Braking = FMath::Max(10.f, In.Braking);
+			Look.TurnRate = FMath::Max(10.f, In.TurnRate);
 			Looks.Add(MoveTemp(Look));
 		}
 	}

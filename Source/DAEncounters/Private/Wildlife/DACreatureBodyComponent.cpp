@@ -2,28 +2,32 @@
 
 #include "Wildlife/DACreatureBodyComponent.h"
 #include "Animation/AnimSequenceBase.h"
-#include "Animation/AnimSingleNodeInstance.h"
+#include "Animation/DALocomotionAnimInstance.h"
+#include "Animation/DASmoothBodies.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "DAEncounters.h"
 #include "Engine/SkeletalMesh.h"
-#include "Engine/World.h"
 #include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInterface.h"
 #include "Wildlife/DACreatureLooks.h"
 #include "Wildlife/DAWildlifeSettings.h"
 
 UDACreatureBodyComponent::UDACreatureBodyComponent()
 {
-	PrimaryComponentTick.bCanEverTick = true;
-	PrimaryComponentTick.bStartWithTickEnabled = false;
-	// Ten checks a second is plenty to switch between idle, walk and run.
-	PrimaryComponentTick.TickInterval = 0.1f;
+	PrimaryComponentTick.bCanEverTick = false;
 }
 
 ACharacter* UDACreatureBodyComponent::GetCharacter() const
 {
 	return Cast<ACharacter>(GetOwner());
+}
+
+UDALocomotionAnimInstance* UDACreatureBodyComponent::GetAnim() const
+{
+	const ACharacter* Character = GetCharacter();
+	return Character && Character->GetMesh() ? Cast<UDALocomotionAnimInstance>(Character->GetMesh()->GetAnimInstance()) : nullptr;
 }
 
 bool UDACreatureBodyComponent::ApplyLook(FName CreatureId, uint32 Seed)
@@ -67,81 +71,65 @@ bool UDACreatureBodyComponent::ApplyLook(FName CreatureId, uint32 Seed)
 		}
 	}
 
+	// Heavier starts, stops and turns. The server's movement is what everyone sees, so this applies everywhere.
+	UCharacterMovementComponent* Movement = Character->GetCharacterMovement();
+	Movement->bRequestedMoveUseAcceleration = true;
+	Movement->MaxAcceleration = Look->Acceleration;
+	Movement->BrakingDecelerationWalking = Look->Braking;
+	Movement->RotationRate = FRotator(0.f, Look->TurnRate, 0.f);
+
 	const FDACreaturePerformance& Perf = Settings->Performance;
-	Body->bEnableUpdateRateOptimizations = Perf.bUpdateRateOptimizations;
-	Body->VisibilityBasedAnimTickOption = Perf.bOnlyAnimateWhenSeen
-		? EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered
-		: EVisibilityBasedAnimTickOption::AlwaysTickPose;
-	Body->LDMaxDrawDistance = Perf.DrawDistance;
-	Body->SetCachedMaxDrawDistance(Perf.DrawDistance);
-	if (Perf.MinLOD > 0)
-	{
-		Body->bOverrideMinLod = true;
-		Body->SetMinLOD(Perf.MinLOD);
-	}
-	Body->SetCastShadow(Perf.bCastShadows);
-	Body->bComponentUseFixedSkelBounds = Perf.bFixedBounds;
-	Body->SetGenerateOverlapEvents(false);
+	FDASmoothBodies::ApplyMeshPerformance(*Body, Perf.bUpdateRateOptimizations, Perf.bOnlyAnimateWhenSeen, Perf.DrawDistance,
+		Perf.MinLOD, Perf.bCastShadows, Perf.bFixedBounds);
+	FDASmoothBodies::SmoothReplicatedMovement(*Movement, Character->GetNetUpdateFrequency());
 
 	// A dedicated server draws nothing: it needs the mesh for the capsule and bones, never the clips.
 	bAnimate = Character->GetNetMode() != NM_DedicatedServer;
-	if (bAnimate)
+	if (!bAnimate)
 	{
-		for (const TSoftObjectPtr<UAnimSequenceBase>& Idle : Look->IdleAnims)
-		{
-			if (UAnimSequenceBase* Clip = Idle.LoadSynchronous())
-			{
-				IdleAnims.Add(Clip);
-			}
-		}
-		WalkAnim = Look->WalkAnim.LoadSynchronous();
-		RunAnim = Look->RunAnim.LoadSynchronous();
-		DeathAnim = Look->DeathAnim.LoadSynchronous();
-		for (const TPair<FName, TSoftObjectPtr<UAnimSequenceBase>>& Attack : Look->AttackAnims)
-		{
-			if (UAnimSequenceBase* Clip = Attack.Value.LoadSynchronous())
-			{
-				AttackAnims.Add(Attack.Key, Clip);
-			}
-		}
-		WalkAnimSpeed = Look->WalkAnimSpeed;
-		RunAnimSpeed = Look->RunAnimSpeed;
-		IdleRoll = Seed;
-		bAnimate = IdleAnims.Num() > 0 || WalkAnim;
+		return true;
 	}
+	FDALocomotionSet Set;
+	for (const TSoftObjectPtr<UAnimSequenceBase>& Idle : Look->IdleAnims)
+	{
+		if (UAnimSequenceBase* Clip = Idle.LoadSynchronous())
+		{
+			Set.Idles.Add(Clip);
+		}
+	}
+	Set.Walk = Look->WalkAnim.LoadSynchronous();
+	Set.Run = Look->RunAnim.LoadSynchronous();
+	Set.WalkSpeed = Look->WalkAnimSpeed;
+	Set.RunSpeed = Look->RunAnimSpeed;
+	DeathAnim = Look->DeathAnim.LoadSynchronous();
+	for (const TPair<FName, TSoftObjectPtr<UAnimSequenceBase>>& Attack : Look->AttackAnims)
+	{
+		if (UAnimSequenceBase* Clip = Attack.Value.LoadSynchronous())
+		{
+			AttackAnims.Add(Attack.Key, Clip);
+		}
+	}
+	bAnimate = Set.Idles.Num() > 0 || Set.Walk;
 	if (bAnimate)
 	{
-		Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
-		SetComponentTickEnabled(true);
-		UpdateLocomotion();
+		Body->SetAnimationMode(EAnimationMode::AnimationBlueprint);
+		Body->SetAnimInstanceClass(UDALocomotionAnimInstance::StaticClass());
+		if (UDALocomotionAnimInstance* Anim = GetAnim())
+		{
+			Anim->BlendTime = BlendTime;
+			Anim->SpeedSmoothing = SpeedSmoothing;
+			Anim->MinPlayRate = MinAnimPlayRate;
+			Anim->MaxPlayRate = MaxAnimPlayRate;
+			Anim->SetLocomotion(Set, Seed);
+		}
 	}
 	return true;
 }
 
-void UDACreatureBodyComponent::Play(UAnimSequenceBase* Clip, bool bLoop, float Rate, bool bRandomStart)
-{
-	ACharacter* Character = GetCharacter();
-	USkeletalMeshComponent* Body = Character ? Character->GetMesh() : nullptr;
-	if (!Body || !Clip)
-	{
-		return;
-	}
-	CurrentClip = Clip;
-	Body->PlayAnimation(Clip, bLoop);
-	if (UAnimSingleNodeInstance* Node = Body->GetSingleNodeInstance())
-	{
-		Node->SetPlayRate(Rate);
-		if (bRandomStart)
-		{
-			// Animals of a herd don't breathe and step in unison.
-			Node->SetPosition(FMath::FRand() * Clip->GetPlayLength(), false);
-		}
-	}
-}
-
 bool UDACreatureBodyComponent::PlayAttack(FName AttackName)
 {
-	if (!bAnimate || bDead)
+	UDALocomotionAnimInstance* Anim = bAnimate ? GetAnim() : nullptr;
+	if (!Anim)
 	{
 		return false;
 	}
@@ -154,85 +142,17 @@ bool UDACreatureBodyComponent::PlayAttack(FName AttackName)
 	{
 		return false;
 	}
-	Play(*Found, false, 1.f, false);
-	bInAction = true;
-	ClipEndsAt = GetWorld()->GetTimeSeconds() + (*Found)->GetPlayLength();
+	Anim->PlayAction(*Found);
 	return true;
 }
 
 bool UDACreatureBodyComponent::PlayDeath()
 {
-	if (!bAnimate || !DeathAnim)
+	UDALocomotionAnimInstance* Anim = bAnimate ? GetAnim() : nullptr;
+	if (!Anim || !DeathAnim)
 	{
 		return false;
 	}
-	bDead = true;
-	Play(DeathAnim, false, 1.f, false);
-	SetComponentTickEnabled(false);
+	Anim->PlayAction(DeathAnim, /*bHold*/ true);
 	return true;
-}
-
-void UDACreatureBodyComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
-{
-	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-	if (bAnimate && !bDead)
-	{
-		UpdateLocomotion();
-	}
-}
-
-void UDACreatureBodyComponent::UpdateLocomotion()
-{
-	ACharacter* Character = GetCharacter();
-	USkeletalMeshComponent* Body = Character ? Character->GetMesh() : nullptr;
-	if (!Body)
-	{
-		return;
-	}
-	const double Now = GetWorld()->GetTimeSeconds();
-	if (bInAction)
-	{
-		if (Now < ClipEndsAt)
-		{
-			return;
-		}
-		bInAction = false;
-		CurrentClip = nullptr;
-	}
-
-	const float Speed = Character->GetVelocity().Size2D();
-	if (WalkAnim && Speed > IdleSpeedThreshold)
-	{
-		const bool bRun = RunAnim && Speed > 0.5f * (WalkAnimSpeed + RunAnimSpeed);
-		UAnimSequenceBase* Wanted = bRun ? RunAnim.Get() : WalkAnim.Get();
-		const float Rate = FMath::Clamp(Speed / (bRun ? RunAnimSpeed : WalkAnimSpeed), MinAnimPlayRate, FMath::Max(MinAnimPlayRate, MaxAnimPlayRate));
-		if (Wanted != CurrentClip)
-		{
-			Play(Wanted, true, Rate, true);
-		}
-		else if (UAnimSingleNodeInstance* Node = Body->GetSingleNodeInstance())
-		{
-			Node->SetPlayRate(Rate);
-		}
-		return;
-	}
-
-	// Standing: play idles one after another, a different one each time where there are several.
-	const bool bPlayingIdle = CurrentClip && IdleAnims.Contains(CurrentClip);
-	if (IdleAnims.Num() == 0)
-	{
-		if (WalkAnim && CurrentClip != WalkAnim)
-		{
-			Play(WalkAnim, true, 0.f, true); // Frozen mid-stride beats a T-pose.
-		}
-		return;
-	}
-	if (!bPlayingIdle || Now >= ClipEndsAt)
-	{
-		IdleRoll = IdleRoll * 1664525u + 1013904223u;
-		UAnimSequenceBase* Next = IdleAnims[(IdleRoll >> 8) % static_cast<uint32>(IdleAnims.Num())];
-		const bool bFirst = !bPlayingIdle;
-		Play(Next, true, 1.f, bFirst);
-		ClipEndsAt = Now + Next->GetPlayLength();
-	}
 }

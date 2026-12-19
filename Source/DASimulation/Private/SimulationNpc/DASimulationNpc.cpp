@@ -4,7 +4,8 @@
 #include "AIController.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimSequenceBase.h"
-#include "Animation/AnimSingleNodeInstance.h"
+#include "Animation/DALocomotionAnimInstance.h"
+#include "Animation/DASmoothBodies.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "DAAbilitySystemComponent.h"
@@ -101,6 +102,8 @@ void ADASimulationNpc::BeginPlay()
 	// Spread distance checks so bodies spawned together don't all check on the same frame.
 	SecondsSinceDistanceCheck = FMath::FRand() * DistanceCheckInterval;
 	ApplyVisuals();
+	// Everyone else sees this body through replicated movement: glide between updates instead of stepping.
+	FDASmoothBodies::SmoothReplicatedMovement(*GetCharacterMovement(), GetDefault<UDASimulationSettings>()->BodyPerformance.NetUpdateFrequency);
 	if (HasAuthority())
 	{
 		const FDANpcBodyPerformance& Perf = GetDefault<UDASimulationSettings>()->BodyPerformance;
@@ -128,10 +131,6 @@ void ADASimulationNpc::Tick(float DeltaSeconds)
 	if (bDead)
 	{
 		return;
-	}
-	if (bCodeLocomotion)
-	{
-		UpdateLocomotion();
 	}
 	SecondsSinceDistanceCheck += DeltaSeconds;
 	if (SecondsSinceDistanceCheck >= DistanceCheckInterval)
@@ -367,27 +366,81 @@ void ADASimulationNpc::ApplyVisuals()
 		Body->SetRelativeLocationAndRotation(FVector(0.f, 0.f, Look.MeshHeight), FRotator(0.f, Look.MeshYaw, 0.f));
 	}
 
-	// Animation: a Blueprint if the look has one, else the look's idle/walk/run clips driven from code.
-	bCodeLocomotion = false;
-	CurrentLocoAnim = nullptr;
+	// Gait: pace, cadence, posture and maybe its own clips, picked per NPC (same on every machine). The pace matters on
+	// the server, which moves the body.
+	const FDANpcResolvedGait Gait = FDANpcLooks::ResolveGait(FDANpcLooks::GetGaits(), NpcId.Value, LookSex);
+	GaitSpeedScale = Gait.SpeedScale;
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed * GaitSpeedScale;
+
+	// Animation: a Blueprint if the look has one, else clips blended from C++ (UDALocomotionAnimInstance).
+	LocomotionClips.Reset();
 	if (UClass* AnimClass = Look.AnimClass.LoadSynchronous())
 	{
 		Body->SetAnimationMode(EAnimationMode::AnimationBlueprint);
 		Body->SetAnimInstanceClass(AnimClass);
 	}
-	else
+	else if (GetNetMode() != NM_DedicatedServer) // A dedicated server draws nothing, so it never needs the clips.
 	{
-		IdleAnim = Look.IdleAnim.LoadSynchronous();
-		WalkAnim = Look.WalkAnim.LoadSynchronous();
-		RunAnim = Look.RunAnim.LoadSynchronous();
-		WalkAnimSpeed = Look.WalkAnimSpeed;
-		RunAnimSpeed = Look.RunAnimSpeed;
-		// A dedicated server draws nothing, so it never needs the clips.
-		bCodeLocomotion = (IdleAnim || WalkAnim) && GetNetMode() != NM_DedicatedServer;
-		if (bCodeLocomotion)
+		const USkeletalMesh* PlayedOn = Body->GetSkeletalMeshAsset();
+		// A gait's own clip wins when it can play on this body; otherwise the body's own.
+		auto Pick = [PlayedOn](const TSoftObjectPtr<UAnimSequenceBase>& GaitClip, const TSoftObjectPtr<UAnimSequenceBase>& BodyClip, bool& bFromGait) -> UAnimSequenceBase*
 		{
-			Body->SetAnimationMode(EAnimationMode::AnimationSingleNode);
-			UpdateLocomotion();
+			bFromGait = false;
+			if (UAnimSequenceBase* Clip = GaitClip.IsNull() ? nullptr : GaitClip.LoadSynchronous())
+			{
+				if (FDASmoothBodies::CanPlayOn(Clip, PlayedOn))
+				{
+					bFromGait = true;
+					return Clip;
+				}
+			}
+			return BodyClip.LoadSynchronous();
+		};
+		static const TSoftObjectPtr<UAnimSequenceBase> NoClip;
+		const FDANpcGait* G = Gait.Gait;
+		FDALocomotionSet Set;
+		bool bGaitWalk = false;
+		bool bGaitRun = false;
+		Set.Walk = Pick(G ? G->WalkAnim : NoClip, Look.WalkAnim, bGaitWalk);
+		Set.Run = Pick(G ? G->RunAnim : NoClip, Look.RunAnim, bGaitRun);
+		Set.WalkSpeed = (bGaitWalk && G->WalkAnimSpeed > 0.f) ? G->WalkAnimSpeed : Look.WalkAnimSpeed;
+		Set.RunSpeed = (bGaitRun && G->RunAnimSpeed > 0.f) ? G->RunAnimSpeed : Look.RunAnimSpeed;
+		if (G)
+		{
+			for (const TSoftObjectPtr<UAnimSequenceBase>& Idle : G->IdleAnims)
+			{
+				UAnimSequenceBase* Clip = Idle.LoadSynchronous();
+				if (Clip && FDASmoothBodies::CanPlayOn(Clip, PlayedOn))
+				{
+					Set.Idles.Add(Clip);
+				}
+			}
+			Set.Posture = G->Posture;
+		}
+		if (Set.Idles.Num() == 0)
+		{
+			if (UAnimSequenceBase* Idle = Look.IdleAnim.LoadSynchronous())
+			{
+				Set.Idles.Add(Idle);
+			}
+		}
+		Set.CadenceScale = Gait.CadenceScale;
+		if (Set.Idles.Num() > 0 || Set.Walk)
+		{
+			LocomotionClips.Append(Set.Idles);
+			LocomotionClips.Add(Set.Walk);
+			LocomotionClips.Add(Set.Run);
+			Body->SetAnimationMode(EAnimationMode::AnimationBlueprint);
+			Body->SetAnimInstanceClass(UDALocomotionAnimInstance::StaticClass());
+			if (UDALocomotionAnimInstance* Anim = Cast<UDALocomotionAnimInstance>(Body->GetAnimInstance()))
+			{
+				Anim->BlendTime = AnimBlendTime;
+				Anim->SpeedSmoothing = AnimSpeedSmoothing;
+				Anim->IdleSpeedThreshold = IdleSpeedThreshold;
+				Anim->MinPlayRate = MinAnimPlayRate;
+				Anim->MaxPlayRate = MaxAnimPlayRate;
+				Anim->SetLocomotion(Set, static_cast<uint32>(NpcId.Value));
+			}
 		}
 	}
 	ApplyPerformance(*Body, false);
@@ -424,61 +477,14 @@ void ADASimulationNpc::ApplyVisuals()
 void ADASimulationNpc::ApplyPerformance(USkeletalMeshComponent& Component, bool bOutfit) const
 {
 	const FDANpcBodyPerformance& Perf = GetDefault<UDASimulationSettings>()->BodyPerformance;
-	Component.bEnableUpdateRateOptimizations = Perf.bUpdateRateOptimizations;
-	Component.VisibilityBasedAnimTickOption = Perf.bOnlyAnimateWhenSeen
-		? EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered
-		: EVisibilityBasedAnimTickOption::AlwaysTickPose;
 	const float DrawDistance = (bOutfit && Perf.OutfitDrawDistance > 0.f) ? Perf.OutfitDrawDistance : Perf.BodyDrawDistance;
-	Component.LDMaxDrawDistance = DrawDistance;
-	Component.SetCachedMaxDrawDistance(DrawDistance);
-	if (Perf.MinLOD > 0)
-	{
-		Component.bOverrideMinLod = true;
-		Component.SetMinLOD(Perf.MinLOD);
-	}
-	Component.SetCastShadow(bOutfit ? Perf.bOutfitsCastShadows : Perf.bBodiesCastShadows);
+	// Clothes follow the body's pose (leader pose), so URO on them would do nothing; the body's is interpolated.
+	FDASmoothBodies::ApplyMeshPerformance(Component, Perf.bUpdateRateOptimizations && !bOutfit, Perf.bOnlyAnimateWhenSeen,
+		DrawDistance, Perf.MinLOD, bOutfit ? Perf.bOutfitsCastShadows : Perf.bBodiesCastShadows, Perf.bFixedBounds);
 	Component.bDisableClothSimulation = !Perf.bClothSimulation;
 	if (!Perf.bClothSimulation && Component.IsRegistered())
 	{
 		Component.SuspendClothingSimulation();
-	}
-	Component.bComponentUseFixedSkelBounds = Perf.bFixedBounds;
-	Component.SetGenerateOverlapEvents(false);
-}
-
-void ADASimulationNpc::UpdateLocomotion()
-{
-	USkeletalMeshComponent* Body = GetMesh();
-	const float Speed = GetVelocity().Size2D();
-	UAnimSequenceBase* Wanted = IdleAnim;
-	float Rate = 1.f;
-	if (WalkAnim && Speed > IdleSpeedThreshold)
-	{
-		const bool bRun = RunAnim && Speed > 0.5f * (WalkAnimSpeed + RunAnimSpeed);
-		Wanted = bRun ? RunAnim.Get() : WalkAnim.Get();
-		Rate = FMath::Clamp(Speed / (bRun ? RunAnimSpeed : WalkAnimSpeed), MinAnimPlayRate, FMath::Max(MinAnimPlayRate, MaxAnimPlayRate));
-	}
-	if (!Wanted)
-	{
-		Wanted = WalkAnim;
-	}
-	if (!Wanted || !Body)
-	{
-		return;
-	}
-	if (Wanted != CurrentLocoAnim)
-	{
-		CurrentLocoAnim = Wanted;
-		Body->PlayAnimation(Wanted, /*bLooping*/ true);
-		// Start each body at a different point in the clip, so a crowd doesn't breathe and step in unison.
-		if (UAnimSingleNodeInstance* Node = Body->GetSingleNodeInstance())
-		{
-			Node->SetPosition(FMath::FRand() * Wanted->GetPlayLength(), /*bFireNotifies*/ false);
-		}
-	}
-	if (UAnimSingleNodeInstance* Node = Body->GetSingleNodeInstance())
-	{
-		Node->SetPlayRate(Rate);
 	}
 }
 
@@ -509,8 +515,8 @@ void ADASimulationNpc::UpdateTickRate()
 	}
 	bFar = bNowFar;
 	SetActorTickInterval(bFar ? Perf.FarTickInterval : NearTickInterval);
-	// Only the server's movement is throttled: clients keep smoothing replicated movement every frame.
-	if (HasAuthority())
+	// Movement itself is only throttled if asked: a body that moves in steps on the server reaches everyone in steps.
+	if (HasAuthority() && Perf.bThrottleFarMovement)
 	{
 		GetCharacterMovement()->SetComponentTickInterval(bFar ? Perf.FarTickInterval : 0.f);
 	}
