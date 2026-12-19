@@ -300,13 +300,15 @@ bool DANpcPersistence::ValidateRelations(const TArray<FDANpcRecord>& Npcs, FStri
 bool DANpcPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, FWorldState& OutState, FString& OutError)
 {
 	using namespace DANpcPersistenceInternal;
-	if (SavedVersion != SectionVersion)
+	// Version 1 has the same layout; it only predates starting items (see SectionVersion).
+	if (SavedVersion != SectionVersion && SavedVersion != 1)
 	{
 		return Fail(OutError, TEXT("NPC section is a different version and no migration exists"));
 	}
 
 	FDASaveReader R(Data);
 	FWorldState S;
+	S.bFromBeforeStarterItems = SavedVersion < 2;
 	int32 NpcCount = 0;
 	if (!ReadDouble(R, S.SimTimeSeconds) || !R.ReadI64(S.NextNpcId) || !R.ReadI64(S.NextFactId) || !ReadDouble(R, S.PendingGossipSeconds)
 		|| !R.ReadI64(S.GossipTicks) || !R.ReadI64(S.LastSpeakerId) || !R.ReadCount(NpcCount, 8 + 4 + 4 + 4 + 24 + 12 + 8 + 8)
