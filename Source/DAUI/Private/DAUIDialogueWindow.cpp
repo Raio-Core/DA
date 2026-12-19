@@ -18,9 +18,11 @@
 #include "DAQuestComponent.h"
 #include "DAUIFormat.h"
 #include "DAUIQuestLogic.h"
+#include "DAUIShopLogic.h"
 #include "DAUIWidgets.h"
 #include "GameFramework/PlayerState.h"
 #include "Hire/DAHireComponent.h"
+#include "Shops/DAShopComponent.h"
 
 #define LOCTEXT_NAMESPACE "DAUIDialogueWindow"
 
@@ -55,6 +57,12 @@ UDAHireComponent* UDAUIDialogueWindow::FindHire() const
 {
 	const APlayerState* PS = GetOwningPlayerState();
 	return PS ? PS->FindComponentByClass<UDAHireComponent>() : nullptr;
+}
+
+UDAShopComponent* UDAUIDialogueWindow::FindShop() const
+{
+	const APlayerState* PS = GetOwningPlayerState();
+	return PS ? PS->FindComponentByClass<UDAShopComponent>() : nullptr;
 }
 
 TSharedRef<SWidget> UDAUIDialogueWindow::RebuildWidget()
@@ -101,6 +109,11 @@ TSharedRef<SWidget> UDAUIDialogueWindow::RebuildWidget()
 		// Work to hand in to this NPC.
 		TurnInBox = Tree.ConstructWidget<UVerticalBox>();
 		Column->AddChildToVerticalBox(TurnInBox)->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
+
+		// Their shop, if they keep one.
+		ShopBox = Tree.ConstructWidget<UVerticalBox>();
+		ShopBox->SetVisibility(ESlateVisibility::Collapsed);
+		Column->AddChildToVerticalBox(ShopBox)->SetPadding(FMargin(0.f, 6.f, 0.f, 0.f));
 
 		Column->AddChildToVerticalBox(DAUIBuild::Divider(Tree))->SetPadding(FMargin(0.f, 8.f));
 
@@ -208,6 +221,18 @@ void UDAUIDialogueWindow::Bind()
 		Hire->OnHireResult.AddUniqueDynamic(this, &UDAUIDialogueWindow::HandleHireResult);
 		BoundHire = Hire;
 	}
+	UDAShopComponent* Shop = FindShop();
+	if (Shop && BoundShop.Get() != Shop)
+	{
+		if (UDAShopComponent* Old = BoundShop.Get())
+		{
+			Old->OnShopViewReceived.RemoveDynamic(this, &UDAUIDialogueWindow::HandleShopView);
+			Old->OnShopResult.RemoveDynamic(this, &UDAUIDialogueWindow::HandleShopResult);
+		}
+		Shop->OnShopViewReceived.AddUniqueDynamic(this, &UDAUIDialogueWindow::HandleShopView);
+		Shop->OnShopResult.AddUniqueDynamic(this, &UDAUIDialogueWindow::HandleShopResult);
+		BoundShop = Shop;
+	}
 }
 
 void UDAUIDialogueWindow::Unbind()
@@ -222,8 +247,14 @@ void UDAUIDialogueWindow::Unbind()
 		Hire->OnQuoteReceived.RemoveDynamic(this, &UDAUIDialogueWindow::HandleQuote);
 		Hire->OnHireResult.RemoveDynamic(this, &UDAUIDialogueWindow::HandleHireResult);
 	}
+	if (UDAShopComponent* Shop = BoundShop.Get())
+	{
+		Shop->OnShopViewReceived.RemoveDynamic(this, &UDAUIDialogueWindow::HandleShopView);
+		Shop->OnShopResult.RemoveDynamic(this, &UDAUIDialogueWindow::HandleShopResult);
+	}
 	BoundQuests.Reset();
 	BoundHire.Reset();
+	BoundShop.Reset();
 }
 
 void UDAUIDialogueWindow::NotifyHidden()
@@ -245,8 +276,15 @@ void UDAUIDialogueWindow::ShowDialogue(const FDADialogueResult& Dialogue)
 		HireDays = 3;
 		TakenHere.Reset();
 		PendingAccepts.Reset();
+		bHaveShop = false;
 	}
 	Bind();
+	// Talking to a shopkeeper sends their shop as well; it may have arrived before this dialogue.
+	if (const UDAShopComponent* Shop = FindShop(); Shop && Current.Npc.IsValid() && Shop->GetLastView().Npc == Current.Npc)
+	{
+		ShopView = Shop->GetLastView();
+		bHaveShop = true;
+	}
 
 	// Build the tree first if it does not exist yet (the window can be filled before it is added to the screen).
 	TakeWidget();
@@ -255,6 +293,7 @@ void UDAUIDialogueWindow::ShowDialogue(const FDADialogueResult& Dialogue)
 	DAUIBuild::SetFeedback(FeedbackText, FText::GetEmpty(), true);
 	RebuildLines();
 	RebuildTurnIns();
+	RebuildShop();
 	RefreshQuote();
 	FadeIn = bSameNpc ? FadeInSeconds : 0.f;
 	SetRenderOpacity(bSameNpc ? 1.f : 0.f);
@@ -377,6 +416,68 @@ void UDAUIDialogueWindow::RefreshQuote()
 	TotalText->SetText(FText::Format(LOCTEXT("Total", "= {0}"), DAUIFormat::Coins(DAUIQuestLogic::HireTotal(QuotedWage, HireDays))));
 }
 
+FText UDAUIDialogueWindow::ShopItemName(FName ItemId) const
+{
+	const FDAShopEntry* Entry = ShopView.Entries.FindByPredicate([ItemId](const FDAShopEntry& E) { return E.ItemId == ItemId; });
+	return Entry && !Entry->DisplayName.IsEmpty() ? Entry->DisplayName : FText::FromName(ItemId);
+}
+
+void UDAUIDialogueWindow::RebuildShop()
+{
+	if (!ShopBox)
+	{
+		return;
+	}
+	UWidgetTree& Tree = *WidgetTree;
+	DAUIBuild::Clear(ShopBox);
+	const bool bShow = bHaveShop && ShopView.Npc == Current.Npc;
+	ShopBox->SetVisibility(bShow ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	if (!bShow)
+	{
+		return;
+	}
+
+	UHorizontalBox* Header = Tree.ConstructWidget<UHorizontalBox>();
+	Header->AddChildToHorizontalBox(DAUIBuild::BoldText(Tree, LOCTEXT("Trade", "Trade"), 15, DAUIBuild::AccentColor()))->SetVerticalAlignment(VAlign_Center);
+	UTextBlock* Hours = DAUIBuild::Text(Tree, DAUIShopLogic::Hours(ShopView), 13, DAUIBuild::DimTextColor());
+	Header->AddChildToHorizontalBox(Hours)->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
+	if (ShopView.bFriend)
+	{
+		Header->AddChildToHorizontalBox(DAUIBuild::Text(Tree, LOCTEXT("Friend", "A friend's price"), 13, DAUIBuild::AccentColor()))
+			->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
+	}
+	ShopBox->AddChildToVerticalBox(Header)->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
+
+	for (int32 i = 0; i < ShopView.Entries.Num(); ++i)
+	{
+		const FDAShopEntry& Entry = ShopView.Entries[i];
+		const FText SaleText = DAUIShopLogic::ForSale(Entry);
+		const FText WantText = DAUIShopLogic::Wanted(Entry);
+		if (SaleText.IsEmpty() && WantText.IsEmpty())
+		{
+			continue;
+		}
+		UHorizontalBox* Row = Tree.ConstructWidget<UHorizontalBox>();
+		UTextBlock* Name = DAUIBuild::Text(Tree, Entry.DisplayName.IsEmpty() ? FText::FromName(Entry.ItemId) : Entry.DisplayName, 14);
+		Name->SetMinDesiredWidth(170.f);
+		Row->AddChildToHorizontalBox(Name)->SetVerticalAlignment(VAlign_Center);
+		UTextBlock* Terms = DAUIBuild::Text(Tree, SaleText.IsEmpty() ? WantText : SaleText, 13, DAUIBuild::DimTextColor());
+		UHorizontalBoxSlot* TermsSlot = Row->AddChildToHorizontalBox(Terms);
+		TermsSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		TermsSlot->SetVerticalAlignment(VAlign_Center);
+
+		const bool bSells = !SaleText.IsEmpty();
+		UTextBlock* Label = nullptr;
+		UDAUISlotButton* Button = DAUIBuild::SlotButton(Tree, bSells ? GroupShopBuy : GroupShopSell, i, Label, 80.f, 26.f);
+		Label->SetText(bSells ? LOCTEXT("BuyOne", "Buy 1") : LOCTEXT("SellOne", "Sell 1"));
+		Label->SetJustification(ETextJustify::Center);
+		Button->SetIsEnabled(bSells ? DAUIShopLogic::CanBuy(ShopView, Entry) : DAUIShopLogic::CanSell(ShopView, Entry));
+		Button->OnSlotClicked.AddDynamic(this, &UDAUIDialogueWindow::HandleSlotClicked);
+		Row->AddChildToHorizontalBox(Button)->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
+		ShopBox->AddChildToVerticalBox(Row)->SetPadding(FMargin(0.f, 2.f));
+	}
+}
+
 void UDAUIDialogueWindow::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
@@ -448,6 +549,23 @@ void UDAUIDialogueWindow::HandleSlotClicked(UDAUISlotButton* Button)
 	case GroupDays:
 		HireDays = DAUIQuestLogic::ClampHireDays(HireDays + Button->Index);
 		RefreshQuote();
+		break;
+	case GroupShopBuy:
+	case GroupShopSell:
+		if (UDAShopComponent* Shop = FindShop(); Shop && bHaveShop && ShopView.Entries.IsValidIndex(Button->Index))
+		{
+			// One at a time, capped at the price shown: if someone traded first, the server refuses instead of charging more.
+			const FDAShopEntry& Entry = ShopView.Entries[Button->Index];
+			if (Button->Group == GroupShopBuy)
+			{
+				Shop->RequestBuy(ShopView.Npc, Entry.ItemId, 1, Entry.SellPrice);
+			}
+			else
+			{
+				Shop->RequestSell(ShopView.Npc, Entry.ItemId, 1, Entry.BuyPrice);
+			}
+			Button->SetIsEnabled(false);
+		}
 		break;
 	default:
 		break;
@@ -542,6 +660,36 @@ void UDAUIDialogueWindow::HandleHireResult(int64 ContractId, EDAHireResult Resul
 	else
 	{
 		DAUIBuild::SetFeedback(FeedbackText, DAUIQuestLogic::HireResult(Result), false);
+	}
+}
+
+void UDAUIDialogueWindow::HandleShopView(const FDAShopView& Shop)
+{
+	if (!Current.Npc.IsValid() || Shop.Npc != Current.Npc)
+	{
+		return;
+	}
+	ShopView = Shop;
+	bHaveShop = true;
+	RebuildShop();
+}
+
+void UDAUIDialogueWindow::HandleShopResult(FDANpcId Npc, FName ItemId, EDAShopResult Result, int64 Total)
+{
+	if (Npc != Current.Npc || ItemId.IsNone())
+	{
+		return; // a refused look at the shop changes nothing here; the server sends a fresh view after each trade
+	}
+	if (Result == EDAShopResult::Ok)
+	{
+		const bool bBought = ShopView.Entries.ContainsByPredicate([ItemId](const FDAShopEntry& E) { return E.ItemId == ItemId && E.ForSale > 0; });
+		DAUIBuild::SetFeedback(FeedbackText,
+			FText::Format(bBought ? LOCTEXT("Bought", "You buy {0} for {1}.") : LOCTEXT("Sold", "You sell {0} for {1}."), ShopItemName(ItemId), DAUIFormat::Coins(Total)),
+			true);
+	}
+	else
+	{
+		DAUIBuild::SetFeedback(FeedbackText, DAUIShopLogic::Result(Result), false);
 	}
 }
 
