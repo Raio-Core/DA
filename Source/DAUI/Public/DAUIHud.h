@@ -7,12 +7,13 @@
 #include "DAUIHud.generated.h"
 
 class UDAUIMinimap;
+class UDAUIPartyFrame;
 class UProgressBar;
 class UTextBlock;
 
 /**
  * The always-on combat HUD: health (with shield), stamina, mana when the character has any, a dodge indicator that
- * lights while the invulnerability window is open, and the interaction prompt. Read-only: it polls the local
+ * lights while the invulnerability window is open, the interaction prompt and the party frame (top left). Read-only: it polls the local
  * player's ability system and never changes anything. Created by UDAUISubsystem.
  */
 UCLASS()
@@ -42,4 +43,5 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> PromptText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> CompassText;
 	UPROPERTY(Transient) TObjectPtr<UDAUIMinimap> Minimap;
+	UPROPERTY(Transient) TObjectPtr<UDAUIPartyFrame> PartyFrame;
 };
