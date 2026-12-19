@@ -176,6 +176,14 @@ void FDANpcSimulation::ProgressAction(const FDANpcSimContext& Context, FDANpcRec
 		{
 			break;
 		}
+		if (Npc.CurrentRecipeId.IsNone())
+		{
+			// A block of shift work: nothing to craft, nothing made.
+			Npc.Action = EDANpcAction::Idle;
+			Npc.ActionRemainingSeconds = 0.0;
+			DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, EDANpcEventType::FinishedShift, SimTimeSeconds);
+			break;
+		}
 		// Same rule as player crafting: inputs are only taken now, after a fresh check, all or nothing.
 		const FName RecipeId = Npc.CurrentRecipeId;
 		const UDARecipeDefinition* Recipe = Context.Catalog.FindRecipeDefinition(RecipeId);
@@ -240,6 +248,22 @@ void FDANpcSimulation::ChooseAction(const FDANpcSimContext& Context, FDANpcRecor
 		Npc.ActionRemainingSeconds = CraftDurationSimSeconds(Context, Archetype, *Recipe);
 		DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, EDANpcEventType::StartedWork, SimTimeSeconds, Npc.CurrentRecipeId);
 		return;
+	}
+
+	// Nothing to craft: work the trade anyway during shift hours, in blocks, ending no later than the shift does.
+	const float Hour = Context.HourAt(SimTimeSeconds);
+	if (Archetype.IsShiftHour(Hour))
+	{
+		float HoursLeft = Archetype.ShiftEndHour - Hour;
+		if (HoursLeft <= 0.f)
+		{
+			HoursLeft += 24.f;
+		}
+		const double Block = FMath::Min(FMath::Max(0.1f, Archetype.ShiftBlockSimHours), HoursLeft) * DANpcSimulationPrivate::SecondsPerHour;
+		Npc.Action = EDANpcAction::Working;
+		Npc.CurrentRecipeId = NAME_None;
+		Npc.ActionRemainingSeconds = FMath::Max(1.0, Block);
+		DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, EDANpcEventType::StartedWork, SimTimeSeconds);
 	}
 }
 
