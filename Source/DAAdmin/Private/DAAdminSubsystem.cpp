@@ -4,10 +4,13 @@
 
 #include "DAAdmin.h"
 #include "DAAdminComponent.h"
+#include "DAAdminSaveTypes.h"
+#include "JsonObjectConverter.h"
 #include "DAAdminSettings.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameModeBase.h"
+#include "GameFramework/GameSession.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "HAL/FileManager.h"
@@ -36,11 +39,13 @@ void UDAAdminSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 	PostLoginHandle = FGameModeEvents::GameModePostLoginEvent.AddUObject(this, &ThisClass::HandlePostLogin);
+	PreLoginHandle = FGameModeEvents::GameModePreLoginEvent.AddUObject(this, &ThisClass::HandlePreLogin);
 }
 
 void UDAAdminSubsystem::Deinitialize()
 {
 	FGameModeEvents::GameModePostLoginEvent.Remove(PostLoginHandle);
+	FGameModeEvents::GameModePreLoginEvent.Remove(PreLoginHandle);
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(OverlayTimer);
@@ -134,6 +139,8 @@ EDAAdminRole UDAAdminSubsystem::ResolveRole(const APlayerController* PlayerContr
 		return EDAAdminRole::None;
 	}
 
+	const_cast<UDAAdminSubsystem*>(this)->LoadModeration(); // saved roles join SessionRoles on first use
+
 	if (const EDAAdminRole* Session = SessionRoles.Find(SessionKey(PlayerController)))
 	{
 		return *Session; // can demote as well as promote
@@ -177,13 +184,32 @@ EDAAdminRole UDAAdminSubsystem::ResolveRole(const APlayerController* PlayerContr
 	return Best;
 }
 
-void UDAAdminSubsystem::SetSessionRole(APlayerController* PlayerController, EDAAdminRole NewRole)
+void UDAAdminSubsystem::SetSessionRole(APlayerController* PlayerController, EDAAdminRole NewRole, const FString& By)
 {
 	if (!PlayerController || !IsServerWorld())
 	{
 		return;
 	}
+	LoadModeration();
 	SessionRoles.Add(SessionKey(PlayerController), NewRole);
+
+	// Keep it across restarts when the player has a platform ID. Player (None) removes the saved grant, so standing
+	// grants and the development rules apply again after a restart.
+	const FString Id = GetPlayerId(PlayerController);
+	if (!Id.IsEmpty() && Moderation.IsValid())
+	{
+		Moderation->Roles.RemoveAll([&Id](const FDAAdminSavedRole& R) { return R.PlayerId == Id; });
+		if (NewRole != EDAAdminRole::None)
+		{
+			FDAAdminSavedRole& Saved = Moderation->Roles.AddDefaulted_GetRef();
+			Saved.PlayerId = Id;
+			Saved.Name = GetPlayerName(PlayerController);
+			Saved.Role = NewRole;
+			Saved.By = By;
+			Saved.At = FDateTime::UtcNow().ToIso8601();
+		}
+		SaveModeration();
+	}
 	if (UDAAdminComponent* Admin = UDAAdminComponent::FindFor(PlayerController))
 	{
 		Admin->SetRole(NewRole);
@@ -288,4 +314,193 @@ FString UDAAdminSubsystem::GetMapSaveDir() const
 	// PIE prefixes the map name (UEDPIE_0_); strip it so PIE and packaged runs share files.
 	const FString Map = World ? UWorld::RemovePIEPrefix(World->GetMapName()) : FString(TEXT("Unknown"));
 	return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("DAAdmin"), Map);
+}
+
+// ---- Moderation ----
+
+namespace
+{
+	bool IsLive(const FDAAdminSanction& S, const FDateTime& Now)
+	{
+		if (S.Until.IsEmpty())
+		{
+			return true; // permanent
+		}
+		FDateTime Until;
+		return FDateTime::ParseIso8601(*S.Until, Until) && Until > Now;
+	}
+
+	bool Matches(const FDAAdminSanction& S, const FString& IdOrName)
+	{
+		return S.PlayerId == IdOrName || S.Name.Equals(IdOrName, ESearchCase::IgnoreCase);
+	}
+
+	FString UntilText(const FDAAdminSanction& S)
+	{
+		return S.Until.IsEmpty() ? FString(TEXT("permanent")) : TEXT("until ") + S.Until;
+	}
+}
+
+FString UDAAdminSubsystem::ModerationPath() const
+{
+	return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("DAAdmin"), TEXT("Moderation.json"));
+}
+
+void UDAAdminSubsystem::LoadModeration()
+{
+	if (bModerationLoaded)
+	{
+		return;
+	}
+	bModerationLoaded = true;
+	Moderation = MakeShared<FDAAdminModerationFile>();
+	FString Text;
+	if (FFileHelper::LoadFileToString(Text, *ModerationPath()))
+	{
+		if (!FJsonObjectConverter::JsonObjectStringToUStruct(Text, Moderation.Get(), 0, 0))
+		{
+			UE_LOG(LogDAAdmin, Error, TEXT("%s could not be read; moderation starts empty and the file is left alone until the next change."), *ModerationPath());
+		}
+	}
+	for (const FDAAdminSavedRole& Saved : Moderation->Roles)
+	{
+		if (!Saved.PlayerId.IsEmpty() && !SessionRoles.Contains(Saved.PlayerId))
+		{
+			SessionRoles.Add(Saved.PlayerId, Saved.Role);
+		}
+	}
+	UE_LOG(LogDAAdmin, Log, TEXT("Moderation: %d saved roles, %d bans, %d mutes."), Moderation->Roles.Num(), Moderation->Bans.Num(), Moderation->Mutes.Num());
+}
+
+void UDAAdminSubsystem::SaveModeration() const
+{
+	if (!Moderation.IsValid())
+	{
+		return;
+	}
+	FString Text;
+	if (FJsonObjectConverter::UStructToJsonObjectString(*Moderation, Text))
+	{
+		IFileManager::Get().MakeDirectory(*FPaths::GetPath(ModerationPath()), /*Tree*/ true);
+		FFileHelper::SaveStringToFile(Text, *ModerationPath(), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	}
+}
+
+void UDAAdminSubsystem::HandlePreLogin(AGameModeBase* GameMode, const FUniqueNetIdRepl& NewPlayer, FString& ErrorMessage)
+{
+	if (!GameMode || GameMode->GetWorld() != GetWorld() || !ErrorMessage.IsEmpty() || !NewPlayer.IsValid())
+	{
+		return;
+	}
+	LoadModeration();
+	const FString Id = NewPlayer.ToString();
+	const FDateTime Now = FDateTime::UtcNow();
+	for (const FDAAdminSanction& Ban : Moderation->Bans)
+	{
+		if (Ban.PlayerId == Id && IsLive(Ban, Now))
+		{
+			ErrorMessage = FString::Printf(TEXT("You are banned from this server (%s). Reason: %s"), *UntilText(Ban),
+				Ban.Reason.IsEmpty() ? TEXT("none given") : *Ban.Reason);
+			UE_LOG(LogDAAdmin, Log, TEXT("Refused banned player %s (%s)."), *Ban.Name, *Id);
+			return;
+		}
+	}
+}
+
+static void AddSanction(TArray<FDAAdminSanction>& List, const FString& PlayerId, const FString& Name, const FString& Reason,
+	const FString& By, FDateTime Until)
+{
+	List.RemoveAll([&PlayerId](const FDAAdminSanction& S) { return S.PlayerId == PlayerId; });
+	FDAAdminSanction& S = List.AddDefaulted_GetRef();
+	S.PlayerId = PlayerId;
+	S.Name = Name;
+	S.Reason = Reason;
+	S.By = By;
+	S.At = FDateTime::UtcNow().ToIso8601();
+	S.Until = Until.GetTicks() == 0 ? FString() : Until.ToIso8601();
+}
+
+void UDAAdminSubsystem::Ban(const FString& PlayerId, const FString& Name, const FString& Reason, const FString& By, FDateTime Until)
+{
+	LoadModeration();
+	AddSanction(Moderation->Bans, PlayerId, Name, Reason, By, Until);
+	SaveModeration();
+
+	UWorld* World = GetWorld();
+	AGameModeBase* GameMode = World ? World->GetAuthGameMode() : nullptr;
+	if (!GameMode || !GameMode->GameSession)
+	{
+		return;
+	}
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		APlayerController* PC = It->Get();
+		if (PC && GetPlayerId(PC) == PlayerId && !PC->IsLocalController())
+		{
+			GameMode->GameSession->KickPlayer(PC, FText::FromString(TEXT("Banned: ") + (Reason.IsEmpty() ? FString(TEXT("no reason given")) : Reason)));
+		}
+	}
+}
+
+bool UDAAdminSubsystem::Unban(const FString& PlayerIdOrName)
+{
+	LoadModeration();
+	const int32 Removed = Moderation->Bans.RemoveAll([&PlayerIdOrName](const FDAAdminSanction& S) { return Matches(S, PlayerIdOrName); });
+	if (Removed > 0)
+	{
+		SaveModeration();
+	}
+	return Removed > 0;
+}
+
+void UDAAdminSubsystem::Mute(const FString& PlayerId, const FString& Name, const FString& Reason, const FString& By, FDateTime Until)
+{
+	LoadModeration();
+	AddSanction(Moderation->Mutes, PlayerId, Name, Reason, By, Until);
+	SaveModeration();
+}
+
+bool UDAAdminSubsystem::Unmute(const FString& PlayerIdOrName)
+{
+	LoadModeration();
+	const int32 Removed = Moderation->Mutes.RemoveAll([&PlayerIdOrName](const FDAAdminSanction& S) { return Matches(S, PlayerIdOrName); });
+	if (Removed > 0)
+	{
+		SaveModeration();
+	}
+	return Removed > 0;
+}
+
+bool UDAAdminSubsystem::IsMuted(const FString& PlayerId) const
+{
+	const_cast<UDAAdminSubsystem*>(this)->LoadModeration();
+	const FDateTime Now = FDateTime::UtcNow();
+	return Moderation->Mutes.ContainsByPredicate([&PlayerId, &Now](const FDAAdminSanction& S) { return S.PlayerId == PlayerId && IsLive(S, Now); });
+}
+
+TArray<FString> UDAAdminSubsystem::DescribeSanctions(bool bBans) const
+{
+	const_cast<UDAAdminSubsystem*>(this)->LoadModeration();
+	TArray<FString> Out;
+	const FDateTime Now = FDateTime::UtcNow();
+	for (const FDAAdminSanction& S : bBans ? Moderation->Bans : Moderation->Mutes)
+	{
+		if (IsLive(S, Now))
+		{
+			Out.Add(FString::Printf(TEXT("%s (%s), %s, by %s: %s"), *S.Name, *S.PlayerId, *UntilText(S), *S.By,
+				S.Reason.IsEmpty() ? TEXT("no reason") : *S.Reason));
+		}
+	}
+	return Out;
+}
+
+TArray<FString> UDAAdminSubsystem::DescribeSavedRoles() const
+{
+	const_cast<UDAAdminSubsystem*>(this)->LoadModeration();
+	TArray<FString> Out;
+	for (const FDAAdminSavedRole& R : Moderation->Roles)
+	{
+		Out.Add(FString::Printf(TEXT("%s (%s): %s, by %s on %s"), *R.Name, *R.PlayerId, *DAAdmin::RoleName(R.Role), *R.By, *R.At));
+	}
+	return Out;
 }
