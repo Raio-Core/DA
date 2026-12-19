@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/TimerHandle.h"
+#include "Infamy/DABountyPayouts.h"
 #include "Infamy/DAInfamyLedger.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DAInfamySubsystem.generated.h"
@@ -54,6 +55,9 @@ public:
 	/** The whole state, for persistence and admin tools. */
 	const FDAInfamyLedger& GetLedger() const { return Ledger; }
 
+	/** Bounty payments the bank couldn't take yet, kept owed and retried every tick. Saved with the ledger. */
+	const FDABountyPayouts& GetPayouts() const { return Payouts; }
+
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Infamy")
 	float GetInfamy(const APlayerState* Player) const;
 
@@ -80,6 +84,12 @@ public:
 
 	/** Server, C++: alt and guildmate detection. Empty means no two players count as associated. */
 	void SetAssociationProvider(FDAPlayerAssociationQuery InProvider) { AssociationProvider = MoveTemp(InProvider); }
+
+	/**
+	 * Server, C++: another association source beside the main one (parties), filed by name so systems don't replace
+	 * each other. Two players count as associated when any source says so. An empty query removes that source.
+	 */
+	void SetExtraAssociationProvider(FName Source, FDAPlayerAssociationQuery InProvider);
 
 	/** Server, C++: siege detection. A kill it approves gives no infamy (bounties can still be claimed). Empty means none. */
 	void SetSanctionedKillProvider(FDASanctionedKillQuery InProvider) { SanctionedKillProvider = MoveTemp(InProvider); }
@@ -115,22 +125,17 @@ protected:
 	bool bInstallGearScorePowerRating = true;
 
 private:
-	struct FOwedPayment
-	{
-		FDAPlayerKey Player;
-		int64 Amount = 0;
-		EDABountyCoinReason Reason = EDABountyCoinReason::BountyRewardMinted;
-	};
-
 	bool IsServerWorld() const;
+	/** Replaces the ledger and owed payments with a saved world section (see DAInfamyPersistence). */
+	bool ImportSaved(uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError);
 	void HandlePlayerDied(const FDAPlayerDeathEvent& Event);
 	void HandleDamageTaken(AActor* Victim, AActor* InstigatorActor, float Damage);
 	void TickInfamy();
-	void Pay(const FDAPlayerKey& Player, int64 Amount, EDABountyCoinReason Reason);
-	void PayOwed();
 	void RefreshNameplate(const FDAPlayerKey& Player);
 	void RefreshNameplate(ADAPlayerState& PlayerState, const FDAPlayerKey& Key);
 	ADAPlayerState* FindOnlinePlayer(const FDAPlayerKey& Player) const;
+	/** The main provider and every extra one, combined; empty when there are none. */
+	FDAPlayerAssociationQuery MakeAssociationQuery() const;
 
 	FDAInfamyRules Rules;
 	FDAPvPSeasonModifiers Season;
@@ -138,8 +143,9 @@ private:
 
 	TSharedPtr<IDABountyCoinBank> CoinBank;
 	FDAPlayerAssociationQuery AssociationProvider;
+	TMap<FName, FDAPlayerAssociationQuery> ExtraAssociationProviders;
 	FDASanctionedKillQuery SanctionedKillProvider;
-	TArray<FOwedPayment> Owed;
+	FDABountyPayouts Payouts;
 
 	FTimerHandle TickHandle;
 	FDelegateHandle DeathHandle;

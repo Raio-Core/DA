@@ -52,3 +52,5 @@ Recipes and prices are not generated.
 3. PIE log shows "Item catalog: added 596 world-content item(s)" and no Naming.json warning.
 4. A seeded settlement's NPCs get pack names (e.g. Hearthcrown NPCs named Aldric, Aldmund...).
 5. A packaged build still finds the JSON (staging line in DefaultGame.ini).
+
+Next: [14 · First Playable Loop](14-First-Playable-Loop.md)
