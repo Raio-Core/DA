@@ -50,6 +50,11 @@
 			"LoadingPhase": "Default"
 		},
 		{
+			"Name": "DAAdminUI",
+			"Type": "ClientOnly",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "DAUI",
 			"Type": "ClientOnly",
 			"LoadingPhase": "Default"
