@@ -13,6 +13,7 @@
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "TimerManager.h"
 
 UDAAdminSubsystem* UDAAdminSubsystem::Get(const UObject* WorldContextObject)
 {
@@ -40,6 +41,10 @@ void UDAAdminSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 void UDAAdminSubsystem::Deinitialize()
 {
 	FGameModeEvents::GameModePostLoginEvent.Remove(PostLoginHandle);
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(OverlayTimer);
+	}
 	SessionRoles.Reset();
 	Super::Deinitialize();
 }
@@ -51,6 +56,9 @@ void UDAAdminSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		return;
 	}
+	const float OverlayInterval = FMath::Max(0.1f, GetDefault<UDAAdminSettings>()->OverlayInterval);
+	InWorld.GetTimerManager().SetTimer(OverlayTimer, this, &ThisClass::PushOverlays, OverlayInterval, /*bLoop*/ true);
+
 	// Players carried over by seamless travel never go through PostLogin.
 	for (FConstPlayerControllerIterator It = InWorld.GetPlayerControllerIterator(); It; ++It)
 	{

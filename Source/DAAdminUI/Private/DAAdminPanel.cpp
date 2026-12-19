@@ -243,6 +243,11 @@ void UDAAdminPanel::Build()
 			{TEXT("Clock"), TEXT("clock")}, {TEXT("Simulation"), TEXT("sim")}, {TEXT("Players"), TEXT("players")},
 			{TEXT("Weather"), TEXT("weather")}, {TEXT("Quest boards"), TEXT("quests")}, {TEXT("My standing"), TEXT("standing")}});
 
+		AddButtons(MakeButtonGroup(Page, TEXT("Overlays")), Make, {
+			{TEXT("NPCs"), TEXT("overlay npcs")}, {TEXT("Enemies"), TEXT("overlay enemies")}, {TEXT("Players"), TEXT("overlay players")},
+			{TEXT("Sim"), TEXT("overlay sim")}, {TEXT("Perf"), TEXT("overlay perf")}, {TEXT("Nav mesh"), TEXT("overlay nav")},
+			{TEXT("All"), TEXT("overlay all on")}, {TEXT("Off"), TEXT("overlay off")}});
+
 		const TMap<FString, FString>& Custom = GetDefault<UDAAdminSettings>()->CustomButtons;
 		if (Custom.Num() > 0)
 		{

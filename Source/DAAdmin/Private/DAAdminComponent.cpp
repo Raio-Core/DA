@@ -8,7 +8,10 @@
 #include "DAAdminSettings.h"
 #include "DAAdminSubsystem.h"
 #include "DAGameplayTags.h"
+#include "Debug/DebugDrawService.h"
+#include "Engine/Canvas.h"
 #include "Engine/Engine.h"
+#include "GameFramework/PlayerState.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -35,6 +38,7 @@ void UDAAdminComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(UDAAdminComponent, bGodMode);
 	DOREPLIFETIME(UDAAdminComponent, MoveMode);
 	DOREPLIFETIME(UDAAdminComponent, SpeedMultiplier);
+	DOREPLIFETIME(UDAAdminComponent, OverlayFlags);
 }
 
 UDAAdminComponent* UDAAdminComponent::FindFor(const AActor* ControllerOrPawn)
@@ -55,6 +59,11 @@ void UDAAdminComponent::BeginPlay()
 
 void UDAAdminComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (DrawHandle.IsValid())
+	{
+		UDebugDrawService::Unregister(DrawHandle);
+		DrawHandle.Reset();
+	}
 	if (UAbilitySystemComponent* ASC = GodAbilitySystem.Get())
 	{
 		ASC->RemoveLooseGameplayTag(DAGameplayTags::State_Invulnerable);
@@ -307,5 +316,105 @@ void UDAAdminComponent::ApplyMovement()
 		Move->bCheatFlying = true;
 		Move->SetMovementMode(MOVE_Flying);
 		break;
+	}
+}
+
+// ---- Overlays ----
+
+void UDAAdminComponent::SetOverlayFlags(uint8 NewFlags)
+{
+	if (GetOwnerRole() != ROLE_Authority)
+	{
+		return;
+	}
+	OverlayFlags = NewFlags;
+	OnRep_Overlays(); // a listen-server or standalone owner gets no replication of its own
+}
+
+void UDAAdminComponent::OnRep_Overlays()
+{
+	APlayerController* PC = Cast<APlayerController>(GetOwner());
+	if (!PC || !PC->IsLocalController())
+	{
+		return;
+	}
+
+	const bool bWantNav = (OverlayFlags & EDAAdminOverlay::Nav) != 0;
+	if (bWantNav != bNavShown)
+	{
+		PC->ConsoleCommand(TEXT("show Navigation"), /*bWriteToLog*/ false); // the show flag is a toggle
+		bNavShown = bWantNav;
+	}
+
+	const bool bWantDraw = (OverlayFlags & EDAAdminOverlay::All) != 0;
+	if (bWantDraw && !DrawHandle.IsValid())
+	{
+		DrawHandle = UDebugDrawService::Register(TEXT("Game"), FDebugDrawDelegate::CreateUObject(this, &UDAAdminComponent::DrawOverlay));
+	}
+	else if (!bWantDraw && DrawHandle.IsValid())
+	{
+		UDebugDrawService::Unregister(DrawHandle);
+		DrawHandle.Reset();
+		OverlayEntries.Reset();
+		OverlayHudLines.Reset();
+	}
+}
+
+void UDAAdminComponent::ClientOverlayData_Implementation(const TArray<FDAAdminOverlayEntry>& Entries, const TArray<FString>& HudLines)
+{
+	OverlayEntries = Entries;
+	OverlayHudLines = HudLines;
+}
+
+void UDAAdminComponent::DrawOverlay(UCanvas* Canvas, APlayerController* PC)
+{
+	APlayerController* Owner = Cast<APlayerController>(GetOwner());
+	if (!Canvas || !Owner || (PC && PC != Owner) || !GEngine)
+	{
+		return;
+	}
+	UFont* Font = GEngine->GetSmallFont();
+	const float LineHeight = 14.f;
+
+	for (const FDAAdminOverlayEntry& Entry : OverlayEntries)
+	{
+		const FVector Screen = Canvas->Project(FVector(Entry.Location));
+		if (Screen.Z <= 0.f)
+		{
+			continue; // behind the camera
+		}
+		TArray<FString> Lines;
+		Entry.Text.ParseIntoArrayLines(Lines);
+		float Y = Screen.Y - LineHeight * Lines.Num();
+		for (const FString& Line : Lines)
+		{
+			float Width = 0.f, Height = 0.f;
+			Canvas->StrLen(Font, Line, Width, Height);
+			Canvas->SetDrawColor(FColor(0, 0, 0, 200));
+			Canvas->DrawText(Font, Line, Screen.X - Width * 0.5f + 1.f, Y + 1.f);
+			Canvas->SetDrawColor(Entry.Color);
+			Canvas->DrawText(Font, Line, Screen.X - Width * 0.5f, Y);
+			Y += LineHeight;
+		}
+	}
+
+	// HUD lines: the server's, then this client's own frame rate and ping.
+	TArray<FString> Hud = OverlayHudLines;
+	if ((OverlayFlags & EDAAdminOverlay::Perf) != 0)
+	{
+		const UWorld* World = GetWorld();
+		const float Delta = World ? World->GetDeltaSeconds() : 0.f;
+		const APlayerState* PS = Owner->PlayerState;
+		Hud.Add(FString::Printf(TEXT("Client: %.0f fps (%.1f ms), ping %.0f ms"),
+			Delta > 0.f ? 1.f / Delta : 0.f, Delta * 1000.f, PS ? PS->GetPingInMilliseconds() : 0.f));
+	}
+	float Y = 110.f;
+	for (const FString& Line : Hud)
+	{
+		Canvas->SetDrawColor(FColor(0, 0, 0, 200));
+		Canvas->DrawText(Font, Line, 21.f, Y + 1.f);
+		Canvas->SetDrawColor(FColor(240, 210, 140));
+		Canvas->DrawText(Font, Line, 20.f, Y);
+		Y += LineHeight;
 	}
 }
