@@ -9,13 +9,16 @@
 #include "DAAttributeSet.h"
 #include "DANpcArchetype.h"
 #include "DANpcSimulationSubsystem.h"
+#include "DASimulation.h"
 #include "DASimulationSettings.h"
 #include "DAPlayerState.h"
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "Net/UnrealNetwork.h"
+#include "SimulationNpc/DANpcLooks.h"
 #include "SimulationNpc/DASimulationNpcProxySubsystem.h"
+#include "DANpcArchetypePresets.h"
 #include "Zones/DAZoneRiskSubsystem.h"
 
 FDAOnNpcTalkNative ADASimulationNpc::OnTalkNative;
@@ -58,6 +61,9 @@ void ADASimulationNpc::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ADASimulationNpc, HomeRegion);
 	DOREPLIFETIME(ADASimulationNpc, Title);
 	DOREPLIFETIME(ADASimulationNpc, Archetype);
+	DOREPLIFETIME(ADASimulationNpc, LookFaction);
+	DOREPLIFETIME(ADASimulationNpc, LookRole);
+	DOREPLIFETIME(ADASimulationNpc, LookSex);
 	DOREPLIFETIME(ADASimulationNpc, bCanTalk);
 	DOREPLIFETIME(ADASimulationNpc, Errand);
 	DOREPLIFETIME(ADASimulationNpc, bDead);
@@ -73,6 +79,11 @@ void ADASimulationNpc::InitFromRecord(const FDANpcRecord& Record, const UDANpcAr
 	NpcId = Record.Id;
 	HomeRegion = Record.HomeRegion;
 	HomeLocation = Record.HomeLocation;
+	LookFaction = Record.FactionId;
+	// Preset archetypes look up by trade (Smith); asset archetypes by their own name.
+	const FName PresetRole = DANpcArchetypePresets::GetRole(Record.ArchetypeId);
+	LookRole = PresetRole.IsNone() ? Record.ArchetypeId : PresetRole;
+	LookSex = Record.Sex;
 	Archetype = InArchetype;
 	Title = InTitle;
 }
@@ -295,27 +306,53 @@ void ADASimulationNpc::OnRep_Archetype()
 
 void ADASimulationNpc::ApplyVisuals()
 {
-	// The archetype's own look wins. Code-preset archetypes have none, and are null on clients anyway, so those NPCs
-	// get a project default picked from the replicated ID: the same look on the server and every client.
-	TSoftObjectPtr<USkeletalMesh> MeshRef;
-	TSoftClassPtr<UAnimInstance> AnimRef;
+	// The archetype asset's own look wins. Everyone else (every code preset; on clients the archetype is null for those
+	// anyway) gets a look from the NPC looks data by faction, trade and sex, picked from the replicated ID: the same
+	// look on the server and every client.
+	FDANpcResolvedLook Look;
 	if (Archetype && !Archetype->Mesh.IsNull())
 	{
-		MeshRef = Archetype->Mesh;
-		AnimRef = Archetype->AnimClass;
+		Look.Mesh = Archetype->Mesh;
+		Look.AnimClass = Archetype->AnimClass;
 	}
-	else if (const FDANpcBodyLook* Look = GetDefault<UDASimulationSettings>()->PickDefaultBodyLook(NpcId.Value))
+	else
 	{
-		MeshRef = Look->Mesh;
-		AnimRef = Look->AnimClass;
+		Look = FDANpcLooks::Resolve(FDANpcLooks::GetRules(), GetDefault<UDASimulationSettings>()->DefaultBodyLooks,
+			NpcId.Value, LookFaction, LookRole, LookSex);
 	}
-	if (USkeletalMesh* MeshAsset = MeshRef.LoadSynchronous())
+	if (USkeletalMesh* MeshAsset = Look.Mesh.LoadSynchronous())
 	{
 		GetMesh()->SetSkeletalMesh(MeshAsset);
 	}
-	if (UClass* AnimClass = AnimRef.LoadSynchronous())
+	if (UClass* AnimClass = Look.AnimClass.LoadSynchronous())
 	{
 		GetMesh()->SetAnimInstanceClass(AnimClass);
+	}
+
+	for (USkeletalMeshComponent* Old : OutfitComponents)
+	{
+		if (Old)
+		{
+			Old->DestroyComponent();
+		}
+	}
+	OutfitComponents.Reset();
+	for (const TSoftObjectPtr<USkeletalMesh>& PieceRef : Look.Outfit)
+	{
+		USkeletalMesh* Piece = PieceRef.LoadSynchronous();
+		if (!Piece)
+		{
+			UE_LOG(LogDASimulation, Warning, TEXT("NPC body %s: outfit piece %s did not load."), *GetName(), *PieceRef.ToString());
+			continue;
+		}
+		USkeletalMeshComponent* Worn = NewObject<USkeletalMeshComponent>(this, NAME_None, RF_Transient);
+		Worn->SetupAttachment(GetMesh());
+		Worn->SetSkeletalMesh(Piece);
+		Worn->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Worn->SetLeaderPoseComponent(GetMesh());
+		Worn->VisibilityBasedAnimTickOption = GetMesh()->VisibilityBasedAnimTickOption;
+		Worn->RegisterComponent();
+		OutfitComponents.Add(Worn);
 	}
 }
 

@@ -233,6 +233,20 @@ Per archetype, `Mesh` and `AnimClass` on the `DANpcArchetype` asset win over the
 NPCs exist only where something adds them: in `Lvl_SunderedReach` each site has a `DASettlement` actor
 (placed by `scripts/editor/place_settlements.py`, population table `PEOPLE`) that founds its region once.
 
+### Looks (who wears what)
+
+A body's look comes from, in order: its archetype asset's `Mesh`/`AnimClass`, else the NPC looks data by faction,
+trade and sex, else a default body. Looks data = `LookRules` in Project Settings (NPC Bodies) plus
+`Content/DarkAge/Data/NpcLooks.json`; the most specific rule wins (faction+trade, trade, faction). A look is a body
+(empty = the default body for the NPC's sex), an animation Blueprint, a weight, a sex filter and an `Outfit` list of
+skeletal meshes that follow the body's animation by bone name (leader pose). In the file, `{Body}` in a path becomes
+`FemaleBody` or `MaleBody`, so a pack that dresses both mannequins needs one entry. The pick uses the NPC ID, so every
+machine shows the same clothes. Faction, trade and sex replicate on the body; nothing else is sent.
+
+The shipped file dresses the six preset trades, plus Saltgrass and Barrow soldiers, from the ROG Modular Medieval
+Accessories and Robes pack at `/Game/ROG_Modular_Assets` (git-ignored: copy it into Content on each machine).
+Pieces that fail to load are skipped with a warning, so a machine without the pack shows bare mannequins.
+
 ### Errands (bodies walking)
 
 Each body (server) reads its record every `ErrandCheckInterval` and walks where the simulation says the NPC is:

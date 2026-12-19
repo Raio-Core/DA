@@ -1,0 +1,199 @@
+{
+  "_comment": "NPC looks by faction and trade. Clothes from the ROG Modular Medieval Accessories and Robes pack, migrated into the project at /Game/ROG_Modular_Assets (not committed: the repo is public). {Body} becomes FemaleBody or MaleBody per NPC sex. A look with no Mesh wears its clothes over the default body (Project Settings > DarkAge Simulation > NPC Bodies > DefaultBodyLooks). Most specific rule wins: faction+trade, trade, faction.",
+  "FemaleBody": "Quinn",
+  "MaleBody": "Manny",
+  "Rules": [
+    {
+      "Role": "Labourer",
+      "Looks": [
+        {
+          "Weight": 2,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Gloves/SK_Gloves_19_Type2_Wraps.SK_Gloves_19_Type2_Wraps"
+          ]
+        },
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1"
+          ]
+        },
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Cloaks/SK_Cloak_01_Type1_Dark_Grey.SK_Cloak_01_Type1_Dark_Grey"
+          ]
+        }
+      ]
+    },
+    {
+      "Role": "Cook",
+      "Looks": [
+        {
+          "Weight": 2,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Robes/SK_Chest_90_Type5_Robe_T1_m1.SK_Chest_90_Type5_Robe_T1_m1"
+          ]
+        },
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Robes/SK_Chest_90_Type5_Robe_T1_m2.SK_Chest_90_Type5_Robe_T1_m2"
+          ]
+        }
+      ]
+    },
+    {
+      "Role": "Carpenter",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Gloves/SK_Gloves_07_Type3_Medium_T1_m1.SK_Gloves_07_Type3_Medium_T1_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Shoulders/SK_Shoulders_16_Rods_Leather.SK_Shoulders_16_Rods_Leather"
+          ]
+        },
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Gloves/SK_Gloves_07_Type3_Medium_T1_m2_set_Forester.SK_Gloves_07_Type3_Medium_T1_m2_set_Forester"
+          ]
+        }
+      ]
+    },
+    {
+      "Role": "Tanner",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Gloves/SK_Gloves_08_Type3_Medium_T2_m1.SK_Gloves_08_Type3_Medium_T2_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Shoulders/SK_Shoulders_10_Medium_T1_m1.SK_Shoulders_10_Medium_T1_m1"
+          ]
+        },
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Gloves/SK_Gloves_08_Type3_Medium_T2_m2_set_Forester.SK_Gloves_08_Type3_Medium_T2_m2_set_Forester",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Cloaks/SK_Cloak_04_Type2.SK_Cloak_04_Type2"
+          ]
+        }
+      ]
+    },
+    {
+      "Role": "Smith",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Gloves/SK_Gloves_13_Type3_Heavy_T1.SK_Gloves_13_Type3_Heavy_T1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Bracers/SK_L_Bracer_02.SK_L_Bracer_02",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Bracers/SK_R_Bracer_02.SK_R_Bracer_02"
+          ]
+        }
+      ]
+    },
+    {
+      "Role": "Soldier",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Helms/SK_Helm_03_Type1_Light_T4.SK_Helm_03_Type1_Light_T4",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Gloves/SK_Gloves_17_Type3_Heavy_T5_m7_set_Guard.SK_Gloves_17_Type3_Heavy_T5_m7_set_Guard",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Shoulders/SK_Shoulders_09_Heavy_T6_m7_set_Guard.SK_Shoulders_09_Heavy_T6_m7_set_Guard",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Cloaks/SK_Cloak_02_Type1_set_Guard.SK_Cloak_02_Type1_set_Guard"
+          ]
+        }
+      ]
+    },
+    {
+      "Faction": "Faction_SteppeHosts",
+      "Role": "Soldier",
+      "Looks": [
+        {
+          "Weight": 2,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Helms/SK_Helm_03_Type1_Light_T4.SK_Helm_03_Type1_Light_T4",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Gloves/SK_Gloves_17_Type3_Heavy_T5_m2_set_Bronze.SK_Gloves_17_Type3_Heavy_T5_m2_set_Bronze",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Shoulders/SK_Shoulders_09_Heavy_T6_m2_set_Bronze.SK_Shoulders_09_Heavy_T6_m2_set_Bronze",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Cloaks/SK_Cloak_02_Type1_Yellow.SK_Cloak_02_Type1_Yellow"
+          ]
+        },
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Gloves/SK_Gloves_17_Type3_Heavy_T5_m2_set_Bronze.SK_Gloves_17_Type3_Heavy_T5_m2_set_Bronze",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Shoulders/SK_Shoulders_14_Medium_T5_m2_set_Bronze.SK_Shoulders_14_Medium_T5_m2_set_Bronze",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Cloaks/SK_Cloak_01_Type1_Yellow.SK_Cloak_01_Type1_Yellow"
+          ]
+        }
+      ]
+    },
+    {
+      "Faction": "Faction_Wyrdkin",
+      "Role": "Soldier",
+      "Looks": [
+        {
+          "Weight": 2,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Helms/SK_Helm_03_Type1_Light_T4.SK_Helm_03_Type1_Light_T4",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Gloves/SK_Gloves_17_Type3_Heavy_T5_m4_set_HeavyBlack.SK_Gloves_17_Type3_Heavy_T5_m4_set_HeavyBlack",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Shoulders/SK_Shoulders_21_Spikes_Leather.SK_Shoulders_21_Spikes_Leather",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Cloaks/SK_Cloak_06_Type2_Wolf.SK_Cloak_06_Type2_Wolf"
+          ]
+        },
+        {
+          "Weight": 1,
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_UE5_Mannequins/{Body}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Gloves/SK_Gloves_17_Type3_Heavy_T5_m5_set_Crow.SK_Gloves_17_Type3_Heavy_T5_m5_set_Crow",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Shoulders/SK_Shoulders_09_Heavy_T6_m5_set_Crow.SK_Shoulders_09_Heavy_T6_m5_set_Crow",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_UE5_Mannequins/{Body}/Cloaks/SK_Cloak_05_Type1_Crow.SK_Cloak_05_Type1_Crow"
+          ]
+        }
+      ]
+    }
+  ]
+}
