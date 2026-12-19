@@ -23,6 +23,8 @@ public class DAAdmin : ModuleRules
 
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
+			// FUniqueNetIdWrapper::ToString (player IDs) lives in CoreOnline.
+			"CoreOnline",
 			"GameplayAbilities",
 			"GameplayTags",
 			// Player state, wallet, inventory, item catalog, attribute set, State.Invulnerable tag.
