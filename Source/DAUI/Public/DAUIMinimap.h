@@ -8,6 +8,7 @@
 #include "DAUIMinimapSettings.h"
 #include "DAUIMinimap.generated.h"
 
+class ADAUIMinimapCapture;
 class UMaterialInstanceDynamic;
 class UTexture2D;
 
@@ -47,6 +48,7 @@ public:
 
 protected:
 	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 	virtual int32 NativePaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
 		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
@@ -65,6 +67,10 @@ private:
 		FVector2D WorldXY = FVector2D::ZeroVector;
 		float RadiusCm = 0.f;
 		FString Label;
+		/** From the rule's Dead Flag: dead ones are not drawn. */
+		bool bDead = false;
+		/** From the rule's Colour Calm Animals: skittish and defensive animals get their own colour. */
+		bool bCalmAnimal = false;
 	};
 
 	enum class EDrag : uint8 { None, Move, Resize };
@@ -75,6 +81,11 @@ private:
 	void AddTaggedRoad(const AActor& Actor);
 	void UpdateVisibility();
 	void UpdateBackgroundMaterial(const FVector2D& HalfSize);
+	/** Spawns the live ground camera when the settings ask for it and there is no map picture or material. */
+	void SetupGroundView();
+	void UpdateGroundView(const FVector2D& Size);
+	/** Re-reads the rule's Dead Flag on markers that move. */
+	void UpdateDeadFlags();
 	FVector2D GetViewportSizeLocal() const;
 	FVector2D GetCurrentTopLeft() const;
 	/** Sets the slot from a top-left and size (snapping to the nearest corner) and stores it in the prefs, unsaved. */
@@ -127,6 +138,13 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> BackgroundMID;
+
+	/** Ours alone, spawned on this machine for the live ground view. */
+	UPROPERTY(Transient)
+	TObjectPtr<ADAUIMinimapCapture> GroundCapture;
+
+	FSlateBrush GroundBrush;
+	double PlayerZ = 0.0;
 
 	FVector2D WorldMin = FVector2D::ZeroVector;
 	FVector2D WorldMax = FVector2D::ZeroVector;

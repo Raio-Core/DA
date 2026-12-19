@@ -57,12 +57,29 @@ struct DAUI_API FDAMinimapMarkerRule
 	UPROPERTY(EditAnywhere, Category = "Marker")
 	bool bMoves = false;
 
+	/**
+	 * Hides dead ones: the name of a bool property or of a no-argument bool function on the actor that is true once
+	 * it has died (bDead on simulation NPCs, IsDead on enemies). Checked every frame for moving things. None = always drawn.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Marker")
+	FName DeadFlag;
+
 	/** Icon from a UI kit. Empty draws a round dot of Color. The icon is tinted by Color, so use white art or set Color to white. */
 	UPROPERTY(EditAnywhere, Category = "Look")
 	FSlateBrush Icon;
 
 	UPROPERTY(EditAnywhere, Category = "Look")
 	FLinearColor Color = FLinearColor::White;
+
+	/**
+	 * Enemy characters only: skittish and defensive animals (from the enemy definition's Animal settings, read by
+	 * name so the UI does not depend on the encounters module) use Calm Animal Color; wolves, monsters and people keep Color.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Look")
+	bool bColourCalmAnimals = false;
+
+	UPROPERTY(EditAnywhere, Category = "Look", meta = (EditCondition = "bColourCalmAnimals"))
+	FLinearColor CalmAnimalColor = FLinearColor(0.85f, 0.75f, 0.45f, 1.f);
 
 	/** Size on screen in pixels (before UI scale). */
 	UPROPERTY(EditAnywhere, Category = "Look", meta = (ClampMin = "2.0", UIMax = "48.0"))
@@ -211,6 +228,30 @@ public:
 	/** Draw the map picture from DarkAge UI > Map (same picture and world bounds as the M screen). */
 	UPROPERTY(Config, EditAnywhere, Category = "Look")
 	bool bUseMapPicture = true;
+
+	/**
+	 * With no map picture and no Background Material, draw a live top-down camera view of the ground under the
+	 * markers, so the minimap shows terrain, buildings and trees with no art. Square minimaps only. Costs one small
+	 * extra render a few times a second, and only while the minimap is on screen.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Ground View")
+	bool bLiveGroundView = true;
+
+	/** Long side of the ground view texture in pixels. 512 is sharp at the default size. */
+	UPROPERTY(Config, EditAnywhere, Category = "Ground View", meta = (EditCondition = "bLiveGroundView", ClampMin = "64", ClampMax = "2048"))
+	int32 GroundViewResolution = 512;
+
+	/** Seconds between ground pictures. Lower is smoother and costs more. */
+	UPROPERTY(Config, EditAnywhere, Category = "Ground View", meta = (EditCondition = "bLiveGroundView", ClampMin = "0.02", Units = "s"))
+	float GroundViewInterval = 0.1f;
+
+	/** How high above the player the camera floats. Must clear the tallest ground nearby. */
+	UPROPERTY(Config, EditAnywhere, Category = "Ground View", meta = (EditCondition = "bLiveGroundView", ClampMin = "1000.0", Units = "cm"))
+	float GroundViewHeight = 50000.f;
+
+	/** On draws the lit scene (dark at night); off draws plain surface colours, readable at any hour. */
+	UPROPERTY(Config, EditAnywhere, Category = "Ground View", meta = (EditCondition = "bLiveGroundView"))
+	bool bGroundViewLit = false;
 
 	/** Drawn over the edge; set from a UI kit. Empty draws a thin border of Border Color. */
 	UPROPERTY(Config, EditAnywhere, Category = "Look")
