@@ -29,6 +29,10 @@ public class DAAdmin : ModuleRules
 			"DAGameplay",
 			// World clock, weather and the NPC simulation ("da time", "da weather", "da sim").
 			"DASimulation",
+			// Enemies and animals, quest boards, faction standing ("da spawn", "da quests", "da standing").
+			"DAEncounters",
+			"DAQuests",
+			"DALivelihoods",
 		});
 
 		// Developer cheats (god mode, free items and coin, speed) are compiled out of Shipping builds entirely.
