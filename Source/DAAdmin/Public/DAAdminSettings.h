@@ -1,0 +1,98 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DeveloperSettings.h"
+#include "InputCoreTypes.h"
+#include "DAAdminTypes.h"
+#include "DAAdminSettings.generated.h"
+
+/**
+ * Project Settings > Game > DarkAge Admin. Saved to Config/DefaultGame.ini.
+ * Only the server reads the role settings; a client cannot raise its own role by editing its ini.
+ */
+UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "DarkAge Admin"))
+class DAADMIN_API UDAAdminSettings : public UDeveloperSettings
+{
+	GENERATED_BODY()
+
+public:
+	virtual FName GetCategoryName() const override { return TEXT("Game"); }
+
+	// ---- Roles ----
+
+	/** Standing grants by player ID. Use "da whoami" in game to see your ID. */
+	UPROPERTY(Config, EditAnywhere, Category = "Roles")
+	TArray<FDAAdminGrant> Grants;
+
+	/** Everyone playing in the editor (PIE) is a Developer. Never applies to packaged builds. */
+	UPROPERTY(Config, EditAnywhere, Category = "Roles|Development")
+	bool bDeveloperInPIE = true;
+
+	/** A single-player (standalone) session makes its player a Developer. Ignored in Shipping builds. */
+	UPROPERTY(Config, EditAnywhere, Category = "Roles|Development")
+	bool bDeveloperInStandalone = true;
+
+	/** The host of a listen server is Owner. Ignored in Shipping builds. */
+	UPROPERTY(Config, EditAnywhere, Category = "Roles|Development")
+	bool bOwnerForListenHost = true;
+
+	/** Role every other player gets in non-Shipping builds (handy for small private playtests). Shipping always uses Player. */
+	UPROPERTY(Config, EditAnywhere, Category = "Roles|Development")
+	EDAAdminRole DefaultRoleInDevelopment = EDAAdminRole::None;
+
+	// ---- Commands ----
+
+	/** Change who may run a command, or switch it off. Developer cheats stay compiled out of Shipping whatever is set here. */
+	UPROPERTY(Config, EditAnywhere, Category = "Commands")
+	TArray<FDAAdminCommandRule> CommandRules;
+
+	/** Most commands one player may send per second. Extra commands are refused, not queued. */
+	UPROPERTY(Config, EditAnywhere, Category = "Commands", meta = (ClampMin = "1", UIMin = "1", UIMax = "50"))
+	int32 MaxCommandsPerSecond = 10;
+
+	/** How far "da tp target" and "da kill" (no name) look along the camera, in cm. */
+	UPROPERTY(Config, EditAnywhere, Category = "Commands", meta = (ClampMin = "100", Units = "cm"))
+	float TargetTraceDistance = 50000.f;
+
+	/** Distance "da tpf" moves when no distance is given, in cm. */
+	UPROPERTY(Config, EditAnywhere, Category = "Commands", meta = (ClampMin = "10", Units = "cm"))
+	float DefaultForwardTeleport = 1000.f;
+
+	/** Largest multiplier "da speed" accepts. */
+	UPROPERTY(Config, EditAnywhere, Category = "Commands", meta = (ClampMin = "1.0", UIMax = "50.0"))
+	float MaxSpeedMultiplier = 20.f;
+
+	// ---- Fly and ghost ----
+
+	/** Fly speed while flying or ghosting, before "da speed" is applied, in cm/s. */
+	UPROPERTY(Config, EditAnywhere, Category = "Fly", meta = (ClampMin = "100", Units = "cm/s"))
+	float FlySpeed = 1800.f;
+
+	/** Held to rise while flying or ghosting. */
+	UPROPERTY(Config, EditAnywhere, Category = "Fly")
+	FKey FlyUpKey = EKeys::SpaceBar;
+
+	/** Held to sink while flying or ghosting. */
+	UPROPERTY(Config, EditAnywhere, Category = "Fly")
+	FKey FlyDownKey = EKeys::LeftControl;
+
+	// ---- Feedback and audit ----
+
+	/** Show command results on screen as well as in the console and log. Non-Shipping only. */
+	UPROPERTY(Config, EditAnywhere, Category = "Feedback")
+	bool bShowResultsOnScreen = true;
+
+	/** Seconds a result stays on screen. */
+	UPROPERTY(Config, EditAnywhere, Category = "Feedback", meta = (ClampMin = "1.0", Units = "s"))
+	float OnScreenSeconds = 6.f;
+
+	/** Write every command (who, role, line, result) to Saved/Logs/DAAdminAudit.log on the server. */
+	UPROPERTY(Config, EditAnywhere, Category = "Audit")
+	bool bWriteAuditLog = true;
+
+	/** Also log refused commands from ordinary players (can be noisy if players probe). */
+	UPROPERTY(Config, EditAnywhere, Category = "Audit")
+	bool bAuditPlayerAttempts = false;
+};
