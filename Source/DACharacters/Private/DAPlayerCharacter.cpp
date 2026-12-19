@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DAPlayerCharacter.h"
+#include "NavigationInvokerComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
@@ -43,6 +44,8 @@ ADAPlayerCharacter::ADAPlayerCharacter(const FObjectInitializer& ObjectInitializ
 	PrimaryActorTick.bTickEvenWhenPaused = false;
 	
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.0f);
+	// The nav mesh is built around players only; wider than the radius villagers get bodies in.
+	CreateDefaultSubobject<UNavigationInvokerComponent>(TEXT("NavInvoker"))->SetGenerationRadii(7000.f, 9000.f);
 	// Starts in first person: body follows controller yaw, camera handles pitch.
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
