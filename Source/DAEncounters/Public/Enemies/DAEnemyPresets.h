@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Enemies/DASpawnTable.h"
 
 class UDAEnemyDefinition;
 class UDASpawnTable;
@@ -88,4 +89,10 @@ namespace DAEnemyPresets
 
 	/** A boss lair: exactly one boss on a long respawn, plus the followers that fit it. Null if BossId is not a boss preset. */
 	DAENCOUNTERS_API UDASpawnTable* CreateBossLairTable(FName BossId, UObject* Outer);
+
+	/**
+	 * The built-in table a spawn region picked from its dropdown. Faction is read for OutlawCamp, Boss for BossLair.
+	 * Null for None, or when the faction or boss is not one the presets know.
+	 */
+	DAENCOUNTERS_API UDASpawnTable* CreateBuiltInTable(EDABuiltInSpawnTable Kind, FName Faction, FName Boss, UObject* Outer);
 }

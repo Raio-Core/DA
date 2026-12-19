@@ -301,4 +301,31 @@ bool FDALoreItemsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDALoreBuiltInTablesTest, "DA.Encounters.Lore.BuiltInTablePicker", DALoreEnemyTests::Flags)
+bool FDALoreBuiltInTablesTest::RunTest(const FString& Parameters)
+{
+	UObject* Outer = GetTransientPackage();
+	const FName Power(TEXT("Faction_LastWard"));
+	const FName Boss(TEXT("Boss_SealEater"));
+	TestNull(TEXT("None builds nothing"), DAEnemyPresets::CreateBuiltInTable(EDABuiltInSpawnTable::None, Power, Boss, Outer));
+	TestNotNull(TEXT("Wilds"), DAEnemyPresets::CreateBuiltInTable(EDABuiltInSpawnTable::Wilds, NAME_None, NAME_None, Outer));
+	TestNotNull(TEXT("Hunting grounds"), DAEnemyPresets::CreateBuiltInTable(EDABuiltInSpawnTable::HuntingGrounds, NAME_None, NAME_None, Outer));
+	TestNotNull(TEXT("Rootrot"), DAEnemyPresets::CreateBuiltInTable(EDABuiltInSpawnTable::Rootrot, NAME_None, NAME_None, Outer));
+
+	const UDASpawnTable* Camp = DAEnemyPresets::CreateBuiltInTable(EDABuiltInSpawnTable::OutlawCamp, Power, Boss, Outer);
+	if (TestNotNull(TEXT("Outlaw camp for a known power"), Camp))
+	{
+		TestTrue(TEXT("Camp holds that power's outlaws"), Camp->Entries.ContainsByPredicate([](const FDASpawnEntry& E) { return E.GetEnemyId() == FName(TEXT("Enemy_Outlaw_LastWard")); }));
+	}
+	TestNull(TEXT("Outlaw camp needs a faction"), DAEnemyPresets::CreateBuiltInTable(EDABuiltInSpawnTable::OutlawCamp, NAME_None, Boss, Outer));
+
+	const UDASpawnTable* Lair = DAEnemyPresets::CreateBuiltInTable(EDABuiltInSpawnTable::BossLair, Power, Boss, Outer);
+	if (TestNotNull(TEXT("Boss lair for a known boss"), Lair))
+	{
+		TestTrue(TEXT("Lair holds the boss"), Lair->Entries.ContainsByPredicate([Boss](const FDASpawnEntry& E) { return E.GetEnemyId() == Boss; }));
+	}
+	TestNull(TEXT("Boss lair needs a boss"), DAEnemyPresets::CreateBuiltInTable(EDABuiltInSpawnTable::BossLair, Power, NAME_None, Outer));
+	return true;
+}
+
 #endif

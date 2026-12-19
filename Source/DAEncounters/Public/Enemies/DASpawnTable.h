@@ -6,6 +6,27 @@
 #include "Engine/DataAsset.h"
 #include "DASpawnTable.generated.h"
 
+/**
+ * The spawn tables built into the code (DAEnemyPresets), so a spawn region can be filled from a dropdown before any
+ * spawn table asset exists. A SpawnTable asset set on the region always wins over this.
+ */
+UENUM(BlueprintType)
+enum class EDABuiltInSpawnTable : uint8
+{
+	/** No built-in table: the region stays empty without a SpawnTable asset. */
+	None,
+	/** Wolves, bandits, skeletons, the odd brute (the starter table). */
+	Wilds,
+	/** Deer herds, hares, boar, the odd bear and wolves. */
+	HuntingGrounds,
+	/** Blighted ground: Rootrot beasts, the root-touched and severed roots. */
+	Rootrot,
+	/** One power's outlaw camp. Set BuiltInFaction to the power (Faction_EmberCrown, Faction_LastWard, ...). */
+	OutlawCamp,
+	/** One boss and the followers that fit it. Set BuiltInBoss (Boss_GraftKnot, Boss_SealEater, ...). */
+	BossLair,
+};
+
 /** One kind of enemy a region keeps alive. */
 USTRUCT(BlueprintType)
 struct DAENCOUNTERS_API FDASpawnEntry

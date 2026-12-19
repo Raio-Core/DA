@@ -62,7 +62,15 @@ uint64 ADAEnemySpawnRegion::MakeSeed(int32 SlotIndex, int32 Spawns) const
 void ADAEnemySpawnRegion::PopulateRegion()
 {
 	Table = SpawnTable.IsNull() ? nullptr : SpawnTable.LoadSynchronous();
-	if (!Table && bUseStarterTableWhenEmpty)
+	if (!Table && BuiltInTable != EDABuiltInSpawnTable::None)
+	{
+		Table = DAEnemyPresets::CreateBuiltInTable(BuiltInTable, BuiltInFaction, BuiltInBoss, this);
+		if (!Table)
+		{
+			UE_LOG(LogDAEncounters, Warning, TEXT("%s: built-in table needs a known BuiltInFaction (outlaw camp) or BuiltInBoss (boss lair)"), *GetName());
+		}
+	}
+	else if (!Table && bUseStarterTableWhenEmpty)
 	{
 		Table = DAEnemyPresets::CreateWildsTable(this);
 	}

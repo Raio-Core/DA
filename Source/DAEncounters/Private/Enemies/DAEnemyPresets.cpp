@@ -248,6 +248,26 @@ namespace DAEnemyPresets
 		return Table;
 	}
 
+	UDASpawnTable* CreateBuiltInTable(EDABuiltInSpawnTable Kind, FName Faction, FName Boss, UObject* Outer)
+	{
+		switch (Kind)
+		{
+		case EDABuiltInSpawnTable::Wilds:
+			return CreateWildsTable(Outer);
+		case EDABuiltInSpawnTable::HuntingGrounds:
+			return CreateHuntingGroundsTable(Outer);
+		case EDABuiltInSpawnTable::Rootrot:
+			return CreateRootrotTable(Outer);
+		case EDABuiltInSpawnTable::OutlawCamp:
+			return CreateOutlawCampTable(Faction, Outer);
+		case EDABuiltInSpawnTable::BossLair:
+			return CreateBossLairTable(Boss, Outer);
+		case EDABuiltInSpawnTable::None:
+		default:
+			return nullptr;
+		}
+	}
+
 	UDASpawnTable* CreateHuntingGroundsTable(UObject* Outer)
 	{
 		UDASpawnTable* Table = NewObject<UDASpawnTable>(Outer ? Outer : GetTransientPackage(), TEXT("SpawnTable_HuntingGrounds"), RF_Transient);
