@@ -32,6 +32,41 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Map")
 	FVector2D WorldMin = FVector2D(-100000.0, -100000.0);
 
+	// ---- NPC nameplates ----
+
+	/** Show names over NPC bodies. */
+	UPROPERTY(Config, EditAnywhere, Category = "Nameplates")
+	bool bShowNpcNameplates = true;
+
+	/** Names show within this distance of the camera's pawn. */
+	UPROPERTY(Config, EditAnywhere, Category = "Nameplates", meta = (ClampMin = "100.0", Units = "cm"))
+	float NameplateRange = 1500.f;
+
+	/** Names fade out over this last stretch of NameplateRange. */
+	UPROPERTY(Config, EditAnywhere, Category = "Nameplates", meta = (ClampMin = "0.0", Units = "cm"))
+	float NameplateFadeDistance = 400.f;
+
+	/** Most names on screen at once; the nearest win. */
+	UPROPERTY(Config, EditAnywhere, Category = "Nameplates", meta = (ClampMin = "1", UIMax = "60"))
+	int32 MaxNameplates = 20;
+
+	/** Height of the name above the body's origin (capsule centre). */
+	UPROPERTY(Config, EditAnywhere, Category = "Nameplates", meta = (Units = "cm"))
+	float NameplateHeight = 120.f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Nameplates", meta = (ClampMin = "6", UIMax = "32"))
+	int32 NameplateFontSize = 13;
+
+	/** Hide names of bodies behind walls or terrain (one line trace per visible name, a few times a second). */
+	UPROPERTY(Config, EditAnywhere, Category = "Nameplates")
+	bool bNameplatesNeedLineOfSight = true;
+
+	// ---- Talking ----
+
+	/** The talk window closes when the player walks this far from the NPC. */
+	UPROPERTY(Config, EditAnywhere, Category = "Talking", meta = (ClampMin = "100.0", Units = "cm"))
+	float TalkWalkAwayDistance = 600.f;
+
 	/** World X/Y (cm) at the top-right corner of the map picture. X is north (up), Y is east (right). */
 	UPROPERTY(Config, EditAnywhere, Category = "Map")
 	FVector2D WorldMax = FVector2D(100000.0, 100000.0);

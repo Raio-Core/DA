@@ -198,6 +198,7 @@ void FDADialogueBuilder::Build(const FDADialogueContext& Context, const FDADialo
 		return;
 	}
 	Out.NpcName = Npc->DisplayName.IsEmpty() ? TEXT("A local") : Npc->DisplayName;
+	Out.Npc = Npc->Id;
 
 	FDASimRandom Random(FDASimRandom::Seed(Context.Seed, static_cast<uint64>(Npc->Id.Value), static_cast<uint64>(Context.Listener.Id)));
 	auto AddLine = [&Out](EDADialogueTopic Topic, FString Text, int64 FactId = 0)

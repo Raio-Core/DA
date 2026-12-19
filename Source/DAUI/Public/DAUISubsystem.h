@@ -4,9 +4,14 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "DADialogue.h"
 #include "DAUISubsystem.generated.h"
 
+class ADASimulationNpc;
 class APlayerController;
+class UDAQuestComponent;
+class UDAUIDialogueWindow;
+class UDAUINameplates;
 class UDAUIRoot;
 class UDAUIHud;
 class UDAUITheme;
@@ -15,6 +20,8 @@ class UDAUITheme;
  * Owns the on-screen window for the local player: creates it once the player state exists, opens it with
  * the I (character), B (market), M (map) and J (bounties) keys and closes it with Escape. Also shows the combat HUD and the
  * interaction prompt: the actor in front of the player that implements IDAInteractable is offered with E.
+ * Names float over nearby NPC bodies, and talking to one opens the talk window when the server's answer arrives; it
+ * closes with Farewell, Escape, or by walking away.
  * Runs only where there is a local player, never on a dedicated server.
  */
 UCLASS(Config = Game)
@@ -33,6 +40,10 @@ public:
 	void ToggleTab(int32 Index);
 	void CloseWindow();
 	bool IsWindowOpen() const { return bOpen; }
+
+	/** Hides the talk window and gives input back to the game. */
+	void CloseDialogue();
+	bool IsDialogueOpen() const { return bDialogueOpen; }
 
 	/** Tab order of the default window. */
 	static constexpr int32 CharacterTab = 0;
@@ -55,6 +66,13 @@ private:
 	void ToggleBounties() { ToggleTab(BountyTab); }
 	void UpdateInteraction();
 	void Interact();
+	void BindQuests(APlayerController* PC);
+	void SetMenuInput(bool bMenu);
+	/** Closes the talk window when the NPC is gone, dead, or too far away. */
+	void CheckDialogueRange();
+
+	UFUNCTION()
+	void HandleDialogue(const FDADialogueResult& Dialogue);
 
 	UPROPERTY(Transient)
 	TObjectPtr<UDAUIRoot> Root;
@@ -64,6 +82,17 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<const UDAUITheme> Theme;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UDAUINameplates> Nameplates;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UDAUIDialogueWindow> Dialogue;
+
+	TWeakObjectPtr<UDAQuestComponent> BoundQuests;
+	/** The body being talked to, if it is near enough to have one on this machine. */
+	TWeakObjectPtr<ADASimulationNpc> DialogueNpc;
+	bool bDialogueOpen = false;
 
 	/** The actor the prompt currently offers. Weak: it can be destroyed between ticks. */
 	TWeakObjectPtr<AActor> InteractTarget;
