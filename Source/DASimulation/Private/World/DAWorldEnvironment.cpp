@@ -355,36 +355,36 @@ void ADAWorldEnvironment::OnRep_Regions()
 
 // ---- Admin control ----
 
-bool ADAWorldEnvironment::AdminSetSkyHour(double Hour)
+bool ADAWorldEnvironment::AdminSetSkyHour(double SkyHour)
 {
-	if (!HasAuthority() || !FMath::IsFinite(Hour))
+	if (!HasAuthority() || !FMath::IsFinite(SkyHour))
 	{
 		return false;
 	}
-	Hour = FMath::Fmod(Hour, 24.0);
-	if (Hour < 0.0)
+	SkyHour = FMath::Fmod(SkyHour, 24.0);
+	if (SkyHour < 0.0)
 	{
-		Hour += 24.0;
+		SkyHour += 24.0;
 	}
 
 	if (GetConfiguredSkyDayRealSeconds() > 0.f)
 	{
-		ServerSkyDayFraction = Hour / 24.0;
+		ServerSkyDayFraction = SkyHour / 24.0;
 	}
 	else
 	{
 		const double NowHour = FDAWorldTime::Compute(GetDefault<UDAWorldEnvironmentSettings>()->Time, ServerWorldSeconds).WorldHour;
-		double HoursAhead = FMath::Fmod(Hour - NowHour + 24.0, 24.0);
+		double HoursAhead = FMath::Fmod(SkyHour - NowHour + 24.0, 24.0);
 		if (HoursAhead < 0.0)
 		{
 			HoursAhead += 24.0;
 		}
 		AdminAdvanceWorldTime(HoursAhead * 3600.0);
-		ServerSkyDayFraction = Hour / 24.0;
+		ServerSkyDayFraction = SkyHour / 24.0;
 	}
 	PublishTimeSync();
 	ForceNetUpdate();
-	UE_LOG(LogDASimulation, Log, TEXT("World environment: sky set to hour %.2f by admin."), Hour);
+	UE_LOG(LogDASimulation, Log, TEXT("World environment: sky set to hour %.2f by admin."), SkyHour);
 	return true;
 }
 
