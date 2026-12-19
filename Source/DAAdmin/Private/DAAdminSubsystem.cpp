@@ -267,3 +267,25 @@ void UDAAdminSubsystem::KeepAlive(UObject* Object)
 		KeptAlive.AddUnique(Object);
 	}
 }
+
+AActor* UDAAdminSubsystem::GetSelected(const APlayerController* PlayerController) const
+{
+	const TWeakObjectPtr<AActor>* Found = Selected.Find(PlayerController);
+	return Found ? Found->Get() : nullptr;
+}
+
+void UDAAdminSubsystem::SetSelected(const APlayerController* PlayerController, AActor* Actor)
+{
+	if (PlayerController)
+	{
+		Selected.Add(PlayerController, Actor);
+	}
+}
+
+FString UDAAdminSubsystem::GetMapSaveDir() const
+{
+	const UWorld* World = GetWorld();
+	// PIE prefixes the map name (UEDPIE_0_); strip it so PIE and packaged runs share files.
+	const FString Map = World ? UWorld::RemovePIEPrefix(World->GetMapName()) : FString(TEXT("Unknown"));
+	return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("DAAdmin"), Map);
+}

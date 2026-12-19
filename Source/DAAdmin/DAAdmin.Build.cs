@@ -33,6 +33,9 @@ public class DAAdmin : ModuleRules
 			"DAEncounters",
 			"DAQuests",
 			"DALivelihoods",
+			// Bookmarks, test states and placed props are saved as JSON under Saved/DAAdmin on the server.
+			"Json",
+			"JsonUtilities",
 		});
 
 		// Developer cheats (god mode, free items and coin, speed) are compiled out of Shipping builds entirely.

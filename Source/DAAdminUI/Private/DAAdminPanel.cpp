@@ -207,7 +207,7 @@ void UDAAdminPanel::Build()
 	Tabs->SetInnerSlotPadding(FVector2D(4.f, 4.f));
 	AddButtons(Tabs, Make, {
 		{TEXT("Quick"), TEXT("#tab:0")}, {TEXT("Players"), TEXT("#tab:1")}, {TEXT("World"), TEXT("#tab:2")},
-		{TEXT("Spawn"), TEXT("#tab:3")}, {TEXT("Help"), TEXT("#tab:4")}});
+		{TEXT("Spawn"), TEXT("#tab:3")}, {TEXT("Help"), TEXT("#tab:4")}, {TEXT("Build"), TEXT("#tab:5")}});
 	if (UVerticalBoxSlot* TabSlot = Column->AddChildToVerticalBox(Tabs))
 	{
 		TabSlot->SetPadding(FMargin(0.f, 6.f));
@@ -345,6 +345,30 @@ void UDAAdminPanel::Build()
 			{TEXT("All my commands"), TEXT("help")}, {TEXT("Enemy IDs"), TEXT("enemies")}, {TEXT("Factions"), TEXT("factions")}});
 	}
 
+	// ---- Build (page 5) ----
+	{
+		UVerticalBox* Page = NewPage();
+		UHorizontalBox* Row = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
+		Row->AddChildToHorizontalBox(MakeField(TEXT("Name (bookmark or test state)"), 240.f, NameField));
+		Page->AddChildToVerticalBox(Row);
+		AddButtons(MakeButtonGroup(Page, TEXT("Bookmarks (this map)")), Make, {
+			{TEXT("Save here"), TEXT("mark {name}")}, {TEXT("Go"), TEXT("go {name}")}, {TEXT("Delete"), TEXT("unmark {name}")},
+			{TEXT("List"), TEXT("marks")}});
+		AddButtons(MakeButtonGroup(Page, TEXT("Test states (position, bag, coin, time, weather)")), Make, {
+			{TEXT("Save"), TEXT("state save {name}")}, {TEXT("Load"), TEXT("state load {name}")}, {TEXT("Delete"), TEXT("state delete {name}")},
+			{TEXT("List"), TEXT("state list")}});
+		AddButtons(MakeButtonGroup(Page, TEXT("Place block-out props (where you aim)")), Make, {
+			{TEXT("Cube"), TEXT("place cube")}, {TEXT("Big cube"), TEXT("place cube 4")}, {TEXT("Sphere"), TEXT("place sphere")},
+			{TEXT("Cylinder"), TEXT("place cylinder")}, {TEXT("Cone"), TEXT("place cone")}, {TEXT("Plane"), TEXT("place plane 4")},
+			{TEXT("Select aimed"), TEXT("select")}, {TEXT("Grid"), TEXT("grid")}});
+		AddButtons(MakeButtonGroup(Page, TEXT("Edit selected prop")), Make, {
+			{TEXT("X+"), TEXT("nudge 1 0 0")}, {TEXT("X-"), TEXT("nudge -1 0 0")}, {TEXT("Y+"), TEXT("nudge 0 1 0")}, {TEXT("Y-"), TEXT("nudge 0 -1 0")},
+			{TEXT("Up"), TEXT("nudge 0 0 1")}, {TEXT("Down"), TEXT("nudge 0 0 -1")}, {TEXT("Turn +15"), TEXT("rot 15")}, {TEXT("Turn -15"), TEXT("rot -15")},
+			{TEXT("Scale 1"), TEXT("scale 1")}, {TEXT("Scale 2"), TEXT("scale 2")}, {TEXT("Duplicate"), TEXT("dup")}, {TEXT("Delete"), TEXT("del")}});
+		AddButtons(MakeButtonGroup(Page, TEXT("All props on this map")), Make, {
+			{TEXT("Save"), TEXT("props save")}, {TEXT("Load"), TEXT("props load")}, {TEXT("Remove all"), TEXT("props clear")}, {TEXT("Count"), TEXT("props list")}});
+	}
+
 	// Command line and log, under the pages.
 	UHorizontalBox* CommandRow = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 	CommandField = WidgetTree->ConstructWidget<UEditableTextBox>(UEditableTextBox::StaticClass());
@@ -448,6 +472,7 @@ FString UDAAdminPanel::Fill(const FString& Template) const
 	Out.ReplaceInline(TEXT("{player}"), Player.IsEmpty() ? TEXT("me") : *(TEXT("\"") + Player + TEXT("\"")));
 	Out.ReplaceInline(TEXT("{item}"), *Item);
 	Out.ReplaceInline(TEXT("{count}"), *Count);
+	Out.ReplaceInline(TEXT("{name}"), *(NameField ? NameField->GetText().ToString().TrimStartAndEnd() : FString()));
 	return Out;
 }
 
@@ -492,6 +517,11 @@ void UDAAdminPanel::RunTemplate(const FString& Template)
 		return;
 	}
 
+	if (Template.Contains(TEXT("{name}")) && (!NameField || NameField->GetText().IsEmpty()))
+	{
+		AddLogLine(TEXT("Type a name first."), false);
+		return;
+	}
 	if (Template.Contains(TEXT("{item}")) && (!ItemField || ItemField->GetText().IsEmpty()))
 	{
 		AddLogLine(TEXT("Type an item ID first."), false);

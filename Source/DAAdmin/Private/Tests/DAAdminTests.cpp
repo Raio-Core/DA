@@ -165,4 +165,19 @@ bool FDAAdminDurationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAAdminBuildMathTest, "DA.Admin.Build.SnapAndNames", DAAdminTests::Flags)
+bool FDAAdminBuildMathTest::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("grid snap"), DAAdmin::SnapToGrid(FVector(74.0, -26.0, 125.0), 50.0), FVector(50.0, -50.0, 150.0));
+	TestEqual(TEXT("no grid"), DAAdmin::SnapToGrid(FVector(1.5, 2.5, 3.5), 0.0), FVector(1.5, 2.5, 3.5));
+	TestTrue(TEXT("angle snap"), FMath::IsNearlyEqual(DAAdmin::SnapAngle(37.0, 15.0), 30.0));
+	TestTrue(TEXT("angle wraps"), FMath::IsNearlyEqual(DAAdmin::SnapAngle(350.0, 15.0), -15.0));
+	TestTrue(TEXT("free angle wraps"), FMath::IsNearlyEqual(DAAdmin::SnapAngle(-190.0, 0.0), 170.0));
+	TestEqual(TEXT("name cleaned"), DAAdmin::SanitizeName(TEXT("../boss fight #2")), FString(TEXT("bossfight2")));
+	TestEqual(TEXT("name kept"), DAAdmin::SanitizeName(TEXT("Hollow_Gate-1")), FString(TEXT("Hollow_Gate-1")));
+	TestTrue(TEXT("nothing left"), DAAdmin::SanitizeName(TEXT("../..")).IsEmpty());
+	TestEqual(TEXT("length cap"), DAAdmin::SanitizeName(FString::ChrN(100, TEXT('a'))).Len(), 48);
+	return true;
+}
+
 #endif
