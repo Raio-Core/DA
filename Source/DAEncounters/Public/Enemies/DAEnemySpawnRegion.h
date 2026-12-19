@@ -9,6 +9,8 @@
 
 class ADAEnemyCharacter;
 class UDASpawnTable;
+
+/** The built-in table a region uses when it has no SpawnTable asset. */
 class UDAEnemyDefinition;
 
 /**
@@ -33,9 +35,20 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn")
 	TSoftObjectPtr<UDASpawnTable> SpawnTable;
 
-	/** With no SpawnTable set, fill the region from the built-in starter table (wolves, bandits, skeletons, a brute). */
+	/** With no SpawnTable set, fill the region from the built-in StarterTable. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn")
 	bool bUseStarterTableWhenEmpty = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn", meta = (EditCondition = "bUseStarterTableWhenEmpty"))
+	EDAStarterSpawnTable StarterTable = EDAStarterSpawnTable::Wilds;
+
+	/** For StarterTable OutlawCamp: the power the outlaws came from, e.g. Faction_EmberCrown or Faction_LastWard. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn", meta = (EditCondition = "bUseStarterTableWhenEmpty && StarterTable == EDAStarterSpawnTable::OutlawCamp"))
+	FName StarterFaction;
+
+	/** For StarterTable BossLair: the boss, e.g. Boss_GraftKnot, Boss_SealEater, Boss_PyreWarden, Boss_HillReturned. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn", meta = (EditCondition = "bUseStarterTableWhenEmpty && StarterTable == EDAStarterSpawnTable::BossLair"))
+	FName StarterBoss;
 
 	/** Enemies appear anywhere inside this radius of the region's centre, in cm. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Spawn", meta = (ClampMin = "100.0", Units = "cm"))

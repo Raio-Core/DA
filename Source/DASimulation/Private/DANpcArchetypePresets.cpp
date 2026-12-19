@@ -61,12 +61,16 @@ namespace DANpcArchetypePresetsPrivate
 		if (Role == TEXT("Carpenter"))
 		{
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleCarpenter", "carpenter");
+			// A day or so of materials to start with; after that they buy inputs at the market like anyone.
+			A.StartingItems.Append({FDAItemAmount(TEXT("Item_Log"), 6), FDAItemAmount(TEXT("Item_Bone"), 3)});
 			A.WorkRecipes = {RecipeAsset(TEXT("Recipe_SawPlanks")), RecipeAsset(TEXT("Recipe_FletchArrows"))};
 			Trade.Goods.Append({Good(TEXT("Item_Log"), 4, 10, 4), Good(TEXT("Item_Bone"), 2, 6, 2), Good(TEXT("Item_Plank"), 2, 0, 3), Good(TEXT("Item_Arrow"), 0, 0, 1)});
 		}
 		else if (Role == TEXT("Smith"))
 		{
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleSmith", "smith");
+			// A day or so of materials to start with; after that they buy inputs at the market like anyone.
+			A.StartingItems.Append({FDAItemAmount(TEXT("Item_IronOre"), 8)});
 			Trade.StartingCoins = 600;
 			A.WorkRecipes = {RecipeAsset(TEXT("Recipe_SmeltIron")), RecipeAsset(TEXT("Recipe_Pickaxe")), RecipeAsset(TEXT("Recipe_Dagger")),
 				RecipeAsset(TEXT("Recipe_Axe")), RecipeAsset(TEXT("Recipe_Spear")), RecipeAsset(TEXT("Recipe_Sword"))};
@@ -77,6 +81,8 @@ namespace DANpcArchetypePresetsPrivate
 		else if (Role == TEXT("Tanner"))
 		{
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleTanner", "tanner");
+			// A day or so of materials to start with; after that they buy inputs at the market like anyone.
+			A.StartingItems.Append({FDAItemAmount(TEXT("Item_Hide"), 6)});
 			A.WorkRecipes = {RecipeAsset(TEXT("Recipe_TanHide")), RecipeAsset(TEXT("Recipe_LeatherJerkin"))};
 			Trade.Goods.Append({Good(TEXT("Item_Hide"), 4, 10, 6), Good(TEXT("Item_Sinew"), 2, 6, 2), Good(TEXT("Item_Fur"), 0, 0, 18),
 				Good(TEXT("Item_Leather"), 4, 0, 12), Good(TEXT("Item_LeatherJerkin"), 0, 0, 90)});
@@ -84,6 +90,8 @@ namespace DANpcArchetypePresetsPrivate
 		else if (Role == TEXT("Cook"))
 		{
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleCook", "cook");
+			// A day or so of materials to start with; after that they buy inputs at the market like anyone.
+			A.StartingItems.Append({FDAItemAmount(TEXT("Item_RawMeat"), 6), FDAItemAmount(TEXT("Item_Salt"), 2)});
 			A.WorkRecipes = {RecipeAsset(TEXT("Recipe_CookMeat")), RecipeAsset(TEXT("Recipe_SaltMeat")), RecipeAsset(TEXT("Recipe_BakeBread"))};
 			Trade.Goods = {Good(TEXT("Item_RawMeat"), 4, 12, 3), Good(TEXT("Item_Salt"), 2, 6, 2),
 				Good(TEXT("Item_CookedMeat"), 3, 0, 6), Good(TEXT("Item_SaltedMeat"), 3, 0, 8)};
@@ -100,6 +108,9 @@ namespace DANpcArchetypePresetsPrivate
 		else if (Role == TEXT("Soldier"))
 		{
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleSoldier", "soldier");
+			// The watch: soldiers stand guard from early morning into the evening.
+			A.ShiftStartHour = 6.f;
+			A.ShiftEndHour = 20.f;
 			A.StartingItems.Add(FDAItemAmount(TEXT("Item_Spear"), 1));
 			Trade.StartingCoins = 150;
 		}
@@ -107,6 +118,22 @@ namespace DANpcArchetypePresetsPrivate
 		{
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleLabourer", "labourer");
 			Trade.StartingCoins = 60;
+		}
+		// Crafters keep a shop: players buy their surplus and sell them their inputs, face to face, at the NPC's own prices.
+		if (Role == TEXT("Carpenter") || Role == TEXT("Smith") || Role == TEXT("Tanner") || Role == TEXT("Cook"))
+		{
+			A.Shop.bKeepsShop = true;
+		}
+		if (Role == TEXT("Cook"))
+		{
+			// The cookhouse fire is kept late.
+			A.Shop.OpenHour = 5.f;
+			A.Shop.CloseHour = 23.f;
+		}
+		else if (Role == TEXT("Smith"))
+		{
+			// Arms are dear and the smith knows it.
+			A.Shop.MarkupPercent = 140;
 		}
 		A.DisplayName = FText::FromString(FString::Printf(TEXT("%s %s"), *Faction, *Role));
 	}
