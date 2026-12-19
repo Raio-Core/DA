@@ -74,10 +74,18 @@ NPCs are processed in ID order. Dead NPCs are skipped entirely.
    `StarvationDeathSimHours`, the NPC dies. This is off (0) by default so a missing food chain can't empty a
    town; turn it on per archetype once the economy can feed them.
 5. **Choosing.** An idle NPC rests if Rest or Safety is below its threshold. Otherwise it starts the first
-   recipe in its `WorkRecipes` list that it has the inputs for. Otherwise it stays idle.
+   recipe in its `WorkRecipes` list that it has the inputs for. Otherwise, during its shift (`bWorksShifts`,
+   `ShiftStartHour`..`ShiftEndHour` on the world clock, default 07:00 to 18:00, soldiers 06:00 to 20:00; a start
+   after the end wraps midnight), it works its trade in blocks of `ShiftBlockSimHours` (cut to end with the shift):
+   `Working` with no recipe, which makes nothing but sends its body to its work spot. Otherwise it stays idle.
+   Crafting always comes first, at any hour. The world-clock hour comes from `FDANpcSimContext::HourAt`
+   (`CalendarOffsetSeconds` = the world time rules' start hour and day).
+
+Preset crafters start with a day or so of materials (carpenter 6 logs and 3 bones, smith 8 iron ore, tanner 6 hides,
+cook 6 raw meat and 2 salt); after that they buy inputs at the market or post work orders like anyone.
 
 Each of these raises an `FDANpcEvent` (Ate, StartedResting, FinishedResting, StartedWork, Crafted,
-CraftFailed, Died). The subsystem broadcasts them through `OnNpcEvent`, and the social system turns each Died
+CraftFailed, FinishedShift, Died). The subsystem broadcasts them through `OnNpcEvent`, and the social system turns each Died
 event into memories (see below).
 
 Safety has no threat model yet. It decays at its archetype rate (0 by default) and recovers by resting at home.

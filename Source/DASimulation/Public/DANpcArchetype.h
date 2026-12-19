@@ -210,6 +210,28 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Work", meta = (ClampMin = "0.01", UIMin = "0.01"))
 	float WorkTimeMultiplier = 1.f;
 
+	/**
+	 * With nothing it can craft (no recipes, or no materials), the NPC still works its trade during the shift hours: it
+	 * goes to its work spot and works there in blocks of ShiftBlockSimHours. Produces nothing; it is what labourers,
+	 * guards and crafters waiting on materials do with their day. Crafting always comes first.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Work")
+	bool bWorksShifts = true;
+
+	/** World-clock hour the shift starts. A start later than the end makes a night shift (e.g. 20 to 6). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Work", meta = (EditCondition = "bWorksShifts", ClampMin = "0.0", ClampMax = "24.0", Units = "Hours"))
+	float ShiftStartHour = 7.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Work", meta = (EditCondition = "bWorksShifts", ClampMin = "0.0", ClampMax = "24.0", Units = "Hours"))
+	float ShiftEndHour = 18.f;
+
+	/** Length of one stretch of shift work before the NPC looks again at its needs and recipes (eats, rests, crafts). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Work", meta = (EditCondition = "bWorksShifts", ClampMin = "0.1", UIMax = "8.0", Units = "Hours"))
+	float ShiftBlockSimHours = 2.f;
+
+	/** True if a world-clock hour (0..24) falls in this archetype's shift. */
+	bool IsShiftHour(float Hour) const;
+
 	// ---- Inventory ----
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Inventory", meta = (ClampMin = "1", UIMin = "1"))
