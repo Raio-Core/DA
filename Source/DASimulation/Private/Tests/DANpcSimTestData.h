@@ -61,6 +61,8 @@ namespace DANpcSimulationTests
 		UDANpcArchetype* AddArchetype(FName ArchetypeId)
 		{
 			UDANpcArchetype* Def = NewObject<UDANpcArchetype>(Package.Get(), ArchetypeId, RF_Transient);
+			// Tests that want shift work turn it on; the rest test needs, crafting and trade on their own.
+			Def->bWorksShifts = false;
 			Archetypes.Add(ArchetypeId, TStrongObjectPtr<UDANpcArchetype>(Def));
 			return Def;
 		}

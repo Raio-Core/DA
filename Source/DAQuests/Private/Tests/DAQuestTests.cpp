@@ -41,6 +41,7 @@ namespace DAQuestTests
 		FName AddArchetype(const TCHAR* Name, float StartHunger, float StartSafety)
 		{
 			UDANpcArchetype* Archetype = NewObject<UDANpcArchetype>(Package.Get(), Name, RF_Transient);
+			Archetype->bWorksShifts = false;
 			Archetype->Hunger = FDANeedRule(0.f, StartHunger, 0.4f);
 			Archetype->Rest = FDANeedRule(0.f, 1.f, 0.4f);
 			Archetype->Safety = FDANeedRule(0.f, StartSafety, 0.4f);
