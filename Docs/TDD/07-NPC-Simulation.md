@@ -212,18 +212,28 @@ Memories and family links live on the records. When world saving lands, also sav
 - No RPC reaches the simulation. Items enter or leave an NPC's inventory only through server code calling the
   shared `FDAInventory` rules, the same ones player inventories use.
 
-## Actors (hook only)
+## Actors (NPC bodies)
 
-No actors are spawned yet. The hooks for the proxy system that will spawn stand-in actors near players:
+`UDASimulationNpcProxySubsystem` (server) checks around each player every `RelevanceCheckInterval` seconds and spawns
+an `ADASimulationNpc` for each living NPC whose home is within `RelevanceRadius`, up to `MaxProxies`; it removes the
+body once every player is past `DespawnRadius`. The record stays the truth; the body only shows it, passes talk
+requests on (`OnTalkNative`) and reports being killed.
 
-- `GetAliveNpcsNear(Origin, Radius)`: living NPCs whose home is near a point, in ID order.
-- `OnNpcEvent`: what happened, so a proxy actor can play it out (eat, start work, die).
-- `FDANpcRecord::bHasProxyActor`: reserved for the proxy system to mark NPCs an actor is standing in for.
-- `HomeLocation` and `HomeRegion` on each record.
+Designer options, Project Settings > Game > DarkAge Simulation > NPC Bodies:
+- `bNpcBodiesEnabled` (on): turn every body off without touching the simulation.
+- `DefaultBodyLooks`: mesh + animation Blueprint + weight, for archetypes with no `Mesh` of their own (every code
+  preset). Picked from the NPC's ID, so an NPC looks the same on every machine and every visit. Defaults are the
+  template mannequins; point them at a character pack in `Content/ThirdParty` to dress the world.
+- `GroundTraceUp` / `GroundTraceDown`: how bodies find the ground under their home point.
 
-The plan: a proxy subsystem checks around each player every few seconds, spawns a lightweight replicated actor
-for each nearby NPC that reads its record, and despawns it when players leave. The record stays the truth;
-the actor only shows it.
+Per archetype, `Mesh` and `AnimClass` on the `DANpcArchetype` asset win over the defaults. A Blueprint body class
+(for a nameplate widget, different capsule or effects) goes in `DefaultGame.ini` under
+`[/Script/DASimulation.DASimulationNpcProxySubsystem]` as `SimulationNpcClass`; empty uses `ADASimulationNpc`.
+
+NPCs exist only where something adds them: in `Lvl_SunderedReach` each site has a `DASettlement` actor
+(placed by `scripts/editor/place_settlements.py`, population table `PEOPLE`) that founds its region once.
+
+Not yet: bodies stand at home. Walking between home, work and market from the record's current activity is next.
 
 ## Content setup
 

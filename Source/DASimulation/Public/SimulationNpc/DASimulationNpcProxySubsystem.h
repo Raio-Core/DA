@@ -16,7 +16,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDANpcProxyEventSignature, FDANpcId,
  * Server only. Keeps a stand-in actor (ADASimulationNpc) at the home of each living NPC near a player, and removes it
  * when everyone has left. The NPC lives on in the simulation either way.
  *
- * Off until SimulationNpcClass is set in DefaultGame.ini:
+ * On by default (Project Settings > DarkAge Simulation > NPC Bodies > bNpcBodiesEnabled), spawning the C++
+ * ADASimulationNpc with the project's default body looks. To use a Blueprint body instead, set in DefaultGame.ini:
  *   [/Script/DASimulation.DASimulationNpcProxySubsystem]
  *   SimulationNpcClass=/Game/DarkAge/Characters/NPC/BP_SimulationNpc.BP_SimulationNpc_C
  */
@@ -51,7 +52,7 @@ public:
 	UPROPERTY(Config)
 	float RelevanceCheckInterval = 2.f;
 
-	/** The actor to spawn. Empty turns the whole system off. */
+	/** The actor to spawn. Empty = ADASimulationNpc itself. */
 	UPROPERTY(Config)
 	TSoftClassPtr<ADASimulationNpc> SimulationNpcClass;
 
@@ -77,6 +78,9 @@ public:
 
 private:
 	void UpdateRelevance();
+
+	/** Where a body for an NPC living at Home stands: on the ground below or above Home, else at Home. */
+	FTransform FindSpawnTransform(const FVector& Home) const;
 
 	TMap<FDANpcId, TWeakObjectPtr<ADASimulationNpc>> ActiveProxies;
 

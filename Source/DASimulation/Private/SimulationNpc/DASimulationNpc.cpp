@@ -8,6 +8,7 @@
 #include "DAAttributeSet.h"
 #include "DANpcArchetype.h"
 #include "DANpcSimulationSubsystem.h"
+#include "DASimulationSettings.h"
 #include "DAPlayerState.h"
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -24,6 +25,13 @@ ADASimulationNpc::ADASimulationNpc()
 
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.TickInterval = 0.1f;
+
+	// Same proportions as the template characters, so mannequin-sized meshes stand on the floor facing forward.
+	// A Blueprint subclass can move these for a pack whose meshes are built differently.
+	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.f);
+	GetMesh()->SetRelativeLocationAndRotation(FVector(0.f, 0.f, -96.f), FRotator(0.f, -90.f, 0.f));
+	// Far-off bodies skip bone updates when nobody can see them.
+	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 
 	// No controller drives these yet; this lets them fall to the ground and stand on it.
 	GetCharacterMovement()->bRunPhysicsWithNoController = true;
@@ -140,15 +148,25 @@ void ADASimulationNpc::OnRep_Archetype()
 
 void ADASimulationNpc::ApplyVisuals()
 {
-	if (!Archetype)
+	// The archetype's own look wins. Code-preset archetypes have none, and are null on clients anyway, so those NPCs
+	// get a project default picked from the replicated ID: the same look on the server and every client.
+	TSoftObjectPtr<USkeletalMesh> MeshRef;
+	TSoftClassPtr<UAnimInstance> AnimRef;
+	if (Archetype && !Archetype->Mesh.IsNull())
 	{
-		return;
+		MeshRef = Archetype->Mesh;
+		AnimRef = Archetype->AnimClass;
 	}
-	if (USkeletalMesh* MeshAsset = Archetype->Mesh.LoadSynchronous())
+	else if (const FDANpcBodyLook* Look = GetDefault<UDASimulationSettings>()->PickDefaultBodyLook(NpcId.Value))
+	{
+		MeshRef = Look->Mesh;
+		AnimRef = Look->AnimClass;
+	}
+	if (USkeletalMesh* MeshAsset = MeshRef.LoadSynchronous())
 	{
 		GetMesh()->SetSkeletalMesh(MeshAsset);
 	}
-	if (UClass* AnimClass = Archetype->AnimClass.LoadSynchronous())
+	if (UClass* AnimClass = AnimRef.LoadSynchronous())
 	{
 		GetMesh()->SetAnimInstanceClass(AnimClass);
 	}
