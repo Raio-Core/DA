@@ -1097,7 +1097,7 @@ int32 UDAUIMinimap::NativePaint(const FPaintArgs& Args, const FGeometry& Allotte
 	if (Settings->bShowCoordinates && bHasPlayer)
 	{
 		const FString Coords = FString::Printf(TEXT("%s %03d   %d m E, %d m N"), DAUIMapLogic::HeadingLabel(PlayerHeading),
-			FMath::RoundToInt(PlayerHeading) % 360, FMath::RoundToInt(PlayerXY.Y / 100.0), FMath::RoundToInt(PlayerXY.X / 100.0));
+			FMath::RoundToInt(PlayerHeading) % 360, FMath::RoundToInt32(PlayerXY.Y / 100.0), FMath::RoundToInt32(PlayerXY.X / 100.0));
 		DrawText(Coords, FVector2D(OuterX, TextY), 10, DAUIBuild::DimTextColor(), OuterAlign, Layer);
 		TextY += LineStep;
 	}
