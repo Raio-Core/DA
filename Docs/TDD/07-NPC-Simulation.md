@@ -74,10 +74,18 @@ NPCs are processed in ID order. Dead NPCs are skipped entirely.
    `StarvationDeathSimHours`, the NPC dies. This is off (0) by default so a missing food chain can't empty a
    town; turn it on per archetype once the economy can feed them.
 5. **Choosing.** An idle NPC rests if Rest or Safety is below its threshold. Otherwise it starts the first
-   recipe in its `WorkRecipes` list that it has the inputs for. Otherwise it stays idle.
+   recipe in its `WorkRecipes` list that it has the inputs for. Otherwise, during its shift (`bWorksShifts`,
+   `ShiftStartHour`..`ShiftEndHour` on the world clock, default 07:00 to 18:00, soldiers 06:00 to 20:00; a start
+   after the end wraps midnight), it works its trade in blocks of `ShiftBlockSimHours` (cut to end with the shift):
+   `Working` with no recipe, which makes nothing but sends its body to its work spot. Otherwise it stays idle.
+   Crafting always comes first, at any hour. The world-clock hour comes from `FDANpcSimContext::HourAt`
+   (`CalendarOffsetSeconds` = the world time rules' start hour and day).
+
+Preset crafters start with a day or so of materials (carpenter 6 logs and 3 bones, smith 8 iron ore, tanner 6 hides,
+cook 6 raw meat and 2 salt); after that they buy inputs at the market or post work orders like anyone.
 
 Each of these raises an `FDANpcEvent` (Ate, StartedResting, FinishedResting, StartedWork, Crafted,
-CraftFailed, Died). The subsystem broadcasts them through `OnNpcEvent`, and the social system turns each Died
+CraftFailed, FinishedShift, Died). The subsystem broadcasts them through `OnNpcEvent`, and the social system turns each Died
 event into memories (see below).
 
 Safety has no threat model yet. It decays at its archetype rate (0 by default) and recovers by resting at home.
@@ -261,6 +269,27 @@ posture (bone rotations). A look that sets `AnimClass` uses its Blueprint instea
 `FDASmoothBodies::CanPlayOn` says so (same skeleton, or listed as a Compatible Skeleton); otherwise the body's own clips
 are used. Shipped: Steady, Unhurried, Brisk, Weary, Proud, plus Relaxed, Cheerful, Watchful and Purposeful using the
 MoCap Online pack (UE4 mannequin skeleton, same bone names as the CC bodies) at `/Game/MCO_Mocap_Basics`.
+
+### Activities (work loops at the spot)
+
+Once a body reaches its errand's spot the server sets the replicated `bAtSpot` (`IsAtErrandSpot()`), and every
+machine that draws looks up an activity with `FDANpcActivities::Resolve`: entries in the `Activities` section of
+NpcLooks.json for the errand and the NPC's trade win, else the errand's entries with no `Role`; several fitting entries
+are split by `Weight`, picked from the NPC's ID (the same job every shift, on every machine). The activity's `Clips`
+replace the idles while standing (`UDALocomotionAnimInstance::SetStandingClips`, random order, cross-faded); its `Prop`
+(a static mesh) is attached to `Socket` (default `hand_r`) at `PropLocation`/`PropRotation`/`PropScale`, only while the
+loop really plays. Leaving the spot or a new errand fades back to idles and hides the prop. `bPlayActivities` on the
+body turns it off; `OnActivityChanged` lets a Blueprint add sounds or effects.
+
+Shipped: labourers dig (pickaxe) or chop (hatchet) or crouch at a task; carpenters chop or hammer (mallet); smiths
+strike (mallet); tanners and cooks crouch at their work (cooks hold a wooden spoon); soldiers stand guard in fighting
+stances; anyone else at work stands and listens; at the market NPCs chat and listen, some holding a cup. Clips come
+from Easy Building System (`/Game/EasyBuildingSystem`) and MoCap Online; props from Easy Building System's tools and
+the Medieval Fantasy Kitchen Accessories pack (`/Game/Medieval_Kitchen_Accesories_01`). All three packs are
+git-ignored and copied into Content per machine. The clips are on UE4-mannequin skeletons, so they play on CC bodies
+only once both packs' `UE4_Mannequin_Skeleton` assets are listed as Compatible Skeletons on `SKEL_CC_Male` and
+`SKEL_CC_Female`; until then the NPC stands with its idles and holds nothing. Prop offsets ship at zero and need
+tuning in the editor.
 
 ### Smooth at a distance
 

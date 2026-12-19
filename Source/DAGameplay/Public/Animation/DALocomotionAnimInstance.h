@@ -136,6 +136,14 @@ public:
 	const FQuat& GetLookHeadDelta() const { return LookHeadDelta; }
 	const FQuat& GetLookEyeDelta() const { return LookEyeDelta; }
 
+	/**
+	 * Clips to loop while standing instead of the idles (a work loop: chopping, digging, chatting at a stall), played in
+	 * random order with a cross-fade. Cross-fades in from whatever is playing now. Empty = back to the idles.
+	 */
+	void SetStandingClips(const TArray<UAnimSequenceBase*>& Clips);
+
+	bool HasStandingClips() const { return StandingClips.Num() > 0; }
+
 	/** Seconds to fade between standing and moving, and between idles. */
 	float BlendTime = 0.25f;
 	float IdleBlendTime = 0.5f;
@@ -197,8 +205,22 @@ private:
 	float Phase = 0.f;
 	bool bMoving = false;
 
-	/** Two idle slots that cross-fade. */
-	int32 IdleClip[2] = { INDEX_NONE, INDEX_NONE };
+	/** Work loop that replaces the idles while standing (SetStandingClips). */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UAnimSequenceBase>> StandingClips;
+
+	/** The clips standing still picks from: the work loop if set, else the idles. */
+	const TArray<TObjectPtr<UAnimSequenceBase>>& StandPool() const { return StandingClips.Num() > 0 ? StandingClips : Set.Idles; }
+
+	/** Starts Clip in the slot that is not active and makes it active (the old one fades out). */
+	void CrossFadeTo(UAnimSequenceBase* Clip, float StartTime);
+
+	/** A random clip from the stand pool, not Avoid if there is another. */
+	UAnimSequenceBase* PickStandClip(const UAnimSequenceBase* Avoid);
+
+	/** Two standing slots that cross-fade (idles or the work loop). */
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequenceBase> IdleClip[2];
 	float IdleTime[2] = { 0.f, 0.f };
 	float IdleWeight[2] = { 0.f, 0.f };
 	int32 ActiveIdleSlot = 0;
