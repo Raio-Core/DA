@@ -714,3 +714,9 @@ FDAPersonRef UDANpcSimulationSubsystem::GetPlayerPerson(const APlayerState* Play
 	}
 	return FDAPersonRef::FromPlayer(PlayerPersons.FindOrAssign(UDAMarketComponent::MakeTraderId(PlayerState).Key));
 }
+
+void UDANpcSimulationSubsystem::SetTimeRatio(double NewRatio)
+{
+	Clock.Configure(NewRatio, Clock.GetStepSimSeconds(), Clock.GetMaxStepsPerAdvance());
+	UE_LOG(LogDASimulation, Log, TEXT("Simulation time ratio set to %.2f."), Clock.GetTimeRatio());
+}

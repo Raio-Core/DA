@@ -1,7 +1,7 @@
 # 14 · Admin and debug suite
 
 Status: **UNBUILT**. Written in the cloud without an Unreal compiler; nothing here has been compiled or run.
-Branch `feature/admin-core` (piece 1 of the suite). Module `DAAdmin`, loaded by every target.
+Branches `feature/admin-core` (piece 1) and `feature/admin-world` (piece 2, world commands). Module `DAAdmin`, loaded by every target.
 
 ## How to use it
 
@@ -26,6 +26,12 @@ Press `~` and type `da help`. In the editor (PIE) and in single-player you are a
 | `da kill [target/me/player]` | Developer, **dev builds only** | Kill what you look at. |
 | `da coin <amount> [player]` | Developer, **dev builds only** | Add coin (`250`, `5s`, `"3l 4s 2d"`). |
 | `da give <item id> [count] [player]` | Developer, **dev builds only** | Put items in a bag. |
+| `da clock` | Moderator | Day, season, sky time, world time, time speed. |
+| `da sim` | Moderator | NPC simulation: running, living/total NPCs, simulated time, speed. |
+| `da time <hour or hh:mm>` | Developer | Move the sun and moon (`da time 21:30`). |
+| `da weather [state] [0-1] [length] [region]` | Developer | No args lists every region's weather. `da weather storm 0.8 3h reach`. No region = everywhere. Holds for the length (default 6 world hours), then the seeded weather carries on. |
+| `da skip <length>` | Developer, **dev builds only** | Skip world time (`30m`, `6h`, `2d`, `"1d 6h"`): date, season, moon, weather jump. NPCs are not fast-forwarded. |
+| `da timescale <ratio / pause / reset>` | Developer, **dev builds only** | World seconds per real second for everything; `pause` stops the world. |
 
 Player names match exactly first, then by a unique part of the name. Quote names with spaces.
 
@@ -49,8 +55,9 @@ Player names match exactly first, then by a unique part of the name. Quote names
 
 ## Next pieces (one PR each, in this order unless Raioix changes it)
 
-1. **World commands.** `da time <hour>`, `da timescale <x>`, `da weather <state> [region]`, NPC mood/drive edits.
-   Needs small server hooks on `ADAWorldEnvironment` and the simulation subsystem.
+1. ~~World commands~~ (piece 2). Server hooks added: `ADAWorldEnvironment::AdminSetSkyHour / AdminAdvanceWorldTime /
+   AdminSetTimeRatio / AdminForceWeather`, `UDANpcSimulationSubsystem::SetTimeRatio`, `FDAWeatherTimeline::ForceCurrent`.
+   NPC mood and drive edits moved to Inspect, where you pick the NPC first.
 2. **Spawning.** `da spawn enemy|animal|npc <id> [count]`, `da despawn target`, `da killall [radius]`, faction standing
    and infamy edits, quest grant/complete/reset.
 3. **Admin panel (DAUI).** A C++-built window (F10) for staff: player list with buttons, teleport bookmarks, item and

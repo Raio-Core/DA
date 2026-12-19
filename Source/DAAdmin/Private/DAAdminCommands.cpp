@@ -360,3 +360,98 @@ bool DAAdmin::ParseCoins(const FString& Text, int64& OutPence)
 	OutPence = Total;
 	return true;
 }
+
+bool DAAdmin::ParseDuration(const FString& Text, double& OutSeconds)
+{
+	const FString T = Text.TrimStartAndEnd().ToLower();
+	if (T.IsEmpty())
+	{
+		return false;
+	}
+	if (T.IsNumeric())
+	{
+		const double Hours = FCString::Atod(*T);
+		if (!FMath::IsFinite(Hours) || Hours <= 0.0)
+		{
+			return false;
+		}
+		OutSeconds = Hours * 3600.0;
+		return true;
+	}
+
+	double Total = 0.0;
+	int32 i = 0;
+	bool bAny = false;
+	while (i < T.Len())
+	{
+		if (FChar::IsWhitespace(T[i]))
+		{
+			++i;
+			continue;
+		}
+		const int32 NumStart = i;
+		while (i < T.Len() && (FChar::IsDigit(T[i]) || T[i] == TEXT('.')))
+		{
+			++i;
+		}
+		if (i == NumStart || i >= T.Len())
+		{
+			return false;
+		}
+		const double Value = FCString::Atod(*T.Mid(NumStart, i - NumStart));
+		double PerUnit = 0.0;
+		switch (T[i])
+		{
+		case TEXT('s'): PerUnit = 1.0; break;
+		case TEXT('m'): PerUnit = 60.0; break;
+		case TEXT('h'): PerUnit = 3600.0; break;
+		case TEXT('d'): PerUnit = 86400.0; break;
+		default: return false;
+		}
+		++i;
+		Total += Value * PerUnit;
+		bAny = true;
+	}
+	// Ten world years is plenty for testing; anything bigger is a typo.
+	if (!bAny || !FMath::IsFinite(Total) || Total <= 0.0 || Total > 86400.0 * 3650.0)
+	{
+		return false;
+	}
+	OutSeconds = Total;
+	return true;
+}
+
+bool DAAdmin::ParseHour(const FString& Text, double& OutHour)
+{
+	const FString T = Text.TrimStartAndEnd();
+	FString HourPart = T;
+	FString MinutePart;
+	double Hour = 0.0;
+	if (T.Split(TEXT(":"), &HourPart, &MinutePart))
+	{
+		if (!HourPart.IsNumeric() || !MinutePart.IsNumeric() || HourPart.Contains(TEXT(".")) || MinutePart.Contains(TEXT(".")))
+		{
+			return false;
+		}
+		const double Minutes = FCString::Atod(*MinutePart);
+		if (Minutes < 0.0 || Minutes >= 60.0)
+		{
+			return false;
+		}
+		Hour = FCString::Atod(*HourPart) + Minutes / 60.0;
+	}
+	else
+	{
+		if (!T.IsNumeric())
+		{
+			return false;
+		}
+		Hour = FCString::Atod(*T);
+	}
+	if (!FMath::IsFinite(Hour) || Hour < 0.0 || Hour >= 24.0)
+	{
+		return false;
+	}
+	OutHour = Hour;
+	return true;
+}

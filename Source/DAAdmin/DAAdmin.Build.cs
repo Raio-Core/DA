@@ -27,6 +27,8 @@ public class DAAdmin : ModuleRules
 			"GameplayTags",
 			// Player state, wallet, inventory, item catalog, attribute set, State.Invulnerable tag.
 			"DAGameplay",
+			// World clock, weather and the NPC simulation ("da time", "da weather", "da sim").
+			"DASimulation",
 		});
 
 		// Developer cheats (god mode, free items and coin, speed) are compiled out of Shipping builds entirely.

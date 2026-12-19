@@ -116,6 +116,32 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "DA|World")
 	FDAWeatherChangedSignature OnWeatherChanged;
 
+	// ---- Admin and scripted control (server only; each returns false and changes nothing on a client) ----
+
+	/**
+	 * Puts the sun and moon at Hour (0-24). With its own sky clock (the default) only the sky moves; if the sky
+	 * follows the world clock, world time is skipped forward to the next time it is that hour (never backwards).
+	 */
+	bool AdminSetSkyHour(double Hour);
+
+	/**
+	 * Skips world time forward: the date, season, moon and weather jump ahead. The NPC simulation is not run
+	 * through the skipped time (that would stall the server); its own clock carries on as before.
+	 */
+	bool AdminAdvanceWorldTime(double WorldSeconds);
+
+	/** World seconds per real second (0 pauses). Goes to the NPC simulation's clock when it runs, else to this actor's own clock. */
+	bool AdminSetTimeRatio(float NewRatio);
+
+	/**
+	 * Sets the weather in Region (None = every region) to State from now for DurationWorldSeconds, then the
+	 * seeded sequence carries on. Starts the region if it had no weather yet.
+	 */
+	bool AdminForceWeather(FName Region, EDAWeatherState State, float Intensity, double DurationWorldSeconds);
+
+	/** Regions that have weather, in the order they started. */
+	TArray<FName> GetWeatherRegions() const;
+
 	/** Most regions the server will track. A guard against a bug filling the list, not a design limit. */
 	static constexpr int32 MaxRegions = 128;
 
@@ -155,6 +181,8 @@ private:
 	double WorldOffsetSeconds = 0.0;
 	float ServerTimeRatio = 4.f;
 	double FallbackSeconds = 0.0;
+	/** Admin time ratio for the fallback clock (no simulation running). Negative = use the project setting. */
+	float FallbackRatioOverride = -1.f;
 	float SecondsSinceSync = 0.f;
 	TMap<FName, FDAWeatherTimeline> Timelines;
 
