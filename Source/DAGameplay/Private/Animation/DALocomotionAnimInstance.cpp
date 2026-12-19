@@ -47,14 +47,62 @@ void UDALocomotionAnimInstance::SetLocomotion(const FDALocomotionSet& InSet, uin
 	Roll = Seed | 1u;
 	Phase = Unit(Roll);
 	ActiveIdleSlot = 0;
-	IdleClip[0] = Set.Idles.Num() > 0 ? static_cast<int32>(Next(Roll) % static_cast<uint32>(Set.Idles.Num())) : INDEX_NONE;
-	IdleClip[1] = INDEX_NONE;
-	IdleTime[0] = IdleClip[0] != INDEX_NONE ? Unit(Roll) * Length(Set.Idles[IdleClip[0]]) : 0.f;
+	IdleClip[0] = PickStandClip(nullptr);
+	IdleClip[1] = nullptr;
+	IdleTime[0] = IdleClip[0] ? Unit(Roll) * Length(IdleClip[0]) : 0.f;
 	IdleWeight[0] = 1.f;
 	IdleWeight[1] = 0.f;
 	SmoothedSpeed = 0.f;
 	MoveWeight = 0.f;
 	bMoving = false;
+}
+
+void UDALocomotionAnimInstance::SetStandingClips(const TArray<UAnimSequenceBase*>& Clips)
+{
+	using namespace DALocomotionPrivate;
+	TArray<TObjectPtr<UAnimSequenceBase>> NewClips;
+	for (UAnimSequenceBase* Clip : Clips)
+	{
+		if (Clip)
+		{
+			NewClips.Add(Clip);
+		}
+	}
+	if (NewClips == StandingClips)
+	{
+		return;
+	}
+	StandingClips = MoveTemp(NewClips);
+	// Fade from whatever is playing into the new pool now, starting somewhere in the clip so neighbours aren't in step.
+	if (UAnimSequenceBase* Clip = PickStandClip(nullptr))
+	{
+		CrossFadeTo(Clip, StandingClips.Num() > 0 ? Unit(Roll) * Length(Clip) : 0.f);
+	}
+}
+
+UAnimSequenceBase* UDALocomotionAnimInstance::PickStandClip(const UAnimSequenceBase* Avoid)
+{
+	using namespace DALocomotionPrivate;
+	const TArray<TObjectPtr<UAnimSequenceBase>>& Pool = StandPool();
+	if (Pool.Num() == 0)
+	{
+		return nullptr;
+	}
+	int32 Index = static_cast<int32>(Next(Roll) % static_cast<uint32>(Pool.Num()));
+	if (Pool.Num() > 1 && Pool[Index] == Avoid)
+	{
+		Index = (Index + 1) % Pool.Num();
+	}
+	return Pool[Index];
+}
+
+void UDALocomotionAnimInstance::CrossFadeTo(UAnimSequenceBase* Clip, float StartTime)
+{
+	const int32 Other = 1 - ActiveIdleSlot;
+	IdleClip[Other] = Clip;
+	IdleTime[Other] = StartTime;
+	IdleWeight[Other] = 0.f;
+	ActiveIdleSlot = Other;
 }
 
 void UDALocomotionAnimInstance::PlayAction(UAnimSequenceBase* Clip, bool bHold, float PlayRate)
@@ -118,43 +166,36 @@ void UDALocomotionAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		}
 	}
 
-	// Idles: two slots cross-fading, a new random idle each time the current one is nearly done.
+	// Standing: two slots cross-fading, a new random clip (idle, or work loop) each time the current one is nearly done.
 	const float StandWeight = 1.f - MoveWeight;
-	if (Set.Idles.Num() > 0)
+	const TArray<TObjectPtr<UAnimSequenceBase>>& Pool = StandPool();
+	if (Pool.Num() > 0)
 	{
-		const int32 Active = ActiveIdleSlot;
-		const int32 Other = 1 - Active;
+		const int32 Other = 1 - ActiveIdleSlot;
 		for (int32 Slot = 0; Slot < 2; ++Slot)
 		{
-			if (IdleClip[Slot] != INDEX_NONE && Set.Idles.IsValidIndex(IdleClip[Slot]))
+			if (IdleClip[Slot])
 			{
 				IdleTime[Slot] += DeltaSeconds;
 			}
 		}
-		if (IdleClip[Active] == INDEX_NONE || !Set.Idles.IsValidIndex(IdleClip[Active]))
+		if (!IdleClip[ActiveIdleSlot])
 		{
-			IdleClip[Active] = 0;
-			IdleTime[Active] = 0.f;
+			IdleClip[ActiveIdleSlot] = PickStandClip(nullptr);
+			IdleTime[ActiveIdleSlot] = 0.f;
 		}
-		const float ActiveLen = Length(Set.Idles[IdleClip[Active]]);
-		if (Set.Idles.Num() > 1 && IdleTime[Active] >= ActiveLen - IdleBlendTime && IdleWeight[Other] <= 0.f)
+		const float ActiveLen = Length(IdleClip[ActiveIdleSlot]);
+		if (Pool.Num() > 1 && IdleTime[ActiveIdleSlot] >= ActiveLen - IdleBlendTime && IdleWeight[Other] <= 0.f)
 		{
-			int32 NextClip = static_cast<int32>(Next(Roll) % static_cast<uint32>(Set.Idles.Num()));
-			if (NextClip == IdleClip[Active])
-			{
-				NextClip = (NextClip + 1) % Set.Idles.Num();
-			}
-			IdleClip[Other] = NextClip;
-			IdleTime[Other] = 0.f;
-			ActiveIdleSlot = Other;
+			CrossFadeTo(PickStandClip(IdleClip[ActiveIdleSlot]), 0.f);
 		}
 		IdleWeight[ActiveIdleSlot] = Approach(IdleWeight[ActiveIdleSlot], 1.f, DeltaSeconds, IdleBlendTime);
 		IdleWeight[1 - ActiveIdleSlot] = Approach(IdleWeight[1 - ActiveIdleSlot], 0.f, DeltaSeconds, IdleBlendTime);
 		for (int32 Slot = 0; Slot < 2; ++Slot)
 		{
-			if (IdleWeight[Slot] > 0.f && Set.Idles.IsValidIndex(IdleClip[Slot]))
+			if (IdleWeight[Slot] > 0.f && IdleClip[Slot])
 			{
-				UAnimSequenceBase* Clip = Set.Idles[IdleClip[Slot]];
+				UAnimSequenceBase* Clip = IdleClip[Slot];
 				Layers.Emplace(Clip, Wrap(IdleTime[Slot], Length(Clip)), StandWeight * IdleWeight[Slot]);
 			}
 		}
