@@ -113,30 +113,119 @@ namespace DAUIBuild
 		}
 	}
 
-	FLinearColor PanelColor() { return FLinearColor(0.03f, 0.03f, 0.04f, 0.92f); }
-	FLinearColor SlotColor() { return FLinearColor(0.12f, 0.12f, 0.14f, 1.f); }
+	// The built-in look: dark umber panels, parchment text, tarnished gold accents. A theme asset replaces the
+	// brushes and fonts; these colours still tint text and mark selection.
+	FLinearColor PanelColor() { return FLinearColor(0.045f, 0.030f, 0.020f, 0.94f); }
+	FLinearColor RowColor() { return FLinearColor(0.090f, 0.062f, 0.040f, 0.95f); }
+	FLinearColor SlotColor() { return FLinearColor(0.140f, 0.095f, 0.060f, 1.f); }
 	FLinearColor SelectedColor() { return FLinearColor(0.55f, 0.38f, 0.10f, 1.f); }
 	FLinearColor AccentColor() { return FLinearColor(0.85f, 0.68f, 0.30f, 1.f); }
-	FLinearColor BadColor() { return FLinearColor(0.85f, 0.25f, 0.2f, 1.f); }
-	FLinearColor DimTextColor() { return FLinearColor(0.6f, 0.6f, 0.62f, 1.f); }
+	FLinearColor BadColor() { return FLinearColor(0.85f, 0.30f, 0.22f, 1.f); }
+	FLinearColor GoodColor() { return FLinearColor(0.62f, 0.78f, 0.42f, 1.f); }
+	FLinearColor DimTextColor() { return FLinearColor(0.62f, 0.56f, 0.46f, 1.f); }
+	FLinearColor TextColor() { return FLinearColor(0.93f, 0.88f, 0.76f, 1.f); }
+
+	namespace
+	{
+		UTextBlock* MakeText(UWidgetTree& Tree, const FText& Content, int32 Size, const FLinearColor& Color, bool bBold)
+		{
+			UTextBlock* Block = Tree.ConstructWidget<UTextBlock>();
+			Block->SetText(Content);
+			const UDAUITheme* Theme = GetTheme();
+			const FSlateFontInfo* ThemeFont = nullptr;
+			if (Theme)
+			{
+				if (bBold && Theme->HasFont(Theme->BoldFont))
+				{
+					ThemeFont = &Theme->BoldFont;
+				}
+				else if (Theme->HasFont(Theme->BodyFont))
+				{
+					ThemeFont = &Theme->BodyFont;
+				}
+			}
+			if (ThemeFont)
+			{
+				FSlateFontInfo Font = *ThemeFont;
+				Font.Size = Size;
+				Block->SetFont(Font);
+			}
+			else
+			{
+				Block->SetFont(FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size));
+			}
+			// White is the "no colour given" default; draw it as parchment so plain text matches the theme.
+			Block->SetColorAndOpacity(FSlateColor(Color.Equals(FLinearColor::White) ? TextColor() : Color));
+			return Block;
+		}
+	}
 
 	UTextBlock* Text(UWidgetTree& Tree, const FText& Content, int32 Size, const FLinearColor& Color)
 	{
-		UTextBlock* Block = Tree.ConstructWidget<UTextBlock>();
-		Block->SetText(Content);
+		return MakeText(Tree, Content, Size, Color, false);
+	}
+
+	UTextBlock* BoldText(UWidgetTree& Tree, const FText& Content, int32 Size, const FLinearColor& Color)
+	{
+		return MakeText(Tree, Content, Size, Color, true);
+	}
+
+	UWidget* Divider(UWidgetTree& Tree, float Thickness)
+	{
+		USizeBox* Box = Tree.ConstructWidget<USizeBox>();
+		Box->SetHeightOverride(Thickness);
+		UBorder* Line = Tree.ConstructWidget<UBorder>();
+		FLinearColor Gold = AccentColor();
+		Gold.A = 0.45f;
+		Line->SetBrushColor(Gold);
+		Box->AddChild(Line);
+		return Box;
+	}
+
+	UBorder* Inset(UWidgetTree& Tree, UWidget* Content, const FMargin& Padding)
+	{
+		UBorder* Frame = Tree.ConstructWidget<UBorder>();
 		const UDAUITheme* Theme = GetTheme();
-		if (Theme && Theme->HasFont(Theme->BodyFont))
+		if (Theme && Theme->HasSlotBrushes())
 		{
-			FSlateFontInfo Font = Theme->BodyFont;
-			Font.Size = Size;
-			Block->SetFont(Font);
+			Frame->SetBrush(Theme->SlotNormal);
+			Frame->SetBrushColor(FLinearColor::White);
 		}
 		else
 		{
-			Block->SetFont(FCoreStyle::GetDefaultFontStyle("Regular", Size));
+			Frame->SetBrushColor(RowColor());
 		}
-		Block->SetColorAndOpacity(FSlateColor(Color));
-		return Block;
+		Frame->SetPadding(Padding);
+		if (Content)
+		{
+			Frame->AddChild(Content);
+		}
+		return Frame;
+	}
+
+	UBorder* KeyCap(UWidgetTree& Tree, const FText& Key, UTextBlock*& OutLabel, int32 Size)
+	{
+		// Gold edge around a dark face: an outer border in gold with a 1px gap, the inner face in umber.
+		UBorder* Edge = Tree.ConstructWidget<UBorder>();
+		Edge->SetBrushColor(AccentColor());
+		Edge->SetPadding(FMargin(1.f));
+		UBorder* Face = Tree.ConstructWidget<UBorder>();
+		Face->SetBrushColor(FLinearColor(0.07f, 0.045f, 0.03f, 1.f));
+		Face->SetPadding(FMargin(7.f, 2.f));
+		Face->SetHorizontalAlignment(HAlign_Center);
+		OutLabel = BoldText(Tree, Key, Size, AccentColor());
+		Face->AddChild(OutLabel);
+		Edge->AddChild(Face);
+		return Edge;
+	}
+
+	void SetFeedback(UTextBlock* Block, const FText& Message, bool bGood)
+	{
+		if (Block)
+		{
+			Block->SetText(Message);
+			Block->SetColorAndOpacity(FSlateColor(bGood ? GoodColor() : BadColor()));
+		}
 	}
 
 	void SetButtonColor(UButton* Button, const FLinearColor& Color)

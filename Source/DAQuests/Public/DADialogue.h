@@ -50,6 +50,14 @@ struct DAQUESTS_API FDADialogueResult
 	UPROPERTY(BlueprintReadOnly, Category = "Dialogue")
 	FString NpcName;
 
+	/** Who is speaking, so the dialogue window can send follow-up requests (hire, accept) about the same NPC. */
+	UPROPERTY(BlueprintReadOnly, Category = "Dialogue")
+	FDANpcId Npc;
+
+	/** Their calling as shown to players ("Smith", "Soldier of the Ember Crown"); empty if they have none. */
+	UPROPERTY(BlueprintReadOnly, Category = "Dialogue")
+	FString NpcTitle;
+
 	UPROPERTY(BlueprintReadOnly, Category = "Dialogue")
 	TArray<FDADialogueLine> Lines;
 

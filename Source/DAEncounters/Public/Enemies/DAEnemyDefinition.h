@@ -68,9 +68,27 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Display")
 	FText DisplayName;
 
-	/** Who this enemy belongs to ("Bandits", "Undead"). Enemies of one faction never fight each other. */
+	/** One or two sentences of lore for a bestiary, a nameplate tooltip or a quest giver. Optional. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Display", meta = (MultiLine = "true"))
+	FText Description;
+
+	/** Who this enemy belongs to ("Bandits", "Undead", "Rootrot"). Enemies of one faction never fight each other. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy")
 	FName Faction;
+
+	/**
+	 * For outlaws and deserters: the power they came from (Faction_EmberCrown, Faction_Wyrdkin, ...). They fight as
+	 * Bandits, but quests, rumours and standing can tell a Hearthcrown deserter from a Barrow oathbreaker. None for beasts.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy")
+	FName OriginFaction;
+
+	/**
+	 * Touched by the Rootrot: blighted beasts, the root-touched and the roots themselves. Their meat is grey-veined and
+	 * useless, they drop Rootrot matter, and the Order of the Ashen Bell cares that they die. Carried on the kill event.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy")
+	bool bRootrotTouched = false;
 
 	/** Shown on the nameplate and used by quests to scale their reward. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy", meta = (ClampMin = "1"))
