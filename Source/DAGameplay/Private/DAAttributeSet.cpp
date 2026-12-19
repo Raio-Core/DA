@@ -195,6 +195,23 @@ void UDAAttributeSet::HandleIncomingDamage(const FGameplayEffectModCallbackData&
 	}
 }
 
+void UDAAttributeSet::ForceOutOfHealth(AActor* Instigator)
+{
+	const AActor* Owner = GetOwningActor();
+	if (!Owner || !Owner->HasAuthority())
+	{
+		return;
+	}
+	const float Taken = GetHealth() + GetShield();
+	SetShield(0.f);
+	SetHealth(0.f);
+	if (!bOutOfHealth)
+	{
+		bOutOfHealth = true;
+		OnOutOfHealth.Broadcast(Instigator, Taken);
+	}
+}
+
 void UDAAttributeSet::OnRep_Health(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, Health, OldValue); }
 void UDAAttributeSet::OnRep_MaxHealth(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, MaxHealth, OldValue); }
 void UDAAttributeSet::OnRep_Shield(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, Shield, OldValue); }
