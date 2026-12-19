@@ -29,7 +29,7 @@ unchanged until Raioix settles relations. The Coinsworn Companies stay neutral b
 |---|---|---|
 | Naming.json | `FDANpcNaming::LoadDataProfiles`, merged in `UDANpcSimulationSubsystem::Initialize` (Project Settings profiles still win; built-ins are the fallback) | wired |
 | Items.json (596 items) | `UDAItemCatalogSubsystem` via `DAItemDataImport`, after assets and code presets (both win on the same ID) | wired |
-| World.json | world/blight names, 10 factions, 12 land regions + 1,488 settlement regions | data only |
+| World.json | `FDAWorldNames` (DASimulation/World): faction names and adjectives, region names, for dialogue, quest text and war banners | wired |
 | Rumours.json (330, deduped from the pack) | nothing yet | data only |
 | QuestPremises.json (275 deduped; FitsKind Deliver 38 / Hunt 43 / None 194) | nothing yet | data only |
 
@@ -42,9 +42,7 @@ Item stats are inferred by keyword from name and category: weapon kind and damag
 Recipes and prices are not generated.
 
 ## Not done (stopped here at Raioix's request)
-- Region display names in dialogue/quest text still print the region ID with underscores; World.json has the names.
 - Rumours as ambient NPC hearsay, quest premises as quest flavour text: data only, no code reads them yet.
-- War banner text still shows the faction ID without `Faction_`; should read World.json names.
 - Rootrot spread is not simulated. Per the origin lore it should follow old survey lines, road verges, field drains and
   well-rings (a network, not a radius), be stopped by salt, and sucker sideways when burned incompletely.
 

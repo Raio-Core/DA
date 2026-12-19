@@ -27,6 +27,16 @@ struct FDANpcSimContext
 	uint64 WorldSeed = 0;
 	/** Naming profiles that replace the built-in ones by faction. Null = built-ins only. */
 	const TArray<FDANamingProfile>* NamingOverrides = nullptr;
+	/** World-clock seconds at sim time 0 past midnight of day 0 (the calendar's start hour and day). For shift hours. */
+	double CalendarOffsetSeconds = 0.0;
+
+	/** World-clock hour of day (0 up to 24) at a sim time. */
+	float HourAt(double SimTimeSeconds) const
+	{
+		const double Hours = (SimTimeSeconds + CalendarOffsetSeconds) / 3600.0;
+		const double Hour = Hours - FMath::FloorToDouble(Hours / 24.0) * 24.0;
+		return static_cast<float>(FMath::Clamp(Hour, 0.0, 23.9999));
+	}
 };
 
 /**
