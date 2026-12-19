@@ -4,6 +4,8 @@
 #include "Boss/DABossDefinition.h"
 #include "Engine/AssetManager.h"
 #include "Enemies/DAEnemyDefinition.h"
+#include "Enemies/DAEnemyLorePresets.h"
+#include "Enemies/DAEnemyPresetBuilders.h"
 #include "Enemies/DASpawnTable.h"
 #include "UObject/StrongObjectPtr.h"
 #include "UObject/UObjectGlobals.h"
@@ -14,6 +16,8 @@ namespace DAEnemyPresets
 
 	namespace
 	{
+		using namespace DAEnemyPresetBuilders;
+
 		const FName Wolf(TEXT("Enemy_Wolf"));
 		const FName Bandit(TEXT("Enemy_Bandit"));
 		const FName Skeleton(TEXT("Enemy_Skeleton"));
@@ -25,58 +29,6 @@ namespace DAEnemyPresets
 		const FName Bear(TEXT("Animal_Bear"));
 		const FName Fox(TEXT("Animal_Fox"));
 		const FName Soldier(TEXT("Enemy_Soldier"));
-
-		FDALootEntry Yield(const TCHAR* ItemId, int32 Min, int32 Max, int32 ChanceBasisPoints = 10000)
-		{
-			FDALootEntry Entry;
-			Entry.Item = FDAItemAmount(FName(ItemId), Min);
-			Entry.MaxCount = Max;
-			Entry.ChanceBasisPoints = ChanceBasisPoints;
-			return Entry;
-		}
-
-		/** Makes Def a wild animal: no coin, no ordinary loot, butchery instead. */
-		void MakeAnimal(UDAEnemyDefinition& Def, EDAAnimalTemperament Temperament, EDAArmourClass Hide, TArray<FDALootEntry> Butchery)
-		{
-			Def.Animal.bIsAnimal = true;
-			Def.Animal.Temperament = Temperament;
-			Def.Animal.ButcheryYield.Entries = MoveTemp(Butchery);
-			Def.ArmourClass = Hide;
-			Def.Loot.MinCoins = 0;
-			Def.Loot.MaxCoins = 0;
-		}
-
-		FDAEnemyAttack MakeAttack(FName Name, EDAAttackShapeKind Kind, float Reach, float Damage, float Windup, float Recover, float Cooldown,
-			float MaxDistance, float MinDistance = 0.f, float Angle = 90.f, float Width = 200.f)
-		{
-			FDAEnemyAttack Attack;
-			Attack.Name = Name;
-			Attack.Shape.Kind = Kind;
-			Attack.Shape.Reach = Reach;
-			Attack.Shape.ConeAngleDegrees = Angle;
-			Attack.Shape.LineWidth = Width;
-			Attack.Damage = Damage;
-			Attack.WindupSeconds = Windup;
-			Attack.RecoverSeconds = Recover;
-			Attack.CooldownSeconds = Cooldown;
-			Attack.MinTargetDistance = MinDistance;
-			Attack.MaxTargetDistance = MaxDistance;
-			return Attack;
-		}
-
-		void Fill(UDAEnemyDefinition& Def, const TCHAR* DisplayName, FName Faction, int32 Level, float Health, float Reduction, float Speed,
-			int32 MinCoins, int32 MaxCoins)
-		{
-			Def.DisplayName = FText::FromString(DisplayName);
-			Def.Faction = Faction;
-			Def.Level = Level;
-			Def.MaxHealth = Health;
-			Def.DamageReduction = Reduction;
-			Def.ChaseSpeed = Speed;
-			Def.Loot.MinCoins = MinCoins;
-			Def.Loot.MaxCoins = MaxCoins;
-			Def.Attacks.Reset();
-		}
 
 		void Build(UDAEnemyDefinition& Def, FName Id)
 		{
@@ -119,7 +71,7 @@ namespace DAEnemyPresets
 			else if (Id == Fox)
 			{
 				Fill(Def, TEXT("Red Fox"), TEXT("Wildlife"), 1, 20.f, 0.f, 600.f, 0, 0);
-				Def.Attacks.Add(MakeAttack(TEXT("Bite"), EDAAttackShapeKind::Cone, 120.f, 4.f, 0.5f, 0.6f, 2.f, 110.f, 0.f, 60.f));
+				Def.Attacks.Add(MakeAttack(TEXT("Bite"), EDAAttackShapeKind::Cone, 120.f, 4.f, 0.6f, 0.6f, 2.f, 110.f, 0.f, 60.f));
 				MakeAnimal(Def, EDAAnimalTemperament::Skittish, EDAArmourClass::None,
 					{Yield(TEXT("Item_Fur"), 1, 1), Yield(TEXT("Item_RawMeat"), 1, 1, 5000)});
 				Def.Animal.StartleRadius = 1200.f;
@@ -217,10 +169,17 @@ namespace DAEnemyPresets
 				Trophy.MaxCount = 1;
 				Trophy.ChanceBasisPoints = 10000;
 				Boss.Loot.Entries.Add(Trophy);
+				Boss.Loot.Entries.Add(Yield(TEXT("Item_MailShirt"), 1, 1, 1500));
+				Boss.Loot.Entries.Add(Yield(TEXT("Item_Sword"), 1, 1, 2000));
+				Boss.Description = FText::FromString(TEXT("A captain of the old order's last muster who never stopped fighting the war that ended. His camp flies a banner no living power owns."));
+			}
+			else
+			{
+				DAEnemyLorePresets::Build(Def, Id);
 			}
 		}
 
-		bool IsBoss(FName Id) { return Id == Warlord; }
+		bool IsBoss(FName Id) { return Id == Warlord || DAEnemyLorePresets::IsBoss(Id); }
 
 		TMap<FName, TStrongObjectPtr<UDAEnemyDefinition>>& SharedPresets()
 		{
@@ -231,7 +190,9 @@ namespace DAEnemyPresets
 
 	TArray<FName> GetAllIds()
 	{
-		return { Wolf, Bandit, Skeleton, Brute, Warlord, Deer, Hare, Boar, Bear, Fox, Soldier };
+		TArray<FName> Ids = { Wolf, Bandit, Skeleton, Brute, Warlord, Deer, Hare, Boar, Bear, Fox, Soldier };
+		Ids.Append(DAEnemyLorePresets::GetIds());
+		return Ids;
 	}
 
 	UDAEnemyDefinition* Create(FName Id, UObject* Outer)
@@ -298,6 +259,26 @@ namespace DAEnemyPresets
 		AddEntry(Skeleton, 1, 3, 120.f);
 		AddEntry(Brute, 1, 1, 240.f);
 		return Table;
+	}
+
+	UDASpawnTable* CreateStarterTable(EDAStarterSpawnTable Kind, FName Faction, FName Boss, UObject* Outer)
+	{
+		switch (Kind)
+		{
+		case EDAStarterSpawnTable::HuntingGrounds:
+			return CreateHuntingGroundsTable(Outer);
+		case EDAStarterSpawnTable::Uplands:
+			return CreateUplandsTable(Outer);
+		case EDAStarterSpawnTable::Rootrot:
+			return CreateRootrotTable(Outer);
+		case EDAStarterSpawnTable::OutlawCamp:
+			return CreateOutlawCampTable(Faction, Outer);
+		case EDAStarterSpawnTable::BossLair:
+			return CreateBossLairTable(Boss, Outer);
+		case EDAStarterSpawnTable::Wilds:
+		default:
+			return CreateWildsTable(Outer);
+		}
 	}
 
 	UDASpawnTable* CreateHuntingGroundsTable(UObject* Outer)
