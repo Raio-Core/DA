@@ -338,7 +338,7 @@
       "RunAnimSpeed": 420
     }
   ],
-  "_activities_comment": "Activities: what a body does once it reaches its errand's spot. Entries for the errand and the NPC's trade win; else entries for the errand with no Role. Several fitting entries = each NPC keeps one, by Weight, from its ID. Clips loop in random order with a cross-fade (list one twice to play it more often); the Prop (a static mesh) sits on Socket while the loop plays. Clips here are on the UE4 mannequin skeleton (Easy Building System at /Game/EasyBuildingSystem, MoCap Online at /Game/MCO_Mocap_Basics): they play on the CC bodies only once SKEL_CC_Male/SKEL_CC_Female list those skeletons as Compatible Skeletons. Until then the NPC stands with its idles and holds no prop. PropLocation/PropRotation are zero: tune them in the editor so the tool sits in the palm.",
+  "_activities_comment": "Activities: what a body does once it reaches its errand's spot. Entries for the errand and the NPC's trade win; else entries for the errand with no Role. Several fitting entries = each NPC keeps one, by Weight, from its ID. Clips loop in random order with a cross-fade (list one twice to play it more often); the Prop (a static mesh) sits on Socket while the loop plays. Clips here are on the UE4 mannequin skeleton (Easy Building System at /Game/EasyBuildingSystem, MoCap Online at /Game/MCO_Mocap_Basics): they play on the CC bodies only once SKEL_CC_Male/SKEL_CC_Female list those skeletons as Compatible Skeletons. Until then the NPC stands with its idles and holds no prop. PropLocation/PropRotation place the prop in the hand: the long tools (pickaxe, hatchet, mallet) fit at zero; the spoon and cup are moved into the palm (fingers point to -X, palm faces +Y, thumb is +Z).",
   "Activities": [
     {
       "Errand": "Work",
@@ -487,14 +487,14 @@
       "Prop": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01WoodenSpoon01.SM_MKA01WoodenSpoon01",
       "Socket": "hand_r",
       "PropLocation": {
-        "X": 0,
-        "Y": 0,
-        "Z": 0
+        "X": -8,
+        "Y": 2.5,
+        "Z": 6
       },
       "PropRotation": {
         "Pitch": 0,
         "Yaw": 0,
-        "Roll": 0
+        "Roll": -90
       }
     },
     {
@@ -534,12 +534,12 @@
       "Prop": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01ClayCup01.SM_MKA01ClayCup01",
       "Socket": "hand_r",
       "PropLocation": {
-        "X": 0,
-        "Y": 0,
+        "X": -14.5,
+        "Y": 5,
         "Z": 0
       },
       "PropRotation": {
-        "Pitch": 0,
+        "Pitch": -90,
         "Yaw": 0,
         "Roll": 0
       }
