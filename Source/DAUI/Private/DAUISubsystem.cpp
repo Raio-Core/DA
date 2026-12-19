@@ -12,6 +12,8 @@
 #include "DAPlayerState.h"
 #include "DAUI.h"
 #include "DAUIHud.h"
+#include "DAUIMinimap.h"
+#include "DAUIMinimapSettings.h"
 #include "DAUIRoot.h"
 #include "DAUISettings.h"
 #include "DAUITheme.h"
@@ -130,6 +132,10 @@ void UDAUISubsystem::Tick(float DeltaTime)
 	{
 		CheckDialogueRange();
 	}
+	if (Hud && Hud->GetMinimap())
+	{
+		Hud->GetMinimap()->SetWindowOpen(bOpen);
+	}
 
 	// Look for something to interact with a few times a second, not every frame.
 	SecondsSinceInteractScan += DeltaTime;
@@ -246,6 +252,100 @@ void UDAUISubsystem::BindKeys(APlayerController* PC)
 	PC->InputComponent->BindKey(EKeys::J, IE_Pressed, this, &UDAUISubsystem::ToggleBounties);
 	PC->InputComponent->BindKey(EKeys::E, IE_Pressed, this, &UDAUISubsystem::Interact);
 	PC->InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &UDAUISubsystem::CloseWindow);
+
+	const UDAUIMinimapSettings* Minimap = GetDefault<UDAUIMinimapSettings>();
+	if (Minimap->bEnabled)
+	{
+		if (Minimap->ToggleKey.IsValid())
+		{
+			PC->InputComponent->BindKey(Minimap->ToggleKey, IE_Pressed, this, &UDAUISubsystem::HandleMinimapToggleKey);
+		}
+		if (Minimap->ZoomInKey.IsValid())
+		{
+			PC->InputComponent->BindKey(Minimap->ZoomInKey, IE_Pressed, this, &UDAUISubsystem::MinimapZoomIn);
+		}
+		if (Minimap->ZoomOutKey.IsValid())
+		{
+			PC->InputComponent->BindKey(Minimap->ZoomOutKey, IE_Pressed, this, &UDAUISubsystem::MinimapZoomOut);
+		}
+		PC->InputComponent->BindKey(EKeys::Add, IE_Pressed, this, &UDAUISubsystem::MinimapZoomIn);
+		PC->InputComponent->BindKey(EKeys::Subtract, IE_Pressed, this, &UDAUISubsystem::MinimapZoomOut);
+	}
+}
+
+void UDAUISubsystem::HandleMinimapToggleKey()
+{
+	UDAUIMinimap* Minimap = Hud ? Hud->GetMinimap() : nullptr;
+	APlayerController* PC = BoundController.Get();
+	if (!Minimap || !PC)
+	{
+		return;
+	}
+	const bool bShift = PC->IsInputKeyDown(EKeys::LeftShift) || PC->IsInputKeyDown(EKeys::RightShift);
+	if (Minimap->IsInLayoutMode())
+	{
+		SetMinimapLayoutMode(false);
+	}
+	else if (bShift)
+	{
+		SetMinimapLayoutMode(true);
+	}
+	else
+	{
+		Minimap->ToggleVisible();
+	}
+}
+
+void UDAUISubsystem::MinimapZoomIn()
+{
+	if (UDAUIMinimap* Minimap = Hud ? Hud->GetMinimap() : nullptr)
+	{
+		Minimap->Zoom(-1);
+	}
+}
+
+void UDAUISubsystem::MinimapZoomOut()
+{
+	if (UDAUIMinimap* Minimap = Hud ? Hud->GetMinimap() : nullptr)
+	{
+		Minimap->Zoom(1);
+	}
+}
+
+bool UDAUISubsystem::IsMinimapLayoutMode() const
+{
+	const UDAUIMinimap* Minimap = Hud ? Hud->GetMinimap() : nullptr;
+	return Minimap && Minimap->IsInLayoutMode();
+}
+
+void UDAUISubsystem::SetMinimapLayoutMode(bool bOn)
+{
+	UDAUIMinimap* Minimap = Hud ? Hud->GetMinimap() : nullptr;
+	APlayerController* PC = BoundController.Get();
+	if (!Minimap || !PC || Minimap->IsInLayoutMode() == bOn)
+	{
+		return;
+	}
+	if (bOn && bOpen)
+	{
+		CloseWindow();
+	}
+	Minimap->SetLayoutMode(bOn);
+	if (bOn)
+	{
+		// The mouse is needed to drag; the game keeps its keys (the toggle key ends layout mode).
+		FInputModeGameAndUI Mode;
+		Mode.SetWidgetToFocus(Minimap->TakeWidget());
+		Mode.SetHideCursorDuringCapture(false);
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		PC->SetInputMode(Mode);
+		PC->bShowMouseCursor = true;
+	}
+	else if (!bOpen)
+	{
+		PC->SetInputMode(FInputModeGameOnly());
+		PC->bShowMouseCursor = false;
+	}
 }
 
 void UDAUISubsystem::ToggleTab(int32 Index)
@@ -269,6 +369,7 @@ void UDAUISubsystem::OpenTab(int32 Index)
 	{
 		return;
 	}
+	SetMinimapLayoutMode(false);
 	Root->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	Root->ShowTab(Index);
 	if (!bOpen)
