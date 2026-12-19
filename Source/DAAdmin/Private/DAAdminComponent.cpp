@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DAAdminComponent.h"
+#include "DAAdminOverlayLayout.h"
 
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
@@ -376,6 +377,9 @@ void UDAAdminComponent::DrawOverlay(UCanvas* Canvas, APlayerController* PC)
 	UFont* Font = GEngine->GetSmallFont();
 	const float LineHeight = 14.f;
 
+	// The server sends labels nearest first, so near labels keep their place and farther ones are lifted out of the way
+	// (or left out) instead of piling on top of each other in a crowd.
+	TArray<FDAAdminLabelRect> Placed;
 	for (const FDAAdminOverlayEntry& Entry : OverlayEntries)
 	{
 		const FVector Screen = Canvas->Project(FVector(Entry.Location));
@@ -385,15 +389,32 @@ void UDAAdminComponent::DrawOverlay(UCanvas* Canvas, APlayerController* PC)
 		}
 		TArray<FString> Lines;
 		Entry.Text.ParseIntoArrayLines(Lines);
-		float Y = Screen.Y - LineHeight * Lines.Num();
+		TArray<float> Widths;
+		float MaxWidth = 0.f;
 		for (const FString& Line : Lines)
 		{
 			float Width = 0.f, Height = 0.f;
 			Canvas->StrLen(Font, Line, Width, Height);
+			Widths.Add(Width);
+			MaxWidth = FMath::Max(MaxWidth, Width);
+		}
+		FDAAdminLabelRect Box;
+		Box.Left = Screen.X - MaxWidth * 0.5f;
+		Box.Right = Screen.X + MaxWidth * 0.5f;
+		Box.Bottom = Screen.Y;
+		Box.Top = Screen.Y - LineHeight * Lines.Num();
+		if (!DAAdminOverlayLayout::Place(Placed, Box, /*Gap*/ 2.f, /*MaxLift*/ LineHeight * 8.f))
+		{
+			continue;
+		}
+		Placed.Add(Box);
+		float Y = Box.Top;
+		for (int32 i = 0; i < Lines.Num(); ++i)
+		{
 			Canvas->SetDrawColor(FColor(0, 0, 0, 200));
-			Canvas->DrawText(Font, Line, Screen.X - Width * 0.5f + 1.f, Y + 1.f);
+			Canvas->DrawText(Font, Lines[i], Screen.X - Widths[i] * 0.5f + 1.f, Y + 1.f);
 			Canvas->SetDrawColor(Entry.Color);
-			Canvas->DrawText(Font, Line, Screen.X - Width * 0.5f, Y);
+			Canvas->DrawText(Font, Lines[i], Screen.X - Widths[i] * 0.5f, Y);
 			Y += LineHeight;
 		}
 	}

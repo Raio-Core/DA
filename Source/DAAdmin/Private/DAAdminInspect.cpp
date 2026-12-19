@@ -97,7 +97,9 @@ namespace DAAdminBuiltins
 		{
 			return FString::Printf(TEXT("No NPC #%lld."), Id.Value);
 		}
-		FString Out = FString::Printf(TEXT("NPC #%lld %s, %s%s"), Id.Value, *R.DisplayName, *Sim.GetNpcTitle(Id).ToString(),
+		// The title already starts with the name ("Edda Wainwright, Barrow tanner"), so print it once.
+		const FString Title = Sim.GetNpcTitle(Id).ToString();
+		FString Out = FString::Printf(TEXT("NPC #%lld %s%s"), Id.Value, Title.IsEmpty() ? *R.DisplayName : *Title,
 			R.bAlive ? TEXT("") : TEXT(" (DEAD)"));
 		Out += FString::Printf(TEXT("\n  %s, %s, %s; archetype %s (%s)"), *EnumText(R.Sex), *EnumText(R.Standing),
 			*R.FactionId.ToString(), *R.ArchetypeId.ToString(), *DANpcArchetypePresets::GetRole(R.ArchetypeId).ToString());
