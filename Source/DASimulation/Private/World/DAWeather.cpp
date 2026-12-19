@@ -193,6 +193,21 @@ int32 FDAWeatherTimeline::AdvanceTo(const FDAWeatherRules& Rules, const FDAClima
 	return Passed;
 }
 
+void FDAWeatherTimeline::ForceCurrent(const FDAWeatherRules& Rules, const FDAClimate& Climate, const FDAWorldTimeRules& TimeRules,
+	FName Region, EDAWeatherState State, float Intensity, double StartSeconds, double DurationSeconds)
+{
+	if (!FMath::IsFinite(StartSeconds) || !FMath::IsFinite(DurationSeconds))
+	{
+		return;
+	}
+	Current.State = State;
+	Current.Intensity = FMath::Clamp(Intensity, 0.f, 1.f);
+	Current.StartSeconds = StartSeconds;
+	Current.DurationSeconds = FMath::Max(DurationSeconds, Rules.MinSegmentSeconds());
+	++SegmentIndex;
+	Next = Roll(Rules, Climate, TimeRules, Region, SegmentIndex + 1, Current.EndSeconds(), &Current.State);
+}
+
 FDAWeatherReport FDAWeatherTimeline::Evaluate(const FDAWeatherSegment& Current, const FDAWeatherSegment& Next, double WorldSeconds,
 	double TransitionSeconds, const TMap<EDAWeatherState, FDAWeatherLook>* LookOverrides)
 {

@@ -142,4 +142,27 @@ bool FDAAdminNeedsCallerTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAAdminDurationTest, "DA.Admin.Parse.TimeAndDuration", DAAdminTests::Flags)
+bool FDAAdminDurationTest::RunTest(const FString& Parameters)
+{
+	double S = 0;
+	TestTrue(TEXT("plain number is hours"), DAAdmin::ParseDuration(TEXT("2"), S) && FMath::IsNearlyEqual(S, 7200.0));
+	TestTrue(TEXT("minutes"), DAAdmin::ParseDuration(TEXT("90m"), S) && FMath::IsNearlyEqual(S, 5400.0));
+	TestTrue(TEXT("days and hours"), DAAdmin::ParseDuration(TEXT("1d 6h"), S) && FMath::IsNearlyEqual(S, 108000.0));
+	TestTrue(TEXT("fraction"), DAAdmin::ParseDuration(TEXT("1.5h"), S) && FMath::IsNearlyEqual(S, 5400.0));
+	TestFalse(TEXT("zero"), DAAdmin::ParseDuration(TEXT("0"), S));
+	TestFalse(TEXT("bad unit"), DAAdmin::ParseDuration(TEXT("3w"), S));
+	TestFalse(TEXT("unit alone"), DAAdmin::ParseDuration(TEXT("h"), S));
+	TestFalse(TEXT("absurd"), DAAdmin::ParseDuration(TEXT("99999d"), S));
+
+	double H = 0;
+	TestTrue(TEXT("hour"), DAAdmin::ParseHour(TEXT("18"), H) && FMath::IsNearlyEqual(H, 18.0));
+	TestTrue(TEXT("hh:mm"), DAAdmin::ParseHour(TEXT("21:30"), H) && FMath::IsNearlyEqual(H, 21.5));
+	TestTrue(TEXT("decimal"), DAAdmin::ParseHour(TEXT("6.25"), H) && FMath::IsNearlyEqual(H, 6.25));
+	TestFalse(TEXT("24 is out"), DAAdmin::ParseHour(TEXT("24"), H));
+	TestFalse(TEXT("bad minutes"), DAAdmin::ParseHour(TEXT("10:75"), H));
+	TestFalse(TEXT("junk"), DAAdmin::ParseHour(TEXT("noon"), H));
+	return true;
+}
+
 #endif

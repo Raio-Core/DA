@@ -148,4 +148,10 @@ namespace DAAdmin
 	 * d or p/pence; 12d = 1s, 20s = 1l). False on junk, negative or overflow past the purse cap.
 	 */
 	DAADMIN_API bool ParseCoins(const FString& Text, int64& OutPence);
+
+	/** A length of world time: "90m", "6h", "2d", or a plain number of hours. Spaces allowed between parts ("1d 6h"). */
+	DAADMIN_API bool ParseDuration(const FString& Text, double& OutSeconds);
+
+	/** Time of day: "18", "6.5" or "18:30". 0 <= hour < 24. */
+	DAADMIN_API bool ParseHour(const FString& Text, double& OutHour);
 }
