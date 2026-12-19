@@ -71,6 +71,14 @@ public:
 	 */
 	static bool IsPlayerReadyToTrade(const APlayerState* PlayerState);
 
+	/**
+	 * True only if saving is running and this player's coin and bags are loaded and written with every checkpoint.
+	 * Stricter than IsPlayerReadyToTrade: false when saving is off, for a session-only ID, and for a blocked player.
+	 * Anything that moves coin between a player and saved world data (guild treasuries) needs this, or coins could
+	 * be duplicated or lost on the next restart.
+	 */
+	static bool IsPlayerSaved(const APlayerState* PlayerState);
+
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
