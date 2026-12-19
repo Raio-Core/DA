@@ -2,6 +2,7 @@
 
 #include "DAAdmin.h"
 #include "DAAdminCommands.h"
+#include "DAAdminExtras.h"
 #include "Modules/ModuleManager.h"
 
 DEFINE_LOG_CATEGORY(LogDAAdmin);
@@ -17,6 +18,8 @@ public:
 	virtual void StartupModule() override
 	{
 		DAAdminBuiltins::RegisterAll(FDAAdminRegistry::Get());
+		// Debug views, world and simulation controls, building (DAAdminExtras.h).
+		DAAdminExtras::RegisterAll(FDAAdminRegistry::Get());
 	}
 
 	virtual void ShutdownModule() override
