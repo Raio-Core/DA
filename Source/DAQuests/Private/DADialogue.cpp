@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DADialogue.h"
+#include "World/DAWorldNames.h"
 #include "DANpcSimulation.h"
 #include "DASimRandom.h"
 
@@ -111,9 +112,10 @@ namespace
 		return Context.PlayerName ? Context.PlayerName(Person) : FString(TEXT("a traveller"));
 	}
 
+	/** "the Great Marsh" (World.json), never the region ID. */
 	FString RegionText(FName Region)
 	{
-		return Region.ToString().Replace(TEXT("_"), TEXT(" "));
+		return FDAWorldNames::Get().RegionName(Region);
 	}
 
 	const TArray<FString>& BodyFor(const FDADialogueTemplates& T, EDAFactKind Kind)
