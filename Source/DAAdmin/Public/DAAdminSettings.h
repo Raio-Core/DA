@@ -88,6 +88,20 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Spawning", meta = (ClampMin = "100.0", Units = "cm"))
 	float NpcRegionSearchRadius = 30000.f;
 
+	// ---- Overlays ----
+
+	/** How far around a staff member overlays show NPCs, enemies and players, in cm. */
+	UPROPERTY(Config, EditAnywhere, Category = "Overlays", meta = (ClampMin = "500.0", Units = "cm"))
+	float OverlayRadius = 6000.f;
+
+	/** Seconds between overlay updates from the server. */
+	UPROPERTY(Config, EditAnywhere, Category = "Overlays", meta = (ClampMin = "0.1", UIMax = "5.0", Units = "s"))
+	float OverlayInterval = 0.5f;
+
+	/** Most world labels sent per update (closest first). */
+	UPROPERTY(Config, EditAnywhere, Category = "Overlays", meta = (ClampMin = "1", UIMax = "200"))
+	int32 MaxOverlayLabels = 60;
+
 	// ---- Fly and ghost ----
 
 	/** Fly speed while flying or ghosting, before "da speed" is applied, in cm/s. */

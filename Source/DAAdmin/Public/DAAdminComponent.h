@@ -73,6 +73,14 @@ public:
 	/** Sends a result to the owning client (and logs it). */
 	void SendResult(bool bOk, const FString& Message);
 
+	/** Which overlay layers this staff member wants (EDAAdminOverlay bits). Server sets, owner reads. */
+	uint8 GetOverlayFlags() const { return OverlayFlags; }
+	void SetOverlayFlags(uint8 NewFlags);
+
+	/** Server: hands the owner a fresh set of overlay labels and HUD lines. */
+	UFUNCTION(Client, Unreliable)
+	void ClientOverlayData(const TArray<FDAAdminOverlayEntry>& Entries, const TArray<FString>& HudLines);
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
@@ -88,6 +96,12 @@ protected:
 
 	UFUNCTION()
 	void OnRep_Movement();
+
+	UFUNCTION()
+	void OnRep_Overlays();
+
+	/** Draws the overlay on the owner's screen (registered with UDebugDrawService). */
+	void DrawOverlay(class UCanvas* Canvas, APlayerController* PC);
 
 	/** Applies god mode to the current pawn's ability system (server). */
 	void ApplyGodMode();
@@ -112,6 +126,9 @@ protected:
 	UPROPERTY(ReplicatedUsing = OnRep_Movement, VisibleInstanceOnly, Category = "DA|Admin")
 	float SpeedMultiplier = 1.f;
 
+	UPROPERTY(ReplicatedUsing = OnRep_Overlays, VisibleInstanceOnly, Category = "DA|Admin")
+	uint8 OverlayFlags = 0;
+
 private:
 	/** The ability system god mode is applied to, so the tag is added once and removed cleanly on pawn change. */
 	TWeakObjectPtr<UAbilitySystemComponent> GodAbilitySystem;
@@ -123,6 +140,12 @@ private:
 	TWeakObjectPtr<ACharacter> BaseValuesPawn;
 	float BaseMaxWalkSpeed = 0.f;
 	float BaseMaxFlySpeed = 0.f;
+
+	// Owner-side overlay state.
+	TArray<FDAAdminOverlayEntry> OverlayEntries;
+	TArray<FString> OverlayHudLines;
+	FDelegateHandle DrawHandle;
+	bool bNavShown = false;
 
 	double CommandTokens = 0.0;
 	double LastTokenTime = 0.0;

@@ -54,6 +54,19 @@ enemy and animal as a button with a count and filter, give item by ID, coin), **
 command (Enter), and a log shows results. Every button is just a command line sent through `RunCommand`, so the
 server checks roles exactly as for the console; hover a button to see its command. Ordinary players get nothing on F10.
 
+## Debug overlays
+
+`da overlay <npcs|enemies|players|sim|perf|nav|all|off> [on|off]` (Developer, dev builds only; the layer name toggles).
+The server gathers, every `OverlayInterval` (0.5 s), the closest `MaxOverlayLabels` labels within `OverlayRadius`
+of the staff member and sends them only to that person; the client draws them with `UDebugDrawService`.
+
+- **npcs**: over each simulated NPC body: name and ID, faction, current action, food/rest/safety, coin.
+- **enemies**: enemy or animal ID, health, brain state (idle, chasing, attacking, returning).
+- **players**: name, role, health.
+- **sim** (HUD): NPCs alive/total, days simulated, time ratio, step; world day, sky and world hour.
+- **perf** (HUD): server frame time, actor count, connections; client fps and ping.
+- **nav**: toggles the nav mesh view on your client (needs nav data on the client, as in PIE or a listen server).
+
 ## Rules worth knowing
 
 - **Server decides everything.** The client only sends the typed line. The server looks up the caller's role,
@@ -80,9 +93,7 @@ server checks roles exactly as for the console; hover a button to see its comman
 2. ~~Spawning~~ (piece 3). Left for later: infamy edits (the ledger has no setter yet) and force-completing a
    quest (needs a referee hook in DAQuests).
 3. ~~Admin panel~~ (piece 4, module `DAAdminUI`). Bookmarks get buttons with piece 7.
-4. **Debug overlays.** Toggleable world-space and HUD overlays: NPC state above heads (action, drives, errand),
-   navmesh and paths, settlement and region bounds, sim tick and step count, server frame time, net stats, actor
-   counts per class. Client asks, server streams only to staff.
+4. ~~Debug overlays~~ (piece 5). Later: AI paths, settlement and region bounds, per-class actor counts.
 5. **Inspect.** `da inspect target` opens a read-only sheet: NPC record (memory, relationships, purse, inventory),
    enemy brain state, player inventory/wallet/quests.
 6. **Building blocks and test states.** Placement helpers (grid/rotation snap, surface align, duplicate, nudge) for
