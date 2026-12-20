@@ -1,7 +1,9 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Loot/DALootContainer.h"
+#include "Loop/DALoopEvents.h"
 #include "Components/SceneComponent.h"
+#include "Components/SphereComponent.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
@@ -24,6 +26,15 @@ ADALootContainer::ADALootContainer(const FObjectInitializer& ObjectInitializer)
 	SetNetCullDistanceSquared(FMath::Square(5000.f));
 
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+
+	// Something for the interaction prompt's visibility sweep to hit, even with no mesh. Blocks nothing else.
+	InteractShape = CreateDefaultSubobject<USphereComponent>(TEXT("InteractShape"));
+	InteractShape->SetupAttachment(RootComponent);
+	InteractShape->InitSphereRadius(60.f);
+	InteractShape->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	InteractShape->SetCollisionResponseToAllChannels(ECR_Ignore);
+	InteractShape->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	InteractShape->SetCanEverAffectNavigation(false);
 }
 
 void ADALootContainer::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -221,4 +232,14 @@ void ADALootContainer::LifeSpanExpired()
 void ADALootContainer::OnRep_Contents()
 {
 	OnContentsChanged.Broadcast();
+}
+
+FText ADALootContainer::GetInteractionPrompt(const APawn* Interactor) const
+{
+	return IsEmpty() ? FText::GetEmpty() : NSLOCTEXT("DALootContainer", "Prompt", "Search the remains");
+}
+
+void ADALootContainer::OnInteractLocal(APawn* Interactor)
+{
+	FDALoopClientEvents::OnOpenLoot().Broadcast(this, Interactor);
 }

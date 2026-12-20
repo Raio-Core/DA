@@ -17,6 +17,7 @@ class UDALooterComponent;
 class UDAInfamyComponent;
 class UDAGuildComponent;
 class UDAInteractionComponent;
+class UDAShopperComponent;
 class UDAChatComponent;
 class UDASkillComponent;
 
@@ -68,6 +69,9 @@ public:
 
 	UDAInteractionComponent* GetInteractionComponent() const { return InteractionComponent; }
 
+	UFUNCTION(BlueprintPure, Category = "Merchant")
+	UDAShopperComponent* GetShopperComponent() const { return ShopperComponent; }
+
 	UFUNCTION(BlueprintPure, Category = "Chat")
 	UDAChatComponent* GetChatComponent() const { return ChatComponent; }
 
@@ -109,6 +113,10 @@ private:
 	/** Server-checked use of world actors: carcasses, gathering nodes, job boards, war banners. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDAInteractionComponent> InteractionComponent;
+
+	/** Sends this player's validated buy and sell requests to merchants. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Merchant", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDAShopperComponent> ShopperComponent;
 
 	/** Sends chat requests and receives delivered lines; the server's chat subsystem decides who hears what. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Chat", meta = (AllowPrivateAccess = "true"))

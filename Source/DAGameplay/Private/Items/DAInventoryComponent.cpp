@@ -1,6 +1,8 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Items/DAInventoryComponent.h"
+#include "Crafting/DACraftingStation.h"
+#include "GameFramework/PlayerState.h"
 #include "Persistence/DAPersistenceRules.h"
 #include "DAGameplay.h"
 #include "Engine/World.h"
@@ -281,6 +283,12 @@ void UDAInventoryComponent::ServerRequestCraft_Implementation(const FPrimaryAsse
 	}
 	EnsureServerInitialized();
 
+	// Station recipes need the player's body next to the right station (forge, workbench...), from the server's view.
+	if (!FDACraftingRules::CanCraftHere(GetCraftingBody(), *Recipe))
+	{
+		return RejectRequest(TEXT("craft"), EDAInventoryResult::MissingStation);
+	}
+
 	// Check now so the client gets an immediate answer; checked again when the timer fires.
 	const EDAInventoryResult Check = Inventory.CanCraft(*Catalog, *Recipe);
 	if (Check != EDAInventoryResult::Success)
@@ -308,6 +316,13 @@ void UDAInventoryComponent::ServerRequestCraft_Implementation(const FPrimaryAsse
 	World->GetTimerManager().SetTimer(CraftTimerHandle, this, &UDAInventoryComponent::FinishCraft, Seconds, false);
 }
 
+const AActor* UDAInventoryComponent::GetCraftingBody() const
+{
+	// The inventory lives on the player state; the body is its pawn. Any other owner has no body to stand anywhere.
+	const APlayerState* PlayerState = Cast<APlayerState>(GetOwner());
+	return PlayerState ? PlayerState->GetPawn() : nullptr;
+}
+
 void UDAInventoryComponent::FinishCraft()
 {
 	const FName RecipeId = ActiveRecipeId;
@@ -324,7 +339,10 @@ void UDAInventoryComponent::FinishCraft()
 	const FDAItemCatalog* Catalog = GetCatalog();
 	if (const UDARecipeDefinition* Recipe = Catalog ? Catalog->FindRecipeDefinition(RecipeId) : nullptr)
 	{
-		Result = Inventory.Craft(*Catalog, *Recipe);
+		// Walked away from the station (or died) while the timer ran: nothing is spent.
+		Result = FDACraftingRules::CanCraftHere(GetCraftingBody(), *Recipe)
+			? Inventory.Craft(*Catalog, *Recipe)
+			: EDAInventoryResult::MissingStation;
 	}
 	if (Result == EDAInventoryResult::Success)
 	{

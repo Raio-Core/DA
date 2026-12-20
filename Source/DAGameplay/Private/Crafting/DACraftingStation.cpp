@@ -1,0 +1,148 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "Crafting/DACraftingStation.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "UObject/ConstructorHelpers.h"
+#include "Crafting/DACraftingTags.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
+#include "Items/DARecipeDefinition.h"
+#include "Loop/DALoopEvents.h"
+
+#define LOCTEXT_NAMESPACE "DACraftingStation"
+
+ADACraftingStation::ADACraftingStation()
+{
+	PrimaryActorTick.bCanEverTick = false;
+	// Usually placed in the level, but a Blueprint spawned at runtime must exist on clients too. Nothing changes after
+	// spawn, so it sleeps after the first send.
+	bReplicates = true;
+	NetDormancy = DORM_Initial;
+	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
+	RootComponent = Mesh;
+	// An engine shape until a Blueprint gives it a real mesh, so a freshly placed one is visible and the
+	// interaction prompt (a visibility sweep) can find it.
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> PlaceholderMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
+	if (PlaceholderMesh.Succeeded())
+	{
+		Mesh->SetStaticMesh(PlaceholderMesh.Object);
+	}
+	StationTag = DACraftingTags::Station_Workbench;
+}
+
+FText ADACraftingStation::GetStationName() const
+{
+	if (!DisplayName.IsEmpty())
+	{
+		return DisplayName;
+	}
+	FString Name = StationTag.IsValid() ? StationTag.GetTagName().ToString() : FString(TEXT("Station"));
+	int32 Dot = INDEX_NONE;
+	if (Name.FindLastChar(TEXT('.'), Dot))
+	{
+		Name.RightChopInline(Dot + 1);
+	}
+	return FText::FromString(Name);
+}
+
+FText ADACraftingStation::GetInteractionPrompt(const APawn* Interactor) const
+{
+	return FText::Format(LOCTEXT("Prompt", "Use {0}"), GetStationName());
+}
+
+void ADACraftingStation::OnInteractLocal(APawn* Interactor)
+{
+	FDALoopClientEvents::OnOpenStation().Broadcast(this, Interactor);
+}
+
+// ---- FDACraftingRules ----
+
+FGameplayTag FDACraftingRules::GetRequiredStation(const UDARecipeDefinition& Recipe)
+{
+	for (const FGameplayTag& Tag : Recipe.RecipeTags)
+	{
+		if (Tag.MatchesTag(DACraftingTags::Station) && Tag != DACraftingTags::Station.GetTag())
+		{
+			return Tag;
+		}
+	}
+	return GetPresetStation(Recipe.GetRecipeId());
+}
+
+FGameplayTag FDACraftingRules::GetPresetStation(FName RecipeId)
+{
+	struct FEntry
+	{
+		const TCHAR* Recipe;
+		int32 Station; // 0 hearth, 1 tannery, 2 workbench, 3 forge
+	};
+	static const FEntry Entries[] = {
+		{TEXT("Recipe_CookMeat"), 0},
+		{TEXT("Recipe_TanHide"), 1}, {TEXT("Recipe_TanBlightedHide"), 1},
+		{TEXT("Recipe_SawPlanks"), 2}, {TEXT("Recipe_FletchArrows"), 2}, {TEXT("Recipe_Spear"), 2}, {TEXT("Recipe_Bow"), 2},
+		{TEXT("Recipe_Staff"), 2}, {TEXT("Recipe_LeatherJerkin"), 2},
+		{TEXT("Recipe_SmeltIron"), 3}, {TEXT("Recipe_Dagger"), 3}, {TEXT("Recipe_Sword"), 3}, {TEXT("Recipe_Axe"), 3},
+		{TEXT("Recipe_Pickaxe"), 3}, {TEXT("Recipe_MailShirt"), 3}, {TEXT("Recipe_PlateCuirass"), 3},
+	};
+	for (const FEntry& Entry : Entries)
+	{
+		if (RecipeId == FName(Entry.Recipe))
+		{
+			switch (Entry.Station)
+			{
+			case 0: return DACraftingTags::Station_Hearth;
+			case 1: return DACraftingTags::Station_Tannery;
+			case 2: return DACraftingTags::Station_Workbench;
+			default: return DACraftingTags::Station_Forge;
+			}
+		}
+	}
+	return FGameplayTag();
+}
+
+bool FDACraftingRules::StationServes(const FGameplayTag& StationTag, const FGameplayTag& Required)
+{
+	return !Required.IsValid() || (StationTag.IsValid() && StationTag.MatchesTag(Required));
+}
+
+const ADACraftingStation* FDACraftingRules::FindStationInReach(const AActor& Body, const FGameplayTag& Required)
+{
+	const UWorld* World = Body.GetWorld();
+	if (!World)
+	{
+		return nullptr;
+	}
+	const FVector Where = Body.GetActorLocation();
+	const ADACraftingStation* Best = nullptr;
+	double BestDistSq = TNumericLimits<double>::Max();
+	// Stations are few and this runs twice per craft, so a plain iteration is cheaper than keeping a registry.
+	for (TActorIterator<ADACraftingStation> It(const_cast<UWorld*>(World)); It; ++It)
+	{
+		const ADACraftingStation* Station = *It;
+		if (!IsValid(Station) || !StationServes(Station->GetStationTag(), Required))
+		{
+			continue;
+		}
+		const double DistSq = FVector::DistSquared(Where, Station->GetActorLocation());
+		if (DistSq <= FMath::Square(static_cast<double>(Station->GetServerCraftRange())) && DistSq < BestDistSq)
+		{
+			Best = Station;
+			BestDistSq = DistSq;
+		}
+	}
+	return Best;
+}
+
+bool FDACraftingRules::CanCraftHere(const AActor* Body, const UDARecipeDefinition& Recipe)
+{
+	const FGameplayTag Required = GetRequiredStation(Recipe);
+	if (!Required.IsValid())
+	{
+		return true;
+	}
+	return Body && FindStationInReach(*Body, Required) != nullptr;
+}
+
+#undef LOCTEXT_NAMESPACE
