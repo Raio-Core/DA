@@ -64,6 +64,22 @@ bool UDAPersistenceSubsystem::IsPlayerReadyToTrade(const APlayerState* PlayerSta
 	return Tracked && Tracked->Load != EPlayerLoad::Blocked;
 }
 
+bool UDAPersistenceSubsystem::IsPlayerSaved(const APlayerState* PlayerState)
+{
+	if (!PlayerState)
+	{
+		return false;
+	}
+	const UWorld* World = PlayerState->GetWorld();
+	const UDAPersistenceSubsystem* Subsystem = World ? World->GetSubsystem<UDAPersistenceSubsystem>() : nullptr;
+	if (!Subsystem || Subsystem->State != EDAPersistenceState::Running)
+	{
+		return false;
+	}
+	const FTrackedPlayer* Tracked = Subsystem->FindTracked(PlayerState);
+	return Tracked && Tracked->Load == EPlayerLoad::Ready;
+}
+
 bool UDAPersistenceSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
 {
 	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
