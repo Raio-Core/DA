@@ -10,6 +10,7 @@
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/Pawn.h"
 #include "Guilds/DAGuildComponent.h"
+#include "Guilds/DAGuildTreasury.h"
 #include "HAL/IConsoleManager.h"
 #include "Infamy/DAInfamySubsystem.h"
 #include "Misc/DateTime.h"
@@ -470,38 +471,20 @@ EDAGuildResult UDAGuildSubsystem::Deposit(ADAPlayerState* Actor, int64 Coins)
 	{
 		return EDAGuildResult::ServerError;
 	}
-	if (Coins <= 0)
+	const EDAGuildResult Gate = CheckCoinMoveAllowed(Actor);
+	if (Gate != EDAGuildResult::Ok)
 	{
-		return EDAGuildResult::InvalidAmount;
+		return Gate;
 	}
 	const FDAPlayerKey Key = KeyOf(Actor);
-	const FDAGuildId GuildId = Roster.GetGuildOf(Key);
-	const FDAGuild* Guild = Roster.FindGuild(GuildId);
-	if (!Guild)
+	FDAGuildId GuildId;
+	const EDAGuildResult Result = DAGuildTreasury::Deposit(Roster, CoinBank.Get(), Key, Coins, &GuildId);
+	if (Result == EDAGuildResult::Ok)
 	{
-		return EDAGuildResult::NotInGuild;
+		UE_LOG(LogDAGameplay, Log, TEXT("Guilds: %s deposited %lld coins into %s"), *Key.ToString(), Coins, *GuildId.ToString());
+		RefreshViews();
 	}
-	if (Guild->Treasury > MAX_int64 - Coins)
-	{
-		return EDAGuildResult::InvalidAmount;
-	}
-	if (!CoinBank)
-	{
-		return EDAGuildResult::NoCoinBank;
-	}
-	// Take first, credit second, so a failed take can never leave coins in the treasury.
-	if (!CoinBank->TakeFromPlayer(Key, Coins))
-	{
-		return EDAGuildResult::CoinTransferFailed;
-	}
-	if (Roster.AddToTreasury(GuildId, Coins) != EDAGuildResult::Ok)
-	{
-		CoinBank->GiveToPlayer(Key, Coins);
-		return EDAGuildResult::ServerError;
-	}
-	UE_LOG(LogDAGameplay, Log, TEXT("Guilds: %s deposited %lld coins into %s"), *Key.ToString(), Coins, *GuildId.ToString());
-	RefreshViews();
-	return EDAGuildResult::Ok;
+	return Result;
 }
 
 EDAGuildResult UDAGuildSubsystem::Withdraw(ADAPlayerState* Actor, int64 Coins)
@@ -510,29 +493,35 @@ EDAGuildResult UDAGuildSubsystem::Withdraw(ADAPlayerState* Actor, int64 Coins)
 	{
 		return EDAGuildResult::ServerError;
 	}
+	const EDAGuildResult Gate = CheckCoinMoveAllowed(Actor);
+	if (Gate != EDAGuildResult::Ok)
+	{
+		return Gate;
+	}
 	const FDAPlayerKey Key = KeyOf(Actor);
 	FDAGuildId GuildId;
-	const EDAGuildResult Check = Roster.CanWithdraw(Key, Coins, GuildRules, GuildId);
-	if (Check != EDAGuildResult::Ok)
+	const EDAGuildResult Result = DAGuildTreasury::Withdraw(Roster, CoinBank.Get(), Key, Coins, GuildRules, &GuildId);
+	if (Result == EDAGuildResult::Ok)
 	{
-		return Check;
+		UE_LOG(LogDAGameplay, Log, TEXT("Guilds: %s withdrew %lld coins from %s"), *Key.ToString(), Coins, *GuildId.ToString());
+		RefreshViews();
 	}
+	return Result;
+}
+
+EDAGuildResult UDAGuildSubsystem::CheckCoinMoveAllowed(const ADAPlayerState* Actor) const
+{
 	if (!CoinBank)
 	{
 		return EDAGuildResult::NoCoinBank;
 	}
-	// Debit first, pay second, and put it back if the payment fails, so coins are never made from nothing.
-	if (Roster.TakeFromTreasury(GuildId, Coins) != EDAGuildResult::Ok)
+	// The treasury is saved in the world checkpoint and the wallet in the player's record. Both sides must be
+	// saved together, so a player whose own record isn't loaded or isn't written (load failed, a second login
+	// with the same ID, a session-only ID) can't move coin in or out: it would be duplicated or lost on restart.
+	if (bRequireSavedPlayerForCoin && !UDAPersistenceSubsystem::IsPlayerSaved(Actor))
 	{
-		return EDAGuildResult::NotEnoughTreasury;
+		return EDAGuildResult::SaveNotReady;
 	}
-	if (!CoinBank->GiveToPlayer(Key, Coins))
-	{
-		Roster.AddToTreasury(GuildId, Coins);
-		return EDAGuildResult::CoinTransferFailed;
-	}
-	UE_LOG(LogDAGameplay, Log, TEXT("Guilds: %s withdrew %lld coins from %s"), *Key.ToString(), Coins, *GuildId.ToString());
-	RefreshViews();
 	return EDAGuildResult::Ok;
 }
 

@@ -94,6 +94,21 @@ struct DASIMULATION_API FDANpcTradeGood
 	FName GetItemId() const { return Item.PrimaryAssetName; }
 };
 
+/** What an item is worth to an archetype that trades for its needs, before the market says otherwise. */
+USTRUCT(BlueprintType)
+struct DASIMULATION_API FDANpcPriceHint
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade", meta = (AllowedTypes = "DAItem"))
+	FPrimaryAssetId Item;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade", meta = (ClampMin = "1", UIMin = "1"))
+	int64 BasePrice = 10;
+
+	FName GetItemId() const { return Item.PrimaryAssetName; }
+};
+
 /** How an archetype takes part in the regional markets. Off unless bTrades is set. */
 USTRUCT(BlueprintType)
 struct DASIMULATION_API FDANpcTradePolicy
@@ -122,8 +137,62 @@ struct DASIMULATION_API FDANpcTradePolicy
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade", meta = (ClampMin = "1", UIMin = "1"))
 	int32 MaxUnitsPerOrder = 20;
 
+	/** Fixed trading rules per item. An item listed here is traded only by its entry, even with bTradeForNeeds on. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade")
 	TArray<FDANpcTradeGood> Goods;
+
+	// ---- Trading for needs (FDANpcTrader::BuildNeedGoods) ----
+
+	/**
+	 * Also trade for the NPC's own life, with no list to keep up: buy the food it eats and the inputs its work
+	 * recipes use when it runs short, and sell whatever else it holds (crafted goods, harvests, loot) beyond what it
+	 * keeps. Items in Goods keep their fixed entry.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade|Needs")
+	bool bTradeForNeeds = false;
+
+	/** Food to keep on hand, in sim hours of the need it restores. 24 = a day's eating. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade|Needs", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "Hours"))
+	float FoodStockSimHours = 24.f;
+
+	/** Inputs to keep for this many crafts of each work recipe. Inputs it makes itself are kept but never bought. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade|Needs", meta = (ClampMin = "0", UIMin = "0"))
+	int32 CraftsToStock = 2;
+
+	/** Units of every other item held back from sale (the archetype's StartingItems are always kept as its kit). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade|Needs", meta = (ClampMin = "0", UIMin = "0"))
+	int32 KeepOtherItems = 0;
+
+	/** What an item is worth to this NPC when PriceHints don't name it and no trade has set a price. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade|Needs", meta = (ClampMin = "1", UIMin = "1"))
+	int64 DefaultBasePrice = 10;
+
+	/** Base prices by item for trading for needs. Recent trades move the NPC's price inside the history band around these. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade|Needs")
+	TArray<FDANpcPriceHint> PriceHints;
+
+	/** Recent trades are believed only down to this share of the base price, so dumping can't make NPCs give goods away. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade|Needs", meta = (ClampMin = "1", ClampMax = "1000", Units = "Percent"))
+	int32 HistoryMinPercent = 50;
+
+	/** Recent trades are believed only up to this share of the base price, so a few dear trades can't make NPCs overpay. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade|Needs", meta = (ClampMin = "1", ClampMax = "1000", Units = "Percent"))
+	int32 HistoryMaxPercent = 200;
+
+	/** Lowest sell price for anything it crafts, as a share of what the inputs cost at today's prices. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade|Needs", meta = (ClampMin = "1", ClampMax = "1000", Units = "Percent"))
+	int32 CraftProfitPercent = 120;
+
+	/** Highest food price, as a share of its price, when the NPC is hungry and has nothing to eat. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade|Needs", meta = (ClampMin = "1", ClampMax = "1000", Units = "Percent"))
+	int32 HungryBuyPercent = 250;
+
+	/** Most coin one visit may put into buy orders. 0 = no cap beyond CoinReserve. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade|Needs", meta = (ClampMin = "0", UIMin = "0"))
+	int64 MaxCoinsPerVisit = 0;
+
+	/** The base price for ItemId: its hint, or DefaultBasePrice. */
+	int64 GetBasePrice(FName ItemId) const;
 };
 
 /**

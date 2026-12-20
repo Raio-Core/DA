@@ -117,6 +117,12 @@ public:
 	int64 GetNextNpcId() const { return NextId; }
 
 	/**
+	 * One-time fix for NPCs saved before archetypes had StartingItems: every living NPC is given whatever of its
+	 * archetype's StartingItems it holds fewer of, as far as its bag has room. Returns how many NPCs got anything.
+	 */
+	static int32 TopUpStartingItems(const FDAItemCatalog& Catalog, const FDANpcArchetypeSource& Archetypes, TArray<FDANpcRecord>& Npcs);
+
+	/**
 	 * Loads saved NPCs into an EMPTY simulation (refused otherwise: a world that already has NPCs would clash on IDs).
 	 * Checks that IDs are increasing and below NextNpcId and that every family link agrees both ways. On failure
 	 * nothing changes. Server only; used by the persistence section.

@@ -5,6 +5,27 @@
 #include "Economy/DAWalletComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
+#include "Persistence/DAPersistenceSubsystem.h"
+
+namespace DAWalletBountyBankPrivate
+{
+	/**
+	 * Bounty escrow, refunds and owed payments are saved in the world checkpoint; the wallet is saved in the player's
+	 * own record in the same checkpoint. A wallet whose record isn't loaded or isn't written (still loading, the load
+	 * failed, a second login with the same ID, or a session-only ID while saving runs) must not trade coin with that
+	 * saved world data, or the next restart would duplicate or lose it. Such a player counts as not connected: posts
+	 * are refused and payments stay owed until they're properly back.
+	 */
+	bool CanUseWallet(const ADAPlayerState& PlayerState, bool bKeyIsStable)
+	{
+		if (!UDAPersistenceSubsystem::IsPlayerReadyToTrade(&PlayerState))
+		{
+			return false;
+		}
+		const UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(&PlayerState);
+		return bKeyIsStable || !Persistence || Persistence->GetState() != EDAPersistenceState::Running;
+	}
+}
 
 FDAWalletBountyBank::FDAWalletBountyBank(UWorld* InWorld)
 {
@@ -21,9 +42,10 @@ FDAWalletBountyBank::FDAWalletBountyBank(UWorld* InWorld)
 		{
 			if (const ADAPlayerState* DAState = Cast<ADAPlayerState>(PlayerState))
 			{
-				if (FDAPlayerKey::FromPlayerState(DAState) == Key)
+				bool bStable = false;
+				if (FDAPlayerKey::FromPlayerState(DAState, &bStable) == Key)
 				{
-					return DAState->GetWalletComponent();
+					return DAWalletBountyBankPrivate::CanUseWallet(*DAState, bStable) ? DAState->GetWalletComponent() : nullptr;
 				}
 			}
 		}
