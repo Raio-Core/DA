@@ -455,3 +455,45 @@ bool DAAdmin::ParseHour(const FString& Text, double& OutHour)
 	OutHour = Hour;
 	return true;
 }
+
+FString DAAdmin::SanitizeName(const FString& Text)
+{
+	FString Out;
+	for (const TCHAR Ch : Text)
+	{
+		if (FChar::IsAlnum(Ch) || Ch == TEXT('-') || Ch == TEXT('_'))
+		{
+			Out.AppendChar(Ch);
+		}
+		if (Out.Len() >= 48)
+		{
+			break;
+		}
+	}
+	return Out;
+}
+
+FVector DAAdmin::SnapToGrid(const FVector& Location, double Grid)
+{
+	if (Grid <= 0.0)
+	{
+		return Location;
+	}
+	return FVector(FMath::RoundToDouble(Location.X / Grid) * Grid, FMath::RoundToDouble(Location.Y / Grid) * Grid,
+		FMath::RoundToDouble(Location.Z / Grid) * Grid);
+}
+
+double DAAdmin::SnapAngle(double Degrees, double Step)
+{
+	double Out = Step > 0.0 ? FMath::RoundToDouble(Degrees / Step) * Step : Degrees;
+	Out = FMath::Fmod(Out, 360.0);
+	if (Out > 180.0)
+	{
+		Out -= 360.0;
+	}
+	else if (Out <= -180.0)
+	{
+		Out += 360.0;
+	}
+	return Out;
+}

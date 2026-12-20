@@ -58,6 +58,13 @@ public:
 	/** Sends each staff member with overlays on their labels and HUD lines. Runs on a timer. */
 	void PushOverlays();
 
+	/** The prop a staff member is editing with nudge/rot/scale/dup/del. */
+	AActor* GetSelected(const APlayerController* PlayerController) const;
+	void SetSelected(const APlayerController* PlayerController, AActor* Actor);
+
+	/** Folder for this map's admin files: Saved/DAAdmin/<map>/. */
+	FString GetMapSaveDir() const;
+
 	/** Keeps a loaded asset (an enemy definition) alive while things spawned from it exist. */
 	void KeepAlive(UObject* Object);
 
@@ -76,6 +83,7 @@ private:
 	FTimerHandle OverlayTimer;
 
 	TArray<TWeakObjectPtr<AActor>> SpawnedActors;
+	TMap<TWeakObjectPtr<const APlayerController>, TWeakObjectPtr<AActor>> Selected;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UObject>> KeptAlive;

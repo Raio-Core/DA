@@ -102,6 +102,30 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Overlays", meta = (ClampMin = "1", UIMax = "200"))
 	int32 MaxOverlayLabels = 60;
 
+	// ---- Building blocks ----
+
+	/** Grid that "da place" and "da nudge" snap to, in cm. 0 = no snapping. */
+	UPROPERTY(Config, EditAnywhere, Category = "Building", meta = (ClampMin = "0.0", Units = "cm"))
+	float PlaceGridCm = 50.f;
+
+	/** Rotation step for "da rot", in degrees. 0 = free. */
+	UPROPERTY(Config, EditAnywhere, Category = "Building", meta = (ClampMin = "0.0", ClampMax = "90.0", Units = "Degrees"))
+	float RotationSnapDegrees = 15.f;
+
+	/** Short names for "da place <name>". Any static mesh path also works ("/Game/DarkAge/Props/SM_Crate.SM_Crate"). */
+	UPROPERTY(Config, EditAnywhere, Category = "Building")
+	TMap<FString, FSoftObjectPath> PropAliases = {
+		{TEXT("cube"), FSoftObjectPath(TEXT("/Engine/BasicShapes/Cube.Cube"))},
+		{TEXT("sphere"), FSoftObjectPath(TEXT("/Engine/BasicShapes/Sphere.Sphere"))},
+		{TEXT("cylinder"), FSoftObjectPath(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"))},
+		{TEXT("cone"), FSoftObjectPath(TEXT("/Engine/BasicShapes/Cone.Cone"))},
+		{TEXT("plane"), FSoftObjectPath(TEXT("/Engine/BasicShapes/Plane.Plane"))},
+	};
+
+	/** Most props "da place" will keep in one map, so a typo in a loop cannot flood the server. */
+	UPROPERTY(Config, EditAnywhere, Category = "Building", meta = (ClampMin = "1", UIMax = "5000"))
+	int32 MaxProps = 1000;
+
 	// ---- Fly and ghost ----
 
 	/** Fly speed while flying or ghosting, before "da speed" is applied, in cm/s. */

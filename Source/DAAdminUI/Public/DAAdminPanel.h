@@ -96,6 +96,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UEditableTextBox> CountField;
 	UPROPERTY(Transient) TObjectPtr<UEditableTextBox> FilterField;
 	UPROPERTY(Transient) TObjectPtr<UEditableTextBox> CommandField;
+	UPROPERTY(Transient) TObjectPtr<UEditableTextBox> NameField;
 	UPROPERTY(Transient) TObjectPtr<UVerticalBox> PlayerList;
 	UPROPERTY(Transient) TObjectPtr<UWrapBox> EnemyList;
 	UPROPERTY(Transient) TObjectPtr<UScrollBox> LogBox;
