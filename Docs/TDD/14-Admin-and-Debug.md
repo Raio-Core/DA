@@ -44,6 +44,16 @@ Press `~` and type `da help`. In the editor (PIE) and in single-player you are a
 
 Player names match exactly first, then by a unique part of the name. Quote names with spaces.
 
+## Admin panel (F10)
+
+Staff press **F10** (Project Settings > DarkAge Admin > Panel Key) to open a panel on the right of the screen.
+Module `DAAdminUI` (client-only). Tabs: **Quick** (fly, ghost, god, heal, speed, teleport to aim, kill/remove around
+you, info, plus any Custom Buttons from settings), **Players** (online list with Select/Go to/Bring/Heal, actions and
+roles for the selected player), **World** (time of day, time speed, skip, weather, quest boards), **Spawn** (every
+enemy and animal as a button with a count and filter, give item by ID, coin), **Help**. A command line takes any
+command (Enter), and a log shows results. Every button is just a command line sent through `RunCommand`, so the
+server checks roles exactly as for the console; hover a button to see its command. Ordinary players get nothing on F10.
+
 ## Rules worth knowing
 
 - **Server decides everything.** The client only sends the typed line. The server looks up the caller's role,
@@ -69,8 +79,7 @@ Player names match exactly first, then by a unique part of the name. Quote names
    NPC mood and drive edits moved to Inspect, where you pick the NPC first.
 2. ~~Spawning~~ (piece 3). Left for later: infamy edits (the ledger has no setter yet) and force-completing a
    quest (needs a referee hook in DAQuests).
-3. **Admin panel (DAUI).** A C++-built window (F10) for staff: player list with buttons, teleport bookmarks, item and
-   enemy pickers with search, time/weather sliders, all calling the same `RunCommand` pipe. Hidden for players.
+3. ~~Admin panel~~ (piece 4, module `DAAdminUI`). Bookmarks get buttons with piece 7.
 4. **Debug overlays.** Toggleable world-space and HUD overlays: NPC state above heads (action, drives, errand),
    navmesh and paths, settlement and region bounds, sim tick and step count, server frame time, net stats, actor
    counts per class. Client asks, server streams only to staff.
