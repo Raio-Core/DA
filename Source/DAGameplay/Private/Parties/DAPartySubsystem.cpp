@@ -2,6 +2,7 @@
 
 #include "Parties/DAPartySubsystem.h"
 #include "AbilitySystemComponent.h"
+#include "Chat/DAChatSubsystem.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
@@ -117,6 +118,17 @@ void UDAPartySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		}
 	}
 
+	// Party chat: the chat subsystem asks which party a speaker is in; until this is set, /p is refused.
+	if (UDAChatSubsystem* Chat = InWorld.GetSubsystem<UDAChatSubsystem>())
+	{
+		TWeakObjectPtr<UDAPartySubsystem> WeakThis(this);
+		Chat->SetPartyResolver([WeakThis](const FDAPlayerKey& Player) -> int64
+		{
+			const UDAPartySubsystem* Self = WeakThis.Get();
+			return Self ? Self->GetPartyIdValue(Player) : 0;
+		});
+	}
+
 	InWorld.GetTimerManager().SetTimer(TickHandle, this, &UDAPartySubsystem::TickParties, FMath::Max(0.25f, TickIntervalSeconds), true);
 	UE_LOG(LogDAGameplay, Log, TEXT("Parties: active (up to %d members)"), Rules.MaxMembers);
 }
@@ -129,6 +141,10 @@ void UDAPartySubsystem::Deinitialize()
 		if (UDAInfamySubsystem* Infamy = World->GetSubsystem<UDAInfamySubsystem>())
 		{
 			Infamy->SetExtraAssociationProvider(DAPartySubsystemPrivate::InfamyAssociationSource, nullptr);
+		}
+		if (UDAChatSubsystem* Chat = World->GetSubsystem<UDAChatSubsystem>())
+		{
+			Chat->SetPartyResolver(nullptr);
 		}
 	}
 	OnPartyEventNative.Clear();
@@ -224,6 +240,11 @@ void UDAPartySubsystem::AddSharedKillCredit(TArray<TWeakObjectPtr<ADAPlayerState
 FName UDAPartySubsystem::MakeChannelName(const FDAPartyId& Party)
 {
 	return Party.IsValid() ? FName(*FString::Printf(TEXT("Party.%lld"), Party.Value)) : NAME_None;
+}
+
+int64 UDAPartySubsystem::GetPartyIdValue(const FDAPlayerKey& Player) const
+{
+	return Roster.GetPartyOf(Player).Value;
 }
 
 FDAPartyId UDAPartySubsystem::GetPartyIdOf(const APlayerState* Player) const
