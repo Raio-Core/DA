@@ -17,7 +17,7 @@ struct FDAFarmPlot;
 struct DALIVELIHOODS_API FDAVillageHealthMath
 {
 	/** Turns one settlement's counts into levels. Markers are left empty (see SelectMarkers). */
-	static FDAVillageHealth Compute(FName Region, const FDAVillageHealthInputs& In, const FDAVillageHealthRules& Rules);
+	static FDAVillageHealth Compute(FName InRegion, const FDAVillageHealthInputs& In, const FDAVillageHealthRules& Rules);
 
 	/**
 	 * Moves the work levels (hearth, smithy, workshop, mill) of Target only part of the way from Previous, by Alpha (0 to 1).
@@ -55,7 +55,7 @@ class DALIVELIHOODS_API FDAVillageBellTracker
 {
 public:
 	/** Tolls owed for this settlement now: the rise since last seen, at most MaxTolls. 0 on first sight or if it went down. */
-	int32 Observe(FName Region, int32 DeadTotal, int32 MaxTolls);
+	int32 Observe(FName InRegion, int32 DeadTotal, int32 MaxTolls);
 
 	void Reset() { Seen.Reset(); }
 

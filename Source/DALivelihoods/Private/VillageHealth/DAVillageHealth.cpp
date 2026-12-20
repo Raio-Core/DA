@@ -41,11 +41,11 @@ namespace DAVillageHealthPrivate
 	}
 }
 
-FDAVillageHealth FDAVillageHealthMath::Compute(FName Region, const FDAVillageHealthInputs& In, const FDAVillageHealthRules& Rules)
+FDAVillageHealth FDAVillageHealthMath::Compute(FName InRegion, const FDAVillageHealthInputs& In, const FDAVillageHealthRules& Rules)
 {
 	using DAVillageHealthPrivate::Share;
 	FDAVillageHealth Out;
-	Out.Region = Region;
+	Out.Region = InRegion;
 	Out.Living = FMath::Max(0, In.Living);
 	Out.DeadTotal = static_cast<uint16>(FMath::Clamp(In.DeadTotal, 0, 65535));
 	Out.RecentDeaths = static_cast<uint8>(FMath::Clamp(In.DeadRecent, 0, 255));
@@ -227,12 +227,12 @@ FVector FDAVillageHealthMath::SaltRingSpot(const FVector& Centre, float Radius, 
 	return Centre + Direction * Radius;
 }
 
-int32 FDAVillageBellTracker::Observe(FName Region, int32 DeadTotal, int32 MaxTolls)
+int32 FDAVillageBellTracker::Observe(FName InRegion, int32 DeadTotal, int32 MaxTolls)
 {
-	int32* Known = Seen.Find(Region);
+	int32* Known = Seen.Find(InRegion);
 	if (!Known)
 	{
-		Seen.Add(Region, DeadTotal);
+		Seen.Add(InRegion, DeadTotal);
 		return 0;
 	}
 	const int32 Rise = DeadTotal - *Known;
