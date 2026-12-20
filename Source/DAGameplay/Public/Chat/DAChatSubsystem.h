@@ -19,7 +19,7 @@ DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnChatRoutedNative, const FDAPlayerKey
  * player stands in for region chat, the guild component for guild chat and the party resolver for party chat.
  * FDAChatRouter holds the rules (cleaning, rate limit, repeats, mutes, ignore lists).
  *
- * Parties: until the party system calls SetPartyResolver, everyone is in no party and /p is refused.
+ * Parties: UDAPartySubsystem sets the party resolver at begin play. Without it, everyone is in no party and /p is refused.
  * Not saved yet: ignore lists and mutes live in memory and reset when the server restarts.
  *
  * Config (DefaultGame.ini), all optional:
