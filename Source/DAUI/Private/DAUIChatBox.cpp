@@ -412,7 +412,7 @@ void UDAUIChatBox::AddLine(const FDAChatMessage& Message)
 	const bool bWasAtEnd = Lines->GetScrollOffset() >= Lines->GetScrollOffsetOfEnd() - 1.f;
 
 	// Plain text blocks, not rich text, so nothing a player types can be read as markup.
-	UTextBlock* Line = DAUIBuild::Text(*WidgetTree, FText::FromString(DAChatCommands::FormatMessage(Message)), FontSize, ColorFor(Message.Channel));
+	UTextBlock* Line = DAUIBuild::Text(*WidgetTree, FText::FromString(DAChatCommands::FormatChatLine(Message)), FontSize, ColorFor(Message.Channel));
 	Line->SetAutoWrapText(true);
 	Lines->AddChild(Line);
 	while (Lines->GetChildrenCount() > FMath::Max(10, MaxLines))

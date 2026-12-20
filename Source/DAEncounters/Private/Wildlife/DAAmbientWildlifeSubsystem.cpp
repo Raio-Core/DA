@@ -237,7 +237,8 @@ void UDAAmbientWildlifeSubsystem::Scatter(FFlock& Flock, const FVector& Threat)
 	}
 	// Half the time the flock lands again a little way off; otherwise it leaves for good.
 	const float Distance = 2500.f + 2000.f * Unit(Roll);
-	FVector NewCentre;
+	// Where the flock is headed if it does not land again. FindGround only overwrites it when it finds a landing spot.
+	FVector NewCentre = Flock.Centre + Away * Distance;
 	const bool bLandAgain = Unit(Roll) < 0.5f && FindGround(Flock.Centre + Away * Distance, NewCentre);
 	const FDAAmbientBirdRules& Rules = GetDefault<UDAWildlifeSettings>()->Birds;
 	for (const TWeakObjectPtr<ADAAmbientBird>& Bird : Flock.Birds)
@@ -256,7 +257,7 @@ void UDAAmbientWildlifeSubsystem::Scatter(FFlock& Flock, const FVector& Threat)
 			Bird->FlyTo(Bird->GetActorLocation() + Away * Distance * 1.5f + FVector(0.f, 0.f, Rules.FlyHeight), false);
 		}
 	}
-	Flock.Centre = bLandAgain ? NewCentre : Flock.Centre + Away * Distance;
+	Flock.Centre = NewCentre;
 }
 
 void UDAAmbientWildlifeSubsystem::ClearAll()

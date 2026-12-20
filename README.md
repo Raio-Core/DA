@@ -174,6 +174,8 @@ cd DA
 # Double-click DA.uproject
 ```
 
+Step-by-step build, test and pull-request instructions for Windows: [Docs/Compiling-on-Windows.md](Docs/Compiling-on-Windows.md).
+
 ### Build Configuration
 
 ```mermaid
