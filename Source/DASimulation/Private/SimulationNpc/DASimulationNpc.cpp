@@ -23,6 +23,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "Net/UnrealNetwork.h"
+#include "SimulationNpc/DANpcAttentionComponent.h"
 #include "SimulationNpc/DANpcActivities.h"
 #include "SimulationNpc/DANpcLooks.h"
 #include "SimulationNpc/DASimulationNpcProxySubsystem.h"
@@ -60,6 +61,9 @@ ADASimulationNpc::ADASimulationNpc()
 	// No owning client, so the owner-only detail of Mixed would never be sent anywhere.
 	AbilitySystemComponent->SetReplicationMode(EGameplayEffectReplicationMode::Minimal);
 	AttributeSet = CreateDefaultSubobject<UDAAttributeSet>(TEXT("AttributeSet"));
+
+	// Glances at players (client side) and greets them (chosen on the server).
+	Attention = CreateDefaultSubobject<UDANpcAttentionComponent>(TEXT("Attention"));
 }
 
 void ADASimulationNpc::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const

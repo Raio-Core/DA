@@ -16,6 +16,7 @@ class UDAAbilitySystemComponent;
 class UDAAttributeSet;
 class UAnimSequenceBase;
 class UDANpcArchetype;
+class UDANpcAttentionComponent;
 class USkeletalMeshComponent;
 class UStaticMeshComponent;
 struct FDANpcActivity;
@@ -69,6 +70,10 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
 	bool IsDead() const { return bDead; }
+
+	/** Glancing at and greeting players passing by. */
+	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
+	UDANpcAttentionComponent* GetAttention() const { return Attention; }
 
 	/** Where the body is headed or what it is doing there. Replicated, for animation and effects. */
 	UFUNCTION(BlueprintPure, Category = "Simulation NPC|Errands")
@@ -307,4 +312,7 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UDAAttributeSet> AttributeSet;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Simulation NPC", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDANpcAttentionComponent> Attention;
 };

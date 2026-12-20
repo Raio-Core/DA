@@ -6,6 +6,7 @@
 #include "Animation/AnimationPoseData.h"
 #include "Animation/AnimSequenceBase.h"
 #include "BonePose.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/Pawn.h"
 
 namespace DALocomotionPrivate
@@ -119,6 +120,63 @@ void UDALocomotionAnimInstance::PlayAction(UAnimSequenceBase* Clip, bool bHold, 
 	// Keep the current weight so a new attack straight after another doesn't snap.
 }
 
+void UDALocomotionAnimInstance::SetLookTarget(const AActor* Target)
+{
+	LookTarget = Target;
+}
+
+void UDALocomotionAnimInstance::SetLookAtLimits(const FDALookAtLimits& InLimits)
+{
+	LookLimits = InLimits;
+}
+
+void UDALocomotionAnimInstance::UpdateLookAt(float DeltaSeconds)
+{
+	const APawn* Owner = TryGetPawnOwner();
+	const AActor* Target = LookTarget.Get();
+	const float YawScale = bMoving ? LookLimits.WalkingYawScale : 1.f;
+
+	// Where the head wants to point: at the target's eyes if it can reach them, else straight ahead.
+	FDALookAngles Desired;
+	if (Owner && Target && Target != Owner)
+	{
+		const APawn* TargetPawn = Cast<APawn>(Target);
+		const FVector TargetPoint = TargetPawn ? TargetPawn->GetPawnViewLocation() : Target->GetActorLocation();
+		const FDALookAngles ToTarget = FDALookAtMath::AnglesTo(Owner->GetPawnViewLocation(), static_cast<float>(Owner->GetActorRotation().Yaw), TargetPoint);
+		if (FDALookAtMath::CanReach(ToTarget, LookLimits, YawScale))
+		{
+			Desired = ToTarget;
+		}
+	}
+	if (!bLookActive && Desired.IsNearlyZero())
+	{
+		return; // Facing front with nothing to look at: nothing to do, nothing for the proxy to apply.
+	}
+
+	LookCurrent = FDALookAtMath::StepToward(LookCurrent, Desired, LookLimits.TurnSmoothing, LookLimits.MaxTurnSpeed, DeltaSeconds);
+	bLookActive = !(LookCurrent.IsNearlyZero() && Desired.IsNearlyZero());
+	if (!bLookActive)
+	{
+		LookCurrent = FDALookAngles();
+		LookHeadDelta = FQuat::Identity;
+		LookEyeDelta = FQuat::Identity;
+		return;
+	}
+
+	FDALookAngles Head;
+	FDALookAngles Eyes;
+	FDALookAtMath::Split(LookCurrent, LookLimits, YawScale, Head, Eyes);
+	// Turns in the actor's frame (X forward, Z up), then into the mesh's frame, which is usually yawed -90.
+	const FQuat HeadActor = FRotator(Head.Pitch, Head.Yaw, 0.f).Quaternion();
+	const FQuat TotalActor = FRotator(Head.Pitch + Eyes.Pitch, Head.Yaw + Eyes.Yaw, 0.f).Quaternion();
+	const FQuat EyeActor = HeadActor.Inverse() * TotalActor; // Eyes are under the head: only the extra turn.
+	const USkeletalMeshComponent* Mesh = GetSkelMeshComponent();
+	const FQuat MeshInActor = Mesh ? Mesh->GetRelativeRotation().Quaternion() : FQuat::Identity;
+	const FQuat ActorToMesh = MeshInActor.Inverse();
+	LookHeadDelta = (ActorToMesh * HeadActor * MeshInActor).GetNormalized();
+	LookEyeDelta = (ActorToMesh * EyeActor * MeshInActor).GetNormalized();
+}
+
 void UDALocomotionAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 {
 	Super::NativeUpdateAnimation(DeltaSeconds);
@@ -228,6 +286,8 @@ void UDALocomotionAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		}
 	}
 	Layers.RemoveAll([](const FDAPoseLayer& Layer) { return Layer.Weight <= KINDA_SMALL_NUMBER || !Layer.Clip; });
+
+	UpdateLookAt(DeltaSeconds);
 }
 
 FAnimInstanceProxy* UDALocomotionAnimInstance::CreateAnimInstanceProxy()
@@ -249,6 +309,14 @@ void FDALocomotionAnimProxy::PreUpdate(UAnimInstance* InAnimInstance, float Delt
 	{
 		Layers = Instance->GetLayers();
 		Posture = Instance->GetPosture();
+		bLooking = Instance->IsLooking();
+		if (bLooking)
+		{
+			LookHeadDelta = Instance->GetLookHeadDelta();
+			LookEyeDelta = Instance->GetLookEyeDelta();
+			LookHeadBones = Instance->GetLookAtLimits().HeadBones;
+			LookEyeBones = Instance->GetLookAtLimits().EyeBones;
+		}
 	}
 }
 
@@ -314,5 +382,81 @@ bool FDALocomotionAnimProxy::Evaluate(FPoseContext& Output)
 			}
 		}
 	}
+
+	if (bLooking)
+	{
+		ApplyLookAt(Output);
+	}
 	return true;
+}
+
+void FDALocomotionAnimProxy::ApplyLookAt(FPoseContext& Output) const
+{
+	const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
+	struct FTurn
+	{
+		FCompactPoseBoneIndex Index;
+		FQuat Delta;
+	};
+	TArray<FTurn, TInlineAllocator<8>> Turns;
+
+	auto Find = [&Bones](FName Name) -> FCompactPoseBoneIndex
+	{
+		const int32 MeshIndex = Bones.GetPoseBoneIndexForBoneName(Name);
+		return MeshIndex == INDEX_NONE ? FCompactPoseBoneIndex(INDEX_NONE) : Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(MeshIndex));
+	};
+
+	// Shares over the bones this skeleton (and LOD) has, scaled to one whole turn.
+	float ShareSum = 0.f;
+	for (const FDALookBone& LookBone : LookHeadBones)
+	{
+		if (LookBone.Share > 0.f && Find(LookBone.Bone).IsValid())
+		{
+			ShareSum += LookBone.Share;
+		}
+	}
+	if (ShareSum > 0.f)
+	{
+		for (const FDALookBone& LookBone : LookHeadBones)
+		{
+			const FCompactPoseBoneIndex Index = Find(LookBone.Bone);
+			if (LookBone.Share > 0.f && Index.IsValid())
+			{
+				Turns.Add({ Index, FQuat::Slerp(FQuat::Identity, LookHeadDelta, FMath::Clamp(LookBone.Share / ShareSum, 0.f, 1.f)) });
+			}
+		}
+	}
+	if (!LookEyeDelta.Equals(FQuat::Identity, 1.e-4f))
+	{
+		for (const FName& EyeBone : LookEyeBones)
+		{
+			const FCompactPoseBoneIndex Index = Find(EyeBone);
+			if (Index.IsValid())
+			{
+				Turns.Add({ Index, LookEyeDelta });
+			}
+		}
+	}
+	if (Turns.Num() == 0)
+	{
+		return;
+	}
+
+	// Each bone turns about its own joint by its delta in component space. With P the parent's component rotation
+	// (before any look turn) the new local rotation is P^-1 * D * P * Local; bones below a turned bone follow it, so a
+	// head under a turned neck ends up with the neck's turn plus its own.
+	FCSPose<FCompactPose> ComponentPose;
+	ComponentPose.InitPose(Output.Pose);
+	TArray<FQuat, TInlineAllocator<8>> LocalDeltas;
+	for (const FTurn& Turn : Turns)
+	{
+		const FCompactPoseBoneIndex Parent = Bones.GetParentBoneIndex(Turn.Index);
+		const FQuat ParentRotation = Parent.IsValid() ? ComponentPose.GetComponentSpaceTransform(Parent).GetRotation() : FQuat::Identity;
+		LocalDeltas.Add(ParentRotation.Inverse() * Turn.Delta * ParentRotation);
+	}
+	for (int32 Index = 0; Index < Turns.Num(); ++Index)
+	{
+		FTransform& Local = Output.Pose[Turns[Index].Index];
+		Local.SetRotation((LocalDeltas[Index] * Local.GetRotation()).GetNormalized());
+	}
 }

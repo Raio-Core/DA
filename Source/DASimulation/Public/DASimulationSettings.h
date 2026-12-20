@@ -7,6 +7,8 @@
 #include "DANpcMarketEconomy.h"
 #include "DANpcMemory.h"
 #include "DANpcNaming.h"
+#include "SimulationNpc/DANpcGlance.h"
+#include "SimulationNpc/DANpcGreeting.h"
 #include "DASimulationSettings.generated.h"
 
 class UAnimInstance;
@@ -268,6 +270,14 @@ public:
 	/** Drawing, animation, ticking and network cost of every NPC body. */
 	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies|Performance", meta = (ShowOnlyInnerProperties))
 	FDANpcBodyPerformance BodyPerformance;
+
+	/** Bodies glance at players passing by: who, how far, how long, and how far the head and eyes turn. Client side. */
+	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies|Glance", meta = (ShowOnlyInnerProperties))
+	FDANpcGlanceSettings Glance;
+
+	/** Bodies greet players passing by, chosen on the server from mood, needs, memories and infamy. */
+	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies|Greetings", meta = (ShowOnlyInnerProperties))
+	FDANpcGreetingTuning Greetings;
 
 	/** The look for an NPC with this ID from DefaultBodyLooks, or null if there are none. */
 	const FDANpcBodyLook* PickDefaultBodyLook(int64 NpcIdValue) const;
