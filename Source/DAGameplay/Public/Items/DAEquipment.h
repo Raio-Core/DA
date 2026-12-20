@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "GameplayTagContainer.h"
+#include "Items/DAItemProvenance.h"
 #include "Items/DAItemTypes.h"
 #include "DAEquipment.generated.h"
 
@@ -127,6 +128,13 @@ struct DAGAMEPLAY_API FDAEquipment
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Equipment")
 	TArray<FName> Items;
 
+	/**
+	 * Maker's mark of what is worn, one entry per slot (unset for unmarked gear). May be shorter than Items (older
+	 * data, tests that fill Items directly): a missing entry means no mark. Read through GetProvenance.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Equipment")
+	TArray<FDAItemProvenance> Provenance;
+
 	/** Clears the equipment and sizes it to the layout. */
 	void Initialize(const FDAEquipmentLayout& Layout);
 
@@ -136,7 +144,13 @@ struct DAGAMEPLAY_API FDAEquipment
 	FName GetItem(int32 SlotIndex) const { return IsValidSlot(SlotIndex) ? Items[SlotIndex] : NAME_None; }
 	bool IsSlotEmpty(int32 SlotIndex) const { return GetItem(SlotIndex).IsNone(); }
 
-	bool operator==(const FDAEquipment& Other) const { return Items == Other.Items; }
+	/** The mark of what is in SlotIndex; an unset mark for an empty slot, unmarked gear or a bad index. */
+	const FDAItemProvenance& GetProvenance(int32 SlotIndex) const;
+
+	/** Server: replaces the mark in SlotIndex (an occupied slot only). Grows Provenance as needed. False on a bad or empty slot. */
+	bool SetProvenance(int32 SlotIndex, const FDAItemProvenance& InProvenance);
+
+	bool operator==(const FDAEquipment& Other) const;
 	bool operator!=(const FDAEquipment& Other) const { return !(*this == Other); }
 
 	// ---- Rules (queries) ----
@@ -185,4 +199,7 @@ struct DAGAMEPLAY_API FDAEquipment
 
 	/** Empties SlotIndex and returns what was there in OutItemId. For server systems such as death drops; does not touch an inventory. */
 	EDAEquipmentResult RemoveFromSlot(int32 SlotIndex, FName& OutItemId);
+
+	/** As above, and hands back the item's maker's mark (unset if it had none) so it can travel with the item. */
+	EDAEquipmentResult RemoveFromSlot(int32 SlotIndex, FName& OutItemId, FDAItemProvenance& OutProvenance);
 };

@@ -112,8 +112,9 @@ EDAInventoryResult FDAInventory::AddItem(const FDAItemCatalog& Catalog, FName It
 		{
 			Room += MaxStack;
 		}
-		else if (Slot.ItemId == ItemId)
+		else if (Slot.ItemId == ItemId && !Slot.HasProvenance())
 		{
+			// A marked slot is one particular item: it never takes more on top, even if the item later stacks.
 			Room += FMath::Max(0, MaxStack - Slot.Count);
 		}
 	}
@@ -140,7 +141,7 @@ EDAInventoryResult FDAInventory::AddItem(const FDAItemCatalog& Catalog, FName It
 		{
 			break;
 		}
-		if (!Slot.IsEmpty() && Slot.ItemId == ItemId && Slot.Count < MaxStack)
+		if (!Slot.IsEmpty() && Slot.ItemId == ItemId && !Slot.HasProvenance() && Slot.Count < MaxStack)
 		{
 			const int32 Moved = FMath::Min(Remaining, MaxStack - Slot.Count);
 			Slot.Count += Moved;
@@ -158,6 +159,7 @@ EDAInventoryResult FDAInventory::AddItem(const FDAItemCatalog& Catalog, FName It
 		if (Slot.IsEmpty())
 		{
 			const int32 Moved = FMath::Min(Remaining, MaxStack);
+			Slot.Clear();
 			Slot.ItemId = ItemId;
 			Slot.Count = Moved;
 			Remaining -= Moved;
@@ -179,20 +181,25 @@ EDAInventoryResult FDAInventory::RemoveItem(FName ItemId, int32 Count)
 		return EDAInventoryResult::NotEnoughItems;
 	}
 
+	// Pass 0 takes unmarked copies, pass 1 marked ones, each last slots first. With no marks this is one pass.
 	int32 Remaining = Count;
-	for (int32 Index = Slots.Num() - 1; Index >= 0 && Remaining > 0; --Index)
+	for (int32 Pass = 0; Pass < 2 && Remaining > 0; ++Pass)
 	{
-		FDAInventorySlot& Slot = Slots[Index];
-		if (Slot.IsEmpty() || Slot.ItemId != ItemId)
+		const bool bMarkedPass = Pass == 1;
+		for (int32 Index = Slots.Num() - 1; Index >= 0 && Remaining > 0; --Index)
 		{
-			continue;
-		}
-		const int32 Taken = FMath::Min(Remaining, Slot.Count);
-		Slot.Count -= Taken;
-		Remaining -= Taken;
-		if (Slot.Count <= 0)
-		{
-			Slot.Clear();
+			FDAInventorySlot& Slot = Slots[Index];
+			if (Slot.IsEmpty() || Slot.ItemId != ItemId || Slot.HasProvenance() != bMarkedPass)
+			{
+				continue;
+			}
+			const int32 Taken = FMath::Min(Remaining, Slot.Count);
+			Slot.Count -= Taken;
+			Remaining -= Taken;
+			if (Slot.Count <= 0)
+			{
+				Slot.Clear();
+			}
 		}
 	}
 
@@ -266,8 +273,24 @@ EDAInventoryResult FDAInventory::MoveItem(const FDAItemCatalog& Catalog, int32 F
 		return EDAInventoryResult::NotEnoughSpace;
 	}
 
+	// A marked stack never merges onto another stack, marked or not: each mark belongs to one item.
+	if (TargetCount > 0 && (Target.HasProvenance() || Source.HasProvenance()))
+	{
+		return EDAInventoryResult::NotEnoughSpace;
+	}
+
+	const bool bWholeStack = Count == Source.Count;
+	if (TargetCount == 0)
+	{
+		Target.Clear();
+	}
 	Target.ItemId = Source.ItemId;
 	Target.Count = TargetCount + Count;
+	if (bWholeStack)
+	{
+		// The mark goes with the item. A split leaves it on the part that stays.
+		Target.Provenance = Source.Provenance;
+	}
 	Source.Count -= Count;
 	if (Source.Count <= 0)
 	{
@@ -318,4 +341,97 @@ EDAInventoryResult FDAInventory::Craft(const FDAItemCatalog& Catalog, const UDAR
 		return EDAInventoryResult::UnknownRecipe;
 	}
 	return Exchange(Catalog, Recipe.Inputs, Recipe.Outputs);
+}
+
+EDAInventoryResult FDAInventory::CraftWithProvenance(const FDAItemCatalog& Catalog, const UDARecipeDefinition& Recipe, const FDAItemProvenance& Stamp)
+{
+	if (!Stamp.IsSet())
+	{
+		return Craft(Catalog, Recipe);
+	}
+	if (!Recipe.IsWellFormed())
+	{
+		return EDAInventoryResult::UnknownRecipe;
+	}
+
+	// Inputs out and plain outputs in through Exchange; marked outputs one by one after. All on a copy.
+	TArray<FDAItemAmount> PlainOutputs;
+	TArray<FDAItemAmount> MarkedOutputs;
+	for (const FDAItemAmount& Amount : Recipe.Outputs)
+	{
+		const UDAItemDefinition* Def = Amount.Item.PrimaryAssetType == UDAItemDefinition::ItemAssetType
+			? Catalog.FindItemDefinition(Amount.GetItemId()) : nullptr;
+		if (Def && FDAItemProvenanceRules::CanCarryProvenance(*Def) && IsValidRequestCount(Amount.Count) && Amount.Count <= MaxSlotCount)
+		{
+			MarkedOutputs.Add(Amount);
+		}
+		else
+		{
+			PlainOutputs.Add(Amount);
+		}
+	}
+
+	FDAInventory Working = *this;
+	const EDAInventoryResult Exchanged = Working.Exchange(Catalog, Recipe.Inputs, PlainOutputs);
+	if (Exchanged != EDAInventoryResult::Success)
+	{
+		return Exchanged;
+	}
+	int32 CopyIndex = 0;
+	for (const FDAItemAmount& Amount : MarkedOutputs)
+	{
+		for (int32 Unit = 0; Unit < Amount.Count; ++Unit)
+		{
+			FDAInventorySlot Stack(Amount.GetItemId(), 1);
+			Stack.Provenance = FDAItemProvenanceRules::ForCopy(Stamp, CopyIndex++);
+			const EDAInventoryResult Added = Working.AddStack(Catalog, Stack);
+			if (Added != EDAInventoryResult::Success)
+			{
+				return Added;
+			}
+		}
+	}
+	*this = MoveTemp(Working);
+	return EDAInventoryResult::Success;
+}
+
+EDAInventoryResult FDAInventory::AddStack(const FDAItemCatalog& Catalog, const FDAInventorySlot& Stack)
+{
+	if (Stack.IsEmpty())
+	{
+		return EDAInventoryResult::InvalidCount;
+	}
+	const UDAItemDefinition* Def = Catalog.FindItemDefinition(Stack.ItemId);
+	const bool bKeepMark = Stack.HasProvenance() && Stack.Count == 1 && Def && FDAItemProvenanceRules::CanCarryProvenance(*Def);
+	if (!bKeepMark)
+	{
+		return AddItem(Catalog, Stack.ItemId, Stack.Count);
+	}
+
+	FDAInventorySlot* Target = Slots.FindByPredicate([](const FDAInventorySlot& Slot) { return Slot.IsEmpty(); });
+	if (!Target)
+	{
+		return EDAInventoryResult::NotEnoughSpace;
+	}
+	if (MaxWeight > 0.f)
+	{
+		const double NewWeight = static_cast<double>(GetTotalWeight(Catalog)) + static_cast<double>(Def->Weight);
+		if (NewWeight > MaxWeight + DAInventoryPrivate::WeightTolerance)
+		{
+			return EDAInventoryResult::OverWeight;
+		}
+	}
+	*Target = Stack;
+	FDAItemProvenanceRules::Sanitize(Target->Provenance);
+	return EDAInventoryResult::Success;
+}
+
+bool FDAInventory::RecordProvenanceEvent(int32 SlotIndex, const FDAProvenanceEvent& Event)
+{
+	if (!IsValidSlot(SlotIndex) || Slots[SlotIndex].IsEmpty() || !Slots[SlotIndex].HasProvenance() || !Event.IsSet())
+	{
+		return false;
+	}
+	FDAItemProvenanceRules::RecordEvent(Slots[SlotIndex].Provenance, Event);
+	return true;
 }

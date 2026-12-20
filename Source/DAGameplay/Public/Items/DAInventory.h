@@ -3,10 +3,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Items/DAItemProvenance.h"
 #include "Items/DAItemTypes.h"
 #include "DAInventory.generated.h"
 
-/** One inventory slot: an item ID and how many. Empty when Count is 0. */
+/** One inventory slot: an item ID, how many, and the maker's mark of a crafted non-stacking item. Empty when Count is 0. */
 USTRUCT(BlueprintType)
 struct DAGAMEPLAY_API FDAInventorySlot
 {
@@ -21,10 +22,15 @@ struct DAGAMEPLAY_API FDAInventorySlot
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory")
 	int32 Count = 0;
 
-	bool IsEmpty() const { return Count <= 0 || ItemId.IsNone(); }
-	void Clear() { ItemId = NAME_None; Count = 0; }
+	/** Set only on a slot holding exactly one crafted non-stacking item. Server-written; moves with the item. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory")
+	FDAItemProvenance Provenance;
 
-	bool operator==(const FDAInventorySlot& Other) const { return ItemId == Other.ItemId && Count == Other.Count; }
+	bool IsEmpty() const { return Count <= 0 || ItemId.IsNone(); }
+	bool HasProvenance() const { return Provenance.IsSet(); }
+	void Clear() { ItemId = NAME_None; Count = 0; Provenance.Reset(); }
+
+	bool operator==(const FDAInventorySlot& Other) const { return ItemId == Other.ItemId && Count == Other.Count && Provenance == Other.Provenance; }
 	bool operator!=(const FDAInventorySlot& Other) const { return !(*this == Other); }
 };
 
@@ -79,7 +85,11 @@ struct DAGAMEPLAY_API FDAInventory
 	/** Adds Count of ItemId: tops up existing stacks first, then fills empty slots. All or nothing. */
 	EDAInventoryResult AddItem(const FDAItemCatalog& Catalog, FName ItemId, int32 Count);
 
-	/** Removes Count of ItemId from wherever it is held, last slots first. All or nothing. */
+	/**
+	 * Removes Count of ItemId from wherever it is held, last slots first. All or nothing.
+	 * Unmarked copies go before marked ones, so spending "a sword" (a recipe input, a sell order) never takes the
+	 * masterwork when a plain one is there.
+	 */
 	EDAInventoryResult RemoveItem(FName ItemId, int32 Count);
 
 	/** Removes Count items from one slot. */
@@ -98,6 +108,24 @@ struct DAGAMEPLAY_API FDAInventory
 
 	/** Consumes the recipe's inputs and produces its outputs. Timing is the caller's job. */
 	EDAInventoryResult Craft(const FDAItemCatalog& Catalog, const UDARecipeDefinition& Recipe);
+
+	// ---- Maker's marks (server only) ----
+
+	/**
+	 * Craft, then puts Stamp on every output that cannot stack (one copy per slot, each with its own InstanceId,
+	 * see FDAItemProvenanceRules::ForCopy). Stackable outputs are added as usual. With an unset Stamp this is Craft.
+	 */
+	EDAInventoryResult CraftWithProvenance(const FDAItemCatalog& Catalog, const UDARecipeDefinition& Recipe, const FDAItemProvenance& Stamp);
+
+	/**
+	 * Adds one slot's worth of items as they are. A marked stack (one non-stacking item with a mark) goes into the
+	 * first empty slot with its mark; anything else is AddItem. A mark on an item that can stack, or on a count
+	 * other than 1, is dropped rather than copied onto several items. All or nothing; same space and weight rules.
+	 */
+	EDAInventoryResult AddStack(const FDAItemCatalog& Catalog, const FDAInventorySlot& Stack);
+
+	/** Adds Event to the mark of the item in SlotIndex. False (and no change) if the slot holds no marked item. */
+	bool RecordProvenanceEvent(int32 SlotIndex, const FDAProvenanceEvent& Event);
 
 private:
 	static bool IsValidRequestCount(int32 Count) { return Count > 0 && Count <= MaxRequestCount; }
