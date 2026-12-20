@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Wildlife/DACrowAttraction.h"
 #include "DAAmbientWildlifeSubsystem.generated.h"
 
 class ADAAmbientBird;
@@ -28,6 +29,19 @@ public:
 
 	int32 NumBirds() const;
 
+	/**
+	 * Places that draw crows (village health sets these from settlement distress). With attractors set, the bird count
+	 * follows FDACrowAttraction::DensityAt and new flocks prefer to land at a nearby attractor; with none ever set, birds
+	 * behave exactly as before. Client-side and cosmetic: nothing here touches the server.
+	 */
+	void SetCrowAttractors(const TArray<FDACrowAttractor>& InAttractors, const FDACrowRules& InRules);
+
+	/** Back to plain ambient birds. */
+	void ClearCrowAttractors();
+
+	/** The bird cap right now: MaxBirds, scaled by crow density when attractors are set. */
+	int32 GetEffectiveMaxBirds(const FVector& PlayerLocation) const;
+
 private:
 	struct FFlock
 	{
@@ -43,6 +57,9 @@ private:
 	void ClearAll();
 
 	TArray<FFlock> Flocks;
+	TArray<FDACrowAttractor> CrowAttractors;
+	FDACrowRules CrowRules;
+	bool bHasCrowAttractors = false;
 	float SecondsSinceCheck = 0.f;
 	float SecondsSinceScareCheck = 0.f;
 	uint32 Roll = 0x2545F491u;
