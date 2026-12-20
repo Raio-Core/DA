@@ -27,7 +27,8 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnPartyEventNative, const FDAPartyEvent& 
  *    infamy and claims no bounty on them, the same way guildmates work.
  *  - Credit: creatures share kill credit with partymates of the players who fought them (AddSharedKillCredit), and a
  *    player killer's partymates share the killer's exclusive loot window (SharesLootWindow).
- *  - Chat: GetChatRecipients and MakeChannelName are the hook for a party channel; OnPartyEventNative feeds system lines.
+ *  - Chat: sets UDAChatSubsystem's party resolver at begin play, so /p reaches the speaker's party. GetChatRecipients,
+ *    MakeChannelName and OnPartyEventNative are there for anything else that wants the party channel.
  *
  * Not saved: parties live in memory and end when the server restarts.
  *
@@ -76,6 +77,9 @@ public:
 
 	/** The channel name a party chat uses, for example "Party.12". None for no party. */
 	static FName MakeChannelName(const FDAPartyId& Party);
+
+	/** Player's party id as a plain number, 0 for none. What the chat subsystem's party resolver returns. */
+	int64 GetPartyIdValue(const FDAPlayerKey& Player) const;
 
 	/** Sender's party, or an invalid id. */
 	FDAPartyId GetPartyIdOf(const APlayerState* Player) const;
