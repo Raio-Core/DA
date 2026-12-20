@@ -120,7 +120,10 @@ protected:
 	UPROPERTY(Config)
 	float TickIntervalSeconds = 5.f;
 
-	/** Sets a gear-score power rating on the zone subsystem so death events carry a power gap. */
+	/**
+	 * Sets the power rating (gear plus combat skill, tuned by the rules' PowerRating) on the zone subsystem so death
+	 * events carry a power gap. The name is kept from the gear-only rating so existing config still applies.
+	 */
 	UPROPERTY(Config)
 	bool bInstallGearScorePowerRating = true;
 

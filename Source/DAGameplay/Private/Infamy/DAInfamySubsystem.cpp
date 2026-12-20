@@ -146,11 +146,13 @@ void UDAInfamySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		DeathHandle = Zone->OnPlayerDiedNative.AddUObject(this, &UDAInfamySubsystem::HandlePlayerDied);
 		if (bInstallGearScorePowerRating)
 		{
-			Zone->SetPowerRatingProvider([](const ADAPlayerState& PlayerState) -> float
+			// Gear plus combat skill (Rules.PowerRating), read at the moment of death, before anything drops. Reads the
+			// rules each time, so a rules change applies to the next death.
+			TWeakObjectPtr<UDAInfamySubsystem> WeakSelf(this);
+			Zone->SetPowerRatingProvider([WeakSelf](const ADAPlayerState& PlayerState) -> float
 			{
-				const FDAItemCatalog* Catalog = UDAItemCatalogSubsystem::Get(&PlayerState);
-				const UDAEquipmentComponent* Equipment = PlayerState.GetEquipmentComponent();
-				return (Catalog && Equipment) ? FDAPowerRating::GearScore(*Catalog, Equipment->GetLayout(), Equipment->GetEquipment()) : 0.f;
+				const UDAInfamySubsystem* RatingSource = WeakSelf.Get();
+				return FDAPowerRating::RatePlayer(PlayerState, RatingSource ? RatingSource->Rules.PowerRating : FDAPowerRatingRules());
 			});
 		}
 	}
