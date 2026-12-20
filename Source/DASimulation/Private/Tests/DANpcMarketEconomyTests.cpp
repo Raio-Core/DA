@@ -16,10 +16,11 @@
 #include "Market/DAMarketAccount.h"
 #include "Market/DARegionalMarket.h"
 
-using namespace DANpcSimulationTests;
-
 namespace DANpcMarketEconomyTests
 {
+	// Kept inside this namespace (not at file scope) so its names do not leak into other files in a unity build.
+	using namespace DANpcSimulationTests;
+
 	inline const FName Egg(TEXT("Item_Egg"));
 	inline const FName Eater(TEXT("Npc_Eater"));
 	inline const FName Home(TEXT("Region_Heartland"));
