@@ -42,6 +42,7 @@ void UDAZoneRiskSubsystem::Deinitialize()
 	OnPlayerDiedNative.Clear();
 	OnPlayerDied.Clear();
 	PowerRatingProvider = nullptr;
+	DeathDropRulesModifier = nullptr;
 	Super::Deinitialize();
 }
 
@@ -147,8 +148,13 @@ ADALootContainer* UDAZoneRiskSubsystem::HandlePlayerDeath(ADAPlayerState* Victim
 	ADAPlayerState* Killer = ResolvePlayerState(InstigatorActor);
 	Event.Killer = (Killer != Victim) ? Killer : nullptr;
 
-	const FDAZoneRiskInfo Zone = GetZoneAt(DeathLocation);
+	FDAZoneRiskInfo Zone = GetZoneAt(DeathLocation);
 	Event.ZoneTier = Zone.Tier;
+	if (DeathDropRulesModifier)
+	{
+		// Seasonal tuning of this one drop; the tier stays the hard rule.
+		DeathDropRulesModifier(Zone.Tier, Zone.Rules);
+	}
 
 	if (Event.Killer && PowerRatingProvider)
 	{

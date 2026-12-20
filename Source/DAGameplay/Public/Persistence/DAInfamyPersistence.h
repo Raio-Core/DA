@@ -1,0 +1,45 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Infamy/DABountyPayouts.h"
+#include "Infamy/DAInfamyLedger.h"
+
+/**
+ * Saves and loads infamy and bounties as one world section ("DAInfamy"): every player's infamy record, the bounty
+ * board (player bounties hold real escrowed coin), the anti-abuse histories, and the bounty payments still owed to
+ * players. The section goes into the same atomic world checkpoint as the online players' wallets, so a coin that
+ * left a funder's wallet for the board is saved on exactly one side of that move.
+ *
+ * Times on the server clock (world seconds) restart at zero with every server start, so they are saved relative to
+ * the moment of saving and rebased onto the clock at load. A bounty with 2 days left still has 2 days left.
+ * Live fights (self-defence) are not saved: every player is disconnected by a restart, so those fights are over.
+ *
+ * Reading checks everything before it touches the live data: keys, ids, one automatic bounty per target, escrow
+ * only on player bounties, no negative or non-finite numbers, no coin total that overflows. A section that fails
+ * any check is refused whole and the server keeps what it has (the persistence layer carries the original bytes
+ * forward untouched, so nothing is lost while someone fixes it).
+ */
+namespace DAInfamyPersistence
+{
+	/** World section id and layout version. Bump the version and add a migration when the layout changes. */
+	inline const FName SectionId = TEXT("DAInfamy");
+	constexpr uint32 SectionVersion = 1;
+
+	/** Longest list accepted when reading, so a damaged count can't cause a huge allocation. */
+	constexpr int32 MaxEntries = 1000000;
+
+	/** Writes Ledger and Payouts.Owed, with times relative to Now. Deterministic: the same data gives the same bytes. */
+	DAGAMEPLAY_API void Write(const FDAInfamyLedger& Ledger, const FDABountyPayouts& Payouts, double Now, TArray<uint8>& OutData);
+
+	/**
+	 * Reads a section, rebasing saved times onto Now. On success OutLedger and OutPayouts hold the saved state. On
+	 * failure they are untouched and OutError says why.
+	 */
+	DAGAMEPLAY_API bool Read(uint32 SavedVersion, const TArray<uint8>& Data, double Now, FDAInfamyLedger& OutLedger, FDABountyPayouts& OutPayouts,
+		FString& OutError);
+
+	/** Coins held for players: board escrow plus owed payments. What a save must carry for coin to be conserved. */
+	DAGAMEPLAY_API int64 CoinsHeld(const FDAInfamyLedger& Ledger, const FDABountyPayouts& Payouts);
+}
