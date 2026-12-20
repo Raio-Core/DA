@@ -71,7 +71,7 @@ struct DALIVELIHOODS_API FDATemperatureRules
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Temperature")
 	TArray<FDARegionTemperature> Regions;
 
-	float GetRegionOffset(FName Region) const;
+	float GetRegionOffset(FName InRegion) const;
 };
 
 /** Gear that keeps a player warm or dry. Match by item ID, by item tag, or both (either one matching counts). */
@@ -345,7 +345,7 @@ struct DALIVELIHOODS_API FDAExposureInput
 struct DALIVELIHOODS_API FDAWeatherEffects
 {
 	/** Air temperature from season, the blended weather look, daylight (0 night..1 day) and region. */
-	static float AirTemperature(const FDATemperatureRules& Rules, EDASeason Season, const FDAWeatherLook& Look, float Daylight, FName Region);
+	static float AirTemperature(const FDATemperatureRules& Rules, EDASeason Season, const FDAWeatherLook& Look, float Daylight, FName InRegion);
 
 	/** Rain plus snow (scaled), the amount that wets someone standing out in it. */
 	static float Precipitation(const FDAExposureRules& Rules, const FDAWeatherLook& Look);

@@ -59,13 +59,13 @@ float FDASeasonTemperatures::Get(EDASeason Season) const
 	return SpringC;
 }
 
-float FDATemperatureRules::GetRegionOffset(FName Region) const
+float FDATemperatureRules::GetRegionOffset(FName InRegion) const
 {
-	if (Region.IsNone())
+	if (InRegion.IsNone())
 	{
 		return 0.f;
 	}
-	const FDARegionTemperature* Found = Regions.FindByPredicate([Region](const FDARegionTemperature& Entry) { return Entry.Region == Region; });
+	const FDARegionTemperature* Found = Regions.FindByPredicate([InRegion](const FDARegionTemperature& Entry) { return Entry.Region == InRegion; });
 	return Found ? Found->OffsetC : 0.f;
 }
 
@@ -118,7 +118,7 @@ FDAWeatherEffectRules::FDAWeatherEffectRules()
 	}
 }
 
-float FDAWeatherEffects::AirTemperature(const FDATemperatureRules& Rules, EDASeason Season, const FDAWeatherLook& Look, float Daylight, FName Region)
+float FDAWeatherEffects::AirTemperature(const FDATemperatureRules& Rules, EDASeason Season, const FDAWeatherLook& Look, float Daylight, FName InRegion)
 {
 	using namespace DAWeatherEffectsPrivate;
 	const float Darkness = 1.f - Clamp01(Daylight);
@@ -127,7 +127,7 @@ float FDAWeatherEffects::AirTemperature(const FDATemperatureRules& Rules, EDASea
 		+ Clamp01(Look.Snow) * Rules.SnowC
 		+ Clamp01(Look.Wind) * Rules.WindC
 		+ Darkness * Rules.NightC
-		+ Rules.GetRegionOffset(Region);
+		+ Rules.GetRegionOffset(InRegion);
 }
 
 float FDAWeatherEffects::Precipitation(const FDAExposureRules& Rules, const FDAWeatherLook& Look)
