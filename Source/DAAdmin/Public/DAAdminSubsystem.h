@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/TimerHandle.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DAAdminCommands.h"
 #include "DAAdminTypes.h"
@@ -54,6 +55,9 @@ public:
 	/** Destroys every admin-spawned actor still alive. Returns how many. */
 	int32 DestroySpawned();
 
+	/** Sends each staff member with overlays on their labels and HUD lines. Runs on a timer. */
+	void PushOverlays();
+
 	/** Keeps a loaded asset (an enemy definition) alive while things spawned from it exist. */
 	void KeepAlive(UObject* Object);
 
@@ -69,6 +73,7 @@ private:
 	TMap<FString, EDAAdminRole> SessionRoles;
 
 	FDelegateHandle PostLoginHandle;
+	FTimerHandle OverlayTimer;
 
 	TArray<TWeakObjectPtr<AActor>> SpawnedActors;
 

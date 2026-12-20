@@ -36,6 +36,39 @@ enum class EDAAdminMoveMode : uint8
 	Ghost,
 };
 
+/** Debug overlay layers, as bits. "da overlay <name>" toggles them. */
+namespace EDAAdminOverlay
+{
+	enum Type : uint8
+	{
+		None    = 0,
+		Npcs    = 1 << 0,  // simulated NPC bodies: name, faction, action, needs, coin
+		Enemies = 1 << 1,  // enemies and animals: ID, health, brain state
+		Players = 1 << 2,  // other players: name, role, health
+		Sim     = 1 << 3,  // HUD lines: NPC simulation and world clock
+		Perf    = 1 << 4,  // HUD lines: server frame time, actors, connections; client fps and ping
+		Nav     = 1 << 5,  // the navigation mesh (client view flag; needs nav data on the client, e.g. PIE)
+		All     = Npcs | Enemies | Players | Sim | Perf,
+	};
+}
+
+/** One label floating in the world for a staff member's overlay. Built on the server, drawn on the client. */
+USTRUCT()
+struct DAADMIN_API FDAAdminOverlayEntry
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	FVector_NetQuantize Location;
+
+	/** Lines separated by \n. */
+	UPROPERTY()
+	FString Text;
+
+	UPROPERTY()
+	FColor Color = FColor::White;
+};
+
 /** One standing role grant, keyed by the player's platform ID (PlayerState unique net ID as a string). */
 USTRUCT(BlueprintType)
 struct DAADMIN_API FDAAdminGrant
