@@ -66,6 +66,32 @@ FDANpcId FDANpcSimulation::AddNpc(const FDANpcSimContext& Context, const FDANpcS
 	return Id;
 }
 
+int32 FDANpcSimulation::TopUpStartingItems(const FDAItemCatalog& Catalog, const FDANpcArchetypeSource& Archetypes, TArray<FDANpcRecord>& Npcs)
+{
+	int32 ToppedUp = 0;
+	for (FDANpcRecord& Npc : Npcs)
+	{
+		const UDANpcArchetype* Archetype = Npc.IsAlive() ? Archetypes.FindArchetype(Npc.ArchetypeId) : nullptr;
+		if (!Archetype)
+		{
+			continue;
+		}
+		bool bGave = false;
+		for (const FDAItemAmount& Amount : Archetype->StartingItems)
+		{
+			const FName ItemId = Amount.GetItemId();
+			const int32 Missing = Amount.Count - Npc.Inventory.CountItem(ItemId);
+			// One item at a time and all-or-nothing each, so a full bag just gets fewer.
+			if (Missing > 0 && Npc.Inventory.AddItem(Catalog, ItemId, Missing) == EDAInventoryResult::Success)
+			{
+				bGave = true;
+			}
+		}
+		ToppedUp += bGave ? 1 : 0;
+	}
+	return ToppedUp;
+}
+
 void FDANpcSimulation::ApplySpawnFamily(FDANpcId Id, const FDANpcFamily& Requested)
 {
 	auto Warn = [Id](const TCHAR* What, FDANpcId Other)
