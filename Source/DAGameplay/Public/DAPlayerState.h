@@ -17,6 +17,7 @@ class UDALooterComponent;
 class UDAInfamyComponent;
 class UDAGuildComponent;
 class UDAInteractionComponent;
+class UDAChatComponent;
 class UDASkillComponent;
 
 /**
@@ -26,6 +27,7 @@ class UDASkillComponent;
  * Also owns the player's inventory, coin wallet and market access, each replicated to the owner only.
  * Also carries the infamy nameplate state (tier and bounty flag, seen by everyone)
  * and the guild view (name and tag seen by everyone, roster and treasury owner only).
+ * Also sends and receives the player's chat (ignore list owner only).
  * Also owns the player's use-based skills (owner only).
  */
 UCLASS()
@@ -66,6 +68,9 @@ public:
 
 	UDAInteractionComponent* GetInteractionComponent() const { return InteractionComponent; }
 
+	UFUNCTION(BlueprintPure, Category = "Chat")
+	UDAChatComponent* GetChatComponent() const { return ChatComponent; }
+
 	UFUNCTION(BlueprintPure, Category = "Skills")
 	UDASkillComponent* GetSkillComponent() const { return SkillComponent; }
 
@@ -104,6 +109,10 @@ private:
 	/** Server-checked use of world actors: carcasses, gathering nodes, job boards, war banners. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDAInteractionComponent> InteractionComponent;
+
+	/** Sends chat requests and receives delivered lines; the server's chat subsystem decides who hears what. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Chat", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDAChatComponent> ChatComponent;
 
 	/** Classless, use-based skills; changed only by the server from uses it saw happen. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Skills", meta = (AllowPrivateAccess = "true"))
