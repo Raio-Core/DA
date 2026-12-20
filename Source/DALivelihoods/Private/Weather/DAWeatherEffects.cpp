@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Weather/DAWeatherEffects.h"
+#include "Crafting/DACraftingTags.h"
 #include "Perishables/DAPerishables.h"
 #include "Weather/DAWeatherEffectsTags.h"
 
@@ -97,8 +98,8 @@ FDAWeatherEffectRules::FDAWeatherEffectRules()
 	Exposure.Clothing.Add(MakeClothing(TEXT("Item_DyedMadderRedWoolCloak"), 5.f, 0.2f));
 	Exposure.Clothing.Add(MakeClothing(TEXT("Item_BeeswaxedWoolCloak"), 5.f, 0.6f));
 
-	Exposure.HeatStations.Add(MakeHeatStation(FGameplayTag::RequestGameplayTag(TEXT("Station.Hearth"), false), 600.f, 12.f));
-	Exposure.HeatStations.Add(MakeHeatStation(FGameplayTag::RequestGameplayTag(TEXT("Station.Forge"), false), 500.f, 10.f));
+	Exposure.HeatStations.Add(MakeHeatStation(DACraftingTags::Station_Hearth, 600.f, 12.f));
+	Exposure.HeatStations.Add(MakeHeatStation(DACraftingTags::Station_Forge, 500.f, 10.f));
 
 	static const TCHAR* const PreservedDefaults[] = {
 		TEXT("Item_SaltedMeat"), TEXT("Item_CaskOfSaltedHerring"),
