@@ -550,14 +550,14 @@ bool FDAChatDisplayTest::RunTest(const FString& Parameters)
 	M.Channel = EDAChatChannel::Guild;
 	M.SenderName = TEXT("Ada");
 	M.Text = TEXT("ready");
-	TestEqual(TEXT("Guild line"), FormatMessage(M), FString(TEXT("[Guild] Ada: ready")));
+	TestEqual(TEXT("Guild line"), FormatChatLine(M), FString(TEXT("[Guild] Ada: ready")));
 	M.Channel = EDAChatChannel::Whisper;
-	TestEqual(TEXT("Incoming whisper"), FormatMessage(M), FString(TEXT("[From Ada] ready")));
+	TestEqual(TEXT("Incoming whisper"), FormatChatLine(M), FString(TEXT("[From Ada] ready")));
 	M.bOutgoing = true;
 	M.TargetName = TEXT("Bram");
-	TestEqual(TEXT("Outgoing whisper"), FormatMessage(M), FString(TEXT("[To Bram] ready")));
+	TestEqual(TEXT("Outgoing whisper"), FormatChatLine(M), FString(TEXT("[To Bram] ready")));
 	FDAChatMessage S = FDAChatRouter::MakeSystemMessage(TEXT("Server restarts in 5 minutes."), 1);
-	TestEqual(TEXT("System line"), FormatMessage(S), FString(TEXT("[System] Server restarts in 5 minutes.")));
+	TestEqual(TEXT("System line"), FormatChatLine(S), FString(TEXT("[System] Server restarts in 5 minutes.")));
 	TestTrue(TEXT("Help has lines"), HelpLines().Num() > 0);
 	return true;
 }

@@ -55,9 +55,9 @@ namespace DAUILoopWindowPrivate
 		{
 			return Out;
 		}
-		for (const FDAInventorySlot& Slot : Inventory->GetInventory().Slots)
+		for (const FDAInventorySlot& InvSlot : Inventory->GetInventory().Slots)
 		{
-			Out += FString::Printf(TEXT("%s:%d;"), *Slot.ItemId.ToString(), Slot.Count);
+			Out += FString::Printf(TEXT("%s:%d;"), *InvSlot.ItemId.ToString(), InvSlot.Count);
 		}
 		Out += Inventory->IsCrafting() ? TEXT("C") : TEXT("-");
 		if (const UDAWalletComponent* Wallet = PS->GetWalletComponent())
@@ -198,9 +198,9 @@ FString UDAUILoopWindow::BuildSignature() const
 	{
 		if (const ADALootContainer* Container = Cast<ADALootContainer>(Actor))
 		{
-			for (const FDAInventorySlot& Slot : Container->GetSlots())
+			for (const FDAInventorySlot& InvSlot : Container->GetSlots())
 			{
-				Out += FString::Printf(TEXT("|%s:%d"), *Slot.ItemId.ToString(), Slot.Count);
+				Out += FString::Printf(TEXT("|%s:%d"), *InvSlot.ItemId.ToString(), InvSlot.Count);
 			}
 			Out += FString::Printf(TEXT("|t%d"), DAUILoopLogic::ClaimSecondsLeft(Container->GetExclusiveUntilServerTime(), ServerNow(GetWorld())));
 		}
@@ -405,13 +405,13 @@ void UDAUILoopWindow::DrawLoot()
 	bool bAny = false;
 	for (int32 SlotIndex = 0; SlotIndex < Slots.Num(); ++SlotIndex)
 	{
-		const FDAInventorySlot& Slot = Slots[SlotIndex];
-		if (Slot.IsEmpty())
+		const FDAInventorySlot& InvSlot = Slots[SlotIndex];
+		if (InvSlot.IsEmpty())
 		{
 			continue;
 		}
 		bAny = true;
-		AddRow(FText::Format(LOCTEXT("LootRow", "{0} x{1}"), DAUILoopText::ItemName(this, Slot.ItemId), FText::AsNumber(Slot.Count)),
+		AddRow(FText::Format(LOCTEXT("LootRow", "{0} x{1}"), DAUILoopText::ItemName(this, InvSlot.ItemId), FText::AsNumber(InvSlot.Count)),
 			{TPair<int32, FText>(Take, LOCTEXT("Take", "Take"))}, {true}, SlotIndex);
 	}
 	if (bAny)

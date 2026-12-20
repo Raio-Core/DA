@@ -35,7 +35,7 @@ void FDASmoothBodies::ApplyMeshPerformance(USkeletalMeshComponent& Mesh, bool bU
 	if (MinLOD > 0)
 	{
 		Mesh.bOverrideMinLod = true;
-		Mesh.SetMinLOD(MinLOD);
+		Mesh.OverrideMinLOD(MinLOD);
 	}
 	Mesh.SetCastShadow(bCastShadow);
 	Mesh.bComponentUseFixedSkelBounds = bFixedBounds;
