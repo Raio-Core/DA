@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
+#include "DANpcMarketEconomy.h"
 #include "DANpcMemory.h"
 #include "DANpcNaming.h"
 #include "DASimulationSettings.generated.h"
@@ -213,6 +214,13 @@ public:
 	 */
 	UPROPERTY(Config, EditAnywhere, Category = "Simulation")
 	bool bNpcTradingEnabled = false;
+
+	/**
+	 * What all NPCs together may do in one region's market per sim day, so they can't flood a market with goods or
+	 * drain it of goods and coin. Players are never limited by this. 0 = no cap.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Simulation", meta = (EditCondition = "bNpcTradingEnabled"))
+	FDANpcMarketLimits NpcMarketLimits = FDANpcMarketLimits::Defaults();
 	/** Seeds generated NPC names (and, later, other world rolls). Same seed and same birth order give the same names. */
 	UPROPERTY(Config, EditAnywhere, Category = "Simulation")
 	int64 WorldSeed = 20261217;

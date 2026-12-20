@@ -224,6 +224,33 @@ their `StartingItems` at spawn; loading one tops every living NPC up to its arch
 - No RPC reaches the simulation. Items enter or leave an NPC's inventory only through server code calling the
   shared `FDAInventory` rules, the same ones player inventories use.
 
+## Market trading
+
+NPCs trade on their home region's market through `FDANpcTrader` (plain C++, no actors), by the same rules as
+players: escrow, fees, tax and limits. Their coin is `FDANpcRecord::Coins`; a trade only moves coin and goods that
+already exist. Off unless `bNpcTradingEnabled` is set in Project Settings and the archetype's `TradePolicy.bTrades`.
+
+Two ways to tell an archetype what to trade, which can be mixed:
+
+- **Fixed goods** (`TradePolicy.Goods`): per item, a stock to keep, a stock to buy up to and a price band.
+- **Trading for needs** (`TradePolicy.bTradeForNeeds`), worked out each visit by `FDANpcTrader::BuildNeedGoods`:
+  - Demand: the preferred food for each need, enough for `FoodStockSimHours` (less the other food it holds), and
+    inputs for `CraftsToStock` crafts of each work recipe. Food or inputs it makes itself are kept, not bought,
+    unless it is hungry with nothing to eat; then it buys food and pays up to `HungryBuyPercent`.
+  - Supply: everything else it holds or has listed, so crafted goods, harvests and loot all reach the market,
+    above `KeepOtherItems`. `StartingItems` are kept as its kit. Anything it crafts is never listed under the
+    inputs' cost at today's prices × `CraftProfitPercent`.
+  - Price: the region remembers a smoothed price of recent trades per item (`FDANpcRegionTradeState`). NPCs
+    believe it only inside `HistoryMinPercent`..`HistoryMaxPercent` of the item's base price (`PriceHints`, else
+    `DefaultBasePrice`), so dumping or a few wild trades can't make them give goods away or overpay.
+
+Limits so NPCs can't flood or drain a market: `MaxUnitsPerOrder` and `MaxCoinsPerVisit` per NPC, `CoinReserve`,
+and `NpcMarketLimits` in Project Settings for all NPCs together per region per sim day (coin committed to buy
+orders, units listed and units bid per item). Cancelling an order gives its share back. The day counters and price
+memory are not saved: after a restart they start fresh, which only makes NPCs more careful for a day.
+
+Tests: `DANpcTraderTests.cpp` and `DANpcMarketEconomyTests.cpp`, filter `DA.Simulation.Trade`.
+
 ## Actors (NPC bodies)
 
 `UDASimulationNpcProxySubsystem` (server) checks around each player every `RelevanceCheckInterval` seconds and spawns
@@ -425,8 +452,8 @@ In rough order:
 4. **Families, part two.** Pairing NPCs, births that create new records linked with `LinkParentChild`,
    inheritance of a dead NPC's inventory, ageing (`EDANpcDeathCause::OldAge`).
 5. **Rumour across regions.** Travellers and market towns carrying stories between regions.
-6. **Markets.** Regional buy and sell orders so NPC production reaches players and NPCs buy food and inputs,
-   using `FDAInventory::Exchange` for each trade.
+6. **Markets, part two.** NPCs trade for their needs now (see Market trading). Next: travelling traders between
+   regions, and NPCs choosing work by what sells.
 7. **Item fragments for consumables.** Move "what this item restores" from the archetype onto the item
    definition once the equipment work in `DAGameplay` settles, so players and NPCs eat by the same data.
 8. **Proxy actors** near players, as described above.
