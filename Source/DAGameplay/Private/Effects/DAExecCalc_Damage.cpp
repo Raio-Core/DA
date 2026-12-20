@@ -48,8 +48,9 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 	EvalParams.SourceTags = Spec.CapturedSourceTags.GetAggregatedTags();
 	EvalParams.TargetTags = Spec.CapturedTargetTags.GetAggregatedTags();
 
-	// Dodge i-frames: the server ignores the hit entirely (no crit roll, no shield or health change).
-	if (EvalParams.TargetTags && EvalParams.TargetTags->HasTagExact(DAGameplayTags::State_Invulnerable))
+	// Dodge i-frames or timed parry window: the server ignores HP damage entirely.
+	if (EvalParams.TargetTags && (EvalParams.TargetTags->HasTagExact(DAGameplayTags::State_Invulnerable)
+		|| EvalParams.TargetTags->HasTagExact(DAGameplayTags::State_Parrying)))
 	{
 		return;
 	}
@@ -93,6 +94,13 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 	{
 		const EDAArmourClass Armour = EvalParams.TargetTags ? FDAWeaponRules::ArmourFromTags(*EvalParams.TargetTags) : EDAArmourClass::None;
 		Damage *= FDAWeaponRules::ArmourMultiplier(DamageType, Armour);
+	}
+
+	// Active block mitigation (75% default) when not posture-broken.
+	if (EvalParams.TargetTags && EvalParams.TargetTags->HasTagExact(DAGameplayTags::State_Blocking)
+		&& !EvalParams.TargetTags->HasTagExact(DAGameplayTags::State_PostureBroken))
+	{
+		Damage *= 0.25f;
 	}
 
 	// Seasonal PvP rule: scales player-on-player hits by the zone tier the target stands in. 1 for anything else.
