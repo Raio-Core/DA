@@ -91,7 +91,7 @@ TArray<FDASkillSpec> DASkillPresets::MakeAll()
 		{TEXT("Recipe_SmeltIron"), TEXT("Recipe_Dagger"), TEXT("Recipe_Sword"), TEXT("Recipe_Axe"), TEXT("Recipe_Pickaxe"),
 		 TEXT("Recipe_MailShirt"), TEXT("Recipe_PlateCuirass")}));
 	All.Add(Crafting(TEXT("Skill_Leatherworking"), TEXT("Leatherworking"), TEXT("Tanning hides and stitching leather."),
-		{TEXT("Recipe_TanHide"), TEXT("Recipe_LeatherJerkin")}));
+		{TEXT("Recipe_TanHide"), TEXT("Recipe_TanBlightedHide"), TEXT("Recipe_LeatherJerkin")}));
 	All.Add(Crafting(TEXT("Skill_Woodworking"), TEXT("Woodworking"), TEXT("Sawing planks and making bows, spears, staves and arrows."),
 		{TEXT("Recipe_SawPlanks"), TEXT("Recipe_FletchArrows"), TEXT("Recipe_Spear"), TEXT("Recipe_Bow"), TEXT("Recipe_Staff")}));
 	All.Add(Crafting(TEXT("Skill_Cooking"), TEXT("Cooking"), TEXT("Roasting and salting meat."),

@@ -80,7 +80,7 @@ FGameplayTag FDACraftingRules::GetPresetStation(FName RecipeId)
 	};
 	static const FEntry Entries[] = {
 		{TEXT("Recipe_CookMeat"), 0},
-		{TEXT("Recipe_TanHide"), 1},
+		{TEXT("Recipe_TanHide"), 1}, {TEXT("Recipe_TanBlightedHide"), 1},
 		{TEXT("Recipe_SawPlanks"), 2}, {TEXT("Recipe_FletchArrows"), 2}, {TEXT("Recipe_Spear"), 2}, {TEXT("Recipe_Bow"), 2},
 		{TEXT("Recipe_Staff"), 2}, {TEXT("Recipe_LeatherJerkin"), 2},
 		{TEXT("Recipe_SmeltIron"), 3}, {TEXT("Recipe_Dagger"), 3}, {TEXT("Recipe_Sword"), 3}, {TEXT("Recipe_Axe"), 3},
