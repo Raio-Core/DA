@@ -96,7 +96,10 @@ enum class EDANpcAction : uint8
 	Idle,
 	/** Recovers Rest and Safety at home until both are satisfied. */
 	Resting,
-	/** Crafting CurrentRecipeId from the shared recipes; inputs are taken when the timer ends. */
+	/**
+	 * Crafting CurrentRecipeId from the shared recipes (inputs are taken when the timer ends), or, with no recipe, a
+	 * block of shift work at the work spot.
+	 */
 	Working,
 };
 
@@ -544,6 +547,8 @@ enum class EDANpcEventType : uint8
 	/** The timer ended but the craft no longer fit (inputs gone, no room). Nothing changed. */
 	CraftFailed,
 	Died,
+	/** A block of shift work ended (work with nothing to craft). Subject is empty. */
+	FinishedShift,
 };
 
 USTRUCT(BlueprintType)

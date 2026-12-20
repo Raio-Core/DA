@@ -233,4 +233,49 @@ bool FDANpcPersistRefusesTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcPersistOldStarterItemsTest, "DA.Simulation.Persistence.OldSavesGetStartingItems", TestFlags)
+bool FDANpcPersistOldStarterItemsTest::RunTest(const FString& Parameters)
+{
+	// A village saved before archetypes had starting items: version 1 bytes are the same layout as version 2.
+	DANpcPersistenceTests::FVillage Village;
+	const TArray<uint8> Saved = Village.Bytes();
+	FString Error;
+
+	DANpcPersistence::FWorldState Current;
+	TestTrue(TEXT("Current version reads"), DANpcPersistence::Read(DANpcPersistence::SectionVersion, Saved, Current, Error));
+	TestFalse(TEXT("Current version needs no top-up"), Current.bFromBeforeStarterItems);
+
+	DANpcPersistence::FWorldState Old;
+	if (!TestTrue(*FString::Printf(TEXT("Version 1 still reads (%s)"), *Error), DANpcPersistence::Read(1, Saved, Old, Error)))
+	{
+		return false;
+	}
+	TestTrue(TEXT("Version 1 is flagged for a top-up"), Old.bFromBeforeStarterItems);
+
+	// The baker's archetype now starts them with 4 flour. Everyone alive holds 3: each gets 1; the dead get nothing.
+	UDANpcArchetype* BakerArchetype = const_cast<UDANpcArchetype*>(Village.Data.FindArchetype(DANpcSimulationTests::Baker));
+	BakerArchetype->StartingItems = { FDAItemAmount(DANpcSimulationTests::Flour, 4) };
+	const int32 DeadIndex = Old.Npcs.IndexOfByPredicate([](const FDANpcRecord& N) { return !N.IsAlive(); });
+	const int32 DeadFlourBefore = DeadIndex != INDEX_NONE ? Old.Npcs[DeadIndex].Inventory.CountItem(DANpcSimulationTests::Flour) : 0;
+
+	const int32 Count = FDANpcSimulation::TopUpStartingItems(Village.Data, Village.Data, Old.Npcs);
+	int32 Living = 0;
+	for (const FDANpcRecord& Npc : Old.Npcs)
+	{
+		if (Npc.IsAlive())
+		{
+			++Living;
+			TestTrue(*FString::Printf(TEXT("%s holds at least the starting flour"), *Npc.DisplayName), Npc.Inventory.CountItem(DANpcSimulationTests::Flour) >= 4);
+		}
+	}
+	TestEqual(TEXT("Every living baker was short and topped up"), Count, Living);
+	if (DeadIndex != INDEX_NONE)
+	{
+		TestEqual(TEXT("The dead get nothing"), Old.Npcs[DeadIndex].Inventory.CountItem(DANpcSimulationTests::Flour), DeadFlourBefore);
+	}
+	TestEqual(TEXT("A second top-up gives nothing more"), FDANpcSimulation::TopUpStartingItems(Village.Data, Village.Data, Old.Npcs), 0);
+	TestFalse(TEXT("A future version is still refused"), DANpcPersistence::Read(DANpcPersistence::SectionVersion + 1, Saved, Old, Error));
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

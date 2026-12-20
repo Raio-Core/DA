@@ -222,6 +222,77 @@ bool FDANpcCraftFailTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcShiftTest, "DA.Simulation.Work.ShiftWorkWithNothingToCraft", TestFlags)
+bool FDANpcShiftTest::RunTest(const FString& Parameters)
+{
+	FTestWorldData Data;
+	UDANpcArchetype* Archetype = AddBaker(Data);
+	Archetype->Hunger = FDANeedRule(0.f, 1.f, 0.4f);
+	Archetype->Rest = FDANeedRule(0.f, 1.f, 0.4f);
+	Archetype->Safety = FDANeedRule(0.f, 1.f, 0.4f);
+	Archetype->WorkRecipes.Add(FPrimaryAssetId(UDARecipeDefinition::RecipeAssetType, Bake));
+	Archetype->bWorksShifts = true;
+	Archetype->ShiftStartHour = 7.f;
+	Archetype->ShiftEndHour = 18.f;
+	Archetype->ShiftBlockSimHours = 2.f;
+
+	// Hours: the shift window, including one that wraps past midnight.
+	TestTrue(TEXT("In shift"), Archetype->IsShiftHour(7.f) && Archetype->IsShiftHour(17.9f));
+	TestFalse(TEXT("Before and after the shift"), Archetype->IsShiftHour(6.9f) || Archetype->IsShiftHour(18.f));
+	UDANpcArchetype* Night = Data.AddArchetype(TEXT("Archetype_Watch"));
+	Night->bWorksShifts = true;
+	Night->ShiftStartHour = 20.f;
+	Night->ShiftEndHour = 6.f;
+	TestTrue(TEXT("Night shift wraps midnight"), Night->IsShiftHour(23.f) && Night->IsShiftHour(3.f) && !Night->IsShiftHour(12.f));
+	Night->bWorksShifts = false;
+	TestFalse(TEXT("Shifts off: never"), Night->IsShiftHour(23.f));
+
+	FDANpcSimContext Context = Data.Context();
+	TestTrue(TEXT("Hour from sim time"), FMath::IsNearlyEqual(Context.HourAt(3.5 * 3600.0), 3.5f, 0.001f));
+	Context.CalendarOffsetSeconds = 8.0 * 3600.0;
+	TestTrue(TEXT("Calendar start hour shifts the clock"), FMath::IsNearlyEqual(Context.HourAt(0.0), 8.f, 0.001f));
+	TestTrue(TEXT("Wraps at midnight"), FMath::IsNearlyEqual(Context.HourAt(17.0 * 3600.0), 1.f, 0.001f));
+	Context.CalendarOffsetSeconds = 0.0;
+
+	FDANpcSimulation Sim;
+	const FDANpcId Labourer = Sim.AddNpc(Context, BakerParams());
+	const FDANpcId Breadmaker = Sim.AddNpc(Context, BakerParams({ FDAItemAmount(Flour, 2) }));
+	TArray<FDANpcEvent> Events;
+
+	// Midnight: the one with flour bakes (crafting needs no shift), the other has nothing to do yet.
+	RunSteps(Sim, Context, 1, &Events);
+	TestTrue(TEXT("Night: nothing to craft, stays idle"), Sim.FindNpc(Labourer)->Action == EDANpcAction::Idle);
+	TestTrue(TEXT("Crafting comes first, any hour"), Sim.FindNpc(Breadmaker)->CurrentRecipeId == Bake);
+
+	// 07:05: the shift has started.
+	RunSteps(Sim, Context, 7 * 60 + 4, &Events);
+	const FDANpcRecord* Npc = Sim.FindNpc(Labourer);
+	TestTrue(TEXT("Shift: goes to work"), Npc->Action == EDANpcAction::Working);
+	TestTrue(TEXT("Shift work has no recipe"), Npc->CurrentRecipeId.IsNone());
+	TestTrue(TEXT("One block at most"), Npc->ActionRemainingSeconds <= 2.0 * 3600.0);
+	TestTrue(TEXT("The baker, out of flour, works the shift too"), Sim.FindNpc(Breadmaker)->Action == EDANpcAction::Working);
+
+	// 09:30: a block has ended and the next one started.
+	RunSteps(Sim, Context, 145, &Events);
+	TestTrue(TEXT("Block ended"), CountEvents(Events, EDANpcEventType::FinishedShift) >= 1);
+	TestTrue(TEXT("Still working the shift"), Npc->Action == EDANpcAction::Working);
+
+	// 19:00: the shift is over; nothing was made from nothing.
+	RunSteps(Sim, Context, 570, &Events);
+	TestTrue(TEXT("After the shift: idle"), Npc->Action == EDANpcAction::Idle);
+	TestEqual(TEXT("Shift work makes no bread"), Npc->Inventory.CountItem(Bread), 0);
+	TestEqual(TEXT("No failed crafts from shift work"), CountEvents(Events, EDANpcEventType::CraftFailed), 0);
+
+	// The last block of the day is cut to end with the shift.
+	Archetype->ShiftEndHour = 7.5f;
+	FDANpcSimulation Short;
+	const FDANpcId Late = Short.AddNpc(Context, BakerParams());
+	RunSteps(Short, Context, 7 * 60 + 2, nullptr);
+	TestTrue(TEXT("Block ends with the shift"), Short.FindNpc(Late)->Action == EDANpcAction::Working
+		&& Short.FindNpc(Late)->ActionRemainingSeconds <= 0.5 * 3600.0);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcDeadNeverActTest, "DA.Simulation.Death.DeadNpcsNeverAct", TestFlags)
 bool FDANpcDeadNeverActTest::RunTest(const FString& Parameters)
 {

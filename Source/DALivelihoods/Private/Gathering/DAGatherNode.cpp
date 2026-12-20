@@ -11,7 +11,28 @@
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Net/UnrealNetwork.h"
+#include "Skills/DASkillActivities.h"
+#include "Skills/DASkillComponent.h"
+#include "Math/RandomStream.h"
 #include "TimerManager.h"
+
+namespace DAGatherNodePrivate
+{
+	/** The skill activity suffix for a node kind ("Gather.<this>"). Spelled out so an enum rename can't rename it. */
+	const TCHAR* SkillActivityName(EDAGatherNodeKind Kind)
+	{
+		switch (Kind)
+		{
+		case EDAGatherNodeKind::Tree: return TEXT("Tree");
+		case EDAGatherNodeKind::Rock: return TEXT("Rock");
+		case EDAGatherNodeKind::IronVein: return TEXT("IronVein");
+		case EDAGatherNodeKind::HerbPatch: return TEXT("HerbPatch");
+		case EDAGatherNodeKind::SaltDeposit: return TEXT("SaltDeposit");
+		case EDAGatherNodeKind::Custom: return TEXT("Custom");
+		}
+		return TEXT("Custom");
+	}
+}
 
 ADAGatherNode::ADAGatherNode()
 {
@@ -122,12 +143,20 @@ EDAInteractResult ADAGatherNode::ServerInteract(ADAPlayerState& Player, APawn& P
 
 	const uint64 Seed = (static_cast<uint64>(GetTypeHash(GetFName())) << 32) ^ (State.Uses * 0x9E3779B97F4A7C15ull) ^ static_cast<uint64>(GFrameCounter);
 	const FDALootRollResult Roll = FDALootRoll::Roll(Rules.Yield, Seed);
+
+	// Skill in this kind of gathering adds to the yield (never takes away). Seeded from the same roll, so it replays.
+	UDASkillComponent* Skills = Player.GetSkillComponent();
+	const FName Activity = DASkillActivities::ForGather(DAGatherNodePrivate::SkillActivityName(Kind));
+	const float YieldBonus = Skills ? Skills->GetEffect(EDASkillEffect::GatherYield, MakeArrayView(&Activity, 1)) : 0.f;
+	FRandomStream BonusRolls(static_cast<int32>(Seed ^ (Seed >> 32)));
+
 	TArray<FDAItemAmount> Yield;
 	for (const FDAItemAmount& Item : Roll.Items)
 	{
 		if (Catalog->FindItemDefinition(Item.GetItemId()))
 		{
-			Yield.Add(Item);
+			FDAItemAmount& Added = Yield.Add_GetRef(Item);
+			Added.Count = FDASkillLogic::ScaleYield(Added.Count, YieldBonus, BonusRolls.FRand());
 		}
 	}
 
@@ -144,6 +173,11 @@ EDAInteractResult ADAGatherNode::ServerInteract(ADAPlayerState& Player, APawn& P
 
 	FDAGatherLogic::Consume(State, Rules, NowHours);
 	LastUseByPlayer.Add(&Player, NowSeconds);
+	if (Skills)
+	{
+		// The node itself is the source, so camping one rock teaches less than working a hillside.
+		Skills->ServerRecordUse(MakeArrayView(&Activity, 1), -1.f, 1.f, GetFName());
+	}
 	ReplicatedCharges = State.ChargesLeft;
 	OnRep_Charges();
 	UE_LOG(LogDALivelihoods, Verbose, TEXT("%s worked %s: %d stack(s), %d charge(s) left"), *Player.GetPlayerName(), *GetName(), Yield.Num(), State.ChargesLeft);
