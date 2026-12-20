@@ -75,7 +75,7 @@ struct DAGAMEPLAY_API FDACraftingRules
 
 	/**
 	 * Starter station for the code preset recipes (DAItemPresets), so the presets need a station without editing
-	 * their table: Recipe_CookMeat at a hearth, both tanning recipes at a tannery, sawing, fletching, bows, spears, staves
+	 * their table: Recipe_CookMeat and Recipe_BakeBread at a hearth, both tanning recipes at a tannery, sawing, fletching, bows, spears, staves
 	 * and jerkins at a workbench, smelting and metal gear at a forge. Recipe_SaltMeat and unknown IDs: none.
 	 * An asset recipe with a Station tag of its own always wins.
 	 */

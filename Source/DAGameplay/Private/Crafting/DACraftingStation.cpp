@@ -79,7 +79,7 @@ FGameplayTag FDACraftingRules::GetPresetStation(FName RecipeId)
 		int32 Station; // 0 hearth, 1 tannery, 2 workbench, 3 forge
 	};
 	static const FEntry Entries[] = {
-		{TEXT("Recipe_CookMeat"), 0},
+		{TEXT("Recipe_CookMeat"), 0}, {TEXT("Recipe_BakeBread"), 0},
 		{TEXT("Recipe_TanHide"), 1}, {TEXT("Recipe_TanBlightedHide"), 1},
 		{TEXT("Recipe_SawPlanks"), 2}, {TEXT("Recipe_FletchArrows"), 2}, {TEXT("Recipe_Spear"), 2}, {TEXT("Recipe_Bow"), 2},
 		{TEXT("Recipe_Staff"), 2}, {TEXT("Recipe_LeatherJerkin"), 2},
