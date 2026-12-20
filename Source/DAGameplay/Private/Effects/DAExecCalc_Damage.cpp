@@ -1,12 +1,13 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Effects/DAExecCalc_Damage.h"
+#include "AbilitySystemComponent.h"
 #include "DAAttributeSet.h"
 #include "DAGameplayEffectContext.h"
 #include "DAGameplayTags.h"
 #include "Items/DAWeaponTypes.h"
+#include "Parties/DAPartySubsystem.h"
 #include "Season/DASeasonSubsystem.h"
-#include "AbilitySystemComponent.h"
 
 namespace
 {
@@ -51,6 +52,19 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 	if (EvalParams.TargetTags && EvalParams.TargetTags->HasTagExact(DAGameplayTags::State_Invulnerable))
 	{
 		return;
+	}
+
+	// Partymates: no damage unless the party rules allow friendly fire where the target stands. Like the i-frames,
+	// the hit is ignored entirely, so it also never reaches infamy's self-defence tracking.
+	{
+		const UAbilitySystemComponent* TargetASC = ExecutionParams.GetTargetAbilitySystemComponent();
+		AActor* TargetActor = TargetASC ? TargetASC->GetAvatarActor() : nullptr;
+		AActor* SourceActor = Spec.GetContext().GetOriginalInstigator();
+		const UDAPartySubsystem* Parties = TargetActor ? UDAPartySubsystem::Get(TargetActor) : nullptr;
+		if (Parties && Parties->IsDamageBlocked(SourceActor, TargetActor))
+		{
+			return;
+		}
 	}
 
 	float Damage = FMath::Max(Spec.GetSetByCallerMagnitude(DAGameplayTags::Data_Damage, false, 0.f), 0.f);

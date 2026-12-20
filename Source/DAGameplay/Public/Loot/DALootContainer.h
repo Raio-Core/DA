@@ -23,7 +23,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FDAOnLootContentsChanged);
  * It is created by the zone risk subsystem on death, filled before it finishes spawning, and removed when it is
  * empty or its lifetime runs out (anything left inside is gone with it). Players loot it through
  * UDALooterComponent, whose Server RPCs carry only this container and a slot index; every request is checked
- * here against range, the exclusive window for the victim and killer, and the looter's inventory rules.
+ * here against range, the exclusive window for the victim, the killer and the killer's party, and the looter's inventory rules.
  *
  * Contents replicate to every client the container is relevant to, so anyone standing over the remains can see
  * what is there. Give a Blueprint subclass a mesh and set it as LootContainerClass in the zone risk config.

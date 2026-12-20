@@ -205,6 +205,7 @@ void UDAInfamySubsystem::Deinitialize()
 	DamageHandle.Reset();
 	CoinBank.Reset();
 	AssociationProvider = nullptr;
+	ExtraAssociationProviders.Reset();
 	SanctionedKillProvider = nullptr;
 	OnBountyClaimedNative.Clear();
 	OnBountyPostedNative.Clear();
@@ -244,6 +245,42 @@ void UDAInfamySubsystem::SetSeasonRule(const UDAPvPSeasonRule* NewRule)
 	}
 	Season = NewRule ? NewRule->Modifiers : FDAPvPSeasonModifiers();
 	UE_LOG(LogDAGameplay, Log, TEXT("Infamy: season rule is now '%s'"), *Season.SeasonId.ToString());
+}
+
+void UDAInfamySubsystem::SetExtraAssociationProvider(FName Source, FDAPlayerAssociationQuery InProvider)
+{
+	if (InProvider)
+	{
+		ExtraAssociationProviders.Add(Source, MoveTemp(InProvider));
+	}
+	else
+	{
+		ExtraAssociationProviders.Remove(Source);
+	}
+}
+
+FDAPlayerAssociationQuery UDAInfamySubsystem::MakeAssociationQuery() const
+{
+	if (ExtraAssociationProviders.Num() == 0)
+	{
+		return AssociationProvider;
+	}
+	// Copies, so the query stays valid for the whole kill even if a source is swapped while it runs.
+	return [Main = AssociationProvider, Extras = ExtraAssociationProviders](const FDAPlayerKey& A, const FDAPlayerKey& B)
+	{
+		if (Main && Main(A, B))
+		{
+			return true;
+		}
+		for (const auto& Extra : Extras)
+		{
+			if (Extra.Value && Extra.Value(A, B))
+			{
+				return true;
+			}
+		}
+		return false;
+	};
 }
 
 void UDAInfamySubsystem::SetCoinBank(TSharedPtr<IDABountyCoinBank> InBank)
@@ -332,7 +369,7 @@ void UDAInfamySubsystem::HandlePlayerDied(const FDAPlayerDeathEvent& Event)
 
 	Report.bSanctionedWar = SanctionedKillProvider && SanctionedKillProvider(Report.Killer, Report.Victim, Event.Location);
 
-	const FDAKillResolution Result = Ledger.ResolveKill(Report, Rules, Season, AssociationProvider);
+	const FDAKillResolution Result = Ledger.ResolveKill(Report, Rules, Season, MakeAssociationQuery());
 	if (Result.bSanctionedWar)
 	{
 		UE_LOG(LogDAGameplay, Verbose, TEXT("Infamy: %s killed %s in a siege; no infamy"), *Report.Killer.ToString(), *Report.Victim.ToString());

@@ -15,6 +15,7 @@
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Loot/DADeathDrop.h"
 #include "Net/UnrealNetwork.h"
+#include "Parties/DAPartySubsystem.h"
 
 ADALootContainer::ADALootContainer(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
@@ -142,6 +143,11 @@ EDALootResult ADALootContainer::CheckAccess(const ADAPlayerState* Looter) const
 		Context.bLooterAlive = ASC && !ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dead);
 		Context.bLooterIsVictim = Victim.IsValid() && Victim.Get() == Looter;
 		Context.bLooterIsKiller = Killer.IsValid() && Killer.Get() == Looter;
+		if (!Context.bLooterIsKiller && Killer.IsValid())
+		{
+			const UDAPartySubsystem* Parties = UDAPartySubsystem::Get(this);
+			Context.bLooterSharesKillerWindow = Parties && Parties->SharesLootWindow(Killer.Get(), Looter);
+		}
 	}
 	return FDALootRules::CheckAccess(Context);
 }

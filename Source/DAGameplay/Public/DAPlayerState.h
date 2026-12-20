@@ -16,6 +16,7 @@ class UDAWalletComponent;
 class UDALooterComponent;
 class UDAInfamyComponent;
 class UDAGuildComponent;
+class UDAPartyComponent;
 class UDAInteractionComponent;
 class UDAShopperComponent;
 class UDAChatComponent;
@@ -27,7 +28,8 @@ class UDASkillComponent;
  * Also owns the player's inventory (owner only) and equipment (owner full, others see visible gear).
  * Also owns the player's inventory, coin wallet and market access, each replicated to the owner only.
  * Also carries the infamy nameplate state (tier and bounty flag, seen by everyone)
- * and the guild view (name and tag seen by everyone, roster and treasury owner only).
+ * and the guild view (name and tag seen by everyone, roster and treasury owner only),
+ * and the party view (party id seen by everyone, members and invites owner only).
  * Also sends and receives the player's chat (ignore list owner only).
  * Also owns the player's use-based skills (owner only).
  */
@@ -66,6 +68,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Guild")
 	UDAGuildComponent* GetGuildComponent() const { return GuildComponent; }
+
+	UFUNCTION(BlueprintPure, Category = "Party")
+	UDAPartyComponent* GetPartyComponent() const { return PartyComponent; }
 
 	UDAInteractionComponent* GetInteractionComponent() const { return InteractionComponent; }
 
@@ -109,6 +114,10 @@ private:
 	/** Sends guild and territory requests and shows the guild; written only by the server's guild subsystem. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Guild", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDAGuildComponent> GuildComponent;
+
+	/** Sends party requests and shows the party; written only by the server's party subsystem. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Party", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDAPartyComponent> PartyComponent;
 
 	/** Server-checked use of world actors: carcasses, gathering nodes, job boards, war banners. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction", meta = (AllowPrivateAccess = "true"))
