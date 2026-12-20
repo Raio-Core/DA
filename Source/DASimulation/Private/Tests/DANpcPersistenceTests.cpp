@@ -253,8 +253,8 @@ bool FDANpcPersistOldStarterItemsTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Version 1 is flagged for a top-up"), Old.bFromBeforeStarterItems);
 
 	// The baker's archetype now starts them with 4 flour. Everyone alive holds 3: each gets 1; the dead get nothing.
-	UDANpcArchetype* Baker = const_cast<UDANpcArchetype*>(Village.Data.FindArchetype(DANpcSimulationTests::Baker));
-	Baker->StartingItems = { FDAItemAmount(DANpcSimulationTests::Flour, 4) };
+	UDANpcArchetype* BakerArchetype = const_cast<UDANpcArchetype*>(Village.Data.FindArchetype(DANpcSimulationTests::Baker));
+	BakerArchetype->StartingItems = { FDAItemAmount(DANpcSimulationTests::Flour, 4) };
 	const int32 DeadIndex = Old.Npcs.IndexOfByPredicate([](const FDANpcRecord& N) { return !N.IsAlive(); });
 	const int32 DeadFlourBefore = DeadIndex != INDEX_NONE ? Old.Npcs[DeadIndex].Inventory.CountItem(DANpcSimulationTests::Flour) : 0;
 
