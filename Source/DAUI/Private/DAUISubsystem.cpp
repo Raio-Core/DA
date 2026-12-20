@@ -3,9 +3,17 @@
 #include "DAUISubsystem.h"
 
 #include "Components/InputComponent.h"
+#include "DADialogue.h"
+#include "DAQuestComponent.h"
+#include "DAUIDialogueWindow.h"
+#include "DAUINameplates.h"
+#include "EngineUtils.h"
+#include "SimulationNpc/DASimulationNpc.h"
 #include "DAPlayerState.h"
 #include "DAUI.h"
 #include "DAUIHud.h"
+#include "DAUIMinimap.h"
+#include "DAUIMinimapSettings.h"
 #include "DAUIRoot.h"
 #include "DAUISettings.h"
 #include "DAUITheme.h"
@@ -45,6 +53,21 @@ void UDAUISubsystem::Deinitialize()
 		Hud->RemoveFromParent();
 		Hud = nullptr;
 	}
+	if (Nameplates)
+	{
+		Nameplates->RemoveFromParent();
+		Nameplates = nullptr;
+	}
+	if (Dialogue)
+	{
+		Dialogue->RemoveFromParent();
+		Dialogue = nullptr;
+	}
+	if (UDAQuestComponent* Quests = BoundQuests.Get())
+	{
+		Quests->OnDialogueReceived.RemoveDynamic(this, &UDAUISubsystem::HandleDialogue);
+	}
+	BoundQuests = nullptr;
 	Super::Deinitialize();
 }
 
@@ -71,6 +94,23 @@ void UDAUISubsystem::Tick(float DeltaTime)
 			Hud->RemoveFromParent();
 			Hud = nullptr;
 		}
+		if (Nameplates)
+		{
+			Nameplates->RemoveFromParent();
+			Nameplates = nullptr;
+		}
+		if (Dialogue)
+		{
+			Dialogue->NotifyHidden();
+			Dialogue->RemoveFromParent();
+			Dialogue = nullptr;
+		}
+		bDialogueOpen = false;
+		if (UDAQuestComponent* Quests = BoundQuests.Get())
+		{
+			Quests->OnDialogueReceived.RemoveDynamic(this, &UDAUISubsystem::HandleDialogue);
+		}
+		BoundQuests = nullptr;
 		BoundController = nullptr;
 		bKeysBound = false;
 	}
@@ -81,6 +121,20 @@ void UDAUISubsystem::Tick(float DeltaTime)
 	if (Root && BoundController.Get() == PC && PC->InputComponent && !bKeysBound)
 	{
 		BindKeys(PC);
+	}
+
+	if (Hud && Hud->GetMinimap())
+	{
+		Hud->GetMinimap()->SetWindowOpen(bOpen);
+	}
+	// The quest component lives on the player state, which can replicate after the window is made.
+	if (Root && !BoundQuests.IsValid())
+	{
+		BindQuests(PC);
+	}
+	if (bDialogueOpen)
+	{
+		CheckDialogueRange();
 	}
 
 	// Look for something to interact with a few times a second, not every frame.
@@ -98,7 +152,7 @@ void UDAUISubsystem::UpdateInteraction()
 	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
 	AActor* Found = nullptr;
 	FText Prompt;
-	if (Pawn && !bOpen && GetWorld())
+	if (Pawn && !bOpen && !bDialogueOpen && GetWorld())
 	{
 		FVector Location;
 		FRotator Rotation;
@@ -135,7 +189,7 @@ void UDAUISubsystem::Interact()
 {
 	APlayerController* PC = BoundController.Get();
 	AActor* Target = InteractTarget.Get();
-	if (bOpen || !PC || !Target)
+	if (bOpen || bDialogueOpen || !PC || !Target)
 	{
 		return;
 	}
@@ -172,6 +226,12 @@ void UDAUISubsystem::TryCreate()
 	{
 		Hud->AddToViewport(10);
 	}
+	// Names sit under the HUD so prompts and bars stay readable over a crowd.
+	Nameplates = CreateWidget<UDAUINameplates>(PC, UDAUINameplates::StaticClass());
+	if (Nameplates)
+	{
+		Nameplates->AddToViewport(5);
+	}
 	Root->AddToViewport(50);
 	Root->SetVisibility(ESlateVisibility::Collapsed);
 	BoundController = PC;
@@ -192,6 +252,104 @@ void UDAUISubsystem::BindKeys(APlayerController* PC)
 	PC->InputComponent->BindKey(EKeys::J, IE_Pressed, this, &UDAUISubsystem::ToggleBounties);
 	PC->InputComponent->BindKey(EKeys::E, IE_Pressed, this, &UDAUISubsystem::Interact);
 	PC->InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &UDAUISubsystem::CloseWindow);
+
+	const UDAUIMinimapSettings* Minimap = GetDefault<UDAUIMinimapSettings>();
+	if (Minimap->bEnabled)
+	{
+		if (Minimap->ToggleKey.IsValid())
+		{
+			PC->InputComponent->BindKey(Minimap->ToggleKey, IE_Pressed, this, &UDAUISubsystem::HandleMinimapToggleKey);
+		}
+		if (Minimap->ZoomInKey.IsValid())
+		{
+			PC->InputComponent->BindKey(Minimap->ZoomInKey, IE_Pressed, this, &UDAUISubsystem::MinimapZoomIn);
+		}
+		if (Minimap->ZoomOutKey.IsValid())
+		{
+			PC->InputComponent->BindKey(Minimap->ZoomOutKey, IE_Pressed, this, &UDAUISubsystem::MinimapZoomOut);
+		}
+		PC->InputComponent->BindKey(EKeys::Add, IE_Pressed, this, &UDAUISubsystem::MinimapZoomIn);
+		PC->InputComponent->BindKey(EKeys::Subtract, IE_Pressed, this, &UDAUISubsystem::MinimapZoomOut);
+	}
+}
+
+void UDAUISubsystem::HandleMinimapToggleKey()
+{
+	UDAUIMinimap* Minimap = Hud ? Hud->GetMinimap() : nullptr;
+	APlayerController* PC = BoundController.Get();
+	if (!Minimap || !PC)
+	{
+		return;
+	}
+	const bool bShift = PC->IsInputKeyDown(EKeys::LeftShift) || PC->IsInputKeyDown(EKeys::RightShift);
+	if (Minimap->IsInLayoutMode())
+	{
+		SetMinimapLayoutMode(false);
+	}
+	else if (bShift)
+	{
+		SetMinimapLayoutMode(true);
+	}
+	else
+	{
+		Minimap->ToggleVisible();
+	}
+}
+
+void UDAUISubsystem::MinimapZoomIn()
+{
+	if (UDAUIMinimap* Minimap = Hud ? Hud->GetMinimap() : nullptr)
+	{
+		Minimap->Zoom(-1);
+	}
+}
+
+void UDAUISubsystem::MinimapZoomOut()
+{
+	if (UDAUIMinimap* Minimap = Hud ? Hud->GetMinimap() : nullptr)
+	{
+		Minimap->Zoom(1);
+	}
+}
+
+bool UDAUISubsystem::IsMinimapLayoutMode() const
+{
+	const UDAUIMinimap* Minimap = Hud ? Hud->GetMinimap() : nullptr;
+	return Minimap && Minimap->IsInLayoutMode();
+}
+
+void UDAUISubsystem::SetMinimapLayoutMode(bool bOn)
+{
+	UDAUIMinimap* Minimap = Hud ? Hud->GetMinimap() : nullptr;
+	APlayerController* PC = BoundController.Get();
+	if (!Minimap || !PC || Minimap->IsInLayoutMode() == bOn)
+	{
+		return;
+	}
+	if (bOn && bOpen)
+	{
+		CloseWindow();
+	}
+	if (bOn && bDialogueOpen)
+	{
+		CloseDialogue();
+	}
+	Minimap->SetLayoutMode(bOn);
+	if (bOn)
+	{
+		// The mouse is needed to drag; the game keeps its keys (the toggle key ends layout mode).
+		FInputModeGameAndUI Mode;
+		Mode.SetWidgetToFocus(Minimap->TakeWidget());
+		Mode.SetHideCursorDuringCapture(false);
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		PC->SetInputMode(Mode);
+		PC->bShowMouseCursor = true;
+	}
+	else if (!bOpen && !bDialogueOpen)
+	{
+		PC->SetInputMode(FInputModeGameOnly());
+		PC->bShowMouseCursor = false;
+	}
 }
 
 void UDAUISubsystem::ToggleTab(int32 Index)
@@ -215,6 +373,7 @@ void UDAUISubsystem::OpenTab(int32 Index)
 	{
 		return;
 	}
+	SetMinimapLayoutMode(false);
 	Root->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	Root->ShowTab(Index);
 	if (!bOpen)
@@ -231,6 +390,11 @@ void UDAUISubsystem::OpenTab(int32 Index)
 void UDAUISubsystem::CloseWindow()
 {
 	APlayerController* PC = BoundController.Get();
+	if (bDialogueOpen)
+	{
+		CloseDialogue();
+		return;
+	}
 	if (!Root || !bOpen)
 	{
 		return;
@@ -242,5 +406,111 @@ void UDAUISubsystem::CloseWindow()
 	{
 		PC->SetInputMode(FInputModeGameOnly());
 		PC->bShowMouseCursor = false;
+	}
+}
+
+void UDAUISubsystem::BindQuests(APlayerController* PC)
+{
+	UDAQuestComponent* Quests = PC && PC->PlayerState ? PC->PlayerState->FindComponentByClass<UDAQuestComponent>() : nullptr;
+	if (Quests)
+	{
+		Quests->OnDialogueReceived.AddUniqueDynamic(this, &UDAUISubsystem::HandleDialogue);
+		BoundQuests = Quests;
+	}
+}
+
+void UDAUISubsystem::SetMenuInput(bool bMenu)
+{
+	APlayerController* PC = BoundController.Get();
+	if (!PC)
+	{
+		return;
+	}
+	if (bMenu)
+	{
+		FInputModeGameAndUI Mode;
+		Mode.SetHideCursorDuringCapture(false);
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		PC->SetInputMode(Mode);
+		PC->bShowMouseCursor = true;
+	}
+	else
+	{
+		PC->SetInputMode(FInputModeGameOnly());
+		PC->bShowMouseCursor = false;
+	}
+}
+
+void UDAUISubsystem::HandleDialogue(const FDADialogueResult& Result)
+{
+	APlayerController* PC = BoundController.Get();
+	if (!PC)
+	{
+		return;
+	}
+	if (bOpen)
+	{
+		CloseWindow();
+	}
+	if (!Dialogue)
+	{
+		Dialogue = CreateWidget<UDAUIDialogueWindow>(PC, UDAUIDialogueWindow::StaticClass());
+		if (!Dialogue)
+		{
+			return;
+		}
+		Dialogue->OnCloseRequested.BindUObject(this, &UDAUISubsystem::CloseDialogue);
+		Dialogue->AddToViewport(60);
+	}
+	DialogueNpc = nullptr;
+	for (TActorIterator<ADASimulationNpc> It(GetWorld()); It; ++It)
+	{
+		if (It->GetNpcId() == Result.Npc)
+		{
+			DialogueNpc = *It;
+			break;
+		}
+	}
+	SetMinimapLayoutMode(false);
+	Dialogue->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	Dialogue->ShowDialogue(Result);
+	bDialogueOpen = true;
+	if (Hud)
+	{
+		Hud->SetInteractionPrompt(FText::GetEmpty());
+	}
+	SetMenuInput(true);
+}
+
+void UDAUISubsystem::CloseDialogue()
+{
+	if (!bDialogueOpen)
+	{
+		return;
+	}
+	bDialogueOpen = false;
+	DialogueNpc = nullptr;
+	if (Dialogue)
+	{
+		Dialogue->NotifyHidden();
+		Dialogue->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	SetMenuInput(false);
+}
+
+void UDAUISubsystem::CheckDialogueRange()
+{
+	const APlayerController* PC = BoundController.Get();
+	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	const ADASimulationNpc* Npc = DialogueNpc.Get();
+	// No body here at all (talked through some other way, e.g. a board): nothing to walk away from.
+	if (!Npc && DialogueNpc.IsExplicitlyNull())
+	{
+		return;
+	}
+	const float Limit = GetDefault<UDAUISettings>()->TalkWalkAwayDistance;
+	if (!Pawn || !Npc || Npc->IsDead() || FVector::Dist(Pawn->GetActorLocation(), Npc->GetActorLocation()) > Limit)
+	{
+		CloseDialogue();
 	}
 }

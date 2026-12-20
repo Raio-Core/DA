@@ -18,6 +18,7 @@ class ADALootContainer;
 class ADAPlayerState;
 class UDAAbilitySystemComponent;
 class UDAAttributeSet;
+class UDACreatureBodyComponent;
 class UDAEnemyDefinition;
 
 /** What a kill looked like, for quests and anything else that cares. Server only. */
@@ -26,6 +27,10 @@ struct DAENCOUNTERS_API FDAEnemyKillEvent
 	TWeakObjectPtr<const class ADAEnemyCharacter> Enemy;
 	FName EnemyId;
 	FName Faction;
+	/** The power an outlaw or deserter came from; None for beasts and monsters. */
+	FName OriginFaction;
+	/** True for Rootrot-touched enemies (blighted beasts, the root-touched, the roots themselves). */
+	bool bRootrotTouched = false;
 	/** The region the enemy was spawned for; None for a hand-placed enemy. */
 	FName Region;
 	int32 Level = 1;
@@ -186,6 +191,16 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "Abilities")
 	TObjectPtr<UDAAbilitySystemComponent> AbilitySystemComponent;
+
+	/** Mesh and clips from CreatureLooks.json when the actor has no look of its own. */
+	UPROPERTY(VisibleAnywhere, Category = "Enemy|Cosmetic")
+	TObjectPtr<UDACreatureBodyComponent> CreatureBody;
+
+	/** Picks the creature look (stag or doe...), the same on every machine. */
+	UPROPERTY(Replicated)
+	int32 LookSeed = 0;
+
+	void ApplyCreatureLook();
 
 	UPROPERTY()
 	TObjectPtr<UDAAttributeSet> AttributeSet;

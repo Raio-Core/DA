@@ -30,6 +30,8 @@ public class DASimulation : ModuleRules
 			// World content JSON (Content/DarkAge/Data) read with FJsonObjectConverter.
 			"Json",
 			"JsonUtilities",
+			// NPC bodies walk on errands with a plain AAIController and path following.
+			"AIModule",
 		});
 	}
 }
