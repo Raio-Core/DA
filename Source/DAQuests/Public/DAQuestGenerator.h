@@ -48,6 +48,9 @@ struct DAQUESTS_API FDAQuestGenInput
  *    upset they are decides how pressing it is; how bad they remember it being decides how many kills.
  *  - Work: a living NPC with work recipes who cannot craft any of them for want of an input posts a supply order for
  *    the first missing input of their preferred recipe (Deliver), paid at their own price for it plus a premium.
+ *  - Escort: a living NPC with a living relative whose home is in another region, MinEscortDistanceCm..MaxEscortDistanceCm
+ *    away, asks to be walked there: for good (Refuge) when their Safety is below RefugeSafetyBelow, otherwise as a visit
+ *    on a seeded daily roll (KinVisitChancePerDay). The nearest such relative is the destination.
  * A quest is offered only if the giver's own purse can pay the reward (see IDAQuestNpcPurse). Pure over the simulation's records: same world, same offers. Quest IDs are assigned by the caller.
  */
 struct DAQUESTS_API FDAQuestGenerator

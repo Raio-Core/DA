@@ -64,3 +64,14 @@ int64 FDAQuestLogic::WorkReward(const FDAQuestRules& Rules, int32 Count, int64 U
 	const int64 WithPremium = Base * (100 + FMath::Max(0, Rules.WorkPremiumPercent)) / 100;
 	return FMath::Min<int64>(WithPremium, FMath::Max(0, Rules.MaxRewardCoins));
 }
+
+int64 FDAQuestLogic::EscortReward(const FDAQuestRules& Rules, float DistanceCm, bool bRefuge)
+{
+	const int64 Hundreds = static_cast<int64>(FMath::Max(0.f, DistanceCm) / 10000.f);
+	int64 Reward = FMath::Max(0, Rules.EscortRewardBase) + Hundreds * FMath::Max(0, Rules.EscortRewardPer100m);
+	if (bRefuge)
+	{
+		Reward += Reward * FMath::Max(0, Rules.RefugeBonusPercent) / 100;
+	}
+	return FMath::Clamp<int64>(Reward, 0, FMath::Max(0, Rules.MaxRewardCoins));
+}

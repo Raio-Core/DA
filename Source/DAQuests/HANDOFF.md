@@ -31,3 +31,20 @@ Bodies are on by default (Project Settings > DarkAge Simulation > NPC Bodies); s
 Later: more subsystem turn-in tests (`FTestWorld` in DAQuestPersistenceTests.cpp is the fixture); escort quests (undesigned).
 Known gaps: the turn-in distance check (`TurnInRadiusCm`) is off by default; players are not keyed by a persistent character ID;
 a listen-server host logs in before saved sections are registered, so their quest log is kept in the save but not applied.
+
+## Escort quests (WIP, branch feature/escort-quests, paused Dec 20 2026 to save usage)
+Done, unbuilt: quest kind `Escort`, reasons `Kin`/`Refuge`, escort results, destination fields on `FDAQuest` and the view,
+escort rules (`bEscorts` is **off** until the runtime below lands), `FDAQuestLogic::EscortReward`, `FDAEscortLogic`
+(DAEscort.h: trail following, leash, give-up, arrival), generator `TryEscort` (nearest living relative in another region,
+via `GatherRelatives`), save format v2 (escort fields; v1 sections still load), and `ADASimulationNpc::SetEscortedBy` /
+`EscortWalkTo` / `EscortStand` (errands pause while escorted, resume after).
+Left:
+- `UDAQuestSubsystem`: escort leaves the board on accept like a delivery; `StartEscort` (talk to the giver's body within
+  `EscortStartRadiusCm`, one escort per player); a timer every `EscortStepSeconds` runs `FDAEscortLogic::Step` and drives
+  the body; `CompleteEscort` on arrival (Refuge moves the NPC's home to `DestinationLocation`/`DestinationRegion` and raises
+  Safety to `RefugeArrivalSafety`, then pays through `TurnIn`, which must treat Escort like Hunt and skip the turn-in radius);
+  stop and release the body on abandon, fail, expiry or player loss; `IsStillNeeded` also needs the destination NPC alive.
+- The body caches `HomeLocation`: refresh it from the record when an escort ends (refugees).
+- `MakeView` titles/descriptions for escorts (`DestinationLocation`, `bEscortUnderway`), dialogue templates
+  `AskEscortVisit`/`AskEscortRefuge`, `UDAQuestComponent::RequestStartEscort`, result texts in `DAUIQuestLogic.cpp`.
+- Tests `DA.Quests.Escort.*` (logic, reward, generator, save v2 + v1 read), then turn `bEscorts` on.

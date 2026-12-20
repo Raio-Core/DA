@@ -6,6 +6,7 @@
 #include "DANpcSimulation.h"
 #include "Items/DAInventory.h"
 #include "Items/DARecipeDefinition.h"
+#include "DASimRandom.h"
 
 namespace
 {
@@ -133,6 +134,69 @@ namespace
 		return true;
 	}
 
+	/**
+	 * A walk to kin in another region, or false. Refuge (they leave home for good) when they are badly frightened, otherwise
+	 * a visit on a seeded roll from the NPC and the sim day. The nearest living relative in range is the destination.
+	 */
+	bool TryEscort(const FDAQuestGenInput& Input, const FDANpcRecord& Npc, FDAQuest& Out)
+	{
+		const FDAQuestRules& Rules = Input.Rules;
+		if (!Rules.bEscorts)
+		{
+			return false;
+		}
+		TArray<FDANpcId> Relatives;
+		Input.Sim.GatherRelatives(Npc.Id, Relatives);
+		const FDANpcRecord* Nearest = nullptr;
+		double NearestDistance = 0.0;
+		for (const FDANpcId RelativeId : Relatives)
+		{
+			const FDANpcRecord* Relative = Input.Sim.FindNpc(RelativeId);
+			if (!Relative || !Relative->IsAlive() || Relative->HomeRegion.IsNone() || Relative->HomeRegion == Npc.HomeRegion)
+			{
+				continue;
+			}
+			const double Distance = FVector::Dist2D(Npc.HomeLocation, Relative->HomeLocation);
+			if (Distance < Rules.MinEscortDistanceCm || Distance > Rules.MaxEscortDistanceCm)
+			{
+				continue;
+			}
+			// GatherRelatives is sorted by ID, so on a tie the lower ID is kept.
+			if (!Nearest || Distance < NearestDistance)
+			{
+				Nearest = Relative;
+				NearestDistance = Distance;
+			}
+		}
+		if (!Nearest)
+		{
+			return false;
+		}
+
+		const bool bRefuge = Npc.Needs.Safety < Rules.RefugeSafetyBelow;
+		if (!bRefuge)
+		{
+			// Not every day: a seeded roll on (NPC, sim day), so the same world on the same day gives the same answer.
+			const uint64 Day = static_cast<uint64>(FMath::Max(0.0, Input.Sim.GetSimTimeSeconds()) / 86400.0);
+			FDASimRandom Roll(FDASimRandom::Seed(static_cast<uint64>(Npc.Id.Value), Day, 0xE5C0A7ull));
+			if (Roll.Unit() >= Rules.KinVisitChancePerDay)
+			{
+				return false;
+			}
+		}
+		Out.Kind = EDAQuestKind::Escort;
+		Out.Reason = bRefuge ? EDAQuestReason::Refuge : EDAQuestReason::Kin;
+		Out.DestinationNpc = Nearest->Id;
+		Out.DestinationRegion = Nearest->HomeRegion;
+		Out.DestinationLocation = Nearest->HomeLocation;
+		Out.RewardCoins = FDAQuestLogic::EscortReward(Rules, static_cast<float>(NearestDistance), bRefuge);
+		// Fleeing outranks asking for the hostiles to be culled at the same fear; a visit is a mild wish.
+		Out.Priority = bRefuge
+			? 1.f + (Rules.RefugeSafetyBelow - Npc.Needs.Safety) / FMath::Max(0.01f, Rules.RefugeSafetyBelow)
+			: Rules.KinVisitPriority;
+		return Out.RewardCoins > 0;
+	}
+
 	/** The most pressing grievance this NPC holds, or false. */
 	bool TryGrievance(const FDAQuestGenInput& Input, const FDANpcRecord& Npc, FDAQuest& Out)
 	{
@@ -204,7 +268,7 @@ void FDAQuestGenerator::Generate(const FDAQuestGenInput& Input, TArray<FDAQuest>
 		// Their most pressing need wins. Priorities are comparable across reasons by design.
 		FDAQuest Best;
 		bool bHave = false;
-		for (int32 Reason = 0; Reason < 4; ++Reason)
+		for (int32 Reason = 0; Reason < 5; ++Reason)
 		{
 			FDAQuest Candidate;
 			bool bOk = false;
@@ -213,7 +277,8 @@ void FDAQuestGenerator::Generate(const FDAQuestGenInput& Input, TArray<FDAQuest>
 			case 0: bOk = TryHunger(Input, Npc, *Archetype, Candidate); break;
 			case 1: bOk = TryGrievance(Input, Npc, Candidate); break;
 			case 2: bOk = TrySafety(Input, Npc, Candidate); break;
-			default: bOk = TryWork(Input, Npc, *Archetype, Candidate); break;
+			case 3: bOk = TryWork(Input, Npc, *Archetype, Candidate); break;
+			default: bOk = TryEscort(Input, Npc, Candidate); break;
 			}
 			// The asking NPC pays: if they cannot afford this reward, they do not ask for it.
 			if (bOk && (!Input.Purse || Input.Purse->GetCoins(Npc.Id) < Candidate.RewardCoins))

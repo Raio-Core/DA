@@ -12,6 +12,7 @@
 #include "DASimulationNpc.generated.h"
 
 class ADAPlayerState;
+class APlayerState;
 class UDAAbilitySystemComponent;
 class UDAAttributeSet;
 class UAnimSequenceBase;
@@ -98,6 +99,28 @@ public:
 	/** True if this NPC keeps a shop: talking to them also opens it. */
 	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
 	bool KeepsShop() const { return bKeepsShop; }
+
+	// ---- Escort (server only; the quest system leads the body) ----
+
+	/**
+	 * Server: Leader is now walking this NPC somewhere (an escort quest), or null when that ends. While escorted the body
+	 * drops its errands and only moves when told to; when it ends the body goes back to whatever the simulation has it
+	 * doing, from wherever it now stands.
+	 */
+	void SetEscortedBy(APlayerState* Leader);
+
+	/** Server, while escorted: walk towards Target at Speed (cm/s), on the nav mesh where there is one, else straight. */
+	void EscortWalkTo(const FVector& Target, float Speed);
+
+	/** Server, while escorted: stand where you are. */
+	void EscortStand();
+
+	/** Who is escorting this NPC, for nameplates ("escorted by ..."). Null when nobody. Replicated. */
+	UFUNCTION(BlueprintPure, Category = "Simulation NPC|Escort")
+	APlayerState* GetEscortedBy() const { return EscortedBy; }
+
+	/** Server: true while an escort leads this body. */
+	bool IsEscorted() const { return bEscorted; }
 
 	// IDAInteractable (client prompt)
 	virtual FText GetInteractionPrompt(const APawn* Interactor) const override;
@@ -303,6 +326,16 @@ private:
 
 	UPROPERTY(Replicated)
 	bool bKeepsShop = false;
+
+	/** The player walking this NPC somewhere, if any. */
+	UPROPERTY(Replicated)
+	TObjectPtr<APlayerState> EscortedBy;
+
+	// Server-only escort state. bEscorted is kept apart from EscortedBy, which empties by itself if the player leaves.
+	bool bEscorted = false;
+	/** Set when an escort ends: the next errand check sends the body back to its errand even if the errand is unchanged. */
+	bool bResumeErrand = false;
+	FVector EscortTarget = FVector::ZeroVector;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Dead)
 	bool bDead = false;
