@@ -66,6 +66,7 @@ UDAUIMinimapSettings::UDAUIMinimapSettings()
 	{
 		FDAMinimapMarkerRule Rule = MakeRule(TEXT("People"), TEXT("/Script/DASimulation.DASimulationNpc"), FLinearColor(0.55f, 0.8f, 1.f, 1.f), 5.f);
 		Rule.bMoves = true;
+		Rule.DeadFlag = TEXT("bDead");
 		Rule.HideWhenZoomedOutPastMetres = 600.f;
 		Rule.MaxCount = 150;
 		Markers.Add(Rule);
@@ -73,6 +74,8 @@ UDAUIMinimapSettings::UDAUIMinimapSettings()
 	{
 		FDAMinimapMarkerRule Rule = MakeRule(TEXT("Creatures and enemies"), TEXT("/Script/DAEncounters.DAEnemyCharacter"), FLinearColor(0.95f, 0.25f, 0.2f, 1.f), 5.f);
 		Rule.bMoves = true;
+		Rule.DeadFlag = TEXT("IsDead");
+		Rule.bColourCalmAnimals = true;
 		Rule.HideWhenZoomedOutPastMetres = 600.f;
 		Rule.MaxCount = 100;
 		Markers.Add(Rule);

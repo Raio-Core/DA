@@ -9,6 +9,8 @@
 #include "Components/SplineComponent.h"
 #include "DAUI.h"
 #include "DAUIMapLogic.h"
+#include "DAUIMinimapCapture.h"
+#include "DAUIMinimapExtraLogic.h"
 #include "DAUIMinimapLogic.h"
 #include "DAUISettings.h"
 #include "DAUISubsystem.h"
@@ -16,6 +18,7 @@
 #include "DAUIWidgets.h"
 #include "Dom/JsonObject.h"
 #include "Engine/Texture2D.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Fonts/FontMeasure.h"
@@ -32,6 +35,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Styling/CoreStyle.h"
+#include "UObject/EnumProperty.h"
 #include "UObject/PrimaryAssetId.h"
 
 namespace
@@ -102,6 +106,84 @@ namespace
 		return FString();
 	}
 
+	/**
+	 * Calls a no-argument function on Object by name and hands its return value to Read. False when there is no such
+	 * function, it takes arguments, or it returns nothing. Used to read actors from modules the UI does not depend on.
+	 */
+	template <typename TRead>
+	bool CallGetter(UObject& Object, FName Name, TRead Read)
+	{
+		UFunction* Function = Name.IsNone() ? nullptr : Object.FindFunction(Name);
+		FProperty* Return = Function ? Function->GetReturnProperty() : nullptr;
+		if (!Return || Function->NumParms != 1)
+		{
+			return false;
+		}
+		TArray<uint8, TInlineAllocator<64>> Params;
+		Params.SetNumZeroed(Function->ParmsSize);
+		Function->InitializeStruct(Params.GetData());
+		Object.ProcessEvent(Function, Params.GetData());
+		Read(*Return, Return->ContainerPtrToValuePtr<void>(Params.GetData()));
+		Function->DestroyStruct(Params.GetData());
+		return true;
+	}
+
+	/** The rule's Dead Flag: a bool property, or a no-argument function returning bool. */
+	bool ReadDeadFlag(AActor& Actor, FName Flag)
+	{
+		if (Flag.IsNone())
+		{
+			return false;
+		}
+		if (const FBoolProperty* Bool = CastField<FBoolProperty>(Actor.GetClass()->FindPropertyByName(Flag)))
+		{
+			return Bool->GetPropertyValue_InContainer(&Actor);
+		}
+		bool bDead = false;
+		CallGetter(Actor, Flag, [&bDead](const FProperty& Return, const void* Value)
+		{
+			if (const FBoolProperty* Bool = CastField<FBoolProperty>(&Return))
+			{
+				bDead = Bool->GetPropertyValue(Value);
+			}
+		});
+		return bDead;
+	}
+
+	/**
+	 * Enemy characters: asks GetDefinition() for the enemy definition and reads its Animal settings (bIsAnimal and
+	 * Temperament) by name, so this module needs no link to the encounters module. False for anything else.
+	 */
+	bool ReadCalmAnimal(AActor& Actor)
+	{
+		UObject* Definition = nullptr;
+		CallGetter(Actor, TEXT("GetDefinition"), [&Definition](const FProperty& Return, const void* Value)
+		{
+			if (const FObjectPropertyBase* Object = CastField<FObjectPropertyBase>(&Return))
+			{
+				Definition = Object->GetObjectPropertyValue(Value);
+			}
+		});
+		if (!Definition)
+		{
+			return false;
+		}
+		const FStructProperty* Animal = CastField<FStructProperty>(Definition->GetClass()->FindPropertyByName(TEXT("Animal")));
+		if (!Animal || !Animal->Struct)
+		{
+			return false;
+		}
+		const void* Rules = Animal->ContainerPtrToValuePtr<void>(Definition);
+		const FBoolProperty* IsAnimal = CastField<FBoolProperty>(Animal->Struct->FindPropertyByName(TEXT("bIsAnimal")));
+		const FEnumProperty* Temperament = CastField<FEnumProperty>(Animal->Struct->FindPropertyByName(TEXT("Temperament")));
+		if (!IsAnimal || !Temperament || !Temperament->GetEnum())
+		{
+			return false;
+		}
+		const int64 Value = Temperament->GetUnderlyingProperty()->GetSignedIntPropertyValue(Temperament->ContainerPtrToValuePtr<void>(Rules));
+		return DAUIMinimapLogic::IsCalmAnimal(IsAnimal->GetPropertyValue_InContainer(Rules), Temperament->GetEnum()->GetNameStringByValue(Value));
+	}
+
 	FVector2D RotateClockwise(const FVector2D& P, double Degrees)
 	{
 		const double R = FMath::DegreesToRadians(Degrees);
@@ -159,12 +241,76 @@ void UDAUIMinimap::NativeConstruct()
 		}
 	}
 
+	SetupGroundView();
+
 	SetIsFocusable(true);
 	ResolveClasses();
 	SecondsToRescan = 0.f;
 	bRoadFileTried = false;
 	ApplyLayout();
 	UpdateVisibility();
+}
+
+void UDAUIMinimap::NativeDestruct()
+{
+	if (IsValid(GroundCapture))
+	{
+		GroundCapture->Destroy();
+	}
+	GroundCapture = nullptr;
+	Super::NativeDestruct();
+}
+
+void UDAUIMinimap::SetupGroundView()
+{
+	const UDAUIMinimapSettings* Settings = GetDefault<UDAUIMinimapSettings>();
+	const bool bWanted = Settings->bLiveGroundView && !MapTexture && !BackgroundMID && Settings->Shape == EDAMinimapShape::Square;
+	UWorld* World = GetWorld();
+	if (!bWanted || !World || GroundCapture)
+	{
+		return;
+	}
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	Params.ObjectFlags |= RF_Transient;
+	GroundCapture = World->SpawnActor<ADAUIMinimapCapture>(ADAUIMinimapCapture::StaticClass(), FTransform::Identity, Params);
+	if (!GroundCapture)
+	{
+		return;
+	}
+	GroundCapture->Configure(Settings->GroundViewResolution, Settings->GroundViewInterval, Settings->GroundViewHeight, Settings->bGroundViewLit);
+	GroundBrush = FSlateBrush();
+	GroundBrush.DrawAs = ESlateBrushDrawType::Image;
+	GroundBrush.SetResourceObject(GroundCapture->GetRenderTarget());
+}
+
+void UDAUIMinimap::UpdateGroundView(const FVector2D& Size)
+{
+	if (!GroundCapture || !bHasPlayer || Size.X < 8.0 || Size.Y < 8.0)
+	{
+		return;
+	}
+	// The camera turns with the map, so the picture is drawn upright and lines up with the markers.
+	const double Ppc = GetPixelsPerCm(Size * 0.5);
+	GroundCapture->SetView(FVector(PlayerXY.X, PlayerXY.Y, PlayerZ), DAUIMinimapLogic::GroundViewWidthCm(Size.X, Ppc), GetMapTurn(), Size.X / Size.Y);
+}
+
+void UDAUIMinimap::UpdateDeadFlags()
+{
+	const UDAUIMinimapSettings* Settings = GetDefault<UDAUIMinimapSettings>();
+	for (FMarker& Marker : Markers)
+	{
+		if (!Settings->Markers.IsValidIndex(Marker.Rule))
+		{
+			continue;
+		}
+		const FDAMinimapMarkerRule& Rule = Settings->Markers[Marker.Rule];
+		AActor* Actor = Marker.Actor.Get();
+		if (Rule.bMoves && !Rule.DeadFlag.IsNone() && Actor)
+		{
+			Marker.bDead = ReadDeadFlag(*Actor, Rule.DeadFlag);
+		}
+	}
 }
 
 void UDAUIMinimap::ResolveClasses()
@@ -350,6 +496,8 @@ void UDAUIMinimap::Rescan()
 			Marker.WorldXY = FVector2D(Location.X, Location.Y);
 			Marker.RadiusCm = Rule.bDrawRadius ? ReadFloatProperty(*Actor, Rule.RadiusProperty) : 0.f;
 			Marker.Label = DAUIMinimapLogic::CleanLabel(ReadLabelProperty(*Actor, Rule.LabelProperty), Settings->LabelPrefixesToStrip);
+			Marker.bDead = ReadDeadFlag(*Actor, Rule.DeadFlag);
+			Marker.bCalmAnimal = Rule.bColourCalmAnimals && ReadCalmAnimal(*Actor);
 			Markers.Add(MoveTemp(Marker));
 		}
 	}
@@ -724,6 +872,7 @@ void UDAUIMinimap::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	{
 		const FVector Location = Pawn->GetActorLocation();
 		PlayerXY = FVector2D(Location.X, Location.Y);
+		PlayerZ = Location.Z;
 		PlayerHeading = DAUIMapLogic::HeadingDegrees(Pawn->GetActorRotation().Yaw);
 		CameraHeading = DAUIMapLogic::HeadingDegrees(PC->GetControlRotation().Yaw);
 	}
@@ -739,6 +888,11 @@ void UDAUIMinimap::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	{
 		Rescan();
 	}
+	else
+	{
+		UpdateDeadFlags();
+	}
+	UpdateGroundView(FVector2D(MyGeometry.GetLocalSize()));
 	ZoomLabelSeconds = FMath::Max(0.f, ZoomLabelSeconds - InDeltaTime);
 	UpdateBackgroundMaterial(FVector2D(MyGeometry.GetLocalSize()) * 0.5);
 	UpdateVisibility();
@@ -830,6 +984,11 @@ int32 UDAUIMinimap::NativePaint(const FPaintArgs& Args, const FGeometry& Allotte
 	if (BackgroundMID)
 	{
 		DrawBox(FVector2D::ZeroVector, Size, &MaterialBrush, FLinearColor::White, Layer);
+	}
+	else if (GroundCapture && !bCircle && GroundBrush.GetResourceObject())
+	{
+		// Live top-down camera; it already turns with the map.
+		DrawBox(FVector2D::ZeroVector, Size, &GroundBrush, FLinearColor::White, Layer);
 	}
 	else if (MapTexture && !bCircle && Turn == 0.0 && WorldMax.X > WorldMin.X && WorldMax.Y > WorldMin.Y)
 	{
@@ -944,6 +1103,10 @@ int32 UDAUIMinimap::NativePaint(const FPaintArgs& Args, const FGeometry& Allotte
 			continue;
 		}
 		const FDAMinimapMarkerRule& Rule = Settings->Markers[Marker.Rule];
+		if (Marker.bDead)
+		{
+			continue;
+		}
 		if ((Rule.HideWhenZoomedOutPastMetres > 0.f && ZoomMetres > Rule.HideWhenZoomedOutPastMetres) || DrawnPerRule[Marker.Rule] >= Rule.MaxCount)
 		{
 			continue;
@@ -987,7 +1150,7 @@ int32 UDAUIMinimap::NativePaint(const FPaintArgs& Args, const FGeometry& Allotte
 			}
 			Local = DAUIMinimapLogic::PinToEdge(Local, Half, Shape, Rule.Size * 0.5 + 2.0);
 		}
-		DrawDot(Local, Rule.Size, &Rule.Icon, Rule.Color);
+		DrawDot(Local, Rule.Size, &Rule.Icon, Marker.bCalmAnimal ? Rule.CalmAnimalColor : Rule.Color);
 		++DrawnPerRule[Marker.Rule];
 		if (bInside && !Marker.Label.IsEmpty() && ZoomMetres <= Rule.LabelMaxZoomMetres)
 		{
@@ -1139,6 +1302,13 @@ int32 UDAUIMinimap::NativePaint(const FPaintArgs& Args, const FGeometry& Allotte
 			DrawBox(Dot + Half - FVector2D(4.0, 4.0), FVector2D(8.0, 8.0), &DotBrush, Rule.Color, Layer + 2);
 			DrawText(Name, FVector2D(Anchor.X > 0.5 ? Size.X - 14.0 : 14.0, TextY), 10, DAUIBuild::DimTextColor(), OuterAlign, Layer + 2);
 			TextY += LineStep;
+			if (Rule.bColourCalmAnimals)
+			{
+				const FVector2D CalmDot(DotX - Half.X, TextY - Half.Y);
+				DrawBox(CalmDot + Half - FVector2D(4.0, 4.0), FVector2D(8.0, 8.0), &DotBrush, Rule.CalmAnimalColor, Layer + 2);
+				DrawText(TEXT("Calm animals"), FVector2D(Anchor.X > 0.5 ? Size.X - 14.0 : 14.0, TextY), 10, DAUIBuild::DimTextColor(), OuterAlign, Layer + 2);
+				TextY += LineStep;
+			}
 		}
 		if (Settings->bShowRoads && (FileRoads.Num() > 0 || TaggedRoads.Num() > 0))
 		{
