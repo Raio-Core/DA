@@ -20,6 +20,8 @@ public class DAEncounters : ModuleRules
 			"GameplayTasks",
 			"NetCore",
 			"DAGameplay",
+			// Public: UDAWildlifeSettings derives from UDeveloperSettings.
+			"DeveloperSettings",
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[]
@@ -27,6 +29,9 @@ public class DAEncounters : ModuleRules
 			// AAIController::MoveToLocation and the nav mesh.
 			"AIModule",
 			"NavigationSystem",
+			// Creature looks (Content/DarkAge/Data/CreatureLooks.json) read with FJsonObjectConverter.
+			"Json",
+			"JsonUtilities",
 		});
 	}
 }

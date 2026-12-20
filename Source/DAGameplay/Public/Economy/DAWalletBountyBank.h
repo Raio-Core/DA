@@ -15,6 +15,9 @@ class UWorld;
  * Server only and all-or-nothing, as IDABountyCoinBank requires. A player who is not connected has no wallet to
  * touch, so GiveCoins and TakeCoins return false and the infamy subsystem keeps the reward owed and retries later.
  * Nothing here trusts a client: the keys come from the server's own ledger, and wallets only change on the server.
+ * A connected player whose save isn't loaded or isn't written (loading, failed load, second login with the same ID,
+ * session-only ID while saving runs) is treated as not connected too, so coin never moves between saved world data
+ * and a wallet that won't be saved with it.
  */
 class DAGAMEPLAY_API FDAWalletBountyBank : public IDABountyCoinBank
 {

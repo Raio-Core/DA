@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Battles/DAWarBanner.h"
+#include "World/DAWorldNames.h"
 #include "Battles/DABattleSubsystem.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -58,15 +59,15 @@ void ADAWarBanner::OnRep_Status()
 
 FText ADAWarBanner::GetInteractionPrompt(const APawn* Interactor) const
 {
-	// "Faction_EmberCrown" reads as "EmberCrown" until factions have display names.
-	FString Name = FactionId.ToString();
-	Name.RemoveFromStart(TEXT("Faction_"));
-	const FText Faction = FText::FromString(Name);
+	// "the Hearthcrown" from World.json, never "Faction_EmberCrown".
+	const FDAWorldNames& Names = FDAWorldNames::Get();
+	const FText Faction = FText::FromString(Names.FactionName(FactionId));
 	if (Phase == EDABattlePhase::Over)
 	{
+		const FText AtStart = FText::FromString(Names.FactionNameAtStart(FactionId));
 		return Winner == Side
-			? FText::Format(NSLOCTEXT("DALivelihoods", "BannerWon", "{0} held the field"), Faction)
-			: FText::Format(NSLOCTEXT("DALivelihoods", "BannerLost", "{0} were routed"), Faction);
+			? FText::Format(NSLOCTEXT("DALivelihoods", "BannerWon", "{0} held the field"), AtStart)
+			: FText::Format(NSLOCTEXT("DALivelihoods", "BannerLost", "{0} were routed"), AtStart);
 	}
 	return FText::Format(NSLOCTEXT("DALivelihoods", "BannerJoin", "Fight for {0} ({1} against {2})"), Faction, FriendlyCount, EnemyCount);
 }
