@@ -230,7 +230,7 @@ namespace DANpcMarketEconomyTests
 }
 
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsDemandTest, "DA.Simulation.Trade.Needs.DemandComesFromFoodAndRecipes", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsDemandTest, "DA.Simulation.Trade.Needs.DemandComesFromFoodAndRecipes", DANpcSimulationTests::TestFlags)
 bool FDANpcNeedsDemandTest::RunTest(const FString& Parameters)
 {
 	using namespace DANpcMarketEconomyTests;
@@ -286,7 +286,7 @@ bool FDANpcNeedsDemandTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsSupplyTest, "DA.Simulation.Trade.Needs.SellsSurplusNeverUnderCost", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsSupplyTest, "DA.Simulation.Trade.Needs.SellsSurplusNeverUnderCost", DANpcSimulationTests::TestFlags)
 bool FDANpcNeedsSupplyTest::RunTest(const FString& Parameters)
 {
 	using namespace DANpcMarketEconomyTests;
@@ -335,7 +335,7 @@ bool FDANpcNeedsSupplyTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsHungryTest, "DA.Simulation.Trade.Needs.HungryNpcBuysFood", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsHungryTest, "DA.Simulation.Trade.Needs.HungryNpcBuysFood", DANpcSimulationTests::TestFlags)
 bool FDANpcNeedsHungryTest::RunTest(const FString& Parameters)
 {
 	using namespace DANpcMarketEconomyTests;
@@ -366,7 +366,7 @@ bool FDANpcNeedsHungryTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsPriceMemoryTest, "DA.Simulation.Trade.Needs.PricesFollowRecentTradesInsideTheBand", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsPriceMemoryTest, "DA.Simulation.Trade.Needs.PricesFollowRecentTradesInsideTheBand", DANpcSimulationTests::TestFlags)
 bool FDANpcNeedsPriceMemoryTest::RunTest(const FString& Parameters)
 {
 	using namespace DANpcMarketEconomyTests;
@@ -405,7 +405,7 @@ bool FDANpcNeedsPriceMemoryTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsCapsTest, "DA.Simulation.Trade.Needs.RegionCapsStopFloodAndDrain", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsCapsTest, "DA.Simulation.Trade.Needs.RegionCapsStopFloodAndDrain", DANpcSimulationTests::TestFlags)
 bool FDANpcNeedsCapsTest::RunTest(const FString& Parameters)
 {
 	using namespace DANpcMarketEconomyTests;
@@ -465,7 +465,7 @@ bool FDANpcNeedsCapsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsRegionLocalTest, "DA.Simulation.Trade.Needs.TradesOnlyInItsOwnRegion", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsRegionLocalTest, "DA.Simulation.Trade.Needs.TradesOnlyInItsOwnRegion", DANpcSimulationTests::TestFlags)
 bool FDANpcNeedsRegionLocalTest::RunTest(const FString& Parameters)
 {
 	using namespace DANpcMarketEconomyTests;
@@ -488,7 +488,7 @@ bool FDANpcNeedsRegionLocalTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsEconomyTest, "DA.Simulation.Trade.Needs.ThreeDayEconomyConservesCoinAndItems", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsEconomyTest, "DA.Simulation.Trade.Needs.ThreeDayEconomyConservesCoinAndItems", DANpcSimulationTests::TestFlags)
 bool FDANpcNeedsEconomyTest::RunTest(const FString& Parameters)
 {
 	using namespace DANpcMarketEconomyTests;
