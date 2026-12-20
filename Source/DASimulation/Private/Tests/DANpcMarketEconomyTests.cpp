@@ -98,12 +98,12 @@ namespace DANpcMarketEconomyTests
 			AwayMarket.Initialize(Away, FDAMarketTuning());
 		}
 
-		FDANpcId AddNpc(FName ArchetypeId, TArray<FDAItemAmount> Items = {}, FName Region = Home)
+		FDANpcId AddNpc(FName ArchetypeId, TArray<FDAItemAmount> Items = {}, FName InRegion = Home)
 		{
 			FDANpcSpawnParams Params;
 			Params.ArchetypeId = ArchetypeId;
 			Params.DisplayName = TEXT("Test Npc");
-			Params.HomeRegion = Region;
+			Params.HomeRegion = InRegion;
 			Params.ExtraItems = MoveTemp(Items);
 			const FDANpcId Id = Sim.AddNpc(Data.Context(), Params);
 			Npcs.Add(Id);
@@ -228,11 +228,11 @@ namespace DANpcMarketEconomyTests
 	};
 }
 
-using namespace DANpcMarketEconomyTests;
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsDemandTest, "DA.Simulation.Trade.Needs.DemandComesFromFoodAndRecipes", TestFlags)
 bool FDANpcNeedsDemandTest::RunTest(const FString& Parameters)
 {
+	using namespace DANpcMarketEconomyTests;
 	FNeedsFixture F;
 	const FDANpcId BakerId = F.AddNpc(Baker);
 
@@ -288,6 +288,7 @@ bool FDANpcNeedsDemandTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsSupplyTest, "DA.Simulation.Trade.Needs.SellsSurplusNeverUnderCost", TestFlags)
 bool FDANpcNeedsSupplyTest::RunTest(const FString& Parameters)
 {
+	using namespace DANpcMarketEconomyTests;
 	FNeedsFixture F;
 	F.BakerArchetype->TradePolicy.KeepOtherItems = 1;
 	// 9 bread (keeps 5) and 6 eggs from its hens (keeps 1): eggs are neither food nor an input for this baker.
@@ -336,6 +337,7 @@ bool FDANpcNeedsSupplyTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsHungryTest, "DA.Simulation.Trade.Needs.HungryNpcBuysFood", TestFlags)
 bool FDANpcNeedsHungryTest::RunTest(const FString& Parameters)
 {
+	using namespace DANpcMarketEconomyTests;
 	FNeedsFixture F;
 	const FDANpcId EaterId = F.AddNpc(Eater);
 	FPlayer Seller(TEXT("Seller"), 100);
@@ -366,6 +368,7 @@ bool FDANpcNeedsHungryTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsPriceMemoryTest, "DA.Simulation.Trade.Needs.PricesFollowRecentTradesInsideTheBand", TestFlags)
 bool FDANpcNeedsPriceMemoryTest::RunTest(const FString& Parameters)
 {
+	using namespace DANpcMarketEconomyTests;
 	FNeedsFixture F;
 	const FDANpcTradePolicy& Policy = F.BakerArchetype->TradePolicy;
 	FPlayer A(TEXT("A"), 100000);
@@ -404,6 +407,7 @@ bool FDANpcNeedsPriceMemoryTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsCapsTest, "DA.Simulation.Trade.Needs.RegionCapsStopFloodAndDrain", TestFlags)
 bool FDANpcNeedsCapsTest::RunTest(const FString& Parameters)
 {
+	using namespace DANpcMarketEconomyTests;
 	// Flood: two bakers with 4 spare bread each, but NPCs together may list only 3 bread a day here.
 	{
 		FNeedsFixture F;
@@ -463,6 +467,7 @@ bool FDANpcNeedsCapsTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsRegionLocalTest, "DA.Simulation.Trade.Needs.TradesOnlyInItsOwnRegion", TestFlags)
 bool FDANpcNeedsRegionLocalTest::RunTest(const FString& Parameters)
 {
+	using namespace DANpcMarketEconomyTests;
 	FNeedsFixture F;
 	const FDANpcId EaterId = F.AddNpc(Eater);
 	F.Npc(EaterId).Needs.Hunger = 0.1f;
@@ -485,6 +490,7 @@ bool FDANpcNeedsRegionLocalTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcNeedsEconomyTest, "DA.Simulation.Trade.Needs.ThreeDayEconomyConservesCoinAndItems", TestFlags)
 bool FDANpcNeedsEconomyTest::RunTest(const FString& Parameters)
 {
+	using namespace DANpcMarketEconomyTests;
 	// A farmer with a store of flour who eats bread, and two bakers. Run three sim days of eating, baking and
 	// hourly market visits under the shipped caps.
 	FNeedsFixture F;

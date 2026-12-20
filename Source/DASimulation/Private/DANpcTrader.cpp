@@ -242,9 +242,9 @@ TArray<FDANpcTradeGood> FDANpcTrader::BuildNeedGoods(const FDAItemCatalog& Catal
 			TouchOther(Slot.ItemId);
 		}
 	}
-	for (const FDAMarketOrder& Order : Market.GetOrdersOf(MakeTraderId(Npc.Id)))
+	for (const FDAMarketOrder& Resting : Market.GetOrdersOf(MakeTraderId(Npc.Id)))
 	{
-		TouchOther(Order.ItemId);
+		TouchOther(Resting.ItemId);
 	}
 
 	Order.Sort([](const FName& A, const FName& B) { return A.LexicalLess(B); });
