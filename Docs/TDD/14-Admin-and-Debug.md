@@ -54,6 +54,14 @@ enemy and animal as a button with a count and filter, give item by ID, coin), **
 command (Enter), and a log shows results. Every button is just a command line sent through `RunCommand`, so the
 server checks roles exactly as for the console; hover a button to see its command. Ordinary players get nothing on F10.
 
+## Inspect
+
+- `da inspect` (Game Master): sheet for what you look at. NPC body: ID, name, title, sex, rank, faction, archetype and
+  role, home, current action and recipe, food/rest/safety, starving time, coin, bag, family. Enemy: ID, class, health,
+  brain state. Player: role, ID, vitals, location, god/move/speed, coin, bag, faction standing. Anything else: class,
+  location, owner. Also `da inspect me`, `da inspect <player>`, `da inspect npc <id>`.
+- `da npcset <target | id> <food | rest | safety | coin> <value>` (Developer): change a living NPC to test reactions.
+
 ## Debug overlays
 
 `da overlay <npcs|enemies|players|sim|perf|nav|all|off> [on|off]` (Developer, dev builds only; the layer name toggles).
@@ -94,8 +102,7 @@ of the staff member and sends them only to that person; the client draws them wi
    quest (needs a referee hook in DAQuests).
 3. ~~Admin panel~~ (piece 4, module `DAAdminUI`). Bookmarks get buttons with piece 7.
 4. ~~Debug overlays~~ (piece 5). Later: AI paths, settlement and region bounds, per-class actor counts.
-5. **Inspect.** `da inspect target` opens a read-only sheet: NPC record (memory, relationships, purse, inventory),
-   enemy brain state, player inventory/wallet/quests.
+5. ~~Inspect~~ (piece 6). Later: NPC memories and relationship edges in the sheet, player quest list.
 6. **Building blocks and test states.** Placement helpers (grid/rotation snap, surface align, duplicate, nudge) for
    level dressing in game, saved teleport bookmarks per map, and quick save/load of a named test state (position,
    bag, purse, time, weather) so a bug can be reproduced in one command.

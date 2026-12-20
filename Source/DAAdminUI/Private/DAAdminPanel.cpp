@@ -237,7 +237,7 @@ void UDAAdminPanel::Build()
 			{TEXT("Speed 10"), TEXT("speed 10")}, {TEXT("Teleport to aim"), TEXT("tp target")}, {TEXT("Forward 10 m"), TEXT("tpf")},
 			{TEXT("Where am I"), TEXT("where")}, {TEXT("Who am I"), TEXT("whoami")}});
 		AddButtons(MakeButtonGroup(Page, TEXT("Around me")), Make, {
-			{TEXT("Kill aimed"), TEXT("kill")}, {TEXT("Kill all 30 m"), TEXT("killall")}, {TEXT("Remove aimed"), TEXT("despawn")},
+			{TEXT("Inspect aimed"), TEXT("inspect")}, {TEXT("Inspect me"), TEXT("inspect me")}, {TEXT("Kill aimed"), TEXT("kill")}, {TEXT("Kill all 30 m"), TEXT("killall")}, {TEXT("Remove aimed"), TEXT("despawn")},
 			{TEXT("Remove all 40 m"), TEXT("despawn 40")}, {TEXT("Remove my spawns"), TEXT("despawn spawned")}});
 		AddButtons(MakeButtonGroup(Page, TEXT("Info")), Make, {
 			{TEXT("Clock"), TEXT("clock")}, {TEXT("Simulation"), TEXT("sim")}, {TEXT("Players"), TEXT("players")},
@@ -270,7 +270,7 @@ void UDAAdminPanel::Build()
 		AddButtons(MakeButtonGroup(Page, TEXT("Selected player")), Make, {
 			{TEXT("Go to"), TEXT("goto {player}")}, {TEXT("Bring"), TEXT("bring {player}")}, {TEXT("Heal"), TEXT("heal {player}")},
 			{TEXT("God on"), TEXT("god on {player}")}, {TEXT("God off"), TEXT("god off {player}")}, {TEXT("Where"), TEXT("where {player}")},
-			{TEXT("Standing"), TEXT("standing {player}")}, {TEXT("Kick"), TEXT("kick {player}")}});
+			{TEXT("Standing"), TEXT("standing {player}")}, {TEXT("Inspect"), TEXT("inspect {player}")}, {TEXT("Kick"), TEXT("kick {player}")}});
 		AddButtons(MakeButtonGroup(Page, TEXT("Role until restart")), Make, {
 			{TEXT("Player"), TEXT("role {player} none")}, {TEXT("Moderator"), TEXT("role {player} mod")},
 			{TEXT("Game Master"), TEXT("role {player} gm")}, {TEXT("Developer"), TEXT("role {player} dev")}});
