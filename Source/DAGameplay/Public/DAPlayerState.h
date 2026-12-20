@@ -16,7 +16,11 @@ class UDAWalletComponent;
 class UDALooterComponent;
 class UDAInfamyComponent;
 class UDAGuildComponent;
+class UDAPartyComponent;
 class UDAInteractionComponent;
+class UDAShopperComponent;
+class UDAChatComponent;
+class UDASkillComponent;
 
 /**
  * Owns the player's Ability System Component so abilities, effects and attributes survive pawn death and respawn.
@@ -24,7 +28,10 @@ class UDAInteractionComponent;
  * Also owns the player's inventory (owner only) and equipment (owner full, others see visible gear).
  * Also owns the player's inventory, coin wallet and market access, each replicated to the owner only.
  * Also carries the infamy nameplate state (tier and bounty flag, seen by everyone)
- * and the guild view (name and tag seen by everyone, roster and treasury owner only).
+ * and the guild view (name and tag seen by everyone, roster and treasury owner only),
+ * and the party view (party id seen by everyone, members and invites owner only).
+ * Also sends and receives the player's chat (ignore list owner only).
+ * Also owns the player's use-based skills (owner only).
  */
 UCLASS()
 class DAGAMEPLAY_API ADAPlayerState : public APlayerState, public IAbilitySystemInterface
@@ -62,7 +69,19 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Guild")
 	UDAGuildComponent* GetGuildComponent() const { return GuildComponent; }
 
+	UFUNCTION(BlueprintPure, Category = "Party")
+	UDAPartyComponent* GetPartyComponent() const { return PartyComponent; }
+
 	UDAInteractionComponent* GetInteractionComponent() const { return InteractionComponent; }
+
+	UFUNCTION(BlueprintPure, Category = "Merchant")
+	UDAShopperComponent* GetShopperComponent() const { return ShopperComponent; }
+
+	UFUNCTION(BlueprintPure, Category = "Chat")
+	UDAChatComponent* GetChatComponent() const { return ChatComponent; }
+
+	UFUNCTION(BlueprintPure, Category = "Skills")
+	UDASkillComponent* GetSkillComponent() const { return SkillComponent; }
 
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Abilities")
@@ -96,7 +115,23 @@ private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Guild", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDAGuildComponent> GuildComponent;
 
+	/** Sends party requests and shows the party; written only by the server's party subsystem. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Party", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDAPartyComponent> PartyComponent;
+
 	/** Server-checked use of world actors: carcasses, gathering nodes, job boards, war banners. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDAInteractionComponent> InteractionComponent;
+
+	/** Sends this player's validated buy and sell requests to merchants. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Merchant", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDAShopperComponent> ShopperComponent;
+
+	/** Sends chat requests and receives delivered lines; the server's chat subsystem decides who hears what. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Chat", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDAChatComponent> ChatComponent;
+
+	/** Classless, use-based skills; changed only by the server from uses it saw happen. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Skills", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDASkillComponent> SkillComponent;
 };

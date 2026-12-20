@@ -16,6 +16,10 @@
 #include "DAPlayerState.h"
 #include "DAUIHudLogic.h"
 #include "DAUIMapLogic.h"
+#include "DAUIMinimap.h"
+#include "DAUIMinimapSettings.h"
+#include "DAUIPartyFrame.h"
+#include "DAUISettings.h"
 #include "GameFramework/PlayerController.h"
 #include "DAUIWidgets.h"
 
@@ -78,6 +82,29 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 		PromptSlot->SetAnchors(FAnchors(0.5f, 0.6f, 0.5f, 0.6f));
 		PromptSlot->SetAlignment(FVector2D(0.5f, 0.f));
 		PromptSlot->SetAutoSize(true);
+
+		// Minimap, in a corner the player picks (top right by default). It places its own slot from the saved layout.
+		if (GetDefault<UDAUIMinimapSettings>()->bEnabled)
+		{
+			Minimap = CreateWidget<UDAUIMinimap>(this, UDAUIMinimap::StaticClass());
+			if (Minimap)
+			{
+				Canvas->AddChildToCanvas(Minimap);
+			}
+		}
+
+		// Party frame, top left. It hides itself when there is no party and no invite.
+		const TSoftClassPtr<UDAUIPartyFrame>& FrameClassRef = GetDefault<UDAUISettings>()->PartyFrameClass;
+		TSubclassOf<UDAUIPartyFrame> FrameClass = FrameClassRef.IsNull() ? nullptr : FrameClassRef.LoadSynchronous();
+		PartyFrame = WidgetTree->ConstructWidget<UDAUIPartyFrame>(FrameClass ? FrameClass.Get() : UDAUIPartyFrame::StaticClass());
+		if (PartyFrame)
+		{
+			UCanvasPanelSlot* PartySlot = Canvas->AddChildToCanvas(PartyFrame);
+			PartySlot->SetAnchors(FAnchors(0.f, 0.f, 0.f, 0.f));
+			PartySlot->SetAlignment(FVector2D(0.f, 0.f));
+			PartySlot->SetPosition(FVector2D(24.f, 96.f));
+			PartySlot->SetAutoSize(true);
+		}
 
 		WidgetTree->RootWidget = Canvas;
 	}
