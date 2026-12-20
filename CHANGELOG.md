@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `EnhancedInputSubsystems.h` include
 
 ### Fixed
+- Build warnings: `NewCentre` in `UDAAmbientWildlifeSubsystem::Scatter` now starts at the fly-off point, so it is always set (C4701), and `DASmoothBodies` uses `OverrideMinLOD` instead of the deprecated `SetMinLOD` (C4996). Behaviour is unchanged
 - `DA.Encounters.Lore.IdsUniqueAndBuild` crashed the editor (`ObjectItem->GetRefCount() == 0` assert): `DAEnemyPresets::Create` made a preset with the same name and outer as one the `FindPreset` cache still held. Enemy presets and code spawn tables now go in a fresh transient package when their name is taken, so IDs stay the same and nothing held is replaced
 - Compilation error: `AddMappingContext` not a member of `UEnhancedInputComponent`
 - Guild coin: a player whose own save isn't loaded or kept (load failed, a second login with the same ID, a session-only ID) can no longer deposit to or withdraw from a guild treasury, which could duplicate or lose coin on restart (`EDAGuildResult::SaveNotReady`, `UDAPersistenceSubsystem::IsPlayerSaved`). The coin move is now `DAGuildTreasury` (actor-free, checks before any coin moves, undoes a failed step), with tests under `DA.Gameplay.Guild.TreasuryTransfer` and `DA.Gameplay.Persistence.Guilds.TreasuryAfterTransfers`
