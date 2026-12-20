@@ -76,3 +76,13 @@ Desktop.ini
 
 # Shader cache
 *.shadercache
+# Purchased packs migrated into Content on the PC (licensed, not redistributable; the repo is public)
+/Content/ROG_Modular_Assets/
+# Animal Variety Pack (Fab): lives only on each machine, the repo is public.
+/Content/AnimalVarietyPack/
+# MoCap Online Free Animation Pack (Fab): lives only on each machine, the repo is public.
+/Content/MCO_Mocap_Basics/
+# Easy Building System (Fab): tool work animations and tool props; lives only on each machine, the repo is public.
+/Content/EasyBuildingSystem/
+# Medieval Fantasy Kitchen Accessories (Fab): cook and market props; lives only on each machine.
+/Content/Medieval_Kitchen_Accesories_01/

@@ -1,10 +1,13 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Effects/DAExecCalc_Damage.h"
+#include "AbilitySystemComponent.h"
 #include "DAAttributeSet.h"
 #include "DAGameplayEffectContext.h"
 #include "DAGameplayTags.h"
 #include "Items/DAWeaponTypes.h"
+#include "Parties/DAPartySubsystem.h"
+#include "Season/DASeasonSubsystem.h"
 
 namespace
 {
@@ -51,6 +54,19 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 		return;
 	}
 
+	// Partymates: no damage unless the party rules allow friendly fire where the target stands. Like the i-frames,
+	// the hit is ignored entirely, so it also never reaches infamy's self-defence tracking.
+	{
+		const UAbilitySystemComponent* TargetASC = ExecutionParams.GetTargetAbilitySystemComponent();
+		AActor* TargetActor = TargetASC ? TargetASC->GetAvatarActor() : nullptr;
+		AActor* SourceActor = Spec.GetContext().GetOriginalInstigator();
+		const UDAPartySubsystem* Parties = TargetActor ? UDAPartySubsystem::Get(TargetActor) : nullptr;
+		if (Parties && Parties->IsDamageBlocked(SourceActor, TargetActor))
+		{
+			return;
+		}
+	}
+
 	float Damage = FMath::Max(Spec.GetSetByCallerMagnitude(DAGameplayTags::Data_Damage, false, 0.f), 0.f);
 
 	float CritChance = 0.f;
@@ -78,6 +94,12 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 		const EDAArmourClass Armour = EvalParams.TargetTags ? FDAWeaponRules::ArmourFromTags(*EvalParams.TargetTags) : EDAArmourClass::None;
 		Damage *= FDAWeaponRules::ArmourMultiplier(DamageType, Armour);
 	}
+
+	// Seasonal PvP rule: scales player-on-player hits by the zone tier the target stands in. 1 for anything else.
+	const UAbilitySystemComponent* SourceASC = ExecutionParams.GetSourceAbilitySystemComponent();
+	const UAbilitySystemComponent* TargetASC = ExecutionParams.GetTargetAbilitySystemComponent();
+	Damage *= UDASeasonSubsystem::GetPvPDamageMultiplier(SourceASC ? SourceASC->GetAvatarActor() : nullptr,
+		TargetASC ? TargetASC->GetAvatarActor() : nullptr);
 
 	Damage *= 1.f - FMath::Clamp(DamageReduction, 0.f, 100.f) / 100.f;
 
