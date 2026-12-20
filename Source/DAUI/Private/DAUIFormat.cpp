@@ -149,6 +149,7 @@ namespace DAUIFormat
 		case EDAInventoryResult::UnknownRecipe:  return LOCTEXT("InvUnknownRecipe", "That recipe is not known.");
 		case EDAInventoryResult::Busy:           return LOCTEXT("InvBusy", "You are already crafting.");
 		case EDAInventoryResult::NoAuthority:    return LOCTEXT("InvNoAuth", "That cannot be done here.");
+		case EDAInventoryResult::MissingStation: return LOCTEXT("InvNoStation", "You need to be at the right crafting station.");
 		default:                                 return LOCTEXT("InvUnknown", "That did not work.");
 		}
 	}

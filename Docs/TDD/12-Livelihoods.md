@@ -17,6 +17,7 @@ Branch `feature/livelihoods`. Everything is server-authoritative C++; Blueprints
 | Job board | `DAQuests` work orders, `ADAJobBoard` | NPCs who are short of their trade's inputs post "Wanted: N x item" for coin from their own purse (no minted coin). The NPC purse adapter is now live, so all quests can be offered. |
 | Hirelings | `DALivelihoods/Hire` | Hire any working NPC for 1–14 world days. Wage from calling and wealth; paid up front from the wallet into the NPC's purse. NPCs who remember you harming someone refuse. Labour piles up logs and stone each world day; soldiers can be hired as guards. |
 | Battles | `DALivelihoods/Battles` | Each war front musters both factions' living soldiers at the defender's settlement on a world-time schedule. Players join a side at a war banner and bring their guards. The enemy's soldiers get bodies that fight only players on the other side; everyone else fights as seeded dice. The fallen die for good. Outcomes move standing and region influence. |
+| Shops (unbuilt) | `DALivelihoods/Shops`, `UDANpcArchetype::Shop`, talk window | Carpenters, smiths, tanners and cooks keep shops. Talk to one (E) and a Trade section opens in the talk window: buy their surplus and sell them their inputs, one at a time. Prices start from each trade good's price (or the regional market's last trade, held inside the good's band), rise as their spare stock runs down and fall as they fill up. Coin and goods only move between player and NPC: nothing is minted. Open hours are world hours; NPCs who remember you harming someone refuse; friends get a discount. |
 
 ## Rules worth knowing
 
@@ -43,6 +44,18 @@ by design: mercenaries sell to whoever pays, so a pair naming them is ignored an
 
 Proposals Raioix has not settled: the war map (Hearthcrown vs Saltgrass Hosts and the Barrow Clans, Order of the Ashen Bell vs the Barrow Clans) and
 every number above.
+
+## Shops
+
+- Rules are pure functions in `FDAShopLogic` (tests: `DA.Livelihoods.Shop`); `UDAShopSubsystem` checks who, where and
+  when (shops on, simulation running, NPC alive, in range of their body or home, open, no grudge) and commits wallet,
+  bag and NPC together, undoing on a refusal. A shop sells only above `max(KeepStock, BuyUpTo)` and buys only up to
+  `BuyUpTo`, so it never buys and sells the same good at once and a player can't drain it by trading back and forth.
+- The client sends an item, a count and a price cap; the talk window caps each buy at the price it showed, so a price
+  that moved is refused (`PriceChanged`), never charged.
+- Settings (Project Settings → DarkAge Livelihoods → Shops): `bShopsEnabled`, `ShopRangeCm`, `bShopPricesFollowMarket`,
+  `ShopRequestInterval`, `ShopLedgerLogMinutes` (coin in and out of NPC purses, logged).
+- Shops keep no state of their own: stock and coin are the NPC's simulation record, saved with the world.
 
 ## Saving
 

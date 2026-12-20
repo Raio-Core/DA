@@ -129,6 +129,12 @@ public:
 	 */
 	void SetPowerRatingProvider(TFunction<float(const ADAPlayerState&)> Provider) { PowerRatingProvider = MoveTemp(Provider); }
 
+	/**
+	 * Server, C++: changes a copy of the zone's drop rules before each death drop (the seasonal PvP rule sets this).
+	 * The tier itself is never changed. Empty by default; pass nullptr to remove.
+	 */
+	void SetDeathDropRulesModifier(TFunction<void(EDAZoneRiskTier, FDADeathDropRules&)> Modifier) { DeathDropRulesModifier = MoveTemp(Modifier); }
+
 	/** Server: fires after every player death, drops done. */
 	FDAOnPlayerDiedNative OnPlayerDiedNative;
 
@@ -163,5 +169,6 @@ private:
 	TSubclassOf<ADALootContainer> LoadedContainerClass;
 
 	TFunction<float(const ADAPlayerState&)> PowerRatingProvider;
+	TFunction<void(EDAZoneRiskTier, FDADeathDropRules&)> DeathDropRulesModifier;
 	uint64 DeathCounter = 0;
 };
