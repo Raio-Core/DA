@@ -42,6 +42,9 @@ public:
 	int32 NumItems() const { return Items.Num(); }
 	int32 NumRecipes() const { return Recipes.Num(); }
 
+	/** Every recipe ID in the catalog, sorted, for screens that list recipes (the crafting window). */
+	TArray<FName> GetRecipeIds() const;
+
 private:
 	void LoadAllDefinitions();
 

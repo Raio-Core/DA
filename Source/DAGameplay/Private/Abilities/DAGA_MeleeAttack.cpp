@@ -16,6 +16,9 @@
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
+#include "Skills/DASkillActivities.h"
+#include "Skills/DASkillComponent.h"
+#include "Skills/DASkillSubsystem.h"
 
 UDAGA_MeleeAttack::UDAGA_MeleeAttack()
 {
@@ -64,6 +67,14 @@ void UDAGA_MeleeAttack::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 	// Gear decides the swing. The owning client has its full equipment, so it predicts the same cost the server charges.
 	ActiveWeapon = ResolveWeapon();
 	StaminaCost = ActiveWeapon.StaminaCost;
+
+	// Skill in the wielded weapon makes each swing cheaper. The owning client has its own skill list, so it
+	// predicts the same cost the server charges (a level gained mid-swing can differ by a hair; the server wins).
+	if (const UDASkillComponent* Skills = UDASkillComponent::FindFor(GetOwningActorFromActorInfo()))
+	{
+		const FName Activity = DASkillActivities::ForWeapon(ActiveWeapon.Kind);
+		StaminaCost *= Skills->GetMultiplier(EDASkillEffect::StaminaCost, MakeArrayView(&Activity, 1));
+	}
 
 	// Commit pays the stamina cost; it fails cleanly (nothing spent, no swing) if Stamina is too low.
 	if (!CommitAbility(Handle, ActorInfo, ActivationInfo))
@@ -125,9 +136,27 @@ bool UDAGA_MeleeAttack::ApplyHit(UAbilitySystemComponent& SourceASC, UAbilitySys
 	{
 		return false;
 	}
-	Spec.Data->SetSetByCallerMagnitude(DAGameplayTags::Data_Damage, ActiveWeapon.BaseDamage);
+
+	// Gear sets the role, skill scales it: the weapon's own damage times the wielder's skill in that kind of weapon.
+	// Server only (ApplyHit runs on the server), read from the server's own skill list.
+	UDASkillComponent* Skills = UDASkillComponent::FindFor(GetOwningActorFromActorInfo());
+	const FName Activity = DASkillActivities::ForWeapon(ActiveWeapon.Kind);
+	const float SkillDamage = Skills ? Skills->GetMultiplier(EDASkillEffect::Damage, MakeArrayView(&Activity, 1)) : 1.f;
+
+	Spec.Data->SetSetByCallerMagnitude(DAGameplayTags::Data_Damage, ActiveWeapon.BaseDamage * SkillDamage);
 	Spec.Data->AddDynamicAssetTag(FDAWeaponRules::DamageTypeTag(ActiveWeapon.DamageType));
 	SourceASC.ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), &TargetASC);
+
+	// Use-based progression: a hit the server's own sweep or trace found trains the weapon's skill. Swinging at air
+	// teaches nothing; hard targets teach more, trivial ones nothing; one target over and over teaches less.
+	if (Skills)
+	{
+		const AActor* Target = Hit.GetActor();
+		const UDASkillSubsystem* SkillServer = UDASkillSubsystem::GetServer(GetAvatarActorFromActorInfo());
+		const float Challenge = SkillServer ? SkillServer->GetTargetChallenge(Target) : -1.f;
+		const FName SourceKey = Target ? FName(*FString::Printf(TEXT("Target_%u"), Target->GetUniqueID())) : NAME_None;
+		Skills->ServerRecordUse(MakeArrayView(&Activity, 1), Challenge, 1.f, SourceKey);
+	}
 	return true;
 }
 

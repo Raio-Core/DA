@@ -22,7 +22,7 @@ EDALootResult FDALootRules::CheckAccess(const FDALootAccessContext& Context)
 	{
 		return EDALootResult::OutOfRange;
 	}
-	if (Context.Now < Context.ExclusiveUntil && !Context.bLooterIsVictim && !Context.bLooterIsKiller)
+	if (Context.Now < Context.ExclusiveUntil && !Context.bLooterIsVictim && !Context.bLooterIsKiller && !Context.bLooterSharesKillerWindow)
 	{
 		return EDALootResult::NotAllowedYet;
 	}

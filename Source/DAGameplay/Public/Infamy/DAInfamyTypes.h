@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "GameplayTagContainer.h"
+#include "Season/DASeasonRules.h"
 #include "Zones/DAZoneRiskTypes.h"
 #include "DAInfamyTypes.generated.h"
 
@@ -313,15 +314,27 @@ public:
 #endif
 };
 
-/** One season's PvP rule. Swap the active asset each season (config or UDAInfamySubsystem::SetSeasonRule). */
+/**
+ * One season's PvP rule. UDASeasonSubsystem switches it on the season calendar (UDASeasonCalendar); without a
+ * calendar, UDAInfamySubsystem's SeasonRule config still applies to infamy alone.
+ */
 UCLASS(BlueprintType, Const)
 class DAGAMEPLAY_API UDAPvPSeasonRule : public UDataAsset
 {
 	GENERATED_BODY()
 
 public:
+	/** Infamy and bounty numbers. SeasonId and DisplayName here name the rule ("S1_BloodMoon", "Blood Moon"). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Season", meta = (ShowOnlyInnerProperties))
 	FDAPvPSeasonModifiers Modifiers;
+
+	/** Death-loot changes this season (borderland shares, loot windows). Neutral by default. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Season|Loot")
+	FDASeasonLootModifiers Loot;
+
+	/** Player-versus-player damage this season, by zone tier. Neutral by default. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Season|Damage")
+	FDASeasonDamageModifiers Damage;
 };
 
 /** Server record of one player's infamy. Plain data; kept by FDAInfamyLedger. */

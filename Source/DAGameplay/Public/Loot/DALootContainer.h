@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Interaction/DAInteractable.h"
 #include "Items/DAInventory.h"
 #include "Loot/DALootRules.h"
 #include "Zones/DAZoneRiskTypes.h"
@@ -11,6 +12,7 @@
 
 class ADAPlayerState;
 class APlayerState;
+class USphereComponent;
 struct FDADroppedStack;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FDAOnLootContentsChanged);
@@ -21,13 +23,13 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FDAOnLootContentsChanged);
  * It is created by the zone risk subsystem on death, filled before it finishes spawning, and removed when it is
  * empty or its lifetime runs out (anything left inside is gone with it). Players loot it through
  * UDALooterComponent, whose Server RPCs carry only this container and a slot index; every request is checked
- * here against range, the exclusive window for the victim and killer, and the looter's inventory rules.
+ * here against range, the exclusive window for the victim, the killer and the killer's party, and the looter's inventory rules.
  *
  * Contents replicate to every client the container is relevant to, so anyone standing over the remains can see
  * what is there. Give a Blueprint subclass a mesh and set it as LootContainerClass in the zone risk config.
  */
 UCLASS(Blueprintable)
-class DAGAMEPLAY_API ADALootContainer : public AActor
+class DAGAMEPLAY_API ADALootContainer : public AActor, public IDAInteractable
 {
 	GENERATED_BODY()
 
@@ -79,7 +81,16 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Loot")
 	FDAOnLootContentsChanged OnContentsChanged;
 
+	// IDAInteractable: the E prompt opens the loot window; taking items still goes through UDALooterComponent.
+	virtual FText GetInteractionPrompt(const APawn* Interactor) const override;
+	virtual float GetInteractionRange() const override { return LootRange * 0.8f; }
+	virtual void OnInteractLocal(APawn* Interactor) override;
+
 protected:
+	/** Query-only sphere the interaction prompt can find (blocks only the Visibility channel). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Loot")
+	TObjectPtr<USphereComponent> InteractShape;
+
 	/** Furthest a looter's body may be from the container, in cm. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Loot|Tuning", meta = (ClampMin = "50.0", UIMin = "50.0", Units = "cm"))
 	float LootRange = 300.f;
