@@ -250,7 +250,7 @@ FString DAChatCommands::ChannelLabel(EDAChatChannel Channel)
 	}
 }
 
-FString DAChatCommands::FormatMessage(const FDAChatMessage& Message)
+FString DAChatCommands::FormatChatLine(const FDAChatMessage& Message)
 {
 	if (Message.Channel == EDAChatChannel::Whisper)
 	{
