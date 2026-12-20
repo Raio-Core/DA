@@ -74,6 +74,20 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "World", meta = (ClampMin = "1.0"))
 	float MaxTimeRatio = 3600.f;
 
+	// ---- Spawning ----
+
+	/** Most enemies, animals or NPCs one "da spawn" / "da npc" makes. */
+	UPROPERTY(Config, EditAnywhere, Category = "Spawning", meta = (ClampMin = "1", UIMax = "200"))
+	int32 MaxSpawnCount = 30;
+
+	/** Default radius for "da killall" and "da despawn <radius>", in metres. */
+	UPROPERTY(Config, EditAnywhere, Category = "Spawning", meta = (ClampMin = "1.0", Units = "m"))
+	float DefaultClearRadiusMetres = 30.f;
+
+	/** How far around a spawn point to look for living NPCs to borrow their home region from, in cm. */
+	UPROPERTY(Config, EditAnywhere, Category = "Spawning", meta = (ClampMin = "100.0", Units = "cm"))
+	float NpcRegionSearchRadius = 30000.f;
+
 	// ---- Fly and ghost ----
 
 	/** Fly speed while flying or ghosting, before "da speed" is applied, in cm/s. */

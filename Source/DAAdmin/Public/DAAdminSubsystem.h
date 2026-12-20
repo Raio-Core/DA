@@ -48,6 +48,15 @@ public:
 
 	bool IsServerWorld() const;
 
+	/** Remembers an actor an admin spawned, so "da despawn spawned" can clear them all. */
+	void TrackSpawned(AActor* Actor);
+
+	/** Destroys every admin-spawned actor still alive. Returns how many. */
+	int32 DestroySpawned();
+
+	/** Keeps a loaded asset (an enemy definition) alive while things spawned from it exist. */
+	void KeepAlive(UObject* Object);
+
 protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
@@ -60,4 +69,9 @@ private:
 	TMap<FString, EDAAdminRole> SessionRoles;
 
 	FDelegateHandle PostLoginHandle;
+
+	TArray<TWeakObjectPtr<AActor>> SpawnedActors;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UObject>> KeptAlive;
 };

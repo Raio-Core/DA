@@ -227,3 +227,35 @@ void UDAAdminSubsystem::WriteAudit(APlayerController* Caller, EDAAdminRole Role,
 			FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM, &IFileManager::Get(), FILEWRITE_Append);
 	}
 }
+
+void UDAAdminSubsystem::TrackSpawned(AActor* Actor)
+{
+	SpawnedActors.RemoveAll([](const TWeakObjectPtr<AActor>& Weak) { return !Weak.IsValid(); });
+	if (Actor)
+	{
+		SpawnedActors.Add(Actor);
+	}
+}
+
+int32 UDAAdminSubsystem::DestroySpawned()
+{
+	int32 Count = 0;
+	for (const TWeakObjectPtr<AActor>& Weak : SpawnedActors)
+	{
+		if (AActor* Actor = Weak.Get())
+		{
+			Actor->Destroy();
+			++Count;
+		}
+	}
+	SpawnedActors.Reset();
+	return Count;
+}
+
+void UDAAdminSubsystem::KeepAlive(UObject* Object)
+{
+	if (Object)
+	{
+		KeptAlive.AddUnique(Object);
+	}
+}
