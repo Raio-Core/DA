@@ -187,6 +187,9 @@ bonuses, a decay multiplier (0 = no decay this season), a bounty reward multipli
 other systems. The active one comes from config and can be swapped at runtime with `SetSeasonRule`. Neutral
 defaults change nothing.
 
+The same asset now also carries loot and PvP damage numbers, and `UDASeasonSubsystem` switches it on a UTC season
+calendar; see [14-Seasonal-PvP-Rules.md](14-Seasonal-PvP-Rules.md). Without a calendar, the `SeasonRule` below still applies.
+
 ```ini
 [/Script/DAGameplay.DAInfamySubsystem]
 RulesAsset=/Game/DarkAge/Infamy/DA_InfamyRules.DA_InfamyRules
