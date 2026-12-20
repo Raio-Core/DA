@@ -47,7 +47,7 @@ struct DALIVELIHOODS_API FDATradeRoute
 	FName ToRegion;
 
 	/** World hours for word to make the trip. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hearsay", meta = (ClampMin = "0.1", Units = "h"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hearsay", meta = (ClampMin = "0.1", Units = "Hours"))
 	float TravelWorldHours = 12.f;
 
 	/** Word goes both ways along this road. */
@@ -62,7 +62,7 @@ struct DALIVELIHOODS_API FDATradeHearsayRules
 	GENERATED_BODY()
 
 	/** World hours between snapshots of each market that caravans carry out. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hearsay", meta = (ClampMin = "0.5", Units = "h"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hearsay", meta = (ClampMin = "0.5", Units = "Hours"))
 	float SnapshotIntervalWorldHours = 6.f;
 
 	/** Items noted per snapshot. Markets with more items rotate through them over successive snapshots. */
@@ -77,7 +77,7 @@ struct DALIVELIHOODS_API FDATradeHearsayRules
 	int32 MaxHops = 3;
 
 	/** Extra world hours at each town before news moves on (it has to be told over a few drinks first). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hearsay", meta = (ClampMin = "0.0", Units = "h"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hearsay", meta = (ClampMin = "0.0", Units = "Hours"))
 	float RelayDelayWorldHours = 2.f;
 
 	/** How far each retelling can drift the price, in basis points (100 = 1%). The first telling is exact. */
@@ -85,15 +85,15 @@ struct DALIVELIHOODS_API FDATradeHearsayRules
 	int32 BlurBasisPointsPerHop = 400;
 
 	/** World hours after a price was seen before nobody repeats it any more. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hearsay", meta = (ClampMin = "1.0", Units = "h"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hearsay", meta = (ClampMin = "1.0", Units = "Hours"))
 	float ForgetAfterWorldHours = 24.f * 14.f;
 
 	/** Prices younger than this are "fresh". */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hearsay", meta = (ClampMin = "0.0", Units = "h"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hearsay", meta = (ClampMin = "0.0", Units = "Hours"))
 	float FreshWorldHours = 12.f;
 
 	/** Prices older than this are "stale". Between the two they are "recent". */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hearsay", meta = (ClampMin = "0.0", Units = "h"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hearsay", meta = (ClampMin = "0.0", Units = "Hours"))
 	float StaleWorldHours = 72.f;
 
 	/** Most remembered prices per region. The oldest go first. */
