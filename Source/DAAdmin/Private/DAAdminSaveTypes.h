@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DAAdminTypes.h"
 #include "Items/DAInventory.h"
 #include "World/DAWeather.h"
 #include "DAAdminSaveTypes.generated.h"
@@ -67,4 +68,42 @@ struct FDAAdminPropFile
 	GENERATED_BODY()
 
 	UPROPERTY() TArray<FDAAdminProp> Props;
+};
+
+/** A role given in game with "da role", kept across restarts. */
+USTRUCT()
+struct FDAAdminSavedRole
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString PlayerId;
+	UPROPERTY() FString Name;
+	UPROPERTY() EDAAdminRole Role = EDAAdminRole::None;
+	UPROPERTY() FString By;
+	UPROPERTY() FString At;
+};
+
+/** A ban or a mute. Until is an ISO-8601 UTC time; empty means permanent. */
+USTRUCT()
+struct FDAAdminSanction
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString PlayerId;
+	UPROPERTY() FString Name;
+	UPROPERTY() FString Reason;
+	UPROPERTY() FString By;
+	UPROPERTY() FString At;
+	UPROPERTY() FString Until;
+};
+
+/** Saved/DAAdmin/Moderation.json on the server. */
+USTRUCT()
+struct FDAAdminModerationFile
+{
+	GENERATED_BODY()
+
+	UPROPERTY() TArray<FDAAdminSavedRole> Roles;
+	UPROPERTY() TArray<FDAAdminSanction> Bans;
+	UPROPERTY() TArray<FDAAdminSanction> Mutes;
 };

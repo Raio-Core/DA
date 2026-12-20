@@ -271,7 +271,11 @@ void UDAAdminPanel::Build()
 			{TEXT("Go to"), TEXT("goto {player}")}, {TEXT("Bring"), TEXT("bring {player}")}, {TEXT("Heal"), TEXT("heal {player}")},
 			{TEXT("God on"), TEXT("god on {player}")}, {TEXT("God off"), TEXT("god off {player}")}, {TEXT("Where"), TEXT("where {player}")},
 			{TEXT("Standing"), TEXT("standing {player}")}, {TEXT("Inspect"), TEXT("inspect {player}")}, {TEXT("Kick"), TEXT("kick {player}")}});
-		AddButtons(MakeButtonGroup(Page, TEXT("Role until restart")), Make, {
+		AddButtons(MakeButtonGroup(Page, TEXT("Moderation (saved)")), Make, {
+			{TEXT("Mute 1h"), TEXT("mute {player} 1h")}, {TEXT("Unmute"), TEXT("unmute {player}")},
+			{TEXT("Ban 1d"), TEXT("ban {player} 1d")}, {TEXT("Ban 7d"), TEXT("ban {player} 7d")}, {TEXT("Ban perm"), TEXT("ban {player} perm")},
+			{TEXT("Unban"), TEXT("unban {player}")}, {TEXT("Bans"), TEXT("bans")}, {TEXT("Mutes"), TEXT("mutes")}, {TEXT("Saved roles"), TEXT("roles")}});
+		AddButtons(MakeButtonGroup(Page, TEXT("Role (saved)")), Make, {
 			{TEXT("Player"), TEXT("role {player} none")}, {TEXT("Moderator"), TEXT("role {player} mod")},
 			{TEXT("Game Master"), TEXT("role {player} gm")}, {TEXT("Developer"), TEXT("role {player} dev")}});
 

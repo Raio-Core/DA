@@ -21,7 +21,7 @@ Press `~` and type `da help`. In the editor (PIE) and in single-player you are a
 | `da speed <x>` | Game Master | Multiply walk and fly speed. |
 | `da heal [me/target/player]` | Game Master | Fill health, shield, stamina, mana. |
 | `da takecoin <amount> [player]` | Game Master | Remove coin. |
-| `da role <player> <none/mod/gm/dev/owner>` | Developer | Give a role until the server restarts. |
+| `da role <player> <none/mod/gm/dev/owner>` | Developer | Give a role, saved across restarts (`none` removes it). |
 | `da god [on/off] [player]` | Developer, **dev builds only** | No damage. |
 | `da kill [target/me/player]` | Developer, **dev builds only** | Kill what you look at. |
 | `da coin <amount> [player]` | Developer, **dev builds only** | Add coin (`250`, `5s`, `"3l 4s 2d"`). |
@@ -43,6 +43,21 @@ Press `~` and type `da help`. In the editor (PIE) and in single-player you are a
 | `da quest <accept / abandon> <id> [player]` | Developer | Give or drop a quest. |
 
 Player names match exactly first, then by a unique part of the name. Quote names with spaces.
+
+## Moderation (saved)
+
+Saved by the server in `Saved/DAAdmin/Moderation.json`, so they survive restarts. Online players by name; anyone
+(online or offline) by `id:<net id>` (from `da players`, `da bans` or the audit log). Durations: `30m`, `2h`, `7d`, or
+`perm`. Staff can only ban or mute players below their own role, never themselves.
+
+| Command | Role | What it does |
+|---|---|---|
+| `da ban <player / id:netid> <length / perm> [reason]` | Moderator | Ban; kicks them now if online, refuses them at login until it runs out. |
+| `da unban <name / netid>` | Moderator | Lift a ban. |
+| `da bans` | Moderator | Bans that have not run out. |
+| `da mute <player / id:netid> <length / perm> [reason]` | Moderator | Mute. Nothing reads it yet: chat calls `UDAAdminSubsystem::IsMuted` once chat exists. |
+| `da unmute <name / netid>` / `da mutes` | Moderator | Lift a mute / list mutes. |
+| `da roles` | Developer | Roles given with `da role` (saved). Settings `Grants` are separate and not listed. |
 
 ## Admin panel (F10)
 
@@ -120,5 +135,5 @@ of the staff member and sends them only to that person; the client draws them wi
 4. ~~Debug overlays~~ (piece 5). Later: AI paths, settlement and region bounds, per-class actor counts.
 5. ~~Inspect~~ (piece 6). Later: NPC memories and relationship edges in the sheet, player quest list.
 6. ~~Building blocks and test states~~ (piece 7). Later: a gizmo-style mouse drag, and exporting props to a level.
-7. **Persistence for roles and bans.** Grants and bans stored with the server save instead of only ini, plus
-   `da ban`/`da mute` with durations, once the backend is chosen.
+7. ~~Saved roles, bans and mutes~~ (piece 8, JSON in `Saved/DAAdmin/`). Later: move to the backend database once it
+   is chosen (one file per game server today), and wire `IsMuted` into chat when chat exists.
