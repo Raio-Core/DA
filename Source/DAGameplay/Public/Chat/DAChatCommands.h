@@ -82,7 +82,7 @@ namespace DAChatCommands
 	DAGAMEPLAY_API FString ChannelLabel(EDAChatChannel Channel);
 
 	/** One line as the chat box shows it: "[Guild] Ada: hello", "[From Ada] hi", "[To Ada] hi", "[System] text". */
-	DAGAMEPLAY_API FString FormatMessage(const FDAChatMessage& Message);
+	DAGAMEPLAY_API FString FormatChatLine(const FDAChatMessage& Message);
 
 	/** Player-facing words for a refused line. */
 	DAGAMEPLAY_API FText DescribeResult(EDAChatResult Result);
