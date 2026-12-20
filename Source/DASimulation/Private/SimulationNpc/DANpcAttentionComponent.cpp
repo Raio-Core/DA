@@ -274,7 +274,7 @@ APlayerState* UDANpcAttentionComponent::FindGreetTarget(double Now, int64& OutPe
 			{
 				break;
 			}
-			Params.ClearIgnoredActors();
+			Params.ClearIgnoredSourceObjects();
 			Params.AddIgnoredActor(Npc);
 			Params.AddIgnoredActor(Candidate.Pawn);
 			FHitResult Hit;
