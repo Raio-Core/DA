@@ -202,8 +202,11 @@ private:
 	/** Server: report a refused request to the owning client. */
 	void RejectRequest(const TCHAR* What, EDAInventoryResult Reason);
 
-	/** Server: the craft timer fired. Re-checks everything, then crafts. */
+	/** Server: the craft timer fired. Re-checks everything (station included), then crafts. */
 	void FinishCraft();
+
+	/** The body whose position decides station recipes: the owning player state's pawn, or null. */
+	const AActor* GetCraftingBody() const;
 
 	/** Server: gives the inventory its slots and the replicated list its entries, once. */
 	void EnsureServerInitialized();

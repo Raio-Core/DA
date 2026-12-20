@@ -705,6 +705,16 @@ bool UDANpcSimulationSubsystem::ImportSaved(uint32 SavedVersion, const TArray<ui
 	{
 		return false;
 	}
+	if (State.bFromBeforeStarterItems)
+	{
+		// Saved before crafters started with a day of materials: give them theirs now, once (the next save is version 2).
+		if (const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this))
+		{
+			const DANpcSimulationSubsystemPrivate::FSubsystemArchetypes ArchetypeSource(*this);
+			const int32 Count = FDANpcSimulation::TopUpStartingItems(*Catalog, ArchetypeSource, State.Npcs);
+			UE_LOG(LogDASimulation, Log, TEXT("NPC simulation: old save; gave starting materials to %d NPCs"), Count);
+		}
+	}
 	if (!Simulation.RestoreState(MoveTemp(State.Npcs), State.SimTimeSeconds, State.NextNpcId, OutError))
 	{
 		return false;

@@ -43,6 +43,7 @@ ADASettlement::ADASettlement()
 		FDASettlementRole(TEXT("Tanner"), 1),
 		FDASettlementRole(TEXT("Cook"), 1),
 		FDASettlementRole(TEXT("Labourer"), 3),
+		FDASettlementRole(TEXT("Farmer"), 2),
 		FDASettlementRole(TEXT("Soldier"), 6),
 	};
 }
