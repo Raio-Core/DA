@@ -45,6 +45,11 @@
 			"LoadingPhase": "Default"
 		},
 		{
+			"Name": "DAAdmin",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "DAUI",
 			"Type": "ClientOnly",
 			"LoadingPhase": "Default"
