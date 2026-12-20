@@ -231,4 +231,34 @@ bool FDAWeatherBlendTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWeatherForceTest, "DA.Simulation.World.Weather.ForcedWeatherHoldsThenCarriesOn", WxTestFlags)
+bool FDAWeatherForceTest::RunTest(const FString& Parameters)
+{
+	const FDAWeatherRules Rules;
+	const FDAClimate Climate = OnlyClimate(EDAWeatherState::Clear);
+	const FDAWorldTimeRules TimeRules;
+
+	FDAWeatherTimeline Timeline;
+	Timeline.Reset(Rules, Climate, TimeRules, Heartland);
+	Timeline.AdvanceTo(Rules, Climate, TimeRules, Heartland, 5.0 * WxDay);
+
+	const double Now = 5.0 * WxDay + 2.0 * WxHour;
+	Timeline.ForceCurrent(Rules, Climate, TimeRules, Heartland, EDAWeatherState::Storm, 0.7f, Now, 4.0 * WxHour);
+	TestEqual(TEXT("Forced state"), Timeline.GetCurrent().State, EDAWeatherState::Storm);
+	TestEqual(TEXT("Starts now"), Timeline.GetCurrent().StartSeconds, Now);
+	TestTrue(TEXT("Intensity kept"), FMath::IsNearlyEqual(Timeline.GetCurrent().Intensity, 0.7f));
+	TestEqual(TEXT("Next follows on"), Timeline.GetNext().StartSeconds, Now + 4.0 * WxHour);
+
+	Timeline.AdvanceTo(Rules, Climate, TimeRules, Heartland, Now + 3.0 * WxHour);
+	TestEqual(TEXT("Holds for its length"), Timeline.GetCurrent().State, EDAWeatherState::Storm);
+
+	Timeline.AdvanceTo(Rules, Climate, TimeRules, Heartland, Now + 5.0 * WxHour);
+	TestEqual(TEXT("Seeded weather carries on after"), Timeline.GetCurrent().State, EDAWeatherState::Clear);
+
+	// Too short a length is stretched to the shortest segment, so the chain always moves forward.
+	Timeline.ForceCurrent(Rules, Climate, TimeRules, Heartland, EDAWeatherState::Fog, 1.f, Now + 6.0 * WxHour, 1.0);
+	TestTrue(TEXT("Minimum length"), Timeline.GetCurrent().DurationSeconds >= Rules.MinSegmentSeconds());
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

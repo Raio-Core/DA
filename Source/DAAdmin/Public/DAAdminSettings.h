@@ -64,6 +64,16 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Commands", meta = (ClampMin = "1.0", UIMax = "50.0"))
 	float MaxSpeedMultiplier = 20.f;
 
+	// ---- World ----
+
+	/** How long "da weather <state>" holds when no length is given, in world hours. Then the seeded weather carries on. */
+	UPROPERTY(Config, EditAnywhere, Category = "World", meta = (ClampMin = "0.1", Units = "Hours"))
+	float DefaultWeatherHours = 6.f;
+
+	/** Largest time ratio "da timescale" accepts (world seconds per real second). */
+	UPROPERTY(Config, EditAnywhere, Category = "World", meta = (ClampMin = "1.0"))
+	float MaxTimeRatio = 3600.f;
+
 	// ---- Fly and ghost ----
 
 	/** Fly speed while flying or ghosting, before "da speed" is applied, in cm/s. */

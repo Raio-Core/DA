@@ -147,6 +147,12 @@ public:
 
 	const FDASimClock& GetClock() const { return Clock; }
 
+	/**
+	 * Server: changes world seconds per real second while running (0 pauses the world). The project setting is the
+	 * starting value; this is the runtime valve. Used by the admin suite ("da timescale").
+	 */
+	void SetTimeRatio(double NewRatio);
+
 	/** Native read access to memories, rumour and their per-tick stats. */
 	const FDANpcSocialSystem& GetSocial() const { return Social; }
 
