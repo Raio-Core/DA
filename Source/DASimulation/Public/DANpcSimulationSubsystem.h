@@ -171,6 +171,8 @@ public:
 
 private:
 	void LoadArchetypes();
+	/** Server: gives infamy NPC eyes and gossip (who saw a player kill, how far word has spread). */
+	void InstallCrimeWitnesses();
 	/** Adds DANpcArchetypePresets for every preset ID no asset claimed. */
 	void AddPresetArchetypes();
 	FDANpcSimContext MakeContext(const FDAItemCatalog& Catalog, const FDANpcArchetypeSource& ArchetypeSource) const;

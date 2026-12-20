@@ -76,6 +76,36 @@ struct DAGAMEPLAY_API FDAInfamyZoneRules
 };
 
 /**
+ * Where a kill happened, as the law sees it: whose land, and how close to people. Filled on the server by whoever
+ * installs UDAInfamySubsystem's law location query (the settlements do). The defaults mean "no one's land, not a town",
+ * which is also what a server without settlements gets.
+ */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDALawContext
+{
+	GENERATED_BODY()
+
+	/** Region whose people would hear of it (the nearest settlement's region). None out in lawless country. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Law")
+	FName Region;
+
+	/**
+	 * Faction ID holding that land, as settlements spell it (Faction_EmberCrown = the Hearthcrown, Faction_Wyrdkin =
+	 * the Barrow Clans, Faction_GreyCloister = the Order of the Ashen Bell). None when no one holds it.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Law")
+	FName Jurisdiction;
+
+	/** Inside a settlement: someone always sees, so the crime is known at once, and it costs more. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Law")
+	bool bInTown = false;
+
+	/** Inside a settlement on its market day: costs the most. Only counts together with bInTown. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Law")
+	bool bMarketDay = false;
+};
+
+/**
  * All infamy and bounty tuning, as plain data so the rules can be tested without a world.
  * Placeholder numbers until playtests. Coins are whole coins (int64), the same unit the regional markets use.
  */
@@ -221,6 +251,55 @@ struct DAGAMEPLAY_API FDAInfamyRules
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Self-defence", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
 	float AggressionExpirySeconds = 300.f;
+
+	// ---- Law: witnesses and towns ----
+
+	/**
+	 * Outside towns, a kill nobody saw gives no infamy until word of it reaches the law: a witness tells enough people,
+	 * the victim reports it in a town of that region, or someone else finds the remains. Only applies while a witness
+	 * source is installed (the NPC simulation); without one every kill counts as seen, as before.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law")
+	bool bRequireWitnesses = true;
+
+	/**
+	 * NPCs of the region who must believe the killing before the law acts on it. Witnesses count. 1 = one witness is
+	 * enough at once; 2 = a lone witness has to tell someone first (the next gossip round).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "1", UIMin = "1"))
+	int32 BelieversToReport = 2;
+
+	/** Weakest NPC memory of the killing that still counts as believing it, 0..1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
+	float MinRumourConfidence = 0.25f;
+
+	/** Seconds an unreported crime stays reportable. After that the trail is cold and it never counts. 0 = forever. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
+	float UnreportedCrimeExpirySeconds = 7200.f;
+
+	/** Share of the crime's infamy given when the victim (or their party or guild) reports it in town: their word alone. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
+	float VictimReportShare = 0.5f;
+
+	/** Share of the crime's infamy given when someone else finds the remains (the body is the evidence). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
+	float DiscoveryReportShare = 0.75f;
+
+	/** Most unreported crimes kept server-wide; the oldest go first past this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "1", UIMin = "1"))
+	int32 MaxPendingCrimes = 10000;
+
+	/** Extra infamy for any player kill inside a town, weaker victim or not (before the town multipliers). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float TownFlatInfamyPerKill = 15.f;
+
+	/** Scales all infamy from a kill inside a town. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float TownInfamyMultiplier = 1.5f;
+
+	/** Scales all infamy from a kill inside a town on its market day (instead of TownInfamyMultiplier). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float MarketDayInfamyMultiplier = 2.f;
 
 	// ---- Helpers ----
 

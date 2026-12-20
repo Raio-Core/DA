@@ -60,8 +60,27 @@ float FDAInfamyLedger::ComputeKillInfamy(const FDAInfamyRules& Rules, const FDAP
 		}
 	}
 
-	const float FlatPart = SafeNonNegative(Zone.FlatInfamyPerKill) + SafeNonNegative(Season.GetZoneFlatBonus(Report.ZoneTier));
-	return SafeNonNegative((GapPart + FlatPart) * SafeNonNegative(Season.InfamyGainMultiplier));
+	float FlatPart = SafeNonNegative(Zone.FlatInfamyPerKill) + SafeNonNegative(Season.GetZoneFlatBonus(Report.ZoneTier));
+	float LawMultiplier = 1.f;
+	if (Report.Law.bInTown)
+	{
+		// Killing where people live is a crime whatever the gap, and worst on market day.
+		FlatPart += SafeNonNegative(Rules.TownFlatInfamyPerKill);
+		LawMultiplier = SafeNonNegative(Report.Law.bMarketDay ? Rules.MarketDayInfamyMultiplier : Rules.TownInfamyMultiplier);
+	}
+	return SafeNonNegative((GapPart + FlatPart) * SafeNonNegative(Season.InfamyGainMultiplier) * LawMultiplier);
+}
+
+float FDAInfamyLedger::GetReportShare(const FDAInfamyRules& Rules, EDACrimeReportSource Source)
+{
+	switch (Source)
+	{
+	case EDACrimeReportSource::Victim: return FMath::Clamp(DAInfamyLedgerPrivate::SafeNonNegative(Rules.VictimReportShare), 0.f, 1.f);
+	case EDACrimeReportSource::Discovered: return FMath::Clamp(DAInfamyLedgerPrivate::SafeNonNegative(Rules.DiscoveryReportShare), 0.f, 1.f);
+	case EDACrimeReportSource::Witnessed:
+	case EDACrimeReportSource::Rumour:
+	default: return 1.f;
+	}
 }
 
 int64 FDAInfamyLedger::ComputeSystemBountyReward(const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season, EDAInfamyTier Tier,
@@ -219,25 +238,139 @@ FDAKillResolution FDAInfamyLedger::ResolveKill(const FDAKillReport& Report, cons
 	const bool bAssociated = AreAssociated(Association, Report.Killer, Report.Victim);
 	const bool bNoInfamy = Result.bSelfDefence || Result.bSanctionedWar;
 	const float Gain = bNoInfamy ? 0.f : ComputeKillInfamy(Rules, Season, Report, Result.VictimTierBefore, bAssociated);
-	if (Gain > 0.f)
+	if (Gain <= 0.f)
 	{
-		FDAInfamyRecord& KillerRecord = Records.FindOrAdd(Report.Killer);
-		const float Before = KillerRecord.Infamy;
-		KillerRecord.Infamy = FMath::Min(FMath::Max(1.f, Rules.MaxInfamy), Before + Gain);
-		KillerRecord.SecondsUntilDecay = FMath::Max(0.f, Rules.DecayDelaySeconds);
-		KillerRecord.NoteVictim(Report.Victim);
-		Result.InfamyGained = KillerRecord.Infamy - Before;
-		Result.KillerTierAfter = Rules.GetTierFor(KillerRecord.Infamy);
+		return Result;
+	}
 
-		// 3. Automatic bounty when the killer climbed past the tier their last one was posted for.
-		if (Result.KillerTierAfter >= EDAInfamyTier::Wanted && Result.KillerTierAfter > KillerRecord.BountyTier)
+	// 3. Nobody saw it, out where nobody lives: the infamy waits until word of it reaches the law.
+	const bool bUnseen = Rules.bRequireWitnesses && Report.Witnessing == EDAKillWitnessing::Unwitnessed && !Report.Law.bInTown;
+	if (bUnseen)
+	{
+		const int32 MaxPending = FMath::Max(1, Rules.MaxPendingCrimes);
+		if (PendingCrimes.Num() >= MaxPending)
 		{
-			const int64 Reward = ComputeSystemBountyReward(Rules, Season, Result.KillerTierAfter, KillerRecord.RecentVictims.Num());
-			Result.PostedOrRaisedBountyId = Board.PostOrRaiseSystemBounty(Report.Killer, Result.KillerTierAfter, Reward, Report.Time);
-			KillerRecord.BountyTier = Result.KillerTierAfter;
+			PendingCrimes.RemoveAt(0, PendingCrimes.Num() - MaxPending + 1);
+		}
+		FDAPendingCrime& Crime = PendingCrimes.AddDefaulted_GetRef();
+		Crime.CrimeId = NextCrimeId++;
+		Crime.Killer = Report.Killer;
+		Crime.Victim = Report.Victim;
+		Crime.Infamy = Gain;
+		Crime.Law = Report.Law;
+		Crime.CommittedAt = Report.Time;
+		Crime.ExpiresAt = Rules.UnreportedCrimeExpirySeconds > 0.f ? Report.Time + Rules.UnreportedCrimeExpirySeconds : 0.0;
+		Crime.WitnessFactId = Report.WitnessFactId;
+		Crime.KillerPersonId = Report.KillerPersonId;
+		Result.PendingCrimeId = Crime.CrimeId;
+		Result.PendingInfamy = Gain;
+		return Result;
+	}
+
+	Result.InfamyGained = ApplyInfamyGain(Report.Killer, Report.Victim, Gain, Report.Time, Rules, Season, Result.KillerTierAfter,
+		Result.PostedOrRaisedBountyId);
+	return Result;
+}
+
+float FDAInfamyLedger::ApplyInfamyGain(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, float Gain, double Now, const FDAInfamyRules& Rules,
+	const FDAPvPSeasonModifiers& Season, EDAInfamyTier& OutTierAfter, int64& OutBountyId)
+{
+	OutBountyId = 0;
+	OutTierAfter = GetTier(Killer, Rules);
+	if (!Killer.IsValid() || !FMath::IsFinite(Gain) || Gain <= 0.f)
+	{
+		return 0.f;
+	}
+	FDAInfamyRecord& KillerRecord = Records.FindOrAdd(Killer);
+	const float Before = KillerRecord.Infamy;
+	KillerRecord.Infamy = FMath::Min(FMath::Max(1.f, Rules.MaxInfamy), Before + Gain);
+	KillerRecord.SecondsUntilDecay = FMath::Max(0.f, Rules.DecayDelaySeconds);
+	KillerRecord.NoteVictim(Victim);
+	OutTierAfter = Rules.GetTierFor(KillerRecord.Infamy);
+
+	// Automatic bounty when the killer climbed past the tier their last one was posted for.
+	if (OutTierAfter >= EDAInfamyTier::Wanted && OutTierAfter > KillerRecord.BountyTier)
+	{
+		const int64 Reward = ComputeSystemBountyReward(Rules, Season, OutTierAfter, KillerRecord.RecentVictims.Num());
+		OutBountyId = Board.PostOrRaiseSystemBounty(Killer, OutTierAfter, Reward, Now);
+		KillerRecord.BountyTier = OutTierAfter;
+	}
+	return KillerRecord.Infamy - Before;
+}
+
+// ---- Pending crimes ----
+
+const FDAPendingCrime* FDAInfamyLedger::FindPendingCrime(int64 CrimeId) const
+{
+	return PendingCrimes.FindByPredicate([CrimeId](const FDAPendingCrime& Crime) { return Crime.CrimeId == CrimeId; });
+}
+
+TArray<int64> FDAInfamyLedger::FindCrimesReportableBy(const FDAPlayerKey& Reporter, FName ReporterRegion, bool bAnyRegion,
+	const FDAPlayerAssociationQuery& Association) const
+{
+	TArray<int64> Ids;
+	if (!Reporter.IsValid())
+	{
+		return Ids;
+	}
+	for (const FDAPendingCrime& Crime : PendingCrimes)
+	{
+		if (Crime.Killer == Reporter || AreAssociated(Association, Reporter, Crime.Killer))
+		{
+			continue;
+		}
+		if (Crime.Victim != Reporter && !AreAssociated(Association, Reporter, Crime.Victim))
+		{
+			continue;
+		}
+		if (!bAnyRegion && !Crime.Law.Region.IsNone() && Crime.Law.Region != ReporterRegion)
+		{
+			continue;
+		}
+		Ids.Add(Crime.CrimeId);
+	}
+	return Ids;
+}
+
+TArray<int64> FDAInfamyLedger::FindCrimesDiscoverableBy(const FDAPlayerKey& Finder, const FDAPlayerKey& Victim, const FDAPlayerAssociationQuery& Association) const
+{
+	TArray<int64> Ids;
+	if (!Finder.IsValid() || !Victim.IsValid() || Finder == Victim)
+	{
+		return Ids;
+	}
+	for (const FDAPendingCrime& Crime : PendingCrimes)
+	{
+		if (Crime.Victim == Victim && Crime.Killer != Finder && !AreAssociated(Association, Finder, Crime.Killer))
+		{
+			Ids.Add(Crime.CrimeId);
 		}
 	}
-	return Result;
+	return Ids;
+}
+
+bool FDAInfamyLedger::ReportCrime(int64 CrimeId, EDACrimeReportSource Source, double Now, const FDAInfamyRules& Rules,
+	const FDAPvPSeasonModifiers& Season, FDACrimeReportResult& OutResult)
+{
+	const int32 Index = PendingCrimes.IndexOfByPredicate([CrimeId](const FDAPendingCrime& Crime) { return Crime.CrimeId == CrimeId; });
+	if (Index == INDEX_NONE)
+	{
+		return false;
+	}
+	const FDAPendingCrime Crime = PendingCrimes[Index];
+	PendingCrimes.RemoveAt(Index);
+
+	OutResult = FDACrimeReportResult();
+	OutResult.CrimeId = Crime.CrimeId;
+	OutResult.Killer = Crime.Killer;
+	OutResult.Victim = Crime.Victim;
+	OutResult.Source = Source;
+	OutResult.KillerTierBefore = GetTier(Crime.Killer, Rules);
+	OutResult.KillerTierAfter = OutResult.KillerTierBefore;
+	const float Gain = DAInfamyLedgerPrivate::SafeNonNegative(Crime.Infamy) * GetReportShare(Rules, Source);
+	OutResult.InfamyGained = ApplyInfamyGain(Crime.Killer, Crime.Victim, Gain, Now, Rules, Season, OutResult.KillerTierAfter,
+		OutResult.PostedOrRaisedBountyId);
+	return true;
 }
 
 bool FDAInfamyLedger::AdvanceTime(const FDAPlayerKey& Player, float DecayingSeconds, const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season)
@@ -319,9 +452,19 @@ int64 FDAInfamyLedger::AddPlayerBounty(const FDAPlayerKey& Funder, const FDAPlay
 	return Board.AddPlayerBounty(Funder, Target, EscrowedCoins, Now, ExpiresAt);
 }
 
-void FDAInfamyLedger::Expire(double Now, const FDAInfamyRules& Rules, TArray<FDABounty>& OutExpired)
+void FDAInfamyLedger::Expire(double Now, const FDAInfamyRules& Rules, TArray<FDABounty>& OutExpired, TArray<FDAPendingCrime>* OutColdCrimes)
 {
 	Board.RemoveExpired(Now, OutExpired);
+
+	PendingCrimes.RemoveAll([Now, OutColdCrimes](const FDAPendingCrime& Crime)
+	{
+		const bool bCold = Crime.ExpiresAt > 0.0 && Now >= Crime.ExpiresAt;
+		if (bCold && OutColdCrimes)
+		{
+			OutColdCrimes->Add(Crime);
+		}
+		return bCold;
+	});
 
 	const double KillHorizon = FMath::Max(0.f, Rules.RepeatKillWindowSeconds);
 	RecentKills.RemoveAll([Now, KillHorizon](const FKillEntry& Entry) { return Now - Entry.Time >= KillHorizon; });

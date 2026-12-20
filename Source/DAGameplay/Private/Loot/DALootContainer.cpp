@@ -15,6 +15,7 @@
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Loot/DADeathDrop.h"
 #include "Net/UnrealNetwork.h"
+#include "Infamy/DAInfamySubsystem.h"
 #include "Parties/DAPartySubsystem.h"
 
 ADALootContainer::ADALootContainer(const FObjectInitializer& ObjectInitializer)
@@ -180,6 +181,7 @@ EDALootResult ADALootContainer::ServerTakeSlot(ADAPlayerState* Looter, int32 Slo
 	}
 	UE_LOG(LogDAGameplay, Log, TEXT("%s looted %s x%d from %s"), *GetNameSafe(Looter),
 		*Contents.Slots[SlotIndex].ItemId.ToString(), Contents.Slots[SlotIndex].Count, *GetName());
+	NoteRemainsFound(Looter);
 	CommitContents(WorkingContents);
 	return EDALootResult::Success;
 }
@@ -211,6 +213,7 @@ EDALootResult ADALootContainer::ServerTakeAll(ADAPlayerState* Looter)
 		return EDALootResult::NotEnoughSpace;
 	}
 	UE_LOG(LogDAGameplay, Log, TEXT("%s looted %d stacks from %s"), *GetNameSafe(Looter), StacksTaken, *GetName());
+	NoteRemainsFound(Looter);
 	CommitContents(WorkingContents);
 	return EDALootResult::Success;
 }
@@ -248,4 +251,14 @@ FText ADALootContainer::GetInteractionPrompt(const APawn* Interactor) const
 void ADALootContainer::OnInteractLocal(APawn* Interactor)
 {
 	FDALoopClientEvents::OnOpenLoot().Broadcast(this, Interactor);
+}
+
+void ADALootContainer::NoteRemainsFound(const ADAPlayerState* Looter) const
+{
+	// Someone else going through the remains is how an unseen killing comes to light. The infamy subsystem leaves out
+	// the victim, the killer and the killer's side; a killer who strips the body leaves nothing for anyone to find.
+	if (UDAInfamySubsystem* Infamy = UDAInfamySubsystem::Get(this))
+	{
+		Infamy->ReportRemainsFound(Looter, Victim.Get());
+	}
 }

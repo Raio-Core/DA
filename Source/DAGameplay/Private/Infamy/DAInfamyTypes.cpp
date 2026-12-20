@@ -125,6 +125,16 @@ bool FDAInfamyRules::Validate(FString& OutError) const
 		OutError = TEXT("AggressionExpirySeconds must be 0 (self-defence off) or more.");
 		return false;
 	}
+	if (BelieversToReport < 1 || MaxPendingCrimes < 1)
+	{
+		OutError = TEXT("BelieversToReport and MaxPendingCrimes must be at least 1.");
+		return false;
+	}
+	if (!FMath::IsFinite(UnreportedCrimeExpirySeconds) || UnreportedCrimeExpirySeconds < 0.f)
+	{
+		OutError = TEXT("UnreportedCrimeExpirySeconds must be 0 (never) or more.");
+		return false;
+	}
 	return true;
 }
 

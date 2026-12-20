@@ -15,6 +15,7 @@
  * Times on the server clock (world seconds) restart at zero with every server start, so they are saved relative to
  * the moment of saving and rebased onto the clock at load. A bounty with 2 days left still has 2 days left.
  * Live fights (self-defence) are not saved: every player is disconnected by a restart, so those fights are over.
+ * Pending crimes (kills nobody reported yet) are saved, with their expiry rebased like a bounty's.
  *
  * Reading checks everything before it touches the live data: keys, ids, one automatic bounty per target, escrow
  * only on player bounties, no negative or non-finite numbers, no coin total that overflows. A section that fails
@@ -25,7 +26,8 @@ namespace DAInfamyPersistence
 {
 	/** World section id and layout version. Bump the version and add a migration when the layout changes. */
 	inline const FName SectionId = TEXT("DAInfamy");
-	constexpr uint32 SectionVersion = 1;
+	/** 2 added pending crimes (kills nobody reported yet). Version 1 sections still load, with none. */
+	constexpr uint32 SectionVersion = 2;
 
 	/** Longest list accepted when reading, so a damaged count can't cause a huge allocation. */
 	constexpr int32 MaxEntries = 1000000;

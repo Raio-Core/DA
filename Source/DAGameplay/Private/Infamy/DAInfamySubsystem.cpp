@@ -7,6 +7,7 @@
 #include "Economy/DAWalletBountyBank.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/Pawn.h"
 #include "Infamy/DAInfamyComponent.h"
 #include "Infamy/DAPowerRating.h"
 #include "Items/DAEquipmentComponent.h"
@@ -30,6 +31,18 @@ namespace DAInfamySubsystemPrivate
 		case EDABountyClaimBlock::RepeatKills: return TEXT("RepeatKills");
 		case EDABountyClaimBlock::ClaimCooldown: return TEXT("ClaimCooldown");
 		default: return TEXT("Unknown");
+		}
+	}
+
+	const TCHAR* ReportSourceToString(EDACrimeReportSource Source)
+	{
+		switch (Source)
+		{
+		case EDACrimeReportSource::Witnessed: return TEXT("witnesses");
+		case EDACrimeReportSource::Rumour: return TEXT("rumour");
+		case EDACrimeReportSource::Victim: return TEXT("the victim's report");
+		case EDACrimeReportSource::Discovered: return TEXT("the remains being found");
+		default: return TEXT("unknown");
 		}
 	}
 }
@@ -185,6 +198,7 @@ void UDAInfamySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 
 	LastTickTime = InWorld.GetTimeSeconds();
+	LastRumourCheckTime = LastTickTime;
 	InWorld.GetTimerManager().SetTimer(TickHandle, this, &UDAInfamySubsystem::TickInfamy, FMath::Max(0.5f, TickIntervalSeconds), true);
 
 	UE_LOG(LogDAGameplay, Log, TEXT("Infamy: active, season '%s'"), *Season.SeasonId.ToString());
@@ -207,6 +221,11 @@ void UDAInfamySubsystem::Deinitialize()
 	AssociationProvider = nullptr;
 	ExtraAssociationProviders.Reset();
 	SanctionedKillProvider = nullptr;
+	LawLocationProvider = nullptr;
+	WitnessProvider = nullptr;
+	RumourProvider = nullptr;
+	OnCrimeReportedNative.Clear();
+	OnTownCrimeNative.Clear();
 	OnBountyClaimedNative.Clear();
 	OnBountyPostedNative.Clear();
 	OnInfamyTierChangedNative.Clear();
@@ -369,10 +388,43 @@ void UDAInfamySubsystem::HandlePlayerDied(const FDAPlayerDeathEvent& Event)
 
 	Report.bSanctionedWar = SanctionedKillProvider && SanctionedKillProvider(Report.Killer, Report.Victim, Event.Location);
 
+	// Whose land, and who saw. Towns always see. Elsewhere the witness source (NPCs) decides; NPCs remember every
+	// killing they see, crime or not, so it is asked for every player kill.
+	Report.Law = GetLawAt(Event.Location);
+	if (Report.Law.bInTown)
+	{
+		Report.Witnessing = EDAKillWitnessing::Witnessed;
+	}
+	if (WitnessProvider)
+	{
+		FDACrimeWitnessRequest Request;
+		Request.Killer = Event.Killer;
+		Request.Victim = Event.Victim;
+		Request.Location = Event.Location;
+		Request.Law = Report.Law;
+		Request.MinConfidence = Rules.MinRumourConfidence;
+		const FDACrimeWitnessReport Seen = WitnessProvider(Request);
+		if (Seen.bAvailable && !Report.Law.bInTown)
+		{
+			Report.Witnessing = Seen.Believers >= FMath::Max(1, Rules.BelieversToReport) ? EDAKillWitnessing::Witnessed : EDAKillWitnessing::Unwitnessed;
+			Report.WitnessFactId = Seen.FactId;
+			Report.KillerPersonId = Seen.KillerPersonId;
+		}
+	}
+
 	const FDAKillResolution Result = Ledger.ResolveKill(Report, Rules, Season, MakeAssociationQuery());
 	if (Result.bSanctionedWar)
 	{
 		UE_LOG(LogDAGameplay, Verbose, TEXT("Infamy: %s killed %s in a siege; no infamy"), *Report.Killer.ToString(), *Report.Victim.ToString());
+	}
+	if (Result.PendingCrimeId != 0)
+	{
+		UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s killed %s unseen in region %s; crime %lld (%.1f infamy) waits for a report"),
+			*Report.Killer.ToString(), *Report.Victim.ToString(), *Report.Law.Region.ToString(), Result.PendingCrimeId, Result.PendingInfamy);
+	}
+	if (Report.Law.bInTown && Result.InfamyGained > 0.f)
+	{
+		OnTownCrimeNative.Broadcast(Report.Killer, Report.Law, Event.Location);
 	}
 
 	// Pay the claims (escrow, minted reward, and the forfeit with the first automatic bounty). Anything a wallet
@@ -474,11 +526,22 @@ void UDAInfamySubsystem::TickInfamy()
 	}
 
 	TArray<FDABounty> Expired;
-	Ledger.Expire(Now, Rules, Expired);
+	TArray<FDAPendingCrime> ColdCrimes;
+	Ledger.Expire(Now, Rules, Expired, &ColdCrimes);
 	for (const FDABounty& Bounty : Expired)
 	{
 		UE_LOG(LogDAGameplay, Log, TEXT("Bounty %lld on %s expired; refunding %lld coins to %s"), Bounty.BountyId, *Bounty.Target.ToString(),
 			Bounty.EscrowedCoins, *Bounty.Funder.ToString());
+	}
+	for (const FDAPendingCrime& Crime : ColdCrimes)
+	{
+		UE_LOG(LogDAGameplay, Log, TEXT("Infamy: nobody reported crime %lld (%s killed %s); the trail went cold"), Crime.CrimeId,
+			*Crime.Killer.ToString(), *Crime.Victim.ToString());
+	}
+	if (Now - LastRumourCheckTime >= FMath::Max(1.f, RumourCheckIntervalSeconds))
+	{
+		LastRumourCheckTime = Now;
+		CheckRumours();
 	}
 	Payouts.RefundExpired(Expired, CoinBank.Get());
 	Payouts.PayOwed(CoinBank.Get());
@@ -521,5 +584,120 @@ void UDAInfamySubsystem::RefreshNameplate(ADAPlayerState& PlayerState, const FDA
 	if (UDAInfamyComponent* Component = PlayerState.GetInfamyComponent())
 	{
 		Component->SetServerState(Ledger.GetTier(Key, Rules), Ledger.Board.HasBountyOn(Key));
+	}
+}
+
+// ---- Law ----
+
+FDALawContext UDAInfamySubsystem::GetLawAt(const FVector& Location) const
+{
+	return LawLocationProvider ? LawLocationProvider(Location) : FDALawContext();
+}
+
+bool UDAInfamySubsystem::ApplyCrimeReport(int64 CrimeId, EDACrimeReportSource Source)
+{
+	const UWorld* World = GetWorld();
+	if (!World || !IsServerWorld())
+	{
+		return false;
+	}
+	FDACrimeReportResult Result;
+	if (!Ledger.ReportCrime(CrimeId, Source, World->GetTimeSeconds(), Rules, Season, Result))
+	{
+		return false;
+	}
+	UE_LOG(LogDAGameplay, Log, TEXT("Infamy: crime %lld (%s killed %s) reported through %s; +%.1f infamy (now %.1f)"), Result.CrimeId,
+		*Result.Killer.ToString(), *Result.Victim.ToString(), DAInfamySubsystemPrivate::ReportSourceToString(Source), Result.InfamyGained,
+		Ledger.GetInfamy(Result.Killer));
+	OnCrimeReportedNative.Broadcast(Result);
+	if (Result.PostedOrRaisedBountyId != 0)
+	{
+		if (const FDABounty* Bounty = Ledger.Board.Find(Result.PostedOrRaisedBountyId))
+		{
+			OnBountyPostedNative.Broadcast(*Bounty);
+		}
+	}
+	if (Result.KillerTierAfter != Result.KillerTierBefore)
+	{
+		OnInfamyTierChangedNative.Broadcast(Result.Killer, Result.KillerTierBefore, Result.KillerTierAfter);
+	}
+	RefreshNameplate(Result.Killer);
+	return true;
+}
+
+int32 UDAInfamySubsystem::ReportCrimesAsVictim(ADAPlayerState* Reporter)
+{
+	if (!Reporter || !IsServerWorld() || Ledger.PendingCrimes.Num() == 0)
+	{
+		return 0;
+	}
+	// Word has to be carried to a town of that region. Without a law location source there are no towns, so the
+	// report can be made anywhere.
+	FName Region;
+	if (LawLocationProvider)
+	{
+		const APawn* Body = Reporter->GetPawn();
+		if (!Body)
+		{
+			return 0;
+		}
+		const FDALawContext Here = LawLocationProvider(Body->GetActorLocation());
+		if (!Here.bInTown)
+		{
+			return 0;
+		}
+		Region = Here.Region;
+	}
+	const TArray<int64> Ids = Ledger.FindCrimesReportableBy(FDAPlayerKey::FromPlayerState(Reporter), Region, !LawLocationProvider,
+		MakeAssociationQuery());
+	int32 Reported = 0;
+	for (const int64 CrimeId : Ids)
+	{
+		Reported += ApplyCrimeReport(CrimeId, EDACrimeReportSource::Victim) ? 1 : 0;
+	}
+	return Reported;
+}
+
+int32 UDAInfamySubsystem::ReportRemainsFound(const APlayerState* Finder, const APlayerState* Victim)
+{
+	if (!Finder || !Victim || !IsServerWorld() || Ledger.PendingCrimes.Num() == 0)
+	{
+		return 0;
+	}
+	const TArray<int64> Ids = Ledger.FindCrimesDiscoverableBy(FDAPlayerKey::FromPlayerState(Finder), FDAPlayerKey::FromPlayerState(Victim),
+		MakeAssociationQuery());
+	int32 Reported = 0;
+	for (const int64 CrimeId : Ids)
+	{
+		Reported += ApplyCrimeReport(CrimeId, EDACrimeReportSource::Discovered) ? 1 : 0;
+	}
+	return Reported;
+}
+
+void UDAInfamySubsystem::CheckRumours()
+{
+	const int32 Count = Ledger.PendingCrimes.Num();
+	if (!RumourProvider || Count == 0)
+	{
+		RumourCursor = 0;
+		return;
+	}
+	const int32 Budget = FMath::Clamp(MaxRumourChecksPerPass, 1, Count);
+	const int32 Needed = FMath::Max(1, Rules.BelieversToReport);
+	RumourCursor = RumourCursor % Count;
+
+	TArray<int64> Heard;
+	for (int32 Step = 0; Step < Budget; ++Step)
+	{
+		const FDAPendingCrime& Crime = Ledger.PendingCrimes[(RumourCursor + Step) % Count];
+		if (Crime.WitnessFactId != 0 && RumourProvider(Crime, Rules.MinRumourConfidence) >= Needed)
+		{
+			Heard.Add(Crime.CrimeId);
+		}
+	}
+	RumourCursor = (RumourCursor + Budget) % Count;
+	for (const int64 CrimeId : Heard)
+	{
+		ApplyCrimeReport(CrimeId, EDACrimeReportSource::Rumour);
 	}
 }
