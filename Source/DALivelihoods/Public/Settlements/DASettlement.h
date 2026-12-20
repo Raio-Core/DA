@@ -84,6 +84,26 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement")
 	TArray<FDASettlementRole> Roles;
 
+	// ---- Where its people's bodies go (cosmetic; the simulation itself has no positions yet) ----
+
+	/** Workshops and yards, relative to the settlement. Drag the diamond in the viewport. Each worker has a fixed spot in it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (MakeEditWidget = "true"))
+	FVector WorkArea = FVector(600.f, 0.f, 0.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (ClampMin = "0.0", Units = "cm"))
+	float WorkAreaRadius = 1200.f;
+
+	/** The market square, relative to the settlement. Traders go here after a market visit. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (MakeEditWidget = "true"))
+	FVector MarketArea = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (ClampMin = "0.0", Units = "cm"))
+	float MarketAreaRadius = 700.f;
+
+	/** Idle people stroll anywhere within this share of Radius around the settlement centre. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (ClampMin = "0.0", ClampMax = "1.5"))
+	float WanderRadiusFraction = 0.7f;
+
 	/** Real seconds after begin play before seeding, so a saved world has restored its NPCs first. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement", meta = (ClampMin = "0.0", Units = "s"))
 	float SeedDelaySeconds = 2.f;

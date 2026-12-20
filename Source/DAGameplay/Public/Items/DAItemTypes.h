@@ -56,6 +56,8 @@ enum class EDAInventoryResult : uint8
 	Busy,
 	/** Called somewhere other than the server. */
 	NoAuthority,
+	/** The recipe needs a crafting station (forge, workbench...) and the player is not at one. */
+	MissingStation,
 };
 
 /**

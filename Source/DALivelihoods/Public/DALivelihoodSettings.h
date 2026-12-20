@@ -56,6 +56,28 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Hirelings")
 	FDAHireRules Hire = FDAHireRules::MakeDefault();
 
+	// ---- Shops ----
+
+	/** Players can buy from and sell to NPCs whose archetype keeps a shop (UDANpcArchetype::Shop). */
+	UPROPERTY(Config, EditAnywhere, Category = "Shops")
+	bool bShopsEnabled = true;
+
+	/** The customer must be this close to the shopkeeper's body, or to their home when no body is out. */
+	UPROPERTY(Config, EditAnywhere, Category = "Shops", meta = (ClampMin = "0", Units = "cm"))
+	float ShopRangeCm = 600.f;
+
+	/** Prices follow the regional market's last trade for an item (held inside the good's band) when there is one. */
+	UPROPERTY(Config, EditAnywhere, Category = "Shops")
+	bool bShopPricesFollowMarket = true;
+
+	/** Shortest time between one player's shop requests. */
+	UPROPERTY(Config, EditAnywhere, Category = "Shops", meta = (ClampMin = "0.0", Units = "s"))
+	float ShopRequestInterval = 0.2f;
+
+	/** Real minutes between shop ledger lines in the log (coin into and out of NPC purses). 0 = never. */
+	UPROPERTY(Config, EditAnywhere, Category = "Shops", meta = (ClampMin = "0.0", Units = "Minutes"))
+	float ShopLedgerLogMinutes = 10.f;
+
 	// ---- Battles ----
 
 	UPROPERTY(Config, EditAnywhere, Category = "Battles")
