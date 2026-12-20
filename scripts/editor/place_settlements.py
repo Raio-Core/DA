@@ -4,6 +4,9 @@ Editor must be CLOSED. Copy this script to a path WITHOUT spaces, set ROOT below
   UnrealEditor.exe DA.uproject -ExecCmds="py C:/path/without/spaces/place_settlements.py"
 Everything visual is in the PLACEHOLDERS table: point a kind at a different mesh, material or scale and re-run; the
 layout data and the level script do not change. Meshes are the prototype kit's (swap for the medieval kits later).
+Each site also gets one DASettlement actor (label "SR_Settlement_<id>", region "Region_<id>") that founds its NPCs on the
+server the first time the world runs; who lives there is the PEOPLE table below. Re-running keeps the region names, so a
+saved world keeps its people.
 """
 import array, json, math, os, random
 import unreal
@@ -24,6 +27,34 @@ PLACEHOLDERS = {
     "road":   ("/Game/LevelPrototyping/Meshes/SM_Cube", "/Game/LevelPrototyping/Materials/MI_PrototypeGrid_Gray", (100, 450, 10)),
 }
 MESH, MAT = {}, {}
+
+# site kind -> founding population as (role, count); roles are DANpcArchetypePresets roles. Edit and re-run to change.
+PEOPLE = {
+    "hamlet":  [("Labourer", 2), ("Cook", 1), ("Carpenter", 1)],
+    "village": [("Labourer", 3), ("Cook", 1), ("Carpenter", 1), ("Tanner", 1), ("Smith", 1), ("Soldier", 1)],
+    "town":    [("Labourer", 4), ("Cook", 2), ("Carpenter", 1), ("Tanner", 1), ("Smith", 2), ("Soldier", 3)],
+    "hold":    [("Labourer", 2), ("Cook", 1), ("Smith", 1), ("Soldier", 8)],
+    "city":    [("Labourer", 6), ("Cook", 3), ("Carpenter", 2), ("Tanner", 2), ("Smith", 2), ("Soldier", 6)],
+}
+# How far homes scatter around the site centre, in cm, by kind.
+SETTLEMENT_RADIUS = {"hamlet": 2000, "village": 3000, "town": 4500, "hold": 3500, "city": 6000}
+
+
+def put_settlement(s):
+    """One DASettlement at the site centre. It adds NPCs to the simulation only if the region has no living NPC yet."""
+    actor = eas.spawn_actor_from_class(unreal.DASettlement, unreal.Vector(s["x"], s["y"], ground(s["x"], s["y"])), unreal.Rotator(0, 0, 0))
+    actor.set_actor_label("SR_Settlement_" + s["id"])
+    actor.set_editor_property("region", "Region_" + s["id"])
+    actor.set_editor_property("faction_id", s.get("faction") or "Faction_EmberCrown")
+    actor.set_editor_property("radius", float(SETTLEMENT_RADIUS.get(s["kind"], 3000)))
+    roles = []
+    for role, n in PEOPLE.get(s["kind"], PEOPLE["village"]):
+        r = unreal.DASettlementRole()
+        r.set_editor_property("role", role)
+        r.set_editor_property("count", n)
+        roles.append(r)
+    actor.set_editor_property("roles", roles)
+    return actor
 
 data = array.array("H")
 with open(R16, "rb") as f:
@@ -84,6 +115,8 @@ for s in plan["sites"]:
             put(kind, bx, by, ground(bx, by), rng.choice((0, 90)) + rng.uniform(-8, 8), "%s_%s_%02d" % (kind, s["id"], placed))
             placed += 1
             count += 1
+    put_settlement(s)
+    count += 1
     if s["kind"] in ("hold", "city"):
         r = spacing * side / 2.0 + 1500          # a curtain wall of 1 m posts every 3 m with towers at the corners
         for t in range(int(8 * r / 300.0)):

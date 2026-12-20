@@ -24,7 +24,9 @@
 #include "Loot/DALootContainer.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "Net/UnrealNetwork.h"
+#include "Parties/DAPartySubsystem.h"
 #include "TimerManager.h"
+#include "Wildlife/DACreatureBodyComponent.h"
 #include "Zones/DAZoneRiskSubsystem.h"
 
 #if !UE_BUILD_SHIPPING
@@ -43,6 +45,7 @@ ADAEnemyCharacter::ADAEnemyCharacter()
 	// Enemies have no owning client, so the owner-only detail of Mixed would never be sent anywhere.
 	AbilitySystemComponent->SetReplicationMode(EGameplayEffectReplicationMode::Minimal);
 	AttributeSet = CreateDefaultSubobject<UDAAttributeSet>(TEXT("AttributeSet"));
+	CreatureBody = CreateDefaultSubobject<UDACreatureBodyComponent>(TEXT("CreatureBody"));
 
 	AIControllerClass = AAIController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
@@ -65,6 +68,7 @@ void ADAEnemyCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(ADAEnemyCharacter, Region);
 	DOREPLIFETIME(ADAEnemyCharacter, Telegraph);
 	DOREPLIFETIME(ADAEnemyCharacter, bButchered);
+	DOREPLIFETIME(ADAEnemyCharacter, LookSeed);
 }
 
 double ADAEnemyCharacter::GetServerNow() const
@@ -79,6 +83,7 @@ void ADAEnemyCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	AbilitySystemComponent->InitAbilityActorInfo(this, this);
+	ApplyCreatureLook();
 
 	if (HasAuthority())
 	{
@@ -119,6 +124,7 @@ void ADAEnemyCharacter::InitFromDefinition(const UDAEnemyDefinition* Definition,
 	Region = InRegion;
 	HomeLocation = InHome;
 	SpawnSeed = Seed;
+	LookSeed = static_cast<int32>(static_cast<uint32>(Seed ^ (Seed >> 32)));
 	Random = FDADropRandom(Seed);
 	AttackReadyAt.Init(-1.0e9, Definition->Attacks.Num());
 	bInitialized = true;
@@ -132,6 +138,7 @@ void ADAEnemyCharacter::InitFromDefinition(const UDAEnemyDefinition* Definition,
 
 	if (HasActorBegunPlay())
 	{
+		ApplyCreatureLook();
 		ApplyStats();
 		GetWorldTimerManager().SetTimer(ThinkTimer, this, &ADAEnemyCharacter::Think, ThinkIntervalSeconds, true);
 	}
@@ -172,6 +179,15 @@ const UDAEnemyDefinition* ADAEnemyCharacter::GetDefinition() const
 void ADAEnemyCharacter::OnRep_DefinitionId()
 {
 	CachedDefinition = nullptr;
+	ApplyCreatureLook();
+}
+
+void ADAEnemyCharacter::ApplyCreatureLook()
+{
+	if (CreatureBody && !DefinitionId.IsNone())
+	{
+		CreatureBody->ApplyLook(DefinitionId, static_cast<uint32>(LookSeed));
+	}
 }
 
 bool ADAEnemyCharacter::IsDead() const
@@ -522,6 +538,11 @@ void ADAEnemyCharacter::HandleOutOfHealth(AActor* DamageInstigator, float Damage
 	{
 		Participants.Add(Killer);
 	}
+	// Partymates close by share the kill (quest credit, the coin split and carcass rights), even if they never landed a hit.
+	if (const UDAPartySubsystem* Parties = UDAPartySubsystem::Get(this))
+	{
+		Parties->AddSharedKillCredit(Participants, GetActorLocation());
+	}
 
 	if (Definition)
 	{
@@ -532,6 +553,8 @@ void ADAEnemyCharacter::HandleOutOfHealth(AActor* DamageInstigator, float Damage
 	Event.Enemy = this;
 	Event.EnemyId = DefinitionId;
 	Event.Faction = Definition ? Definition->Faction : NAME_None;
+	Event.OriginFaction = Definition ? Definition->OriginFaction : NAME_None;
+	Event.bRootrotTouched = Definition && Definition->bRootrotTouched;
 	Event.Region = Region;
 	Event.Level = Definition ? Definition->Level : 1;
 	Event.Location = GetActorLocation();
@@ -620,8 +643,12 @@ void ADAEnemyCharacter::MulticastOnDeath_Implementation()
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	if (GetNetMode() != NM_DedicatedServer)
 	{
-		GetMesh()->SetCollisionProfileName(TEXT("Ragdoll"));
-		GetMesh()->SetSimulatePhysics(true);
+		// A creature look with a death clip falls over by animation; everything else goes limp.
+		if (!CreatureBody || !CreatureBody->PlayDeath())
+		{
+			GetMesh()->SetCollisionProfileName(TEXT("Ragdoll"));
+			GetMesh()->SetSimulatePhysics(true);
+		}
 		OnDeathCosmetic();
 	}
 }
@@ -640,6 +667,10 @@ void ADAEnemyCharacter::OnRep_Telegraph()
 	if (UAnimMontage* Montage = Telegraph.Montage.LoadSynchronous())
 	{
 		PlayAnimMontage(Montage);
+	}
+	else if (CreatureBody)
+	{
+		CreatureBody->PlayAttack(Telegraph.AttackName);
 	}
 	OnTelegraphStarted(Telegraph);
 }

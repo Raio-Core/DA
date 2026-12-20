@@ -55,6 +55,12 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD")
 	FSlateBrush ManaFill;
 
+	/** Minimap (corner of the HUD): behind the map and over its edge. Project Settings > DarkAge UI - Minimap can override both. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Minimap")
+	FSlateBrush MinimapBackground;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Minimap")
+	FSlateBrush MinimapFrame;
+
 	static bool IsSet(const FSlateBrush& Brush) { return Brush.GetResourceObject() != nullptr; }
 	bool HasSlotBrushes() const { return IsSet(SlotNormal); }
 	bool HasFont(const FSlateFontInfo& Font) const { return Font.FontObject != nullptr; }
