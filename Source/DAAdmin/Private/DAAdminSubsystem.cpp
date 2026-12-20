@@ -7,6 +7,7 @@
 #include "DAAdminSaveTypes.h"
 #include "JsonObjectConverter.h"
 #include "DAAdminSettings.h"
+#include "Engine/NetConnection.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameModeBase.h"
@@ -16,6 +17,7 @@
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Net/DataChannel.h"
 #include "TimerManager.h"
 
 UDAAdminSubsystem* UDAAdminSubsystem::Get(const UObject* WorldContextObject)
@@ -386,6 +388,25 @@ void UDAAdminSubsystem::SaveModeration() const
 	}
 }
 
+bool UDAAdminSubsystem::RemovePlayer(APlayerController* PlayerController, const FString& Message)
+{
+	UWorld* World = PlayerController ? PlayerController->GetWorld() : nullptr;
+	AGameModeBase* GameMode = World ? World->GetAuthGameMode() : nullptr;
+	if (!GameMode || !GameMode->GameSession || PlayerController->IsLocalController())
+	{
+		return false;
+	}
+	// The same message a refused login gets: the client raises it as a network failure with this text, and the admin
+	// UI shows it once the client is back on its own map.
+	if (UNetConnection* Connection = PlayerController->GetNetConnection())
+	{
+		FString Text = Message;
+		FNetControlMessage<NMT_Failure>::Send(Connection, Text);
+		Connection->FlushNet(true);
+	}
+	return GameMode->GameSession->KickPlayer(PlayerController, FText::FromString(Message));
+}
+
 void UDAAdminSubsystem::HandlePreLogin(AGameModeBase* GameMode, const FUniqueNetIdRepl& NewPlayer, FString& ErrorMessage)
 {
 	if (!GameMode || GameMode->GetWorld() != GetWorld() || !ErrorMessage.IsEmpty() || !NewPlayer.IsValid())
@@ -437,7 +458,8 @@ void UDAAdminSubsystem::Ban(const FString& PlayerId, const FString& Name, const 
 		APlayerController* PC = It->Get();
 		if (PC && GetPlayerId(PC) == PlayerId && !PC->IsLocalController())
 		{
-			GameMode->GameSession->KickPlayer(PC, FText::FromString(TEXT("Banned: ") + (Reason.IsEmpty() ? FString(TEXT("no reason given")) : Reason)));
+			RemovePlayer(PC, FString::Printf(TEXT("You are banned from this server (%s). Reason: %s"), *UntilText(Moderation->Bans.Last()),
+				Reason.IsEmpty() ? TEXT("none given") : *Reason));
 		}
 	}
 }

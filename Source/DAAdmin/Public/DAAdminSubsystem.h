@@ -36,6 +36,12 @@ public:
 	/** Display name for messages and the audit log. */
 	static FString GetPlayerName(const APlayerController* PlayerController);
 
+	/**
+	 * Server only: tells a remote player why they are being removed, then kicks them. Without the message first the
+	 * client only sees "connection lost". False for a local player or when there is no game session.
+	 */
+	static bool RemovePlayer(APlayerController* PlayerController, const FString& Message);
+
 	/** Works out a player's role from session grants, standing grants and the development rules. Server only. */
 	EDAAdminRole ResolveRole(const APlayerController* PlayerController) const;
 

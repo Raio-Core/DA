@@ -9,6 +9,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "DAAdminCommands.h"
+#include "DAAdminOverlayLayout.h"
 
 namespace DAAdminTests
 {
@@ -177,6 +178,34 @@ bool FDAAdminBuildMathTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("name kept"), DAAdmin::SanitizeName(TEXT("Hollow_Gate-1")), FString(TEXT("Hollow_Gate-1")));
 	TestTrue(TEXT("nothing left"), DAAdmin::SanitizeName(TEXT("../..")).IsEmpty());
 	TestEqual(TEXT("length cap"), DAAdmin::SanitizeName(FString::ChrN(100, TEXT('a'))).Len(), 48);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAAdminOverlayLayoutTest, "DA.Admin.OverlayLabelsDoNotOverlap", DAAdminTests::Flags)
+bool FDAAdminOverlayLayoutTest::RunTest(const FString& Parameters)
+{
+	auto Rect = [](float L, float T, float R, float B) { FDAAdminLabelRect X; X.Left = L; X.Top = T; X.Right = R; X.Bottom = B; return X; };
+	TArray<FDAAdminLabelRect> Placed;
+
+	FDAAdminLabelRect First = Rect(100.f, 100.f, 200.f, 140.f);
+	TestTrue(TEXT("The first label goes where it was asked"), DAAdminOverlayLayout::Place(Placed, First, 2.f, 200.f));
+	TestEqual(TEXT("Unmoved"), First.Top, 100.f);
+	Placed.Add(First);
+
+	FDAAdminLabelRect Second = Rect(120.f, 110.f, 220.f, 150.f);
+	TestTrue(TEXT("A covering label is lifted"), DAAdminOverlayLayout::Place(Placed, Second, 2.f, 200.f));
+	TestFalse(TEXT("Lifted clear of the first"), Second.Overlaps(First, 2.f));
+	TestTrue(TEXT("Lifted, not lowered"), Second.Bottom <= First.Top);
+	Placed.Add(Second);
+
+	FDAAdminLabelRect Aside = Rect(400.f, 100.f, 500.f, 140.f);
+	TestTrue(TEXT("A label to one side stays put"), DAAdminOverlayLayout::Place(Placed, Aside, 2.f, 200.f));
+	TestEqual(TEXT("Side label unmoved"), Aside.Top, 100.f);
+
+	FDAAdminLabelRect Crowded = Rect(110.f, 105.f, 210.f, 145.f);
+	const FDAAdminLabelRect Before = Crowded;
+	TestFalse(TEXT("No room within the lift limit: dropped"), DAAdminOverlayLayout::Place(Placed, Crowded, 2.f, 50.f));
+	TestEqual(TEXT("Dropped label unchanged"), Crowded.Top, Before.Top);
 	return true;
 }
 

@@ -368,7 +368,7 @@ namespace DAAdminBuiltins
 				}
 				const FString Reason = Ctx.Args.Num() > 1 ? Ctx.Args.Rest(1) : FString(TEXT("Removed by a moderator."));
 				const FString Name = UDAAdminSubsystem::GetPlayerName(Target);
-				return GameMode->GameSession->KickPlayer(Target, FText::FromString(Reason))
+				return UDAAdminSubsystem::RemovePlayer(Target, FString::Printf(TEXT("You were removed from this server. Reason: %s"), *Reason))
 					? FDAAdminResult::Ok(FString::Printf(TEXT("Kicked %s: %s"), *Name, *Reason))
 					: FDAAdminResult::Fail(FString::Printf(TEXT("Could not kick %s."), *Name));
 			}});
