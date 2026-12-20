@@ -21,6 +21,8 @@ BRUSHES = {
     "stamina_fill":   (SQUARE, (0.78, 0.66, 0.16, 1.0), False, 0.0),
     "shield_fill":    (SQUARE, (0.25, 0.45, 0.70, 1.0), False, 0.0),
     "mana_fill":      (SQUARE, (0.45, 0.28, 0.70, 1.0), False, 0.0),
+    "minimap_background": (SQUARE, (0.090, 0.072, 0.052, 0.85), False, 0.0),
+    "minimap_frame":  (BORDER, (0.90, 0.68, 0.28, 1.00), True, 0.18),   # gold notched edge, like the selected slot
 }
 
 def brush(path, rgba, box, margin):

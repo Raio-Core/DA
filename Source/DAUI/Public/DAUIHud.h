@@ -6,6 +6,7 @@
 #include "Blueprint/UserWidget.h"
 #include "DAUIHud.generated.h"
 
+class UDAUIMinimap;
 class UDAUIPartyFrame;
 class UProgressBar;
 class UTextBlock;
@@ -24,6 +25,9 @@ public:
 	/** Text under the crosshair, for example "[E] Talk to Mira". Empty hides it. */
 	void SetInteractionPrompt(const FText& Prompt);
 
+	/** The corner minimap, or null before the HUD is built. */
+	UDAUIMinimap* GetMinimap() const { return Minimap; }
+
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
@@ -38,5 +42,6 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> DodgeText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> PromptText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> CompassText;
+	UPROPERTY(Transient) TObjectPtr<UDAUIMinimap> Minimap;
 	UPROPERTY(Transient) TObjectPtr<UDAUIPartyFrame> PartyFrame;
 };
