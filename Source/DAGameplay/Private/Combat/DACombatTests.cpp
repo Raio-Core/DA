@@ -7,6 +7,8 @@
 #include "Combat/DACombatTuning.h"
 #include "Combat/DAProjectile.h"
 #include "Combat/DARespawnShrine.h"
+#include "Items/DAItemDefinition.h"
+#include "Items/DAItemPresets.h"
 #include "DAGameplayTags.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -250,6 +252,22 @@ bool FDACombatProjectileAimTest::RunTest(const FString& Parameters)
 	{
 		TestTrue(TEXT("Projectile replicates"), ProjCDO->GetIsReplicated());
 	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatExpandedCatalogTest, "DA.Gameplay.Combat.ItemAndRecipeCatalogExpanded",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDACombatExpandedCatalogTest::RunTest(const FString& Parameters)
+{
+	const TArray<FName> Items = DAItemPresets::GetItemIds();
+	const TArray<FName> Recipes = DAItemPresets::GetRecipeIds();
+	TestTrue(TEXT("Item_Bandage preset exists"), Items.Contains(FName(TEXT("Item_Bandage"))));
+	TestTrue(TEXT("Item_WarBow preset exists"), Items.Contains(FName(TEXT("Item_WarBow"))));
+	TestTrue(TEXT("Item_SteelSword preset exists"), Items.Contains(FName(TEXT("Item_SteelSword"))));
+	TestTrue(TEXT("Item_SteelPlate preset exists"), Items.Contains(FName(TEXT("Item_SteelPlate"))));
+	TestTrue(TEXT("Recipe_SteelSword preset exists"), Recipes.Contains(FName(TEXT("Recipe_SteelSword"))));
+	TestTrue(TEXT("Recipe_Bandage preset exists"), Recipes.Contains(FName(TEXT("Recipe_Bandage"))));
 	return true;
 }
 
