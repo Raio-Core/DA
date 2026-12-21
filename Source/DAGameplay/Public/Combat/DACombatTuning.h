@@ -112,4 +112,16 @@ struct DAGAMEPLAY_API FDACombatRules
 	static FDAWeaponStats ComputeHeavyStats(
 		const FDAWeaponStats& LightStats,
 		const FDACombatTuningSettings& Tuning);
+
+	static float ComputePostureRegen(
+		float CurrentPosture,
+		float MaxPosture,
+		float RegenPerSecond,
+		float RegenDelaySeconds,
+		float SecondsSinceDamage,
+		float DeltaSeconds);
+
+	static float ComputeReviveHealth(
+		float MaxHealth,
+		const FDACombatTuningSettings& Tuning);
 };

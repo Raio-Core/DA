@@ -9,6 +9,7 @@
 
 class UDAAbilitySystemComponent;
 class UDAAttributeSet;
+class UDACombatTuningDataAsset;
 class UGameplayAbility;
 class UGameplayEffect;
 
@@ -35,6 +36,17 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Abilities")
 	bool IsDead() const;
 
+	UFUNCTION(BlueprintPure, Category = "Abilities")
+	bool IsDowned() const;
+
+	/** Server: revives a downed character back to ReviveHealthFraction of MaxHealth and full Posture. */
+	UFUNCTION(BlueprintCallable, Category = "Abilities")
+	void ServerRevive(AActor* Reviver);
+
+	/** Server: finishes off a downed character immediately into State.Dead. */
+	UFUNCTION(BlueprintCallable, Category = "Abilities")
+	void ServerExecuteDowned(AActor* Executor);
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -52,11 +64,25 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Abilities")
 	float RespawnDelay = 5.f;
 
+	/** When true, first lethal hit enters State.Downed (20s bleedout, revivable/executable) instead of instant death. */
+	UPROPERTY(EditDefaultsOnly, Category = "Combat")
+	bool bEnableDownedState = true;
+
+	/** Optional combat tuning asset for downed duration, revive health fraction, and posture break stun duration. */
+	UPROPERTY(EditDefaultsOnly, Category = "Combat")
+	TObjectPtr<UDACombatTuningDataAsset> CombatTuning;
+
 	/** Binds actor info to the player state's ASC. Runs on server (possession) and owning/simulated clients. */
 	virtual void InitAbilitySystem();
 
 	/** Server: Health hit zero. */
 	virtual void HandleOutOfHealth(AActor* DamageInstigator, float DamageTaken);
+
+	/** Server: Posture hit zero. */
+	virtual void HandlePostureBroken(AActor* PostureInstigator);
+
+	/** Server: Finalize death (State.Dead, zone drop, ragdoll, respawn timer). */
+	void Die(AActor* DamageInstigator);
 
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastOnDeath();
@@ -66,6 +92,12 @@ protected:
 	TWeakObjectPtr<UDAAbilitySystemComponent> AbilitySystemComponent;
 
 private:
+	void OnDownedBleedoutExpired(AActor* OriginalInstigator);
+	void OnPostureBreakExpired();
+
 	FDelegateHandle OutOfHealthHandle;
+	FDelegateHandle PostureBrokenHandle;
 	FTimerHandle RespawnTimer;
+	FTimerHandle DownedBleedoutTimer;
+	FTimerHandle PostureBreakTimer;
 };

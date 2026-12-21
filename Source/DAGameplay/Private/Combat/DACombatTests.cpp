@@ -119,4 +119,38 @@ bool FDACombatBlockAbilityDefaultsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatPostureRegenTest, "DA.Gameplay.Combat.PostureRegen",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDACombatPostureRegenTest::RunTest(const FString& Parameters)
+{
+	FDACombatTuningSettings Tuning;
+	// Before delay expires: no posture regen.
+	const float Locked = FDACombatRules::ComputePostureRegen(
+		40.f, 100.f, Tuning.PostureRegenPerSecond, Tuning.PostureRegenDelaySeconds, 1.0f, 0.5f);
+	TestEqual(TEXT("Posture does not regenerate before delay"), Locked, 40.f);
+
+	// After delay expires: regenerates at 12/s * 0.5s = +6.
+	const float Regen = FDACombatRules::ComputePostureRegen(
+		40.f, 100.f, Tuning.PostureRegenPerSecond, Tuning.PostureRegenDelaySeconds, 2.5f, 0.5f);
+	TestEqual(TEXT("Posture regenerates after delay"), Regen, 46.f);
+
+	// Clamps at MaxPosture.
+	const float Clamped = FDACombatRules::ComputePostureRegen(
+		98.f, 100.f, Tuning.PostureRegenPerSecond, Tuning.PostureRegenDelaySeconds, 3.0f, 1.0f);
+	TestEqual(TEXT("Posture clamps at MaxPosture"), Clamped, 100.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatReviveHealthTest, "DA.Gameplay.Combat.ReviveHealthCalculation",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDACombatReviveHealthTest::RunTest(const FString& Parameters)
+{
+	FDACombatTuningSettings Tuning;
+	TestEqual(TEXT("Revive restores 35% of 200 MaxHealth"), FDACombatRules::ComputeReviveHealth(200.f, Tuning), 70.f);
+	TestEqual(TEXT("Zero MaxHealth returns 0 safely"), FDACombatRules::ComputeReviveHealth(0.f, Tuning), 0.f);
+	return true;
+}
+
 #endif

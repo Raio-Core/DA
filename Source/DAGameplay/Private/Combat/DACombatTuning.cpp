@@ -65,3 +65,34 @@ FDAWeaponStats FDACombatRules::ComputeHeavyStats(
 	Heavy.SwingDuration *= DurMult;
 	return Heavy;
 }
+
+float FDACombatRules::ComputePostureRegen(
+	float CurrentPosture,
+	float MaxPosture,
+	float RegenPerSecond,
+	float RegenDelaySeconds,
+	float SecondsSinceDamage,
+	float DeltaSeconds)
+{
+	if (MaxPosture <= 0.f || CurrentPosture >= MaxPosture || RegenPerSecond <= 0.f || DeltaSeconds <= 0.f)
+	{
+		return CurrentPosture;
+	}
+	if (SecondsSinceDamage < FMath::Max(0.f, RegenDelaySeconds))
+	{
+		return CurrentPosture;
+	}
+	return FMath::Min(MaxPosture, CurrentPosture + RegenPerSecond * DeltaSeconds);
+}
+
+float FDACombatRules::ComputeReviveHealth(
+	float MaxHealth,
+	const FDACombatTuningSettings& Tuning)
+{
+	if (MaxHealth <= 0.f)
+	{
+		return 0.f;
+	}
+	const float Fraction = FMath::Clamp(Tuning.ReviveHealthFraction, 0.05f, 1.f);
+	return FMath::Clamp(MaxHealth * Fraction, 1.f, MaxHealth);
+}
