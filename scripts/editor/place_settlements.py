@@ -39,6 +39,17 @@ PEOPLE = {
 # How far homes scatter around the site centre, in cm, by kind.
 SETTLEMENT_RADIUS = {"hamlet": 2000, "village": 3000, "town": 4500, "hold": 3500, "city": 6000}
 
+# Optional local Fab pack props (placed only when EditorAssetLibrary finds the asset locally; never committed to git).
+DARKMEDIEVAL_PROPS = {
+    "well":   "/Game/DarkMedieval/Meshes/SM_Old_Well_01",
+    "cart":   "/Game/DarkMedieval/Meshes/SM_HorseCart01",
+    "wcart":  "/Game/DarkMedieval/Meshes/SM_WoodCart01",
+    "lamp":   "/Game/DarkMedieval/Meshes/SM_DM_StreetLamp_01",
+    "barrel": "/Game/DarkMedieval/Meshes/SM_DM_Barrel_01",
+    "crate":  "/Game/DarkMedieval/Meshes/SM_Crate_01",
+}
+PROP_MESH = {}
+
 
 def put_settlement(s):
     """One DASettlement at the site centre. It adds NPCs to the simulation only if the region has no living NPC yet."""
@@ -95,6 +106,20 @@ def put(kind, cx, cy, base_z, yaw, label, size=None):
     return actor
 
 
+def put_prop(kind, cx, cy, base_z, yaw, label):
+    """Place an optional local medieval kit prop if available on disk; no-op when absent."""
+    if kind not in PROP_MESH:
+        path = DARKMEDIEVAL_PROPS.get(kind)
+        PROP_MESH[kind] = unreal.load_asset(path) if path and unreal.EditorAssetLibrary.does_asset_exist(path) else None
+    mesh = PROP_MESH[kind]
+    if not mesh:
+        return None
+    actor = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx, cy, base_z), unreal.Rotator(0, 0, yaw))
+    actor.set_actor_label("SR_Prop_" + label)
+    actor.static_mesh_component.set_static_mesh(mesh)
+    return actor
+
+
 plan = json.load(open(SITES))
 by_id = {s["id"]: s for s in plan["sites"]}
 rng = random.Random(plan.get("seed", 1))
@@ -117,6 +142,12 @@ for s in plan["sites"]:
             count += 1
     put_settlement(s)
     count += 1
+    if put_prop("well", cx + 350, cy + 250, ground(cx + 350, cy + 250), rng.uniform(0, 360), "well_" + s["id"]):
+        count += 1
+    for p_idx, (pk, ox, oy) in enumerate((("lamp", -450, 300), ("cart", 550, -350), ("barrel", -250, -400), ("crate", -310, -430))):
+        px, py = cx + ox, cy + oy
+        if put_prop(pk, px, py, ground(px, py), rng.uniform(0, 360), "%s_%s_%d" % (pk, s["id"], p_idx)):
+            count += 1
     if s["kind"] in ("hold", "city"):
         r = spacing * side / 2.0 + 1500          # a curtain wall of 1 m posts every 3 m with towers at the corners
         for t in range(int(8 * r / 300.0)):
