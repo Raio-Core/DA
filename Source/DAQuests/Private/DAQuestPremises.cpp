@@ -87,7 +87,7 @@ bool FDAQuestPremiseCatalog::ParsePremisesJson(const FString& JsonText, TArray<F
 	return !OutEntries.IsEmpty();
 }
 
-bool FDAQuestPremiseCatalog::ParseRumoursJson(const FString& JsonText, TArray<FString>& OutRumours)
+bool FDAQuestPremiseCatalog::ParseRumoursJson(const FString& JsonText, TArray<FDARumourEntry>& OutRumours)
 {
 	OutRumours.Reset();
 	TArray<TSharedPtr<FJsonValue>> Array;
@@ -104,10 +104,22 @@ bool FDAQuestPremiseCatalog::ParseRumoursJson(const FString& JsonText, TArray<FS
 		{
 			continue;
 		}
-		FString Text;
-		if ((*Obj)->TryGetStringField(TEXT("Text"), Text) && !Text.IsEmpty())
+		FDARumourEntry Entry;
+		if ((*Obj)->TryGetStringField(TEXT("Text"), Entry.Text) && !Entry.Text.IsEmpty())
 		{
-			OutRumours.Add(MoveTemp(Text));
+			const TArray<TSharedPtr<FJsonValue>>* FactionArray = nullptr;
+			if ((*Obj)->TryGetArrayField(TEXT("Factions"), FactionArray) && FactionArray)
+			{
+				for (const TSharedPtr<FJsonValue>& FVal : *FactionArray)
+				{
+					FString FStr;
+					if (FVal.IsValid() && FVal->TryGetString(FStr) && !FStr.IsEmpty())
+					{
+						Entry.Factions.Add(FName(*FStr));
+					}
+				}
+			}
+			OutRumours.Add(MoveTemp(Entry));
 		}
 	}
 	return !OutRumours.IsEmpty();
@@ -156,5 +168,29 @@ FString FDAQuestPremiseCatalog::PickRumour(uint32 Seed) const
 	{
 		return FString();
 	}
-	return Rumours[Seed % static_cast<uint32>(Rumours.Num())];
+	return Rumours[Seed % static_cast<uint32>(Rumours.Num())].Text;
+}
+
+FString FDAQuestPremiseCatalog::PickRumourForFaction(FName FactionId, uint32 Seed) const
+{
+	if (Rumours.IsEmpty())
+	{
+		return FString();
+	}
+	if (!FactionId.IsNone())
+	{
+		TArray<const FDARumourEntry*> Matches;
+		for (const FDARumourEntry& Entry : Rumours)
+		{
+			if (Entry.Factions.Contains(FactionId))
+			{
+				Matches.Add(&Entry);
+			}
+		}
+		if (!Matches.IsEmpty())
+		{
+			return Matches[Seed % static_cast<uint32>(Matches.Num())]->Text;
+		}
+	}
+	return PickRumour(Seed);
 }

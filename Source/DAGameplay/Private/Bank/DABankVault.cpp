@@ -2,6 +2,7 @@
 
 #include "Bank/DABankVault.h"
 #include "Components/StaticMeshComponent.h"
+#include "DAPlayerState.h"
 #include "Economy/DAWalletComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -129,6 +130,50 @@ bool UDABankComponent::ServerWithdrawCoins(UDAWalletComponent& Wallet, int64 Amo
 	}
 	StoredCoins -= Amount;
 	return true;
+}
+
+void UDABankComponent::RequestDepositItem_Implementation(FName ItemId, int32 Count)
+{
+	ADAPlayerState* PS = Cast<ADAPlayerState>(GetOwner());
+	APawn* Pawn = PS ? PS->GetPawn() : nullptr;
+	UDAInventoryComponent* Inv = PS ? PS->GetInventoryComponent() : nullptr;
+	if (Pawn && Inv && ADABankVault::FindVaultInReach(*Pawn))
+	{
+		ServerDepositItem(*Inv, ItemId, Count);
+	}
+}
+
+void UDABankComponent::RequestWithdrawItem_Implementation(FName ItemId, int32 Count)
+{
+	ADAPlayerState* PS = Cast<ADAPlayerState>(GetOwner());
+	APawn* Pawn = PS ? PS->GetPawn() : nullptr;
+	UDAInventoryComponent* Inv = PS ? PS->GetInventoryComponent() : nullptr;
+	if (Pawn && Inv && ADABankVault::FindVaultInReach(*Pawn))
+	{
+		ServerWithdrawItem(*Inv, ItemId, Count);
+	}
+}
+
+void UDABankComponent::RequestDepositCoins_Implementation(int64 Amount)
+{
+	ADAPlayerState* PS = Cast<ADAPlayerState>(GetOwner());
+	APawn* Pawn = PS ? PS->GetPawn() : nullptr;
+	UDAWalletComponent* Wallet = PS ? PS->GetWalletComponent() : nullptr;
+	if (Pawn && Wallet && ADABankVault::FindVaultInReach(*Pawn))
+	{
+		ServerDepositCoins(*Wallet, Amount);
+	}
+}
+
+void UDABankComponent::RequestWithdrawCoins_Implementation(int64 Amount)
+{
+	ADAPlayerState* PS = Cast<ADAPlayerState>(GetOwner());
+	APawn* Pawn = PS ? PS->GetPawn() : nullptr;
+	UDAWalletComponent* Wallet = PS ? PS->GetWalletComponent() : nullptr;
+	if (Pawn && Wallet && ADABankVault::FindVaultInReach(*Pawn))
+	{
+		ServerWithdrawCoins(*Wallet, Amount);
+	}
 }
 
 ADABankVault::ADABankVault()

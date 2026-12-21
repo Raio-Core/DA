@@ -21,6 +21,7 @@ class UDAInteractionComponent;
 class UDAShopperComponent;
 class UDAChatComponent;
 class UDASkillComponent;
+class UDABankComponent;
 
 /**
  * Owns the player's Ability System Component so abilities, effects and attributes survive pawn death and respawn.
@@ -83,6 +84,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Skills")
 	UDASkillComponent* GetSkillComponent() const { return SkillComponent; }
 
+	UFUNCTION(BlueprintPure, Category = "Bank")
+	UDABankComponent* GetBankComponent() const { return BankComponent; }
+
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Abilities")
 	TObjectPtr<UDAAbilitySystemComponent> AbilitySystemComponent;
@@ -99,6 +103,9 @@ private:
 	TObjectPtr<UDAEquipmentComponent> EquipmentComponent;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Coin", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDAWalletComponent> WalletComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bank", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDABankComponent> BankComponent;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Market", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDAMarketComponent> MarketComponent;

@@ -14,6 +14,7 @@
 #include "Components/WidgetSwitcher.h"
 #include "DAPlayerState.h"
 #include "DAUI.h"
+#include "DAUIBankPanel.h"
 #include "DAUIBountyPanel.h"
 #include "DAUICharacterPanel.h"
 #include "DAUIFormat.h"
@@ -35,6 +36,7 @@ UDAUIRoot::UDAUIRoot(const FObjectInitializer& ObjectInitializer)
 		UDAUICharacterPanel::StaticClass(),
 		UDAUIQuestPanel::StaticClass(),
 		UDAUIMarketPanel::StaticClass(),
+		UDAUIBankPanel::StaticClass(),
 		UDAUIMapPanel::StaticClass(),
 		UDAUIBountyPanel::StaticClass(),
 		UDAUISettingsPanel::StaticClass()
