@@ -278,10 +278,17 @@ void FDADialogueBuilder::Build(const FDADialogueContext& Context, const FDADialo
 	}
 	if (Ranked.Num() < Context.MaxMemoryLines && Context.MaxMemoryLines > 0)
 	{
-		const FString WorldRumour = FDAQuestPremiseCatalog::Get().PickRumourForFaction(Npc->FactionId, GetTypeHash(Npc->Id));
-		if (!WorldRumour.IsEmpty())
+		if (!Context.ChronicleLines.IsEmpty())
 		{
-			AddLine(EDADialogueTopic::Memory, WorldRumour);
+			AddLine(EDADialogueTopic::Memory, Pick(Context.ChronicleLines, Random));
+		}
+		else
+		{
+			const FString WorldRumour = FDAQuestPremiseCatalog::Get().PickRumourForFaction(Npc->FactionId, GetTypeHash(Npc->Id));
+			if (!WorldRumour.IsEmpty())
+			{
+				AddLine(EDADialogueTopic::Memory, WorldRumour);
+			}
 		}
 		if (Ranked.Num() + 1 < Context.MaxMemoryLines && !Npc->HomeRegion.IsNone() && !Npc->FactionId.IsNone())
 		{
