@@ -125,3 +125,55 @@ float FDACombatRules::ComputeBandageTickHeal(
 	const float RawTick = TotalHeal * (TickIntervalSeconds / DurationSeconds);
 	return FMath::Clamp(RawTick, 0.f, MaxHealth - CurrentHealth);
 }
+
+float FDACombatRules::ScoreLockOnCandidate(
+	float Distance,
+	float ForwardDot,
+	float MaxRange,
+	float MinCosHalfAngle)
+{
+	if (MaxRange <= 0.f || Distance <= 0.f || Distance > MaxRange || ForwardDot < MinCosHalfAngle)
+	{
+		return -1.f;
+	}
+	const float DistFactor = 1.f - (Distance / MaxRange);
+	const float AngleFactor = FMath::Clamp((ForwardDot - MinCosHalfAngle) / FMath::Max(0.001f, 1.f - MinCosHalfAngle), 0.f, 1.f);
+	return DistFactor * 0.45f + AngleFactor * 0.55f;
+}
+
+float FDACombatRules::GetArmourMoveSpeedMultiplier(EDAArmourClass Armour)
+{
+	switch (Armour)
+	{
+	case EDAArmourClass::None:
+	case EDAArmourClass::Cloth:
+		return 1.0f;
+	case EDAArmourClass::Leather:
+		return 0.96f;
+	case EDAArmourClass::Mail:
+		return 0.88f;
+	case EDAArmourClass::Plate:
+		return 0.82f;
+	default:
+		return 1.0f;
+	}
+}
+
+float FDACombatRules::GetArmourDodgeStaminaMultiplier(EDAArmourClass Armour)
+{
+	switch (Armour)
+	{
+	case EDAArmourClass::None:
+		return 0.90f;
+	case EDAArmourClass::Cloth:
+		return 0.90f;
+	case EDAArmourClass::Leather:
+		return 1.00f;
+	case EDAArmourClass::Mail:
+		return 1.20f;
+	case EDAArmourClass::Plate:
+		return 1.35f;
+	default:
+		return 1.00f;
+	}
+}

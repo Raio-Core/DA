@@ -6,6 +6,7 @@
 #include "Abilities/DAGA_Heal.h"
 #include "Abilities/DAGA_MeleeAttack.h"
 #include "Combat/DACombatTuning.h"
+#include "Combat/DARespawnShrine.h"
 #include "Components/CapsuleComponent.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
@@ -258,9 +259,18 @@ void ADACharacterBase::ServerRespawn()
 		return;
 	}
 	UE_LOG(LogDACharacter, Log, TEXT("Respawning %s"), *GetNameSafe(OwningController));
+	ADARespawnShrine* NearestShrine = ADARespawnShrine::FindNearestShrine(GetWorld(), GetActorLocation());
+	const FTransform ShrineTransform = NearestShrine ? NearestShrine->GetRespawnTransform() : FTransform::Identity;
 	OwningController->UnPossess();
 	Destroy();
-	GameMode->RestartPlayer(OwningController);
+	if (NearestShrine)
+	{
+		GameMode->RestartPlayerAtTransform(OwningController, ShrineTransform);
+	}
+	else
+	{
+		GameMode->RestartPlayer(OwningController);
+	}
 }
 
 bool ADACharacterBase::CanCharacterJump() const

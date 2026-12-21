@@ -5,6 +5,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
 #include "Camera/CameraComponent.h"
+#include "Combat/DALockOnComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -41,6 +42,8 @@ ADAPlayerCharacter::ADAPlayerCharacter(const FObjectInitializer& ObjectInitializ
 
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bTickEvenWhenPaused = false;
+
+	LockOnComponent = CreateDefaultSubobject<UDALockOnComponent>(TEXT("LockOnComponent"));
 	
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.0f);
 	// Starts in first person: body follows controller yaw, camera handles pitch.
@@ -84,6 +87,19 @@ void ADAPlayerCharacter::BeginPlay()
 void ADAPlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+
+	if (IsLocallyControlled() && LockOnComponent && Controller)
+	{
+		FVector EyeLoc = GetActorLocation();
+		FRotator EyeRot = Controller->GetControlRotation();
+		GetActorEyesViewPoint(EyeLoc, EyeRot);
+		FRotator DesiredRot;
+		if (LockOnComponent->GetLockOnAimRotation(EyeLoc, DesiredRot))
+		{
+			const FRotator Smoothed = FMath::RInterpTo(Controller->GetControlRotation(), DesiredRot, DeltaTime, LockOnComponent->TrackingInterpSpeed);
+			Controller->SetControlRotation(FRotator(FMath::ClampAngle(Smoothed.Pitch, -65.f, 65.f), Smoothed.Yaw, 0.f));
+		}
+	}
 
 	if (HasAuthority())
 	{
@@ -261,6 +277,14 @@ void ADAPlayerCharacter::HealReleased()
 	}
 }
 
+void ADAPlayerCharacter::ToggleLockOn()
+{
+	if (LockOnComponent)
+	{
+		LockOnComponent->ToggleLockOn();
+	}
+}
+
 void ADAPlayerCharacter::DodgePressed()
 {
 	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
@@ -374,6 +398,11 @@ void ADAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 					HealAction = NewObject<UInputAction>(this, TEXT("IA_Heal_Runtime"));
 				}
 				AbilityMappingContext->MapKey(HealAction, EKeys::X);
+				if (!LockOnAction)
+				{
+					LockOnAction = NewObject<UInputAction>(this, TEXT("IA_LockOn_Runtime"));
+				}
+				AbilityMappingContext->MapKey(LockOnAction, EKeys::Tab);
 			}
 			if (AbilityMappingContext)
 			{
@@ -419,6 +448,10 @@ void ADAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		{
 			EnhancedInputComponent->BindAction(HealAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::HealPressed);
 			EnhancedInputComponent->BindAction(HealAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::HealReleased);
+		}
+		if (LockOnAction)
+		{
+			EnhancedInputComponent->BindAction(LockOnAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::ToggleLockOn);
 		}
 
 		/* Reminder for future implementation
