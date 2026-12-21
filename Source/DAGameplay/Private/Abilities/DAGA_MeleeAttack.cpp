@@ -6,6 +6,9 @@
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
 #include "Animation/AnimMontage.h"
+#include "Combat/DACombatTuning.h"
+#include "DAAbilitySystemComponent.h"
+#include "DAAttributeSet.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
@@ -30,6 +33,13 @@ UDAGA_MeleeAttack::UDAGA_MeleeAttack()
 	StaminaCost = 10.f;
 	DamageEffect = UDAGE_Damage::StaticClass();
 	Montage = TSoftObjectPtr<UAnimMontage>(FSoftObjectPath(TEXT("/Game/Variant_Combat/Anims/AM_ComboAttack.AM_ComboAttack")));
+}
+
+UDAGA_HeavyAttack::UDAGA_HeavyAttack()
+{
+	InputTag = DAGameplayTags::Input_Melee_Heavy;
+	SetAssetTags(FGameplayTagContainer(DAGameplayTags::Ability_Melee_Heavy));
+	bHeavyAttack = true;
 }
 
 FDAWeaponStats UDAGA_MeleeAttack::ResolveWeapon() const
@@ -66,6 +76,11 @@ void UDAGA_MeleeAttack::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 {
 	// Gear decides the swing. The owning client has its full equipment, so it predicts the same cost the server charges.
 	ActiveWeapon = ResolveWeapon();
+	if (bHeavyAttack)
+	{
+		const FDACombatTuningSettings Tuning = CombatTuning ? CombatTuning->Settings : FDACombatTuningSettings();
+		ActiveWeapon = FDACombatRules::ComputeHeavyStats(ActiveWeapon, Tuning);
+	}
 	StaminaCost = ActiveWeapon.StaminaCost;
 
 	// Skill in the wielded weapon makes each swing cheaper. The owning client has its own skill list, so it
@@ -142,8 +157,59 @@ bool UDAGA_MeleeAttack::ApplyHit(UAbilitySystemComponent& SourceASC, UAbilitySys
 	UDASkillComponent* Skills = UDASkillComponent::FindFor(GetOwningActorFromActorInfo());
 	const FName Activity = DASkillActivities::ForWeapon(ActiveWeapon.Kind);
 	const float SkillDamage = Skills ? Skills->GetMultiplier(EDASkillEffect::Damage, MakeArrayView(&Activity, 1)) : 1.f;
+	const float RawDamage = ActiveWeapon.BaseDamage * SkillDamage;
 
-	Spec.Data->SetSetByCallerMagnitude(DAGameplayTags::Data_Damage, ActiveWeapon.BaseDamage * SkillDamage);
+	const UDAAttributeSet* TargetAttrs = TargetASC.GetSet<UDAAttributeSet>();
+	const FDACombatTuningSettings Tuning = CombatTuning ? CombatTuning->Settings : FDACombatTuningSettings();
+	const FDADefenseResolution Defense = FDACombatRules::ResolveDefense(
+		RawDamage,
+		TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_Invulnerable),
+		TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_Parrying),
+		TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_Blocking),
+		bHeavyAttack,
+		TargetAttrs ? TargetAttrs->GetPosture() : 0.f,
+		TargetAttrs ? TargetAttrs->GetStamina() : 0.f,
+		Tuning);
+
+	if (Defense.bParried)
+	{
+		if (UDAAttributeSet* SourceAttrs = const_cast<UDAAttributeSet*>(SourceASC.GetSet<UDAAttributeSet>()))
+		{
+			const float NewPosture = FMath::Max(0.f, SourceAttrs->GetPosture() - Defense.AttackerPostureDamage);
+			SourceAttrs->SetPosture(NewPosture);
+			if (NewPosture <= 0.f)
+			{
+				SourceASC.AddLooseGameplayTag(DAGameplayTags::State_PostureBroken);
+				SourceAttrs->OnPostureBroken.Broadcast(TargetASC.GetAvatarActor());
+			}
+		}
+		return false;
+	}
+
+	if (Defense.bBlocked)
+	{
+		if (Defense.DefenderStaminaCost > 0.f)
+		{
+			if (UDAAbilitySystemComponent* TargetDAASC = Cast<UDAAbilitySystemComponent>(&TargetASC))
+			{
+				TargetDAASC->SpendStamina(Defense.DefenderStaminaCost);
+			}
+		}
+		if (UDAAttributeSet* MutableTargetAttrs = const_cast<UDAAttributeSet*>(TargetAttrs))
+		{
+			const float NewPosture = FMath::Max(0.f, MutableTargetAttrs->GetPosture() - Defense.DefenderPostureDamage);
+			MutableTargetAttrs->SetPosture(NewPosture);
+			if (Defense.bPostureBroken)
+			{
+				const FGameplayTagContainer BlockAbilityTags(DAGameplayTags::Ability_Block);
+				TargetASC.CancelAbilities(&BlockAbilityTags);
+				TargetASC.AddLooseGameplayTag(DAGameplayTags::State_PostureBroken);
+				MutableTargetAttrs->OnPostureBroken.Broadcast(SourceASC.GetAvatarActor());
+			}
+		}
+	}
+
+	Spec.Data->SetSetByCallerMagnitude(DAGameplayTags::Data_Damage, RawDamage);
 	Spec.Data->AddDynamicAssetTag(FDAWeaponRules::DamageTypeTag(ActiveWeapon.DamageType));
 	SourceASC.ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), &TargetASC);
 

@@ -1,7 +1,10 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Misc/AutomationTest.h"
+#include "Abilities/DAGA_Block.h"
+#include "Abilities/DAGA_MeleeAttack.h"
 #include "Combat/DACombatTuning.h"
+#include "DAGameplayTags.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -80,6 +83,39 @@ bool FDACombatDownedDefaultsTest::RunTest(const FString& Parameters)
 	FDACombatTuningSettings Tuning;
 	TestEqual(TEXT("Downed timer matches 20s GDD spec"), Tuning.DownedDurationSeconds, 20.f);
 	TestTrue(TEXT("Revive fraction is positive and <= 1"), Tuning.ReviveHealthFraction > 0.f && Tuning.ReviveHealthFraction <= 1.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatHeavyAbilityDefaultsTest, "DA.Gameplay.Combat.HeavyAbilityDefaults",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDACombatHeavyAbilityDefaultsTest::RunTest(const FString& Parameters)
+{
+	const UDAGA_HeavyAttack* HeavyCDO = GetDefault<UDAGA_HeavyAttack>();
+	TestNotNull(TEXT("Heavy attack CDO exists"), HeavyCDO);
+	if (HeavyCDO)
+	{
+		TestTrue(TEXT("Heavy attack binds Input.Melee.Heavy"), HeavyCDO->InputTag == DAGameplayTags::Input_Melee_Heavy);
+		TestTrue(TEXT("Heavy attack carries Ability.Melee.Heavy"),
+			HeavyCDO->GetAssetTags().HasTagExact(DAGameplayTags::Ability_Melee_Heavy));
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatBlockAbilityDefaultsTest, "DA.Gameplay.Combat.BlockAbilityDefaults",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDACombatBlockAbilityDefaultsTest::RunTest(const FString& Parameters)
+{
+	const UDAGA_Block* BlockCDO = GetDefault<UDAGA_Block>();
+	TestNotNull(TEXT("Block ability CDO exists"), BlockCDO);
+	if (BlockCDO)
+	{
+		TestTrue(TEXT("Block binds Input.Block"), BlockCDO->InputTag == DAGameplayTags::Input_Block);
+		TestTrue(TEXT("Block carries Ability.Block"),
+			BlockCDO->GetAssetTags().HasTagExact(DAGameplayTags::Ability_Block));
+		TestEqual(TEXT("Default parry window is 0.22s"), BlockCDO->ResolveParryWindowSeconds(), 0.22f);
+	}
 	return true;
 }
 

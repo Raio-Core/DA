@@ -8,6 +8,7 @@
 #include "DAGA_MeleeAttack.generated.h"
 
 class UAnimMontage;
+class UDACombatTuningDataAsset;
 class UGameplayEffect;
 
 /**
@@ -56,6 +57,14 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Melee")
 	float Radius = 60.f;
 
+	/** When true, ActivateAbility scales damage, stamina cost, and timing via FDACombatRules::ComputeHeavyStats. */
+	UPROPERTY(EditDefaultsOnly, Category = "Melee")
+	bool bHeavyAttack = false;
+
+	/** Optional combat tuning asset for heavy attack scaling and block/parry/posture resolution. */
+	UPROPERTY(EditDefaultsOnly, Category = "Melee")
+	TObjectPtr<UDACombatTuningDataAsset> CombatTuning;
+
 	/** The stats this activation fights with: the wielded weapon's, or the unarmed defaults above. */
 	FDAWeaponStats ResolveWeapon() const;
 
@@ -74,4 +83,17 @@ private:
 
 	/** Resolved at activation; the hit frame uses the same numbers even if gear changes mid-swing. */
 	FDAWeaponStats ActiveWeapon;
+};
+
+/**
+ * Heavy melee attack variant: binds to Input.Melee.Heavy / Ability.Melee.Heavy
+ * and enables bHeavyAttack scaling on top of UDAGA_MeleeAttack.
+ */
+UCLASS()
+class DAGAMEPLAY_API UDAGA_HeavyAttack : public UDAGA_MeleeAttack
+{
+	GENERATED_BODY()
+
+public:
+	UDAGA_HeavyAttack();
 };
