@@ -84,10 +84,68 @@ if True:
         cylinder((4800 + 1800 * math.cos(a), 1800 * math.sin(a), 0), 220, 700, "BossPillar_%d" % i)
 
     spawn(unreal.PlayerStart, (-4800, 0, 120), label="PlayerStart")
-    spawn(unreal.DirectionalLight, (0, 0, 2000), label="Sun")
+
+    sun = spawn(unreal.DirectionalLight, (0, 0, 2000), label="Sun")
+    sun.set_actor_rotation(unreal.Rotator(-28.0, 35.0, 0.0), False)
+    if hasattr(sun, "light_component") and sun.light_component:
+        sun.light_component.set_intensity(6.5)
+
     spawn(unreal.SkyLight, (0, 0, 1500), label="SkyLight")
     spawn(unreal.SkyAtmosphere, (0, 0, 0), label="SkyAtmosphere")
-    spawn(unreal.ExponentialHeightFog, (0, 0, 0), label="Fog")
+    fog = spawn(unreal.ExponentialHeightFog, (0, 0, 0), label="Fog")
+    if hasattr(fog, "component") and fog.component:
+        fog.component.set_fog_density(0.015)
+
+    # Full village game loop: settlement NPCs, merchant, crafting stations, bounty board, and gather nodes.
+    if hasattr(unreal, "DASettlement"):
+        settlement = spawn(unreal.DASettlement, (-2500, 0, 0), label="Settlement_Hollow")
+        settlement.set_editor_property("region", "Region_Hollow")
+        settlement.set_editor_property("faction_id", "Faction_EmberCrown")
+        settlement.set_editor_property("radius", 2600.0)
+        roles = []
+        for role_name, count in (("Villager", 3), ("Guard", 2), ("Smith", 1), ("Merchant", 1), ("Herbalist", 1)):
+            r = unreal.DASettlementRole()
+            r.set_editor_property("role", role_name)
+            r.set_editor_property("count", count)
+            roles.append(r)
+        settlement.set_editor_property("roles", roles)
+
+    if hasattr(unreal, "DAMerchant"):
+        merchant = spawn(unreal.DAMerchant, (-2100, 350, 0), label="Merchant_Hollow")
+        merchant.set_editor_property("region_id", "Region_Hollow")
+
+    if hasattr(unreal, "DACraftingStation"):
+        for kind_name, sx, sy in (("Smelter", -2900, 500), ("Tannery", -2900, -500), ("Loom", -2100, -500), ("Sawmill", -2100, 650)):
+            st = spawn(unreal.DACraftingStation, (sx, sy, 0), label="Station_%s" % kind_name)
+            if hasattr(unreal, "EDACraftingStationKind") and hasattr(unreal.EDACraftingStationKind, kind_name.upper()):
+                st.set_editor_property("kind", getattr(unreal.EDACraftingStationKind, kind_name.upper()))
+
+    if hasattr(unreal, "DABountyBoard"):
+        spawn(unreal.DABountyBoard, (-1900, -350, 0), label="BountyBoard_Hollow")
+
+    if hasattr(unreal, "DAGatherNode"):
+        for idx, (g_kind, gx, gy) in enumerate((
+            ("TREE", -1200, 2600), ("TREE", -600, 2900),
+            ("ROCK", -1200, -2600), ("IRON_VEIN", -400, -2900),
+            ("HERB_PATCH", -3200, 2600), ("HERB_PATCH", -3200, -2600),
+        )):
+            gn = spawn(unreal.DAGatherNode, (gx, gy, 0), label="Gather_%s_%d" % (g_kind, idx))
+            if hasattr(unreal, "EDAGatherNodeKind") and hasattr(unreal.EDAGatherNodeKind, g_kind):
+                gn.set_editor_property("kind", getattr(unreal.EDAGatherNodeKind, g_kind))
+
+    # Optional local DarkMedieval prop dressing (no-op on clean CI clones without Fab packs).
+    for prop_path, px, py, label in (
+        ("/Game/DarkMedieval/Meshes/SM_Old_Well_01", -2500, 0, "Prop_Well"),
+        ("/Game/DarkMedieval/Meshes/SM_HorseCart01", -1750, 260, "Prop_Cart"),
+        ("/Game/DarkMedieval/Meshes/SM_DM_StreetLamp_01", -2300, 220, "Prop_Lamp_0"),
+        ("/Game/DarkMedieval/Meshes/SM_DM_StreetLamp_01", -2300, -220, "Prop_Lamp_1"),
+        ("/Game/DarkMedieval/Meshes/SM_DM_Barrel_01", -2020, 420, "Prop_Barrel"),
+        ("/Game/DarkMedieval/Meshes/SM_Crate_01", -2060, 460, "Prop_Crate"),
+    ):
+        if unreal.EditorAssetLibrary.does_asset_exist(prop_path):
+            mesh = unreal.load_asset(prop_path)
+            if mesh:
+                _mesh_actor(mesh, (px, py, 0), (1, 1, 1), label)
 
     # Nav mesh over the whole ground (volume brush is 200 cm, so scale = size / 200).
     spawn(unreal.NavMeshBoundsVolume, (0, 0, 200), (60, 60, 4), "NavMeshBounds")
