@@ -58,6 +58,18 @@ private:
 	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputAction> MeleeAction;
 
+	/** Heavy melee attack. If unset (and AbilityMappingContext is unset), mapped to MiddleMouseButton at runtime. */
+	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UInputAction> HeavyMeleeAction;
+
+	/** Block & timed parry. If unset (and AbilityMappingContext is unset), mapped to RightMouseButton at runtime. */
+	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UInputAction> BlockAction;
+
+	/** Out-of-combat bandage/remedy heal. If unset (and AbilityMappingContext is unset), mapped to X at runtime. */
+	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UInputAction> HealAction;
+
 	/** Dodge. If unset (and AbilityMappingContext is unset), a runtime action is mapped to Left Alt. */
 	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputAction> DodgeAction;
@@ -92,6 +104,12 @@ protected:
 
 	void MeleePressed();
 	void MeleeReleased();
+	void HeavyMeleePressed();
+	void HeavyMeleeReleased();
+	void BlockPressed();
+	void BlockReleased();
+	void HealPressed();
+	void HealReleased();
 	void DodgePressed();
 	void DodgeReleased();
 	void SprintOn();

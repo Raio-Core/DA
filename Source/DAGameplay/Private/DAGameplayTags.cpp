@@ -6,14 +6,17 @@ namespace DAGameplayTags
 {
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Data_Damage, "Data.Damage", "SetByCaller: base damage of a hit");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Data_PostureDamage, "Data.PostureDamage", "SetByCaller: posture damage of a hit");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Data_Heal, "Data.Heal", "SetByCaller: healing amount");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_Melee_Light, "Input.Melee.Light", "Light melee attack input");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_Melee_Heavy, "Input.Melee.Heavy", "Heavy melee attack input");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_Block, "Input.Block", "Block and parry input");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_Dodge, "Input.Dodge", "Dodge input");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Input_Heal, "Input.Heal", "Bandage or remedy healing input");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Melee_Light, "Ability.Melee.Light", "Light melee attack ability");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Melee_Heavy, "Ability.Melee.Heavy", "Heavy melee attack ability");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Block, "Ability.Block", "Block and parry ability");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Dodge, "Ability.Dodge", "Dodge ability");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Ability_Heal, "Ability.Heal", "Out-of-combat bandage/remedy heal ability");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Dead, "State.Dead", "Character is dead");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Downed, "State.Downed", "Character is downed (awaiting revive or execution)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Attacking, "State.Attacking", "Character is mid-attack");
@@ -22,5 +25,6 @@ namespace DAGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Parrying, "State.Parrying", "Character is inside the timed parry window");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_PostureBroken, "State.PostureBroken", "Character posture is broken and stunned");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Invulnerable, "State.Invulnerable", "Incoming damage is ignored (dodge i-frames)");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Healing, "State.Healing", "Character is applying a bandage or remedy over time");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Stamina_RegenBlocked, "State.Stamina.RegenBlocked", "Stamina does not regenerate while present (blocking, sprinting)");
 }

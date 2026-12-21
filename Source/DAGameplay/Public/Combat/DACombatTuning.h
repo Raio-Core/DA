@@ -72,6 +72,22 @@ struct DAGAMEPLAY_API FDACombatTuningSettings
 	/** Fraction of MaxHealth restored when revived from State.Downed. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Downed", meta = (ClampMin = "0.05", ClampMax = "1.0"))
 	float ReviveHealthFraction = 0.35f;
+
+	/** Total HP restored over a bandage/remedy channel. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Healing", meta = (ClampMin = "1.0"))
+	float BandageTotalHeal = 45.f;
+
+	/** Total duration (seconds) of a bandage/remedy heal-over-time channel. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Healing", meta = (ClampMin = "0.5", Units = "s"))
+	float BandageDurationSeconds = 4.5f;
+
+	/** Interval (seconds) between heal ticks during a bandage/remedy channel. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Healing", meta = (ClampMin = "0.1", Units = "s"))
+	float BandageTickIntervalSeconds = 0.5f;
+
+	/** Required out-of-combat time (seconds) before bandages/remedies can be applied. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Healing", meta = (ClampMin = "0.0", Units = "s"))
+	float BandageOutOfCombatDelaySeconds = 4.0f;
 };
 
 UCLASS(BlueprintType)
@@ -124,4 +140,18 @@ struct DAGAMEPLAY_API FDACombatRules
 	static float ComputeReviveHealth(
 		float MaxHealth,
 		const FDACombatTuningSettings& Tuning);
+
+	static bool CanBandageHeal(
+		float CurrentHealth,
+		float MaxHealth,
+		float SecondsSinceCombat,
+		bool bBusyInCombat,
+		const FDACombatTuningSettings& Tuning);
+
+	static float ComputeBandageTickHeal(
+		float CurrentHealth,
+		float MaxHealth,
+		float TotalHeal,
+		float DurationSeconds,
+		float TickIntervalSeconds);
 };

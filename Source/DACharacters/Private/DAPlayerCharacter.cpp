@@ -213,6 +213,54 @@ void ADAPlayerCharacter::MeleeReleased()
 	}
 }
 
+void ADAPlayerCharacter::HeavyMeleePressed()
+{
+	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+	{
+		ASC->AbilityInputPressed(DAGameplayTags::Input_Melee_Heavy);
+	}
+}
+
+void ADAPlayerCharacter::HeavyMeleeReleased()
+{
+	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+	{
+		ASC->AbilityInputReleased(DAGameplayTags::Input_Melee_Heavy);
+	}
+}
+
+void ADAPlayerCharacter::BlockPressed()
+{
+	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+	{
+		ASC->AbilityInputPressed(DAGameplayTags::Input_Block);
+	}
+}
+
+void ADAPlayerCharacter::BlockReleased()
+{
+	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+	{
+		ASC->AbilityInputReleased(DAGameplayTags::Input_Block);
+	}
+}
+
+void ADAPlayerCharacter::HealPressed()
+{
+	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+	{
+		ASC->AbilityInputPressed(DAGameplayTags::Input_Heal);
+	}
+}
+
+void ADAPlayerCharacter::HealReleased()
+{
+	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+	{
+		ASC->AbilityInputReleased(DAGameplayTags::Input_Heal);
+	}
+}
+
 void ADAPlayerCharacter::DodgePressed()
 {
 	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
@@ -311,6 +359,21 @@ void ADAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 					SprintAction = NewObject<UInputAction>(this, TEXT("IA_Sprint_Runtime"));
 				}
 				AbilityMappingContext->MapKey(SprintAction, EKeys::LeftShift);
+				if (!HeavyMeleeAction)
+				{
+					HeavyMeleeAction = NewObject<UInputAction>(this, TEXT("IA_HeavyMelee_Runtime"));
+				}
+				AbilityMappingContext->MapKey(HeavyMeleeAction, EKeys::MiddleMouseButton);
+				if (!BlockAction)
+				{
+					BlockAction = NewObject<UInputAction>(this, TEXT("IA_Block_Runtime"));
+				}
+				AbilityMappingContext->MapKey(BlockAction, EKeys::RightMouseButton);
+				if (!HealAction)
+				{
+					HealAction = NewObject<UInputAction>(this, TEXT("IA_Heal_Runtime"));
+				}
+				AbilityMappingContext->MapKey(HealAction, EKeys::X);
 			}
 			if (AbilityMappingContext)
 			{
@@ -341,6 +404,21 @@ void ADAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		{
 			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::SprintOn);
 			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::SprintOff);
+		}
+		if (HeavyMeleeAction)
+		{
+			EnhancedInputComponent->BindAction(HeavyMeleeAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::HeavyMeleePressed);
+			EnhancedInputComponent->BindAction(HeavyMeleeAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::HeavyMeleeReleased);
+		}
+		if (BlockAction)
+		{
+			EnhancedInputComponent->BindAction(BlockAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::BlockPressed);
+			EnhancedInputComponent->BindAction(BlockAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::BlockReleased);
+		}
+		if (HealAction)
+		{
+			EnhancedInputComponent->BindAction(HealAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::HealPressed);
+			EnhancedInputComponent->BindAction(HealAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::HealReleased);
 		}
 
 		/* Reminder for future implementation
