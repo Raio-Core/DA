@@ -3,6 +3,7 @@
 #include "DAWorldPopulatorSubsystem.h"
 #include "Bank/DABankVault.h"
 #include "Combat/DARespawnShrine.h"
+#include "World/DALoreMarker.h"
 #include "Crafting/DACraftingStation.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
@@ -152,6 +153,12 @@ void UDAWorldPopulatorSubsystem::PopulateSunderedReach(UWorld& World, const TArr
 		if (Site.Kind == TEXT("city") || Site.Kind == TEXT("hold") || Site.Kind == TEXT("town") || Site.Kind == TEXT("village"))
 		{
 			SpawnSettlementKit(World, Site.Location, FText::FromString(Site.Id));
+			if (ADALoreMarker* Marker = World.SpawnActor<ADALoreMarker>(ADALoreMarker::StaticClass(), Site.Location + FVector(220.f, 220.f, 0.f), FRotator::ZeroRotator, Params))
+			{
+				Marker->RegionName = FName(*Site.Id);
+				Marker->FactionId = Site.Faction;
+				Marker->MarkerTitle = FText::Format(NSLOCTEXT("DarkAge", "SiteStoneTitle", "{0} Milestone"), FText::FromString(Site.Id));
+			}
 			++Settlements;
 		}
 		else
@@ -184,6 +191,13 @@ void UDAWorldPopulatorSubsystem::PopulateHollow(UWorld& World)
 
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	if (ADALoreMarker* HollowStone = World.SpawnActor<ADALoreMarker>(ADALoreMarker::StaticClass(), FVector(250.f, 250.f, 100.f), FRotator::ZeroRotator, Params))
+	{
+		HollowStone->RegionName = FName(TEXT("Lvl_Hollow"));
+		HollowStone->MarkerTitle = NSLOCTEXT("DarkAge", "HollowStoneTitle", "Hollow Proving Stone");
+		HollowStone->InscriptionText = NSLOCTEXT("DarkAge", "HollowStoneText", "Here blades are weighed and guards broken before a man walks the Sundered Reach.");
+	}
 
 	if (ADAEnemySpawnRegion* Outlaws = World.SpawnActor<ADAEnemySpawnRegion>(ADAEnemySpawnRegion::StaticClass(), FVector(2200.f, 0.f, 100.f), FRotator::ZeroRotator, Params))
 	{

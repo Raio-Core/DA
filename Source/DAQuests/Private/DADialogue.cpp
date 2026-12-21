@@ -278,10 +278,16 @@ void FDADialogueBuilder::Build(const FDADialogueContext& Context, const FDADialo
 	}
 	if (Ranked.Num() < Context.MaxMemoryLines && Context.MaxMemoryLines > 0)
 	{
-		const FString WorldRumour = FDAQuestPremiseCatalog::Get().PickRumour(GetTypeHash(Npc->Id));
+		const FString WorldRumour = FDAQuestPremiseCatalog::Get().PickRumourForFaction(Npc->FactionId, GetTypeHash(Npc->Id));
 		if (!WorldRumour.IsEmpty())
 		{
 			AddLine(EDADialogueTopic::Memory, WorldRumour);
+		}
+		if (Ranked.Num() + 1 < Context.MaxMemoryLines && !Npc->HomeRegion.IsNone() && !Npc->FactionId.IsNone())
+		{
+			const FString RegionLabel = RegionText(Npc->HomeRegion);
+			const FString FactionLabel = FDAWorldNames::Get().FactionName(Npc->FactionId);
+			AddLine(EDADialogueTopic::Memory, FString::Printf(TEXT("In %s, folk still look to %s when trouble rises on the road."), *RegionLabel, *FactionLabel));
 		}
 	}
 

@@ -407,6 +407,7 @@ bool FDAQuestPremisesCatalogTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Deliver/Hunger premise non-empty"), Catalog.PickPremise(EDAQuestKind::Deliver, EDAQuestReason::Hunger, 7).IsEmpty());
 	TestFalse(TEXT("Hunt/Safety premise non-empty"), Catalog.PickPremise(EDAQuestKind::Hunt, EDAQuestReason::Safety, 13).IsEmpty());
 	TestFalse(TEXT("Rumour non-empty"), Catalog.PickRumour(42).IsEmpty());
+	TestFalse(TEXT("Faction rumour non-empty"), Catalog.PickRumourForFaction(FName(TEXT("Faction_EmberCrown")), 3).IsEmpty());
 	return true;
 }
 

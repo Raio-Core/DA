@@ -6,6 +6,7 @@
 #include "Abilities/DAGA_MeleeAttack.h"
 #include "Bank/DABankVault.h"
 #include "Combat/DACombatTuning.h"
+#include "World/DALoreMarker.h"
 #include "Combat/DAProjectile.h"
 #include "Combat/DARespawnShrine.h"
 #include "Items/DAItemDefinition.h"
@@ -313,6 +314,21 @@ bool FDABankTransferTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Over-withdraw rejected atomically"),
 		UDABankComponent::TransferItem(Catalog, BankVault, PlayerBag, Ingot, 5), EDAInventoryResult::NotEnoughItems);
 	TestEqual(TEXT("Bank unchanged after failed withdraw"), BankVault.CountItem(Ingot), 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDALoreMarkerDefaultsTest, "DA.Gameplay.World.LoreMarkerDefaults",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDALoreMarkerDefaultsTest::RunTest(const FString& Parameters)
+{
+	const ADALoreMarker* MarkerCDO = GetDefault<ADALoreMarker>();
+	TestNotNull(TEXT("Lore marker CDO exists"), MarkerCDO);
+	if (MarkerCDO)
+	{
+		TestFalse(TEXT("Default inscription non-empty"), MarkerCDO->FormatInscription().IsEmpty());
+		TestFalse(TEXT("Interaction prompt non-empty"), MarkerCDO->GetInteractionPrompt(nullptr).IsEmpty());
+	}
 	return true;
 }
 

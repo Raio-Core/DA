@@ -43,6 +43,19 @@ public:
 	/** Server: withdraws Amount coins from the bank vault into Wallet. */
 	bool ServerWithdrawCoins(UDAWalletComponent& Wallet, int64 Amount);
 
+	/** Client -> Server validated bank requests (require an ADABankVault within reach). */
+	UFUNCTION(Server, Reliable, BlueprintCallable, Category = "Bank|Requests")
+	void RequestDepositItem(FName ItemId, int32 Count);
+
+	UFUNCTION(Server, Reliable, BlueprintCallable, Category = "Bank|Requests")
+	void RequestWithdrawItem(FName ItemId, int32 Count);
+
+	UFUNCTION(Server, Reliable, BlueprintCallable, Category = "Bank|Requests")
+	void RequestDepositCoins(int64 Amount);
+
+	UFUNCTION(Server, Reliable, BlueprintCallable, Category = "Bank|Requests")
+	void RequestWithdrawCoins(int64 Amount);
+
 	UFUNCTION(BlueprintPure, Category = "Bank")
 	int32 GetStoredItemCount(FName ItemId) const { return VaultInventory.CountItem(ItemId); }
 
