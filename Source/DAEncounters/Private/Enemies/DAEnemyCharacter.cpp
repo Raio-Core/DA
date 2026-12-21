@@ -21,8 +21,10 @@
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAWeaponTypes.h"
+#include "Kismet/GameplayStatics.h"
 #include "Loot/DALootContainer.h"
 #include "Navigation/PathFollowingComponent.h"
+#include "Sound/SoundBase.h"
 #include "Net/UnrealNetwork.h"
 #include "Parties/DAPartySubsystem.h"
 #include "TimerManager.h"
@@ -643,6 +645,10 @@ void ADAEnemyCharacter::MulticastOnDeath_Implementation()
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	if (GetNetMode() != NM_DedicatedServer)
 	{
+		if (DeathSound)
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, DeathSound, GetActorLocation());
+		}
 		// A creature look with a death clip falls over by animation; everything else goes limp.
 		if (!CreatureBody || !CreatureBody->PlayDeath())
 		{
@@ -663,6 +669,11 @@ void ADAEnemyCharacter::OnRep_Telegraph()
 	}
 	LastSeenTelegraphSerial = Telegraph.Serial;
 	TelegraphReceivedTime = GetWorld() ? GetWorld()->GetTimeSeconds() : -1.0;
+
+	if (GetNetMode() != NM_DedicatedServer && TelegraphSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, TelegraphSound, GetActorLocation());
+	}
 
 	if (UAnimMontage* Montage = Telegraph.Montage.LoadSynchronous())
 	{
