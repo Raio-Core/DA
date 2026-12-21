@@ -88,7 +88,7 @@ $UpdateBtn.Enabled = $false
 $script:RemoteManifest = $null
 
 function Get-RunningClients {
-    return Get-Process -Name "DarkAge*","UnrealEditor" -ErrorAction SilentlyContinue
+    return Get-Process -Name "DA","DarkAge*","UnrealEditor" -ErrorAction SilentlyContinue
 }
 
 function Get-LocalCommit {
@@ -161,7 +161,7 @@ $PlayBtn.Add_Click({
     $HostIP = $Parts[0]
     $Port = if ($Parts.Count -gt 1) { [int]$Parts[1] } else { 7777 }
 
-    $PackagedExe = Join-Path $InstallRoot "DarkAge.exe"
+    $PackagedExe = Join-Path $InstallRoot "DA.exe"
     $JoinScript = Join-Path $InstallRoot "scripts\join-client.ps1"
     if (Test-Path $PackagedExe) {
         Start-Process -FilePath $PackagedExe -ArgumentList "${HostIP}:${Port}", "-windowed", "-ResX=1280", "-ResY=720"
