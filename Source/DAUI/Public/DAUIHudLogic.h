@@ -22,4 +22,29 @@ namespace DAUIHudLogic
 
 	/** Invulnerable wins over Dodging, which wins over Ready. */
 	DAUI_API EDodgeState ResolveDodgeState(bool bInvulnerable, bool bDodging);
+
+	enum class ECombatStatus : uint8
+	{
+		Ready,
+		Dead,
+		Downed,
+		PostureBroken,
+		Parrying,
+		Blocking,
+		Healing,
+		Invulnerable,
+	};
+
+	/** Priority: Dead > Downed > PostureBroken > Parrying > Blocking > Healing > Invulnerable > Ready. */
+	DAUI_API ECombatStatus ResolveCombatStatus(
+		bool bDead,
+		bool bDowned,
+		bool bPostureBroken,
+		bool bParrying,
+		bool bBlocking,
+		bool bHealing,
+		bool bInvulnerable);
+
+	DAUI_API FText CombatStatusText(ECombatStatus Status);
+	DAUI_API FLinearColor CombatStatusColor(ECombatStatus Status);
 }

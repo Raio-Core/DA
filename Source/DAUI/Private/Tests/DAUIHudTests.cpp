@@ -9,6 +9,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "DAUIHudLogic.h"
+#include "DAUIRoot.h"
 
 namespace DAUIHudTests
 {
@@ -37,6 +38,34 @@ bool FDAUIHudDodgeTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("start-up or recovery"), DAUIHudLogic::ResolveDodgeState(false, true) == EDodgeState::Dodging);
 	TestTrue(TEXT("i-frames"), DAUIHudLogic::ResolveDodgeState(true, true) == EDodgeState::Invulnerable);
 	TestTrue(TEXT("i-frames win even if the dodging tag lags"), DAUIHudLogic::ResolveDodgeState(true, false) == EDodgeState::Invulnerable);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAUIHudCombatStatusTest, "DA.UI.Hud.CombatStatusPriority", DAUIHudTests::TestFlags)
+bool FDAUIHudCombatStatusTest::RunTest(const FString& Parameters)
+{
+	using ECombatStatus = DAUIHudLogic::ECombatStatus;
+	TestTrue(TEXT("Dead wins over all"),
+		DAUIHudLogic::ResolveCombatStatus(true, true, true, true, true, true, true) == ECombatStatus::Dead);
+	TestTrue(TEXT("Downed wins over posture broken"),
+		DAUIHudLogic::ResolveCombatStatus(false, true, true, false, false, false, false) == ECombatStatus::Downed);
+	TestTrue(TEXT("Parry wins over block"),
+		DAUIHudLogic::ResolveCombatStatus(false, false, false, true, true, false, false) == ECombatStatus::Parrying);
+	TestTrue(TEXT("Healing reported when active"),
+		DAUIHudLogic::ResolveCombatStatus(false, false, false, false, false, true, false) == ECombatStatus::Healing);
+	TestFalse(TEXT("Parry label non-empty"), DAUIHudLogic::CombatStatusText(ECombatStatus::Parrying).IsEmpty());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAUIRootPanelRosterTest, "DA.UI.Root.FullPanelRoster", DAUIHudTests::TestFlags)
+bool FDAUIRootPanelRosterTest::RunTest(const FString& Parameters)
+{
+	const UDAUIRoot* RootCDO = GetDefault<UDAUIRoot>();
+	TestNotNull(TEXT("DAUIRoot CDO exists"), RootCDO);
+	if (RootCDO)
+	{
+		TestEqual(TEXT("Full-featured root has 6 screens"), RootCDO->PanelClasses.Num(), 6);
+	}
 	return true;
 }
 
