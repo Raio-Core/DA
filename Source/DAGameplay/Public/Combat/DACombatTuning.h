@@ -1,0 +1,115 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DataAsset.h"
+#include "Items/DAWeaponTypes.h"
+#include "DACombatTuning.generated.h"
+
+/**
+ * Designer-tunable Stage 1 Combat System parameters.
+ * Lives in UDACombatTuningDataAsset so every parry window, posture break, heavy multiplier,
+ * and downed timer can be tuned without touching C++.
+ */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDACombatTuningSettings
+{
+	GENERATED_BODY()
+
+	/** Opening window (seconds) after raising block that counts as a timed parry. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Block & Parry", meta = (ClampMin = "0.05", ClampMax = "1.0", Units = "s"))
+	float ParryWindowSeconds = 0.22f;
+
+	/** Fraction of incoming HP damage absorbed by a regular block (0.75 = 75% blocked). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Block & Parry", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float BlockDamageMitigation = 0.75f;
+
+	/** Stamina drained from the defender per blocked hit. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Block & Parry", meta = (ClampMin = "0.0"))
+	float BlockStaminaCostPerHit = 12.f;
+
+	/** Posture damage dealt to a blocking defender by a light attack. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Posture", meta = (ClampMin = "0.0"))
+	float PostureDamageFromLight = 15.f;
+
+	/** Posture damage dealt to a blocking defender by a heavy attack. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Posture", meta = (ClampMin = "0.0"))
+	float PostureDamageFromHeavy = 35.f;
+
+	/** Posture damage reflected onto the attacker when the defender lands a timed parry. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Posture", meta = (ClampMin = "0.0"))
+	float ParryAttackerPostureDamage = 45.f;
+
+	/** Stun duration (seconds) when posture reaches zero. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Posture", meta = (ClampMin = "0.2", Units = "s"))
+	float PostureBreakDurationSeconds = 2.5f;
+
+	/** Posture regenerated per second once delay expires. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Posture", meta = (ClampMin = "0.0"))
+	float PostureRegenPerSecond = 12.f;
+
+	/** Seconds after taking posture damage before posture starts regenerating. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Posture", meta = (ClampMin = "0.0", Units = "s"))
+	float PostureRegenDelaySeconds = 2.0f;
+
+	/** Damage multiplier for heavy melee attacks relative to the weapon's light BaseDamage. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Heavy", meta = (ClampMin = "1.0"))
+	float HeavyAttackDamageMultiplier = 1.65f;
+
+	/** Stamina cost multiplier for heavy melee attacks. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Heavy", meta = (ClampMin = "1.0"))
+	float HeavyAttackStaminaMultiplier = 1.75f;
+
+	/** Hit delay / swing duration multiplier for heavy melee attacks. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Heavy", meta = (ClampMin = "1.0"))
+	float HeavyAttackDurationMultiplier = 1.35f;
+
+	/** Seconds a player stays in State.Downed before bleeding out or respawning at a shrine. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Downed", meta = (ClampMin = "1.0", Units = "s"))
+	float DownedDurationSeconds = 20.f;
+
+	/** Fraction of MaxHealth restored when revived from State.Downed. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Downed", meta = (ClampMin = "0.05", ClampMax = "1.0"))
+	float ReviveHealthFraction = 0.35f;
+};
+
+UCLASS(BlueprintType)
+class DAGAMEPLAY_API UDACombatTuningDataAsset : public UDataAsset
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Combat", meta = (ShowOnlyInnerProperties))
+	FDACombatTuningSettings Settings;
+};
+
+/** Outcome of resolving an incoming hit against a defender's Block / Parry / Posture state. */
+struct DAGAMEPLAY_API FDADefenseResolution
+{
+	bool bParried = false;
+	bool bBlocked = false;
+	bool bPostureBroken = false;
+	float FinalHealthDamage = 0.f;
+	float DefenderPostureDamage = 0.f;
+	float DefenderStaminaCost = 0.f;
+	float AttackerPostureDamage = 0.f;
+};
+
+/** Pure, deterministic combat math helpers for Stage 1 (testable without a UWorld). */
+struct DAGAMEPLAY_API FDACombatRules
+{
+	static FDADefenseResolution ResolveDefense(
+		float IncomingDamage,
+		bool bDefenderInvulnerable,
+		bool bDefenderParrying,
+		bool bDefenderBlocking,
+		bool bHeavyAttack,
+		float DefenderCurrentPosture,
+		float DefenderCurrentStamina,
+		const FDACombatTuningSettings& Tuning);
+
+	static FDAWeaponStats ComputeHeavyStats(
+		const FDAWeaponStats& LightStats,
+		const FDACombatTuningSettings& Tuning);
+};

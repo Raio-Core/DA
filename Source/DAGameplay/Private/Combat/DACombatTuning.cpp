@@ -1,0 +1,67 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "Combat/DACombatTuning.h"
+
+FDADefenseResolution FDACombatRules::ResolveDefense(
+	float IncomingDamage,
+	bool bDefenderInvulnerable,
+	bool bDefenderParrying,
+	bool bDefenderBlocking,
+	bool bHeavyAttack,
+	float DefenderCurrentPosture,
+	float DefenderCurrentStamina,
+	const FDACombatTuningSettings& Tuning)
+{
+	FDADefenseResolution Out;
+	const float CleanDamage = FMath::Max(0.f, IncomingDamage);
+	if (CleanDamage <= 0.f || bDefenderInvulnerable)
+	{
+		return Out;
+	}
+
+	if (bDefenderParrying)
+	{
+		Out.bParried = true;
+		Out.FinalHealthDamage = 0.f;
+		Out.AttackerPostureDamage = FMath::Max(0.f, Tuning.ParryAttackerPostureDamage);
+		return Out;
+	}
+
+	if (bDefenderBlocking)
+	{
+		Out.bBlocked = true;
+		const float Mitigation = FMath::Clamp(Tuning.BlockDamageMitigation, 0.f, 1.f);
+		const float BasePostureDmg = bHeavyAttack ? Tuning.PostureDamageFromHeavy : Tuning.PostureDamageFromLight;
+		Out.DefenderPostureDamage = FMath::Max(0.f, BasePostureDmg);
+		Out.DefenderStaminaCost = FMath::Min(FMath::Max(0.f, DefenderCurrentStamina), FMath::Max(0.f, Tuning.BlockStaminaCostPerHit));
+
+		const float RemainingPosture = DefenderCurrentPosture - Out.DefenderPostureDamage;
+		if (RemainingPosture <= 0.f || DefenderCurrentStamina < Tuning.BlockStaminaCostPerHit)
+		{
+			Out.bPostureBroken = true;
+			// Guard-break hit leaks full unmitigated damage when posture collapses.
+			Out.FinalHealthDamage = CleanDamage;
+		}
+		else
+		{
+			Out.FinalHealthDamage = CleanDamage * (1.f - Mitigation);
+		}
+		return Out;
+	}
+
+	Out.FinalHealthDamage = CleanDamage;
+	return Out;
+}
+
+FDAWeaponStats FDACombatRules::ComputeHeavyStats(
+	const FDAWeaponStats& LightStats,
+	const FDACombatTuningSettings& Tuning)
+{
+	FDAWeaponStats Heavy = LightStats;
+	Heavy.BaseDamage *= FMath::Max(1.f, Tuning.HeavyAttackDamageMultiplier);
+	Heavy.StaminaCost *= FMath::Max(1.f, Tuning.HeavyAttackStaminaMultiplier);
+	const float DurMult = FMath::Max(1.f, Tuning.HeavyAttackDurationMultiplier);
+	Heavy.HitDelay *= DurMult;
+	Heavy.SwingDuration *= DurMult;
+	return Heavy;
+}
