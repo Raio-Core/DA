@@ -19,6 +19,8 @@
 #include "DAUIFormat.h"
 #include "DAUIMapPanel.h"
 #include "DAUIMarketPanel.h"
+#include "DAUIQuestPanel.h"
+#include "DAUISettingsPanel.h"
 #include "DAUITheme.h"
 #include "DAUIWidgets.h"
 #include "Economy/DAWalletComponent.h"
@@ -29,7 +31,14 @@
 UDAUIRoot::UDAUIRoot(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
-	PanelClasses = { UDAUICharacterPanel::StaticClass(), UDAUIMarketPanel::StaticClass(), UDAUIMapPanel::StaticClass(), UDAUIBountyPanel::StaticClass() };
+	PanelClasses = {
+		UDAUICharacterPanel::StaticClass(),
+		UDAUIQuestPanel::StaticClass(),
+		UDAUIMarketPanel::StaticClass(),
+		UDAUIMapPanel::StaticClass(),
+		UDAUIBountyPanel::StaticClass(),
+		UDAUISettingsPanel::StaticClass()
+	};
 }
 
 TSharedRef<SWidget> UDAUIRoot::RebuildWidget()
