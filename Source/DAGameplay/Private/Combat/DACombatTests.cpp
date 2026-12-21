@@ -2,6 +2,7 @@
 
 #include "Misc/AutomationTest.h"
 #include "Abilities/DAGA_Block.h"
+#include "Abilities/DAGA_Heal.h"
 #include "Abilities/DAGA_MeleeAttack.h"
 #include "Combat/DACombatTuning.h"
 #include "DAGameplayTags.h"
@@ -150,6 +151,40 @@ bool FDACombatReviveHealthTest::RunTest(const FString& Parameters)
 	FDACombatTuningSettings Tuning;
 	TestEqual(TEXT("Revive restores 35% of 200 MaxHealth"), FDACombatRules::ComputeReviveHealth(200.f, Tuning), 70.f);
 	TestEqual(TEXT("Zero MaxHealth returns 0 safely"), FDACombatRules::ComputeReviveHealth(0.f, Tuning), 0.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatHealAbilityDefaultsTest, "DA.Gameplay.Combat.HealAbilityDefaults",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDACombatHealAbilityDefaultsTest::RunTest(const FString& Parameters)
+{
+	const UDAGA_Heal* HealCDO = GetDefault<UDAGA_Heal>();
+	TestNotNull(TEXT("Heal ability CDO exists"), HealCDO);
+	if (HealCDO)
+	{
+		TestTrue(TEXT("Heal binds Input.Heal"), HealCDO->InputTag == DAGameplayTags::Input_Heal);
+		TestTrue(TEXT("Heal carries Ability.Heal"),
+			HealCDO->GetAssetTags().HasTagExact(DAGameplayTags::Ability_Heal));
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatBandageRulesTest, "DA.Gameplay.Combat.BandageHealRules",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDACombatBandageRulesTest::RunTest(const FString& Parameters)
+{
+	FDACombatTuningSettings Tuning;
+	TestFalse(TEXT("Cannot bandage at full health"), FDACombatRules::CanBandageHeal(100.f, 100.f, 10.f, false, Tuning));
+	TestFalse(TEXT("Cannot bandage while busy in combat"), FDACombatRules::CanBandageHeal(60.f, 100.f, 10.f, true, Tuning));
+	TestFalse(TEXT("Cannot bandage before out-of-combat delay"), FDACombatRules::CanBandageHeal(60.f, 100.f, 2.f, false, Tuning));
+	TestTrue(TEXT("Can bandage out of combat when injured"), FDACombatRules::CanBandageHeal(60.f, 100.f, 5.f, false, Tuning));
+
+	const float TickHeal = FDACombatRules::ComputeBandageTickHeal(60.f, 100.f, Tuning.BandageTotalHeal, Tuning.BandageDurationSeconds, Tuning.BandageTickIntervalSeconds);
+	TestEqual(TEXT("Bandage heals 5 HP per 0.5s tick (45 over 4.5s)"), TickHeal, 5.f);
+	const float ClampedTick = FDACombatRules::ComputeBandageTickHeal(98.f, 100.f, Tuning.BandageTotalHeal, Tuning.BandageDurationSeconds, Tuning.BandageTickIntervalSeconds);
+	TestEqual(TEXT("Bandage tick clamps at MaxHealth"), ClampedTick, 2.f);
 	return true;
 }
 

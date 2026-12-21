@@ -3,6 +3,7 @@
 #include "DACharacterBase.h"
 #include "Abilities/DAGA_Block.h"
 #include "Abilities/DAGA_Dodge.h"
+#include "Abilities/DAGA_Heal.h"
 #include "Abilities/DAGA_MeleeAttack.h"
 #include "Combat/DACombatTuning.h"
 #include "Components/CapsuleComponent.h"
@@ -27,6 +28,7 @@ ADACharacterBase::ADACharacterBase(const FObjectInitializer& ObjectInitializer)
 	StartupAbilities.Add(UDAGA_HeavyAttack::StaticClass());
 	StartupAbilities.Add(UDAGA_Block::StaticClass());
 	StartupAbilities.Add(UDAGA_Dodge::StaticClass());
+	StartupAbilities.Add(UDAGA_Heal::StaticClass());
 	DefaultAttributesEffect = UDAGE_PlayerDefaultAttributes::StaticClass();
 }
 

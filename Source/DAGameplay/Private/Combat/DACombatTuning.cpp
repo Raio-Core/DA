@@ -96,3 +96,32 @@ float FDACombatRules::ComputeReviveHealth(
 	const float Fraction = FMath::Clamp(Tuning.ReviveHealthFraction, 0.05f, 1.f);
 	return FMath::Clamp(MaxHealth * Fraction, 1.f, MaxHealth);
 }
+
+bool FDACombatRules::CanBandageHeal(
+	float CurrentHealth,
+	float MaxHealth,
+	float SecondsSinceCombat,
+	bool bBusyInCombat,
+	const FDACombatTuningSettings& Tuning)
+{
+	if (bBusyInCombat || MaxHealth <= 0.f || CurrentHealth <= 0.f || CurrentHealth >= MaxHealth)
+	{
+		return false;
+	}
+	return SecondsSinceCombat >= FMath::Max(0.f, Tuning.BandageOutOfCombatDelaySeconds);
+}
+
+float FDACombatRules::ComputeBandageTickHeal(
+	float CurrentHealth,
+	float MaxHealth,
+	float TotalHeal,
+	float DurationSeconds,
+	float TickIntervalSeconds)
+{
+	if (MaxHealth <= 0.f || CurrentHealth >= MaxHealth || TotalHeal <= 0.f || DurationSeconds <= 0.f || TickIntervalSeconds <= 0.f)
+	{
+		return 0.f;
+	}
+	const float RawTick = TotalHeal * (TickIntervalSeconds / DurationSeconds);
+	return FMath::Clamp(RawTick, 0.f, MaxHealth - CurrentHealth);
+}
