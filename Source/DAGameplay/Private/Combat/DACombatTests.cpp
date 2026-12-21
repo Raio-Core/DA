@@ -4,6 +4,7 @@
 #include "Abilities/DAGA_Block.h"
 #include "Abilities/DAGA_Heal.h"
 #include "Abilities/DAGA_MeleeAttack.h"
+#include "Bank/DABankVault.h"
 #include "Combat/DACombatTuning.h"
 #include "Combat/DAProjectile.h"
 #include "Combat/DARespawnShrine.h"
@@ -268,6 +269,50 @@ bool FDACombatExpandedCatalogTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Item_SteelPlate preset exists"), Items.Contains(FName(TEXT("Item_SteelPlate"))));
 	TestTrue(TEXT("Recipe_SteelSword preset exists"), Recipes.Contains(FName(TEXT("Recipe_SteelSword"))));
 	TestTrue(TEXT("Recipe_Bandage preset exists"), Recipes.Contains(FName(TEXT("Recipe_Bandage"))));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDABankTransferTest, "DA.Gameplay.Bank.DepositWithdrawItems",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDABankTransferTest::RunTest(const FString& Parameters)
+{
+	struct FStubCatalog : public FDAItemCatalog
+	{
+		TStrongObjectPtr<UDAItemDefinition> Def;
+		virtual const UDAItemDefinition* FindItemDefinition(FName ItemId) const override
+		{
+			return ItemId == FName(TEXT("Item_IronIngot")) ? Def.Get() : nullptr;
+		}
+		virtual const UDARecipeDefinition* FindRecipeDefinition(FName RecipeId) const override
+		{
+			return nullptr;
+		}
+	};
+	FStubCatalog Catalog;
+	Catalog.Def.Reset(DAItemPresets::CreateItem(FName(TEXT("Item_IronIngot")), GetTransientPackage()));
+
+	FDAInventory PlayerBag;
+	PlayerBag.Initialize(4, 0.f);
+	FDAInventory BankVault;
+	BankVault.Initialize(10, 0.f);
+
+	const FName Ingot(TEXT("Item_IronIngot"));
+	TestEqual(TEXT("Seed player bag"), PlayerBag.AddItem(Catalog, Ingot, 5), EDAInventoryResult::Success);
+
+	TestEqual(TEXT("Deposit 3 ingots into bank"),
+		UDABankComponent::TransferItem(Catalog, PlayerBag, BankVault, Ingot, 3), EDAInventoryResult::Success);
+	TestEqual(TEXT("Player holds 2"), PlayerBag.CountItem(Ingot), 2);
+	TestEqual(TEXT("Bank holds 3"), BankVault.CountItem(Ingot), 3);
+
+	TestEqual(TEXT("Withdraw 2 ingots back"),
+		UDABankComponent::TransferItem(Catalog, BankVault, PlayerBag, Ingot, 2), EDAInventoryResult::Success);
+	TestEqual(TEXT("Player holds 4"), PlayerBag.CountItem(Ingot), 4);
+	TestEqual(TEXT("Bank holds 1"), BankVault.CountItem(Ingot), 1);
+
+	TestEqual(TEXT("Over-withdraw rejected atomically"),
+		UDABankComponent::TransferItem(Catalog, BankVault, PlayerBag, Ingot, 5), EDAInventoryResult::NotEnoughItems);
+	TestEqual(TEXT("Bank unchanged after failed withdraw"), BankVault.CountItem(Ingot), 1);
 	return true;
 }
 
