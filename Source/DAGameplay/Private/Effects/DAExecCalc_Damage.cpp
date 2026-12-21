@@ -5,6 +5,7 @@
 #include "DAAttributeSet.h"
 #include "DAGameplayEffectContext.h"
 #include "DAGameplayTags.h"
+#include "Dice/DADiceSubsystem.h"
 #include "Items/DAWeaponTypes.h"
 #include "Parties/DAPartySubsystem.h"
 #include "Season/DASeasonSubsystem.h"
@@ -77,7 +78,32 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 	float DamageReduction = 0.f;
 	ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(DamageStatics().DamageReductionDef, EvalParams, DamageReduction);
 
-	const bool bCritical = FMath::FRandRange(0.f, 100.f) < FMath::Clamp(CritChance, 0.f, 100.f);
+	bool bCritical = FMath::FRandRange(0.f, 100.f) < FMath::Clamp(CritChance, 0.f, 100.f);
+	if (UDADiceSubsystem* Dice = UDADiceSubsystem::Get(ExecutionParams.GetTargetAbilitySystemComponent()
+		? ExecutionParams.GetTargetAbilitySystemComponent()->GetAvatarActor() : nullptr))
+	{
+		if (Dice->IsDnDRollsEnabled())
+		{
+			const int32 AttackMod = FMath::RoundToInt(FMath::Clamp(CritChance, 0.f, 100.f) / 5.f);
+			const int32 DefenseDC = 10 + FMath::RoundToInt(FMath::Clamp(DamageReduction, 0.f, 100.f) / 10.f);
+			const FDADiceRollResult AttackRoll = Dice->PerformSkillCheck(TEXT("Attack"), AttackMod, DefenseDC);
+			if (AttackRoll.bCriticalSuccess)
+			{
+				bCritical = true;
+				Damage *= 1.25f;
+			}
+			else if (AttackRoll.bCriticalFailure)
+			{
+				bCritical = false;
+				Damage *= 0.25f;
+			}
+			else if (!AttackRoll.bSuccess)
+			{
+				bCritical = false;
+				Damage *= 0.55f;
+			}
+		}
+	}
 	if (bCritical)
 	{
 		Damage *= 1.f + FMath::Max(CritDamage, 0.f) / 100.f;

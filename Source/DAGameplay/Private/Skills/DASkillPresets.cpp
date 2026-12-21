@@ -98,5 +98,15 @@ TArray<FDASkillSpec> DASkillPresets::MakeAll()
 		 TEXT("Recipe_WoodShield"), TEXT("Recipe_Staff")}));
 	All.Add(Crafting(TEXT("Skill_Cooking"), TEXT("Cooking"), TEXT("Roasting and salting meat, baking bread, and preparing field remedies."),
 		{TEXT("Recipe_CookMeat"), TEXT("Recipe_SaltMeat"), TEXT("Recipe_BakeBread"), TEXT("Recipe_Bandage"), TEXT("Recipe_HealingPoultice")}));
+	{
+		FDASkillSpec Spec = Make(TEXT("Skill_Acrobatics"), TEXT("Acrobatics"),
+			TEXT("Vaulting, mantling obstacles, and agile footwork. Higher skill speeds up vaults and increases mantle reach."),
+			EDASkillCategory::Other);
+		AddActivity(Spec, MovementPrefix, TEXT("Vault"), 75.f, 15.f);
+		AddActivity(Spec, MovementPrefix, TEXT("Mantle"), 90.f, 25.f);
+		AddActivity(Spec, MovementPrefix, TEXT("Dash"), 45.f, 10.f);
+		AddEffect(Spec, EDASkillEffect::StaminaCost, -0.35f);
+		All.Add(Spec);
+	}
 	return All;
 }

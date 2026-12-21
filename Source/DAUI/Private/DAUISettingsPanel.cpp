@@ -12,6 +12,7 @@
 #include "Components/VerticalBoxSlot.h"
 #include "DAUIMinimapSettings.h"
 #include "DAUISettings.h"
+#include "Dice/DADiceSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "DAUISettingsPanel"
 
@@ -59,6 +60,9 @@ UWidget* UDAUISettingsPanel::BuildLayout(UWidgetTree& Tree)
 	AddToggle(LOCTEXT("ShowMinimap", "Show Corner Minimap"), MinimapToggle);
 	MinimapToggle->OnCheckStateChanged.AddDynamic(this, &UDAUISettingsPanel::HandleMinimapChanged);
 
+	AddToggle(LOCTEXT("EnableDnDRolls", "D&D d20 Randomness Rolls"), DnDRollsToggle);
+	DnDRollsToggle->OnCheckStateChanged.AddDynamic(this, &UDAUISettingsPanel::HandleDnDRollsChanged);
+
 	StatusText = DAUIBuild::Text(Tree, FText::GetEmpty(), 13);
 	LeftCol->AddChildToVerticalBox(StatusText)->SetPadding(FMargin(0.f, 12.f, 0.f, 0.f));
 
@@ -78,6 +82,7 @@ UWidget* UDAUISettingsPanel::BuildLayout(UWidgetTree& Tree)
 	AddKeybindRow(Tree, RightCol, LOCTEXT("KeyX", "X"), LOCTEXT("ActHeal", "Apply Bandage (Out of Combat)"));
 	AddKeybindRow(Tree, RightCol, LOCTEXT("KeyTab", "Tab"), LOCTEXT("ActLock", "Toggle Target Lock-On"));
 	AddKeybindRow(Tree, RightCol, LOCTEXT("KeyShift", "L-Shift"), LOCTEXT("ActSprint", "Sprint"));
+	AddKeybindRow(Tree, RightCol, LOCTEXT("KeySpace", "Space"), LOCTEXT("ActVault", "Jump / Vault / Mantle (Acrobatics)"));
 	AddKeybindRow(Tree, RightCol, LOCTEXT("KeyE", "E"), LOCTEXT("ActInteract", "Interact / Talk / Loot"));
 
 	SyncFromSettings();
@@ -98,6 +103,11 @@ void UDAUISettingsPanel::SyncFromSettings()
 	if (MinimapToggle)
 	{
 		MinimapToggle->SetIsChecked(GetDefault<UDAUIMinimapSettings>()->bEnabled);
+	}
+	if (DnDRollsToggle)
+	{
+		const UDADiceSubsystem* Dice = UDADiceSubsystem::Get(this);
+		DnDRollsToggle->SetIsChecked(Dice ? Dice->IsDnDRollsEnabled() : true);
 	}
 }
 
@@ -120,6 +130,20 @@ void UDAUISettingsPanel::HandleMinimapChanged(bool bChecked)
 	if (StatusText)
 	{
 		DAUIBuild::SetFeedback(StatusText, LOCTEXT("Saved", "Preference saved."), true);
+	}
+}
+
+void UDAUISettingsPanel::HandleDnDRollsChanged(bool bChecked)
+{
+	if (UDADiceSubsystem* Dice = UDADiceSubsystem::Get(this))
+	{
+		Dice->SetDnDRollsEnabled(bChecked);
+	}
+	if (StatusText)
+	{
+		DAUIBuild::SetFeedback(StatusText,
+			bChecked ? LOCTEXT("DnDOn", "D&D d20 rolls enabled.") : LOCTEXT("DnDOff", "D&D d20 rolls disabled."),
+			true);
 	}
 }
 

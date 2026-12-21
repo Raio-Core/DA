@@ -491,6 +491,13 @@ void ADAPlayerCharacter::Look(const FInputActionValue& Value)
 
 void ADAPlayerCharacter::PlayerJump()
 {
+	if (UDACharacterMovementComponent* Move = Cast<UDACharacterMovementComponent>(GetCharacterMovement()))
+	{
+		if (Move->TryVaultOrMantle())
+		{
+			return;
+		}
+	}
 	if (CanCharacterJump())
 	{
 		Jump();

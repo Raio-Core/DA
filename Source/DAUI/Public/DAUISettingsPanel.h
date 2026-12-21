@@ -28,10 +28,12 @@ protected:
 private:
 	UFUNCTION() void HandleNameplatesChanged(bool bChecked);
 	UFUNCTION() void HandleMinimapChanged(bool bChecked);
+	UFUNCTION() void HandleDnDRollsChanged(bool bChecked);
 
 	void SyncFromSettings();
 
 	UPROPERTY(Transient) TObjectPtr<UCheckBox> NameplatesToggle;
 	UPROPERTY(Transient) TObjectPtr<UCheckBox> MinimapToggle;
+	UPROPERTY(Transient) TObjectPtr<UCheckBox> DnDRollsToggle;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> StatusText;
 };
