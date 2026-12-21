@@ -20,7 +20,7 @@ if ($PackageWin64) {
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     $ClientZip = Join-Path $StageDir "DarkAge-Win64.zip"
     if (Test-Path $ClientZip) { Remove-Item $ClientZip -Force }
-    Compress-Archive -Path (Join-Path $ArchiveDir "Windows\*") -DestinationPath $ClientZip
+    Compress-Archive -Path (Join-Path $ArchiveDir "*") -DestinationPath $ClientZip
     $PackageUrl = "https://raiocore.raioix.com/downloads/darkage/DarkAge-Win64.zip"
 }
 
