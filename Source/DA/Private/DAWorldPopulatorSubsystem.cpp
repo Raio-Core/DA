@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DAWorldPopulatorSubsystem.h"
+#include "Bank/DABankVault.h"
 #include "Combat/DARespawnShrine.h"
 #include "Crafting/DACraftingStation.h"
 #include "Dom/JsonObject.h"
@@ -107,6 +108,7 @@ void UDAWorldPopulatorSubsystem::SpawnSettlementKit(UWorld& World, const FVector
 	{
 		Shrine->ShrineName = ShrineLabel;
 	}
+	World.SpawnActor<ADABankVault>(ADABankVault::StaticClass(), Center + FVector(0.f, -350.f, 0.f), FRotator::ZeroRotator, Params);
 
 	const TArray<FVector> StationOffsets = {
 		FVector(400.f, 0.f, 0.f),
