@@ -101,6 +101,20 @@ void ADAPlayerCharacter::Tick(float DeltaTime)
 		}
 	}
 
+	if (IsLocallyControlled())
+	{
+		const UDACharacterMovementComponent* LocalMovement = Cast<UDACharacterMovementComponent>(GetCharacterMovement());
+		const float TargetFov = (LocalMovement && LocalMovement->IsSprintingNow()) ? SprintFieldOfView : BaseFieldOfView;
+		if (FirstPersonCamera)
+		{
+			FirstPersonCamera->SetFieldOfView(FMath::FInterpTo(FirstPersonCamera->FieldOfView, TargetFov, DeltaTime, FovInterpSpeed));
+		}
+		if (ThirdPersonCamera)
+		{
+			ThirdPersonCamera->SetFieldOfView(FMath::FInterpTo(ThirdPersonCamera->FieldOfView, TargetFov, DeltaTime, FovInterpSpeed));
+		}
+	}
+
 	if (HasAuthority())
 	{
 		const UDACharacterMovementComponent* Movement = Cast<UDACharacterMovementComponent>(GetCharacterMovement());
