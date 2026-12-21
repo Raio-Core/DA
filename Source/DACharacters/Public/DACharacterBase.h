@@ -9,9 +9,11 @@
 
 class UDAAbilitySystemComponent;
 class UDAAttributeSet;
+class UAnimMontage;
 class UDACombatTuningDataAsset;
 class UGameplayAbility;
 class UGameplayEffect;
+class USoundBase;
 
 /**
  * Base for all DarkAge characters. Player characters use the ASC that lives on ADAPlayerState;
@@ -47,6 +49,24 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Abilities")
 	void ServerExecuteDowned(AActor* Executor);
 
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Animation")
+	TObjectPtr<UAnimMontage> HitReactionMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Animation")
+	TObjectPtr<UAnimMontage> PostureBreakMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Animation")
+	TObjectPtr<UAnimMontage> DeathMontage;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Audio")
+	TObjectPtr<USoundBase> HitSound;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Audio")
+	TObjectPtr<USoundBase> PostureBreakSound;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Combat|Audio")
+	TObjectPtr<USoundBase> DeathSound;
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -72,6 +92,15 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Combat")
 	TObjectPtr<UDACombatTuningDataAsset> CombatTuning;
 
+	UFUNCTION(BlueprintImplementableEvent, Category = "Combat|Animation")
+	void OnHitReactionCosmetic();
+
+	UFUNCTION(BlueprintImplementableEvent, Category = "Combat|Animation")
+	void OnPostureBrokenCosmetic();
+
+	UFUNCTION(BlueprintImplementableEvent, Category = "Combat|Animation")
+	void OnDeathCosmetic();
+
 	/** Binds actor info to the player state's ASC. Runs on server (possession) and owning/simulated clients. */
 	virtual void InitAbilitySystem();
 
@@ -86,6 +115,12 @@ protected:
 
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastOnDeath();
+
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastOnPostureBroken();
+
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastOnHitReaction();
 
 	void ServerRespawn();
 

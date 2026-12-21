@@ -5,9 +5,12 @@
 #include "Abilities/DAGA_Dodge.h"
 #include "Abilities/DAGA_Heal.h"
 #include "Abilities/DAGA_MeleeAttack.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
 #include "Combat/DACombatTuning.h"
 #include "Combat/DARespawnShrine.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
 #include "DAGameplayTags.h"
@@ -15,6 +18,8 @@
 #include "Effects/DAGameplayEffects.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameModeBase.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 #include "TimerManager.h"
 #include "Zones/DAZoneRiskSubsystem.h"
 
@@ -220,6 +225,7 @@ void ADACharacterBase::HandlePostureBroken(AActor* PostureInstigator)
 	const FDACombatTuningSettings Tuning = CombatTuning ? CombatTuning->Settings : FDACombatTuningSettings();
 	ASC->SetLooseGameplayTagCount(DAGameplayTags::State_PostureBroken, 1, EGameplayTagReplicationState::TagOnly);
 	ASC->CancelAllAbilities();
+	MulticastOnPostureBroken();
 	GetWorldTimerManager().SetTimer(PostureBreakTimer, this, &ADACharacterBase::OnPostureBreakExpired,
 		FMath::Max(0.2f, Tuning.PostureBreakDurationSeconds), false);
 }
@@ -245,9 +251,55 @@ void ADACharacterBase::MulticastOnDeath_Implementation()
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	if (GetNetMode() != NM_DedicatedServer)
 	{
-		GetMesh()->SetCollisionProfileName(TEXT("Ragdoll"));
-		GetMesh()->SetSimulatePhysics(true);
+		if (DeathSound)
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, DeathSound, GetActorLocation());
+		}
+		if (DeathMontage && GetMesh() && GetMesh()->GetAnimInstance())
+		{
+			GetMesh()->GetAnimInstance()->Montage_Play(DeathMontage);
+		}
+		else
+		{
+			GetMesh()->SetCollisionProfileName(TEXT("Ragdoll"));
+			GetMesh()->SetSimulatePhysics(true);
+		}
+		OnDeathCosmetic();
 	}
+}
+
+void ADACharacterBase::MulticastOnPostureBroken_Implementation()
+{
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	if (PostureBreakSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, PostureBreakSound, GetActorLocation());
+	}
+	if (PostureBreakMontage && GetMesh() && GetMesh()->GetAnimInstance())
+	{
+		GetMesh()->GetAnimInstance()->Montage_Play(PostureBreakMontage);
+	}
+	OnPostureBrokenCosmetic();
+}
+
+void ADACharacterBase::MulticastOnHitReaction_Implementation()
+{
+	if (GetNetMode() == NM_DedicatedServer || IsDead())
+	{
+		return;
+	}
+	if (HitSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, HitSound, GetActorLocation());
+	}
+	if (HitReactionMontage && GetMesh() && GetMesh()->GetAnimInstance())
+	{
+		GetMesh()->GetAnimInstance()->Montage_Play(HitReactionMontage);
+	}
+	OnHitReactionCosmetic();
 }
 
 void ADACharacterBase::ServerRespawn()
