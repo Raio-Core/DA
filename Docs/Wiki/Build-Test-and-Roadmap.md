@@ -1,10 +1,22 @@
 # Build, Testing & Release Roadmap
 
-## Local Build & Test (Unreal Engine 5.9 · Win64)
-1. Open `DA.uproject` or generate Visual Studio / Rider project files.
-2. Build `DAEditor` (`Development Editor | Win64`).
-3. Run the automated verification suite via `scripts/build-and-test.ps1` or Unreal's Automation Test runner filtering for `DA.`:
-   - Current baseline on `master`: **425 / 425 `DA.` tests passing**.
+## Local Build & Test (Unreal Engine 5.9 · Win64 & macOS)
+1. Open `DA.uproject` or generate Visual Studio / Xcode / Rider project files.
+2. Build & run the full `DA.` automation suite:
+   - **Windows PC**: `.\scripts\build-and-test.ps1`
+   - **macOS**: `./scripts/build-and-test.sh` (set `UE_ENGINE_DIR` if UE 5.9 is not in `/Users/Shared/Epic Games/UE_5.9`)
+   - Current baseline on `master`: **426 / 426 `DA.` tests passing**.
+
+## 24/7 Hosting & Cross-Machine Debugging (PC & Mac)
+1. **Start the 24/7 Dedicated Server** (auto-restart watchdog, logs in `Saved/Logs/Server_*.log`, UDP port `7777`):
+   - **Windows PC**: `.\scripts\host-server.ps1 -Map Lvl_SunderedReach -Port 7777`
+   - **macOS**: `./scripts/host-server.sh Lvl_SunderedReach 7777`
+   - Use `-Map Lvl_Hollow` / `Lvl_Hollow` for the combat arena.
+2. **Join & Debug from PC or Mac**:
+   - **Windows Client**: `.\scripts\join-client.ps1 -Server <HOST_IP> -Port 7777`
+   - **macOS Client**: `./scripts/join-client.sh <HOST_IP> 7777`
+   - Open UDP port `7777` on the host firewall for LAN cross-play (`PC <-> Mac`).
+   - Debug console commands on server/client: `da.Debug.LogMovement 1`, `da time`, `da skip`, `F10` Admin Panel.
 
 ## Release Roadmap Summary (see `ToDo/DarkAge-Release-ToDo.md`)
 - **Stage 0 (Backlog & Polish):**
