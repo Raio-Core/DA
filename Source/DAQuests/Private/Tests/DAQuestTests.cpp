@@ -12,6 +12,7 @@
 #include "DANpcSocial.h"
 #include "DADialogue.h"
 #include "DAQuestGenerator.h"
+#include "DAQuestPremises.h"
 #include "DAQuestPurse.h"
 #include "DAQuestRules.h"
 #include "Items/DAItemDefinition.h"
@@ -394,6 +395,18 @@ bool FDADialogueNeedAndQuestTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Just now"), FDADialogueBuilder::DescribeWhen(100.0, 50.0, 0.0), FString(TEXT("just now")));
 	TestEqual(TEXT("Yesterday"), FDADialogueBuilder::DescribeWhen(24.0 * 3600.0, 0.0, 0.0), FString(TEXT("yesterday")));
 	TestEqual(TEXT("Three days"), FDADialogueBuilder::DescribeWhen(72.0 * 3600.0, 0.0, 0.0), FString(TEXT("3 days ago")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAQuestPremisesCatalogTest, "DA.Quests.Premises.LoadsWorldData", DAQuestTests::Flags)
+bool FDAQuestPremisesCatalogTest::RunTest(const FString& Parameters)
+{
+	const FDAQuestPremiseCatalog& Catalog = FDAQuestPremiseCatalog::Get();
+	TestTrue(TEXT("QuestPremises.json loaded"), Catalog.NumPremises() > 100);
+	TestTrue(TEXT("Rumours.json loaded"), Catalog.NumRumours() > 100);
+	TestFalse(TEXT("Deliver/Hunger premise non-empty"), Catalog.PickPremise(EDAQuestKind::Deliver, EDAQuestReason::Hunger, 7).IsEmpty());
+	TestFalse(TEXT("Hunt/Safety premise non-empty"), Catalog.PickPremise(EDAQuestKind::Hunt, EDAQuestReason::Safety, 13).IsEmpty());
+	TestFalse(TEXT("Rumour non-empty"), Catalog.PickRumour(42).IsEmpty());
 	return true;
 }
 
