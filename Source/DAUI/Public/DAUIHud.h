@@ -48,10 +48,11 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> PostureText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> DodgeText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> CombatStatusText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> SupplyText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> PromptText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> ToastText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> ControlsText;
-	UPROPERTY(Transient) TObjectPtr<UTextBlock> CompassText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> WorldClockText;
 	UPROPERTY(Transient) TObjectPtr<UVerticalBox> LockOnBox;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> LockOnNameText;
 	UPROPERTY(Transient) TObjectPtr<UProgressBar> LockOnHealthBar;

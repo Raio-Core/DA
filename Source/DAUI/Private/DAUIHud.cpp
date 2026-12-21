@@ -23,6 +23,8 @@
 #include "DAUIPartyFrame.h"
 #include "DAUISettings.h"
 #include "GameFramework/PlayerController.h"
+#include "Items/DAInventoryComponent.h"
+#include "World/DAWorldEnvironment.h"
 #include "DAUIWidgets.h"
 
 #define LOCTEXT_NAMESPACE "DAUIHud"
@@ -67,6 +69,8 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 		Vitals->AddChildToVerticalBox(CombatStatusText);
 		DodgeText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 12);
 		Vitals->AddChildToVerticalBox(DodgeText);
+		SupplyText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 12, DAUIBuild::DimTextColor());
+		Vitals->AddChildToVerticalBox(SupplyText);
 
 		UCanvasPanelSlot* VitalsSlot = Canvas->AddChildToCanvas(Vitals);
 		VitalsSlot->SetAnchors(FAnchors(0.f, 1.f, 0.f, 1.f));
@@ -74,13 +78,13 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 		VitalsSlot->SetPosition(FVector2D(24.f, -24.f));
 		VitalsSlot->SetAutoSize(true);
 
-		// Compass, top centre.
-		CompassText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 18, DAUIBuild::AccentColor());
-		UCanvasPanelSlot* CompassSlot = Canvas->AddChildToCanvas(CompassText);
-		CompassSlot->SetAnchors(FAnchors(0.5f, 0.f, 0.5f, 0.f));
-		CompassSlot->SetAlignment(FVector2D(0.5f, 0.f));
-		CompassSlot->SetPosition(FVector2D(0.f, 16.f));
-		CompassSlot->SetAutoSize(true);
+		// World Clock, Season & Weather, top centre (replaces redundant large compass; minimap has its own compass).
+		WorldClockText = DAUIBuild::BoldText(*WidgetTree, FText::GetEmpty(), 15, DAUIBuild::AccentColor());
+		UCanvasPanelSlot* ClockSlot = Canvas->AddChildToCanvas(WorldClockText);
+		ClockSlot->SetAnchors(FAnchors(0.5f, 0.f, 0.5f, 0.f));
+		ClockSlot->SetAlignment(FVector2D(0.5f, 0.f));
+		ClockSlot->SetPosition(FVector2D(0.f, 16.f));
+		ClockSlot->SetAutoSize(true);
 
 		// Lock-on target banner, below compass.
 		LockOnBox = WidgetTree->ConstructWidget<UVerticalBox>();
@@ -187,11 +191,27 @@ void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		}
 	}
 
+	if (WorldClockText)
+	{
+		if (const UDAWorldEnvironmentSubsystem* EnvSub = UDAWorldEnvironmentSubsystem::Get(this))
+		{
+			if (ADAWorldEnvironment* Env = EnvSub->GetEnvironment())
+			{
+				const FDASkyState Sky = Env->GetSkyState();
+				FDAWeatherReport Weather;
+				const TArray<FName> Regions = Env->GetWeatherRegions();
+				if (!Regions.IsEmpty())
+				{
+					Env->GetWeather(Regions[0], Weather);
+				}
+				WorldClockText->SetText(DAUIHudLogic::FormatWorldClock(
+					Sky.DayNumber, Sky.Season, Sky.Hour, Sky.Phase, Weather.State));
+			}
+		}
+	}
+
 	if (const APlayerController* PC = GetOwningPlayer())
 	{
-		const float Heading = DAUIMapLogic::HeadingDegrees(PC->GetControlRotation().Yaw);
-		CompassText->SetText(FText::FromString(FString::Printf(TEXT("%s  %03d"), DAUIMapLogic::HeadingLabel(Heading), FMath::RoundToInt(Heading) % 360)));
-
 		if (LockOnBox)
 		{
 			const APawn* Pawn = PC->GetPawn();
@@ -221,6 +241,16 @@ void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	if (!ASC || !HealthBar)
 	{
 		return;
+	}
+
+	if (SupplyText)
+	{
+		if (const UDAInventoryComponent* Inv = PS->GetInventoryComponent())
+		{
+			const int32 Bandages = Inv->CountItem(FName(TEXT("Item_Bandage")));
+			const int32 Poultices = Inv->CountItem(FName(TEXT("Item_HealingPoultice")));
+			SupplyText->SetText(FText::FromString(FString::Printf(TEXT("[X] Bandages: %d  |  Poultices: %d"), Bandages, Poultices)));
+		}
 	}
 
 	bool bFound = false;

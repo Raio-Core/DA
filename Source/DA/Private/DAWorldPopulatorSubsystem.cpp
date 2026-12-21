@@ -3,7 +3,9 @@
 #include "DAWorldPopulatorSubsystem.h"
 #include "Bank/DABankVault.h"
 #include "Combat/DARespawnShrine.h"
+#include "DASkyWeatherDriver.h"
 #include "World/DALoreMarker.h"
+#include "World/DAWorldEnvironment.h"
 #include "Crafting/DACraftingStation.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
@@ -181,6 +183,25 @@ void UDAWorldPopulatorSubsystem::PopulateSunderedReach(UWorld& World, const TArr
 		}
 	}
 
+	FActorSpawnParameters DriverParams;
+	DriverParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	if (ADASkyWeatherDriver* Driver = World.SpawnActor<ADASkyWeatherDriver>(ADASkyWeatherDriver::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, DriverParams))
+	{
+		Driver->WeatherRegion = FName(TEXT("SunderedReach"));
+	}
+
+	if (const UDAWorldEnvironmentSubsystem* EnvSub = UDAWorldEnvironmentSubsystem::Get(&World))
+	{
+		if (ADAWorldEnvironment* Env = EnvSub->GetEnvironment())
+		{
+			Env->RegisterRegion(FName(TEXT("SunderedReach")));
+			for (const FDASitePlacement& Site : Sites)
+			{
+				Env->RegisterRegion(FName(*Site.Id));
+			}
+		}
+	}
+
 	UE_LOG(LogDAWorldPopulator, Log, TEXT("Populated Lvl_SunderedReach: %d settlements (shrines/stations/nodes), %d enemy regions"),
 		Settlements, EncounterRegions);
 }
@@ -210,6 +231,18 @@ void UDAWorldPopulatorSubsystem::PopulateHollow(UWorld& World)
 		Wilds->RegionName = FName(TEXT("Hollow_Wilds"));
 		Wilds->StarterTable = EDAStarterSpawnTable::Wilds;
 		Wilds->Radius = 1500.f;
+	}
+
+	if (ADASkyWeatherDriver* Driver = World.SpawnActor<ADASkyWeatherDriver>(ADASkyWeatherDriver::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params))
+	{
+		Driver->WeatherRegion = FName(TEXT("Lvl_Hollow"));
+	}
+	if (const UDAWorldEnvironmentSubsystem* EnvSub = UDAWorldEnvironmentSubsystem::Get(&World))
+	{
+		if (ADAWorldEnvironment* Env = EnvSub->GetEnvironment())
+		{
+			Env->RegisterRegion(FName(TEXT("Lvl_Hollow")));
+		}
 	}
 
 	UE_LOG(LogDAWorldPopulator, Log, TEXT("Populated Lvl_Hollow combat arena with shrine, crafting, gather nodes, and 2 enemy regions"));

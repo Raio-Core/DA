@@ -77,4 +77,48 @@ namespace DAUIHudLogic
 			return FLinearColor(0.65f, 0.62f, 0.55f);
 		}
 	}
+
+	FText FormatWorldClock(
+		int32 DayNumber,
+		EDASeason Season,
+		float Hour,
+		EDADayPhase Phase,
+		EDAWeatherState Weather)
+	{
+		const TCHAR* SeasonStr = TEXT("Spring");
+		switch (Season)
+		{
+		case EDASeason::Summer: SeasonStr = TEXT("Summer"); break;
+		case EDASeason::Autumn: SeasonStr = TEXT("Autumn"); break;
+		case EDASeason::Winter: SeasonStr = TEXT("Winter"); break;
+		default: break;
+		}
+
+		const TCHAR* PhaseStr = TEXT("Day");
+		switch (Phase)
+		{
+		case EDADayPhase::Night: PhaseStr = TEXT("Night"); break;
+		case EDADayPhase::Dawn: PhaseStr = TEXT("Dawn"); break;
+		case EDADayPhase::Dusk: PhaseStr = TEXT("Dusk"); break;
+		default: break;
+		}
+
+		const TCHAR* WeatherStr = TEXT("Clear");
+		switch (Weather)
+		{
+		case EDAWeatherState::Overcast: WeatherStr = TEXT("Overcast"); break;
+		case EDAWeatherState::Rain: WeatherStr = TEXT("Rain"); break;
+		case EDAWeatherState::Storm: WeatherStr = TEXT("Storm"); break;
+		case EDAWeatherState::Fog: WeatherStr = TEXT("Fog"); break;
+		case EDAWeatherState::Snow: WeatherStr = TEXT("Snow"); break;
+		default: break;
+		}
+
+		const float ClampedHour = FMath::Fmod(FMath::Max(0.f, Hour), 24.f);
+		const int32 HH = FMath::FloorToInt(ClampedHour);
+		const int32 MM = FMath::Clamp(FMath::FloorToInt((ClampedHour - HH) * 60.f), 0, 59);
+		return FText::FromString(FString::Printf(
+			TEXT("Day %d  \u2022  %s  \u2022  %s %02d:%02d  \u2022  %s"),
+			FMath::Max(1, DayNumber), SeasonStr, PhaseStr, HH, MM, WeatherStr));
+	}
 }
