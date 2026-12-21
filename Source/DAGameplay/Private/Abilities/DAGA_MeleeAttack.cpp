@@ -7,6 +7,7 @@
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
 #include "Animation/AnimMontage.h"
 #include "Combat/DACombatTuning.h"
+#include "Combat/DAProjectile.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
 #include "DAGameplay.h"
@@ -306,6 +307,27 @@ void UDAGA_MeleeAttack::ServerShootAndApplyDamage()
 	Blockers.AddObjectTypesToQuery(ECC_WorldDynamic);
 	FHitResult Block;
 	const float MaxDistance = World->LineTraceSingleByObjectType(Block, EyeLocation, End, Blockers, Params) ? Block.Distance : ActiveWeapon.Reach;
+
+	if (ActiveWeapon.ProjectileSpeed > 0.f)
+	{
+		const FVector AimPoint = Block.bBlockingHit ? Block.ImpactPoint : End;
+		const FVector MuzzleLocation = EyeLocation + Avatar->GetActorForwardVector() * 60.f;
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.Owner = Avatar;
+		SpawnParams.Instigator = Cast<APawn>(Avatar);
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+		if (ADAProjectile* Projectile = World->SpawnActor<ADAProjectile>(ADAProjectile::StaticClass(), MuzzleLocation, EyeRotation, SpawnParams))
+		{
+			UDASkillComponent* Skills = UDASkillComponent::FindFor(GetOwningActorFromActorInfo());
+			const FName Activity = DASkillActivities::ForWeapon(ActiveWeapon.Kind);
+			const float SkillDamage = Skills ? Skills->GetMultiplier(EDASkillEffect::Damage, MakeArrayView(&Activity, 1)) : 1.f;
+			const FDACombatTuningSettings Tuning = CombatTuning ? CombatTuning->Settings : FDACombatTuningSettings();
+			Projectile->InitializeShot(SourceASC, DamageEffect, ActiveWeapon.BaseDamage * SkillDamage,
+				ActiveWeapon.DamageType, Tuning, AimPoint, ActiveWeapon.ProjectileSpeed);
+			return;
+		}
+	}
 
 	TArray<FHitResult> Hits;
 	World->SweepMultiByObjectType(Hits, EyeLocation, End, FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn),

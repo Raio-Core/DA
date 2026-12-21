@@ -3,8 +3,11 @@
 #include "DACharacterMovementComponent.h"
 #include "AbilitySystemInterface.h"
 #include "AbilitySystemComponent.h"
+#include "Combat/DACombatTuning.h"
 #include "DAAttributeSet.h"
+#include "DAGameplayTags.h"
 #include "GameFramework/Character.h"
+#include "Items/DAWeaponTypes.h"
 
 UDACharacterMovementComponent::UDACharacterMovementComponent()
 {
@@ -32,7 +35,24 @@ bool UDACharacterMovementComponent::IsSprintingNow() const
 
 float UDACharacterMovementComponent::GetMaxSpeed() const
 {
-	const float Speed = Super::GetMaxSpeed();
+	float Speed = Super::GetMaxSpeed();
+	if (const IAbilitySystemInterface* Owner = Cast<IAbilitySystemInterface>(CharacterOwner))
+	{
+		if (const UAbilitySystemComponent* ASC = Owner->GetAbilitySystemComponent())
+		{
+			FGameplayTagContainer OwnedTags;
+			ASC->GetOwnedGameplayTags(OwnedTags);
+			Speed *= FDACombatRules::GetArmourMoveSpeedMultiplier(FDAWeaponRules::ArmourFromTags(OwnedTags));
+			if (OwnedTags.HasTagExact(DAGameplayTags::State_Downed))
+			{
+				Speed *= 0.35f;
+			}
+			else if (OwnedTags.HasTagExact(DAGameplayTags::State_Blocking))
+			{
+				Speed *= 0.55f;
+			}
+		}
+	}
 	return (MovementMode == MOVE_Walking && bWantsToSprint && bSprintActive) ? Speed * SprintSpeedMultiplier : Speed;
 }
 

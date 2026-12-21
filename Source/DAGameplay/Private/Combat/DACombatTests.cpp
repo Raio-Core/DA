@@ -5,6 +5,7 @@
 #include "Abilities/DAGA_Heal.h"
 #include "Abilities/DAGA_MeleeAttack.h"
 #include "Combat/DACombatTuning.h"
+#include "Combat/DAProjectile.h"
 #include "Combat/DARespawnShrine.h"
 #include "DAGameplayTags.h"
 
@@ -228,6 +229,26 @@ bool FDACombatShrineHelperTest::RunTest(const FString& Parameters)
 	{
 		TestTrue(TEXT("Shrine is active by default"), ShrineCDO->IsShrineActive());
 		TestTrue(TEXT("Shrine respawn offset clears ground"), ShrineCDO->GetRespawnTransform().GetLocation().Z > 0.f);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatProjectileAimTest, "DA.Gameplay.Combat.ProjectileAimConvergence",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDACombatProjectileAimTest::RunTest(const FString& Parameters)
+{
+	const FVector Muzzle(100.f, 30.f, 150.f);
+	const FVector AimPoint(2100.f, 30.f, 150.f);
+	const FVector Vel = ADAProjectile::ComputeLaunchVelocity(Muzzle, AimPoint, 4200.f);
+	TestTrue(TEXT("Velocity points along converged aim vector"), Vel.GetSafeNormal().Equals(FVector(1.f, 0.f, 0.f), 0.001f));
+	TestEqual(TEXT("Velocity magnitude matches projectile speed"), Vel.Size(), 4200.0);
+
+	const ADAProjectile* ProjCDO = GetDefault<ADAProjectile>();
+	TestNotNull(TEXT("Projectile CDO exists"), ProjCDO);
+	if (ProjCDO)
+	{
+		TestTrue(TEXT("Projectile replicates"), ProjCDO->GetIsReplicated());
 	}
 	return true;
 }
