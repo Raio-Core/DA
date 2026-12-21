@@ -69,4 +69,16 @@ bool FDAUIRootPanelRosterTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAUIHudWorldClockTest, "DA.UI.Hud.WorldClockFormat", DAUIHudTests::TestFlags)
+bool FDAUIHudWorldClockTest::RunTest(const FString& Parameters)
+{
+	const FString Formatted = DAUIHudLogic::FormatWorldClock(
+		3, EDASeason::Autumn, 17.5f, EDADayPhase::Dusk, EDAWeatherState::Rain).ToString();
+	TestTrue(TEXT("Includes Day 3"), Formatted.Contains(TEXT("Day 3")));
+	TestTrue(TEXT("Includes Autumn"), Formatted.Contains(TEXT("Autumn")));
+	TestTrue(TEXT("Includes 17:30"), Formatted.Contains(TEXT("17:30")));
+	TestTrue(TEXT("Includes Rain"), Formatted.Contains(TEXT("Rain")));
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS
