@@ -5,7 +5,7 @@ $ScriptDir = $PSScriptRoot
 $InstallRoot = if (Test-Path (Join-Path $ScriptDir "..\DA.uproject")) {
     (Resolve-Path (Join-Path $ScriptDir "..")).Path
 } else {
-    Join-Path $env:LOCALAPPDATA "DarkAgeClient"
+    if (Test-Path "D:\") { "D:\DarkAgeClient" } else { Join-Path $env:LOCALAPPDATA "DarkAgeClient" }
 }
 New-Item -ItemType Directory -Force -Path $InstallRoot | Out-Null
 
