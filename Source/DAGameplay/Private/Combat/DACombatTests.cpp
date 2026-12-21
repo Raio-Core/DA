@@ -5,6 +5,7 @@
 #include "Abilities/DAGA_Heal.h"
 #include "Abilities/DAGA_MeleeAttack.h"
 #include "Combat/DACombatTuning.h"
+#include "Combat/DARespawnShrine.h"
 #include "DAGameplayTags.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -185,6 +186,49 @@ bool FDACombatBandageRulesTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Bandage heals 5 HP per 0.5s tick (45 over 4.5s)"), TickHeal, 5.f);
 	const float ClampedTick = FDACombatRules::ComputeBandageTickHeal(98.f, 100.f, Tuning.BandageTotalHeal, Tuning.BandageDurationSeconds, Tuning.BandageTickIntervalSeconds);
 	TestEqual(TEXT("Bandage tick clamps at MaxHealth"), ClampedTick, 2.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatLockOnScoringTest, "DA.Gameplay.Combat.LockOnCandidateScoring",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDACombatLockOnScoringTest::RunTest(const FString& Parameters)
+{
+	const float MinCos = FMath::Cos(FMath::DegreesToRadians(45.f));
+	TestTrue(TEXT("Out of range rejected"), FDACombatRules::ScoreLockOnCandidate(2000.f, 1.f, 1800.f, MinCos) < 0.f);
+	TestTrue(TEXT("Outside cone rejected"), FDACombatRules::ScoreLockOnCandidate(500.f, 0.2f, 1800.f, MinCos) < 0.f);
+
+	const float CenterClose = FDACombatRules::ScoreLockOnCandidate(400.f, 0.99f, 1800.f, MinCos);
+	const float OffCenterFar = FDACombatRules::ScoreLockOnCandidate(1200.f, 0.75f, 1800.f, MinCos);
+	TestTrue(TEXT("Centered closer target outscores off-center farther target"), CenterClose > OffCenterFar);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatArmourMobilityTest, "DA.Gameplay.Combat.ArmourMobilityDifferences",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDACombatArmourMobilityTest::RunTest(const FString& Parameters)
+{
+	TestTrue(TEXT("Cloth moves faster than Plate"),
+		FDACombatRules::GetArmourMoveSpeedMultiplier(EDAArmourClass::Cloth) > FDACombatRules::GetArmourMoveSpeedMultiplier(EDAArmourClass::Plate));
+	TestTrue(TEXT("Plate dodge costs more stamina than Leather"),
+		FDACombatRules::GetArmourDodgeStaminaMultiplier(EDAArmourClass::Plate) > FDACombatRules::GetArmourDodgeStaminaMultiplier(EDAArmourClass::Leather));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatShrineHelperTest, "DA.Gameplay.Combat.ShrineRespawnHelper",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FDACombatShrineHelperTest::RunTest(const FString& Parameters)
+{
+	TestNull(TEXT("Null world returns null shrine safely"), ADARespawnShrine::FindNearestShrine(nullptr, FVector::ZeroVector));
+	const ADARespawnShrine* ShrineCDO = GetDefault<ADARespawnShrine>();
+	TestNotNull(TEXT("Shrine CDO exists"), ShrineCDO);
+	if (ShrineCDO)
+	{
+		TestTrue(TEXT("Shrine is active by default"), ShrineCDO->IsShrineActive());
+		TestTrue(TEXT("Shrine respawn offset clears ground"), ShrineCDO->GetRespawnTransform().GetLocation().Z > 0.f);
+	}
 	return true;
 }
 

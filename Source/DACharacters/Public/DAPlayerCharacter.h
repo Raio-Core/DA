@@ -8,6 +8,7 @@
 
 class USpringArmComponent;
 class UCameraComponent;
+class UDALockOnComponent;
 class UInputMappingContext;
 class UInputAction;
 struct FInputActionValue;
@@ -70,6 +71,13 @@ private:
 	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputAction> HealAction;
 
+	/** Soft-target / lock-on toggle. If unset (and AbilityMappingContext is unset), mapped to Tab at runtime. */
+	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UInputAction> LockOnAction;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDALockOnComponent> LockOnComponent;
+
 	/** Dodge. If unset (and AbilityMappingContext is unset), a runtime action is mapped to Left Alt. */
 	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputAction> DodgeAction;
@@ -110,6 +118,7 @@ protected:
 	void BlockReleased();
 	void HealPressed();
 	void HealReleased();
+	void ToggleLockOn();
 	void DodgePressed();
 	void DodgeReleased();
 	void SprintOn();

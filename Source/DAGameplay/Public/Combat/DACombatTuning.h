@@ -154,4 +154,17 @@ struct DAGAMEPLAY_API FDACombatRules
 		float TotalHeal,
 		float DurationSeconds,
 		float TickIntervalSeconds);
+
+	/** Returns > 0 score for valid lock-on candidates inside [0, MaxRange] and Dot >= MinCosHalfAngle; -1 otherwise. */
+	static float ScoreLockOnCandidate(
+		float Distance,
+		float ForwardDot,
+		float MaxRange,
+		float MinCosHalfAngle);
+
+	/** Movement speed multiplier by heaviest worn armour class (Light=1.0, Leather=0.96, Mail=0.88, Plate=0.82). */
+	static float GetArmourMoveSpeedMultiplier(EDAArmourClass Armour);
+
+	/** Dodge stamina cost multiplier by heaviest worn armour class (Cloth=0.90, Leather=1.0, Mail=1.20, Plate=1.35). */
+	static float GetArmourDodgeStaminaMultiplier(EDAArmourClass Armour);
 };
