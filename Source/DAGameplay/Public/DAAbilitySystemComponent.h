@@ -10,6 +10,9 @@ class UGameplayAbility;
 class UGameplayEffect;
 struct FOnAttributeChangeData;
 
+/** Server: someone finished this downed character off. */
+DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnExecuted, AActor* /*Executor*/);
+
 UCLASS()
 class DAGAMEPLAY_API UDAAbilitySystemComponent : public UAbilitySystemComponent
 {
@@ -57,6 +60,9 @@ public:
 
 	/** Server only. One step of posture recovery. The stamina timer calls it; owners without that timer (enemies) call it themselves. */
 	void StepPostureRegen(float DeltaSeconds);
+
+	/** Server only. Fired by FDACombatHits when an execution lands; the owner's character does the dying. */
+	FDAOnExecuted OnExecuted;
 
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
