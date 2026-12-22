@@ -10,6 +10,9 @@ class UGameplayAbility;
 class UGameplayEffect;
 struct FOnAttributeChangeData;
 
+/** Server: someone finished this downed character off. */
+DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnExecuted, AActor* /*Executor*/);
+
 UCLASS()
 class DAGAMEPLAY_API UDAAbilitySystemComponent : public UAbilitySystemComponent
 {
@@ -25,6 +28,12 @@ public:
 	/** Client or server: activate (or forward input to) abilities whose input tag matches. */
 	void AbilityInputPressed(const FGameplayTag& InputTag);
 	void AbilityInputReleased(const FGameplayTag& InputTag);
+
+	/**
+	 * Owning client: if this input was pressed while its ability could not start (mid-swing, mid-dodge) and is still
+	 * held, try again now. Lets a guard raised a moment too early come up as soon as the swing ends.
+	 */
+	void RetryRefusedInput(const FGameplayTag& InputTag);
 
 	bool HasGrantedStartupAbilities() const { return bStartupAbilitiesGranted; }
 
@@ -43,6 +52,18 @@ public:
 	void StartStaminaRegen();
 	void StopStaminaRegen();
 
+	/** Server only. Takes posture away; at zero it breaks (UDAAttributeSet::OnPostureBroken). Ignored while already broken. */
+	void ServerDamagePosture(float Amount, AActor* PostureInstigator);
+
+	/** Server only. Breaks posture outright, whatever is left of it. Ignored while already broken or if it has none. */
+	void ServerBreakPosture(AActor* PostureInstigator);
+
+	/** Server only. One step of posture recovery. The stamina timer calls it; owners without that timer (enemies) call it themselves. */
+	void StepPostureRegen(float DeltaSeconds);
+
+	/** Server only. Fired by FDACombatHits when an execution lands; the owner's character does the dying. */
+	FDAOnExecuted OnExecuted;
+
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 protected:
@@ -57,16 +78,16 @@ protected:
 private:
 	void TickStaminaRegen();
 	void OnStaminaChanged(const FOnAttributeChangeData& Data);
-	void OnPostureChanged(const FOnAttributeChangeData& Data);
 
 	bool bStartupAbilitiesGranted = false;
 
+	/** Inputs held down whose ability refused to start. See RetryRefusedInput. */
+	FGameplayTagContainer RefusedInputs;
+
 	FTimerHandle StaminaRegenTimer;
 	FDelegateHandle StaminaChangedHandle;
-	FDelegateHandle PostureChangedHandle;
 	double LastStaminaSpendTime = -1.0e9;
 	double LastPostureDamageTime = -1.0e9;
 	double LastStaminaRegenTime = 0.0;
 	bool bApplyingStaminaRegen = false;
-	bool bApplyingPostureRegen = false;
 };

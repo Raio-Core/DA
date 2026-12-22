@@ -6,6 +6,7 @@
 #include "Engine/DeveloperSettings.h"
 #include "Battles/DABattleTypes.h"
 #include "Hire/DAHireRules.h"
+#include "Battles/DAKillStanding.h"
 #include "DALivelihoodSettings.generated.h"
 
 class ADABattleSoldier;
@@ -89,6 +90,10 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Battles")
 	FDABattleRules Battle = FDABattleRules::MakeDefault();
+
+	/** Standing for killing outlaws and deserters (with the power they came from) and Rootrot creatures (with the powers that fight it). */
+	UPROPERTY(Config, EditAnywhere, Category = "Battles")
+	FDAKillStandingRules KillStanding;
 
 	/**
 	 * Who is at war with whom, set in Config/DefaultGame.ini. A proposal until Raioix settles the politics. The Free

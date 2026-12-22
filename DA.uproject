@@ -40,6 +40,11 @@
 			"LoadingPhase": "Default"
 		},
 		{
+			"Name": "DABuilding",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "DALivelihoods",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"

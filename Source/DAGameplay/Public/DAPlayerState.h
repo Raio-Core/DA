@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerState.h"
 #include "AbilitySystemInterface.h"
+#include "Combat/DADeathSummary.h"
 #include "DAPlayerState.generated.h"
 
 class UDAAbilitySystemComponent;
@@ -87,6 +88,20 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Bank")
 	UDABankComponent* GetBankComponent() const { return BankComponent; }
 
+	UFUNCTION(BlueprintPure, Category = "Death")
+	const FDADeathSummary& GetLastDeathSummary() const { return LastDeathSummary; }
+
+	UFUNCTION(BlueprintPure, Category = "Death")
+	EDARespawnTarget GetPreferredRespawn() const { return LastDeathSummary.PreferredRespawn; }
+
+	UFUNCTION(Server, Reliable, BlueprintCallable, Category = "Death")
+	void RequestSetPreferredRespawn(EDARespawnTarget Target);
+
+	void SetLastDeathSummary(const FDADeathSummary& InSummary);
+
+	DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnDeathSummaryUpdated, const FDADeathSummary&);
+	FDAOnDeathSummaryUpdated OnDeathSummaryUpdated;
+
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Abilities")
 	TObjectPtr<UDAAbilitySystemComponent> AbilitySystemComponent;
@@ -141,4 +156,12 @@ private:
 	/** Classless, use-based skills; changed only by the server from uses it saw happen. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Skills", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDASkillComponent> SkillComponent;
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	UFUNCTION()
+	void OnRep_LastDeathSummary();
+
+	UPROPERTY(ReplicatedUsing = OnRep_LastDeathSummary)
+	FDADeathSummary LastDeathSummary;
 };
