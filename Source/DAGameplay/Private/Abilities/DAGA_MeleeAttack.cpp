@@ -162,6 +162,7 @@ bool UDAGA_MeleeAttack::ApplyHit(UAbilitySystemComponent& SourceASC, UAbilitySys
 	Blow.DamageType = ActiveWeapon.DamageType;
 	Blow.bHeavy = bHeavyAttack;
 	Blow.bMelee = !ActiveWeapon.bRanged;
+	Blow.bCanExecute = bHeavyAttack && Blow.bMelee;
 	Blow.Origin = Avatar ? Avatar->GetActorLocation() : FVector::ZeroVector;
 	Blow.HitResult = Hit;
 	Blow.SourceObject = this;
