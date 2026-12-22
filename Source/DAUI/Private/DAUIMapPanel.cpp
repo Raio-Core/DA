@@ -124,7 +124,7 @@ void UDAUIMapPanel::RebuildStatic()
 	Zones.Sort([](const ADAZoneRiskVolume& A, const ADAZoneRiskVolume& B) { return A.GetPriority() < B.GetPriority(); });
 	for (const ADAZoneRiskVolume* Zone : Zones)
 	{
-		const FBox Bounds = Zone->GetComponentsBoundingBox(true);
+		const FBox Bounds = Zone->GetZoneBounds();
 		if (!Bounds.IsValid)
 		{
 			continue;

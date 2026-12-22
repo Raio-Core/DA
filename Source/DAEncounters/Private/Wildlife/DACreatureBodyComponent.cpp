@@ -42,11 +42,7 @@ bool UDACreatureBodyComponent::ApplyLook(FName CreatureId, uint32 Seed)
 		return false; // A Blueprint look is already there.
 	}
 	const FDACreatureLook* Look = FDACreatureLooks::Pick(FDACreatureLooks::Get(), CreatureId, Seed);
-	if (!Look)
-	{
-		return false;
-	}
-	if (!Look->Dress(*Body))
+	if (!Look || !Look->Dress(*Body))
 	{
 		return false;
 	}

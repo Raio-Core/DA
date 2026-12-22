@@ -9,6 +9,7 @@
 #include "JsonObjectConverter.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 
 namespace DACreatureLooksPrivate
@@ -84,6 +85,11 @@ TSoftObjectPtr<UAnimSequenceBase> FDACreatureLook::FindAttackAnim(FName AttackNa
 
 bool FDACreatureLook::Dress(USkeletalMeshComponent& Body) const
 {
+	// A pack that was never copied in is normal: keep the placeholder without a load warning per animal.
+	if (Mesh.IsNull() || !FPackageName::DoesPackageExist(Mesh.GetLongPackageName()))
+	{
+		return false;
+	}
 	USkeletalMesh* MeshAsset = Mesh.LoadSynchronous();
 	if (!MeshAsset)
 	{
