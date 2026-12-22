@@ -24,6 +24,10 @@ FString UDAEnemyDefinition::Validate() const
 	{
 		return TEXT("MaxHealth must be at least 1.");
 	}
+	if (MaxPosture < 0.f)
+	{
+		return TEXT("MaxPosture can't be negative. Use 0 for an enemy that never staggers.");
+	}
 	if (Attacks.IsEmpty())
 	{
 		return TEXT("An enemy needs at least one attack.");

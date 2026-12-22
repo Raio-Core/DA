@@ -1,0 +1,195 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+// Town commands: every settlement at a glance (towns), one in full (town) and, in development builds, settling an
+// emptied one again (refound). The two views only read.
+
+#include "DAAdmin.h"
+#include "DAAdminCommands.h"
+#include "DAAdminExtraViews.h"
+#include "Engine/World.h"
+#include "Settlements/DASettlement.h"
+#include "Towns/DATownSubsystem.h"
+
+namespace DAAdminTownsPrivate
+{
+	const FName CatTowns(TEXT("World"));
+
+	FString ShortRegion(FName Region)
+	{
+		FString Text = Region.ToString();
+		Text.RemoveFromStart(TEXT("Region_"));
+		return Text;
+	}
+
+	/** Exact region name first, with or without "Region_"; then the only one containing the text. */
+	const FDATownState* FindTown(const FDATownLedger& Ledger, const FString& Word, FString& OutError)
+	{
+		const FDATownState* Partial = nullptr;
+		int32 NumPartial = 0;
+		for (const FDATownState& Town : Ledger.GetTowns())
+		{
+			if (Town.Region.ToString().Equals(Word, ESearchCase::IgnoreCase) || ShortRegion(Town.Region).Equals(Word, ESearchCase::IgnoreCase))
+			{
+				return &Town;
+			}
+			if (!Word.IsEmpty() && Town.Region.ToString().Contains(Word, ESearchCase::IgnoreCase))
+			{
+				Partial = &Town;
+				++NumPartial;
+			}
+		}
+		if (NumPartial != 1)
+		{
+			OutError = NumPartial == 0 ? FString::Printf(TEXT("No town \"%s\". \"da towns\" lists them."), *Word)
+				: FString::Printf(TEXT("%d towns match \"%s\"; type more of the name."), NumPartial, *Word);
+			return nullptr;
+		}
+		return Partial;
+	}
+
+	FString MoodText(const FDATownState& Town)
+	{
+		return Town.DaysCounted > 0 ? FString(LexToString(Town.Mood)) : FString(TEXT("not counted yet"));
+	}
+
+	FString DescribeRow(const FDATownState& Town, const FDATownCensus& Now)
+	{
+		return FString::Printf(TEXT("%-12s %-15s people %3d (founded %d), idle %d, food %.1f days, starving %d, fields %d/%d, coin %lld"),
+			*ShortRegion(Town.Region), *MoodText(Town), Now.People, Town.FoundedPeople, Now.Idle, Now.FoodDays(), Now.Starving,
+			Now.FieldsSown, Now.Fields, Now.Coins);
+	}
+
+	TArray<FString> DescribeTown(const FDATownState& Town, const FDATownCensus& Now)
+	{
+		TArray<FString> Lines;
+		Lines.Add(FString::Printf(TEXT("%s (%s): %s"), *Town.Region.ToString(), *Town.FactionId.ToString(), *MoodText(Town)));
+		if (Town.bFounded)
+		{
+			Lines.Add(FString::Printf(TEXT("Founded with %d; counted on %d day(s)%s"), Town.FoundedPeople, Town.DaysCounted,
+				Town.EmptySinceDay >= 0 ? *FString::Printf(TEXT("; empty since day %lld"), Town.EmptySinceDay) : TEXT("")));
+		}
+		else
+		{
+			Lines.Add(TEXT("Never settled"));
+		}
+
+		TArray<FString> Roles;
+		for (const TPair<FName, int32>& Role : Now.PeopleByRole)
+		{
+			Roles.Add(FString::Printf(TEXT("%s %d"), Role.Key.IsNone() ? TEXT("Other") : *Role.Key.ToString(), Role.Value));
+		}
+		Roles.Sort();
+		Lines.Add(FString::Printf(TEXT("People now: %d, idle %d, starving %d%s%s"), Now.People, Now.Idle, Now.Starving,
+			Roles.IsEmpty() ? TEXT("") : TEXT(" | "), *FString::Join(Roles, TEXT(", "))));
+		Lines.Add(FString::Printf(TEXT("Food in packs: %.1f days (market listings not included)"), Now.FoodDays()));
+		Lines.Add(FString::Printf(TEXT("Fields: %d, sown %d. Animals: %d. Coin: %lld"), Now.Fields, Now.FieldsSown, Now.Animals, Now.Coins));
+
+		TArray<FString> Goods;
+		for (const TPair<FName, int32>& Item : Now.Materials)
+		{
+			Goods.Add(FString::Printf(TEXT("%s %d"), *Item.Key.ToString(), Item.Value));
+		}
+		Goods.Sort();
+		Lines.Add(FString::Printf(TEXT("Building goods in packs: %s"), Goods.IsEmpty() ? TEXT("none") : *FString::Join(Goods, TEXT(", "))));
+		Lines.Add(FString::Printf(TEXT("Deaths since the last count: %d, killed %d"), Now.Deaths, Now.Killed));
+		if (Town.DaysCounted > 0)
+		{
+			const FDATownAverages& Avg = Town.Averages;
+			Lines.Add(FString::Printf(TEXT("Average: people %.1f, food %.1f days, starving %.0f%%, idle %.0f%%, killed per day %.1f%%"),
+				Avg.People, Avg.FoodDays, Avg.StarvingShare * 100.0, Avg.IdleShare * 100.0, Avg.KilledShare * 100.0));
+		}
+
+		const FDATownLand& Land = Town.Land;
+		if (Land.bSurveyed)
+		{
+			Lines.Add(FString::Printf(TEXT("Land: soil %.0f%%, room for %d fields, woodland %.0f%%, stone %.0f%%, ore %.0f%%, salt %.0f%%, water %s, roads %d"),
+				Land.Fertility * 100.f, Land.FieldRoom, Land.Woodland * 100.f, Land.Stone * 100.f, Land.Ore * 100.f, Land.Salt * 100.f,
+				Land.WaterDistanceMetres >= 0.f ? *FString::Printf(TEXT("%.0f m"), Land.WaterDistanceMetres) : TEXT("none near"), Land.RoadLinks));
+		}
+		else
+		{
+			Lines.Add(TEXT("Land: not surveyed (re-run place_settlements.py)"));
+		}
+		return Lines;
+	}
+
+	UDATownSubsystem* Towns(const FDAAdminContext& Ctx)
+	{
+		return Ctx.World ? Ctx.World->GetSubsystem<UDATownSubsystem>() : nullptr;
+	}
+}
+
+namespace DAAdminBuiltins
+{
+	void RegisterTowns(FDAAdminRegistry& R)
+	{
+		using namespace DAAdminTownsPrivate;
+
+		R.Register({TEXT("towns"), {TEXT("settlements")}, TEXT("[filter]"),
+			TEXT("Every settlement: how it is doing, people, idle hands, days of food, starving, fields and coin, as of now."),
+			CatTowns, EDAAdminRole::Moderator, false,
+			[](FDAAdminContext& Ctx)
+			{
+				const UDATownSubsystem* TownsHere = Towns(Ctx);
+				if (!TownsHere || TownsHere->GetLedger().GetTowns().IsEmpty())
+				{
+					return FDAAdminResult::Fail(TEXT("No settlements on this map."));
+				}
+				const FString Filter = Ctx.Args.Rest(0).TrimStartAndEnd();
+				const TMap<FName, FDATownCensus> Counts = TownsHere->CountNow();
+				TArray<FString> Lines;
+				for (const FDATownState& Town : TownsHere->GetLedger().GetTowns())
+				{
+					if (Filter.IsEmpty() || Town.Region.ToString().Contains(Filter, ESearchCase::IgnoreCase))
+					{
+						Lines.Add(DescribeRow(Town, Counts.FindRef(Town.Region)));
+					}
+				}
+				return Lines.IsEmpty() ? FDAAdminResult::Fail(TEXT("No town matches.")) : FDAAdminResult::Ok(DAAdminExtraViews::JoinCapped(Lines));
+			}});
+
+		R.Register({TEXT("town"), {TEXT("settlement")}, TEXT("<region>"),
+			TEXT("One settlement in full: people by trade, food, fields, goods, deaths, averages and its land."),
+			CatTowns, EDAAdminRole::Moderator, false,
+			[](FDAAdminContext& Ctx)
+			{
+				const UDATownSubsystem* TownsHere = Towns(Ctx);
+				if (!TownsHere)
+				{
+					return FDAAdminResult::Fail(TEXT("No settlements on this map."));
+				}
+				FString Error;
+				const FDATownState* Town = FindTown(TownsHere->GetLedger(), Ctx.Args.Rest(0).TrimStartAndEnd(), Error);
+				if (!Town)
+				{
+					return FDAAdminResult::Fail(Error);
+				}
+				return FDAAdminResult::Ok(DAAdminExtraViews::JoinCapped(DescribeTown(*Town, TownsHere->CountNow().FindRef(Town->Region))));
+			}});
+
+#if DA_WITH_DEV_CHEATS
+		R.Register({TEXT("refound"), {}, TEXT("<region>"),
+			TEXT("Settles an emptied town again with its founding people. Refused while anyone lives there. Developer builds only."),
+			CatTowns, EDAAdminRole::Developer, false,
+			[](FDAAdminContext& Ctx)
+			{
+				const UDATownSubsystem* TownsHere = Towns(Ctx);
+				if (!TownsHere)
+				{
+					return FDAAdminResult::Fail(TEXT("No settlements on this map."));
+				}
+				FString Error;
+				const FDATownState* Town = FindTown(TownsHere->GetLedger(), Ctx.Args.Rest(0).TrimStartAndEnd(), Error);
+				if (!Town)
+				{
+					return FDAAdminResult::Fail(Error);
+				}
+				const FName Region = Town->Region;
+				ADASettlement* Settlement = ADASettlement::FindByRegion(Ctx.World, Region);
+				const int32 Added = Settlement ? Settlement->SeedIfEmpty(true) : 0;
+				return Added > 0 ? FDAAdminResult::Ok(FString::Printf(TEXT("%d people settled in %s."), Added, *Region.ToString()))
+					: FDAAdminResult::Fail(FString::Printf(TEXT("%s was not settled: people live there, or the simulation is off."), *Region.ToString()));
+			}});
+#endif
+	}
+}
