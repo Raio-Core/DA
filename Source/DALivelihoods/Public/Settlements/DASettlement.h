@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Farming/DAFarmTypes.h"
+#include "Towns/DATownTypes.h"
 #include "DASettlement.generated.h"
 
 /** How many NPCs of one working role a settlement starts with. */
@@ -44,11 +45,12 @@ struct DALIVELIHOODS_API FDASettlementPlanner
 };
 
 /**
- * A village or camp of working NPCs. Place one per region in the level: on the server, if no living NPC calls
- * Region home yet (a fresh world, or one whose people all died), it founds the settlement by adding NPCs of the
- * listed roles to the simulation, with homes scattered within Radius. Families come later from the simulation.
+ * A village or camp of working NPCs. Place one per region in the level: on the server, if nobody has ever lived in
+ * Region, it founds the settlement by adding NPCs of the listed roles to the simulation, with homes scattered within
+ * Radius. Families come later from the simulation.
  *
- * Seeding happens once per empty region; it never adds people to a living settlement, so it is not a respawner.
+ * Founding happens once. A town whose people have all died stays empty, through restarts too (UDATownSubsystem keeps the
+ * record), so this is not a respawner. Project Settings > DarkAge Towns > bRefillEmptyTowns brings the old behaviour back.
  * It is also where war parties muster and where hirelings are found (see UDAHirelingSubsystem, UDABattleSubsystem).
  */
 UCLASS(Blueprintable)
@@ -68,9 +70,18 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Settlement")
 	float GetRadius() const { return Radius; }
 
-	/** Server: founds the settlement now if its region has no living NPC. Returns how many NPCs were added. */
+	/**
+	 * Server: founds the settlement now if nobody lives here and nobody ever has. Returns how many NPCs were added.
+	 * bEvenIfFounded settles an emptied town again (admin, tests); it still never adds people to a living one.
+	 */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Settlement")
-	int32 SeedIfEmpty();
+	int32 SeedIfEmpty(bool bEvenIfFounded = false);
+
+	UFUNCTION(BlueprintPure, Category = "Settlement")
+	const FDATownLand& GetLand() const { return Land; }
+
+	/** Server/populator setup before FinishSpawning so BeginPlay seeds the right region and faction. */
+	void ConfigureSettlement(FName InRegion, FName InFactionId) { Region = InRegion; FactionId = InFactionId; }
 
 	/** The settlement whose region is Region in this world, or null. */
 	static ADASettlement* FindByRegion(const UObject* WorldContextObject, FName Region);
@@ -116,6 +127,10 @@ protected:
 	/** Idle people stroll anywhere within this share of Radius around the settlement centre. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (ClampMin = "0.0", ClampMax = "1.5"))
 	float WanderRadiusFraction = 0.7f;
+
+	/** What the ground around gives. place_settlements.py copies it from Data/World/sundered_reach_land.json. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Land", meta = (ShowOnlyInnerProperties))
+	FDATownLand Land;
 
 	// ---- Its farm (server; registered with UDAFarmSubsystem at begin play) ----
 
