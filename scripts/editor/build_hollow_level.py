@@ -96,42 +96,42 @@ if True:
     if hasattr(fog, "component") and fog.component:
         fog.component.set_fog_density(0.015)
 
-    # Full village game loop: settlement NPCs, merchant, crafting stations, bounty board, and gather nodes.
-    if hasattr(unreal, "DASettlement"):
-        settlement = spawn(unreal.DASettlement, (-2500, 0, 0), label="Settlement_Hollow")
-        settlement.set_editor_property("region", "Region_Hollow")
-        settlement.set_editor_property("faction_id", "Faction_EmberCrown")
-        settlement.set_editor_property("radius", 2600.0)
-        roles = []
-        for role_name, count in (("Villager", 3), ("Guard", 2), ("Smith", 1), ("Merchant", 1), ("Herbalist", 1)):
-            r = unreal.DASettlementRole()
-            r.set_editor_property("role", role_name)
-            r.set_editor_property("count", count)
-            roles.append(r)
-        settlement.set_editor_property("roles", roles)
+    # Full village game loop: settlement NPCs, merchant, crafting stations and gather nodes.
+    settlement = spawn(unreal.DASettlement, (-2500, 0, 0), label="Settlement_Hollow")
+    settlement.set_editor_property("region", "Region_Hollow")
+    settlement.set_editor_property("faction_id", "Faction_EmberCrown")
+    settlement.set_editor_property("radius", 2600.0)
+    roles = []
+    # The roles of DANpcArchetypePresets; any other name founds nobody.
+    for role_name, count in (("Farmer", 3), ("Labourer", 2), ("Soldier", 2), ("Carpenter", 1), ("Smith", 1), ("Tanner", 1), ("Cook", 1)):
+        r = unreal.DASettlementRole()
+        r.set_editor_property("role", role_name)
+        r.set_editor_property("count", count)
+        roles.append(r)
+    settlement.set_editor_property("roles", roles)
 
-    if hasattr(unreal, "DAMerchant"):
-        merchant = spawn(unreal.DAMerchant, (-2100, 350, 0), label="Merchant_Hollow")
-        merchant.set_editor_property("region_id", "Region_Hollow")
+    spawn(unreal.DAMerchant, (-2100, 350, 0), label="Merchant_Hollow")
 
-    if hasattr(unreal, "DACraftingStation"):
-        for kind_name, sx, sy in (("Smelter", -2900, 500), ("Tannery", -2900, -500), ("Loom", -2100, -500), ("Sawmill", -2100, 650)):
-            st = spawn(unreal.DACraftingStation, (sx, sy, 0), label="Station_%s" % kind_name)
-            if hasattr(unreal, "EDACraftingStationKind") and hasattr(unreal.EDACraftingStationKind, kind_name.upper()):
-                st.set_editor_property("kind", getattr(unreal.EDACraftingStationKind, kind_name.upper()))
+    # The station kinds of DACraftingTags, set by tag.
+    for kind, sx, sy in (("Forge", -2900, 500), ("Tannery", -2900, -500), ("Hearth", -2100, -500), ("Workbench", -2100, 650)):
+        station = spawn(unreal.DACraftingStation, (sx, sy, 0), label="Station_%s" % kind)
+        tag = unreal.GameplayTag()
+        tag.import_text('(TagName="Station.%s")' % kind)
+        station.set_editor_property("station_tag", tag)
 
-    if hasattr(unreal, "DABountyBoard"):
-        spawn(unreal.DABountyBoard, (-1900, -350, 0), label="BountyBoard_Hollow")
-
-    if hasattr(unreal, "DAGatherNode"):
-        for idx, (g_kind, gx, gy) in enumerate((
-            ("TREE", -1200, 2600), ("TREE", -600, 2900),
-            ("ROCK", -1200, -2600), ("IRON_VEIN", -400, -2900),
-            ("HERB_PATCH", -3200, 2600), ("HERB_PATCH", -3200, -2600),
-        )):
-            gn = spawn(unreal.DAGatherNode, (gx, gy, 0), label="Gather_%s_%d" % (g_kind, idx))
-            if hasattr(unreal, "EDAGatherNodeKind") and hasattr(unreal.EDAGatherNodeKind, g_kind):
-                gn.set_editor_property("kind", getattr(unreal.EDAGatherNodeKind, g_kind))
+    # Python drops the E from C++ enum names: EDAGatherNodeKind is unreal.DAGatherNodeKind.
+    # A node has no mesh of its own, and the prompt needs something to hit: engine shapes, 100 cm, origin in the middle.
+    shapes = {"TREE": ("Cylinder", (0.6, 0.6, 4.0)), "ROCK": ("Sphere", (1.6, 1.6, 1.2)),
+              "IRON_VEIN": ("Sphere", (1.4, 1.4, 1.6)), "HERB_PATCH": ("Sphere", (0.7, 0.7, 0.4))}
+    for idx, (g_kind, gx, gy) in enumerate((
+        ("TREE", -1200, 2600), ("TREE", -600, 2900),
+        ("ROCK", -1200, -2600), ("IRON_VEIN", -400, -2900),
+        ("HERB_PATCH", -3200, 2700), ("HERB_PATCH", -3200, -2700),
+    )):
+        shape, g_scale = shapes[g_kind]
+        node = spawn(unreal.DAGatherNode, (gx, gy, g_scale[2] * 50.0 - 10.0), g_scale, "Gather_%s_%d" % (g_kind, idx))
+        node.set_editor_property("kind", getattr(unreal.DAGatherNodeKind, g_kind))
+        node.get_component_by_class(unreal.StaticMeshComponent).set_static_mesh(unreal.load_asset("/Engine/BasicShapes/" + shape))
 
     # Optional local DarkMedieval prop dressing (no-op on clean CI clones without Fab packs).
     for prop_path, px, py, label in (
