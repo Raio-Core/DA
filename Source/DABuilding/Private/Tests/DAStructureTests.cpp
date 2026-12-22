@@ -39,7 +39,7 @@ namespace DAStructureTests
 	FDAStructureId Ask(FDAStructureLedger& Ledger, const FDAStructureRequest& Request)
 	{
 		FDAStructureId Id;
-		Ledger.Request(Request, 0.0, Id);
+		Ledger.RequestStructure(Request, 0.0, Id);
 		return Id;
 	}
 }
@@ -50,28 +50,28 @@ bool FDAStructureKeyTest::RunTest(const FString& Parameters)
 	using namespace DAStructureTests;
 	FDAStructureLedger Ledger;
 	FDAStructureId First, Again, Reused;
-	TestTrue(TEXT("New key is built"), Ledger.Request(MakeHome(TEXT("A"), 0.0, 0.0), 5.0, First) == EDAStructureResult::Ok);
-	TestTrue(TEXT("Known key returns the same building"), Ledger.Request(MakeHome(TEXT("A"), 9000.0, 0.0), 6.0, Again) == EDAStructureResult::AlreadyExists);
+	TestTrue(TEXT("New key is built"), Ledger.RequestStructure(MakeHome(TEXT("A"), 0.0, 0.0), 5.0, First) == EDAStructureResult::Ok);
+	TestTrue(TEXT("Known key returns the same building"), Ledger.RequestStructure(MakeHome(TEXT("A"), 9000.0, 0.0), 6.0, Again) == EDAStructureResult::AlreadyExists);
 	TestTrue(TEXT("...with its id"), Again == First);
 	TestEqual(TEXT("...and nothing added"), Ledger.Num(), 1);
 	TestTrue(TEXT("A staked plot can be cancelled"), Ledger.Clear(First) == EDAStructureResult::Ok);
-	TestTrue(TEXT("Its key and ground are free again"), Ledger.Request(MakeHome(TEXT("A"), 0.0, 0.0), 7.0, Reused) == EDAStructureResult::Ok);
+	TestTrue(TEXT("Its key and ground are free again"), Ledger.RequestStructure(MakeHome(TEXT("A"), 0.0, 0.0), 7.0, Reused) == EDAStructureResult::Ok);
 	TestTrue(TEXT("The id is never reused"), Reused.Value > First.Value);
 	TestTrue(TEXT("Unknown id"), Ledger.SetProgress(First, 0.5f, 8.0) == EDAStructureResult::UnknownStructure);
 
 	FDAStructureRequest Bad = MakeHome(TEXT("B"), 9000.0, 0.0);
 	Bad.Purpose = NAME_None;
 	FDAStructureId None;
-	TestTrue(TEXT("No purpose is refused"), Ledger.Request(Bad, 0.0, None) == EDAStructureResult::BadRequest && !None.IsValid());
+	TestTrue(TEXT("No purpose is refused"), Ledger.RequestStructure(Bad, 0.0, None) == EDAStructureResult::BadRequest && !None.IsValid());
 	Bad = MakeHome(TEXT("B"), 9000.0, 0.0);
 	Bad.bProtected = true;
-	TestTrue(TEXT("Protected but unfinished is refused"), Ledger.Request(Bad, 0.0, None) == EDAStructureResult::BadRequest);
+	TestTrue(TEXT("Protected but unfinished is refused"), Ledger.RequestStructure(Bad, 0.0, None) == EDAStructureResult::BadRequest);
 	Bad = MakeHome(TEXT("B"), 9000.0, 0.0);
 	Bad.PlotHalfExtent = FVector2D(90000.0, 800.0);
-	TestTrue(TEXT("A plot over the limit is refused"), Ledger.Request(Bad, 0.0, None) == EDAStructureResult::BadRequest);
+	TestTrue(TEXT("A plot over the limit is refused"), Ledger.RequestStructure(Bad, 0.0, None) == EDAStructureResult::BadRequest);
 
 	Ledger.Limits.MaxStructures = 1;
-	TestTrue(TEXT("The server limit holds"), Ledger.Request(MakeHome(TEXT("C"), 9000.0, 0.0), 0.0, None) == EDAStructureResult::LimitReached);
+	TestTrue(TEXT("The server limit holds"), Ledger.RequestStructure(MakeHome(TEXT("C"), 9000.0, 0.0), 0.0, None) == EDAStructureResult::LimitReached);
 	return true;
 }
 
@@ -184,7 +184,7 @@ bool FDAStructureFootprintTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("The road is named"), Blocker == FName(TEXT("Road")));
 	TestTrue(TEXT("Beside it"), Clear(20000.0, 2500.0, 30.0));
 	FDAStructureId None;
-	TestTrue(TEXT("A request on the road is refused"), Ledger.Request(MakeHome(TEXT("B"), 20000.0, 0.0), 0.0, None) == EDAStructureResult::NotClear);
+	TestTrue(TEXT("A request on the road is refused"), Ledger.RequestStructure(MakeHome(TEXT("B"), 20000.0, 0.0), 0.0, None) == EDAStructureResult::NotClear);
 
 	// A castle spans many tiles and must be found from any of them.
 	FDAStructureRequest Castle = MakeHome(TEXT("Castle"), 0.0, 50000.0, 20.0);
@@ -247,7 +247,7 @@ bool FDAStructureSupportTest::RunTest(const FString& Parameters)
 	FDAStructureParts::FindUnsupported(Tower, Rules, Falling);
 	TestEqual(TEXT("Knock out the bottom and everything falls"), Falling.Num(), 5);
 
-	// Reached sideways first, then upright by a wall that stands further along the same storey.
+	// Four cells of floor with something upright under the second.
 	TArray<FDAStructurePart> Late;
 	Late.Add(MakePart(EDAPartKind::Wall, 0, 0, 0, 2));
 	Late.Add(MakePart(EDAPartKind::Floor, 0, 0, 1));
@@ -255,7 +255,7 @@ bool FDAStructureSupportTest::RunTest(const FString& Parameters)
 	Late.Add(MakePart(EDAPartKind::Pillar, 1, 0, 0));
 	Late.Add(MakePart(EDAPartKind::Floor, 2, 0, 1));
 	Late.Add(MakePart(EDAPartKind::Floor, 3, 0, 1));
-	TestTrue(TEXT("The shortest reach counts, whatever the order"), FDAStructureParts::Validate(Late, Plot, Rules));
+	TestTrue(TEXT("Reach is counted from the nearest support"), FDAStructureParts::Validate(Late, Plot, Rules));
 	return true;
 }
 

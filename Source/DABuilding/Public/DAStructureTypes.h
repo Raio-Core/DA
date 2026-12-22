@@ -21,7 +21,7 @@ struct DABUILDING_API FDAStructureId
 	bool IsValid() const { return Value > 0; }
 	bool operator==(const FDAStructureId& Other) const { return Value == Other.Value; }
 	bool operator!=(const FDAStructureId& Other) const { return Value != Other.Value; }
-	friend uint32 GetTypeHash(const FDAStructureId& Id) { return ::GetTypeHash(Id.Value); }
+	friend uint32 GetTypeHash(const FDAStructureId& Id) { return GetTypeHash(Id.Value); }
 };
 
 /**

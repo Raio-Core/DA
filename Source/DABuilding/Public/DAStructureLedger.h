@@ -80,7 +80,7 @@ public:
 	FDAStructureLimits Limits;
 	FDAPartRules PartRules;
 
-	EDAStructureResult Request(const FDAStructureRequest& Request, double Now, FDAStructureId& OutId);
+	EDAStructureResult RequestStructure(const FDAStructureRequest& Request, double Now, FDAStructureId& OutId);
 	EDAStructureResult SetProgress(FDAStructureId Id, float NewProgress, double Now);
 	EDAStructureResult DeliverMaterials(FDAStructureId Id, const TArray<FDAItemAmount>& Offered, double Now, TArray<FDAItemAmount>& OutAccepted);
 	EDAStructureResult SetState(FDAStructureId Id, EDAStructureState NewState, double Now);

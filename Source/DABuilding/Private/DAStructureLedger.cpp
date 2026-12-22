@@ -124,7 +124,7 @@ bool FDAStructureLedger::IsMoveAllowed(EDAStructureState From, EDAStructureState
 	}
 }
 
-EDAStructureResult FDAStructureLedger::Request(const FDAStructureRequest& Request, double Now, FDAStructureId& OutId)
+EDAStructureResult FDAStructureLedger::RequestStructure(const FDAStructureRequest& Request, double Now, FDAStructureId& OutId)
 {
 	OutId = FDAStructureId();
 	if (const FDAStructureId* Known = ByKey.Find(Request.CallerKey))

@@ -100,7 +100,7 @@ EDAStructureResult UDAStructureSubsystem::RequestStructure(const FDAStructureReq
 	{
 		return EDAStructureResult::NotReady;
 	}
-	const EDAStructureResult Result = Ledger.Request(Request, GetWorldSeconds(), OutId);
+	const EDAStructureResult Result = Ledger.RequestStructure(Request, GetWorldSeconds(), OutId);
 	if (Result == EDAStructureResult::Ok)
 	{
 		// Copied: a listener may change the ledger.

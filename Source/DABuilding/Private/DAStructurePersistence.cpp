@@ -135,7 +135,10 @@ void DAStructurePersistence::Write(const FDAStructureLedger& Ledger, TArray<uint
 		WriteDouble(W, Location.X);
 		WriteDouble(W, Location.Y);
 		WriteDouble(W, Location.Z);
-		WriteDouble(W, Request.Transform.Rotator().Yaw);
+		// Yaw as the rotation itself: going through degrees would drift a little with every save.
+		const FQuat Rotation = Request.Transform.GetRotation();
+		WriteDouble(W, Rotation.Z);
+		WriteDouble(W, Rotation.W);
 		WriteDouble(W, Request.PlotHalfExtent.X);
 		WriteDouble(W, Request.PlotHalfExtent.Y);
 		W.WriteName(Request.Style);
@@ -190,11 +193,11 @@ bool DAStructurePersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data
 		FDAStructureView& View = Record.View;
 		FDAStructureRequest& Request = View.Request;
 		uint8 OwnerKind = 0, State = 0;
-		double X = 0.0, Y = 0.0, Z = 0.0, Yaw = 0.0;
+		double X = 0.0, Y = 0.0, Z = 0.0, RotationZ = 0.0, RotationW = 0.0;
 		int32 NumParts = 0;
 		if (!R.ReadI64(View.Id.Value) || !R.ReadName(Request.CallerKey) || !R.ReadName(Request.Purpose) || !R.ReadName(Request.Region)
 			|| !R.ReadName(Request.TerritoryId) || !R.ReadU8(OwnerKind) || !R.ReadString(Request.OwnerKey) || !ReadDouble(R, X) || !ReadDouble(R, Y)
-			|| !ReadDouble(R, Z) || !ReadDouble(R, Yaw) || !ReadDouble(R, Request.PlotHalfExtent.X) || !ReadDouble(R, Request.PlotHalfExtent.Y)
+			|| !ReadDouble(R, Z) || !ReadDouble(R, RotationZ) || !ReadDouble(R, RotationW) || !ReadDouble(R, Request.PlotHalfExtent.X) || !ReadDouble(R, Request.PlotHalfExtent.Y)
 			|| !R.ReadName(Request.Style) || !R.ReadI64(Request.Seed) || !ReadItems(R, Request.Bill) || !R.ReadBool(Request.bProtected)
 			|| !R.ReadBool(Request.bStartStanding) || !R.ReadU8(State) || !R.ReadFloat(View.Progress) || !R.ReadFloat(View.Integrity)
 			|| !ReadItems(R, View.Delivered) || !ReadDouble(R, View.StakedAt) || !ReadDouble(R, View.StateChangedAt)
@@ -203,7 +206,11 @@ bool DAStructurePersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data
 			return Refuse(OutError, TEXT("structure section is too short or has a bad number"));
 		}
 		Request.OwnerKind = static_cast<EDAStructureOwnerKind>(OwnerKind);
-		Request.Transform = FTransform(FRotator(0.0, Yaw, 0.0), FVector(X, Y, Z));
+		if (FMath::Abs(RotationZ * RotationZ + RotationW * RotationW - 1.0) > 0.001)
+		{
+			return Refuse(OutError, TEXT("structure section has a bad rotation"));
+		}
+		Request.Transform = FTransform(FQuat(0.0, 0.0, RotationZ, RotationW), FVector(X, Y, Z));
 		View.State = static_cast<EDAStructureState>(State);
 
 		// Written in id order, so a repeated id shows up as one that does not grow.
