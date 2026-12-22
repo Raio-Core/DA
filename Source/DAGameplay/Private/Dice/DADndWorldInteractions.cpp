@@ -2,6 +2,49 @@
 
 #include "Dice/DADndWorldInteractions.h"
 
+#include "DAPlayerState.h"
+#include "Dice/DAWorldDiceSettings.h"
+#include "Skills/DASkillComponent.h"
+
+const FDAWorldDiceRules& FDAWorldDiceRules::Get()
+{
+	return GetDefault<UDAWorldDiceSettings>()->Rules;
+}
+
+int32 FDAWorldDiceRules::ModifierForLevel(int32 Level) const
+{
+	return FMath::Clamp(FMath::FloorToInt32(FMath::Max(0, Level) / FMath::Max(1.f, SkillLevelsPerPoint)), 0, FMath::Max(0, MaxSkillBonus));
+}
+
+float FDAWorldDiceRules::ChallengeForDC(int32 DifficultyClass) const
+{
+	return FMath::Max(1.f, (DifficultyClass - 11) * FMath::Max(1.f, SkillLevelsPerPoint));
+}
+
+int32 FDASkillChecks::ModifierFor(const ADAPlayerState& Player, FName SkillId)
+{
+	const UDASkillComponent* Skills = Player.GetSkillComponent();
+	return Skills && !SkillId.IsNone() ? FDAWorldDiceRules::Get().ModifierForLevel(Skills->GetSkillLevel(SkillId)) : 0;
+}
+
+void FDASkillChecks::RecordTry(ADAPlayerState& Player, FName Activity, int32 DifficultyClass, bool bSuccess, FName SourceKey)
+{
+	UDASkillComponent* Skills = Player.GetSkillComponent();
+	const FDAWorldDiceRules& Rules = FDAWorldDiceRules::Get();
+	const float Weight = bSuccess ? 1.f : Rules.FailedTryTeaches;
+	if (Skills && !Activity.IsNone() && Weight > 0.f)
+	{
+		Skills->ServerRecordUse(MakeArrayView(&Activity, 1), Rules.ChallengeForDC(DifficultyClass), Weight, SourceKey);
+	}
+}
+
+FText FDASkillChecks::DescribeRoll(const FText& What, const FDADiceRollResult& Roll)
+{
+	// Total minus the modifier is the die that counted, whichever of the two it was with advantage.
+	return FText::Format(NSLOCTEXT("DarkAge", "SkillCheckRoll", "{0}: {1} + {2} = {3} against {4}"), What,
+		FText::AsNumber(Roll.Total - Roll.Modifier), FText::AsNumber(Roll.Modifier), FText::AsNumber(Roll.Total), FText::AsNumber(Roll.DifficultyClass));
+}
+
 FDALockpickResult FDADndWorldLogic::TryPickLock(int32 SkillModifier, int32 LockDC,
 	EDADiceRollMode Mode, FRandomStream* OptionalStream)
 {

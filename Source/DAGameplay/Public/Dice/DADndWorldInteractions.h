@@ -7,6 +7,49 @@
 #include "Economy/DACoinPurse.h"
 #include "DADndWorldInteractions.generated.h"
 
+class ADAPlayerState;
+
+/** Numbers shared by every d20 check in the world: how much a skill adds to the roll, and what a try teaches. */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDAWorldDiceRules
+{
+	GENERATED_BODY()
+
+	/** Skill levels for each +1 on the d20. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill Checks", meta = (ClampMin = "1.0"))
+	float SkillLevelsPerPoint = 10.f;
+
+	/** Most a skill can add, so hard checks stay hard however far a skill climbs. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill Checks", meta = (ClampMin = "0", ClampMax = "30"))
+	int32 MaxSkillBonus = 12;
+
+	/** What a failed try teaches, as a share of a successful one. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill Checks", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float FailedTryTeaches = 0.4f;
+
+	/** The project's rules (Project Settings > DarkAge World Dice). */
+	static const FDAWorldDiceRules& Get();
+
+	/** What a skill at Level adds to a d20. Level 1 (untrained) adds nothing. */
+	int32 ModifierForLevel(int32 Level) const;
+
+	/** The skill level a check of this difficulty is a fair challenge for: where an 11 on the die succeeds. */
+	float ChallengeForDC(int32 DifficultyClass) const;
+};
+
+/** Skill checks for a real player: reads their skill, and lets the server teach them from the try. */
+struct DAGAMEPLAY_API FDASkillChecks
+{
+	/** What Player's skill adds to a d20. 0 when SkillId is None or unknown. */
+	static int32 ModifierFor(const ADAPlayerState& Player, FName SkillId);
+
+	/** Server only. Records one try at a check. Activity is "Check.<something>"; SourceKey names the lock, spot or trader. */
+	static void RecordTry(ADAPlayerState& Player, FName Activity, int32 DifficultyClass, bool bSuccess, FName SourceKey);
+
+	/** "Lockpicking: 12 + 3 = 15 against 14", for the player who rolled. */
+	static FText DescribeRoll(const FText& What, const FDADiceRollResult& Roll);
+};
+
 USTRUCT(BlueprintType)
 struct DAGAMEPLAY_API FDALockpickResult
 {
