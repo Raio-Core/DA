@@ -23,8 +23,9 @@ class DAUI_API UDAUIHud : public UUserWidget
 	GENERATED_BODY()
 
 public:
-	/** Text under the crosshair, for example "[E] Talk to Mira". Empty hides it. */
-	void SetInteractionPrompt(const FText& Prompt);
+	/** Shown below the crosshair as a key cap and a label, for example [E] Talk to Mira. An empty Prompt hides it. */
+	void SetInteractionPrompt(const FText& Key, const FText& Prompt);
+	void SetInteractionPrompt(const FText& Prompt) { SetInteractionPrompt(FText::GetEmpty(), Prompt); }
 
 	/** Shows a transient notification toast near the bottom-center of the HUD. */
 	UFUNCTION(BlueprintCallable, Category = "DA|UI")
@@ -50,7 +51,14 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> CombatStatusText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> SupplyText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> PromptText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> PromptKeyText;
+	UPROPERTY(Transient) TObjectPtr<UWidget> PromptKeyCap;
+	UPROPERTY(Transient) TObjectPtr<UWidget> PromptBox;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> ToastText;
+	UPROPERTY(Transient) TObjectPtr<UWidget> ToastBox;
+	/** Top-right list of the quests the player is working on. */
+	UPROPERTY(Transient) TObjectPtr<UWidget> TrackerBox;
+	UPROPERTY(Transient) TObjectPtr<UVerticalBox> TrackerList;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> ControlsText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> WorldClockText;
 	UPROPERTY(Transient) TObjectPtr<UVerticalBox> LockOnBox;
@@ -60,4 +68,9 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UDAUIPartyFrame> PartyFrame;
 
 	float ToastTimeRemaining = 0.f;
+	float SecondsSinceTrackerUpdate = 1000.f;
+	/** What the tracker last drew, so it only rebuilds when something changed. */
+	FString TrackerSignature;
+
+	void UpdateTracker();
 };
