@@ -86,6 +86,15 @@ Desktop.ini
 /Content/EasyBuildingSystem/
 # Medieval Fantasy Kitchen Accessories (Fab): cook and market props; lives only on each machine.
 /Content/Medieval_Kitchen_Accesories_01/
+# Enemy bodies, clips and weapons (Fab packs, see Docs/TDD/14-Lore-Enemies.md): live only on each machine.
+/Content/YI_NPC/
+/Content/SKnight_modular/
+/Content/FlexibleCombatSystem/
+/Content/Deaths/
+/Content/DarkMedieval/
+/Content/WeaponsPack02/
+/Content/ResourcePack/
+/Content/DragonCave/
 
 # Python bytecode
 __pycache__/

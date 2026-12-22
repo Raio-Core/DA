@@ -14,6 +14,7 @@ character's mesh is still empty (a Blueprint subclass with its own look always w
   `MinAnimPlayRate`..`MaxAnimPlayRate`, with a random start so herds don't move in step;
 - an attack clip when an attack's telegraph starts (by attack name, `"*"` = any), unless the attack has a montage;
 - the death clip on death instead of the ragdoll (no clip = ragdoll as before).
+- clothes and weapons for people (`Outfit`, `Props`): see [14-Lore-Enemies](14-Lore-Enemies.md#bodies).
 
 Clips are blended by `UDALocomotionAnimInstance` (shared with NPCs): idles cross-fade, walk and run blend by smoothed
 speed and stay in step, attacks and death fade in over the top. Each look also sets `Acceleration`, `Braking` and
@@ -52,7 +53,7 @@ on gentle slopes, upland (top 30% of height) or lowland; labels `WL_*`, region n
 
 ## Tests
 
-`DA.Encounters.Wildlife.LooksParse`, `.LooksPick`, `.HuntingTables`; `DA.Encounters.Animals.PresetsAreHuntable` now
+`DA.Encounters.Wildlife.LooksParse`, `.LooksPick`, `.LooksOutfitAndProps`, `.EveryPresetHasALook`, `.HuntingTables`; `DA.Encounters.Animals.PresetsAreHuntable` now
 includes the fox.
 
 ## To verify on the PC

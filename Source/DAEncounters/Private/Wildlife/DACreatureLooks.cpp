@@ -4,6 +4,7 @@
 #include "Animation/AnimSequenceBase.h"
 #include "DAEncounters.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "JsonObjectConverter.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
@@ -42,6 +43,29 @@ namespace DACreatureLooksPrivate
 		return Out;
 	}
 
+	/** [x, y, z], or Default when the list is empty. False when it has any other length. */
+	bool ReadTriple(const TArray<float>& Values, const FVector& Default, FVector& Out)
+	{
+		Out = Values.Num() == 3 ? FVector(Values[0], Values[1], Values[2]) : Default;
+		return Values.Num() == 3 || Values.IsEmpty();
+	}
+
+	bool ReadProp(const FDACreaturePropJson& In, FDACreatureProp& Out)
+	{
+		FVector Turn;
+		const bool bTriples = ReadTriple(In.Grip, FVector(0.5), Out.Grip) && ReadTriple(In.Location, FVector::ZeroVector, Out.Location)
+			&& ReadTriple(In.Rotation, FVector::ZeroVector, Turn);
+		if (!bTriples || In.Mesh.IsEmpty())
+		{
+			return false;
+		}
+		Out.Mesh = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(In.Mesh));
+		Out.Socket = In.Socket.IsEmpty() ? NAME_None : FName(*In.Socket);
+		Out.Rotation = FRotator(Turn.X, Turn.Y, Turn.Z);
+		Out.Scale = In.Scale > 0.f ? In.Scale : 1.f;
+		return true;
+	}
+
 	template <typename T>
 	const T* PickWeighted(const TArray<T>& Items, uint32 Seed)
 	{
@@ -65,6 +89,12 @@ namespace DACreatureLooksPrivate
 		}
 		return nullptr;
 	}
+}
+
+FTransform FDACreatureProp::GetRelativeTransform(const FBox& MeshBounds) const
+{
+	const FVector GripPoint = MeshBounds.IsValid ? MeshBounds.Min + MeshBounds.GetSize() * Grip : FVector::ZeroVector;
+	return FTransform(Rotation, Location - Rotation.RotateVector(GripPoint * Scale), FVector(Scale));
 }
 
 TSoftObjectPtr<UAnimSequenceBase> FDACreatureLook::FindAttackAnim(FName AttackName) const
@@ -100,14 +130,34 @@ bool FDACreatureLooks::ParseJson(const FString& Json, FDACreatureLookSet& Out, F
 		TArray<FDACreatureLook>& Looks = Out.Creatures.FindOrAdd(FName(*Entry.Id));
 		for (const FDACreatureLookJson& In : Entry.Looks)
 		{
-			if (In.Mesh.IsEmpty())
+			if (In.Mesh.IsEmpty() && In.Props.IsEmpty())
 			{
-				OutError = FString::Printf(TEXT("A look for %s has no Mesh."), *Entry.Id);
+				OutError = FString::Printf(TEXT("A look for %s has no Mesh and no Props."), *Entry.Id);
 				return false;
 			}
 			FDACreatureLook Look;
 			Look.Weight = In.Weight;
-			Look.Mesh = TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(In.Mesh));
+			if (!In.Mesh.IsEmpty())
+			{
+				Look.Mesh = TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(In.Mesh));
+			}
+			for (const FString& Piece : In.Outfit)
+			{
+				if (!Piece.IsEmpty())
+				{
+					Look.Outfit.Add(TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(Piece)));
+				}
+			}
+			for (const FDACreaturePropJson& PropIn : In.Props)
+			{
+				FDACreatureProp Prop;
+				if (!ReadProp(PropIn, Prop))
+				{
+					OutError = FString::Printf(TEXT("A prop for %s needs a Mesh, and Grip, Location and Rotation of three numbers each."), *Entry.Id);
+					return false;
+				}
+				Look.Props.Add(MoveTemp(Prop));
+			}
 			for (const FString& Material : In.Materials)
 			{
 				Look.Materials.Add(Material.IsEmpty() ? TSoftObjectPtr<UMaterialInterface>() : TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(Material)));

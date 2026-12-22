@@ -8,9 +8,31 @@
 class UAnimSequenceBase;
 class UMaterialInterface;
 class USkeletalMesh;
+class UStaticMesh;
+
+/** Something held or grown on a body: a sword in a hand, a shield, a dead root through a back. A static mesh. */
+USTRUCT()
+struct DAENCOUNTERS_API FDACreaturePropJson
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Mesh;
+	/** Bone or socket it hangs from (hand_r, hand_l, spine_03...). Empty = the body itself. */
+	UPROPERTY() FString Socket;
+	/**
+	 * The point of the prop that sits on the socket, as fractions of its box: [0.5, 0.5, 0.1] is a tenth of the way up
+	 * a standing sword. Works whatever pivot the pack gave the mesh. Empty = the middle.
+	 */
+	UPROPERTY() TArray<float> Grip;
+	/** Offset from the socket in cm (socket space): the palm is a little way along the hand from the wrist. */
+	UPROPERTY() TArray<float> Location;
+	/** Pitch, yaw, roll in degrees, turned about the grip. */
+	UPROPERTY() TArray<float> Rotation;
+	UPROPERTY() float Scale = 1.f;
+};
 
 /**
- * One look an animal can have, as written in Content/DarkAge/Data/CreatureLooks.json. Clips are played straight from
+ * One look an animal or a person can have, as written in Content/DarkAge/Data/CreatureLooks.json. Clips are played straight from
  * C++ (no Animation Blueprint): idles while still, walk and run matched to speed, an attack clip when an attack's
  * telegraph starts, a death clip instead of a ragdoll.
  */
@@ -21,7 +43,11 @@ struct DAENCOUNTERS_API FDACreatureLookJson
 
 	/** Higher = picked more often among the creature's looks (stag and doe, grey and dark wolf). 0 = never. */
 	UPROPERTY() int32 Weight = 1;
+	/** The skeletal body. May be empty when Props make up the whole body (the moving roots): then nothing animates. */
 	UPROPERTY() FString Mesh;
+	/** Clothes and armour on the same skeleton as Mesh, following its pose. */
+	UPROPERTY() TArray<FString> Outfit;
+	UPROPERTY() TArray<FDACreaturePropJson> Props;
 	/** Material per slot; an empty entry keeps the mesh's own. For colour variants of one mesh. */
 	UPROPERTY() TArray<FString> Materials;
 	/** Played standing still; a new one is picked each time one ends (breathe, look around, graze...). */
@@ -87,11 +113,27 @@ struct DAENCOUNTERS_API FDACreatureLooksFileJson
 	UPROPERTY() TArray<FDABirdLookJson> Birds;
 };
 
+/** A prop with its path resolved. */
+struct DAENCOUNTERS_API FDACreatureProp
+{
+	TSoftObjectPtr<UStaticMesh> Mesh;
+	FName Socket;
+	FVector Grip = FVector(0.5);
+	FVector Location = FVector::ZeroVector;
+	FRotator Rotation = FRotator::ZeroRotator;
+	float Scale = 1.f;
+
+	/** Where the mesh goes relative to the socket so that its Grip point lands on Location. MeshBounds = its own box. */
+	FTransform GetRelativeTransform(const FBox& MeshBounds) const;
+};
+
 /** A creature look with its paths resolved. Loaded on demand by whoever wears it. */
 struct DAENCOUNTERS_API FDACreatureLook
 {
 	int32 Weight = 1;
 	TSoftObjectPtr<USkeletalMesh> Mesh;
+	TArray<TSoftObjectPtr<USkeletalMesh>> Outfit;
+	TArray<FDACreatureProp> Props;
 	TArray<TSoftObjectPtr<UMaterialInterface>> Materials;
 	TArray<TSoftObjectPtr<UAnimSequenceBase>> IdleAnims;
 	TSoftObjectPtr<UAnimSequenceBase> WalkAnim;
