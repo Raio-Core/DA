@@ -494,3 +494,28 @@ In rough order:
 8. **Proxy actors** near players, as described above.
 9. **Scale.** Profile at a few thousand NPCs; if a step gets expensive, spread NPCs across steps (each NPC
    steps every Nth tick with N × the time) while staying deterministic.
+
+
+## One-year world test
+
+`DALivelihoods/Private/Tests/DAWorldYearHarness.*` and `DAWorldYearTests.cpp` (`Automation RunTests DA.Simulation.WorldYear`).
+The harness reads `Data/World/sundered_reach_sites.json`, founds every site with the `PEOPLE` table of
+`Scripts/editor/place_settlements.py` (mirrored in `DAWorldYear::GetFoundingRoles`; keep the two in step), and steps one
+calendar year (96 days) on 5-minute steps: NPC simulation, farms every half hour, and hourly NPC market visits with the
+shipped caps. Each season it reports alive, dead, starving (Hunger at zero for 48 sim hours), meals per NPC per day,
+food farmed, farm jobs, tools and weapons made, food, grain and tools held, and units traded.
+
+- **Hard failures:** coin conservation (purses, escrow, claims, fees and tax) and item conservation (items change only by
+  crafting, eating and farming), every sim day; determinism; 5-minute steps telling the same story as 1-minute steps.
+- **Report-only (warnings):** no settlement dies out, at least 90% of founders alive, at most 10% starving, at least one
+  meal per NPC per day, tools still made, grain still stored. `FSurvivalRules::bReportOnly` turns them into failures.
+- **Scenarios:** `FoundedWorldSurvivesAYear` is the placed map. `FarmedWorldSurvivesAYear` adds farmers, two village
+  fields per resident and a hen run per two homes, to ask whether the farm tuning can carry a village.
+
+Findings on master (Dec 20 2026, confirmed by a local UE 5.9 run):
+1. The placed map has no farms or farmers, and NPCs cannot gather, so all 323 NPCs are at zero food by day 4.5 for the
+   rest of the year. Nobody dies only because `StarvationDeathSimHours` is 0. Smiths stop making tools after spring.
+2. Farmers and labourers spend 7 to 18 in two-hour shift blocks (`bWorksShifts`), and the farm step only gives jobs to
+   idle NPCs, so field work happens only in the evening. With shifts off for those roles, farm jobs went up five times.
+3. Farm food stays in the packs of whoever grew it. Preset archetypes buy only meat (`bTradeForNeeds` off), so other
+   NPCs starve next to about 9,900 stored food units in winter. Grain is never stored into winter.
