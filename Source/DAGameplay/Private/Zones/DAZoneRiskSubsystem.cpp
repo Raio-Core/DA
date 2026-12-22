@@ -42,6 +42,7 @@ void UDAZoneRiskSubsystem::Deinitialize()
 	OnPlayerDiedNative.Clear();
 	OnPlayerDied.Clear();
 	PowerRatingProvider = nullptr;
+	DeathDropRulesModifier = nullptr;
 	Super::Deinitialize();
 }
 
@@ -81,8 +82,37 @@ FDAZoneRiskInfo UDAZoneRiskSubsystem::GetDefaultZone() const
 	return Info;
 }
 
+#if !UE_BUILD_SHIPPING
+void UDAZoneRiskSubsystem::DevSetTierOverride(bool bEnable, EDAZoneRiskTier Tier)
+{
+	const UWorld* World = GetWorld();
+	if (!World || World->GetNetMode() == NM_Client)
+	{
+		return;
+	}
+	bDevTierOverride = bEnable;
+	DevTierOverride = Tier;
+	UE_LOG(LogDAGameplay, Warning, TEXT("Zone risk: DEV tier override %s"), bEnable ? *StaticEnum<EDAZoneRiskTier>()->GetNameStringByValue(static_cast<int64>(Tier)) : TEXT("off"));
+}
+
+bool UDAZoneRiskSubsystem::DevGetTierOverride(EDAZoneRiskTier& OutTier) const
+{
+	OutTier = DevTierOverride;
+	return bDevTierOverride;
+}
+#endif
+
 FDAZoneRiskInfo UDAZoneRiskSubsystem::GetZoneAt(const FVector& Location) const
 {
+#if !UE_BUILD_SHIPPING
+	if (bDevTierOverride)
+	{
+		FDAZoneRiskInfo Forced;
+		Forced.Tier = DevTierOverride;
+		Forced.Rules = FDADeathDropRules::MakeDefault(DevTierOverride);
+		return Forced;
+	}
+#endif
 	TArray<FDAZoneCandidate, TInlineAllocator<4>> Candidates;
 	TArray<FDAZoneRiskInfo, TInlineAllocator<4>> Infos;
 
@@ -147,8 +177,13 @@ ADALootContainer* UDAZoneRiskSubsystem::HandlePlayerDeath(ADAPlayerState* Victim
 	ADAPlayerState* Killer = ResolvePlayerState(InstigatorActor);
 	Event.Killer = (Killer != Victim) ? Killer : nullptr;
 
-	const FDAZoneRiskInfo Zone = GetZoneAt(DeathLocation);
+	FDAZoneRiskInfo Zone = GetZoneAt(DeathLocation);
 	Event.ZoneTier = Zone.Tier;
+	if (DeathDropRulesModifier)
+	{
+		// Seasonal tuning of this one drop; the tier stays the hard rule.
+		DeathDropRulesModifier(Zone.Tier, Zone.Rules);
+	}
 
 	if (Event.Killer && PowerRatingProvider)
 	{

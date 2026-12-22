@@ -6,6 +6,10 @@
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
 #include "Animation/AnimMontage.h"
+#include "Combat/DACombatTuning.h"
+#include "Combat/DAProjectile.h"
+#include "DAAbilitySystemComponent.h"
+#include "DAAttributeSet.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
@@ -16,6 +20,9 @@
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
+#include "Skills/DASkillActivities.h"
+#include "Skills/DASkillComponent.h"
+#include "Skills/DASkillSubsystem.h"
 
 UDAGA_MeleeAttack::UDAGA_MeleeAttack()
 {
@@ -27,6 +34,13 @@ UDAGA_MeleeAttack::UDAGA_MeleeAttack()
 	StaminaCost = 10.f;
 	DamageEffect = UDAGE_Damage::StaticClass();
 	Montage = TSoftObjectPtr<UAnimMontage>(FSoftObjectPath(TEXT("/Game/Variant_Combat/Anims/AM_ComboAttack.AM_ComboAttack")));
+}
+
+UDAGA_HeavyAttack::UDAGA_HeavyAttack()
+{
+	InputTag = DAGameplayTags::Input_Melee_Heavy;
+	SetAssetTags(FGameplayTagContainer(DAGameplayTags::Ability_Melee_Heavy));
+	bHeavyAttack = true;
 }
 
 FDAWeaponStats UDAGA_MeleeAttack::ResolveWeapon() const
@@ -63,7 +77,20 @@ void UDAGA_MeleeAttack::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 {
 	// Gear decides the swing. The owning client has its full equipment, so it predicts the same cost the server charges.
 	ActiveWeapon = ResolveWeapon();
+	if (bHeavyAttack)
+	{
+		const FDACombatTuningSettings Tuning = CombatTuning ? CombatTuning->Settings : FDACombatTuningSettings();
+		ActiveWeapon = FDACombatRules::ComputeHeavyStats(ActiveWeapon, Tuning);
+	}
 	StaminaCost = ActiveWeapon.StaminaCost;
+
+	// Skill in the wielded weapon makes each swing cheaper. The owning client has its own skill list, so it
+	// predicts the same cost the server charges (a level gained mid-swing can differ by a hair; the server wins).
+	if (const UDASkillComponent* Skills = UDASkillComponent::FindFor(GetOwningActorFromActorInfo()))
+	{
+		const FName Activity = DASkillActivities::ForWeapon(ActiveWeapon.Kind);
+		StaminaCost *= Skills->GetMultiplier(EDASkillEffect::StaminaCost, MakeArrayView(&Activity, 1));
+	}
 
 	// Commit pays the stamina cost; it fails cleanly (nothing spent, no swing) if Stamina is too low.
 	if (!CommitAbility(Handle, ActorInfo, ActivationInfo))
@@ -125,9 +152,78 @@ bool UDAGA_MeleeAttack::ApplyHit(UAbilitySystemComponent& SourceASC, UAbilitySys
 	{
 		return false;
 	}
-	Spec.Data->SetSetByCallerMagnitude(DAGameplayTags::Data_Damage, ActiveWeapon.BaseDamage);
+
+	// Gear sets the role, skill scales it: the weapon's own damage times the wielder's skill in that kind of weapon.
+	// Server only (ApplyHit runs on the server), read from the server's own skill list.
+	UDASkillComponent* Skills = UDASkillComponent::FindFor(GetOwningActorFromActorInfo());
+	const FName Activity = DASkillActivities::ForWeapon(ActiveWeapon.Kind);
+	const float SkillDamage = Skills ? Skills->GetMultiplier(EDASkillEffect::Damage, MakeArrayView(&Activity, 1)) : 1.f;
+	const float RawDamage = ActiveWeapon.BaseDamage * SkillDamage;
+
+	const UDAAttributeSet* TargetAttrs = TargetASC.GetSet<UDAAttributeSet>();
+	const FDACombatTuningSettings Tuning = CombatTuning ? CombatTuning->Settings : FDACombatTuningSettings();
+	const FDADefenseResolution Defense = FDACombatRules::ResolveDefense(
+		RawDamage,
+		TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_Invulnerable),
+		TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_Parrying),
+		TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_Blocking),
+		bHeavyAttack,
+		TargetAttrs ? TargetAttrs->GetPosture() : 0.f,
+		TargetAttrs ? TargetAttrs->GetStamina() : 0.f,
+		Tuning);
+
+	if (Defense.bParried)
+	{
+		if (UDAAttributeSet* SourceAttrs = const_cast<UDAAttributeSet*>(SourceASC.GetSet<UDAAttributeSet>()))
+		{
+			const float NewPosture = FMath::Max(0.f, SourceAttrs->GetPosture() - Defense.AttackerPostureDamage);
+			SourceAttrs->SetPosture(NewPosture);
+			if (NewPosture <= 0.f)
+			{
+				SourceASC.AddLooseGameplayTag(DAGameplayTags::State_PostureBroken);
+				SourceAttrs->OnPostureBroken.Broadcast(TargetASC.GetAvatarActor());
+			}
+		}
+		return false;
+	}
+
+	if (Defense.bBlocked)
+	{
+		if (Defense.DefenderStaminaCost > 0.f)
+		{
+			if (UDAAbilitySystemComponent* TargetDAASC = Cast<UDAAbilitySystemComponent>(&TargetASC))
+			{
+				TargetDAASC->SpendStamina(Defense.DefenderStaminaCost);
+			}
+		}
+		if (UDAAttributeSet* MutableTargetAttrs = const_cast<UDAAttributeSet*>(TargetAttrs))
+		{
+			const float NewPosture = FMath::Max(0.f, MutableTargetAttrs->GetPosture() - Defense.DefenderPostureDamage);
+			MutableTargetAttrs->SetPosture(NewPosture);
+			if (Defense.bPostureBroken)
+			{
+				const FGameplayTagContainer BlockAbilityTags(DAGameplayTags::Ability_Block);
+				TargetASC.CancelAbilities(&BlockAbilityTags);
+				TargetASC.AddLooseGameplayTag(DAGameplayTags::State_PostureBroken);
+				MutableTargetAttrs->OnPostureBroken.Broadcast(SourceASC.GetAvatarActor());
+			}
+		}
+	}
+
+	Spec.Data->SetSetByCallerMagnitude(DAGameplayTags::Data_Damage, RawDamage);
 	Spec.Data->AddDynamicAssetTag(FDAWeaponRules::DamageTypeTag(ActiveWeapon.DamageType));
 	SourceASC.ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), &TargetASC);
+
+	// Use-based progression: a hit the server's own sweep or trace found trains the weapon's skill. Swinging at air
+	// teaches nothing; hard targets teach more, trivial ones nothing; one target over and over teaches less.
+	if (Skills)
+	{
+		const AActor* Target = Hit.GetActor();
+		const UDASkillSubsystem* SkillServer = UDASkillSubsystem::GetServer(GetAvatarActorFromActorInfo());
+		const float Challenge = SkillServer ? SkillServer->GetTargetChallenge(Target) : -1.f;
+		const FName SourceKey = Target ? FName(*FString::Printf(TEXT("Target_%u"), Target->GetUniqueID())) : NAME_None;
+		Skills->ServerRecordUse(MakeArrayView(&Activity, 1), Challenge, 1.f, SourceKey);
+	}
 	return true;
 }
 
@@ -211,6 +307,27 @@ void UDAGA_MeleeAttack::ServerShootAndApplyDamage()
 	Blockers.AddObjectTypesToQuery(ECC_WorldDynamic);
 	FHitResult Block;
 	const float MaxDistance = World->LineTraceSingleByObjectType(Block, EyeLocation, End, Blockers, Params) ? Block.Distance : ActiveWeapon.Reach;
+
+	if (ActiveWeapon.ProjectileSpeed > 0.f)
+	{
+		const FVector AimPoint = Block.bBlockingHit ? Block.ImpactPoint : End;
+		const FVector MuzzleLocation = EyeLocation + Avatar->GetActorForwardVector() * 60.f;
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.Owner = Avatar;
+		SpawnParams.Instigator = Cast<APawn>(Avatar);
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+		if (ADAProjectile* Projectile = World->SpawnActor<ADAProjectile>(ADAProjectile::StaticClass(), MuzzleLocation, EyeRotation, SpawnParams))
+		{
+			UDASkillComponent* Skills = UDASkillComponent::FindFor(GetOwningActorFromActorInfo());
+			const FName Activity = DASkillActivities::ForWeapon(ActiveWeapon.Kind);
+			const float SkillDamage = Skills ? Skills->GetMultiplier(EDASkillEffect::Damage, MakeArrayView(&Activity, 1)) : 1.f;
+			const FDACombatTuningSettings Tuning = CombatTuning ? CombatTuning->Settings : FDACombatTuningSettings();
+			Projectile->InitializeShot(SourceASC, DamageEffect, ActiveWeapon.BaseDamage * SkillDamage,
+				ActiveWeapon.DamageType, Tuning, AimPoint, ActiveWeapon.ProjectileSpeed);
+			return;
+		}
+	}
 
 	TArray<FHitResult> Hits;
 	World->SweepMultiByObjectType(Hits, EyeLocation, End, FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn),

@@ -32,6 +32,7 @@ public class DALivelihoods : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
 			"AIModule",
+			"Json",
 		});
 	}
 }

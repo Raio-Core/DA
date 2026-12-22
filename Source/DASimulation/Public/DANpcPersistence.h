@@ -16,7 +16,11 @@
 namespace DANpcPersistence
 {
 	inline const FName SectionId = TEXT("DANpcSim");
-	constexpr uint32 SectionVersion = 1;
+	/**
+	 * 2: same bytes as 1, but NPCs in it were spawned with their archetype's StartingItems. A version 1 save reads
+	 * fine and comes back with bFromBeforeStarterItems set, so the simulation can top crafters up once.
+	 */
+	constexpr uint32 SectionVersion = 2;
 
 	/** Hard caps so a damaged count can't ask for huge allocations. */
 	constexpr int32 MaxNpcs = 2000000;
@@ -37,6 +41,9 @@ namespace DANpcPersistence
 
 		/** In ID order, never removed. */
 		TArray<FDANpcRecord> Npcs;
+
+		/** Read from a version 1 section, written before NPCs got StartingItems at spawn. Not saved. */
+		bool bFromBeforeStarterItems = false;
 	};
 
 	/** Deterministic: the same state always gives the same bytes. */

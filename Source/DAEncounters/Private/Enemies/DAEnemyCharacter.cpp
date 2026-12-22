@@ -24,6 +24,7 @@
 #include "Loot/DALootContainer.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "Net/UnrealNetwork.h"
+#include "Parties/DAPartySubsystem.h"
 #include "TimerManager.h"
 #include "Wildlife/DACreatureBodyComponent.h"
 #include "Zones/DAZoneRiskSubsystem.h"
@@ -537,6 +538,11 @@ void ADAEnemyCharacter::HandleOutOfHealth(AActor* DamageInstigator, float Damage
 	{
 		Participants.Add(Killer);
 	}
+	// Partymates close by share the kill (quest credit, the coin split and carcass rights), even if they never landed a hit.
+	if (const UDAPartySubsystem* Parties = UDAPartySubsystem::Get(this))
+	{
+		Parties->AddSharedKillCredit(Participants, GetActorLocation());
+	}
 
 	if (Definition)
 	{
@@ -547,6 +553,8 @@ void ADAEnemyCharacter::HandleOutOfHealth(AActor* DamageInstigator, float Damage
 	Event.Enemy = this;
 	Event.EnemyId = DefinitionId;
 	Event.Faction = Definition ? Definition->Faction : NAME_None;
+	Event.OriginFaction = Definition ? Definition->OriginFaction : NAME_None;
+	Event.bRootrotTouched = Definition && Definition->bRootrotTouched;
 	Event.Region = Region;
 	Event.Level = Definition ? Definition->Level : 1;
 	Event.Location = GetActorLocation();

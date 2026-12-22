@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "DANpcMarketEconomy.h"
 #include "DANpcNaming.h"
 #include "DAPlayerPersons.h"
 #include "DANpcSimulation.h"
@@ -146,6 +147,12 @@ public:
 
 	const FDASimClock& GetClock() const { return Clock; }
 
+	/**
+	 * Server: changes world seconds per real second while running (0 pauses the world). The project setting is the
+	 * starting value; this is the runtime valve. Used by the admin suite ("da timescale").
+	 */
+	void SetTimeRatio(double NewRatio);
+
 	/** Native read access to memories, rumour and their per-tick stats. */
 	const FDANpcSocialSystem& GetSocial() const { return Social; }
 
@@ -183,6 +190,12 @@ private:
 
 	/** Copied from UDASimulationSettings at Initialize. */
 	bool bNpcTrading = false;
+	/** Copied from UDASimulationSettings at Initialize. */
+	bool bNpcFoodSharing = true;
+	/** Copied from UDASimulationSettings at Initialize. */
+	FDANpcMarketLimits NpcMarketLimits;
+	/** NPC bookkeeping per region (today's caps, remembered prices). Plain data, not saved. */
+	TMap<FName, FDANpcRegionTradeState> RegionTrade;
 
 	/** Persistence section writer and reader. See DANpcPersistence.h. */
 	bool ExportSaved(TArray<uint8>& OutData) const;

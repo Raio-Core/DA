@@ -337,5 +337,212 @@
       "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Run_F_IPC.MOB1_Run_F_IPC",
       "RunAnimSpeed": 420
     }
+  ],
+  "_activities_comment": "Activities: what a body does once it reaches its errand's spot. Entries for the errand and the NPC's trade win; else entries for the errand with no Role. Several fitting entries = each NPC keeps one, by Weight, from its ID. Clips loop in random order with a cross-fade (list one twice to play it more often); the Prop (a static mesh) sits on Socket while the loop plays. Clips here are on the UE4 mannequin skeleton (Easy Building System at /Game/EasyBuildingSystem, MoCap Online at /Game/MCO_Mocap_Basics): they play on the CC bodies only once SKEL_CC_Male/SKEL_CC_Female list those skeletons as Compatible Skeletons. Until then the NPC stands with its idles and holds no prop. PropLocation/PropRotation place the prop in the hand: the long tools (pickaxe, hatchet, mallet) fit at zero; the spoon and cup are moved into the palm (fingers point to -X, palm faces +Y, thumb is +Z).",
+  "Activities": [
+    {
+      "Errand": "Work",
+      "Role": "Labourer",
+      "Weight": 2,
+      "Clips": [
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_PickAxe_Act.A_Mannequin_PickAxe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_PickAxe_Act.A_Mannequin_PickAxe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_PickAxe_Act.A_Mannequin_PickAxe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Pickaxe_Idle.A_Mannequin_Pickaxe_Idle"
+      ],
+      "Prop": "/Game/EasyBuildingSystem/Meshes/Tools/Polygonal/SM_Polygonal_Pickaxe.SM_Polygonal_Pickaxe",
+      "Socket": "hand_r",
+      "PropLocation": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "PropRotation": {
+        "Pitch": 0,
+        "Yaw": 0,
+        "Roll": 0
+      }
+    },
+    {
+      "Errand": "Work",
+      "Role": "Labourer",
+      "Weight": 2,
+      "Clips": [
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Idle.A_Mannequin_Axe_Idle"
+      ],
+      "Prop": "/Game/EasyBuildingSystem/Meshes/Tools/Polygonal/SM_Polygonal_Hatchet.SM_Polygonal_Hatchet",
+      "Socket": "hand_r",
+      "PropLocation": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "PropRotation": {
+        "Pitch": 0,
+        "Yaw": 0,
+        "Roll": 0
+      }
+    },
+    {
+      "Errand": "Work",
+      "Role": "Labourer",
+      "Weight": 1,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Crouch_Idle_V2_IPC.MOB1_Crouch_Idle_V2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Crouch_Idle_V2_IPC.MOB1_Crouch_Idle_V2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC"
+      ]
+    },
+    {
+      "Errand": "Work",
+      "Role": "Carpenter",
+      "Weight": 2,
+      "Clips": [
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Idle.A_Mannequin_Axe_Idle"
+      ],
+      "Prop": "/Game/EasyBuildingSystem/Meshes/Tools/Polygonal/SM_Poly_Mallet.SM_Poly_Mallet",
+      "Socket": "hand_r",
+      "PropLocation": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "PropRotation": {
+        "Pitch": 0,
+        "Yaw": 0,
+        "Roll": 0
+      }
+    },
+    {
+      "Errand": "Work",
+      "Role": "Carpenter",
+      "Weight": 1,
+      "Clips": [
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Act.A_Mannequin_Axe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Axe_Idle.A_Mannequin_Axe_Idle"
+      ],
+      "Prop": "/Game/EasyBuildingSystem/Meshes/Tools/Polygonal/SM_Polygonal_Hatchet.SM_Polygonal_Hatchet",
+      "Socket": "hand_r",
+      "PropLocation": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "PropRotation": {
+        "Pitch": 0,
+        "Yaw": 0,
+        "Roll": 0
+      }
+    },
+    {
+      "Errand": "Work",
+      "Role": "Smith",
+      "Weight": 1,
+      "Clips": [
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_PickAxe_Act.A_Mannequin_PickAxe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_PickAxe_Act.A_Mannequin_PickAxe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_PickAxe_Act.A_Mannequin_PickAxe_Act",
+        "/Game/EasyBuildingSystem/Mannequin/Animations/A_Mannequin_Pickaxe_Idle.A_Mannequin_Pickaxe_Idle"
+      ],
+      "Prop": "/Game/EasyBuildingSystem/Meshes/Tools/Polygonal/SM_Poly_Mallet.SM_Poly_Mallet",
+      "Socket": "hand_r",
+      "PropLocation": {
+        "X": 0,
+        "Y": 0,
+        "Z": 0
+      },
+      "PropRotation": {
+        "Pitch": 0,
+        "Yaw": 0,
+        "Roll": 0
+      }
+    },
+    {
+      "Errand": "Work",
+      "Role": "Tanner",
+      "Weight": 1,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Crouch_Idle_V2_IPC.MOB1_Crouch_Idle_V2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Crouch_Idle_V2_IPC.MOB1_Crouch_Idle_V2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_01_Low_Key_Loop.Convo_01_Low_Key_Loop"
+      ]
+    },
+    {
+      "Errand": "Work",
+      "Role": "Cook",
+      "Weight": 1,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Crouch_Idle_V2_IPC.MOB1_Crouch_Idle_V2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Crouch_Idle_V2_IPC.MOB1_Crouch_Idle_V2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC"
+      ],
+      "Prop": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01WoodenSpoon01.SM_MKA01WoodenSpoon01",
+      "Socket": "hand_r",
+      "PropLocation": {
+        "X": -8,
+        "Y": 2.5,
+        "Z": 6
+      },
+      "PropRotation": {
+        "Pitch": 0,
+        "Yaw": 0,
+        "Roll": -90
+      }
+    },
+    {
+      "Errand": "Work",
+      "Role": "Soldier",
+      "Weight": 1,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Fgt_v1_IPC.MOB1_Stand_Relaxed_Fgt_v1_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Fgt_v4_IPC.MOB1_Stand_Relaxed_Fgt_v4_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC"
+      ]
+    },
+    {
+      "Errand": "Work",
+      "Weight": 1,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_11_Listening_Loop.Convo_11_Listening_Loop"
+      ]
+    },
+    {
+      "Errand": "Market",
+      "Weight": 3,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_01_Low_Key_Loop.Convo_01_Low_Key_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_11_Listening_Loop.Convo_11_Listening_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC"
+      ]
+    },
+    {
+      "Errand": "Market",
+      "Weight": 1,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_11_Listening_Loop.Convo_11_Listening_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC"
+      ],
+      "Prop": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01ClayCup01.SM_MKA01ClayCup01",
+      "Socket": "hand_r",
+      "PropLocation": {
+        "X": -14.5,
+        "Y": 5,
+        "Z": 0
+      },
+      "PropRotation": {
+        "Pitch": -90,
+        "Yaw": 0,
+        "Roll": 0
+      }
+    }
   ]
 }

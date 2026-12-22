@@ -7,11 +7,13 @@
 #include "DADialogue.h"
 #include "DAQuestTypes.h"
 #include "Hire/DAHireRules.h"
+#include "Shops/DAShopTypes.h"
 #include "DAUIDialogueWindow.generated.h"
 
 class UButton;
 class UDAHireComponent;
 class UDAQuestComponent;
+class UDAShopComponent;
 class UDAUISlotButton;
 class UHorizontalBox;
 class UTextBlock;
@@ -23,7 +25,7 @@ DECLARE_DELEGATE(FDAUIDialogueClosed);
 /**
  * The talk window at the bottom of the screen. Shows what an NPC says (lines appear one after another, coloured by
  * topic), lets the player take any work they offer, hand in finished work for them, and ask what they would charge to
- * labour or stand guard. Everything goes through the quest and hire components' ID-only requests; the server sets
+ * labour or stand guard, and, with a shopkeeper, buy and sell one at a time at the prices the server sent. Everything goes through the quest and hire components' ID-only requests; the server sets
  * every price and decides every answer. Created and shown by UDAUISubsystem when a dialogue arrives.
  */
 UCLASS()
@@ -50,7 +52,7 @@ protected:
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 private:
-	enum EGroup : int32 { GroupAccept = 1, GroupTurnIn = 2, GroupHireTask = 3, GroupDays = 4 };
+	enum EGroup : int32 { GroupAccept = 1, GroupTurnIn = 2, GroupHireTask = 3, GroupDays = 4, GroupShopBuy = 5, GroupShopSell = 6 };
 
 	UFUNCTION() void HandleSlotClicked(UDAUISlotButton* Button);
 	UFUNCTION() void HandleFarewell();
@@ -59,19 +61,26 @@ private:
 	UFUNCTION() void HandleQuestsChanged();
 	UFUNCTION() void HandleQuote(FDANpcId Npc, int64 DailyWage, EDAHireResult Result);
 	UFUNCTION() void HandleHireResult(int64 ContractId, EDAHireResult Result);
+	UFUNCTION() void HandleShopView(const FDAShopView& Shop);
+	UFUNCTION() void HandleShopResult(FDANpcId Npc, FName ItemId, EDAShopResult Result, int64 Total);
 
 	void Bind();
 	void Unbind();
 	void RebuildLines();
 	void RebuildTurnIns();
 	void RefreshQuote();
+	void RebuildShop();
+	FText ShopItemName(FName ItemId) const;
 	UDAQuestComponent* FindQuests() const;
 	UDAHireComponent* FindHire() const;
+	UDAShopComponent* FindShop() const;
 
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> NameText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> TitleText;
 	UPROPERTY(Transient) TObjectPtr<UVerticalBox> LinesBox;
 	UPROPERTY(Transient) TObjectPtr<UVerticalBox> TurnInBox;
+	/** Trade lines when talking to a shopkeeper; empty and collapsed otherwise. */
+	UPROPERTY(Transient) TObjectPtr<UVerticalBox> ShopBox;
 	UPROPERTY(Transient) TObjectPtr<UWidget> QuoteRow;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> QuoteText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> DaysText;
@@ -96,6 +105,11 @@ private:
 
 	TWeakObjectPtr<UDAQuestComponent> BoundQuests;
 	TWeakObjectPtr<UDAHireComponent> BoundHire;
+	TWeakObjectPtr<UDAShopComponent> BoundShop;
+
+	/** The shop of the NPC in this window, as the server last sent it. */
+	FDAShopView ShopView;
+	bool bHaveShop = false;
 
 	EDAHireTask QuoteTask = EDAHireTask::Labour;
 	int64 QuotedWage = 0;

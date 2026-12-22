@@ -25,5 +25,11 @@ public class DAQuests : ModuleRules
 			// UDAQuestSettings derives from UDeveloperSettings and is Public so the UI can read the rules.
 			"DeveloperSettings",
 		});
+
+		PrivateDependencyModuleNames.AddRange(new string[]
+		{
+			"Json",
+			"JsonUtilities",
+		});
 	}
 }

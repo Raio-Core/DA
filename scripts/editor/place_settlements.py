@@ -28,12 +28,14 @@ PLACEHOLDERS = {
 MESH, MAT = {}, {}
 
 # site kind -> founding population as (role, count); roles are DANpcArchetypePresets roles. Edit and re-run to change.
+# Farmers and labourers work the settlement's own fields and hen runs (ADASettlement.bPlanFarm plans them in code), and
+# the year test (DA.Simulation.WorldYear) mirrors this table in DAWorldYear::GetFoundingRoles: change both together.
 PEOPLE = {
-    "hamlet":  [("Labourer", 2), ("Cook", 1), ("Carpenter", 1)],
-    "village": [("Labourer", 3), ("Cook", 1), ("Carpenter", 1), ("Tanner", 1), ("Smith", 1), ("Soldier", 1)],
-    "town":    [("Labourer", 4), ("Cook", 2), ("Carpenter", 1), ("Tanner", 1), ("Smith", 2), ("Soldier", 3)],
-    "hold":    [("Labourer", 2), ("Cook", 1), ("Smith", 1), ("Soldier", 8)],
-    "city":    [("Labourer", 6), ("Cook", 3), ("Carpenter", 2), ("Tanner", 2), ("Smith", 2), ("Soldier", 6)],
+    "hamlet":  [("Labourer", 2), ("Farmer", 1), ("Cook", 1), ("Carpenter", 1)],
+    "village": [("Labourer", 3), ("Farmer", 2), ("Cook", 1), ("Carpenter", 1), ("Tanner", 1), ("Smith", 1), ("Soldier", 1)],
+    "town":    [("Labourer", 4), ("Farmer", 2), ("Cook", 2), ("Carpenter", 1), ("Tanner", 1), ("Smith", 2), ("Soldier", 3)],
+    "hold":    [("Labourer", 2), ("Farmer", 1), ("Cook", 1), ("Smith", 1), ("Soldier", 8)],
+    "city":    [("Labourer", 6), ("Farmer", 3), ("Cook", 3), ("Carpenter", 2), ("Tanner", 2), ("Smith", 2), ("Soldier", 6)],
 }
 # How far homes scatter around the site centre, in cm, by kind.
 SETTLEMENT_RADIUS = {"hamlet": 2000, "village": 3000, "town": 4500, "hold": 3500, "city": 6000}

@@ -4,8 +4,11 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
+#include "DANpcMarketEconomy.h"
 #include "DANpcMemory.h"
 #include "DANpcNaming.h"
+#include "SimulationNpc/DANpcGlance.h"
+#include "SimulationNpc/DANpcGreeting.h"
 #include "DASimulationSettings.generated.h"
 
 class UAnimInstance;
@@ -213,6 +216,21 @@ public:
 	 */
 	UPROPERTY(Config, EditAnywhere, Category = "Simulation")
 	bool bNpcTradingEnabled = false;
+
+	/**
+	 * Neighbours feed each other: after every step, a hungry NPC with no food takes a unit from a neighbour in its home
+	 * region who holds more than its own stock (FDANpcSharing). No coin moves and nothing is created. Without it,
+	 * soldiers and craftsmen starve beside full stores once their coin is spent.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Simulation")
+	bool bNpcFoodSharing = true;
+
+	/**
+	 * What all NPCs together may do in one region's market per sim day, so they can't flood a market with goods or
+	 * drain it of goods and coin. Players are never limited by this. 0 = no cap.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Simulation", meta = (EditCondition = "bNpcTradingEnabled"))
+	FDANpcMarketLimits NpcMarketLimits = FDANpcMarketLimits::Defaults();
 	/** Seeds generated NPC names (and, later, other world rolls). Same seed and same birth order give the same names. */
 	UPROPERTY(Config, EditAnywhere, Category = "Simulation")
 	int64 WorldSeed = 20261217;
@@ -260,6 +278,14 @@ public:
 	/** Drawing, animation, ticking and network cost of every NPC body. */
 	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies|Performance", meta = (ShowOnlyInnerProperties))
 	FDANpcBodyPerformance BodyPerformance;
+
+	/** Bodies glance at players passing by: who, how far, how long, and how far the head and eyes turn. Client side. */
+	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies|Glance", meta = (ShowOnlyInnerProperties))
+	FDANpcGlanceSettings Glance;
+
+	/** Bodies greet players passing by, chosen on the server from mood, needs, memories and infamy. */
+	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies|Greetings", meta = (ShowOnlyInnerProperties))
+	FDANpcGreetingTuning Greetings;
 
 	/** The look for an NPC with this ID from DefaultBodyLooks, or null if there are none. */
 	const FDANpcBodyLook* PickDefaultBodyLook(int64 NpcIdValue) const;

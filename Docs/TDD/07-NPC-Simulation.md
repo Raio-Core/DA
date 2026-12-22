@@ -74,10 +74,18 @@ NPCs are processed in ID order. Dead NPCs are skipped entirely.
    `StarvationDeathSimHours`, the NPC dies. This is off (0) by default so a missing food chain can't empty a
    town; turn it on per archetype once the economy can feed them.
 5. **Choosing.** An idle NPC rests if Rest or Safety is below its threshold. Otherwise it starts the first
-   recipe in its `WorkRecipes` list that it has the inputs for. Otherwise it stays idle.
+   recipe in its `WorkRecipes` list that it has the inputs for. Otherwise, during its shift (`bWorksShifts`,
+   `ShiftStartHour`..`ShiftEndHour` on the world clock, default 07:00 to 18:00, soldiers 06:00 to 20:00; a start
+   after the end wraps midnight), it works its trade in blocks of `ShiftBlockSimHours` (cut to end with the shift):
+   `Working` with no recipe, which makes nothing but sends its body to its work spot. Otherwise it stays idle.
+   Crafting always comes first, at any hour. The world-clock hour comes from `FDANpcSimContext::HourAt`
+   (`CalendarOffsetSeconds` = the world time rules' start hour and day).
+
+Preset crafters start with a day or so of materials (carpenter 6 logs and 3 bones, smith 8 iron ore, tanner 6 hides,
+cook 6 raw meat and 2 salt); after that they buy inputs at the market or post work orders like anyone.
 
 Each of these raises an `FDANpcEvent` (Ate, StartedResting, FinishedResting, StartedWork, Crafted,
-CraftFailed, Died). The subsystem broadcasts them through `OnNpcEvent`, and the social system turns each Died
+CraftFailed, FinishedShift, Died). The subsystem broadcasts them through `OnNpcEvent`, and the social system turns each Died
 event into memories (see below).
 
 Safety has no threat model yet. It decays at its archetype rate (0 by default) and recovers by resting at home.
@@ -205,12 +213,43 @@ full, and about 0.5 ms per belief query. Profile it in the real server build. If
 Memories and family links live on the records. When world saving lands, also save the social system's
 `NextFactId` (or fact IDs could repeat), `PendingGossipSeconds`, `GossipTicks` and `LastSpeakerId`.
 
+The `DANpcSim` world section is version 2. Version 1 has the same bytes but was written before archetypes gave NPCs
+their `StartingItems` at spawn; loading one tops every living NPC up to its archetype's starting items once
+(`FDANpcSimulation::TopUpStartingItems`), and the next save is version 2. Test: `DA.Simulation.Persistence.OldSavesGetStartingItems`.
+
 ## Authority
 
 - The subsystem is created in every game world but only runs where the net mode is not `NM_Client`. On a
   client it never ticks and every call is refused.
 - No RPC reaches the simulation. Items enter or leave an NPC's inventory only through server code calling the
   shared `FDAInventory` rules, the same ones player inventories use.
+
+## Market trading
+
+NPCs trade on their home region's market through `FDANpcTrader` (plain C++, no actors), by the same rules as
+players: escrow, fees, tax and limits. Their coin is `FDANpcRecord::Coins`; a trade only moves coin and goods that
+already exist. Off unless `bNpcTradingEnabled` is set in Project Settings and the archetype's `TradePolicy.bTrades`.
+
+Two ways to tell an archetype what to trade, which can be mixed:
+
+- **Fixed goods** (`TradePolicy.Goods`): per item, a stock to keep, a stock to buy up to and a price band.
+- **Trading for needs** (`TradePolicy.bTradeForNeeds`), worked out each visit by `FDANpcTrader::BuildNeedGoods`:
+  - Demand: the preferred food for each need, enough for `FoodStockSimHours` (less the other food it holds), and
+    inputs for `CraftsToStock` crafts of each work recipe. Food or inputs it makes itself are kept, not bought,
+    unless it is hungry with nothing to eat; then it buys food and pays up to `HungryBuyPercent`.
+  - Supply: everything else it holds or has listed, so crafted goods, harvests and loot all reach the market,
+    above `KeepOtherItems`. `StartingItems` are kept as its kit. Anything it crafts is never listed under the
+    inputs' cost at today's prices × `CraftProfitPercent`.
+  - Price: the region remembers a smoothed price of recent trades per item (`FDANpcRegionTradeState`). NPCs
+    believe it only inside `HistoryMinPercent`..`HistoryMaxPercent` of the item's base price (`PriceHints`, else
+    `DefaultBasePrice`), so dumping or a few wild trades can't make them give goods away or overpay.
+
+Limits so NPCs can't flood or drain a market: `MaxUnitsPerOrder` and `MaxCoinsPerVisit` per NPC, `CoinReserve`,
+and `NpcMarketLimits` in Project Settings for all NPCs together per region per sim day (coin committed to buy
+orders, units listed and units bid per item). Cancelling an order gives its share back. The day counters and price
+memory are not saved: after a restart they start fresh, which only makes NPCs more careful for a day.
+
+Tests: `DANpcTraderTests.cpp` and `DANpcMarketEconomyTests.cpp`, filter `DA.Simulation.Trade`.
 
 ## Actors (NPC bodies)
 
@@ -261,6 +300,27 @@ posture (bone rotations). A look that sets `AnimClass` uses its Blueprint instea
 `FDASmoothBodies::CanPlayOn` says so (same skeleton, or listed as a Compatible Skeleton); otherwise the body's own clips
 are used. Shipped: Steady, Unhurried, Brisk, Weary, Proud, plus Relaxed, Cheerful, Watchful and Purposeful using the
 MoCap Online pack (UE4 mannequin skeleton, same bone names as the CC bodies) at `/Game/MCO_Mocap_Basics`.
+
+### Activities (work loops at the spot)
+
+Once a body reaches its errand's spot the server sets the replicated `bAtSpot` (`IsAtErrandSpot()`), and every
+machine that draws looks up an activity with `FDANpcActivities::Resolve`: entries in the `Activities` section of
+NpcLooks.json for the errand and the NPC's trade win, else the errand's entries with no `Role`; several fitting entries
+are split by `Weight`, picked from the NPC's ID (the same job every shift, on every machine). The activity's `Clips`
+replace the idles while standing (`UDALocomotionAnimInstance::SetStandingClips`, random order, cross-faded); its `Prop`
+(a static mesh) is attached to `Socket` (default `hand_r`) at `PropLocation`/`PropRotation`/`PropScale`, only while the
+loop really plays. Leaving the spot or a new errand fades back to idles and hides the prop. `bPlayActivities` on the
+body turns it off; `OnActivityChanged` lets a Blueprint add sounds or effects.
+
+Shipped: labourers dig (pickaxe) or chop (hatchet) or crouch at a task; carpenters chop or hammer (mallet); smiths
+strike (mallet); tanners and cooks crouch at their work (cooks hold a wooden spoon); soldiers stand guard in fighting
+stances; anyone else at work stands and listens; at the market NPCs chat and listen, some holding a cup. Clips come
+from Easy Building System (`/Game/EasyBuildingSystem`) and MoCap Online; props from Easy Building System's tools and
+the Medieval Fantasy Kitchen Accessories pack (`/Game/Medieval_Kitchen_Accesories_01`). All three packs are
+git-ignored and copied into Content per machine. The clips are on UE4-mannequin skeletons, so they play on CC bodies
+only once both packs' `UE4_Mannequin_Skeleton` assets are listed as Compatible Skeletons on `SKEL_CC_Male` and
+`SKEL_CC_Female`; until then the NPC stands with its idles and holds nothing. Prop offsets ship at zero and need
+tuning in the editor.
 
 ### Smooth at a distance
 
@@ -314,6 +374,39 @@ ground. A stalled walk is retried `MaxMoveRetries` times, then the body waits th
 Places come from the region's `DASettlement` (Settlement > Places: `WorkArea`, `MarketArea` as draggable diamonds,
 radii, `WanderRadiusFraction`). A region with no settlement does everything within `HomelessWanderRadius` of home.
 Per-body tuning (walk speed, pauses) is on the body class defaults; make a Blueprint child to change it.
+
+### Glancing and greeting (client look, server greeting)
+
+`UDANpcAttentionComponent` sits on every `ADASimulationNpc`.
+
+**Glance (client side, nothing sent).** A few times a second each body looks at the players its machine knows of
+(`FDANpcGlance`): the nearest one within `NoticeRange` and `NoticeHalfAngle` catches its eye for 1.5 to 3.5 s, then it
+looks away and rests 3 to 8 s. Someone walking off, behind it, or out of reach of head plus eyes ends the glance early.
+Bodies far from the local player check once a second. C++ animated bodies (`UDALocomotionAnimInstance`) turn the neck,
+head and eye bones themselves: eased, capped in speed, smaller head turns while walking, eyes taking what the head can't
+reach (`FDALookAtMath`). The bone list (`Look > HeadBones`, `EyeBones`) names mannequin, Character Creator and MetaHuman
+bones; missing ones are skipped and the shares rescaled. A body nobody looks at costs nothing in the animation. An
+Animation Blueprint body reads `GetLookTarget` and `GetLookAngles` for a Look At node.
+
+**Greeting (chosen on the server).** Once a second (`CheckInterval`) a body looks for a player within `GreetRadius` in
+front of it it can see, not greeted (or skipped) in the last `PerPlayerCooldownSeconds`, and greets them
+`GreetChance` of the time, at most every `NpcCooldownSeconds`. `FDANpcGreetingRules` picks the kind from the record:
+
+1. Hostile to someone it believes hurt it or its family (fearful instead if its Safety is low).
+2. Fearful of a Notorious or worse player, wary of a Wanted one or one it has heard bad things about (infamy tier from
+   `UDAInfamySubsystem`; opinion from its memories, rumours included, weighted by confidence and salience, more for
+   deeds done to itself or kin).
+3. Grieving if a relative died in the last `GriefSimHours`.
+4. Grateful to someone who helped it or its family; then hungry, tired (or resting), warm to someone it likes.
+5. Otherwise a nod or a plain hello.
+
+The server sends one unreliable multicast: the kind (one byte), a line number (one byte) and the player. Clients look the
+words up (`DANpcGreetingLines.cpp`, localizable), show them under the NPC's nameplate for `BarkSeconds` (DarkAge UI >
+Nameplates > `bShowNpcGreetings`), hold the greeted player's gaze for `GreetLookSeconds`, play the gesture clip for that
+kind if `Greetings > Gestures` has one that fits the skeleton, and fire `OnGreeted` (bind it in a Blueprint body for
+sounds or custom gestures). Nothing a client sends feeds the choice.
+
+Tuning: Project Settings > Game > DarkAge Simulation > NPC Bodies > Glance and Greetings.
 
 ### Names and talking (client, DAUI)
 
@@ -370,6 +463,8 @@ objects.
 | `Rumour.RetellWaitsForCooldown` | A story is retold once, then not again until the cooldown ends. |
 | `Rumour.SameSeedSameRumours` | Two runs with one seed give identical memories; another seed differs. |
 | `Rumour.RegionBeliefsAboutAPlayer` | Region query: believers grow as word spreads, confidence filter, other region and innocent player see nothing. |
+| `NpcBody.Glance.*` | Nearest in range and in view, notice cone, walking reach, glance length then cooldown, letting go when someone walks off or behind, a greeting holding the gaze, deterministic rolls. |
+| `NpcBody.Greeting.*` | Opinion from memories (kin and self weighting, confidence floor, lost culprit), grief window, the priority order with infamy tiers, lines and seeds, cooldowns. `Greeting.Text` checks every line has words. |
 
 Run them:
 
@@ -392,10 +487,70 @@ In rough order:
 4. **Families, part two.** Pairing NPCs, births that create new records linked with `LinkParentChild`,
    inheritance of a dead NPC's inventory, ageing (`EDANpcDeathCause::OldAge`).
 5. **Rumour across regions.** Travellers and market towns carrying stories between regions.
-6. **Markets.** Regional buy and sell orders so NPC production reaches players and NPCs buy food and inputs,
-   using `FDAInventory::Exchange` for each trade.
+6. **Markets, part two.** NPCs trade for their needs now (see Market trading). Next: travelling traders between
+   regions, and NPCs choosing work by what sells.
 7. **Item fragments for consumables.** Move "what this item restores" from the archetype onto the item
    definition once the equipment work in `DAGameplay` settles, so players and NPCs eat by the same data.
 8. **Proxy actors** near players, as described above.
 9. **Scale.** Profile at a few thousand NPCs; if a step gets expensive, spread NPCs across steps (each NPC
    steps every Nth tick with N × the time) while staying deterministic.
+
+
+## One-year world test
+
+`DALivelihoods/Private/Tests/DAWorldYearHarness.*` and `DAWorldYearTests.cpp` (`Automation RunTests DA.Simulation.WorldYear`).
+The harness reads `Data/World/sundered_reach_sites.json`, founds every site with the `PEOPLE` table of
+`Scripts/editor/place_settlements.py` (mirrored in `DAWorldYear::GetFoundingRoles`; keep the two in step), and steps one
+calendar year (96 days) on 5-minute steps: NPC simulation, farms every half hour, and hourly NPC market visits with the
+shipped caps. Each season it reports alive, dead, starving (Hunger at zero for 48 sim hours), meals per NPC per day,
+food farmed, farm jobs, tools and weapons made, food, grain and tools held, and units traded.
+
+- **Hard failures:** coin conservation (purses, escrow, claims, fees and tax) and item conservation (items change only by
+  crafting, eating and farming), every sim day; determinism; 5-minute steps telling the same story as 1-minute steps.
+- **Report-only (warnings):** no settlement dies out, at least 90% of founders alive, at most 10% starving, at least one
+  meal per NPC per day, tools still made, grain still stored. `FSurvivalRules::bReportOnly` turns them into failures.
+- **Scenarios:** `FoundedWorldSurvivesAYear` is the placed map. `FarmedWorldSurvivesAYear` adds farmers, two village
+  fields per resident and a hen run per two homes, to ask whether the farm tuning can carry a village.
+
+Findings on master (Dec 20 2026, confirmed by a local UE 5.9 run):
+1. The placed map has no farms or farmers, and NPCs cannot gather, so all 323 NPCs are at zero food by day 4.5 for the
+   rest of the year. Nobody dies only because `StarvationDeathSimHours` is 0. Smiths stop making tools after spring.
+2. Farmers and labourers spend 7 to 18 in two-hour shift blocks (`bWorksShifts`), and the farm step only gives jobs to
+   idle NPCs, so field work happens only in the evening. With shifts off for those roles, farm jobs went up five times.
+3. Farm food stays in the packs of whoever grew it. Preset archetypes buy only meat (`bTradeForNeeds` off), so other
+   NPCs starve next to about 9,900 stored food units in winter. Grain is never stored into winter.
+
+Food economy, first fixes (branch `fix/npc-food-economy`):
+- `FDANpcTrader::BuildNeedGoods` buys the first food on the archetype's list that someone is selling in the region, not
+  always the first on the list (roast meat, which no NPC makes without a player's meat).
+- Preset archetypes trade for their needs (`bTradeForNeeds`), and farmers and labourers no longer work shift blocks,
+  so they are free for farm jobs all day.
+- Farm scenario, before → after (meals per NPC per day by season): 0.83, 0.52, 0.42, 0.11 → 1.50, 1.05, 0.82, 0.31.
+  Units traded in spring 69 → 3,291. Still failing: by winter 366 of 389 starve beside 5,663 stored food units and trade
+  stops. Soldiers, smiths and carpenters earn nothing from other NPCs, so their coin runs out buying food (a soldier
+  had 39 coins left by day 15). Open design question: wages, or neighbours sharing food without coin.
+- The placed map still has no farms or farmers, so `FoundedWorldSurvivesAYear` is unchanged.
+
+Food sharing and settlement farms (same branch, Dec 22):
+- `FDANpcSharing::ShareFood` (setting `bNpcFoodSharing`, on): once per server frame, a hungry NPC holding no food takes
+  one unit from a neighbour in its home region who holds more than its own `FoodStockSimHours` stock. No coin moves.
+- `ADASettlement` plans its own farm at begin play (`bPlanFarm`, `FieldsPerResident` 2, `HomesPerHenRun` 2) through
+  `FDASettlementPlanner::PlanFarm`: village fields keyed `<Region>_FieldNN` and hen runs keyed `<Region>_HenRunNN` at
+  homes, registered with `UDAFarmSubsystem` (a save keeps each site's state). `place_settlements.py` founds farmers
+  (1 to 3 by size). Re-run the script in the editor so placed settlements get the new roles.
+- Placed world now (meals per NPC per day by season): 1.53, 1.23, 1.16, 0.24; starving 62, 166, 104 and 389 of 389.
+  Winter still fails: only turnips grow, every unit grown is eaten the same season (food held at autumn's end: 160),
+  and hen runs die out in spring because no spare grain is left to feed them (705 hens). Next: tune farm output so
+  autumn leaves a store (yields, winter crops, bread from stored grain), then turn the survival checks into failures.
+
+Winter tuning (same branch, Dec 22). The year now passes and the survival checks fail the test again:
+- Crop yields x4 (wheat 32, turnips 24, cabbages 20 per field) and cabbages sown in autumn and hardy through winter.
+  At x3 most villages ran out in late winter; at x3.5, 169 of 389 were starving at year's end.
+- Food listings are capped: an NPC keeps at most `MaxFoodListed` (presets 3) of each food on the market and keeps the
+  rest in its pack for its neighbours. Without it the harvest sat unsold in escrow (9,800 units in midwinter), priced
+  above what anyone with coin left would pay.
+- NPCs buy the cheapest meal on offer (best ask per hunger restored), and `PriceHints` price farm food for everyone
+  (grain and turnips 1, cabbages and milk 2, bread 3). Farmers no longer list their harvest through fixed goods.
+- Placed world now: starving 0 at every season's end, 2.8 to 3.1 meals per NPC per day, 16,924 food units left at
+  year's end. Hens still die in numbers in spring (568), which the checks don't cover yet. "Smiths make tools" stays a
+  warning: ore comes only from players.

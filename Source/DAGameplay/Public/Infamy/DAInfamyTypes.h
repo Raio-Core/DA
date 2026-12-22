@@ -5,7 +5,9 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "GameplayTagContainer.h"
+#include "Season/DASeasonRules.h"
 #include "Zones/DAZoneRiskTypes.h"
+#include "Infamy/DAPowerRating.h"
 #include "DAInfamyTypes.generated.h"
 
 class APlayerState;
@@ -221,6 +223,15 @@ struct DAGAMEPLAY_API FDAInfamyRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Self-defence", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
 	float AggressionExpirySeconds = 300.f;
 
+	// ---- Power rating ----
+
+	/**
+	 * How gear and combat skill combine into the killer and victim power on death events (the gap above reads it).
+	 * Combat skill counts by default, so a veteran in cheap gear still rates as a veteran.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Power")
+	FDAPowerRatingRules PowerRating;
+
 	// ---- Helpers ----
 
 	const FDAInfamyZoneRules& GetZoneRules(EDAZoneRiskTier Tier) const;
@@ -313,15 +324,27 @@ public:
 #endif
 };
 
-/** One season's PvP rule. Swap the active asset each season (config or UDAInfamySubsystem::SetSeasonRule). */
+/**
+ * One season's PvP rule. UDASeasonSubsystem switches it on the season calendar (UDASeasonCalendar); without a
+ * calendar, UDAInfamySubsystem's SeasonRule config still applies to infamy alone.
+ */
 UCLASS(BlueprintType, Const)
 class DAGAMEPLAY_API UDAPvPSeasonRule : public UDataAsset
 {
 	GENERATED_BODY()
 
 public:
+	/** Infamy and bounty numbers. SeasonId and DisplayName here name the rule ("S1_BloodMoon", "Blood Moon"). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Season", meta = (ShowOnlyInnerProperties))
 	FDAPvPSeasonModifiers Modifiers;
+
+	/** Death-loot changes this season (borderland shares, loot windows). Neutral by default. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Season|Loot")
+	FDASeasonLootModifiers Loot;
+
+	/** Player-versus-player damage this season, by zone tier. Neutral by default. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Season|Damage")
+	FDASeasonDamageModifiers Damage;
 };
 
 /** Server record of one player's infamy. Plain data; kept by FDAInfamyLedger. */

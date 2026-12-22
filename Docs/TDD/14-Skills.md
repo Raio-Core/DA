@@ -1,0 +1,135 @@
+# 14 · Classless skills
+
+Status: **UNBUILT**. Written in the cloud without an Unreal compiler. The plain rules and their tests compiled and
+passed in a stand-in g++ build; the engine code (component, subsystems, hooks) has not been compiled or run.
+Branch `feature/skill-progression`. Server-authoritative C++; Project Settings and data assets only tune.
+
+## The idea
+
+There are no classes and no character level. You get better at what you do: landing hits with a sword trains
+Swords, felling trees trains Woodcutting, forging trains Smithing. **Gear sets the role** (a bow makes you an archer,
+plate makes you a front-liner); **skills scale how well you do it**.
+
+Classless characters can't master everything. Total skill points (levels above 1, summed over every skill) are
+capped. Each skill has a setting:
+
+| Setting | What it does |
+|---|---|
+| Raise (default) | Gains from use. |
+| Lock | Neither gains nor loses. |
+| Lower | Never gains; gives up a level whenever a raised skill needs room under the cap. |
+
+With the cap full and nothing set to Lower, a raised skill stops one point short of its next level.
+
+## Pieces
+
+| Piece | Where | In one line |
+|---|---|---|
+| Plain data | `DAGameplay/Skills/DASkillTypes.h` | Skill specs, a character's `FDASkillSet`, the shared `FDASkillRules`, and the short-lived anti-farming tracker. No actors. |
+| Rules | `DAGameplay/Skills/DASkillLogic` | `FDASkillCatalog` and `FDASkillLogic`: curve, gains, cap and Lower, locks, sanitizing, effects. Pure functions. |
+| Presets | `DAGameplay/Skills/DASkillPresets` | 14 code skills so it works before any asset exists. A `DASkill` asset with the same name wins. |
+| Asset | `UDASkillDefinition` (primary asset type `DASkill`, under `/Game/DarkAge`) | One skill: display, max level, curve scale, what trains it, what it improves. |
+| Catalog | `UDASkillCatalogSubsystem` (game instance, server and clients) | Assets first, presets for the gaps. |
+| Player | `UDASkillComponent` on `ADAPlayerState` | Server-only gains, owner-only replication, lock requests, level-change events. |
+| Server | `UDASkillSubsystem` (world, server only) | Saves skills in the player's file and rates weapon targets. |
+| Settings | Project Settings → Game → DarkAge Skills (`UDASkillSettings`) | The curve, cap and anti-farming numbers; a switch to stop gains. |
+
+## Activities
+
+The server reports what happened as dotted activity names. A skill lists the activity keys that train it; a key
+matches an activity that is equal to it or starts with it and a dot (`Weapon` matches `Weapon.Sword`). If several of
+a skill's keys match, the longest wins, and a skill gains at most once per use.
+
+| Use | Reported as | Reported from |
+|---|---|---|
+| A weapon hit that landed | `Weapon.<Kind>` (`Unarmed`, `Dagger`, `Sword`, `Axe`, `Spear`, `Bow`, `Staff`) | `UDAGA_MeleeAttack::ApplyHit`, after the server's own sweep or trace found the target |
+| A finished craft | `Recipe.<RecipeId>`, plus each recipe tag's name | `UDAInventoryComponent::OnCraftFinished` on the server (success only) |
+| A successful gather | `Gather.<NodeKind>` (`Tree`, `Rock`, `IronVein`, `HerbPatch`, `SaltDeposit`, `Custom`) | `ADAGatherNode::ServerInteract`, after the yield fit the bag |
+
+Clients never report a use. The only client request is the lock setting for a known skill.
+
+## How much a use teaches
+
+`XpPerUse × weight × challenge × repeats × fatigue`, rounded to whole points.
+
+- **Weight**: 1 per hit or gather. A craft counts `max(1, craft seconds / CraftSecondsPerUse)` uses (capped at 100).
+- **Challenge**: on the same 1..100 scale as the skill. Fixed per activity in the skill's data, or worked out per
+  use: a weapon target's max health × `ChallengePerTargetHealth` (a 45-health wolf is about 11), a craft's seconds ×
+  `ChallengePerCraftSecond`. A use `TrivialGap` levels below the skill teaches nothing; harder uses teach up to
+  `MaxChallengeBonus` more. A **player** target (`bRatePlayerTargetsBySkill`, on by default) is rated by their best
+  combat skill level plus their gear score x `PlayerChallengePerGearPoint` (0.5), so two veterans keep teaching each
+  other at any level while a veteran hitting a newcomer learns nothing (`FDAPowerRating::PlayerChallenge`).
+  `UDASkillSubsystem::SetTargetChallengeProvider` can replace the health rule for everything else (for example with
+  enemy definitions' `Level`).
+- **Repeats**: the first `RepeatFreeUses` uses of one source (a target, a node) in `RepeatWindowSeconds` are full;
+  each one after gives `RepeatDecay` of the one before, down to `RepeatFloor`. Crafting has no source.
+- **Fatigue**: experience earned in one skill fades with a one-hour half-life; above `FatigueSoftXp` further gains
+  are multiplied by `FatigueMultiplier`.
+- **Spacing**: gains in one skill closer than `MinSecondsBetweenGains` are ignored.
+
+The anti-farming memory is per player, server only, never saved. NPCs can use the same rules without it.
+
+The curve: level L needs `CurveBaseXp × (L − 1) ^ CurveExponent × XpCurveScale` total experience
+(shipped: 250 × (L − 1)², so level 2 at 250, level 10 at 20,250, level 100 at 2,450,250).
+
+## What skills improve
+
+Each effect grows linearly from nothing at level 1 to its `AtMaxLevel` value at the top level, and applies to uses
+the skill trains.
+
+| Effect | Applied in | Presets at the top |
+|---|---|---|
+| Damage | `UDAGA_MeleeAttack::ApplyHit` (server), times the weapon's base damage | +50% |
+| StaminaCost | `UDAGA_MeleeAttack::ActivateAbility`; the owner predicts from its replicated skills | −25% |
+| GatherYield | `ADAGatherNode::ServerInteract`; extra items on average, seeded, never fewer than rolled | +100% |
+| CraftTime | `UDAInventoryComponent::ServerRequestCraft` | −40% |
+
+Multipliers never go below 0.1.
+
+## Presets
+
+Combat: Brawling, Daggers, Swords, Axes, Spears, Archery, Staves (one per weapon kind, 60 XP per hit, challenge from
+the target). Gathering: Woodcutting (trees, challenge 10), Mining (rock 10, salt 20, iron 35), Herbalism (herbs 10).
+Crafting: Smithing, Leatherworking, Woodworking, Cooking, each trained by its preset recipes (100 XP per use,
+challenge from craft time). Total cap 600 points: about six skills at the top, or a broad spread.
+
+## Saving
+
+Player section `DASkills`, version 1, in the player's own file (`UDAPersistenceSubsystem::RegisterPlayerSection`):
+a count, then per skill the ID, total experience and lock. Levels are recomputed on load, so a retuned curve applies
+to everyone. The reader refuses damaged data, unknown versions, bad locks, negative experience and duplicates without
+touching the player; a refused section blocks that player's load like every other section. Skills whose asset was
+removed are kept unchanged, so deleting an asset never wipes progress. Players above a lowered cap keep their points;
+gains just stop until there is room.
+
+## NPCs
+
+`FDASkillSet` and `FDASkillLogic::RecordUse` need no actor, so the NPC simulation can hold and train skills as plain
+data (with no tracker, every use counts). **Not wired yet**: NPC records don't carry a skill set. Adding one means a
+field on the NPC record, the NPC save codec version bump, and a `RecordUse` call where NPCs craft.
+
+## Shared files touched
+
+`DAPlayerState.h/.cpp` (one component), `DAGA_MeleeAttack.cpp` (damage, stamina, gains), `DAInventoryComponent.cpp`
+(craft time), `DALivelihoods/.../DAGatherNode.cpp` (yield, gains), `Config/DefaultGame.ini` (one asset scan line),
+`CHANGELOG.md`.
+
+## Proposals Raioix has not settled
+
+Every number above; the 14 preset skills; how much gear should count in a player target's challenge (PvP now
+rates players by combat skill, not health; it used to stop teaching past about level 50); whether
+hits on a dodging (invulnerable) target should teach; the combat skill weight in the infamy power rating (see `09-Infamy-and-Bounties.md`).
+
+## What the build must verify
+
+1. Compile `DAEditor`, `DA` and the server target.
+2. Automation tests `DA.Gameplay.Skills` (rules, presets, save codec, and the engine-only
+   `DA.Gameplay.Skills.Wiring.*`). The full suite must still pass.
+3. PIE, dedicated server + 2 clients:
+   - Hit a wolf with a sword: the log shows `Skill_Swords 1 -> 2` within a few hits; the second client sees nothing
+     of the first's skills. Swinging at air teaches nothing.
+   - Set `Skill_Swords` to Lock with `RequestSetSkillLock`: hits stop teaching it.
+   - Fell trees: Woodcutting rises; with a high level (lower `CurveBaseXp` on a test copy) logs come in larger stacks.
+   - Craft: Smithing rises, and craft time falls as it does.
+   - Saving on, with an online ID: gain a few levels, restart the server, levels and locks come back; no
+     "could not be applied" error for `DASkills`.
