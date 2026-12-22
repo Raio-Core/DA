@@ -2,6 +2,7 @@
 
 #include "DAUIMapPanel.h"
 
+#include "DAUISettings.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
@@ -28,12 +29,7 @@ namespace
 {
 	FLinearColor ZoneColor(EDAZoneRiskTier Tier)
 	{
-		switch (Tier)
-		{
-		case EDAZoneRiskTier::Safe:    return FLinearColor(0.2f, 0.7f, 0.3f, 0.30f);
-		case EDAZoneRiskTier::Partial: return FLinearColor(0.85f, 0.65f, 0.15f, 0.30f);
-		default:                       return FLinearColor(0.85f, 0.2f, 0.15f, 0.30f);
-		}
+		return UDAUISettings::GetZoneRiskColor(Tier, GetDefault<UDAUISettings>()->ColorBlindMode);
 	}
 
 	/** "MarketRegion_Heartland" -> "Heartland". */
@@ -124,7 +120,7 @@ void UDAUIMapPanel::RebuildStatic()
 	Zones.Sort([](const ADAZoneRiskVolume& A, const ADAZoneRiskVolume& B) { return A.GetPriority() < B.GetPriority(); });
 	for (const ADAZoneRiskVolume* Zone : Zones)
 	{
-		const FBox Bounds = Zone->GetComponentsBoundingBox(true);
+		const FBox Bounds = Zone->GetZoneBounds();
 		if (!Bounds.IsValid)
 		{
 			continue;

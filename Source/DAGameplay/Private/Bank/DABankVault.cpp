@@ -3,11 +3,13 @@
 #include "Bank/DABankVault.h"
 #include "Components/StaticMeshComponent.h"
 #include "DAPlayerState.h"
+#include "Economy/DACoinPurse.h"
 #include "Economy/DAWalletComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
+#include "Loop/DALoopEvents.h"
 #include "Net/UnrealNetwork.h"
 
 UDABankComponent::UDABankComponent()
@@ -74,6 +76,7 @@ EDAInventoryResult UDABankComponent::ServerDepositItem(UDAInventoryComponent& Pl
 	if (Commit == EDAInventoryResult::Success)
 	{
 		VaultInventory = MoveTemp(VaultCopy);
+		OnBankChanged.Broadcast();
 	}
 	return Commit;
 }
@@ -100,13 +103,14 @@ EDAInventoryResult UDABankComponent::ServerWithdrawItem(UDAInventoryComponent& P
 	if (Commit == EDAInventoryResult::Success)
 	{
 		VaultInventory = MoveTemp(VaultCopy);
+		OnBankChanged.Broadcast();
 	}
 	return Commit;
 }
 
 bool UDABankComponent::ServerDepositCoins(UDAWalletComponent& Wallet, int64 Amount)
 {
-	if (!GetOwner() || !GetOwner()->HasAuthority() || Amount <= 0 || !Wallet.CanAfford(Amount))
+	if (!GetOwner() || !GetOwner()->HasAuthority() || Amount <= 0 || !Wallet.CanAfford(Amount) || StoredCoins > FDACoinPurse::MaxCoins - Amount)
 	{
 		return false;
 	}
@@ -115,6 +119,7 @@ bool UDABankComponent::ServerDepositCoins(UDAWalletComponent& Wallet, int64 Amou
 		return false;
 	}
 	StoredCoins += Amount;
+	OnBankChanged.Broadcast();
 	return true;
 }
 
@@ -129,7 +134,18 @@ bool UDABankComponent::ServerWithdrawCoins(UDAWalletComponent& Wallet, int64 Amo
 		return false;
 	}
 	StoredCoins -= Amount;
+	OnBankChanged.Broadcast();
 	return true;
+}
+
+void UDABankComponent::OnRep_VaultInventory()
+{
+	OnBankChanged.Broadcast();
+}
+
+void UDABankComponent::OnRep_StoredCoins()
+{
+	OnBankChanged.Broadcast();
 }
 
 void UDABankComponent::RequestDepositItem_Implementation(FName ItemId, int32 Count)
@@ -220,5 +236,5 @@ FText ADABankVault::GetInteractionPrompt(const APawn* Interactor) const
 
 void ADABankVault::OnInteractLocal(APawn* Interactor)
 {
-	// UI integration hook: clients see prompt and open storage when a bank panel is bound.
+	FDALoopClientEvents::OnOpenBank().Broadcast(this, Interactor);
 }

@@ -18,6 +18,7 @@ public class DA : ModuleRules
 			"StateTreeModule",
 			"GameplayStateTreeModule",
 			"UMG",
+			"DASimulation",
 			"Slate",
 			"GameplayAbilities",
 			"DAGameplay"

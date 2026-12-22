@@ -86,3 +86,7 @@ Desktop.ini
 /Content/EasyBuildingSystem/
 # Medieval Fantasy Kitchen Accessories (Fab): cook and market props; lives only on each machine.
 /Content/Medieval_Kitchen_Accesories_01/
+
+# Python bytecode
+__pycache__/
+*.pyc
