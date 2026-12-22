@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "GameplayTagContainer.h"
+#include "Items/DAConsumableTypes.h"
 #include "Items/DAWeaponTypes.h"
 #include "DAItemDefinition.generated.h"
 
@@ -113,4 +114,13 @@ public:
 	/** Worn, this item counts as armour of this class. The wearer's heaviest piece decides how blows land on them. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Armour")
 	EDAArmourClass ArmourClass = EDAArmourClass::None;
+
+	// ---- Consumable ----
+
+	/** True when this item can be consumed from the inventory (food buff, potion, bandage). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Consumable")
+	bool bIsConsumable = false;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Consumable", meta = (EditCondition = "bIsConsumable"))
+	FDAConsumableStats Consumable;
 };
