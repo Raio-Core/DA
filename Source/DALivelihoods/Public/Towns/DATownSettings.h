@@ -1,0 +1,33 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DeveloperSettings.h"
+#include "Towns/DATownTypes.h"
+#include "DATownSettings.generated.h"
+
+/** Project Settings > Game > DarkAge Towns. The server reads them at begin play. */
+UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "DarkAge Towns"))
+class DALIVELIHOODS_API UDATownSettings : public UDeveloperSettings
+{
+	GENERATED_BODY()
+
+public:
+	virtual FName GetCategoryName() const override { return TEXT("Game"); }
+
+	/** Off = no daily count. Towns still remember that they were founded. */
+	UPROPERTY(Config, EditAnywhere, Category = "Towns")
+	bool bTownLedgerEnabled = true;
+
+	/** On = a town whose people all died is founded again when the server starts, as if new. For test worlds. */
+	UPROPERTY(Config, EditAnywhere, Category = "Towns")
+	bool bRefillEmptyTowns = false;
+
+	/** Real seconds between looks at the world clock. The count itself happens once per world day. */
+	UPROPERTY(Config, EditAnywhere, Category = "Towns", meta = (ClampMin = "1.0", Units = "s"))
+	float CheckRealSeconds = 15.f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Towns", meta = (ShowOnlyInnerProperties))
+	FDATownRules Rules;
+};

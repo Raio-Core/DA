@@ -7,6 +7,7 @@
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
 #include "Animation/AnimMontage.h"
 #include "Combat/DACombatTuning.h"
+#include "DAAbilitySystemComponent.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
 #include "GameFramework/Actor.h"
@@ -21,6 +22,7 @@ UDAGA_Dodge::UDAGA_Dodge()
 	ActivationOwnedTags.AddTag(DAGameplayTags::State_Dodging);
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Dodging);
 	CancelAbilitiesWithTag.AddTag(DAGameplayTags::Ability_Melee_Light);
+	CancelAbilitiesWithTag.AddTag(DAGameplayTags::Ability_Block);
 	StaminaCost = 20.f;
 }
 
@@ -136,6 +138,10 @@ void UDAGA_Dodge::OnInvulnerabilityEnd()
 void UDAGA_Dodge::OnDodgeFinished()
 {
 	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
+	if (UDAAbilitySystemComponent* ASC = IsLocallyControlled() ? Cast<UDAAbilitySystemComponent>(GetAbilitySystemComponentFromActorInfo()) : nullptr)
+	{
+		ASC->RetryRefusedInput(DAGameplayTags::Input_Block);
+	}
 }
 
 void UDAGA_Dodge::SetInvulnerable(bool bInvulnerable)

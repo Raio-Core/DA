@@ -1,0 +1,436 @@
+{
+ "reach_m": 200.0,
+ "quarry_reach_m": 600.0,
+ "land": {
+  "city_01": {
+   "fertility": 0.56,
+   "field_room": 140,
+   "woodland": 0.0,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 3
+  },
+  "city_02": {
+   "fertility": 0.58,
+   "field_room": 140,
+   "woodland": 0.01,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 1
+  },
+  "hold_01": {
+   "fertility": 0.54,
+   "field_room": 136,
+   "woodland": 0.06,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 3
+  },
+  "hold_02": {
+   "fertility": 0.58,
+   "field_room": 140,
+   "woodland": 0.0,
+   "stone": 0.03,
+   "ore": 0.01,
+   "salt": 0.0,
+   "water_m": 651,
+   "road_links": 2
+  },
+  "town_01": {
+   "fertility": 0.47,
+   "field_room": 119,
+   "woodland": 0.22,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 3
+  },
+  "town_02": {
+   "fertility": 0.42,
+   "field_room": 119,
+   "woodland": 0.39,
+   "stone": 0.1,
+   "ore": 0.09,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 2
+  },
+  "town_03": {
+   "fertility": 0.54,
+   "field_room": 137,
+   "woodland": 0.04,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 3
+  },
+  "town_04": {
+   "fertility": 0.57,
+   "field_room": 139,
+   "woodland": 0.02,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 2
+  },
+  "town_05": {
+   "fertility": 0.72,
+   "field_room": 123,
+   "woodland": 0.16,
+   "stone": 0.03,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": 225,
+   "road_links": 2
+  },
+  "village_01": {
+   "fertility": 0.42,
+   "field_room": 121,
+   "woodland": 0.31,
+   "stone": 0.03,
+   "ore": 0.01,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 2
+  },
+  "village_02": {
+   "fertility": 0.49,
+   "field_room": 90,
+   "woodland": 0.54,
+   "stone": 0.05,
+   "ore": 0.05,
+   "salt": 0.0,
+   "water_m": 421,
+   "road_links": 2
+  },
+  "village_03": {
+   "fertility": 0.26,
+   "field_room": 70,
+   "woodland": 0.78,
+   "stone": 0.1,
+   "ore": 0.08,
+   "salt": 0.0,
+   "water_m": 734,
+   "road_links": 2
+  },
+  "village_04": {
+   "fertility": 0.48,
+   "field_room": 140,
+   "woodland": 0.0,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 4
+  },
+  "village_05": {
+   "fertility": 0.6,
+   "field_room": 138,
+   "woodland": 0.04,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": 735,
+   "road_links": 1
+  },
+  "village_06": {
+   "fertility": 0.35,
+   "field_room": 125,
+   "woodland": 0.2,
+   "stone": 0.04,
+   "ore": 0.04,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 2
+  },
+  "village_07": {
+   "fertility": 0.4,
+   "field_room": 123,
+   "woodland": 0.17,
+   "stone": 0.02,
+   "ore": 0.02,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 4
+  },
+  "village_08": {
+   "fertility": 0.43,
+   "field_room": 120,
+   "woodland": 0.17,
+   "stone": 0.04,
+   "ore": 0.04,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 1
+  },
+  "village_09": {
+   "fertility": 0.46,
+   "field_room": 136,
+   "woodland": 0.03,
+   "stone": 0.01,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 3
+  },
+  "village_10": {
+   "fertility": 0.43,
+   "field_room": 119,
+   "woodland": 0.18,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 3
+  },
+  "village_11": {
+   "fertility": 0.46,
+   "field_room": 133,
+   "woodland": 0.06,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 3
+  },
+  "village_12": {
+   "fertility": 0.42,
+   "field_room": 127,
+   "woodland": 0.14,
+   "stone": 0.01,
+   "ore": 0.01,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 1
+  },
+  "village_13": {
+   "fertility": 0.43,
+   "field_room": 125,
+   "woodland": 0.13,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 2
+  },
+  "village_14": {
+   "fertility": 0.44,
+   "field_room": 123,
+   "woodland": 0.15,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 2
+  },
+  "hamlet_01": {
+   "fertility": 0.04,
+   "field_room": 11,
+   "woodland": 0.98,
+   "stone": 0.18,
+   "ore": 0.18,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 1
+  },
+  "hamlet_02": {
+   "fertility": 0.49,
+   "field_room": 128,
+   "woodland": 0.13,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 2
+  },
+  "hamlet_03": {
+   "fertility": 0.52,
+   "field_room": 130,
+   "woodland": 0.11,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 3
+  },
+  "hamlet_04": {
+   "fertility": 0.54,
+   "field_room": 140,
+   "woodland": 0.0,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 4
+  },
+  "hamlet_05": {
+   "fertility": 0.48,
+   "field_room": 136,
+   "woodland": 0.03,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 4
+  },
+  "hamlet_06": {
+   "fertility": 0.37,
+   "field_room": 115,
+   "woodland": 0.26,
+   "stone": 0.01,
+   "ore": 0.01,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 3
+  },
+  "hamlet_07": {
+   "fertility": 0.4,
+   "field_room": 121,
+   "woodland": 0.16,
+   "stone": 0.04,
+   "ore": 0.03,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 2
+  },
+  "hamlet_08": {
+   "fertility": 0.31,
+   "field_room": 95,
+   "woodland": 0.46,
+   "stone": 0.01,
+   "ore": 0.01,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 2
+  },
+  "hamlet_09": {
+   "fertility": 0.48,
+   "field_room": 138,
+   "woodland": 0.01,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 4
+  },
+  "hamlet_10": {
+   "fertility": 0.49,
+   "field_room": 113,
+   "woodland": 0.27,
+   "stone": 0.02,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": 692,
+   "road_links": 2
+  },
+  "hamlet_11": {
+   "fertility": 0.51,
+   "field_room": 92,
+   "woodland": 0.59,
+   "stone": 0.05,
+   "ore": 0.05,
+   "salt": 0.0,
+   "water_m": 402,
+   "road_links": 2
+  },
+  "hamlet_12": {
+   "fertility": 0.34,
+   "field_room": 118,
+   "woodland": 0.2,
+   "stone": 0.01,
+   "ore": 0.01,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 2
+  },
+  "hamlet_13": {
+   "fertility": 0.67,
+   "field_room": 117,
+   "woodland": 0.17,
+   "stone": 0.04,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": 240,
+   "road_links": 3
+  },
+  "hamlet_14": {
+   "fertility": 0.69,
+   "field_room": 115,
+   "woodland": 0.56,
+   "stone": 0.05,
+   "ore": 0.05,
+   "salt": 0.0,
+   "water_m": 258,
+   "road_links": 2
+  },
+  "hamlet_15": {
+   "fertility": 0.56,
+   "field_room": 140,
+   "woodland": 0.0,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 1
+  },
+  "hamlet_16": {
+   "fertility": 0.41,
+   "field_room": 108,
+   "woodland": 0.3,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 3
+  },
+  "hamlet_17": {
+   "fertility": 0.54,
+   "field_room": 137,
+   "woodland": 0.03,
+   "stone": 0.0,
+   "ore": 0.0,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 2
+  },
+  "hamlet_18": {
+   "fertility": 0.4,
+   "field_room": 122,
+   "woodland": 0.16,
+   "stone": 0.04,
+   "ore": 0.03,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 2
+  },
+  "hamlet_19": {
+   "fertility": 0.32,
+   "field_room": 112,
+   "woodland": 0.27,
+   "stone": 0.01,
+   "ore": 0.01,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 3
+  },
+  "hamlet_20": {
+   "fertility": 0.45,
+   "field_room": 140,
+   "woodland": 0.0,
+   "stone": 0.04,
+   "ore": 0.03,
+   "salt": 0.0,
+   "water_m": -1,
+   "road_links": 4
+  }
+ }
+}
