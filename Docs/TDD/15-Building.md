@@ -1,6 +1,6 @@
 # Building
 
-Status: stages 1 and 2 of the free building design (stage 2 unbuilt). Players cannot build yet and nothing in the game
+Status: stages 1 and 2 of the free building design. Players cannot build yet and nothing in the game
 asks for a structure yet; this is the record and the drawing that the later stages and growing towns use.
 
 ## What it is
