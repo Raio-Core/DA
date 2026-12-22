@@ -52,7 +52,50 @@ struct DAGAMEPLAY_API FDADiceRollResult
 	FString FormatSummary() const;
 };
 
+/** High-precision curved 3d88 (3..264) roll result for MMO skills, crafting, and economy checks. */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDAFineRollResult
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "DarkAge|Dice")
+	int32 Raw264 = 132;
+
+	UPROPERTY(BlueprintReadOnly, Category = "DarkAge|Dice")
+	int32 Second264 = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "DarkAge|Dice")
+	int32 Modifier = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "DarkAge|Dice")
+	int32 Total = 132;
+
+	UPROPERTY(BlueprintReadOnly, Category = "DarkAge|Dice")
+	int32 DifficultyClass = 132;
+
+	UPROPERTY(BlueprintReadOnly, Category = "DarkAge|Dice")
+	int32 Margin = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "DarkAge|Dice")
+	EDADiceRollMode RollMode = EDADiceRollMode::Normal;
+
+	UPROPERTY(BlueprintReadOnly, Category = "DarkAge|Dice")
+	bool bCriticalSuccess = false;
+
+	UPROPERTY(BlueprintReadOnly, Category = "DarkAge|Dice")
+	bool bCriticalFailure = false;
+
+	UPROPERTY(BlueprintReadOnly, Category = "DarkAge|Dice")
+	bool bSuccess = false;
+
+	UPROPERTY(BlueprintReadOnly, Category = "DarkAge|Dice")
+	FString ContextLabel;
+
+	FString FormatSummary() const;
+};
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDADiceRollEvent, const FDADiceRollResult&, Result);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAFineDiceRollEvent, const FDAFineRollResult&, Result);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDADnDModeChangedEvent, bool, bEnabled);
 
 /**
@@ -86,6 +129,20 @@ public:
 	/** Pure NdS+M dice roller (e.g. 2d6+3). */
 	static int32 RollDice(int32 Count, int32 Sides, int32 Modifier = 0, FRandomStream* OptionalStream = nullptr);
 
+	/** High-precision curved 3d88 (3..264) roll for MMO skills, crafting, and economy checks. */
+	static FDAFineRollResult RollCurved264(int32 Modifier, int32 DifficultyClass,
+		EDADiceRollMode Mode = EDADiceRollMode::Normal, const FString& ContextLabel = TEXT(""),
+		FRandomStream* OptionalStream = nullptr);
+
+	/** Converts a tabletop d20 DC (1..30) into a 264-scale DC (10..264). */
+	UFUNCTION(BlueprintPure, Category = "DarkAge|Dice")
+	static int32 ConvertD20ToDC264(int32 D20DC);
+
+	/** Rolls a curved 3d88 (264-scale) skill check and broadcasts OnFineDiceRoll. */
+	UFUNCTION(BlueprintCallable, Category = "DarkAge|Dice")
+	FDAFineRollResult PerformFineSkillCheck(const FString& ContextLabel, int32 Modifier, int32 DifficultyClass,
+		EDADiceRollMode Mode = EDADiceRollMode::Normal);
+
 	/** Parses expressions like "1d20+3", "2d6-1", "d20". Returns false on invalid format. */
 	static bool TryParseAndRoll(const FString& Expression, FString& OutFormatted, int32& OutTotal,
 		FRandomStream* OptionalStream = nullptr);
@@ -97,6 +154,9 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "DarkAge|Dice")
 	FDADiceRollEvent OnDiceRoll;
+
+	UPROPERTY(BlueprintAssignable, Category = "DarkAge|Dice")
+	FDAFineDiceRollEvent OnFineDiceRoll;
 
 	UPROPERTY(BlueprintAssignable, Category = "DarkAge|Dice")
 	FDADnDModeChangedEvent OnDnDModeChanged;

@@ -220,3 +220,88 @@ FDADiceRollResult UDADiceSubsystem::PerformSkillCheck(const FString& ContextLabe
 	OnDiceRoll.Broadcast(Result);
 	return Result;
 }
+
+FString FDAFineRollResult::FormatSummary() const
+{
+	FString DieText;
+	if (RollMode == EDADiceRollMode::Advantage)
+	{
+		DieText = FString::Printf(TEXT("2x3d88kh1(%d,%d)"), Raw264, Second264);
+	}
+	else if (RollMode == EDADiceRollMode::Disadvantage)
+	{
+		DieText = FString::Printf(TEXT("2x3d88kl1(%d,%d)"), Raw264, Second264);
+	}
+	else
+	{
+		DieText = FString::Printf(TEXT("3d88(%d)"), Raw264);
+	}
+
+	const FString ModText = Modifier >= 0
+		? FString::Printf(TEXT("+%d"), Modifier)
+		: FString::Printf(TEXT("%d"), Modifier);
+
+	const TCHAR* Outcome = bCriticalSuccess
+		? TEXT("BREAKTHROUGH!")
+		: (bCriticalFailure ? TEXT("BOTCH!") : (bSuccess ? TEXT("SUCCESS") : TEXT("FAIL")));
+
+	const FString Prefix = ContextLabel.IsEmpty() ? TEXT("FineRoll") : ContextLabel;
+	return FString::Printf(TEXT("[%s] %s%s = %d vs DC %d (Margin %+d) -> %s"),
+		*Prefix, *DieText, *ModText, Total, DifficultyClass, Margin, Outcome);
+}
+
+FDAFineRollResult UDADiceSubsystem::RollCurved264(const int32 Modifier, const int32 DifficultyClass,
+	const EDADiceRollMode Mode, const FString& ContextLabel, FRandomStream* OptionalStream)
+{
+	FDAFineRollResult Result;
+	Result.Modifier = Modifier;
+	Result.DifficultyClass = FMath::Max(1, DifficultyClass);
+	Result.RollMode = Mode;
+	Result.ContextLabel = ContextLabel;
+
+	const int32 RollA = RollDice(3, 88, 0, OptionalStream);
+	if (Mode == EDADiceRollMode::Advantage || Mode == EDADiceRollMode::Disadvantage)
+	{
+		const int32 RollB = RollDice(3, 88, 0, OptionalStream);
+		Result.Raw264 = (Mode == EDADiceRollMode::Advantage) ? FMath::Max(RollA, RollB) : FMath::Min(RollA, RollB);
+		Result.Second264 = (Mode == EDADiceRollMode::Advantage) ? FMath::Min(RollA, RollB) : FMath::Max(RollA, RollB);
+	}
+	else
+	{
+		Result.Raw264 = RollA;
+		Result.Second264 = 0;
+	}
+
+	Result.Total = Result.Raw264 + Modifier;
+	Result.Margin = Result.Total - Result.DifficultyClass;
+	Result.bCriticalSuccess = Result.Raw264 >= 252;
+	Result.bCriticalFailure = Result.Raw264 <= 15;
+	Result.bSuccess = !Result.bCriticalFailure && (Result.bCriticalSuccess || Result.Total >= Result.DifficultyClass);
+	return Result;
+}
+
+int32 UDADiceSubsystem::ConvertD20ToDC264(const int32 D20DC)
+{
+	return FMath::Clamp(D20DC * 13, 10, 264);
+}
+
+FDAFineRollResult UDADiceSubsystem::PerformFineSkillCheck(const FString& ContextLabel, const int32 Modifier,
+	const int32 DifficultyClass, const EDADiceRollMode Mode)
+{
+	if (!bDnDRollsEnabled)
+	{
+		FDAFineRollResult Bypass;
+		Bypass.Raw264 = 133;
+		Bypass.Modifier = Modifier;
+		Bypass.Total = 133 + Modifier;
+		Bypass.DifficultyClass = FMath::Max(1, DifficultyClass);
+		Bypass.Margin = Bypass.Total - Bypass.DifficultyClass;
+		Bypass.ContextLabel = ContextLabel;
+		Bypass.bSuccess = true;
+		return Bypass;
+	}
+
+	const FDAFineRollResult Result = RollCurved264(Modifier, DifficultyClass, Mode, ContextLabel);
+	OnFineDiceRoll.Broadcast(Result);
+	return Result;
+}
