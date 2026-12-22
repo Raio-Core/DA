@@ -6,6 +6,7 @@
 #include "DAUIWidgets.h"
 #include "DAUISettingsPanel.generated.h"
 
+class UButton;
 class UCheckBox;
 class UTextBlock;
 
@@ -29,11 +30,19 @@ private:
 	UFUNCTION() void HandleNameplatesChanged(bool bChecked);
 	UFUNCTION() void HandleMinimapChanged(bool bChecked);
 	UFUNCTION() void HandleDnDRollsChanged(bool bChecked);
+	UFUNCTION() void HandleSubtitlesChanged(bool bChecked);
+	UFUNCTION() void HandleColorBlindCycle();
+	UFUNCTION() void HandleTextScaleCycle();
 
 	void SyncFromSettings();
 
 	UPROPERTY(Transient) TObjectPtr<UCheckBox> NameplatesToggle;
 	UPROPERTY(Transient) TObjectPtr<UCheckBox> MinimapToggle;
 	UPROPERTY(Transient) TObjectPtr<UCheckBox> DnDRollsToggle;
+	UPROPERTY(Transient) TObjectPtr<UCheckBox> SubtitlesToggle;
+	UPROPERTY(Transient) TObjectPtr<UButton> ColorBlindButton;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ColorBlindLabel;
+	UPROPERTY(Transient) TObjectPtr<UButton> TextScaleButton;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> TextScaleLabel;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> StatusText;
 };

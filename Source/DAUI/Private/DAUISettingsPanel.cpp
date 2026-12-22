@@ -4,6 +4,7 @@
 
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
+#include "Components/Button.h"
 #include "Components/CheckBox.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
@@ -63,6 +64,28 @@ UWidget* UDAUISettingsPanel::BuildLayout(UWidgetTree& Tree)
 	AddToggle(LOCTEXT("EnableDnDRolls", "D&D d20 Randomness Rolls"), DnDRollsToggle);
 	DnDRollsToggle->OnCheckStateChanged.AddDynamic(this, &UDAUISettingsPanel::HandleDnDRollsChanged);
 
+	LeftCol->AddChildToVerticalBox(DAUIBuild::BoldText(Tree, LOCTEXT("AccessHeader", "Accessibility"), 16, DAUIBuild::AccentColor()))->SetPadding(FMargin(0.f, 10.f, 0.f, 0.f));
+	LeftCol->AddChildToVerticalBox(DAUIBuild::Divider(Tree))->SetPadding(FMargin(0.f, 4.f, 0.f, 10.f));
+
+	AddToggle(LOCTEXT("ShowBarkSubtitles", "Show Bark & Greeting Subtitles"), SubtitlesToggle);
+	SubtitlesToggle->OnCheckStateChanged.AddDynamic(this, &UDAUISettingsPanel::HandleSubtitlesChanged);
+
+	UHorizontalBox* PaletteRow = Tree.ConstructWidget<UHorizontalBox>();
+	PaletteRow->AddChildToHorizontalBox(DAUIBuild::Text(Tree, LOCTEXT("ColorBlindLbl", "Zone & Marker Palette:"), 14))->SetVerticalAlignment(VAlign_Center);
+	ColorBlindButton = DAUIBuild::TextButton(Tree, LOCTEXT("PaletteDefault", "Default"), 14);
+	ColorBlindLabel = ColorBlindButton ? Cast<UTextBlock>(ColorBlindButton->GetChildAt(0)) : nullptr;
+	ColorBlindButton->OnClicked.AddDynamic(this, &UDAUISettingsPanel::HandleColorBlindCycle);
+	PaletteRow->AddChildToHorizontalBox(ColorBlindButton)->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
+	LeftCol->AddChildToVerticalBox(PaletteRow)->SetPadding(FMargin(0.f, 0.f, 0.f, 8.f));
+
+	UHorizontalBox* ScaleRow = Tree.ConstructWidget<UHorizontalBox>();
+	ScaleRow->AddChildToHorizontalBox(DAUIBuild::Text(Tree, LOCTEXT("TextScaleLbl", "UI Text Size:"), 14))->SetVerticalAlignment(VAlign_Center);
+	TextScaleButton = DAUIBuild::TextButton(Tree, LOCTEXT("ScaleNormal", "Normal (100%)"), 14);
+	TextScaleLabel = TextScaleButton ? Cast<UTextBlock>(TextScaleButton->GetChildAt(0)) : nullptr;
+	TextScaleButton->OnClicked.AddDynamic(this, &UDAUISettingsPanel::HandleTextScaleCycle);
+	ScaleRow->AddChildToHorizontalBox(TextScaleButton)->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
+	LeftCol->AddChildToVerticalBox(ScaleRow)->SetPadding(FMargin(0.f, 0.f, 0.f, 8.f));
+
 	StatusText = DAUIBuild::Text(Tree, FText::GetEmpty(), 13);
 	LeftCol->AddChildToVerticalBox(StatusText)->SetPadding(FMargin(0.f, 12.f, 0.f, 0.f));
 
@@ -109,6 +132,29 @@ void UDAUISettingsPanel::SyncFromSettings()
 		const UDADiceSubsystem* Dice = UDADiceSubsystem::Get(this);
 		DnDRollsToggle->SetIsChecked(Dice ? Dice->IsDnDRollsEnabled() : true);
 	}
+	const UDAUISettings* UISettings = GetDefault<UDAUISettings>();
+	if (SubtitlesToggle)
+	{
+		SubtitlesToggle->SetIsChecked(UISettings->bShowBarkSubtitles);
+	}
+	if (ColorBlindLabel)
+	{
+		FText ModeText = LOCTEXT("ModeDefault", "Default");
+		switch (UISettings->ColorBlindMode)
+		{
+		case EDAColorBlindMode::Deuteranopia: ModeText = LOCTEXT("ModeDeut", "Deuteranopia"); break;
+		case EDAColorBlindMode::Protanopia:   ModeText = LOCTEXT("ModeProt", "Protanopia"); break;
+		case EDAColorBlindMode::Tritanopia:   ModeText = LOCTEXT("ModeTrit", "Tritanopia"); break;
+		case EDAColorBlindMode::HighContrast: ModeText = LOCTEXT("ModeHC", "High Contrast"); break;
+		default: break;
+		}
+		ColorBlindLabel->SetText(ModeText);
+	}
+	if (TextScaleLabel)
+	{
+		const int32 Pct = FMath::RoundToInt(UISettings->UiTextScale * 100.f);
+		TextScaleLabel->SetText(FText::Format(LOCTEXT("ScalePct", "{0}%"), FText::AsNumber(Pct)));
+	}
 }
 
 void UDAUISettingsPanel::HandleNameplatesChanged(bool bChecked)
@@ -144,6 +190,54 @@ void UDAUISettingsPanel::HandleDnDRollsChanged(bool bChecked)
 		DAUIBuild::SetFeedback(StatusText,
 			bChecked ? LOCTEXT("DnDOn", "D&D d20 rolls enabled.") : LOCTEXT("DnDOff", "D&D d20 rolls disabled."),
 			true);
+	}
+}
+
+void UDAUISettingsPanel::HandleSubtitlesChanged(bool bChecked)
+{
+	UDAUISettings* Settings = GetMutableDefault<UDAUISettings>();
+	Settings->bShowBarkSubtitles = bChecked;
+	Settings->bShowNpcGreetings = bChecked;
+	Settings->SaveConfig();
+	if (StatusText)
+	{
+		DAUIBuild::SetFeedback(StatusText, LOCTEXT("Saved", "Preference saved."), true);
+	}
+}
+
+void UDAUISettingsPanel::HandleColorBlindCycle()
+{
+	UDAUISettings* Settings = GetMutableDefault<UDAUISettings>();
+	const uint8 Next = (static_cast<uint8>(Settings->ColorBlindMode) + 1) % 5;
+	Settings->ColorBlindMode = static_cast<EDAColorBlindMode>(Next);
+	Settings->SaveConfig();
+	SyncFromSettings();
+	if (StatusText)
+	{
+		DAUIBuild::SetFeedback(StatusText, LOCTEXT("PaletteSaved", "Zone & marker palette updated."), true);
+	}
+}
+
+void UDAUISettingsPanel::HandleTextScaleCycle()
+{
+	UDAUISettings* Settings = GetMutableDefault<UDAUISettings>();
+	if (Settings->UiTextScale < 1.05f)
+	{
+		Settings->UiTextScale = 1.15f;
+	}
+	else if (Settings->UiTextScale < 1.25f)
+	{
+		Settings->UiTextScale = 1.30f;
+	}
+	else
+	{
+		Settings->UiTextScale = 1.00f;
+	}
+	Settings->SaveConfig();
+	SyncFromSettings();
+	if (StatusText)
+	{
+		DAUIBuild::SetFeedback(StatusText, LOCTEXT("ScaleSaved", "UI text scale updated."), true);
 	}
 }
 
