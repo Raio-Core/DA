@@ -34,7 +34,7 @@ covered by automation tests that run in a second (`DA.Gameplay.Guild`, `DA.Gamep
   higher rank, and only the leader can make officers or hand over leadership.
 - **Names and tags** are unique, ignoring case. Names are 3 to 24 characters of letters, digits, single spaces,
   apostrophes and hyphens; tags are 2 to 4 letters or digits.
-- **Invites** last 10 minutes; a guild can have 20 open at once. Accepting fails if the guild is full (100).
+- **Invites** last 10 minutes; a guild can have 20 open at once. Accepting fails if the guild is full (200).
 - **Leaving or being kicked** starts a 24-hour join cooldown, so a player can't hop guilds to dodge a fight.
 - **The leader can't just leave** while others remain: they hand leadership over first. If the last member
   leaves, the guild disbands.
