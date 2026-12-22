@@ -1,0 +1,327 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#include "Dungeon/DADungeon.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/SceneComponent.h"
+#include "DAEncounters.h"
+#include "Dungeon/DADungeonKit.h"
+#include "Dungeon/DADungeonSettings.h"
+#include "Engine/CollisionProfile.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
+#include "Misc/PackageName.h"
+#include "Net/UnrealNetwork.h"
+#include "UObject/ConstructorHelpers.h"
+
+namespace DADungeonPrivate
+{
+	constexpr int32 PieceCount = static_cast<int32>(EDADungeonPiece::Count);
+	/** The engine cube is this wide, with its pivot in the middle. */
+	constexpr double CubeSize = 100.0;
+
+	/** Small things nobody should trip over or get stuck on. */
+	bool IsSolid(EDADungeonPiece Piece)
+	{
+		switch (Piece)
+		{
+		case EDADungeonPiece::WallTorch:
+		case EDADungeonPiece::SkeletonLying:
+		case EDADungeonPiece::SkeletonSprawled:
+		case EDADungeonPiece::SkeletonSitting:
+		case EDADungeonPiece::Rubble:
+			return false;
+		default:
+			return true;
+		}
+	}
+
+	void SetSolid(UInstancedStaticMeshComponent& Mesh, bool bSolid)
+	{
+		Mesh.SetCollisionProfileName(bSolid ? UCollisionProfile::BlockAll_ProfileName : UCollisionProfile::NoCollision_ProfileName);
+		Mesh.SetCanEverAffectNavigation(bSolid);
+	}
+
+	/** Null if the pack is not on this machine. Checks first, because loading a missing mesh logs a warning each time. */
+	UStaticMesh* LoadPiece(EDADungeonPiece Piece)
+	{
+		const TSoftObjectPtr<UStaticMesh>* Mesh = GetDefault<UDADungeonSettings>()->FindMesh(Piece);
+		if (!Mesh || Mesh->IsNull())
+		{
+			return nullptr;
+		}
+		if (UStaticMesh* Loaded = Mesh->Get())
+		{
+			return Loaded;
+		}
+		return FPackageName::DoesPackageExist(Mesh->GetLongPackageName()) ? Mesh->LoadSynchronous() : nullptr;
+	}
+}
+
+ADADungeon::ADADungeon()
+{
+	PrimaryActorTick.bCanEverTick = false;
+	bReplicates = true;
+	SetReplicatingMovement(false);
+	NetDormancy = DORM_DormantAll;
+	SetNetUpdateFrequency(2.f);
+	SetMinNetUpdateFrequency(0.5f);
+	// Farther than any dungeon is wide, so nobody inside loses the floor.
+	SetNetCullDistanceSquared(FMath::Square(60000.f));
+
+	USceneComponent* Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	SetRootComponent(Root);
+
+	for (int32 Piece = 0; Piece < DADungeonPrivate::PieceCount; ++Piece)
+	{
+		UInstancedStaticMeshComponent* Mesh = CreateDefaultSubobject<UInstancedStaticMeshComponent>(*FString::Printf(TEXT("Piece%d"), Piece));
+		Mesh->SetupAttachment(Root);
+		DADungeonPrivate::SetSolid(*Mesh, DADungeonPrivate::IsSolid(static_cast<EDADungeonPiece>(Piece)));
+		PieceMeshes.Add(Mesh);
+	}
+
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeFinder(TEXT("/Engine/BasicShapes/Cube.Cube"));
+	SolidBoxes = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("SolidBoxes"));
+	SolidBoxes->SetupAttachment(Root);
+	SolidBoxes->SetStaticMesh(CubeFinder.Object);
+	DADungeonPrivate::SetSolid(*SolidBoxes, true);
+	LooseBoxes = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("LooseBoxes"));
+	LooseBoxes->SetupAttachment(Root);
+	LooseBoxes->SetStaticMesh(CubeFinder.Object);
+	DADungeonPrivate::SetSolid(*LooseBoxes, false);
+}
+
+void ADADungeon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ADADungeon, Layout);
+}
+
+void ADADungeon::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	// A client waits for the server's layout.
+	if (!HasAuthority())
+	{
+		return;
+	}
+	if (bGenerate)
+	{
+		Layout = FDADungeonPlanner::Plan(Seed, Rules);
+	}
+	Rebuild();
+}
+
+void ADADungeon::BeginPlay()
+{
+	Super::BeginPlay();
+	// Placed dungeons load with their layout; on clients OnRep_Layout only runs when the server's differs.
+	if (!bBuilt && !Layout.Rooms.IsEmpty())
+	{
+		Rebuild();
+	}
+}
+
+ADADungeon* ADADungeon::SpawnGenerated(UWorld& World, const FTransform& Transform, int32 InSeed, const FDADungeonRules& InRules)
+{
+	if (World.GetNetMode() == NM_Client)
+	{
+		return nullptr;
+	}
+	ADADungeon* Dungeon = World.SpawnActorDeferred<ADADungeon>(StaticClass(), Transform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (Dungeon)
+	{
+		Dungeon->Seed = InSeed;
+		Dungeon->Rules = InRules;
+		Dungeon->FinishSpawning(Transform);
+	}
+	return Dungeon;
+}
+
+EDADungeonLayoutResult ADADungeon::SetLayout(const FDADungeonLayout& NewLayout)
+{
+	const EDADungeonLayoutResult Result = FDADungeonKit::Validate(NewLayout);
+	if (!HasAuthority() || Result != EDADungeonLayoutResult::Ok || Layout == NewLayout)
+	{
+		return Result;
+	}
+	FlushNetDormancy();
+	bGenerate = false;
+	Layout = NewLayout;
+	Rebuild();
+	return Result;
+}
+
+TArray<FVector> ADADungeon::GetMarkerLocations(EDADungeonMarkerKind Kind) const
+{
+	TArray<FVector> Locations;
+	for (const FDADungeonMarker& Marker : Layout.Markers)
+	{
+		if (Marker.Kind == Kind && Layout.Rooms.IsValidIndex(Marker.Room))
+		{
+			Locations.Add(GetActorTransform().TransformPosition(FDADungeonKit::RoomMiddle(Layout.Rooms[Marker.Room])));
+		}
+	}
+	return Locations;
+}
+
+void ADADungeon::OnRep_Layout()
+{
+	Rebuild();
+}
+
+void ADADungeon::Clear()
+{
+	for (UInstancedStaticMeshComponent* Mesh : PieceMeshes)
+	{
+		if (Mesh)
+		{
+			Mesh->ClearInstances();
+		}
+	}
+	SolidBoxes->ClearInstances();
+	LooseBoxes->ClearInstances();
+	for (UPointLightComponent* Light : TorchLights)
+	{
+		if (IsValid(Light))
+		{
+			Light->DestroyComponent();
+		}
+	}
+	TorchLights.Reset();
+}
+
+void ADADungeon::Rebuild()
+{
+	using namespace DADungeonPrivate;
+	Clear();
+	bBuilt = true;
+
+	const EDADungeonLayoutResult Result = FDADungeonKit::Validate(Layout);
+	if (Result != EDADungeonLayoutResult::Ok)
+	{
+		UE_LOG(LogDAEncounters, Warning, TEXT("%s is not built: %s."), *GetName(), *UEnum::GetValueAsString(Result));
+		return;
+	}
+
+	const TArray<FDADungeonPlacement> Placements = FDADungeonKit::Assemble(Layout);
+	TArray<TArray<FTransform>> ByPiece;
+	ByPiece.SetNum(PieceCount);
+	for (const FDADungeonPlacement& Placement : Placements)
+	{
+		ByPiece[static_cast<int32>(Placement.Piece)].Add(Placement.Transform);
+	}
+
+	const bool bDraws = GetNetMode() != NM_DedicatedServer;
+	int32 Missing = 0;
+	for (int32 Index = 0; Index < PieceCount && PieceMeshes.IsValidIndex(Index); ++Index)
+	{
+		const EDADungeonPiece Piece = static_cast<EDADungeonPiece>(Index);
+		const TArray<FTransform>& Transforms = ByPiece[Index];
+		if (Transforms.IsEmpty() || !PieceMeshes[Index] || (!bDraws && !IsSolid(Piece)))
+		{
+			continue;
+		}
+		if (UStaticMesh* Mesh = LoadPiece(Piece))
+		{
+			PieceMeshes[Index]->SetStaticMesh(Mesh);
+			PieceMeshes[Index]->AddInstances(Transforms, /*bShouldReturnIndices*/ false);
+			continue;
+		}
+		++Missing;
+		TArray<FBox> Boxes;
+		FDADungeonKit::GetPlaceholder(Piece, Boxes);
+		TArray<FTransform> BoxTransforms;
+		for (const FTransform& Transform : Transforms)
+		{
+			for (const FBox& Box : Boxes)
+			{
+				BoxTransforms.Add(FTransform(FQuat::Identity, Box.GetCenter(), Box.GetSize() / CubeSize) * Transform);
+			}
+		}
+		(IsSolid(Piece) ? SolidBoxes : LooseBoxes)->AddInstances(BoxTransforms, /*bShouldReturnIndices*/ false);
+	}
+	if (Missing > 0)
+	{
+		UE_LOG(LogDAEncounters, Warning, TEXT("%s: %d kinds of piece have no mesh here and are grey boxes. See Docs/TDD/16-Barrow-Dungeons.md."), *GetName(), Missing);
+	}
+
+	if (bDraws)
+	{
+		for (const FDADungeonPlacement& Placement : Placements)
+		{
+			FVector Flame;
+			if (FDADungeonKit::GetFlame(Placement.Piece, Flame))
+			{
+				AddTorchLight(Placement.Transform.TransformPosition(Flame));
+			}
+		}
+	}
+}
+
+void ADADungeon::AddTorchLight(const FVector& Location)
+{
+	const UDADungeonSettings* Settings = GetDefault<UDADungeonSettings>();
+	UPointLightComponent* Light = NewObject<UPointLightComponent>(this, NAME_None, RF_Transient);
+	// Cleaned up by the editor when it runs the construction again.
+	Light->CreationMethod = EComponentCreationMethod::UserConstructionScript;
+	Light->SetupAttachment(GetRootComponent());
+	Light->SetRelativeLocation(Location);
+	Light->SetIntensityUnits(ELightUnits::Candelas);
+	Light->SetIntensity(Settings->TorchBrightness);
+	Light->SetLightColor(Settings->TorchColor);
+	Light->SetAttenuationRadius(Settings->TorchReach);
+	Light->SetCastShadows(false);
+	Light->MaxDrawDistance = Settings->TorchDrawDistance;
+	Light->MaxDistanceFadeRange = Settings->TorchDrawDistance * 0.2f;
+	Light->RegisterComponent();
+	TorchLights.Add(Light);
+}
+
+#if !UE_BUILD_SHIPPING
+namespace DADungeonConsole
+{
+	const FName DebugTag(TEXT("DADebugDungeon"));
+
+	/** A generated barrow high above the first player, who is put in its entrance room. */
+	void Show(const TArray<FString>& Args, UWorld* World)
+	{
+		const APlayerController* Player = World ? World->GetFirstPlayerController() : nullptr;
+		APawn* Pawn = Player ? Player->GetPawn() : nullptr;
+		if (!Pawn || World->GetNetMode() == NM_Client)
+		{
+			return;
+		}
+		FVector Place = Pawn->GetActorLocation() + FVector(0.0, 0.0, 50000.0);
+		for (TActorIterator<ADADungeon> It(World); It; ++It)
+		{
+			if (It->ActorHasTag(DebugTag))
+			{
+				Place = It->GetActorLocation();
+				It->Destroy();
+			}
+		}
+		const int32 ShowSeed = Args.Num() > 0 ? FCString::Atoi(*Args[0]) : FMath::Rand();
+		ADADungeon* Dungeon = ADADungeon::SpawnGenerated(*World, FTransform(Place), ShowSeed, FDADungeonRules());
+		if (!Dungeon)
+		{
+			return;
+		}
+		Dungeon->Tags.Add(DebugTag);
+		const TArray<FVector> Entrances = Dungeon->GetMarkerLocations(EDADungeonMarkerKind::Entrance);
+		if (Entrances.Num() > 0)
+		{
+			Pawn->TeleportTo(Entrances[0] + FVector(0.0, 0.0, 120.0), FRotator::ZeroRotator);
+		}
+		UE_LOG(LogDAEncounters, Display, TEXT("Barrow %d: %d rooms and ways."), ShowSeed, Dungeon->GetLayout().Rooms.Num());
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs ShowCommand(TEXT("DA.Dungeon.Show"),
+		TEXT("Server: builds a barrow above the first player and puts them in it. Optional seed. Run again for another."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Show));
+}
+#endif
