@@ -49,7 +49,7 @@ struct DALIVELIHOODS_API FDAChronicleRules
 	 * The same deed by the same people is written once in this many world hours, so farming one boss or claiming and
 	 * dropping the same land cannot push everyone else's stories out. 0 = write every one.
 	 */
-	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Chronicle", meta = (ClampMin = "0.0", Units = "h"))
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Chronicle", meta = (ClampMin = "0.0", Units = "Hours"))
 	float RepeatQuietWorldHours = 72.f;
 
 	/** "Aldric", "Aldric and another" or "Aldric and 3 others". Empty if Lead is empty. */
