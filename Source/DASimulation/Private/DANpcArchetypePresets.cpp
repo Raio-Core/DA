@@ -57,6 +57,9 @@ namespace DANpcArchetypePresetsPrivate
 		Trade.StartingCoins = 300;
 		Trade.CoinReserve = 20;
 		Trade.Goods = {Good(TEXT("Item_CookedMeat"), 2, 4, 6), Good(TEXT("Item_SaltedMeat"), 2, 4, 8)};
+		// Everyone buys the food the market actually has and sells what they grow or make beyond their own needs, so farm
+		// food reaches the smith and the soldier. Without it each NPC bought only meat and starved beside full stores.
+		Trade.bTradeForNeeds = true;
 
 		if (Role == TEXT("Carpenter"))
 		{
@@ -98,6 +101,8 @@ namespace DANpcArchetypePresetsPrivate
 		}
 		else if (Role == TEXT("Farmer"))
 		{
+			// The fields are the farmer's work: no shift blocks, which would keep them from farm jobs all day.
+			A.bWorksShifts = false;
 			// Works village fields and pens (DALivelihoods farming); sells what the household does not eat.
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleFarmer", "farmer");
 			Trade.StartingCoins = 80;
@@ -117,6 +122,8 @@ namespace DANpcArchetypePresetsPrivate
 		else
 		{
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleLabourer", "labourer");
+			// Labourers are village field hands (FDAFarmRules::FieldWorkerRoles): their work is farm jobs, not shift blocks.
+			A.bWorksShifts = false;
 			Trade.StartingCoins = 60;
 		}
 		// Crafters keep a shop: players buy their surplus and sell them their inputs, face to face, at the NPC's own prices.

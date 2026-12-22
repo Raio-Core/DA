@@ -151,9 +151,12 @@ TArray<FDANpcTradeGood> FDANpcTrader::BuildNeedGoods(const FDAItemCatalog& Catal
 	}
 
 	// Demand from needs: a stock of the preferred food for each need, less what other food it holds already covers.
+	// "Preferred" is the first food on the archetype's list that someone is selling here, so a village eats the turnips
+	// and eggs its fields give instead of all bidding for roast meat nobody makes. With nothing on offer it is the first.
 	for (const EDANeed Need : { EDANeed::Hunger, EDANeed::Rest, EDANeed::Safety })
 	{
 		const FDANpcConsumable* Preferred = nullptr;
+		const FDANpcConsumable* PreferredOnOffer = nullptr;
 		double HeldCover = 0.0;
 		for (const FDANpcConsumable& Food : Archetype.Consumables)
 		{
@@ -165,7 +168,15 @@ TArray<FDANpcTradeGood> FDANpcTrader::BuildNeedGoods(const FDAItemCatalog& Catal
 			{
 				Preferred = &Food;
 			}
+			if (!PreferredOnOffer && !Market.GetItemSummary(Food.GetItemId()).Asks.IsEmpty())
+			{
+				PreferredOnOffer = &Food;
+			}
 			HeldCover += static_cast<double>(Npc.Inventory.CountItem(Food.GetItemId())) * Food.Restore;
+		}
+		if (PreferredOnOffer)
+		{
+			Preferred = PreferredOnOffer;
 		}
 		if (!Preferred)
 		{

@@ -519,3 +519,14 @@ Findings on master (Dec 20 2026, confirmed by a local UE 5.9 run):
    idle NPCs, so field work happens only in the evening. With shifts off for those roles, farm jobs went up five times.
 3. Farm food stays in the packs of whoever grew it. Preset archetypes buy only meat (`bTradeForNeeds` off), so other
    NPCs starve next to about 9,900 stored food units in winter. Grain is never stored into winter.
+
+Food economy, first fixes (branch `fix/npc-food-economy`):
+- `FDANpcTrader::BuildNeedGoods` buys the first food on the archetype's list that someone is selling in the region, not
+  always the first on the list (roast meat, which no NPC makes without a player's meat).
+- Preset archetypes trade for their needs (`bTradeForNeeds`), and farmers and labourers no longer work shift blocks,
+  so they are free for farm jobs all day.
+- Farm scenario, before → after (meals per NPC per day by season): 0.83, 0.52, 0.42, 0.11 → 1.50, 1.05, 0.82, 0.31.
+  Units traded in spring 69 → 3,291. Still failing: by winter 366 of 389 starve beside 5,663 stored food units and trade
+  stops. Soldiers, smiths and carpenters earn nothing from other NPCs, so their coin runs out buying food (a soldier
+  had 39 coins left by day 15). Open design question: wages, or neighbours sharing food without coin.
+- The placed map still has no farms or farmers, so `FoundedWorldSurvivesAYear` is unchanged.
