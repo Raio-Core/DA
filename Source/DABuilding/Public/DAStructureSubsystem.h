@@ -49,7 +49,7 @@ public:
 	/** Ruined, or Staked with nothing built. Removes the record, frees CallerKey and retires the id. */
 	EDAStructureResult ClearStructure(FDAStructureId Id);
 
-	/** Gives a staked structure its pieces. Checked, and saved with it, but not drawn piece by piece yet. */
+	/** Gives a staked structure its pieces. Checked, saved, and sent to every nearby player. */
 	EDAStructureResult SetParts(FDAStructureId Id, const TArray<FDAStructurePart>& Parts, FString* OutReason = nullptr);
 
 	bool Find(FDAStructureId Id, FDAStructureView& OutView) const;
@@ -77,8 +77,8 @@ public:
 
 private:
 	/** Runs a change on the ledger if saving allows it, then shows and announces the result. */
-	EDAStructureResult Change(FDAStructureId Id, TFunctionRef<EDAStructureResult()> Apply);
-	void Show(const FDAStructureView& View);
+	EDAStructureResult Change(FDAStructureId Id, TFunctionRef<EDAStructureResult()> Apply, bool bNewParts = false);
+	void Show(const FDAStructureRecord& Record, bool bNewParts = false);
 
 	FDAStructureLedger Ledger;
 	TMap<FDAStructureId, TWeakObjectPtr<ADAStructureActor>> Actors;
