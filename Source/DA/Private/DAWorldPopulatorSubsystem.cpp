@@ -20,8 +20,25 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Settlements/DASettlement.h"
+#include "Zones/DAZoneRiskVolume.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDAWorldPopulator, Log, All);
+
+namespace DAWorldPopulatorPrivate
+{
+	void SpawnZoneRiskVolume(UWorld& World, const FVector& Center, const FVector& HalfExtents, EDAZoneRiskTier Tier, int32 Priority, const FText& ZoneName)
+	{
+		const FTransform Transform(FRotator::ZeroRotator, Center);
+		if (ADAZoneRiskVolume* Volume = World.SpawnActorDeferred<ADAZoneRiskVolume>(ADAZoneRiskVolume::StaticClass(), Transform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn))
+		{
+			Volume->Tier = Tier;
+			Volume->Priority = Priority;
+			Volume->ZoneName = ZoneName;
+			Volume->FallbackBoxHalfExtents = HalfExtents;
+			Volume->FinishSpawning(Transform);
+		}
+	}
+}
 
 bool UDAWorldPopulatorSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
@@ -157,6 +174,11 @@ void UDAWorldPopulatorSubsystem::PopulateSunderedReach(UWorld& World, const TArr
 
 	int32 Settlements = 0;
 	int32 EncounterRegions = 0;
+
+	// Default the Sundered Reach wilds to Partial loot so leaving town carries real risk.
+	DAWorldPopulatorPrivate::SpawnZoneRiskVolume(World, FVector::ZeroVector, FVector(450000.f, 450000.f, 100000.f),
+		EDAZoneRiskTier::Partial, 0, NSLOCTEXT("DarkAge", "SunderedReachWilds", "Sundered Reach Wilds"));
+
 	const TArray<FName> BossIds = {
 		FName(TEXT("Boss_GraftKnot")),
 		FName(TEXT("Boss_SealEater")),
@@ -194,6 +216,8 @@ void UDAWorldPopulatorSubsystem::PopulateSunderedReach(UWorld& World, const TArr
 				Marker->FactionId = Site.Faction;
 				Marker->MarkerTitle = FText::Format(NSLOCTEXT("DarkAge", "SiteStoneTitle", "{0} Milestone"), FText::FromString(Site.Id));
 			}
+			DAWorldPopulatorPrivate::SpawnZoneRiskVolume(World, Site.Location, FVector(4500.f, 4500.f, 10000.f),
+				EDAZoneRiskTier::Safe, 10, FText::FromString(Site.Id));
 			++Settlements;
 		}
 		else
@@ -210,6 +234,11 @@ void UDAWorldPopulatorSubsystem::PopulateSunderedReach(UWorld& World, const TArr
 				else
 				{
 					Region->StarterTable = Site.Faction.IsNone() ? EDAStarterSpawnTable::Wilds : EDAStarterSpawnTable::OutlawCamp;
+				}
+				if (Site.Kind == TEXT("ruin"))
+				{
+					DAWorldPopulatorPrivate::SpawnZoneRiskVolume(World, Site.Location, FVector(3500.f, 3500.f, 10000.f),
+						EDAZoneRiskTier::Full, 5, FText::FromString(Site.Id));
 				}
 				++EncounterRegions;
 			}
@@ -241,6 +270,11 @@ void UDAWorldPopulatorSubsystem::PopulateSunderedReach(UWorld& World, const TArr
 
 void UDAWorldPopulatorSubsystem::PopulateHollow(UWorld& World)
 {
+	DAWorldPopulatorPrivate::SpawnZoneRiskVolume(World, FVector::ZeroVector, FVector(10000.f, 10000.f, 5000.f),
+		EDAZoneRiskTier::Partial, 0, NSLOCTEXT("DarkAge", "HollowWildsZone", "Hollow Proving Grounds"));
+	DAWorldPopulatorPrivate::SpawnZoneRiskVolume(World, FVector(0.f, 0.f, 100.f), FVector(1100.f, 1100.f, 2000.f),
+		EDAZoneRiskTier::Safe, 10, NSLOCTEXT("DarkAge", "HollowSanctuaryZone", "Hollow Shrine"));
+
 	SpawnSettlementKit(World, FVector(0.f, 0.f, 100.f), NSLOCTEXT("DarkAge", "HollowShrine", "Hollow Arena Shrine"));
 
 	FActorSpawnParameters Params;

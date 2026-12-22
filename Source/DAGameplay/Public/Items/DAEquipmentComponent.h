@@ -6,6 +6,7 @@
 #include "Components/ActorComponent.h"
 #include "GameplayEffectTypes.h"
 #include "Templates/Function.h"
+#include "Items/DADurability.h"
 #include "Items/DAEquipment.h"
 #include "DAEquipmentComponent.generated.h"
 
@@ -81,6 +82,32 @@ public:
 	/** Server: occupied slots that are not protected. Zone-tier loot rules decide which of these drop. */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Equipment")
 	TArray<int32> GetUnprotectedOccupiedSlots() const;
+
+	// ---- Durability & Repair ----
+
+	UFUNCTION(BlueprintPure, Category = "Equipment|Durability")
+	int32 GetSlotDurability(int32 EquipSlot) const;
+
+	UFUNCTION(BlueprintPure, Category = "Equipment|Durability")
+	int32 GetSlotMaxDurability(int32 EquipSlot) const;
+
+	UFUNCTION(BlueprintPure, Category = "Equipment|Durability")
+	EDADurabilityCondition GetSlotCondition(int32 EquipSlot) const;
+
+	UFUNCTION(BlueprintPure, Category = "Equipment|Durability")
+	float GetSlotEffectiveness(int32 EquipSlot) const;
+
+	/** Server: applies Amount wear to EquipSlot. */
+	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Equipment|Durability")
+	bool ApplySlotWear(int32 EquipSlot, int32 Amount = 1);
+
+	/** Server: repairs EquipSlot to MaxDurability using Wallet (CostPerPoint coins per missing point). */
+	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Equipment|Durability")
+	bool ServerRepairSlot(int32 EquipSlot, class UDAWalletComponent* Wallet, int32 CostPerPoint = 2);
+
+	/** Client -> Server repair request for an equipped slot. */
+	UFUNCTION(Server, Reliable, BlueprintCallable, Category = "Equipment|Durability")
+	void RequestRepairSlot(int32 EquipSlot);
 
 	// ---- Server-only changes (no client entry point beyond the validated requests below) ----
 
@@ -187,6 +214,10 @@ private:
 	/** Item IDs in visible slots (None elsewhere), for every client but the owner. */
 	UPROPERTY(ReplicatedUsing = OnRep_AppearanceItems)
 	TArray<FName> AppearanceItems;
+
+	/** Current durability per equipment slot (replicated to owner only). */
+	UPROPERTY(Replicated)
+	TArray<int32> SlotDurabilities;
 
 	/** Server: active gear effects per equipment slot. */
 	TArray<TArray<FActiveGameplayEffectHandle>> SlotEffectHandles;

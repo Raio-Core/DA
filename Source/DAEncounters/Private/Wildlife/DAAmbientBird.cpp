@@ -7,6 +7,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
+#include "Misc/PackageName.h"
 #include "Wildlife/DACreatureLooks.h"
 #include "Wildlife/DAWildlifeSettings.h"
 
@@ -42,6 +43,10 @@ ADAAmbientBird::ADAAmbientBird()
 
 bool ADAAmbientBird::InitLook(const FDABirdLook& Look, uint32 Seed)
 {
+	if (Look.Mesh.IsNull() || !FPackageName::DoesPackageExist(Look.Mesh.GetLongPackageName()))
+	{
+		return false;
+	}
 	USkeletalMesh* Mesh = Look.Mesh.LoadSynchronous();
 	if (!Mesh)
 	{
