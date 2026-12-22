@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DAQuestSubsystem.h"
+#include "DAQuestPremises.h"
 #include "World/DAWorldNames.h"
 #include "DANpcArchetype.h"
 #include "DANpcSimulationSubsystem.h"
@@ -687,16 +688,18 @@ FDAQuestView UDAQuestSubsystem::MakeView(const FDAQuest& Quest) const
 			}
 		}
 		View.Required = Quest.ItemCount;
+		const FString Premise = FDAQuestPremiseCatalog::Get().PickPremise(Quest.Kind, Quest.Reason, static_cast<uint32>(Quest.QuestId));
+		const FString Prefix = Premise.IsEmpty() ? FString() : Premise + TEXT(" ");
 		if (Quest.Reason == EDAQuestReason::Work)
 		{
 			const FText Title = Sim ? Sim->GetNpcTitle(Quest.Giver) : FText::GetEmpty();
 			const FString Who = Title.IsEmpty() ? View.GiverName : Title.ToString();
 			View.Title = FString::Printf(TEXT("Wanted: %d x %s"), Quest.ItemCount, *ItemName);
-			View.Description = FString::Printf(TEXT("%s has run out and cannot work. Bring %d x %s to their door."), *Who, Quest.ItemCount, *ItemName);
+			View.Description = FString::Printf(TEXT("%s%s has run out and cannot work. Bring %d x %s to their door."), *Prefix, *Who, Quest.ItemCount, *ItemName);
 			return View;
 		}
 		View.Title = FString::Printf(TEXT("Food for %s"), *View.GiverName);
-		View.Description = FString::Printf(TEXT("%s is hungry and has nothing to eat. Bring %d x %s."), *View.GiverName, Quest.ItemCount, *ItemName);
+		View.Description = FString::Printf(TEXT("%s%s is hungry and has nothing to eat. Bring %d x %s."), *Prefix, *View.GiverName, Quest.ItemCount, *ItemName);
 		return View;
 	}
 
@@ -707,15 +710,17 @@ FDAQuestView UDAQuestSubsystem::MakeView(const FDAQuest& Quest) const
 		Names.Add(Def && !Def->DisplayName.IsEmpty() ? Def->DisplayName.ToString() : EnemyId.ToString());
 	}
 	View.Required = Quest.KillsRequired;
+	const FString HuntPremise = FDAQuestPremiseCatalog::Get().PickPremise(Quest.Kind, Quest.Reason, static_cast<uint32>(Quest.QuestId));
+	const FString HuntPrefix = HuntPremise.IsEmpty() ? FString() : HuntPremise + TEXT(" ");
 	if (Quest.Reason == EDAQuestReason::Safety)
 	{
 		View.Title = FString::Printf(TEXT("Make %s safer"), *Place);
-		View.Description = FString::Printf(TEXT("%s doesn't feel safe. Defeat %d of: %s."), *View.GiverName, Quest.KillsRequired, *FString::Join(Names, TEXT(", ")));
+		View.Description = FString::Printf(TEXT("%s%s doesn't feel safe. Defeat %d of: %s."), *HuntPrefix, *View.GiverName, Quest.KillsRequired, *FString::Join(Names, TEXT(", ")));
 	}
 	else
 	{
 		View.Title = FString::Printf(TEXT("Answer for the trouble near %s"), *Place);
-		View.Description = FString::Printf(TEXT("%s has been talking about robbers and killers nearby. Defeat %d of: %s."), *View.GiverName, Quest.KillsRequired, *FString::Join(Names, TEXT(", ")));
+		View.Description = FString::Printf(TEXT("%s%s has been talking about robbers and killers nearby. Defeat %d of: %s."), *HuntPrefix, *View.GiverName, Quest.KillsRequired, *FString::Join(Names, TEXT(", ")));
 	}
 	return View;
 }

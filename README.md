@@ -1,10 +1,11 @@
-# 🎮 DA — Dynamic Action Framework
+# ⚔️ DA — DarkAge (Unreal Engine 5.9 Survival & Action RPG)
 
 <div align="center">
 
-![Unreal Engine](https://img.shields.io/badge/Unreal_Engine-5.8-%230E1128?style=for-the-badge&logo=unrealengine&logoColor=white)
+![Unreal Engine](https://img.shields.io/badge/Unreal_Engine-5.9-%230E1128?style=for-the-badge&logo=unrealengine&logoColor=white)
 ![C++](https://img.shields.io/badge/C++-20-%2300599C?style=for-the-badge&logo=c%2B%2B&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Win64-%230078D6?style=for-the-badge&logo=windows&logoColor=white)
+![Tests](https://img.shields.io/badge/DA_Automation_Tests-405%2F405_Passing-2ea44f?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
 
 [![Build Status](https://img.shields.io/github/actions/workflow/status/Raio-Core/DA/ci.yml?branch=master&style=for-the-badge&logo=githubactions)](https://github.com/Raio-Core/DA/actions)
@@ -23,40 +24,40 @@
 
 ## 🌟 Overview
 
-**DA (Dynamic Action)** is a modular, extensible Unreal Engine 5.8 framework for building dynamic gameplay systems. Built with a **plugin-based architecture** supporting multiple gameplay variants (Third-Person, Combat, Platforming, Side-Scrolling) from a single codebase.
+**DarkAge (DA)** is an open-world medieval survival & action RPG built in **Unreal Engine 5.9 (C++20)** by **Shane Bennett** ([RaioCore Studio](https://raiocore.raioix.com) · [raioix.com](https://raioix.com)).
+Architected across **10 modular C++ subsystems**, DarkAge combines Gameplay Ability System (GAS) combat, classless use-based skills, replicated inventory & economy, living NPC settlements (errands, farms, work shifts, shopkeepers, and market trading), an 8 km Sundered Reach world map, and an in-game F10 Admin & Playtest Suite — backed by **405/405 passing `DA.` automation tests** on `master`.
+
+> 📖 **Documentation & Wiki:** See [Docs/Wiki/Home.md](Docs/Wiki/Home.md) and the [GitHub Wiki](https://github.com/Raio-Core/DA/wiki) for module architecture, simulation systems, admin tools, and build/test guides.
 
 ```mermaid
 graph TB
-    subgraph "Core Framework"
-        DA[DA Runtime Module]
+    subgraph "Core & Character Framework"
+        DA[DA Core Module]
         DAChars[DACharacters Module]
-        DAEditor[DAEditor Module]
+        DAUI[DAUI Game HUD & Minimap]
     end
 
-    subgraph "Gameplay Variants"
-        TP[Third Person]
-        CBT[Combat]
-        PLT[Platforming]
-        SS[Side Scrolling]
+    subgraph "World, Economy & Simulation"
+        DAGameplay[DAGameplay: Combat, Items, Wallet]
+        DASim[DASimulation: NPC AI, Shifts, Markets]
+        DAEnc[DAEncounters: Wildlife, Bosses, Spawns]
+        DAQuests[DAQuests: Quests, Bounties, Escorts]
+        DALiv[DALivelihoods: Shops, Farming]
     end
 
-    subgraph "Engine Systems"
-        EI[Enhanced Input]
-        GS[Gameplay StateTree]
-        ST[StateTree]
-        AI[AI/Navigation]
+    subgraph "Admin & Tooling"
+        DAAdmin[DAAdmin: World, Spawn, Bans]
+        DAAdminUI[DAAdminUI: F10 Panel & Overlays]
     end
 
     DA --> DAChars
-    DA --> DAEditor
-    DAChars --> TP
-    DAChars --> CBT
-    DAChars --> PLT
-    DAChars --> SS
-    DAChars --> EI
-    DAChars --> GS
-    DAChars --> ST
-    CBT --> AI
+    DA --> DAGameplay
+    DA --> DASim
+    DASim --> DAEnc
+    DASim --> DALiv
+    DAGameplay --> DAQuests
+    DAAdmin --> DAAdminUI
+    DAChars --> DAUI
 ```
 
 ---
@@ -70,6 +71,17 @@ graph LR
     subgraph "Runtime Modules"
         DA[DA<br/>Core Gameplay]
         DAChars[DACharacters<br/>Character System]
+        DAGameplay[DAGameplay<br/>Combat, Items, Economy]
+        DASimulation[DASimulation<br/>NPC AI, World Time]
+        DAEncounters[DAEncounters<br/>Enemies, Spawns]
+        DAQuests[DAQuests<br/>Quest System]
+        DALivelihoods[DALivelihoods<br/>Shops, Farming]
+        DAAdmin[DAAdmin<br/>Admin Tools]
+    end
+
+    subgraph "Client-Only Modules"
+        DAAdminUI[DAAdminUI<br/>Admin UI]
+        DAUI[DAUI<br/>Game UI]
     end
 
     subgraph "Editor Module"
@@ -80,18 +92,22 @@ graph LR
         EI[EnhancedInput]
         ST[StateTree]
         GS[GameplayStateTree]
+        GA[GameplayAbilities]
         NI[Niagara]
     end
 
     DA --> EI
     DA --> ST
     DA --> GS
+    DA --> GA
     DAChars --> DA
     DAChars --> EI
     DAChars --> ST
+    DAGameplay --> DA
+    DASimulation --> DA
     DAEditor --> DA
     DAEditor --> DAChars
-```
+    DAUI --> DAChars
 
 ### Character Class Hierarchy
 
@@ -155,7 +171,7 @@ classDiagram
 
 | Tool | Version | Required |
 |------|---------|----------|
-| Unreal Engine | 5.8+ | ✅ |
+| Unreal Engine | 5.9+ | ✅ |
 | Visual Studio | 2022 17.8+ | ✅ |
 | Windows SDK | 10.0.22621+ | ✅ |
 | .NET SDK | 8.0+ | ✅ (for UBT) |
@@ -284,7 +300,7 @@ sequenceDiagram
 ```mermaid
 graph TD
     Base[DACharacterBase<br/>Core Movement, Camera, Input]
-    
+
     Base --> TP[ThirdPerson<br/>Standard 3D locomotion]
     Base --> CBT[Combat<br/>Targeting, abilities, AI]
     Base --> PLT[Platforming<br/>Dash, wall-jump, precision]
@@ -371,7 +387,7 @@ jobs:
   build:
     runs-on: windows-latest
     timeout-minutes: 60
-    
+
     steps:
     - uses: actions/checkout@v4
       with:
@@ -392,17 +408,17 @@ jobs:
 
     - name: Generate Project Files
       run: |
-        & "D:\Game Engines\UE_5.8\Engine\Build\BatchFiles\GenerateProjectFiles.bat" "D:\Work Station\UE\DA\DA.uproject"
+        & "$env:UE_ROOT\Engine\Build\BatchFiles\GenerateProjectFiles.bat" "$env:GITHUB_WORKSPACE\DA.uproject"
 
     - name: Build Editor
       run: |
-        & "D:\Game Engines\UE_5.8\Engine\Build\BatchFiles\Build.bat" DAEditor Win64 Development -Project="D:\Work Station\UE\DA\DA.uproject" -WaitMutex
+        & "$env:UE_ROOT\Engine\Build\BatchFiles\Build.bat" DAEditor Win64 Development -Project="$env:GITHUB_WORKSPACE\DA.uproject" -WaitMutex
 
     - name: Upload Build Artifacts
       uses: actions/upload-artifact@v4
       with:
         name: DA-Editor-${{ github.sha }}
-        path: D:\Work Station\UE\DA\Binaries\Win64\UnrealEditor-DA*.dll
+        path: ${{ github.workspace }}/Binaries/Win64/UnrealEditor-DA*.dll
         retention-days: 7
 ```
 
@@ -551,7 +567,7 @@ copies of the Software...
 ## 👥 Contributors
 
 <!-- CONTRIBUTORS_START -->
-Thanks to all contributors who have helped make DA Framework better!
+Thanks to all contributors who have helped make DarkAge (DA) better!
 
 [![Contributors](https://contrib.rocks/image?repo=Raio-Core/DA&max=20&columns=5)](https://github.com/Raio-Core/DA/graphs/contributors)
 <!-- CONTRIBUTORS_END -->
