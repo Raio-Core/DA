@@ -100,6 +100,16 @@ void ADAPlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	// The guard covers an arc in front of the body, so a guarding body turns with the camera in third person too.
+	// Server and owning client both have the tag (the ability runs on each); others get the rotation by replication.
+	const UDAAbilitySystemComponent* GuardASC = GetDAAbilitySystemComponent();
+	const bool bGuarding = GuardASC && GuardASC->HasMatchingGameplayTag(DAGameplayTags::State_Blocking);
+	if (bGuarding != bFacingWithGuard)
+	{
+		bFacingWithGuard = bGuarding;
+		ApplyFacing();
+	}
+
 	if (IsLocallyControlled() && LockOnComponent && Controller)
 	{
 		FVector EyeLoc = GetActorLocation();
@@ -542,14 +552,20 @@ void ADAPlayerCharacter::ApplyPerspective()
 {
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationRoll = false;
-	bUseControllerRotationYaw = bInFirstPerson;
-	GetCharacterMovement()->bOrientRotationToMovement = !bInFirstPerson;
+	ApplyFacing();
 
 	if (IsLocallyControlled())
 	{
 		FirstPersonCamera->SetActive(bInFirstPerson);
 		ThirdPersonCamera->SetActive(!bInFirstPerson);
 	}
+}
+
+void ADAPlayerCharacter::ApplyFacing()
+{
+	const bool bFaceCamera = bInFirstPerson || bFacingWithGuard;
+	bUseControllerRotationYaw = bFaceCamera;
+	GetCharacterMovement()->bOrientRotationToMovement = !bFaceCamera;
 }
 
 void ADAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
