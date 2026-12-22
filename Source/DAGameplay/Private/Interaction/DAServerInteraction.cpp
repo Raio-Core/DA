@@ -65,7 +65,7 @@ EDAInteractResult UDAInteractionComponent::ServerTryInteract(AActor* Target)
 
 	APawn* Pawn = Player->GetPawn();
 	const UAbilitySystemComponent* ASC = Player->GetAbilitySystemComponent();
-	if (!Pawn || (ASC && ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dead)))
+	if (!Pawn || (ASC && (ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dead) || ASC->HasMatchingGameplayTag(DAGameplayTags::State_Downed))))
 	{
 		return EDAInteractResult::NotAlive;
 	}

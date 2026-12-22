@@ -104,6 +104,18 @@ struct DAGAMEPLAY_API FDACombatTuningSettings
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Downed", meta = (ClampMin = "0.05", ClampMax = "1.0"))
 	float ReviveHealthFraction = 0.35f;
 
+	/** Seconds a helper must stay beside a downed player to get them up. The bleedout waits meanwhile. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Downed", meta = (ClampMin = "0.5", Units = "s"))
+	float ReviveDurationSeconds = 4.f;
+
+	/** The helper may drift this far from the downed player before the revive is broken off. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Downed", meta = (ClampMin = "100.0", Units = "cm"))
+	float ReviveMaxDistance = 350.f;
+
+	/** A player's heavy melee attack finishes off a downed player. Off = the downed can only bleed out or be helped up. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Downed")
+	bool bHeavyAttackExecutes = true;
+
 	/** Total HP restored over a bandage/remedy channel. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Healing", meta = (ClampMin = "1.0"))
 	float BandageTotalHeal = 45.f;
