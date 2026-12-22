@@ -45,6 +45,7 @@ a skill's keys match, the longest wins, and a skill gains at most once per use.
 | A weapon hit that landed | `Weapon.<Kind>` (`Unarmed`, `Dagger`, `Sword`, `Axe`, `Spear`, `Bow`, `Staff`) | `UDAGA_MeleeAttack::ApplyHit`, after the server's own sweep or trace found the target |
 | A finished craft | `Recipe.<RecipeId>`, plus each recipe tag's name | `UDAInventoryComponent::OnCraftFinished` on the server (success only) |
 | A successful gather | `Gather.<NodeKind>` (`Tree`, `Rock`, `IronVein`, `HerbPatch`, `SaltDeposit`, `Custom`) | `ADAGatherNode::ServerInteract`, after the yield fit the bag |
+| A skill check in the world | `Check.<What>` (`Lockpick`) | `FDASkillChecks::RecordTry`, after the server's d20; a lost check teaches `FailedTryTeaches` of a won one |
 
 Clients never report a use. The only client request is the lock setting for a known skill.
 
@@ -91,7 +92,8 @@ Multipliers never go below 0.1.
 Combat: Brawling, Daggers, Swords, Axes, Spears, Archery, Staves (one per weapon kind, 60 XP per hit, challenge from
 the target). Gathering: Woodcutting (trees, challenge 10), Mining (rock 10, salt 20, iron 35), Herbalism (herbs 10).
 Crafting: Smithing, Leatherworking, Woodworking, Cooking, each trained by its preset recipes (100 XP per use,
-challenge from craft time). Total cap 600 points: about six skills at the top, or a broad spread.
+challenge from craft time). Checks: Lockpicking (90 XP per try, challenge from the lock); its level adds to the d20
+(+1 per 10 levels, at most +12, Project Settings > DarkAge World Dice) instead of scaling an effect. Total cap 600 points: about six skills at the top, or a broad spread.
 
 ## Saving
 

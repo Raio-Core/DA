@@ -45,6 +45,21 @@ bool FDADndLockpickTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDADndSkillModifierTest, "DA.Gameplay.DndWorld.SkillModifier", DADndWorldTestsPrivate::TestFlags)
+bool FDADndSkillModifierTest::RunTest(const FString& Parameters)
+{
+	FDAWorldDiceRules Rules;
+	Rules.SkillLevelsPerPoint = 10.f;
+	Rules.MaxSkillBonus = 12;
+	TestEqual(TEXT("Untrained adds nothing"), Rules.ModifierForLevel(1), 0);
+	TestEqual(TEXT("Level 35 adds 3"), Rules.ModifierForLevel(35), 3);
+	TestEqual(TEXT("Uncapped skill still stops at the most a roll allows"), Rules.ModifierForLevel(900), 12);
+	TestEqual(TEXT("A nonsense level adds nothing"), Rules.ModifierForLevel(-5), 0);
+	TestEqual(TEXT("DC 14 is fair for level 30"), Rules.ChallengeForDC(14), 30.f);
+	TestEqual(TEXT("An easy check is a beginner's"), Rules.ChallengeForDC(5), 1.f);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDADndHaggleAntiExploitTest, "DA.Gameplay.DndWorld.HaggleBounds", DADndWorldTestsPrivate::TestFlags)
 bool FDADndHaggleAntiExploitTest::RunTest(const FString& Parameters)
 {
