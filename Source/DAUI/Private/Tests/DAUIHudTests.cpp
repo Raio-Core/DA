@@ -64,7 +64,7 @@ bool FDAUIRootPanelRosterTest::RunTest(const FString& Parameters)
 	TestNotNull(TEXT("DAUIRoot CDO exists"), RootCDO);
 	if (RootCDO)
 	{
-		TestEqual(TEXT("Full-featured root has 7 screens"), RootCDO->PanelClasses.Num(), 7);
+		TestEqual(TEXT("Full-featured root has 9 screens"), RootCDO->PanelClasses.Num(), 9);
 	}
 	return true;
 }

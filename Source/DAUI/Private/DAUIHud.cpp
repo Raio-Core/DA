@@ -17,6 +17,12 @@
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
 #include "DAUIHudLogic.h"
+#include "DAUIQuestLogic.h"
+#include "DAUIUserPrefs.h"
+#include "DAQuestComponent.h"
+#include "Components/Border.h"
+#include "Components/HorizontalBox.h"
+#include "Components/HorizontalBoxSlot.h"
 #include "DAUIMapLogic.h"
 #include "DAUIMinimap.h"
 #include "DAUIMinimapSettings.h"
@@ -99,11 +105,16 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 		LockOnSlot->SetPosition(FVector2D(0.f, 48.f));
 		LockOnSlot->SetAutoSize(true);
 
-		// Toast banner, lower-centre.
+		// Toast banner, lower-centre, on a dark pill so it reads over bright sky and snow.
 		ToastText = DAUIBuild::BoldText(*WidgetTree, FText::GetEmpty(), 16, DAUIBuild::AccentColor());
 		ToastText->SetJustification(ETextJustify::Center);
-		ToastText->SetVisibility(ESlateVisibility::Collapsed);
-		UCanvasPanelSlot* ToastSlot = Canvas->AddChildToCanvas(ToastText);
+		UBorder* ToastPill = WidgetTree->ConstructWidget<UBorder>();
+		ToastPill->SetBrushColor(FLinearColor(0.035f, 0.024f, 0.016f, 0.82f));
+		ToastPill->SetPadding(FMargin(18.f, 8.f));
+		ToastPill->AddChild(ToastText);
+		ToastPill->SetVisibility(ESlateVisibility::Collapsed);
+		ToastBox = ToastPill;
+		UCanvasPanelSlot* ToastSlot = Canvas->AddChildToCanvas(ToastPill);
 		ToastSlot->SetAnchors(FAnchors(0.5f, 0.82f, 0.5f, 0.82f));
 		ToastSlot->SetAlignment(FVector2D(0.5f, 0.5f));
 		ToastSlot->SetAutoSize(true);
@@ -118,13 +129,50 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 		ControlsSlot->SetPosition(FVector2D(-24.f, -20.f));
 		ControlsSlot->SetAutoSize(true);
 
-		// Interaction prompt, just below the centre of the screen.
-		PromptText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 20, DAUIBuild::AccentColor());
-		PromptText->SetJustification(ETextJustify::Center);
-		UCanvasPanelSlot* PromptSlot = Canvas->AddChildToCanvas(PromptText);
+		// Interaction prompt, just below the centre of the screen: a key cap and what it does, on a dark pill.
+		UBorder* PromptPill = WidgetTree->ConstructWidget<UBorder>();
+		PromptPill->SetBrushColor(FLinearColor(0.035f, 0.024f, 0.016f, 0.78f));
+		PromptPill->SetPadding(FMargin(10.f, 6.f, 14.f, 6.f));
+		UHorizontalBox* PromptRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+		UTextBlock* KeyLabel = nullptr;
+		UBorder* Cap = DAUIBuild::KeyCap(*WidgetTree, FText::GetEmpty(), KeyLabel, 15);
+		PromptKeyText = KeyLabel;
+		PromptKeyCap = Cap;
+		PromptRow->AddChildToHorizontalBox(Cap)->SetVerticalAlignment(VAlign_Center);
+		PromptText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 18);
+		UHorizontalBoxSlot* PromptLabelSlot = PromptRow->AddChildToHorizontalBox(PromptText);
+		PromptLabelSlot->SetVerticalAlignment(VAlign_Center);
+		PromptLabelSlot->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
+		PromptPill->AddChild(PromptRow);
+		PromptPill->SetVisibility(ESlateVisibility::Collapsed);
+		PromptBox = PromptPill;
+		UCanvasPanelSlot* PromptSlot = Canvas->AddChildToCanvas(PromptPill);
 		PromptSlot->SetAnchors(FAnchors(0.5f, 0.6f, 0.5f, 0.6f));
 		PromptSlot->SetAlignment(FVector2D(0.5f, 0.f));
 		PromptSlot->SetAutoSize(true);
+
+		// Quest tracker, right edge, below where the minimap sits by default.
+		{
+			UBorder* TrackerPanel = WidgetTree->ConstructWidget<UBorder>();
+			TrackerPanel->SetBrushColor(FLinearColor(0.035f, 0.024f, 0.016f, 0.55f));
+			TrackerPanel->SetPadding(FMargin(12.f, 8.f));
+			UVerticalBox* TrackerColumn = WidgetTree->ConstructWidget<UVerticalBox>();
+			TrackerColumn->AddChildToVerticalBox(DAUIBuild::BoldText(*WidgetTree, LOCTEXT("TrackerTitle", "Work in hand"), 13, DAUIBuild::AccentColor()));
+			TrackerColumn->AddChildToVerticalBox(DAUIBuild::Divider(*WidgetTree))->SetPadding(FMargin(0.f, 3.f, 0.f, 4.f));
+			TrackerList = WidgetTree->ConstructWidget<UVerticalBox>();
+			TrackerColumn->AddChildToVerticalBox(TrackerList);
+			USizeBox* TrackerWidth = WidgetTree->ConstructWidget<USizeBox>();
+			TrackerWidth->SetWidthOverride(260.f);
+			TrackerWidth->AddChild(TrackerColumn);
+			TrackerPanel->AddChild(TrackerWidth);
+			TrackerPanel->SetVisibility(ESlateVisibility::Collapsed);
+			TrackerBox = TrackerPanel;
+			UCanvasPanelSlot* TrackerSlot = Canvas->AddChildToCanvas(TrackerPanel);
+			TrackerSlot->SetAnchors(FAnchors(1.f, 0.5f, 1.f, 0.5f));
+			TrackerSlot->SetAlignment(FVector2D(1.f, 0.5f));
+			TrackerSlot->SetPosition(FVector2D(-24.f, 0.f));
+			TrackerSlot->SetAutoSize(true);
+		}
 
 		// Minimap, in a corner the player picks (top right by default). It places its own slot from the saved layout.
 		if (GetDefault<UDAUIMinimapSettings>()->bEnabled)
@@ -154,22 +202,78 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 	return Super::RebuildWidget();
 }
 
-void UDAUIHud::SetInteractionPrompt(const FText& Prompt)
+void UDAUIHud::SetInteractionPrompt(const FText& Key, const FText& Prompt)
 {
-	if (PromptText)
+	if (!PromptText || !PromptBox)
 	{
-		PromptText->SetText(Prompt);
-		PromptText->SetVisibility(Prompt.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+		return;
+	}
+	PromptText->SetText(Prompt);
+	PromptKeyText->SetText(Key);
+	PromptKeyCap->SetVisibility(Key.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	PromptBox->SetVisibility(Prompt.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+}
+
+void UDAUIHud::UpdateTracker()
+{
+	if (!TrackerBox || !TrackerList)
+	{
+		return;
+	}
+	const APlayerState* PS = GetOwningPlayerState();
+	const UDAQuestComponent* Quests = PS ? PS->FindComponentByClass<UDAQuestComponent>() : nullptr;
+	TArray<FDAQuestView> Log = Quests ? Quests->GetActiveView() : TArray<FDAQuestView>();
+	Log.RemoveAll([](const FDAQuestView& Q) { return !DAUIQuestLogic::CanAbandon(Q); }); // only work still in hand
+	DAUIQuestLogic::SortLog(Log);
+	constexpr int32 MaxShown = 3;
+	if (Log.Num() > MaxShown)
+	{
+		Log.SetNum(MaxShown);
+	}
+
+	const bool bShow = UDAUIUserPrefs::Get().bShowQuestTracker && !Log.IsEmpty();
+	FString Signature = bShow ? TEXT("1") : TEXT("0");
+	for (const FDAQuestView& Q : Log)
+	{
+		Signature += FString::Printf(TEXT("|%lld:%d:%d:%d"), Q.QuestId, static_cast<int32>(Q.Status), Q.Progress, FMath::FloorToInt(Q.SimHoursLeft));
+	}
+	if (Signature == TrackerSignature)
+	{
+		return;
+	}
+	TrackerSignature = Signature;
+	TrackerBox->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	TrackerList->ClearChildren();
+	for (const FDAQuestView& Q : Log)
+	{
+		const bool bReady = Q.Status == EDAQuestStatus::ReadyToTurnIn;
+		UTextBlock* Title = DAUIBuild::BoldText(*WidgetTree, FText::FromString(Q.Title), 13, bReady ? DAUIBuild::GoodColor() : DAUIBuild::TextColor());
+		Title->SetAutoWrapText(true);
+		TrackerList->AddChildToVerticalBox(Title);
+		FText Detail;
+		if (bReady)
+		{
+			Detail = FText::Format(LOCTEXT("TrackerReady", "Return to {0}"), FText::FromString(Q.GiverName));
+		}
+		else if (Q.Kind == EDAQuestKind::Deliver)
+		{
+			Detail = FText::Format(LOCTEXT("TrackerBring", "Bring to {0}  -  {1} left"), FText::FromString(Q.GiverName), DAUIQuestLogic::TimeLeft(Q.SimHoursLeft));
+		}
+		else
+		{
+			Detail = FText::Format(LOCTEXT("TrackerHunt", "{0}  -  {1} left"), DAUIQuestLogic::Progress(Q.Progress, Q.Required), DAUIQuestLogic::TimeLeft(Q.SimHoursLeft));
+		}
+		TrackerList->AddChildToVerticalBox(DAUIBuild::Text(*WidgetTree, Detail, 12, DAUIBuild::DimTextColor()))->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
 	}
 }
 
 void UDAUIHud::PushToast(const FText& Message, float DurationSeconds)
 {
-	if (ToastText)
+	if (ToastText && ToastBox)
 	{
 		ToastText->SetText(Message);
-		ToastText->SetRenderOpacity(1.f);
-		ToastText->SetVisibility(Message.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+		ToastBox->SetRenderOpacity(1.f);
+		ToastBox->SetVisibility(Message.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 		ToastTimeRemaining = Message.IsEmpty() ? 0.f : FMath::Max(0.5f, DurationSeconds);
 	}
 }
@@ -178,17 +282,24 @@ void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
 
-	if (ToastTimeRemaining > 0.f && ToastText)
+	if (ToastTimeRemaining > 0.f && ToastBox)
 	{
 		ToastTimeRemaining = FMath::Max(0.f, ToastTimeRemaining - InDeltaTime);
 		if (ToastTimeRemaining <= 0.f)
 		{
-			ToastText->SetVisibility(ESlateVisibility::Collapsed);
+			ToastBox->SetVisibility(ESlateVisibility::Collapsed);
 		}
 		else if (ToastTimeRemaining < 0.75f)
 		{
-			ToastText->SetRenderOpacity(ToastTimeRemaining / 0.75f);
+			ToastBox->SetRenderOpacity(ToastTimeRemaining / 0.75f);
 		}
+	}
+
+	SecondsSinceTrackerUpdate += InDeltaTime;
+	if (SecondsSinceTrackerUpdate >= 0.5f)
+	{
+		SecondsSinceTrackerUpdate = 0.f;
+		UpdateTracker();
 	}
 
 	if (WorldClockText)

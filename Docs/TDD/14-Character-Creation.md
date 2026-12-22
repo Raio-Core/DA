@@ -1,6 +1,6 @@
 # 14 · Character creation
 
-Status: **UNBUILT**. Written in the cloud; not compiled or run. Branch `feature/character-looks`.
+Status: built and unit-tested on UE 5.9; not yet tried in play. Branch `feature/character-looks`.
 This is the first of three pieces: looks, homelands and saving. Worn gear on the body and the creation and select
 screens come later.
 

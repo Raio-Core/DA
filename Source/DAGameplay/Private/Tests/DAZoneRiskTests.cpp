@@ -9,6 +9,8 @@
 // next to the inventory and equipment tests, which have helpers with the same names.
 
 #include "Misc/AutomationTest.h"
+#include "Zones/DAZoneRiskVolume.h"
+#include "Engine/World.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
@@ -580,6 +582,40 @@ bool FDAZoneRiskTakeAllTest::RunTest(const FString& Parameters)
 	FDAInventory Empty;
 	Empty.Initialize(2);
 	T::ExpectLoot(*this, TEXT("Take all from an empty container"), FDALootRules::TakeAll(F.Catalog, Empty, Looter), EDALootResult::EmptySlot);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAZoneRiskVolumeFallbackBoundsTest, "DA.Gameplay.ZoneRisk.VolumeFallbackBounds", DAZoneRiskTests::TestFlags)
+bool FDAZoneRiskVolumeFallbackBoundsTest::RunTest(const FString& Parameters)
+{
+	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+	TestNotNull(TEXT("Test world created"), World);
+	if (!World)
+	{
+		return false;
+	}
+
+	const FTransform Transform(FRotator::ZeroRotator, FVector(1000.f, 2000.f, 0.f));
+	ADAZoneRiskVolume* Volume = World->SpawnActorDeferred<ADAZoneRiskVolume>(ADAZoneRiskVolume::StaticClass(), Transform);
+	TestNotNull(TEXT("Zone risk volume spawned"), Volume);
+	if (Volume)
+	{
+		Volume->Tier = EDAZoneRiskTier::Partial;
+		Volume->Priority = 0;
+		Volume->FallbackBoxHalfExtents = FVector(500.f, 500.f, 1000.f);
+		Volume->FinishSpawning(Transform);
+
+		TestTrue(TEXT("Center point is encompassed"), Volume->ContainsPoint(FVector(1000.f, 2000.f, 0.f)));
+		TestTrue(TEXT("Edge point is encompassed"), Volume->ContainsPoint(FVector(1500.f, 2500.f, 500.f)));
+		TestFalse(TEXT("Outside point is not encompassed"), Volume->ContainsPoint(FVector(1600.f, 2000.f, 0.f)));
+
+		const FBox Bounds = Volume->GetZoneBounds();
+		TestTrue(TEXT("GetZoneBounds returns valid box"), Bounds.IsValid != 0);
+		TestEqual(TEXT("Bounds center matches actor"), Bounds.GetCenter(), FVector(1000.f, 2000.f, 0.f));
+		TestEqual(TEXT("Bounds extent matches FallbackBoxHalfExtents"), Bounds.GetExtent(), FVector(500.f, 500.f, 1000.f));
+	}
+
+	World->DestroyWorld(false);
 	return true;
 }
 
