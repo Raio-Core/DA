@@ -64,11 +64,20 @@ public:
 
 	const FDAInventory& GetVaultInventory() const { return VaultInventory; }
 
+	DECLARE_MULTICAST_DELEGATE(FDAOnBankChangedNative);
+	FDAOnBankChangedNative OnBankChanged;
+
 protected:
-	UPROPERTY(Replicated)
+	UFUNCTION()
+	void OnRep_VaultInventory();
+
+	UFUNCTION()
+	void OnRep_StoredCoins();
+
+	UPROPERTY(ReplicatedUsing = OnRep_VaultInventory)
 	FDAInventory VaultInventory;
 
-	UPROPERTY(Replicated)
+	UPROPERTY(ReplicatedUsing = OnRep_StoredCoins)
 	int64 StoredCoins = 0;
 };
 
