@@ -119,7 +119,7 @@ FDAZoneRiskInfo UDAZoneRiskSubsystem::GetZoneAt(const FVector& Location) const
 	for (const TWeakObjectPtr<ADAZoneRiskVolume>& Entry : Volumes)
 	{
 		const ADAZoneRiskVolume* Volume = Entry.Get();
-		if (!Volume || !Volume->EncompassesPoint(Location))
+		if (!Volume || !Volume->ContainsPoint(Location))
 		{
 			continue;
 		}
