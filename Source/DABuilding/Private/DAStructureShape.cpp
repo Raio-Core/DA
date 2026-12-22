@@ -238,7 +238,7 @@ namespace DAStructureShapePrivate
 	}
 }
 
-FDAStructureLooks FDAStructureLooks::From(const FDAStructureView& View)
+FDAStructureLooks FDAStructureLooks::From(const FDAStructureView& View, int32 InNumParts)
 {
 	FDAStructureLooks Looks;
 	Looks.Id = View.Id.Value;
@@ -255,13 +255,26 @@ FDAStructureLooks FDAStructureLooks::From(const FDAStructureView& View)
 	Looks.IntegrityStep = static_cast<uint8>(FMath::Clamp(FMath::CeilToInt32(View.Integrity / 100.f * IntegritySteps), 0, IntegritySteps));
 	Looks.HalfX = static_cast<uint16>(FMath::Clamp(FMath::FloorToInt32(View.Request.PlotHalfExtent.X), 0, 65535));
 	Looks.HalfY = static_cast<uint16>(FMath::Clamp(FMath::FloorToInt32(View.Request.PlotHalfExtent.Y), 0, 65535));
+	Looks.NumParts = static_cast<uint16>(FMath::Clamp(InNumParts, 0, 65535));
 	return Looks;
 }
 
 bool FDAStructureLooks::operator==(const FDAStructureLooks& Other) const
 {
 	return Id == Other.Id && Purpose == Other.Purpose && Style == Other.Style && Seed == Other.Seed && State == Other.State
-		&& ProgressStep == Other.ProgressStep && IntegrityStep == Other.IntegrityStep && HalfX == Other.HalfX && HalfY == Other.HalfY;
+		&& ProgressStep == Other.ProgressStep && IntegrityStep == Other.IntegrityStep && HalfX == Other.HalfX && HalfY == Other.HalfY
+		&& NumParts == Other.NumParts;
+}
+
+void FDAStructureShape::MakePlotStakes(const FDAStructureLooks& Looks, TArray<FDAShapeBox>& OutBoxes)
+{
+	using namespace DAStructureShapePrivate;
+	OutBoxes.Reset();
+	// Half a stake in from the edge.
+	FHousePlan Plot;
+	Plot.HalfX = Looks.HalfX - 5.0;
+	Plot.HalfY = Looks.HalfY - 5.0;
+	AddStakes(OutBoxes, Plot);
 }
 
 void FDAStructureShape::MakeHouse(const FDAStructureLooks& Looks, const FDAHouseShapeRules& Rules, TArray<FDAShapeBox>& OutBoxes)

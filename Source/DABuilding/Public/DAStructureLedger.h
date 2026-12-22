@@ -21,7 +21,7 @@ struct DABUILDING_API FDAStructureLimits
 	UPROPERTY(EditAnywhere, Category = "Limits", meta = (ClampMin = "1"))
 	int32 MaxPartsOnServer = 150000;
 
-	/** Pieces in one structure, for a purpose not listed below. */
+	/** Pieces in one structure, for a purpose not listed below. Never more than FDAPartList::MaxPieces, here or below. */
 	UPROPERTY(EditAnywhere, Category = "Limits", meta = (ClampMin = "1"))
 	int32 MaxPartsPerStructure = 200;
 
