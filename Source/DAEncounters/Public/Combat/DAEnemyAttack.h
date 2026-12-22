@@ -31,9 +31,13 @@ struct DAENCOUNTERS_API FDAEnemyAttack
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack")
 	FDAAttackShape Shape;
 
-	/** Base damage before the target's reduction. Goes through the normal damage effect, so i-frames and shields apply. */
+	/** Base damage before the target's reduction. Lands through FDACombatHits, so players can dodge, block or parry it. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack", meta = (ClampMin = "0.0"))
 	float Damage = 15.f;
+
+	/** A slam or a charge: wears down a guard as fast as a player's heavy attack does. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack")
+	bool bHeavy = false;
 
 	/** Seconds from the start of the telegraph to the damage. The shape does not follow the target during this time. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack", meta = (ClampMin = "0.6", Units = "s"))

@@ -325,12 +325,29 @@ FDANpcId UDANpcSimulationSubsystem::AddNpc(const FDANpcSpawnParams& Params)
 	return Simulation.AddNpc(MakeContext(*Catalog, ArchetypeSource), Params);
 }
 
+void UDANpcSimulationSubsystem::SetWorldClockOffset(double OffsetSeconds)
+{
+	if (!FMath::IsFinite(OffsetSeconds))
+	{
+		return;
+	}
+	const double Jump = FMath::Abs(OffsetSeconds - WorldClockOffsetSeconds);
+	WorldClockOffsetSeconds = OffsetSeconds;
+	if (bRunning && Jump > Clock.GetStepSimSeconds())
+	{
+		// The hour jumped: whoever is mid-shift looks at the new hour on the next step (home at night, out by day).
+		const int32 Ended = Simulation.EndShiftWork(&PendingEvents);
+		UE_LOG(LogDASimulation, Log, TEXT("NPC simulation: world clock jumped %.0f s; %d NPCs stopped shift work to look at the new hour."), Jump, Ended);
+	}
+}
+
 FDANpcSimContext UDANpcSimulationSubsystem::MakeContext(const FDAItemCatalog& Catalog, const FDANpcArchetypeSource& ArchetypeSource) const
 {
 	FDANpcSimContext Context(Catalog, ArchetypeSource, Clock.GetTimeRatio());
 	Context.WorldSeed = WorldSeed;
 	Context.NamingOverrides = &NamingOverrides;
-	Context.CalendarOffsetSeconds = GetDefault<UDAWorldEnvironmentSettings>()->Time.ToCalendarSeconds(0.0);
+	// The world clock's hour, not the simulation's own: one clock for the sun and the NPCs' day.
+	Context.CalendarOffsetSeconds = GetDefault<UDAWorldEnvironmentSettings>()->Time.ToCalendarSeconds(0.0) + WorldClockOffsetSeconds;
 	return Context;
 }
 
