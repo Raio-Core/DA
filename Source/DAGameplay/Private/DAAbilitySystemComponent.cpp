@@ -2,6 +2,7 @@
 
 #include "DAAbilitySystemComponent.h"
 #include "Abilities/DAGameplayAbility.h"
+#include "Combat/DACombatTuning.h"
 #include "DAAttributeSet.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
@@ -133,9 +134,15 @@ void UDAAbilitySystemComponent::StartStaminaRegen()
 		StaminaChangedHandle = GetGameplayAttributeValueChangeDelegate(UDAAttributeSet::GetStaminaAttribute())
 			.AddUObject(this, &UDAAbilitySystemComponent::OnStaminaChanged);
 	}
+	if (!PostureChangedHandle.IsValid())
+	{
+		PostureChangedHandle = GetGameplayAttributeValueChangeDelegate(UDAAttributeSet::GetPostureAttribute())
+			.AddUObject(this, &UDAAbilitySystemComponent::OnPostureChanged);
+	}
 
 	// A fresh spawn starts with no pending delay.
 	LastStaminaSpendTime = -1.0e9;
+	LastPostureDamageTime = -1.0e9;
 	LastStaminaRegenTime = World->GetTimeSeconds();
 	if (!World->GetTimerManager().IsTimerActive(StaminaRegenTimer))
 	{
@@ -155,6 +162,11 @@ void UDAAbilitySystemComponent::StopStaminaRegen()
 		GetGameplayAttributeValueChangeDelegate(UDAAttributeSet::GetStaminaAttribute()).Remove(StaminaChangedHandle);
 		StaminaChangedHandle.Reset();
 	}
+	if (PostureChangedHandle.IsValid())
+	{
+		GetGameplayAttributeValueChangeDelegate(UDAAttributeSet::GetPostureAttribute()).Remove(PostureChangedHandle);
+		PostureChangedHandle.Reset();
+	}
 }
 
 void UDAAbilitySystemComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -170,6 +182,17 @@ void UDAAbilitySystemComponent::OnStaminaChanged(const FOnAttributeChangeData& D
 		if (const UWorld* World = GetWorld())
 		{
 			LastStaminaSpendTime = World->GetTimeSeconds();
+		}
+	}
+}
+
+void UDAAbilitySystemComponent::OnPostureChanged(const FOnAttributeChangeData& Data)
+{
+	if (!bApplyingPostureRegen && Data.NewValue < Data.OldValue)
+	{
+		if (const UWorld* World = GetWorld())
+		{
+			LastPostureDamageTime = World->GetTimeSeconds();
 		}
 	}
 }
@@ -203,5 +226,24 @@ void UDAAbilitySystemComponent::TickStaminaRegen()
 		const FGameplayAttribute StaminaAttribute = UDAAttributeSet::GetStaminaAttribute();
 		TGuardValue<bool> RegenGuard(bApplyingStaminaRegen, true);
 		SetNumericAttributeBase(StaminaAttribute, GetNumericAttributeBase(StaminaAttribute) + (NewValue - Current));
+	}
+
+	if (!HasMatchingGameplayTag(DAGameplayTags::State_Dead)
+		&& !HasMatchingGameplayTag(DAGameplayTags::State_Downed)
+		&& !HasMatchingGameplayTag(DAGameplayTags::State_PostureBroken)
+		&& !HasMatchingGameplayTag(DAGameplayTags::State_Blocking))
+	{
+		const FDACombatTuningSettings Tuning = CombatTuning ? CombatTuning->Settings : FDACombatTuningSettings();
+		const float CurrentPosture = Attributes->GetPosture();
+		const float NewPosture = FDACombatRules::ComputePostureRegen(
+			CurrentPosture, Attributes->GetMaxPosture(),
+			Tuning.PostureRegenPerSecond, Tuning.PostureRegenDelaySeconds,
+			static_cast<float>(Now - LastPostureDamageTime), DeltaSeconds);
+		if (NewPosture > CurrentPosture)
+		{
+			const FGameplayAttribute PostureAttribute = UDAAttributeSet::GetPostureAttribute();
+			TGuardValue<bool> PostureGuard(bApplyingPostureRegen, true);
+			SetNumericAttributeBase(PostureAttribute, GetNumericAttributeBase(PostureAttribute) + (NewPosture - CurrentPosture));
+		}
 	}
 }

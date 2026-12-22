@@ -40,6 +40,25 @@ public:
 	/** True while sprinting actually changes speed: wanted, active, on the ground and moving. */
 	bool IsSprintingNow() const;
 
+	/** Attempts to vault over a thin obstacle or mantle onto a ledge ahead. Returns true if traversal started. */
+	UFUNCTION(BlueprintCallable, Category = "Acrobatics")
+	bool TryVaultOrMantle();
+
+	UFUNCTION(BlueprintPure, Category = "Acrobatics")
+	bool IsVaulting() const { return bIsVaulting; }
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Acrobatics", meta = (ClampMin = "40.0"))
+	float VaultTraceDistance = 95.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Acrobatics", meta = (ClampMin = "20.0"))
+	float MinVaultHeight = 35.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Acrobatics", meta = (ClampMin = "60.0"))
+	float BaseMaxMantleHeight = 125.f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Acrobatics", meta = (ClampMin = "0.15"))
+	float BaseVaultDuration = 0.36f;
+
 	virtual float GetMaxSpeed() const override;
 	virtual void UpdateFromCompressedFlags(uint8 Flags) override;
 	virtual void UpdateCharacterStateBeforeMovement(float DeltaSeconds) override;
@@ -50,6 +69,14 @@ private:
 
 	bool bWantsToSprint = false;
 	bool bSprintActive = false;
+
+	bool bIsVaulting = false;
+	float VaultElapsed = 0.f;
+	float VaultDuration = 0.36f;
+	FVector VaultStartPos = FVector::ZeroVector;
+	FVector VaultApexPos = FVector::ZeroVector;
+	FVector VaultEndPos = FVector::ZeroVector;
+	FVector VaultExitForward = FVector::ForwardVector;
 
 	friend class FSavedMove_DA;
 };

@@ -3,6 +3,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "World/DAWeather.h"
+#include "World/DAWorldTime.h"
 
 /** Pure helpers for the combat HUD, testable without a world. */
 namespace DAUIHudLogic
@@ -22,4 +24,37 @@ namespace DAUIHudLogic
 
 	/** Invulnerable wins over Dodging, which wins over Ready. */
 	DAUI_API EDodgeState ResolveDodgeState(bool bInvulnerable, bool bDodging);
+
+	enum class ECombatStatus : uint8
+	{
+		Ready,
+		Dead,
+		Downed,
+		PostureBroken,
+		Parrying,
+		Blocking,
+		Healing,
+		Invulnerable,
+	};
+
+	/** Priority: Dead > Downed > PostureBroken > Parrying > Blocking > Healing > Invulnerable > Ready. */
+	DAUI_API ECombatStatus ResolveCombatStatus(
+		bool bDead,
+		bool bDowned,
+		bool bPostureBroken,
+		bool bParrying,
+		bool bBlocking,
+		bool bHealing,
+		bool bInvulnerable);
+
+	DAUI_API FText CombatStatusText(ECombatStatus Status);
+	DAUI_API FLinearColor CombatStatusColor(ECombatStatus Status);
+
+	/** Formats the HUD world clock & weather banner (e.g. "Day 3 • Autumn • Dusk 17:30 • Rain"). */
+	DAUI_API FText FormatWorldClock(
+		int32 DayNumber,
+		EDASeason Season,
+		float Hour,
+		EDADayPhase Phase,
+		EDAWeatherState Weather);
 }

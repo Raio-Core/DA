@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DAPlayerState.h"
+#include "Bank/DABankVault.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
 #include "Chat/DAChatComponent.h"
@@ -31,6 +32,7 @@ ADAPlayerState::ADAPlayerState()
 	InventoryComponent = CreateDefaultSubobject<UDAInventoryComponent>(TEXT("InventoryComponent"));
 	EquipmentComponent = CreateDefaultSubobject<UDAEquipmentComponent>(TEXT("EquipmentComponent"));
 	WalletComponent = CreateDefaultSubobject<UDAWalletComponent>(TEXT("WalletComponent"));
+	BankComponent = CreateDefaultSubobject<UDABankComponent>(TEXT("BankComponent"));
 	MarketComponent = CreateDefaultSubobject<UDAMarketComponent>(TEXT("MarketComponent"));
 	LooterComponent = CreateDefaultSubobject<UDALooterComponent>(TEXT("LooterComponent"));
 	InfamyComponent = CreateDefaultSubobject<UDAInfamyComponent>(TEXT("InfamyComponent"));
