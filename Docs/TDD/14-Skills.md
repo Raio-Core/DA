@@ -49,6 +49,19 @@ a skill's keys match, the longest wins, and a skill gains at most once per use.
 
 Clients never report a use. The only client request is the lock setting for a known skill.
 
+### Chests and buried bells
+
+`ADATreasureSite` (`World/DATreasureSite.h`) is the base of `ADABarrowChest` and `ADABuriedBell`. Every number is on the
+placed actor, category Treasure: difficulty, skill, what a try trains, an item the player must carry, contents, refill
+time, whether a dowsing rod finds it. Blueprints react to `OnTreasureStateChanged` (Closed, Open, Empty).
+
+- A won check rolls the contents once. They go into the bags all or nothing; if they do not fit, the site stays Open
+  with them inside, and anyone may take them. An Open site that nobody empties is Closed again after a restart.
+- Coin cannot be listed, and weapons and armour are skipped with a warning: crafters make those.
+- Emptied sites are saved by the ID they were given when placed in the editor, with a real-time refill date. Bells
+  never refill. A site spawned while playing has no ID and is not saved.
+- `scripts/editor/place_chests_and_bells.py` puts them on Lvl_SunderedReach (`--plan` shows the numbers without Unreal).
+
 ## How much a use teaches
 
 `XpPerUse × weight × challenge × repeats × fatigue`, rounded to whole points.
