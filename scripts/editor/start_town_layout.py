@@ -20,7 +20,8 @@ GATE_WIDTH, BRIDGE_WIDTH = 6.0, 6.0
 STARTS = (12, 10, 3.0)              # player starts: columns, rows, spacing
 SQUARE_CLEAR = 15.0                 # kept free around the square: shrine, bank, stations and gather nodes spawn there
 SEED = 20261222
-SITE_ID = "town_06"
+SITE_ID, SITE_NAME, SITE_FACTION = "town_06", "Emberford", "Faction_EmberCrown"
+GARDEN = (1350.0, -1500.0, 2550.0, 1500.0)      # world cm from the square: where FDASettlementPlanner::PlanFarm puts a town's plots
 
 N, SCALE_XY, SCALE_Z = 1009, 800.0, 200.0
 HALF = (N - 1) * SCALE_XY / 2.0
@@ -208,21 +209,34 @@ def lake_distance(r, d):
     return math.dist((r, d), LAKE[0]) - LAKE[1] * (1.0 + 0.14 * math.sin(3 * a + 1.0) + 0.09 * math.sin(5 * a)) + 10.0
 
 
+def _to_dry(gate, far):
+    """Lengthens a bridge until its far end stands on dry, level ground."""
+    length = math.dist(gate, far)
+    ur, ud = (far[0] - gate[0]) / length, (far[1] - gate[1]) / length
+    gap = lambda m: min(nearest(line, gate[0] + ur * m, gate[1] + ud * m, closed=line is MOAT)[0] - half for line, half in CHANNELS)
+    while gap(length) < 12.0:
+        length += 0.5
+    return gate[0] + ur * length, gate[1] + ud * length
+
+
+GATES = [(name, gate, _to_dry(gate, far)) for name, gate, far in GATES]
+_MAIN, _EAST, _WEST = (far for _, _, far in GATES)
+
 # ---------------------------------------------------------------- roads (drawn on the picture; ends join the map's roads)
 HAMLET_14, HAMLET_01 = to_local(8000.0, 200000.0), to_local(-169600.0, 238400.0)
 CROSS = pix(622, 560)
 _P = lambda *uv: [pix(u, v) for u, v in uv]
 ROADS = {
     # name: (half width, points)
-    "main":   (4.0, [CROSS] + _P((665, 538), (712, 516))),
+    "main":   (4.0, [CROSS, _MAIN]),
     "west":   (4.5, [CROSS] + _P((572, 545), (520, 525), (440, 500), (385, 470), (372, 445), (400, 424), (440, 410))),
-    "bridge": (3.5, _P((440, 410), (500, 411), (588, 416))),
+    "bridge": (3.5, _P((440, 410), (500, 411)) + [_WEST]),
     "valley": (3.0, _P((440, 410), (432, 392), (418, 372), (430, 356), (462, 342)) + [(-150.0, 900.0)]),
     "left":   (4.0, [CROSS] + _P((540, 584), (400, 598), (270, 606)) + [(-95.0, 135.0), (-190.0, 140.0), (-330.0, 180.0), (-560.0, 290.0), HAMLET_14]),
     "right":  (4.0, [CROSS] + _P((668, 575), (720, 602), (800, 625), (960, 650), (1120, 676), (1344, 712))
                + [(88.0, 82.0), (128.0, 74.0), (172.0, 70.0), (225.0, 40.0), (300.0, -70.0), (430.0, -180.0), (600.0, -250.0), (760.0, -220.0), HAMLET_01]),
-    "east":   (3.5, _P((1192, 556), (1215, 590), (1190, 640), (1120, 676))),
-    "path":   (1.5, [(22.0, -12.0), (45.0, 8.0), (62.0, 40.0), (74.0, 66.0), (88.0, 82.0)]),       # footpath from the overlook
+    "east":   (3.5, [_EAST] + _P((1190, 640), (1120, 676))),
+    "path":   (1.5, [(34.0, -18.0), (62.0, -14.0), (88.0, 4.0), (100.0, 32.0), (103.0, 60.0), (108.0, 77.0)]),       # footpath from the overlook
 }
 ROADS = {name: (w, curve(p, 4.0)) for name, (w, p) in ROADS.items()}
 ROAD_NEAR = Near([line for _, line in ROADS.values()], 40.0)
@@ -320,7 +334,7 @@ class Terrain:
         h += 0.5 * (noise(r, d, 22.0, 8) - 0.5) * smooth(-5.0, 25.0, past)
         h = ground + (h - ground) * smooth(-60.0, 60.0, d)
         # The overlook: a flat top for the player starts, falling to the crossroads at the angle the picture's foreground shows.
-        dr, dd = max(0.0, abs(r) - 24.0), max(0.0, abs(d + 14.0) - 18.0)
+        dr, dd = max(0.0, abs(r) - 24.0), max(0.0, abs(d + 17.0) - 21.0)
         fall = GROUND_AT_EYE - 0.272 * math.hypot(dr, dd) + 0.8 * (noise(r, d, 14.0, 9) - 0.5) * smooth(2.0, 20.0, math.hypot(dr, dd))
         return max(h, fall)
 
@@ -329,7 +343,8 @@ class Terrain:
         out = raw
         for _ in range(3):
             out = [sum(out[max(0, i - 5):i + 6]) / len(out[max(0, i - 5):i + 6]) for i in range(len(out))]
-        return out
+        level = [smooth(8.0, 45.0, min(math.dist(p, end) for _, *ends in BRIDGES for end in ends)) for p in line]      # flat at the bridges
+        return [PLAIN + (h - PLAIN) * f for h, f in zip(out, level)]
 
     @staticmethod
     def _water(r, d):
@@ -431,7 +446,7 @@ ASSETS = {
     "cart":       (DARK + "SM_WoodCart01", (3.0, 1.6, 1.4), "props", 0),
     "bench":      (DARK + "SM_BENCH", (1.8, 0.5, 0.5), "props", 0),
     "fence":      (DARK + "SM_Fence_AA", (2.19, 0.11, 1.11), "fences", 0),
-    "furrow":     ("/Engine/BasicShapes/Cylinder", (1.0, 1.0, 1.0), "fields", 0),
+    "furrow":     ("/Engine/BasicShapes/Sphere", (1.0, 1.0, 1.0), "fields", 0),
     "boulder":    (SCANS + "3D_Assets/IcelandicBoulder/SM_IcelandicBoulder", (1.87, 2.69, 1.59), "rocks", 0),
     "stones":     (SCANS + "3D_Assets/MossyRock/SM_MossyRock", (1.0, 1.0, 0.6), "rocks", 0),
     "pine":       (VILLAGE + "Scatter/SM_Pine_01", (7.90, 7.92, 13.55), "trees", 0),
@@ -449,9 +464,9 @@ GROUPS = {"houses": (True, 0), "wall": (True, 0), "wall_tips": (False, 60000), "
 # house, spot (r, d), scale; each turns its door to the square. The first eight are the picture's.
 HOUSES = [("house_a", (17, 250), 1.35), ("house_c", (37, 282), 1.3), ("house_c", (62, 352), 1.3), ("house_b", (66, 240), 1.3), ("house_c", (106, 378), 1.4),
           ("house_c", (105, 279), 1.35), ("house_a", (46, 206), 1.35), ("house_a", (88, 336), 1.3),
-          ("house_b", (24, 222), 1.15), ("house_a", (83, 209), 1.3), ("house_b", (93, 243), 1.2), ("house_e", (32, 343), 1.0), ("house_b", (36, 374), 1.15),
-          ("house_d", (117, 312), 1.15), ("house_b", (78, 385), 1.2), ("house_d", (125, 344), 1.15), ("house_a", (46, 236), 1.2), ("house_a", (112, 252), 1.2),
-          ("house_b", (17, 283), 1.0), ("house_a", (54, 384), 1.2), ("house_a", (62, 214), 1.2), ("house_b", (92, 360), 1.05), ("house_a", (22, 311), 1.25)]
+          ("house_b", (24, 222), 1.15), ("house_a", (77, 216), 1.3), ("house_b", (93, 243), 1.2), ("house_e", (32, 343), 1.0), ("house_b", (36, 374), 1.15),
+          ("house_d", (117, 312), 1.15), ("house_b", (78, 385), 1.2), ("house_d", (125, 344), 1.15), ("house_a", (46, 236), 1.2), ("house_a", (106, 257), 1.2),
+          ("house_b", (17, 283), 1.0), ("house_a", (54, 384), 1.2), ("house_a", (57, 219), 1.2), ("house_b", (92, 360), 1.05), ("house_a", (22, 311), 1.25)]
 CHIMNEYS = [1, 4, 5, 3, 11]                         # houses with smoke, as in the picture
 STALLS = [("stall_a", 200), ("stall_b", 222), ("stall_a", 244), ("stall_b", 20), ("stall_a", 42)]       # around the square, by angle
 
@@ -493,6 +508,25 @@ def yaw_to(a, b):
 def packed(r, d):
     """True on the trodden earth inside the walls; a strip of grass is left along the palisade."""
     return inside(WALL, r, d) and nearest(WALL, r, d, closed=True)[0] > 4.0 + 5.0 * noise(r, d, 14.0, 31)
+
+
+def in_garden(r, d, pad=0.0):
+    """True in the kitchen garden by the square, where the town's own plots are."""
+    (x, y), (cx, cy) = to_world(r, d), to_world(*SQUARE)
+    return GARDEN[0] - pad < x - cx < GARDEN[2] + pad and GARDEN[1] - pad < y - cy < GARDEN[3] + pad
+
+
+def dirt(r, d):
+    """How bare the ground is, 0..1, the way M_SR_Ground's road mask stores it: 1 is bare, below about 0.87 grass takes over."""
+    if packed(r, d) or in_field(r, d):
+        return 1.0
+    dist, k, _ = ROAD_NEAR.find(r, d)
+    return 0.0 if k is None else max(0.0, min(1.0, 1.0 - (dist - ROAD_WIDTHS[k] + 2.4) / 20.0))
+
+
+def in_zone(x, y):
+    """True where this layout owns the ground and its plants (world cm)."""
+    return any((x - cx) ** 2 + (y - cy) ** 2 < rad * rad for cx, cy, rad, _ in ZONES)
 
 
 def in_field(r, d):
@@ -611,7 +645,7 @@ class Town:
                 self.smoke.append((*spot, item.z + item.extent()[2] * 0.97))
             (fr, fd), (sr, sd), ext = along(yaw_to(spot, SQUARE)), along(yaw_to(spot, SQUARE) + 90), max(item.extent()[:2]) / 2
             for key2, side in ((self.rng.choice(("barrel", "crate", "hay")), 0.55), (self.rng.choice(("bench", "barrel", "crate")), -0.6)):
-                self.put(key2, spot[0] + fr * (ext + 0.6) + sr * ext * side, spot[1] + fd * (ext + 0.6) + sd * ext * side, self.rng.uniform(0, 360))
+                self.put(key2, spot[0] + fr * (ext * 1.18 + 0.9) + sr * ext * side, spot[1] + fd * (ext * 1.18 + 0.9) + sd * ext * side, self.rng.uniform(0, 360))
         for key, r, d, yaw in (("hens", 98, 260, 40), ("hay", 101, 263, 10), ("hay", 30, 243, 70), ("cart", 36, 220, 160), ("cart", 92, 318, 25), ("hay", 72, 372, 20), ("hens", 48, 362, 80)):
             self.put(key, r, d, yaw, 1.2)
 
@@ -622,6 +656,8 @@ class Town:
         for angle in (70, 160, 270, 340):
             (ar, ad), away = along(angle), SQUARE_CLEAR + 1.0
             r, d = SQUARE[0] + ar * away, SQUARE[1] + ad * away
+            if in_garden(r, d, 80.0):
+                continue
             self.put("lamp", r, d, angle + 180)
             self.lights.append((r, d, self.g.height(r, d) + 3.2))
         self.put("well", SQUARE[0] + 22, SQUARE[1] + 8, 30, 1.15)
@@ -649,7 +685,7 @@ class Town:
                     part = run[start:start + 12]
                     m, long = (part[0] + part[-1]) / 2, part[-1] - part[0] + 0.5
                     if long > 1.0:
-                        self.put("furrow", a[0] + ar * m + tr * row * 1.3, a[1] + ad * m + td * row * 1.3, yaw + 90, size=(0.8, long, 0.34), lift=-0.14)
+                        self.put("furrow", a[0] + ar * m + tr * row * 1.3, a[1] + ad * m + td * row * 1.3, yaw + 90, size=(0.85, long * 1.2, 0.6), lift=-0.36)
 
     def _rocks(self):
         rng = self.rng
@@ -674,7 +710,7 @@ class Town:
     def open_ground(self, r, d, road=2.5, water=4.0):
         """True where plants may stand: off roads, water, bridges, fields, the town and the player starts."""
         return (road_gap(r, d) > road and Terrain._water(r, d) > water and bridge_gap(r, d) > 2.0 and not in_field(r, d)
-                and nearest(WALL, r, d, closed=True)[0] > 4.0 and not inside(WALL, r, d) and not (abs(r) < 19 and -31 < d < 5))
+                and nearest(WALL, r, d, closed=True)[0] > 4.0 and not inside(WALL, r, d) and not (abs(r) < 19 and -36 < d < 5))
 
     def _trees(self):
         rng, g = self.rng, self.g
@@ -732,7 +768,7 @@ class Town:
 
     def _starts(self):
         cols, rows, gap = STARTS
-        return [((c - (cols - 1) / 2) * gap, 0.5 - w * gap) for w in range(rows) for c in range(cols)]
+        return [((c - (cols - 1) / 2) * gap, -3.0 - w * gap) for w in range(rows) for c in range(cols)]
 
     def _water_tiles(self, size=15.0):
         """Middles of the square water sheets (at height WATER) that cover the river, the moat and the lake."""
@@ -761,3 +797,29 @@ def load_raw(path):
     with open(path, "rb") as f:
         raw.fromfile(f, N * N)
     return raw
+
+
+# ---------------------------------------------------------------- the town's entry in Data/World/sundered_reach_sites.json
+def _thin(line, slack=1.5):
+    """Drops points that lie within `slack` metres of the simplified line."""
+    if len(line) < 3:
+        return list(line)
+    far, at = max((nearest([line[0], line[-1]], *p)[0], i) for i, p in enumerate(line))
+    return [line[0], line[-1]] if far < slack else _thin(line[:at + 1], slack)[:-1] + _thin(line[at:], slack)
+
+
+def add_to_plan(plan):
+    """Puts the town (last, so the other sites keep their dressing) and its two roads into the site plan. Safe to repeat."""
+    plan["sites"] = [s for s in plan["sites"] if s["id"] != SITE_ID]
+    if not {"hamlet_14", "hamlet_01"} <= {s["id"] for s in plan["sites"]}:
+        raise SystemExit("hamlet_14 and hamlet_01 are gone from the plan: re-aim the 'left' and 'right' roads in start_town_layout.py")
+    plan["roads"] = [r for r in plan["roads"] if SITE_ID not in (r["from"], r["to"]) and {r["from"], r["to"]} != {"hamlet_14", "hamlet_01"}]
+    x, y = to_world(*SQUARE)
+    plan["sites"].append({"id": SITE_ID, "kind": "town", "x": round(x), "y": round(y), "z": round(PLAIN * 100), "faction": SITE_FACTION,
+                          "buildings": len(HOUSES) + 1, "name": SITE_NAME, "layout": "start_town"})
+    into_town = [GATES[0][2], GATES[0][1], SQUARE]
+    for other, road in (("hamlet_14", "left"), ("hamlet_01", "right")):
+        line = _thin(ROADS[road][1][::-1] + ROADS["main"][1] + into_town)
+        length = sum(math.dist(a, b) for a, b in zip(line, line[1:]))
+        plan["roads"].append({"from": other, "to": SITE_ID, "length_m": round(length), "points": [[round(v) for v in to_world(*p)] for p in line]})
+    return plan

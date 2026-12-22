@@ -202,6 +202,13 @@
   "Kind": "town",
   "KnownFor": "A camp named for a trader's wagon abandoned a generation ago, now a landmark shrine."
  },
+ "town_06": {
+  "Name": "Emberford",
+  "Region": "Region_Emberford",
+  "Faction": "Faction_EmberCrown",
+  "Kind": "town",
+  "KnownFor": "known for a smithy famed for pattern-welded blades."
+ },
  "village_01": {
   "Name": "Mare's Rest",
   "Region": "Region_MareSRest",

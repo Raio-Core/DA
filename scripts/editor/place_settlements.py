@@ -99,6 +99,8 @@ by_id = {s["id"]: s for s in plan["sites"]}
 rng = random.Random(plan.get("seed", 1))
 count = 0
 for s in plan["sites"]:
+    if s.get("layout"):         # hand-made places build themselves: the starting town is build_start_town.py
+        continue
     cx, cy = s["x"], s["y"]
     n = s["buildings"]
     spacing = 1500 if s["kind"] in ("city", "town") else 1800
