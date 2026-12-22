@@ -291,6 +291,11 @@ float FDASkillLogic::ChallengeMultiplier(const FDASkillRules& Rules, int32 Level
 	return FMath::Clamp(1.f + Gap / Trivial, 0.f, 1.f);
 }
 
+float FDASkillLogic::ClimbChallenge(float Height, float BaseReach, float BaseChallenge)
+{
+	return FMath::Max(BaseChallenge, (Height - BaseReach) / ClimbReachPerLevel);
+}
+
 float FDASkillLogic::MasteryGainMultiplier(const FDASkillRules& Rules, int32 MasteryLevel, int32 Level)
 {
 	const float Above = static_cast<float>(FMath::Max(0, Level - MasteryLevel));

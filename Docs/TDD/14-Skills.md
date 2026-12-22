@@ -46,7 +46,7 @@ a skill's keys match, the longest wins, and a skill gains at most once per use.
 |---|---|---|
 | A weapon hit that landed | `Weapon.<Kind>` (`Unarmed`, `Dagger`, `Sword`, `Axe`, `Spear`, `Bow`, `Staff`) | `UDAGA_MeleeAttack::ApplyHit`, after the server's own sweep or trace found the target |
 | A finished craft | `Recipe.<RecipeId>`, plus each recipe tag's name | `UDAInventoryComponent::OnCraftFinished` on the server (success only) |
-| A successful gather | `Gather.<NodeKind>` (`Tree`, `Rock`, `IronVein`, `HerbPatch`, `SaltDeposit`, `Custom`) | `ADAGatherNode::ServerInteract`, after the yield fit the bag |
+| A successful gather | `Gather.<NodeKind>` (`Tree`, `Rock`, `IronVein`, `HerbPatch`, `SaltDeposit`, `BlackOak`, `BarrowYew`, `DeepVein`, `PaleVein`, `MoonwortPatch`, `MandrakePatch`, `Custom`) | `ADAGatherNode::ServerInteract`, after the yield fit the bag |
 
 Clients never report a use. The only client request is the lock setting for a known skill.
 
@@ -93,11 +93,36 @@ The curve: level L needs `CurveBaseXp × (L − 1) ^ CurveExponent × XpCurveSca
   nothing or on a locked skill. It is worked out on login, before each use, and every ten minutes for idle skills.
 - `FDASkillLogic::LevelLimit` (10,000) only keeps the arithmetic safe; it is not a design cap.
 
-**Known gap: several preset skills cannot reach mastery yet.** The challenge rule stops gains 25 levels above the hardest
-thing a skill can be used on, and the presets' hardest uses are low: about level 35 for Woodcutting and Herbalism,
-37 for Cooking, 40 for Acrobatics vaults (50 for mantles), 55 for Leatherworking, 60 for Mining and 61 for
-Woodworking. Smithing (plate) and weapons (tough enemies, skilled players) can pass 100. The others need harder nodes and
-recipes, or a gentler challenge rule.
+## Harder work for practised hands
+
+Status: **UNBUILT**. A use stops teaching 25 levels below the skill, and the first presets were easy, so most skills
+stalled: Woodcutting and Herbalism near 35, Cooking 37, Acrobatics 50, Leatherworking 55, Mining 60, Woodworking 61.
+Two harder tiers now follow the first. Each opens before the one below it runs dry, and master work carries a skill past 100.
+
+| Skill | Seasoned (level needed) | Master (level needed) |
+|---|---|---|
+| Woodcutting | Black oak (25) | Barrow yew (65) |
+| Mining | Deep iron seam (45) | Pale vein (75) |
+| Herbalism | Moonwort (25) | Mandrake (65) |
+| Woodworking | Black oak planks 30, shield 45, spear 50 | Yew staves 70, barrow yew longbow 80 |
+| Smithing | Fine steel 45, sword 50 | Pale ingot 75, pale sword 80, pale harness 90 |
+| Leatherworking | Oak-tanned leather 35, coat 45 | Boiled leather 70, harness 80 |
+| Cooking | Raised game pie 20, moonwort salve 25 | Feast platter 60, mandrake draught 65 |
+| Acrobatics | Any climb: a ledge is as hard as the level it takes to reach it | The same |
+
+- **The level needed** is `RequiredSkill` and `RequiredSkillLevel` on a recipe or a node's rules, checked on the server
+  (`UDASkillComponent::MeetsRequirement`). The prompt and the crafting window say what is missing. Rust stops at 100, so
+  it never shuts a door again.
+- **Nothing new drops or is sold.** Materials come only from nodes, goods only from recipes, and no merchant lists either.
+- **Gear** is a small step above the tempered pieces: swords 34, 36, 38 damage; war bow 36, longbow 40. Armour protects by class alone, so
+  the new coats, harnesses and shield differ from older ones by weight only.
+- **Climbs** (`FDASkillLogic::ClimbChallenge`) need walls between about 1.4 and 1.8 m high. How many the map has is not checked.
+- **On the map**, `scripts/editor/place_rich_nodes.py` sets 57 stands of four nodes: seasoned ones at least 250 m from any
+  settlement, master ones at least 500 m and each with a beast or Rootrot region on it. It uses the new terrain's lands,
+  ore deposits and water when those files exist. `--plan` prints the plan without Unreal. Until it is run, no such node is in the level.
+
+Not done: salves, draughts and food still do nothing when a player uses them (healing spends no item yet), so for now they are trade goods. NPCs
+don't make or gather any of this. No icons or meshes of their own yet.
 
 ## What skills improve
 
@@ -116,7 +141,8 @@ Multipliers never go below 0.1.
 ## Presets
 
 Combat: Brawling, Daggers, Swords, Axes, Spears, Archery, Staves (one per weapon kind, 60 XP per hit, challenge from
-the target). Gathering: Woodcutting (trees, challenge 10), Mining (rock 10, salt 20, iron 35), Herbalism (herbs 10).
+the target). Gathering: Woodcutting (trees, challenge 10; black oak 50; barrow yew 100), Mining (rock 10, salt 20, iron 35, deep iron 65,
+pale ore 100), Herbalism (herbs 10, moonwort 50, mandrake 100).
 Crafting: Smithing, Leatherworking, Woodworking, Cooking, each trained by its preset recipes (100 XP per use,
 challenge from craft time).
 
@@ -159,5 +185,8 @@ hits on a dodging (invulnerable) target should teach; the combat skill weight in
    - Set `Skill_Swords` to Lock with `RequestSetSkillLock`: hits stop teaching it.
    - Fell trees: Woodcutting rises; with a high level (lower `CurveBaseXp` on a test copy) logs come in larger stacks.
    - Craft: Smithing rises, and craft time falls as it does.
+   - Run `place_rich_nodes.py` (after `place_settlements.py`), then as a new player walk up to a black oak: the prompt says it needs
+     Woodcutting 25 and E is refused. Fine steel at the forge shows "Needs Smithing 45" and its button is off.
+   - Nodes with a pack mesh must still give a prompt; if one doesn't, its mesh has no collision for the sweep to hit.
    - Saving on, with an online ID: gain a few levels, restart the server, levels and locks come back; no
      "could not be applied" error for `DASkills`.

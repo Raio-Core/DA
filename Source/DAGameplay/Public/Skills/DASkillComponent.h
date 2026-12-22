@@ -53,6 +53,12 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Skills")
 	float GetEffectiveSkillLevel(FName SkillId) const;
 
+	/**
+	 * Whether Actor (a player state or its pawn) has SkillId at Level or above. No skill or a level of 1 or less always
+	 * passes; an actor with no skill component counts as level 1. Server decides with it, the owning client previews.
+	 */
+	static bool MeetsRequirement(const AActor* Actor, FName SkillId, int32 Level);
+
 	/** 0..1 through the current level. */
 	UFUNCTION(BlueprintPure, Category = "Skills")
 	float GetSkillProgress(FName SkillId) const;

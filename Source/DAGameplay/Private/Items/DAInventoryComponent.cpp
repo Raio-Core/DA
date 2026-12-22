@@ -289,6 +289,12 @@ void UDAInventoryComponent::ServerRequestCraft_Implementation(const FPrimaryAsse
 		return RejectRequest(TEXT("craft"), EDAInventoryResult::MissingStation);
 	}
 
+	// Hard recipes need practice. Checked once: a level can't be lost in the seconds a craft takes.
+	if (!UDASkillComponent::MeetsRequirement(GetOwner(), Recipe->RequiredSkill, Recipe->RequiredSkillLevel))
+	{
+		return RejectRequest(TEXT("craft"), EDAInventoryResult::NotSkilled);
+	}
+
 	// Check now so the client gets an immediate answer; checked again when the timer fires.
 	const EDAInventoryResult Check = Inventory.CanCraft(*Catalog, *Recipe);
 	if (Check != EDAInventoryResult::Success)

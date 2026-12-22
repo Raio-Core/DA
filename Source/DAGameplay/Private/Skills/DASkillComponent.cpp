@@ -113,6 +113,16 @@ float UDASkillComponent::GetEffectiveSkillLevel(FName SkillId) const
 		: 1.f;
 }
 
+bool UDASkillComponent::MeetsRequirement(const AActor* Actor, FName SkillId, int32 Level)
+{
+	if (SkillId.IsNone() || Level <= 1)
+	{
+		return true;
+	}
+	const UDASkillComponent* Component = FindFor(Actor);
+	return Component && Component->GetSkillLevel(SkillId) >= Level;
+}
+
 float UDASkillComponent::GetSkillProgress(FName SkillId) const
 {
 	const FDASkillCatalog* Catalog = GetCatalog();

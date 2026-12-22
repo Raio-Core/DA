@@ -29,6 +29,8 @@
 #include "Loot/DALootContainer.h"
 #include "Loot/DALooterComponent.h"
 #include "Merchant/DAShopperComponent.h"
+#include "Skills/DASkillCatalogSubsystem.h"
+#include "Skills/DASkillComponent.h"
 
 #define LOCTEXT_NAMESPACE "DAUILoopWindow"
 
@@ -183,7 +185,18 @@ FString UDAUILoopWindow::BuildSignature() const
 	const ADAPlayerState* PS = GetOwningPlayerState<ADAPlayerState>();
 	FString Out = InventorySignature(PS);
 	AActor* Actor = Target.Get();
-	if (Mode == EDAUILoopMode::Merchant)
+	if (Mode == EDAUILoopMode::Crafting)
+	{
+		// A new level can open a recipe, and it may arrive after the bag does.
+		if (const UDASkillComponent* Skills = PS ? PS->GetSkillComponent() : nullptr)
+		{
+			for (const FDASkillProgress& Progress : Skills->GetAllProgress())
+			{
+				Out += FString::Printf(TEXT("|k%s:%d"), *Progress.SkillId.ToString(), Progress.Level);
+			}
+		}
+	}
+	else if (Mode == EDAUILoopMode::Merchant)
 	{
 		if (const IDAMerchantTrader* Trader = Cast<IDAMerchantTrader>(Actor))
 		{
@@ -298,10 +311,17 @@ void UDAUILoopWindow::DrawCrafting()
 		{
 			Makes += FString::Printf(TEXT("%s%s x%d"), Makes.IsEmpty() ? TEXT("") : TEXT(", "), *DAUILoopText::ItemName(this, Part.ItemId).ToString(), Part.Need);
 		}
-		const FText Label = FText::Format(LOCTEXT("RecipeRow", "{0} ({1}s)\n{2}  ->  {3}"), DAUILoopText::RecipeName(this, Row.RecipeId),
+		FText Label = FText::Format(LOCTEXT("RecipeRow", "{0} ({1}s)\n{2}  ->  {3}"), DAUILoopText::RecipeName(this, Row.RecipeId),
 			FText::AsNumber(FMath::RoundToInt(Row.Seconds)), FText::FromString(Needs), FText::FromString(Makes));
+		const bool bSkilled = UDASkillComponent::MeetsRequirement(PS, Recipe.RequiredSkill, Recipe.RequiredSkillLevel);
+		if (!bSkilled)
+		{
+			Label = FText::Format(LOCTEXT("RecipeNeedsSkill", "{0}\nNeeds {1} {2}"), Label,
+				UDASkillCatalogSubsystem::GetSkillName(this, Recipe.RequiredSkill), FText::AsNumber(Recipe.RequiredSkillLevel));
+		}
+		const bool bCanMake = Row.bCanCraft && bSkilled;
 		const int32 RowIndex = RowRecipes.Add(Row.RecipeId);
-		AddRow(Label, {TPair<int32, FText>(Craft, LOCTEXT("Craft", "Make"))}, {Row.bCanCraft && !Inventory->IsCrafting()}, RowIndex, !Row.bCanCraft);
+		AddRow(Label, {TPair<int32, FText>(Craft, LOCTEXT("Craft", "Make"))}, {bCanMake && !Inventory->IsCrafting()}, RowIndex, !bCanMake);
 	};
 
 	if (StationRecipes.IsEmpty())

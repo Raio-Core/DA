@@ -87,6 +87,11 @@ FGameplayTag FDACraftingRules::GetPresetStation(FName RecipeId)
 		{TEXT("Recipe_SmeltIron"), 3}, {TEXT("Recipe_Dagger"), 3}, {TEXT("Recipe_Sword"), 3}, {TEXT("Recipe_Axe"), 3},
 		{TEXT("Recipe_Pickaxe"), 3}, {TEXT("Recipe_MailShirt"), 3}, {TEXT("Recipe_PlateCuirass"), 3},
 		{TEXT("Recipe_IronShield"), 3}, {TEXT("Recipe_Greataxe"), 3}, {TEXT("Recipe_SteelSword"), 3}, {TEXT("Recipe_SteelPlate"), 3},
+		// Seasoned and master recipes.
+		{TEXT("Recipe_RaisedPie"), 0}, {TEXT("Recipe_MoonwortSalve"), 0}, {TEXT("Recipe_FeastPlatter"), 0}, {TEXT("Recipe_MandrakeDraught"), 0},
+		{TEXT("Recipe_OakTanHide"), 1}, {TEXT("Recipe_BoilLeather"), 1},
+		{TEXT("Recipe_BlackOakPlanks"), 2}, {TEXT("Recipe_BlackOakShield"), 2}, {TEXT("Recipe_BlackOakSpear"), 2}, {TEXT("Recipe_YewStaves"), 2}, {TEXT("Recipe_MasterLongbow"), 2}, {TEXT("Recipe_OakTannedCoat"), 2}, {TEXT("Recipe_BoiledHarness"), 2},
+		{TEXT("Recipe_FineSteel"), 3}, {TEXT("Recipe_FineSteelSword"), 3}, {TEXT("Recipe_PaleIngot"), 3}, {TEXT("Recipe_PaleSword"), 3}, {TEXT("Recipe_PalePlate"), 3},
 	};
 	for (const FEntry& Entry : Entries)
 	{

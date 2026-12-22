@@ -358,6 +358,10 @@ bool FDASkillChallengeTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Ten above is +20%"), FDASkillLogic::ChallengeMultiplier(Rules, 50, 60.f), 1.2f, 1.e-5f);
 	TestEqual(TEXT("Bonus is capped"), FDASkillLogic::ChallengeMultiplier(Rules, 1, 99.f), 1.5f);
 
+	// Climbs: a novice's ledge keeps its base challenge, a higher one is as hard as the level it takes to reach it.
+	TestEqual(TEXT("Low ledge"), FDASkillLogic::ClimbChallenge(80.f, 125.f, 25.f), 25.f);
+	TestEqual(TEXT("A ledge only level 100 reaches"), FDASkillLogic::ClimbChallenge(125.f + 100.f * FDASkillLogic::ClimbReachPerLevel, 125.f, 25.f), 100.f, 0.01f);
+
 	// A master gains nothing from trivial targets; a novice gains from the same target.
 	const FDASkillCatalog Catalog = MakeSkillCatalog();
 	FDASkillSet Set;
@@ -697,7 +701,8 @@ bool FDASkillPresetTest::RunTest(const FString& Parameters)
 		const TArray<FName> Use = {FDASkillLogic::MakeActivity(DASkillPresets::WeaponPrefix, FString(Kind))};
 		TestEqual(FString::Printf(TEXT("One skill for %s"), Kind), Catalog.FindMatches(Use).Num(), 1);
 	}
-	const TCHAR* Nodes[] = {TEXT("Tree"), TEXT("Rock"), TEXT("IronVein"), TEXT("HerbPatch"), TEXT("SaltDeposit")};
+	const TCHAR* Nodes[] = {TEXT("Tree"), TEXT("Rock"), TEXT("IronVein"), TEXT("HerbPatch"), TEXT("SaltDeposit"),
+		TEXT("BlackOak"), TEXT("BarrowYew"), TEXT("DeepVein"), TEXT("PaleVein"), TEXT("MoonwortPatch"), TEXT("MandrakePatch")};
 	for (const TCHAR* Node : Nodes)
 	{
 		const TArray<FName> Use = {FDASkillLogic::MakeActivity(DASkillPresets::GatherPrefix, FString(Node))};

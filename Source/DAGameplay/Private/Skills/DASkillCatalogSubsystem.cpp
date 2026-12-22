@@ -94,6 +94,13 @@ bool UDASkillCatalogSubsystem::GetSkillSpec(FName SkillId, FDASkillSpec& OutSpec
 	return false;
 }
 
+FText UDASkillCatalogSubsystem::GetSkillName(const UObject* WorldContextObject, FName SkillId)
+{
+	const UDASkillCatalogSubsystem* Subsystem = Get(WorldContextObject);
+	const FDASkillSpec* Spec = Subsystem ? Subsystem->Catalog.Find(SkillId) : nullptr;
+	return Spec && !Spec->DisplayName.IsEmpty() ? Spec->DisplayName : FText::FromName(SkillId);
+}
+
 TArray<FName> UDASkillCatalogSubsystem::GetAllSkillIds() const
 {
 	TArray<FName> Ids;

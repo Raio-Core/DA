@@ -58,6 +58,8 @@ enum class EDAInventoryResult : uint8
 	NoAuthority,
 	/** The recipe needs a crafting station (forge, workbench...) and the player is not at one. */
 	MissingStation,
+	/** The player's skill is below what the recipe needs. */
+	NotSkilled,
 };
 
 /**

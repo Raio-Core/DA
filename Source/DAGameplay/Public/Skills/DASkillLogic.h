@@ -74,6 +74,15 @@ struct DAGAMEPLAY_API FDASkillLogic
 	/** The share of experience a use still gives at Level: 1 up to MasteryLevel, then shrinking but never 0. */
 	static float MasteryGainMultiplier(const FDASkillRules& Rules, int32 MasteryLevel, int32 Level);
 
+	/** How far, in cm, each effective Acrobatics level lifts the highest ledge a character can reach. */
+	static constexpr float ClimbReachPerLevel = 0.45f;
+
+	/**
+	 * How hard a climb of Height cm is, on the skill's own scale: BaseChallenge for anything a novice can reach
+	 * (BaseReach), otherwise the level it takes to reach it. So the highest ledge you can manage is always fair practice.
+	 */
+	static float ClimbChallenge(float Height, float BaseReach, float BaseChallenge);
+
 	/** Skill points held: levels above 1 summed over the skills the catalog knows. */
 	static int32 TotalPoints(const FDASkillSet& Set, const FDASkillCatalog& Catalog);
 
