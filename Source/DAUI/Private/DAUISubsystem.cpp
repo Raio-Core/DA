@@ -5,6 +5,7 @@
 #include "Components/InputComponent.h"
 #include "DADialogue.h"
 #include "DAQuestComponent.h"
+#include "DAUIBuildMode.h"
 #include "DAUIDialogueWindow.h"
 #include "DAUINameplates.h"
 #include "EngineUtils.h"
@@ -51,6 +52,11 @@ TStatId UDAUISubsystem::GetStatId() const
 
 void UDAUISubsystem::Deinitialize()
 {
+	if (BuildMode)
+	{
+		BuildMode->Stop();
+		BuildMode = nullptr;
+	}
 	DAUIBuild::SetTheme(nullptr);
 	if (Root)
 	{
@@ -93,6 +99,10 @@ void UDAUISubsystem::Tick(float DeltaTime)
 	}
 	if (BoundController.Get() != PC)
 	{
+		if (BuildMode)
+		{
+			BuildMode->Stop();
+		}
 		if (Root)
 		{
 			Root->RemoveFromParent();
@@ -137,6 +147,10 @@ void UDAUISubsystem::Tick(float DeltaTime)
 	if (Root && BoundController.Get() == PC)
 	{
 		PollHotkeys(PC);
+	}
+	if (IsBuilding())
+	{
+		BuildMode->Tick(DeltaTime, !bOpen && !bDialogueOpen && !bKeyCapture && !IsMinimapLayoutMode());
 	}
 
 	if (Hud && Hud->GetMinimap())
@@ -383,6 +397,11 @@ void UDAUISubsystem::PollHotkeys(APlayerController* PC)
 		Interact();
 		return;
 	}
+	if (Pressed(EDAUIHotkey::Build))
+	{
+		ToggleBuildMode();
+		return;
+	}
 	const TPair<EDAUIHotkey, UClass*> Screens[] = {
 		{ EDAUIHotkey::Character, UDAUICharacterPanel::StaticClass() },
 		{ EDAUIHotkey::Quests, UDAUIQuestPanel::StaticClass() },
@@ -417,7 +436,36 @@ void UDAUISubsystem::HandleEscape()
 		CloseWindow();
 		return;
 	}
+	if (IsBuilding())
+	{
+		BuildMode->Stop();
+		return;
+	}
 	OpenPanel(UDAUISettingsPanel::StaticClass());
+}
+
+bool UDAUISubsystem::IsBuilding() const
+{
+	return BuildMode && BuildMode->IsOn();
+}
+
+void UDAUISubsystem::ToggleBuildMode()
+{
+	if (IsBuilding())
+	{
+		BuildMode->Stop();
+		return;
+	}
+	if (bDialogueOpen)
+	{
+		CloseDialogue();
+	}
+	CloseWindow();
+	if (!BuildMode)
+	{
+		BuildMode = NewObject<UDAUIBuildMode>(this);
+	}
+	BuildMode->Start(BoundController.Get());
 }
 
 void UDAUISubsystem::TogglePanel(const UClass* PanelClass)

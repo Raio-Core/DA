@@ -27,6 +27,7 @@ FKey UDAUIUserPrefs::DefaultHotkey(EDAUIHotkey Which)
 	case EDAUIHotkey::Bounties:  return EKeys::J;
 	case EDAUIHotkey::Quests:    return EKeys::L;
 	case EDAUIHotkey::Hirelings: return EKeys::H;
+	case EDAUIHotkey::Build:     return EKeys::G;
 	default:                     return EKeys::Invalid;
 	}
 }
@@ -42,6 +43,7 @@ FText UDAUIUserPrefs::HotkeyName(EDAUIHotkey Which)
 	case EDAUIHotkey::Bounties:  return LOCTEXT("Bounties", "Bounties");
 	case EDAUIHotkey::Quests:    return LOCTEXT("Quests", "Quest log");
 	case EDAUIHotkey::Hirelings: return LOCTEXT("Hirelings", "Hirelings");
+	case EDAUIHotkey::Build:     return LOCTEXT("Build", "Build mode");
 	default:                     return FText::GetEmpty();
 	}
 }

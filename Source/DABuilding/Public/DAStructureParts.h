@@ -22,6 +22,25 @@ struct DABUILDING_API FDAPartCost
 	TArray<FDAItemAmount> Items;
 };
 
+/** Why a single piece may not be placed or taken down. */
+enum class EDAPartProblem : uint8
+{
+	None,
+	/** Unknown kind, material, turn or health. */
+	BadPiece,
+	/** On a storey it cannot be on. */
+	BadStorey,
+	OutsidePlot,
+	/** Another piece is in the same place. */
+	Taken,
+	/** Nothing holds it up. */
+	NoSupport,
+	/** Taking it down would leave other pieces in the air. */
+	HoldsOthers,
+	/** No such piece. */
+	NotFound,
+};
+
 /** Numbers for building piece by piece. */
 USTRUCT()
 struct DABUILDING_API FDAPartRules
@@ -67,6 +86,18 @@ struct DABUILDING_API FDAStructureParts
 {
 	/** True if every piece is in range, inside the plot, alone in its slot, and held up. */
 	static bool Validate(const TArray<FDAStructurePart>& Parts, const FVector2D& PlotHalfExtent, const FDAPartRules& Rules, FString* OutReason = nullptr);
+
+	/** Is this piece sound and inside the plot, whatever else is there? */
+	static EDAPartProblem CheckPlace(const FDAStructurePart& Part, const FVector2D& PlotHalfExtent, const FDAPartRules& Rules);
+
+	/** May this piece be added to these? Looks at the new piece only: the others are not judged again. */
+	static EDAPartProblem CheckAdd(const TArray<FDAStructurePart>& Parts, const FDAStructurePart& NewPart, const FVector2D& PlotHalfExtent, const FDAPartRules& Rules);
+
+	/** May this piece be taken away without another one losing its support? */
+	static EDAPartProblem CheckRemove(const TArray<FDAStructurePart>& Parts, int32 Index, const FDAPartRules& Rules);
+
+	/** Lowest build order first, keeping the given order where it is equal. */
+	static void SortByBuildOrder(TArray<FDAStructurePart>& Parts);
 
 	/**
 	 * Indices of the pieces nothing holds up, in ascending order. Pieces stand on the ground, on walls or pillars of the
