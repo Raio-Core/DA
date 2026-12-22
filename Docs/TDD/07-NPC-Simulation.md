@@ -79,7 +79,8 @@ NPCs are processed in ID order. Dead NPCs are skipped entirely.
    after the end wraps midnight), it works its trade in blocks of `ShiftBlockSimHours` (cut to end with the shift):
    `Working` with no recipe, which makes nothing but sends its body to its work spot. Otherwise it stays idle.
    Crafting always comes first, at any hour. The world-clock hour comes from `FDANpcSimContext::HourAt`
-   (`CalendarOffsetSeconds` = the world time rules' start hour and day).
+   (`CalendarOffsetSeconds` = the world time rules' start hour and day plus the world clock's lead over sim time), so
+   shifts follow the same sun players see; see TDD 11 "One clock for the sky and the NPCs".
 
 Preset crafters start with a day or so of materials (carpenter 6 logs and 3 bones, smith 8 iron ore, tanner 6 hides,
 cook 6 raw meat and 2 salt); after that they buy inputs at the market or post work orders like anyone.
