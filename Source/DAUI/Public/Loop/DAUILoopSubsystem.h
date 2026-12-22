@@ -77,4 +77,5 @@ private:
 	FDelegateHandle OpenStationHandle;
 	FDelegateHandle OpenMerchantHandle;
 	FDelegateHandle OpenLootHandle;
+	FDelegateHandle OpenBankHandle;
 };

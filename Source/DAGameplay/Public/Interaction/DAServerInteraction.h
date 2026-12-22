@@ -19,7 +19,7 @@ enum class EDAInteractResult : uint8
 	InvalidTarget,
 	/** The player's pawn is too far from the target (measured by the server). */
 	OutOfRange,
-	/** The player is dead or has no pawn. */
+	/** The player is dead, downed or has no pawn. */
 	NotAlive,
 	/** Used up, already taken, or not ready again yet. */
 	NotAvailable,
