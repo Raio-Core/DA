@@ -111,20 +111,28 @@ def clear_of_start(a, b):
     return out
 
 
-# The generator's noise wraps in the middle of the steppe and leaves a ruler-straight 15 m step running east at y = 1008 m.
-# Bend it into a wandering scarp by reading the old ground from a shifted row, less so next to a settlement.
-near_site = np.zeros((N, N))
-for s in kept_sites:
-    near_site = np.maximum(near_site, 1.0 - ss(130, 300, np.hypot(X - s["x"] / 100.0, Y - s["y"] / 100.0)))
-fade = np.exp(-((Y - 1008.0) / 170.0) ** 2) * (1.0 - near_site) * ss(1300, 1700, X)
-shift = 130.0 * fbm(520.0, 50, 3) * fade
-# The same straight step crosses the high mountains twice; there it only needs breaking up.
-for row in (int(np.argmax(np.abs(np.diff(old[900:1000], axis=0)).mean(1))) + 900,):
-    high = np.exp(-((Y - (row * CELL - HALF)) / 210.0) ** 2) * clear_of_start(60, 300)
-    shift = shift + 190.0 * fbm(430.0, 51, 3) * high
-    fade = np.maximum(fade, 0.5 * high)
-bent = map_coordinates(old, [(Y + shift + HALF) / CELL, (X + HALF) / CELL], order=1, mode="nearest")
-bent = bent * (1 - 0.75 * fade) + gaussian_filter(bent, 2.2) * 0.75 * fade
+# The generator's noise wraps at these rows and columns without meeting itself, which leaves ruler-straight steps up to 15 m high.
+# Close each one: measure the jump along it and share it out as a gentle lean over the ground on both sides.
+def close_seam(ground, k):
+    """Ground with the step between rows k-6 and k+6 closed. Transpose to close a column."""
+    lo, hi = ground[k - 6], ground[k + 6]
+    jump = gaussian_filter(hi - lo - 12 * 0.5 * ((ground[k - 6] - ground[k - 14]) + (ground[min(N - 1, k + 14)] - ground[k + 6])) / 8.0, 3.0)
+    off = np.arange(N) - k
+    lean = np.where(off < 0, 0.5, -0.5) * np.exp(-(np.maximum(np.abs(off) - 6, 0) / 24.0) ** 2)
+    out = ground + lean[:, None] * jump[None, :]
+    t = ((off + 6) / 12.0)[:, None]
+    inner = np.abs(off) < 6
+    out[inner] = (out[k - 6][None, :] * (1 - t) + out[k + 6][None, :] * t)[inner]
+    return out
+
+
+bent = old
+for k in (630, 960):
+    bent = close_seam(bent, k)
+for k in (480, 630, 960):
+    bent = close_seam(bent.T, k).T
+closed_by = clear_of_start(8, 260)
+bent = old * (1 - closed_by) + bent * closed_by
 
 # ---------------------------------------------------------------- water courses (metres): x, y, half width, surface height
 RIVERS = {
@@ -206,12 +214,13 @@ ward = np.exp(-((Y + 440 - 0.32 * (X + 16) - 60 * noise(500.0, 13)[504:505, :]) 
 land += ward * (20 + 5 * roll)                                                                       # the Ward: a long bank facing the waste
 ash = blob(600, 200, 560, 520, 0.4, 3)
 pits = np.maximum(0, noise(120.0, 14) - 0.35)
-land = land * (1 - 0.35 * ash) + ash * (3 + 3 * noise(90.0, 15) - 7 * pits)                          # the Ashen Waste: sunk, pitted
+land = land * (1 - 0.35 * ash) + ash * (3 + 3 * noise(90.0, 15) - 11 * pits)                          # the Ashen Waste: sunk, pitted
 red = 1 - ss(-2750, -2150, Y + 190 * noise(700.0, 16))
-mesa_n = np.clip(0.5 + 1.15 * fbm(620.0, 17, 3), 0, 0.999)
-mesa = np.floor(mesa_n * 6) + ss(0.62, 1.0, (mesa_n * 6) % 1.0)
-wadi = np.exp(-(noise(480.0, 18) / 0.16) ** 2) * ss(-0.5, 0.4, noise(700.0, 23))
-redland = 3 + rise * (4 + 7.0 * mesa + 2 * small) * (1 - 0.6 * wadi)
+table = fbm(760.0, 17, 3) + 0.05 * small + 0.04 * noise(60.0, 24)
+mesa = 15 * ss(0.20, 0.27, table) + 11 * ss(0.36, 0.42, table) + 8 * ss(0.50, 0.55, table)          # flat-topped, steep-sided, standing apart
+dune = 1 - np.abs(np.sin((X * 0.45 + Y + 150 * noise(520.0, 25)) / 62.0))
+wadi = np.exp(-(noise(480.0, 18) / 0.13) ** 2) * ss(-0.5, 0.4, noise(700.0, 23))
+redland = 3 + rise * (7 + 4 * roll + 1.6 * small + 1.5 * dune * ss(0.0, 0.3, noise(640.0, 26)) + mesa) * (1 - 0.45 * wadi)
 land = land * (1 - red) + redland * red                                                              # the Red Waste: benches and dry washes
 foot = np.exp(-(np.maximum(0, 2060 - Y) / 420.0) ** 2)
 land = land * (1 - foot) + (7.5 + 3.5 * roll + 1.5 * small) * foot                                   # meets the foot of the old northern slopes
@@ -458,7 +467,8 @@ for r in roads + kept_roads:
                                   "yaw": round(yaw, 1), "half_width": round((c[2] + u * (d[2] - c[2])) * 100), "road": [r["from"], r["to"]]})
 for f in fords:
     d = np.hypot(X - f["x"] / 100, Y - f["y"] / 100)
-    keep = (1 - ss(16, 34, d)) * free
+    wide = f["half_width"] / 100 + 14                       # past both banks, so the whole crossing is knee deep
+    keep = (1 - ss(wide, wide + 18, d)) * free
     s = f["z"] / 100
     h = h * (1 - keep) + np.clip(h, s - 0.42, None) * keep
 
@@ -480,6 +490,7 @@ for s in kept_sites:
     if abs(z - s["z"]) > 30:
         moved += 1
         print("old site moved", s["id"], s["z"], "->", z)
+        s["z"] = z
 
 
 def dump(name, value, indent=1):
@@ -530,8 +541,11 @@ for lake in LAKES:
         ring.append([round((lake["x"] + math.cos(a) * lake["rx"] * q) * 100), round((lake["y"] + math.sin(a) * lake["ry"] * q) * 100)])
     water["bodies"].append({"id": lake["id"], "name": lake["name"], "kind": "lake", "x": lake["x"] * 100, "y": lake["y"] * 100, "z": round(lake["z"] * 100), "shore": ring})
 for key, r in RIVERS.items():
-    water["bodies"].append({"id": key, "name": r["name"], "kind": "river",
-                            "points": [[round(p[0] * 100), round(p[1] * 100), round(p[3] * 100, 1), round(p[2] * 100 + 500)] for p in river_lines[key]]})
+    pts = [[round(p[0] * 100), round(p[1] * 100), round(p[3] * 100, 1), round(p[2] * 100 + 500)] for p in river_lines[key]]
+    if pts[-1][2] <= 2:                                     # it reaches the sea: dip the last of it under the sea's own sheet and stop
+        pts = pts[:next(i for i, p in enumerate(pts) if p[2] < 6) + 1]
+        pts[-1][2] = -10
+    water["bodies"].append({"id": key, "name": r["name"], "kind": "river", "points": pts})
 water["bodies"] += pan_sheets
 text = json.dumps(water, indent=1, ensure_ascii=False)
 text = re.sub(r"\[\s+(-?[\d.]+(?:,\s+-?[\d.]+)+)\s+\]", lambda m: "[" + re.sub(r"\s+", " ", m.group(1)) + "]", text)

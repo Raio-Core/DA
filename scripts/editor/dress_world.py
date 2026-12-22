@@ -54,16 +54,62 @@ def slope(x, y, d=600.0):
 
 # ---------------------------------------------------------------- roads
 by_id = {s["id"]: s for s in plan["sites"]}
-segments = [(by_id[r["from"]]["x"], by_id[r["from"]]["y"], by_id[r["to"]]["x"], by_id[r["to"]]["y"]) for r in plan["roads"]]
+segments = []
+for r in plan["roads"]:                  # a road follows its own points if it has them, otherwise it runs straight
+    line = r.get("points") or [(by_id[r[k]]["x"], by_id[r[k]]["y"]) for k in ("from", "to")]
+    segments += [(p[0], p[1], q[0], q[1]) for p, q in zip(line, line[1:]) if math.dist(p, q) > 1.0]
 start = (0.0, -80800.0)
+BUCKET = 8000.0                          # segments are looked up by grid square; distances asked for must stay under this
+
+
+def bucketed(items):
+    """items: (ax, ay, bx, by, ...) segments -> grid square -> the ones within BUCKET of it."""
+    grid = {}
+    for item in items:
+        ax, ay, bx, by = item[:4]
+        for i in range(int((min(ax, bx) - BUCKET) // BUCKET), int((max(ax, bx) + BUCKET) // BUCKET) + 1):
+            for j in range(int((min(ay, by) - BUCKET) // BUCKET), int((max(ay, by) + BUCKET) // BUCKET) + 1):
+                grid.setdefault((i, j), []).append(item)
+    return grid
+
+
+def off_line(x, y, ax, ay, bx, by):
+    dx, dy = bx - ax, by - ay
+    t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy + 1e-6)))
+    return math.hypot(x - ax - t * dx, y - ay - t * dy)
+
+
+road_grid = bucketed(segments)
 
 
 def near_road(x, y, d):
-    for ax, ay, bx, by in segments:
-        dx, dy = bx - ax, by - ay
-        t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy + 1e-6)))
-        if (x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2 < d * d:
-            return True
+    return any(off_line(x, y, *s) < d for s in road_grid.get((int(x // BUCKET), int(y // BUCKET)), ()))
+
+
+# ---------------------------------------------------------------- water (made by shape_world.py): nothing is planted or built in it
+water = json.load(open(ROOT + "/Data/World/sundered_reach_water.json"))["bodies"]
+river_grid = bucketed([(p[0], p[1], q[0], q[1], max(p[3], q[3])) for b in water if b["kind"] == "river" for p, q in zip(b["points"], b["points"][1:])])
+shores = [b["shore"] for b in water if b["kind"] == "lake"]
+shores = [(min(p[0] for p in s), min(p[1] for p in s), max(p[0] for p in s), max(p[1] for p in s), s) for s in shores]
+pans = [b for b in water if b["kind"] == "pan"]
+
+
+def wet(x, y, pad=0.0):
+    """In a river, lake, salt pan or the sea. pad widens rivers, pans and the box round a lake, not the lake's own shore."""
+    if ground(x, y) < 0:
+        return True
+    if any(off_line(x, y, *s[:4]) < s[4] + pad for s in river_grid.get((int(x // BUCKET), int(y // BUCKET)), ())):
+        return True
+    if any(abs(x - b["x"]) < b["rx"] + pad and abs(y - b["y"]) < b["ry"] + pad for b in pans):
+        return True
+    for x0, y0, x1, y1, ring in shores:
+        if x0 <= x <= x1 and y0 <= y <= y1:
+            inside = False
+            for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+                if (ay > y) != (by > y) and x < ax + (bx - ax) * (y - ay) / (by - ay):
+                    inside = not inside
+            if inside:
+                return True
     return False
 
 
@@ -247,7 +293,7 @@ def in_house(x, y, pad=0.0):
 
 def add(path, x, y, z, yaw=0.0, scale=(1, 1, 1), roll=0.0, pitch=0.0, materials=None):
     plant = path.startswith((PLANTS, KIT_PLANTS, ROCKS, DMM)) or path in OAKS + PINES
-    if plant and (in_house(x, y, 100.0) or near_road(x, y, 320.0)):
+    if plant and (in_house(x, y, 100.0) or near_road(x, y, 320.0) or wet(x, y)):
         return False
     key = (path, tuple(materials or ()))
     batches.setdefault(key, []).append(unreal.Transform(unreal.Vector(x, y, z), unreal.Rotator(roll, pitch, yaw), unreal.Vector(*scale)))
@@ -298,7 +344,7 @@ for s in plan["sites"]:
         ox, oy, _, kit = templates[name]
         reach = math.hypot(max(abs(p["t"][0] - ox) for p in kit), max(abs(p["t"][1] - oy) for p in kit)) + 150
         # road half width, plus room to walk in at a door
-        if near_road(bx, by, reach + 350) or in_house(bx, by, reach):
+        if near_road(bx, by, reach + 350) or in_house(bx, by, reach) or wet(bx, by, reach):
             continue
         house(name, bx, by, yaw)
         house_circles.setdefault((int(bx // HOUSE_CELL), int(by // HOUSE_CELL)), []).append((bx, by, reach))
@@ -317,7 +363,7 @@ for s in plan["sites"]:
             for t in range(int(2 * r / piece)):
                 u = -r + (t + 0.5) * piece
                 px, py = [(cx + u, cy - r), (cx + r, cy + u), (cx - u, cy + r), (cx - r, cy - u)][edge]
-                if (edge == 0 and abs(u) < 500) or near_road(px, py, 450):      # gate gaps
+                if (edge == 0 and abs(u) < 500) or near_road(px, py, 450) or wet(px, py, 200):      # gate gaps
                     continue
                 add(WALL_MESH, px, py, ground(px, py) - 60, yaw + (0 if along_x else 90), (1.02, 1.0, 1.8))
         for tx, ty in ((cx - r, cy - r), (cx + r, cy - r), (cx + r, cy + r), (cx - r, cy + r)):
