@@ -310,6 +310,7 @@ bool FDALoreBuiltInTablesTest::RunTest(const FString& Parameters)
 	TestNotNull(TEXT("Wilds"), DAEnemyPresets::CreateStarterTable(EDAStarterSpawnTable::Wilds, NAME_None, NAME_None, Outer));
 	TestNotNull(TEXT("Hunting grounds"), DAEnemyPresets::CreateStarterTable(EDAStarterSpawnTable::HuntingGrounds, NAME_None, NAME_None, Outer));
 	TestNotNull(TEXT("Uplands"), DAEnemyPresets::CreateStarterTable(EDAStarterSpawnTable::Uplands, NAME_None, NAME_None, Outer));
+	TestNotNull(TEXT("Wild herds"), DAEnemyPresets::CreateStarterTable(EDAStarterSpawnTable::WildHerds, NAME_None, NAME_None, Outer));
 	TestNotNull(TEXT("Rootrot"), DAEnemyPresets::CreateStarterTable(EDAStarterSpawnTable::Rootrot, NAME_None, NAME_None, Outer));
 
 	const UDASpawnTable* Camp = DAEnemyPresets::CreateStarterTable(EDAStarterSpawnTable::OutlawCamp, Power, Boss, Outer);

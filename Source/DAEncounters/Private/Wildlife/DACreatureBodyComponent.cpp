@@ -6,11 +6,9 @@
 #include "Animation/DASmoothBodies.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
-#include "DAEncounters.h"
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "Materials/MaterialInterface.h"
 #include "Wildlife/DACreatureLooks.h"
 #include "Wildlife/DAWildlifeSettings.h"
 
@@ -48,10 +46,8 @@ bool UDACreatureBodyComponent::ApplyLook(FName CreatureId, uint32 Seed)
 	{
 		return false;
 	}
-	USkeletalMesh* MeshAsset = Look->Mesh.LoadSynchronous();
-	if (!MeshAsset)
+	if (!Look->Dress(*Body))
 	{
-		UE_LOG(LogDAEncounters, Warning, TEXT("%s: creature mesh %s did not load (is the pack in Content?)."), *Character->GetName(), *Look->Mesh.ToString());
 		return false;
 	}
 	bHasLook = true;
@@ -59,16 +55,6 @@ bool UDACreatureBodyComponent::ApplyLook(FName CreatureId, uint32 Seed)
 	if (Look->CapsuleRadius > 0.f && Look->CapsuleHalfHeight > 0.f)
 	{
 		Character->GetCapsuleComponent()->SetCapsuleSize(Look->CapsuleRadius, FMath::Max(Look->CapsuleRadius, Look->CapsuleHalfHeight));
-	}
-	Body->SetSkeletalMesh(MeshAsset);
-	Body->SetRelativeLocationAndRotation(FVector(0.f, 0.f, Look->MeshHeight), FRotator(0.f, Look->MeshYaw, 0.f));
-	Body->SetRelativeScale3D(FVector(Look->Scale));
-	for (int32 Slot = 0; Slot < Look->Materials.Num(); ++Slot)
-	{
-		if (UMaterialInterface* Material = Look->Materials[Slot].LoadSynchronous())
-		{
-			Body->SetMaterial(Slot, Material);
-		}
 	}
 
 	// Heavier starts, stops and turns. The server's movement is what everyone sees, so this applies everywhere.
@@ -89,18 +75,7 @@ bool UDACreatureBodyComponent::ApplyLook(FName CreatureId, uint32 Seed)
 	{
 		return true;
 	}
-	FDALocomotionSet Set;
-	for (const TSoftObjectPtr<UAnimSequenceBase>& Idle : Look->IdleAnims)
-	{
-		if (UAnimSequenceBase* Clip = Idle.LoadSynchronous())
-		{
-			Set.Idles.Add(Clip);
-		}
-	}
-	Set.Walk = Look->WalkAnim.LoadSynchronous();
-	Set.Run = Look->RunAnim.LoadSynchronous();
-	Set.WalkSpeed = Look->WalkAnimSpeed;
-	Set.RunSpeed = Look->RunAnimSpeed;
+	const FDALocomotionSet Set = Look->LoadLocomotion();
 	DeathAnim = Look->DeathAnim.LoadSynchronous();
 	for (const TPair<FName, TSoftObjectPtr<UAnimSequenceBase>>& Attack : Look->AttackAnims)
 	{
