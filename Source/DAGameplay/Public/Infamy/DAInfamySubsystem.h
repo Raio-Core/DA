@@ -100,6 +100,11 @@ public:
 	 */
 	void ReportHostileHit(const ADAPlayerState* Attacker, const ADAPlayerState* Defender);
 
+#if !UE_BUILD_SHIPPING
+	/** Dev only (server): sets a player's infamy to NewInfamy (0 clears the record). For the admin "da infamy" command. */
+	bool DevSetInfamy(const APlayerState* Player, float NewInfamy);
+#endif
+
 	/** Coins owed per player because no bank was set or a payment failed. Paid on the next tick a bank accepts them. */
 	int64 GetOwedCoins(const FDAPlayerKey& Player) const;
 

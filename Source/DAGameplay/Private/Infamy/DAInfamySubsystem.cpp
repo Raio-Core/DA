@@ -523,3 +523,28 @@ void UDAInfamySubsystem::RefreshNameplate(ADAPlayerState& PlayerState, const FDA
 		Component->SetServerState(Ledger.GetTier(Key, Rules), Ledger.Board.HasBountyOn(Key));
 	}
 }
+
+#if !UE_BUILD_SHIPPING
+bool UDAInfamySubsystem::DevSetInfamy(const APlayerState* Player, float NewInfamy)
+{
+	const FDAPlayerKey Key = FDAPlayerKey::FromPlayerState(Player);
+	if (!IsServerWorld() || !Key.IsValid() || !FMath::IsFinite(NewInfamy))
+	{
+		return false;
+	}
+	const float Clamped = FMath::Clamp(NewInfamy, 0.f, 1000000.f);
+	if (Clamped <= 0.f)
+	{
+		Ledger.Records.Remove(Key);
+	}
+	else
+	{
+		FDAInfamyRecord& Record = Ledger.Records.FindOrAdd(Key);
+		Record.Infamy = Clamped;
+		Record.SecondsUntilDecay = FMath::Max(0.f, Rules.DecayDelaySeconds);
+	}
+	UE_LOG(LogDAGameplay, Warning, TEXT("Infamy: DEV set %s to %.1f"), *Key.ToString(), Clamped);
+	RefreshNameplate(Key);
+	return true;
+}
+#endif

@@ -45,6 +45,15 @@ public:
 	/** Every recipe ID in the catalog, sorted, for screens that list recipes (the crafting window). */
 	TArray<FName> GetRecipeIds() const;
 
+	/** Every item ID in the catalog, sorted, for admin and debug listings. */
+	TArray<FName> GetItemIds() const
+	{
+		TArray<FName> Ids;
+		Items.GetKeys(Ids);
+		Ids.Sort([](const FName& A, const FName& B) { return A.LexicalLess(B); });
+		return Ids;
+	}
+
 private:
 	void LoadAllDefinitions();
 
