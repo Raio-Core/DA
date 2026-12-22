@@ -199,6 +199,46 @@ bool FDACombatHitReviveTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatExecuteTest, "DA.Gameplay.Combat.Execute", DACombatHitTests::Flags)
+bool FDACombatExecuteTest::RunTest(const FString& Parameters)
+{
+	DACombatHitTests::FArena Arena;
+	UDACombatTuningDataAsset* Tuning = NewObject<UDACombatTuningDataAsset>();
+	int32 Executions = 0;
+	AActor* Executor = nullptr;
+	Arena.Defender->OnExecuted.AddLambda([&Executions, &Executor](AActor* By) { ++Executions; Executor = By; });
+
+	FDACombatHit Finisher;
+	Finisher.Damage = 10.f;
+	Finisher.bHeavy = true;
+	Finisher.bCanExecute = true;
+	Finisher.Tuning = Tuning;
+	Finisher.Origin = FVector(100.0, 0.0, 0.0);
+	TestTrue(TEXT("Someone standing just takes the hit"),
+		FDACombatHits::ServerApply(*Arena.Attacker, *Arena.Defender, Finisher) != EDACombatHitOutcome::Executed);
+
+	Arena.Defender->AddLooseGameplayTag(DAGameplayTags::State_Downed);
+	TestTrue(TEXT("An enemy's heavy attack passes over the downed"),
+		Arena.Strike(10.f, true, /*bHeavy*/ true) == EDACombatHitOutcome::NoTarget);
+
+	Tuning->Settings.bHeavyAttackExecutes = false;
+	TestTrue(TEXT("Switched off, nobody is executed"),
+		FDACombatHits::ServerApply(*Arena.Attacker, *Arena.Defender, Finisher) == EDACombatHitOutcome::NoTarget);
+	TestEqual(TEXT("No executions so far"), Executions, 0);
+
+	Tuning->Settings.bHeavyAttackExecutes = true;
+	const EDACombatHitOutcome Outcome = FDACombatHits::ServerApply(*Arena.Attacker, *Arena.Defender, Finisher);
+	TestTrue(TEXT("A finisher executes the downed"), Outcome == EDACombatHitOutcome::Executed);
+	TestEqual(TEXT("once"), Executions, 1);
+	TestTrue(TEXT("and the killer is named"), Executor == Arena.Attacker->GetAvatarActor());
+	TestFalse(TEXT("It trains no skill"), FDACombatHits::Landed(Outcome));
+
+	Arena.Defender->AddLooseGameplayTag(DAGameplayTags::State_Dead);
+	TestTrue(TEXT("The dead can't be executed again"),
+		FDACombatHits::ServerApply(*Arena.Attacker, *Arena.Defender, Finisher) == EDACombatHitOutcome::NoTarget);
+	return true;
+}
+
 namespace DACombatHitTests
 {
 	/** Whether an ability's protected tag container (ActivationBlockedTags, CancelAbilitiesWithTag) holds Tag, read by reflection. */
