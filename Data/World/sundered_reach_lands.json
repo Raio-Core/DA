@@ -1,0 +1,135 @@
+{
+ "comment": "Named lands of Lvl_SunderedReach (world cm), made by shape_world.py. Used for what grows, the weather and the mood.",
+ "lands": [
+  {
+   "id": "Region_AshenWaste",
+   "name": "the Ashen Waste",
+   "biome": "rootrot",
+   "climate": "blight",
+   "x": 60000,
+   "y": 20000,
+   "rx": 45000,
+   "ry": 45000
+  },
+  {
+   "id": "Region_RootwoodHeart",
+   "name": "the Rootwood Heart",
+   "biome": "rootrot",
+   "climate": "blight",
+   "x": -133000,
+   "y": -119000,
+   "rx": 26000,
+   "ry": 23000
+  },
+  {
+   "id": "Region_GreatMarsh",
+   "name": "the Great Marsh",
+   "biome": "marsh",
+   "climate": "marsh",
+   "x": -238000,
+   "y": -42000,
+   "rx": 90000,
+   "ry": 72000
+  },
+  {
+   "id": "Region_Rootwood",
+   "name": "the Rootwood",
+   "biome": "rootwood",
+   "climate": "wood",
+   "x": -139500,
+   "y": -112000,
+   "rx": 76000,
+   "ry": 66000
+  },
+  {
+   "id": "Region_RedWaste",
+   "name": "the Red Waste",
+   "biome": "redwaste",
+   "climate": "dry",
+   "x": -10000,
+   "y": -315000,
+   "rx": 420000,
+   "ry": 80000
+  },
+  {
+   "id": "Region_WidowCoast",
+   "name": "the Widow Coast",
+   "biome": "coast",
+   "climate": "coast",
+   "x": -325000,
+   "y": 30000,
+   "rx": 33000,
+   "ry": 190000
+  },
+  {
+   "id": "Region_IronPeaks",
+   "name": "the Iron Peaks",
+   "biome": "mountain",
+   "climate": "mountain",
+   "x": -190000,
+   "y": 310000,
+   "rx": 230000,
+   "ry": 100000
+  },
+  {
+   "id": "Region_CairnHills",
+   "name": "the Cairn Hills",
+   "biome": "mountain",
+   "climate": "mountain",
+   "x": 150000,
+   "y": 300000,
+   "rx": 170000,
+   "ry": 90000
+  },
+  {
+   "id": "Region_WolfbackHills",
+   "name": "the Wolfback Hills",
+   "biome": "mountain",
+   "climate": "hills",
+   "x": 330000,
+   "y": 240000,
+   "rx": 90000,
+   "ry": 80000
+  },
+  {
+   "id": "Region_CoinswornDowns",
+   "name": "the Coinsworn Downs",
+   "biome": "downs",
+   "climate": "heartland",
+   "x": -45000,
+   "y": -170000,
+   "rx": 125000,
+   "ry": 76000
+  },
+  {
+   "id": "Region_LongwaterVale",
+   "name": "the Longwater Vale",
+   "biome": "heartland",
+   "climate": "heartland",
+   "x": -125000,
+   "y": 50000,
+   "rx": 150000,
+   "ry": 120000
+  },
+  {
+   "id": "Region_BellwardMoor",
+   "name": "the Bellward Moor",
+   "biome": "moor",
+   "climate": "moor",
+   "x": 50000,
+   "y": 70000,
+   "rx": 100000,
+   "ry": 120000
+  },
+  {
+   "id": "Region_SaltgrassSteppe",
+   "name": "the Saltgrass Steppe",
+   "biome": "steppe",
+   "climate": "steppe",
+   "x": 290000,
+   "y": -30000,
+   "rx": 190000,
+   "ry": 230000
+  }
+ ]
+}

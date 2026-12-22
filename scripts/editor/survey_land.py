@@ -1,5 +1,5 @@
 """Works out what the land around each Sundered Reach settlement can give, from the heightmap and the site plan (no editor):
-  python scripts/editor/gen_heightmap.py      (once, writes Saved/Terrain/sundered_reach.r16)
+  python scripts/editor/shape_world.py        (once, writes Saved/Terrain/sundered_reach.r16)
   python scripts/editor/survey_land.py
 Writes Data/World/sundered_reach_land.json, which place_settlements.py copies onto each DASettlement (FDATownLand).
 
@@ -28,7 +28,7 @@ CELL_M = SCALE_XY / 100.0
 REACH = 200.0          # metres; FDAFarmRules::WorkRadius, how far people walk to work
 QUARRY_REACH = 600.0   # metres; a quarry or salt pan can be a longer walk or a cart ride
 WATER_REACH = 800.0    # metres searched for water
-WATER_Z = -300.0       # cm; ground this low is river bed, flood plain or shore
+WATER_Z = 0.0          # cm; sea level. Rivers and lakes above it come from sundered_reach_water.json
 SEA_MARGIN = 0.12      # share of the map's width that counts as coast on the west and south edges
 STRIP_CELLS = 14       # 8 m cells per field strip of about 30 x 30 m
 
@@ -42,6 +42,36 @@ if sys.byteorder == "big":
 def z_at(i, j):
     i, j = max(0, min(N - 1, i)), max(0, min(N - 1, j))
     return (data[j * N + i] - 32768) * SCALE_Z / 128.0
+
+
+def cell(v):
+    return round((v + HALF) / SCALE_XY)
+
+
+def inside(x, y, ring):
+    hit = False
+    for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+        if (ay > y) != (by > y) and x < ax + (bx - ax) * (y - ay) / (by - ay):
+            hit = not hit
+    return hit
+
+
+# Cells under a river or lake whose surface stands above sea level.
+WATER = os.path.join(ROOT, "Data", "World", "sundered_reach_water.json")
+inland = set()
+for body in json.load(open(WATER, encoding="utf-8"))["bodies"] if os.path.exists(WATER) else ():
+    if body["kind"] == "river":
+        for x, y, _, half in body["points"]:
+            r = max(1, int(half / SCALE_XY))
+            inland.update((cell(x) + di, cell(y) + dj) for di in range(-r, r + 1) for dj in range(-r, r + 1) if di * di + dj * dj <= r * r)
+    elif body["kind"] == "lake":
+        xs, ys = [p[0] for p in body["shore"]], [p[1] for p in body["shore"]]
+        inland.update((i, j) for i in range(cell(min(xs)), cell(max(xs)) + 1) for j in range(cell(min(ys)), cell(max(ys)) + 1)
+                      if inside(i * SCALE_XY - HALF, j * SCALE_XY - HALF, body["shore"]))
+
+
+def under_water(i, j):
+    return z_at(i, j) <= WATER_Z or (i, j) in inland
 
 
 def slope(i, j, r=2):
@@ -83,12 +113,12 @@ def richest(site, kind):
 land = {}
 for s in plan["sites"]:
     ci, cj = round((s["x"] + HALF) / SCALE_XY), round((s["y"] + HALF) / SCALE_XY)
-    water = min((d for i, j, d in disc(ci, cj, WATER_REACH) if z_at(i, j) <= WATER_Z), default=-1.0)
+    water = min((d for i, j, d in disc(ci, cj, WATER_REACH) if under_water(i, j)), default=-1.0)
     cells = flat = wood = 0
     for i, j, _ in disc(ci, cj, REACH):
         z, g = z_at(i, j), slope(i, j)
         cells += 1
-        if z <= WATER_Z:
+        if under_water(i, j):
             continue
         flat += g < 0.08
         wood += 0.05 <= g < 0.35 and z > 500
@@ -96,7 +126,7 @@ for s in plan["sites"]:
     for i, j, _ in disc(ci, cj, QUARRY_REACH):
         z, g = z_at(i, j), slope(i, j)
         quarry_cells += 1
-        if z <= WATER_Z:
+        if under_water(i, j):
             continue
         steep += g >= 0.25
         high_steep += g >= 0.25 and z > 4000
