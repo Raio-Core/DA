@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Zones/DAZoneRiskSubsystem.h"
+#include "Combat/DADeathSummary.h"
 #include "DAGameplay.h"
 #include "DAPlayerState.h"
 #include "Engine/World.h"
@@ -198,6 +199,15 @@ ADALootContainer* UDAZoneRiskSubsystem::HandlePlayerDeath(ADAPlayerState* Victim
 	int32 ItemsDropped = 0;
 	Event.LootContainer = DropLoot(*Victim, Event.Killer, Zone, DeathLocation, Seed, ItemsDropped);
 	Event.ItemsDropped = ItemsDropped;
+
+	FDADeathSummary Summary;
+	Summary.DeathLocation = DeathLocation;
+	Summary.bHasRemains = Event.LootContainer != nullptr;
+	Summary.RemainsLocation = Event.LootContainer ? Event.LootContainer->GetActorLocation() : DeathLocation;
+	Summary.ZoneTier = Zone.Tier;
+	Summary.ItemsDroppedCount = ItemsDropped;
+	Summary.KillerName = Event.Killer ? Event.Killer->GetPlayerName() : FString();
+	Victim->SetLastDeathSummary(Summary);
 
 	UE_LOG(LogDAGameplay, Log, TEXT("Death: %s killed by %s in %s zone; dropped %d items (seed %llu)"),
 		*GetNameSafe(Victim), Event.Killer ? *GetNameSafe(Event.Killer) : TEXT("no player"),
