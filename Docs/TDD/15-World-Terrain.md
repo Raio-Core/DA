@@ -1,4 +1,4 @@
-# World terrain of Lvl_SunderedReach (not yet run in Unreal)
+# World terrain of Lvl_SunderedReach
 
 The ground is data. `scripts/editor/shape_world.py` works it out and the editor scripts put it in the map, so no copy of the `.umap` has to be merged by hand.
 

@@ -1,4 +1,4 @@
-# Starting town: Lower Brant (not yet run in Unreal)
+# Starting town: Lower Brant
 
 New players start on an overlook and see Raioix's reference picture: a palisaded village on a river island, a stone watchtower, gates and timber bridges, a winding road, fields and forested mountains at dawn. The layout is measured off that picture (a pixel in it is a spot on the ground) and is 1.6 times its size, so 100 new players fit.
 
