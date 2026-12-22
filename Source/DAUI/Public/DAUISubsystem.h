@@ -52,9 +52,10 @@ public:
 
 	/** Tab order of the default window. */
 	static constexpr int32 CharacterTab = 0;
-	static constexpr int32 MarketTab = 1;
-	static constexpr int32 MapTab = 2;
-	static constexpr int32 BountyTab = 3;
+	static constexpr int32 MarketTab = 2;
+	static constexpr int32 BankTab = 3;
+	static constexpr int32 MapTab = 4;
+	static constexpr int32 BountyTab = 5;
 
 protected:
 	/** The window class; set a Blueprint subclass here to change the screens. */
