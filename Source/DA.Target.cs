@@ -16,7 +16,7 @@ public class DATarget : TargetRules
 
 	private void RegisterModulesCreatedByRider()
 	{
-		ExtraModuleNames.AddRange(new string[] { "DACharacters", "DAGameplay", "DASimulation", "DAEncounters", "DAQuests", "DALivelihoods", "DAAdmin", "DAAdminUI", "DAUI" });
+		ExtraModuleNames.AddRange(new string[] { "DACharacters", "DAGameplay", "DASimulation", "DAEncounters", "DAQuests", "DABuilding", "DALivelihoods", "DAAdmin", "DAAdminUI", "DAUI" });
 	}
 }
 
