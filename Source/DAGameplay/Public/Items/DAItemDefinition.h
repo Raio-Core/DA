@@ -113,4 +113,8 @@ public:
 	/** Worn, this item counts as armour of this class. The wearer's heaviest piece decides how blows land on them. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Armour")
 	EDAArmourClass ArmourClass = EDAArmourClass::None;
+
+	/** Maximum durability when worn (0 = indestructible). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Equipment", meta = (ClampMin = "0", UIMin = "0"))
+	int32 MaxDurability = 100;
 };

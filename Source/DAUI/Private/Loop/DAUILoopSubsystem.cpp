@@ -6,6 +6,7 @@
 #include "Components/InputComponent.h"
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
+#include "DAUIBankPanel.h"
 #include "DAUIFormat.h"
 #include "DAUISubsystem.h"
 #include "DAUIWidgets.h"
@@ -69,7 +70,7 @@ void UDAUILoopSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		}
 		if (UDAUISubsystem* MainUI = GetWorld()->GetSubsystem<UDAUISubsystem>())
 		{
-			MainUI->ToggleTab(UDAUISubsystem::BankTab);
+			MainUI->TogglePanel(UDAUIBankPanel::StaticClass());
 		}
 	});
 }
