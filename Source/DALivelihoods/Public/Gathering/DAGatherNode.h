@@ -36,6 +36,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Gathering")
 	int32 GetChargesLeft() const { return ReplicatedCharges; }
 
+	/** Server/populator setup for runtime-spawned nodes. */
+	void SetKind(EDAGatherNodeKind InKind) { Kind = InKind; }
+
 	// IDAInteractable
 	virtual FText GetInteractionPrompt(const APawn* Interactor) const override;
 	virtual void OnInteractLocal(APawn* Interactor) override;
@@ -57,7 +60,7 @@ protected:
 	EDAGatherNodeKind Kind = EDAGatherNodeKind::Tree;
 
 	/** Use CustomRules instead of the preset for Kind. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gathering")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gathering", meta = (ScriptName = "bUseCustomRules"))
 	bool bCustomRules = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gathering", meta = (EditCondition = "bCustomRules"))

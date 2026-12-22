@@ -19,19 +19,14 @@ UDAGA_Block::UDAGA_Block()
 	ActivationOwnedTags.AddTag(DAGameplayTags::State_Blocking);
 	ActivationOwnedTags.AddTag(DAGameplayTags::State_Stamina_RegenBlocked);
 
-	ActivationBlockedTags.AddTag(DAGameplayTags::State_Dead);
-	ActivationBlockedTags.AddTag(DAGameplayTags::State_Downed);
-	ActivationBlockedTags.AddTag(DAGameplayTags::State_PostureBroken);
+	// A swing or a dodge is a commitment: no guard until it is over (the input is retried then, if still held).
+	ActivationBlockedTags.AddTag(DAGameplayTags::State_Attacking);
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Dodging);
 }
 
 float UDAGA_Block::ResolveParryWindowSeconds() const
 {
-	if (CombatTuning)
-	{
-		return FMath::Max(0.05f, CombatTuning->Settings.ParryWindowSeconds);
-	}
-	return FMath::Max(0.05f, DefaultParryWindowSeconds);
+	return FMath::Max(0.05f, FDACombatTuningSettings::Get(CombatTuning).ParryWindowSeconds);
 }
 
 bool UDAGA_Block::CanActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
@@ -50,9 +45,11 @@ void UDAGA_Block::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const
 		return;
 	}
 
-	SetParryingTag(true);
-	if (UWorld* World = GetWorld())
+	UWorld* World = GetWorld();
+	if (World && FDACombatRules::CanOpenParryWindow(World->GetTimeSeconds(), LastParryWindowTime, FDACombatTuningSettings::Get(CombatTuning)))
 	{
+		LastParryWindowTime = World->GetTimeSeconds();
+		SetParryingTag(true);
 		World->GetTimerManager().SetTimer(
 			ParryTimerHandle,
 			this,

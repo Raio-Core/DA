@@ -43,7 +43,9 @@ FDAFarmRules FDAFarmRules::MakeDefaults()
 	FDACropSpec Wheat;
 	Wheat.CropId = TEXT("Crop_Wheat");
 	Wheat.YieldItem = TEXT("Item_Grain");
-	Wheat.BaseYield = 8;
+	// Yields are tuned with the year test (DA.Simulation.WorldYear): a settlement with two fields per founder must eat
+	// through a 96-day year and carry a store into winter. At a quarter of these, every village starved by midwinter.
+	Wheat.BaseYield = 32;
 	Wheat.GrowSimHours = 24.f * 8.f;
 	Wheat.bSowInSpring = true;
 	Wheat.bSowInSummer = false;
@@ -53,7 +55,7 @@ FDAFarmRules FDAFarmRules::MakeDefaults()
 	FDACropSpec Turnip;
 	Turnip.CropId = TEXT("Crop_Turnip");
 	Turnip.YieldItem = TEXT("Item_Turnip");
-	Turnip.BaseYield = 6;
+	Turnip.BaseYield = 24;
 	Turnip.GrowSimHours = 24.f * 5.f;
 	Turnip.bSowInAutumn = true;
 	Turnip.bGrowsInWinter = true;
@@ -62,8 +64,11 @@ FDAFarmRules FDAFarmRules::MakeDefaults()
 	FDACropSpec Cabbage;
 	Cabbage.CropId = TEXT("Crop_Cabbage");
 	Cabbage.YieldItem = TEXT("Item_Cabbage");
-	Cabbage.BaseYield = 5;
+	Cabbage.BaseYield = 20;
 	Cabbage.GrowSimHours = 24.f * 6.f;
+	// Winter greens: sown in autumn too and hardy, so a village has a second crop growing through the cold beside turnips.
+	Cabbage.bSowInAutumn = true;
+	Cabbage.bGrowsInWinter = true;
 	R.Crops.Add(Cabbage);
 
 	FDAAnimalSpec Chicken;
