@@ -236,6 +236,13 @@ public:
 	static FDAWeatherReport Evaluate(const FDAWeatherSegment& Current, const FDAWeatherSegment& Next, double WorldSeconds,
 		double TransitionSeconds, const TMap<EDAWeatherState, FDAWeatherLook>* LookOverrides = nullptr);
 
+	/**
+	 * Replaces the current segment with a chosen state from StartSeconds for DurationSeconds (no blend in), then
+	 * rolls a fresh Next after it. The chain carries on from there. For admin and scripted weather.
+	 */
+	void ForceCurrent(const FDAWeatherRules& Rules, const FDAClimate& Climate, const FDAWorldTimeRules& TimeRules, FName Region,
+		EDAWeatherState State, float Intensity, double StartSeconds, double DurationSeconds);
+
 	/** Index of Current in the chain, for tests. */
 	int32 GetSegmentIndex() const { return SegmentIndex; }
 

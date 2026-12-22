@@ -27,6 +27,16 @@ struct FDANpcSimContext
 	uint64 WorldSeed = 0;
 	/** Naming profiles that replace the built-in ones by faction. Null = built-ins only. */
 	const TArray<FDANamingProfile>* NamingOverrides = nullptr;
+	/** World-clock seconds at sim time 0 past midnight of day 0 (the calendar's start hour and day). For shift hours. */
+	double CalendarOffsetSeconds = 0.0;
+
+	/** World-clock hour of day (0 up to 24) at a sim time. */
+	float HourAt(double SimTimeSeconds) const
+	{
+		const double Hours = (SimTimeSeconds + CalendarOffsetSeconds) / 3600.0;
+		const double Hour = Hours - FMath::FloorToDouble(Hours / 24.0) * 24.0;
+		return static_cast<float>(FMath::Clamp(Hour, 0.0, 23.9999));
+	}
 };
 
 /**
@@ -47,6 +57,12 @@ public:
 
 	/** Runs one fixed step of StepSimSeconds for every living NPC. Appends what happened to OutEvents if given. */
 	void Step(const FDANpcSimContext& Context, double StepSimSeconds, TArray<FDANpcEvent>* OutEvents = nullptr);
+
+	/**
+	 * Ends every block of shift work under way (Working with no recipe): those NPCs go idle and choose again on the next
+	 * step, against the hour then. Crafts are left alone. Returns how many stopped. Server code only (a world-clock jump).
+	 */
+	int32 EndShiftWork(TArray<FDANpcEvent>* OutEvents = nullptr);
 
 	/**
 	 * Kills an NPC permanently. Returns false if the NPC is unknown or already dead.
@@ -105,6 +121,12 @@ public:
 
 	/** The next ID AddNpc will hand out. Saved so IDs are never reused after a restart. */
 	int64 GetNextNpcId() const { return NextId; }
+
+	/**
+	 * One-time fix for NPCs saved before archetypes had StartingItems: every living NPC is given whatever of its
+	 * archetype's StartingItems it holds fewer of, as far as its bag has room. Returns how many NPCs got anything.
+	 */
+	static int32 TopUpStartingItems(const FDAItemCatalog& Catalog, const FDANpcArchetypeSource& Archetypes, TArray<FDANpcRecord>& Npcs);
 
 	/**
 	 * Loads saved NPCs into an EMPTY simulation (refused otherwise: a world that already has NPCs would clash on IDs).

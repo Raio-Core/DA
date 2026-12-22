@@ -17,7 +17,7 @@ enum class EDALootResult : uint8
 	OutOfRange,
 	/** Dead characters cannot loot. */
 	LooterDead,
-	/** Only the victim and the killer may loot these remains for now. */
+	/** Only the victim, the killer and the killer's party may loot these remains for now. */
 	NotAllowedYet,
 	/** The container slot index is out of range. */
 	InvalidSlot,
@@ -48,6 +48,8 @@ struct DAGAMEPLAY_API FDALootAccessContext
 	double MaxRange = 0.0;
 	bool bLooterIsVictim = false;
 	bool bLooterIsKiller = false;
+	/** The looter is in the killer's party and the party rules share the killer's window. */
+	bool bLooterSharesKillerWindow = false;
 	/** Server world time now, and when the victim's and killer's exclusive window ends. */
 	double Now = 0.0;
 	double ExclusiveUntil = 0.0;

@@ -27,6 +27,10 @@ struct DAENCOUNTERS_API FDAEnemyKillEvent
 	TWeakObjectPtr<const class ADAEnemyCharacter> Enemy;
 	FName EnemyId;
 	FName Faction;
+	/** The power an outlaw or deserter came from; None for beasts and monsters. */
+	FName OriginFaction;
+	/** True for Rootrot-touched enemies (blighted beasts, the root-touched, the roots themselves). */
+	bool bRootrotTouched = false;
 	/** The region the enemy was spawned for; None for a hand-placed enemy. */
 	FName Region;
 	int32 Level = 1;
@@ -87,6 +91,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Enemy")
 	float GetHealthFraction() const;
 
+	/** Posture is broken: it can't act, and hits land for the critical window's extra damage. Replicated. */
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	bool IsStaggered() const { return bStaggered; }
+
 	/** The telegraph in progress or the last one. */
 	UFUNCTION(BlueprintPure, Category = "Enemy")
 	const FDAAttackTelegraph& GetTelegraph() const { return Telegraph; }
@@ -121,6 +129,10 @@ protected:
 	/** Cosmetic: a telegraph just started (on the server and on every client). Spawn a ground decal sized from Telegraph.Shape. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "Enemy")
 	void OnTelegraphStarted(const FDAAttackTelegraph& NewTelegraph);
+
+	/** Cosmetic: its posture just broke and any attack it was winding up is off. Hide the telegraph, play a stagger. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Enemy")
+	void OnStaggered();
 
 	/** Cosmetic: the enemy died. Ragdoll, fade out, spawn effects. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "Enemy")
@@ -163,6 +175,8 @@ private:
 	void OnRep_DefinitionId();
 	UFUNCTION()
 	void OnRep_Telegraph();
+	UFUNCTION()
+	void OnRep_Staggered();
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastOnDeath();
 
@@ -176,6 +190,9 @@ private:
 	void StartAttack(int32 AttackIndex, const APawn* Target);
 	void ResolveAttackHit();
 	void FinishAttack();
+	void HandlePostureBroken(AActor* PostureInstigator);
+	void EndStagger();
+	void SetStaggered(bool bNewStaggered);
 
 	/** Server: grazing and flight for non-aggressive animals. True if it handled this think; false hands over to the enemy brain. */
 	bool ThinkAsAnimal(const UDAEnemyDefinition& Definition, double Now);
@@ -209,6 +226,9 @@ private:
 
 	UPROPERTY(ReplicatedUsing = OnRep_Telegraph)
 	FDAAttackTelegraph Telegraph;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Staggered)
+	bool bStaggered = false;
 
 	/** The carcass has been butchered; replicated so the prompt goes away for everyone. */
 	UPROPERTY(Replicated)
@@ -248,6 +268,7 @@ private:
 	FTimerHandle ThinkTimer;
 	FTimerHandle HitTimer;
 	FTimerHandle FinishTimer;
+	FTimerHandle StaggerTimer;
 	FDelegateHandle DamageHandle;
 	FDelegateHandle OutOfHealthHandle;
 

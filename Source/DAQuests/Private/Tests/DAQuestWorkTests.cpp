@@ -43,7 +43,14 @@ namespace DAQuestWorkTests
 			}
 			for (const FName Id : DANpcArchetypePresets::GetIds())
 			{
-				Archetypes.Add(Id, TStrongObjectPtr<UDANpcArchetype>(DANpcArchetypePresets::Create(Id, Package.Get())));
+				UDANpcArchetype* Archetype = DANpcArchetypePresets::Create(Id, Package.Get());
+				// These tests are about NPCs that have run out of materials: drop the presets' starter materials and
+				// keep only food and kit (anything not a recipe input).
+				Archetype->StartingItems.RemoveAll([](const FDAItemAmount& Item)
+				{
+					return Item.Item.PrimaryAssetName != FName(TEXT("Item_SaltedMeat")) && Item.Item.PrimaryAssetName != FName(TEXT("Item_Spear"));
+				});
+				Archetypes.Add(Id, TStrongObjectPtr<UDANpcArchetype>(Archetype));
 			}
 		}
 

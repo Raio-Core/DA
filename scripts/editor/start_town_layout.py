@@ -20,7 +20,8 @@ GATE_WIDTH, BRIDGE_WIDTH = 6.0, 6.0
 STARTS = (12, 10, 3.0)              # player starts: columns, rows, spacing
 SQUARE_CLEAR = 15.0                 # kept free around the square: shrine, bank, stations and gather nodes spawn there
 SEED = 20261222
-SITE_ID, SITE_NAME, SITE_FACTION = "town_06", "Emberford", "Faction_EmberCrown"
+SITE_ID, SITE_NAME, SITE_FACTION = "town_06", "Lower Brant", "Faction_EmberCrown"
+SITE_KNOWN_FOR = "A river port of barges, ropewalks, and warehouses smelling of tar."
 GARDEN = (1350.0, -1500.0, 2550.0, 1500.0)      # world cm from the square: where FDASettlementPlanner::PlanFarm puts a town's plots
 
 N, SCALE_XY, SCALE_Z = 1009, 800.0, 200.0
@@ -201,7 +202,12 @@ RIVER_IN = curve([(95.0, 1330.0), (70.0, 1180.0)] + [pix(u, v, WATER) for u, v i
 _leave = MOAT[min(range(len(MOAT)), key=lambda i: math.dist(MOAT[i], pix(1262, 520, WATER)))]
 RIVER_OUT = curve([_leave, (124.0, 160.0), (142.0, 110.0), (150.0, 50.0), (146.0, -40.0), (128.0, -130.0), (100.0, -230.0), (66.0, -330.0), (44.0, -405.0)], 4.0)
 LAKE = ((40.0, -440.0), 62.0)
-CHANNELS = [(MOAT, 9.5), (RIVER_IN, 10.5), (RIVER_OUT, 11.0)]
+# The lake empties into the River Longwater (sundered_reach_water.json), whose own water starts at JOIN; past it only the bed is ours.
+JOIN = to_local(-106800.0, 150000.0)
+OUTLET = curve([LAKE[0], JOIN], 4.0)
+OUTLET_BED = curve([JOIN] + [to_local(x, y) for x, y in ((-106498.0, 147580.0), (-106327.0, 145172.0), (-106188.0, 142767.0))], 4.0)
+CHANNELS = [(MOAT, 9.5), (RIVER_IN, 10.5), (RIVER_OUT, 11.0), (OUTLET, 14.0)]
+BEDS = CHANNELS + [(OUTLET_BED, 15.0)]
 
 
 def lake_distance(r, d):
@@ -263,7 +269,7 @@ def bridge_gap(r, d):
 
 
 # ---------------------------------------------------------------- terrain
-CHANNEL_NEAR = Near([line for line, _ in CHANNELS], 60.0)
+CHANNEL_NEAR = Near([line for line, _ in BEDS], 60.0)
 # d, middle of the valley floor (r), half width of the floor, height of the floor
 VALLEY = [(60, 20, 150, PLAIN), (150, 25, 165, PLAIN), (330, 25, 165, PLAIN), (600, 20, 135, PLAIN), (900, 40, 105, PLAIN), (1250, 85, 80, PLAIN),
           (1500, 105, 60, 14), (1900, 118, 50, 78), (2300, 130, 50, 100)]
@@ -294,13 +300,27 @@ OUTCROPS = [(*seen(60, 183, 470)[:1], 470, seen(60, 183, 470)[1], 62, 26), (*see
 # World cm: x, y, radius, width of the soft edge. Heights change only inside these (same as Data/World/start_town_exclusions.json).
 ZONES = [(-74900.0, 234700.0, 60000.0, 6000.0), (-28700.0, 324500.0, 95000.0, 15000.0), (-106800.0, 169000.0, 25000.0, 6000.0)]
 
+RIM = 16000.0           # how far past the zones (cm) leftover basin floor may be filled
+
 
 class Terrain:
     """Heights in metres. raw is the array from sundered_reach.r16 before the town is stamped into it."""
 
     def __init__(self, raw):
-        self.raw = raw
+        self.source, self.raw = raw, self._filled(raw)
         self.grade = [self._smooth_line(line) for _, line in ROADS.values()]
+
+    @staticmethod
+    def _filled(raw, low=3.0, sweeps=400):
+        """The old basin floor in our area (below `low` metres), and the strip shape_world.py left at its rim, drawn smoothly
+        between the higher ground around them. The Longwater's bed is left alone."""
+        out, limit = [float(v) for v in raw], 32768 + low * 12800.0 / SCALE_Z
+        holes = [j * N + i for j in range(1, N - 1) for i in range(1, N - 1) if raw[j * N + i] < limit and in_zone(-HALF + i * SCALE_XY, -HALF + j * SCALE_XY, RIM)
+                 and nearest(OUTLET_BED, *to_local(-HALF + i * SCALE_XY, -HALF + j * SCALE_XY))[0] > 26.0]
+        for _ in range(sweeps):
+            for k in holes:
+                out[k] += 1.85 * ((out[k - 1] + out[k + 1] + out[k - N] + out[k + N]) / 4.0 - out[k])
+        return out
 
     def base(self, r, d):
         x, y = to_world(r, d)
@@ -350,7 +370,7 @@ class Terrain:
     def _water(r, d):
         """Metres from the nearest shore (negative in the water)."""
         dist, k, _ = CHANNEL_NEAR.find(r, d)
-        gap = 60.0 if k is None else dist - CHANNELS[k][1]
+        gap = 60.0 if k is None else dist - BEDS[k][1]
         return min(gap, lake_distance(r, d) - 10.0)
 
     def _banks(self, h, r, d):
@@ -365,25 +385,24 @@ class Terrain:
         x, y = to_world(r, d)
         weight = max(1.0 - smooth(rad - soft, rad, math.hypot(x - cx, y - cy)) for cx, cy, rad, soft in ZONES)
         ground = self.base(r, d)
-        if weight <= 0.0:
-            return ground
         h = self._banks(self.land(r, d), r, d)
         dist, k, i = ROAD_NEAR.find(r, d)
         if k is not None:
             h += (self.grade[k][i] - h) * (1.0 - smooth(ROAD_WIDTHS[k] + 3.0, ROAD_WIDTHS[k] + 15.0, dist))
+        h = ground + (h - ground) * weight
         gap = self._water(r, d)
-        if gap < 5.0:
-            h = min(h, BED + (PLAIN - 0.4 - BED) * smooth(-5.0, 5.0, gap))
-        return ground + (h - ground) * weight
+        return min(h, BED + (PLAIN - 0.4 - BED) * smooth(-5.0, 5.0, gap)) if gap < 5.0 else h
 
     def stamp(self):
         """A copy of the raw heights with the starting valley in it."""
-        out = array.array("H", self.raw)
+        out = array.array("H", self.source)
         for j in range(N):
             for i in range(N):
                 x, y = -HALF + i * SCALE_XY, -HALF + j * SCALE_XY
                 if any((x - cx) ** 2 + (y - cy) ** 2 < rad * rad for cx, cy, rad, _ in ZONES):
                     out[j * N + i] = max(0, min(65535, round(32768 + self.height(*to_local(x, y)) * 12800.0 / SCALE_Z)))
+                elif self.raw[j * N + i] != self.source[j * N + i]:
+                    out[j * N + i] = max(0, min(65535, round(self.raw[j * N + i])))
         return out
 
 
@@ -464,7 +483,7 @@ GROUPS = {"houses": (True, 0), "wall": (True, 0), "wall_tips": (False, 60000), "
 # house, spot (r, d), scale; each turns its door to the square. The first eight are the picture's.
 HOUSES = [("house_a", (17, 250), 1.35), ("house_c", (37, 282), 1.3), ("house_c", (62, 352), 1.3), ("house_b", (66, 240), 1.3), ("house_c", (106, 378), 1.4),
           ("house_c", (105, 279), 1.35), ("house_a", (46, 206), 1.35), ("house_a", (88, 336), 1.3),
-          ("house_b", (24, 222), 1.15), ("house_a", (77, 216), 1.3), ("house_b", (93, 243), 1.2), ("house_e", (32, 343), 1.0), ("house_b", (36, 374), 1.15),
+          ("house_b", (24, 222), 1.15), ("house_a", (77, 216), 1.3), ("house_b", (93, 243), 1.2), ("house_e", (32, 343), 1.0), ("house_b", (41, 372), 1.15),
           ("house_d", (117, 312), 1.15), ("house_b", (78, 385), 1.2), ("house_d", (125, 344), 1.15), ("house_a", (46, 236), 1.2), ("house_a", (106, 257), 1.2),
           ("house_b", (17, 283), 1.0), ("house_a", (54, 384), 1.2), ("house_a", (57, 219), 1.2), ("house_b", (92, 360), 1.05), ("house_a", (22, 311), 1.25)]
 CHIMNEYS = [1, 4, 5, 3, 11]                         # houses with smoke, as in the picture
@@ -524,9 +543,9 @@ def dirt(r, d):
     return 0.0 if k is None else max(0.0, min(1.0, 1.0 - (dist - ROAD_WIDTHS[k] + 2.4) / 20.0))
 
 
-def in_zone(x, y):
+def in_zone(x, y, pad=0.0):
     """True where this layout owns the ground and its plants (world cm)."""
-    return any((x - cx) ** 2 + (y - cy) ** 2 < rad * rad for cx, cy, rad, _ in ZONES)
+    return any((x - cx) ** 2 + (y - cy) ** 2 < (rad + pad) ** 2 for cx, cy, rad, _ in ZONES)
 
 
 def in_field(r, d):
@@ -816,10 +835,16 @@ def add_to_plan(plan):
     plan["roads"] = [r for r in plan["roads"] if SITE_ID not in (r["from"], r["to"]) and {r["from"], r["to"]} != {"hamlet_14", "hamlet_01"}]
     x, y = to_world(*SQUARE)
     plan["sites"].append({"id": SITE_ID, "kind": "town", "x": round(x), "y": round(y), "z": round(PLAIN * 100), "faction": SITE_FACTION,
-                          "buildings": len(HOUSES) + 1, "name": SITE_NAME, "layout": "start_town"})
+                          "buildings": len(HOUSES) + 1, "name": SITE_NAME, "layout": "start_town", "water_m": 45})
     into_town = [GATES[0][2], GATES[0][1], SQUARE]
     for other, road in (("hamlet_14", "left"), ("hamlet_01", "right")):
         line = _thin(ROADS[road][1][::-1] + ROADS["main"][1] + into_town)
         length = sum(math.dist(a, b) for a, b in zip(line, line[1:]))
         plan["roads"].append({"from": other, "to": SITE_ID, "length_m": round(length), "points": [[round(v) for v in to_world(*p)] for p in line]})
     return plan
+
+
+def add_name(names):
+    """The town's entry in Data/World/site_names.json."""
+    names[SITE_ID] = {"Name": SITE_NAME, "Region": "Region_" + SITE_NAME.replace(" ", ""), "Faction": SITE_FACTION, "Kind": "town", "KnownFor": SITE_KNOWN_FOR}
+    return names

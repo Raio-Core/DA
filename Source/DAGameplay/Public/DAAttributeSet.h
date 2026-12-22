@@ -19,6 +19,9 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FDAOnOutOfHealth, AActor* /*Instigator*/, f
 /** Fired on the server for every hit that dealt damage, on any attribute set. Victim is the ASC owner; Instigator may be null. */
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnAnyDamageTaken, AActor* /*Victim*/, AActor* /*Instigator*/, float /*Damage*/);
 
+/** Fired on the server when Posture reaches zero. Instigator may be null. */
+DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnPostureBroken, AActor* /*Instigator*/);
+
 /**
  * Core combat attributes. Ported from the earlier DarkAge project, with fixes:
  *  - CritDamage OnRep now notifies CritDamage (was CritChance).
@@ -39,6 +42,10 @@ public:
 	virtual void PostGameplayEffectExecute(const FGameplayEffectModCallbackData& Data) override;
 
 	mutable FDAOnOutOfHealth OnOutOfHealth;
+	mutable FDAOnPostureBroken OnPostureBroken;
+
+	/** Server: drops Shield and Health to zero and fires OnOutOfHealth once, as a killing blow would. For admin and scripted deaths. */
+	void ForceOutOfHealth(AActor* Instigator);
 
 	/** One hook for every damage hit in every world (infamy uses it to see who started a fight). Filter by world. */
 	static FDAOnAnyDamageTaken OnAnyDamageTakenNative;
@@ -85,6 +92,15 @@ public:
 	FGameplayAttributeData MaxMana;
 	DA_ATTRIBUTE_ACCESSORS(UDAAttributeSet, MaxMana)
 
+	/** Posture (stagger resistance). Drops when blocking hits or getting parried; breaking posture stuns the actor. */
+	UPROPERTY(BlueprintReadOnly, Category = "Combat", ReplicatedUsing = OnRep_Posture)
+	FGameplayAttributeData Posture;
+	DA_ATTRIBUTE_ACCESSORS(UDAAttributeSet, Posture)
+
+	UPROPERTY(BlueprintReadOnly, Category = "Combat", ReplicatedUsing = OnRep_MaxPosture)
+	FGameplayAttributeData MaxPosture;
+	DA_ATTRIBUTE_ACCESSORS(UDAAttributeSet, MaxPosture)
+
 	/** Percent (0-100) of incoming damage removed. */
 	UPROPERTY(BlueprintReadOnly, Category = "Combat", ReplicatedUsing = OnRep_DamageReduction)
 	FGameplayAttributeData DamageReduction;
@@ -105,8 +121,14 @@ public:
 	FGameplayAttributeData IncomingDamage;
 	DA_ATTRIBUTE_ACCESSORS(UDAAttributeSet, IncomingDamage)
 
+	/** Meta attribute: server-only posture damage consumed in PostGameplayEffectExecute. */
+	UPROPERTY(BlueprintReadOnly, Category = "Meta")
+	FGameplayAttributeData IncomingPostureDamage;
+	DA_ATTRIBUTE_ACCESSORS(UDAAttributeSet, IncomingPostureDamage)
+
 protected:
 	void HandleIncomingDamage(const FGameplayEffectModCallbackData& Data);
+	void HandleIncomingPostureDamage(const FGameplayEffectModCallbackData& Data);
 
 	/** Server: pulls Current down to NewMax when a max value drops below it (gear removed, debuff applied). */
 	void ClampCurrentToMax(const FGameplayAttribute& Current, float NewMax);
@@ -124,7 +146,10 @@ protected:
 	UFUNCTION() void OnRep_DamageReduction(const FGameplayAttributeData& OldValue) const;
 	UFUNCTION() void OnRep_CritChance(const FGameplayAttributeData& OldValue) const;
 	UFUNCTION() void OnRep_CritDamage(const FGameplayAttributeData& OldValue) const;
+	UFUNCTION() void OnRep_Posture(const FGameplayAttributeData& OldValue) const;
+	UFUNCTION() void OnRep_MaxPosture(const FGameplayAttributeData& OldValue) const;
 
 private:
 	bool bOutOfHealth = false;
+	bool bPostureBroken = false;
 };

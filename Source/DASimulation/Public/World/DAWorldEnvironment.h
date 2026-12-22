@@ -56,8 +56,9 @@ struct FDARegionWeather
  *
  * Time: the server reads the NPC simulation's clock (UDANpcSimulationSubsystem), so the date, the seasons, the moon,
  * the weather, the NPCs and every duration in the game share one world time at whatever ratio is running.
- * The sun and moon turn on their own, faster clock (UDAWorldEnvironmentSettings::SkyDayRealSeconds, two real hours
- * by default) so players see several dawns a session; only the time of day is split off, the date stays world time.
+ * By default the sun and moon follow the world clock too (one clock: NPCs work in daylight and go home at dark). A
+ * project can still give the sky its own faster day (UDAWorldEnvironmentSettings::SkyDayRealSeconds > 0); then only
+ * the sky's time of day is split off, and NPC hours no longer match the sun.
  * Clients are told both clocks and the ratio every couple of seconds and carry them forward on their own.
  * If the simulation is off, the actor keeps world time itself at the ratio in UDASimulationSettings.
  *
@@ -116,6 +117,33 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "DA|World")
 	FDAWeatherChangedSignature OnWeatherChanged;
 
+	// ---- Admin and scripted control (server only; each returns false and changes nothing on a client) ----
+
+	/**
+	 * Puts the sun and moon at Hour (0-24). With the sky on the world clock (the default) world time is skipped forward
+	 * to the next time it is that hour (never backwards), so NPCs follow; with a separate sky clock only the sky moves.
+	 */
+	bool AdminSetSkyHour(double Hour);
+
+	/**
+	 * Skips world time forward: the date, season, moon, weather and the hour NPCs keep their schedules by jump ahead.
+	 * The NPC simulation is not run through the skipped time (that would stall the server): needs and crafts carry
+	 * on from where they were, but shift work ends at once and NPCs choose again against the new hour.
+	 */
+	bool AdminAdvanceWorldTime(double WorldSeconds);
+
+	/** World seconds per real second (0 pauses). Goes to the NPC simulation's clock when it runs, else to this actor's own clock. */
+	bool AdminSetTimeRatio(float NewRatio);
+
+	/**
+	 * Sets the weather in Region (None = every region) to State from now for DurationWorldSeconds, then the
+	 * seeded sequence carries on. Starts the region if it had no weather yet.
+	 */
+	bool AdminForceWeather(FName Region, EDAWeatherState State, float Intensity, double DurationWorldSeconds);
+
+	/** Regions that have weather, in the order they started. */
+	TArray<FName> GetWeatherRegions() const;
+
 	/** Most regions the server will track. A guard against a bug filling the list, not a design limit. */
 	static constexpr int32 MaxRegions = 128;
 
@@ -138,6 +166,9 @@ private:
 	void RestartWeather();
 	void PublishTimeSync();
 
+	/** Server: tells the NPC simulation how far the world clock is ahead of its own, so NPC hours follow the sun. */
+	void SyncNpcClock();
+
 	const FDARegionWeather* FindRegion(FName Region) const;
 	void StartRegion(FName Region);
 
@@ -155,6 +186,8 @@ private:
 	double WorldOffsetSeconds = 0.0;
 	float ServerTimeRatio = 4.f;
 	double FallbackSeconds = 0.0;
+	/** Admin time ratio for the fallback clock (no simulation running). Negative = use the project setting. */
+	float FallbackRatioOverride = -1.f;
 	float SecondsSinceSync = 0.f;
 	TMap<FName, FDAWeatherTimeline> Timelines;
 

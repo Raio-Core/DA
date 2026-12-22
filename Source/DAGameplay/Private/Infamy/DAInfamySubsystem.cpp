@@ -11,22 +11,13 @@
 #include "Infamy/DAPowerRating.h"
 #include "Items/DAEquipmentComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
+#include "Persistence/DAInfamyPersistence.h"
+#include "Persistence/DAPersistenceSubsystem.h"
 #include "TimerManager.h"
 #include "Zones/DAZoneRiskSubsystem.h"
 
 namespace DAInfamySubsystemPrivate
 {
-	/** Coins * BasisPoints / 10000 without overflowing int64. */
-	int64 ApplyBasisPoints(int64 Coins, int32 BasisPoints)
-	{
-		if (Coins <= 0 || BasisPoints <= 0)
-		{
-			return 0;
-		}
-		const int64 Bps = FMath::Min(BasisPoints, 10000);
-		return (Coins / 10000) * Bps + ((Coins % 10000) * Bps) / 10000;
-	}
-
 	const TCHAR* BlockToString(EDABountyClaimBlock Block)
 	{
 		switch (Block)
@@ -47,6 +38,43 @@ UDAInfamySubsystem* UDAInfamySubsystem::Get(const UObject* WorldContextObject)
 {
 	const UWorld* World = WorldContextObject ? WorldContextObject->GetWorld() : nullptr;
 	return World ? World->GetSubsystem<UDAInfamySubsystem>() : nullptr;
+}
+
+bool UDAInfamySubsystem::ImportSaved(uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+{
+	const UWorld* World = GetWorld();
+	if (!World)
+	{
+		OutError = TEXT("no world");
+		return false;
+	}
+	FDAInfamyLedger LoadedLedger;
+	FDABountyPayouts LoadedPayouts;
+	if (!DAInfamyPersistence::Read(SavedVersion, Data, World->GetTimeSeconds(), LoadedLedger, LoadedPayouts, OutError))
+	{
+		return false;
+	}
+	// Normally nothing has happened yet when the save arrives. If something did (a late load), keep every coin the
+	// live state holds: owed payments carry over, and live player bounties are refunded to their funders.
+	LoadedPayouts.Owed.Append(Payouts.Owed);
+	for (const FDABounty& Live : Ledger.Board.Bounties)
+	{
+		if (Live.EscrowedCoins > 0 && Live.Funder.IsValid())
+		{
+			UE_LOG(LogDAGameplay, Warning, TEXT("Infamy: bounty %lld posted before the save loaded; refunding %lld coins to %s"),
+				Live.BountyId, Live.EscrowedCoins, *Live.Funder.ToString());
+			FDAOwedBountyPayment& Refund = LoadedPayouts.Owed.AddDefaulted_GetRef();
+			Refund.Player = Live.Funder;
+			Refund.Amount = Live.EscrowedCoins;
+			Refund.Reason = EDABountyCoinReason::PlayerBountyRefund;
+		}
+	}
+	Ledger = MoveTemp(LoadedLedger);
+	Payouts = MoveTemp(LoadedPayouts);
+	UE_LOG(LogDAGameplay, Log, TEXT("Infamy: restored %d records, %d bounties and %d owed payments (%lld coins held)"), Ledger.Records.Num(),
+		Ledger.Board.Bounties.Num(), Payouts.Owed.Num(), DAInfamyPersistence::CoinsHeld(Ledger, Payouts));
+	Payouts.PayOwed(CoinBank.Get());
+	return true;
 }
 
 bool UDAInfamySubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
@@ -118,11 +146,13 @@ void UDAInfamySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		DeathHandle = Zone->OnPlayerDiedNative.AddUObject(this, &UDAInfamySubsystem::HandlePlayerDied);
 		if (bInstallGearScorePowerRating)
 		{
-			Zone->SetPowerRatingProvider([](const ADAPlayerState& PlayerState) -> float
+			// Gear plus combat skill (Rules.PowerRating), read at the moment of death, before anything drops. Reads the
+			// rules each time, so a rules change applies to the next death.
+			TWeakObjectPtr<UDAInfamySubsystem> WeakSelf(this);
+			Zone->SetPowerRatingProvider([WeakSelf](const ADAPlayerState& PlayerState) -> float
 			{
-				const FDAItemCatalog* Catalog = UDAItemCatalogSubsystem::Get(&PlayerState);
-				const UDAEquipmentComponent* Equipment = PlayerState.GetEquipmentComponent();
-				return (Catalog && Equipment) ? FDAPowerRating::GearScore(*Catalog, Equipment->GetLayout(), Equipment->GetEquipment()) : 0.f;
+				const UDAInfamySubsystem* RatingSource = WeakSelf.Get();
+				return FDAPowerRating::RatePlayer(PlayerState, RatingSource ? RatingSource->Rules.PowerRating : FDAPowerRatingRules());
 			});
 		}
 	}
@@ -131,6 +161,30 @@ void UDAInfamySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		UE_LOG(LogDAGameplay, Error, TEXT("Infamy: no zone risk subsystem, so no deaths will be seen"));
 	}
 	DamageHandle = UDAAttributeSet::OnAnyDamageTakenNative.AddUObject(this, &UDAInfamySubsystem::HandleDamageTaken);
+
+	// Infamy, the bounty board (escrow is real coin) and owed payments go into the world checkpoint, next to the
+	// wallets they came from. Registered even if saving is off, so a server that turns saving on later finds it.
+	if (UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(this))
+	{
+		TWeakObjectPtr<UDAInfamySubsystem> WeakThis(this);
+		Persistence->RegisterWorldSection(DAInfamyPersistence::SectionId, DAInfamyPersistence::SectionVersion,
+			[WeakThis](TArray<uint8>& OutData)
+			{
+				const UDAInfamySubsystem* Self = WeakThis.Get();
+				const UWorld* World = Self ? Self->GetWorld() : nullptr;
+				if (!World)
+				{
+					return false;
+				}
+				DAInfamyPersistence::Write(Self->Ledger, Self->Payouts, World->GetTimeSeconds(), OutData);
+				return true;
+			},
+			[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+			{
+				UDAInfamySubsystem* Self = WeakThis.Get();
+				return Self && Self->ImportSaved(SavedVersion, Data, OutError);
+			});
+	}
 
 	LastTickTime = InWorld.GetTimeSeconds();
 	InWorld.GetTimerManager().SetTimer(TickHandle, this, &UDAInfamySubsystem::TickInfamy, FMath::Max(0.5f, TickIntervalSeconds), true);
@@ -153,6 +207,7 @@ void UDAInfamySubsystem::Deinitialize()
 	DamageHandle.Reset();
 	CoinBank.Reset();
 	AssociationProvider = nullptr;
+	ExtraAssociationProviders.Reset();
 	SanctionedKillProvider = nullptr;
 	OnBountyClaimedNative.Clear();
 	OnBountyPostedNative.Clear();
@@ -179,12 +234,7 @@ TArray<FDABounty> UDAInfamySubsystem::GetBountiesOn(const APlayerState* Player) 
 
 int64 UDAInfamySubsystem::GetOwedCoins(const FDAPlayerKey& Player) const
 {
-	int64 Total = 0;
-	for (const FOwedPayment& Payment : Owed)
-	{
-		Total += Payment.Player == Player ? Payment.Amount : 0;
-	}
-	return Total;
+	return Payouts.GetOwedCoins(Player);
 }
 
 // ---- Changes ----
@@ -199,10 +249,46 @@ void UDAInfamySubsystem::SetSeasonRule(const UDAPvPSeasonRule* NewRule)
 	UE_LOG(LogDAGameplay, Log, TEXT("Infamy: season rule is now '%s'"), *Season.SeasonId.ToString());
 }
 
+void UDAInfamySubsystem::SetExtraAssociationProvider(FName Source, FDAPlayerAssociationQuery InProvider)
+{
+	if (InProvider)
+	{
+		ExtraAssociationProviders.Add(Source, MoveTemp(InProvider));
+	}
+	else
+	{
+		ExtraAssociationProviders.Remove(Source);
+	}
+}
+
+FDAPlayerAssociationQuery UDAInfamySubsystem::MakeAssociationQuery() const
+{
+	if (ExtraAssociationProviders.Num() == 0)
+	{
+		return AssociationProvider;
+	}
+	// Copies, so the query stays valid for the whole kill even if a source is swapped while it runs.
+	return [Main = AssociationProvider, Extras = ExtraAssociationProviders](const FDAPlayerKey& A, const FDAPlayerKey& B)
+	{
+		if (Main && Main(A, B))
+		{
+			return true;
+		}
+		for (const auto& Extra : Extras)
+		{
+			if (Extra.Value && Extra.Value(A, B))
+			{
+				return true;
+			}
+		}
+		return false;
+	};
+}
+
 void UDAInfamySubsystem::SetCoinBank(TSharedPtr<IDABountyCoinBank> InBank)
 {
 	CoinBank = MoveTemp(InBank);
-	PayOwed();
+	Payouts.PayOwed(CoinBank.Get());
 }
 
 EDAPostBountyResult UDAInfamySubsystem::PostPlayerBounty(ADAPlayerState* Funder, const FDAPlayerKey& Target, int64 Coins)
@@ -212,27 +298,13 @@ EDAPostBountyResult UDAInfamySubsystem::PostPlayerBounty(ADAPlayerState* Funder,
 		return EDAPostBountyResult::NoAuthority;
 	}
 	const FDAPlayerKey FunderKey = FDAPlayerKey::FromPlayerState(Funder);
-	const EDAPostBountyResult Check = Ledger.CanPostPlayerBounty(FunderKey, Target, Coins, Rules);
-	if (Check != EDAPostBountyResult::Success)
+	// Escrow first (inside Payouts): the bounty goes up only once the coins have really left the funder.
+	int64 BountyId = 0;
+	const EDAPostBountyResult Result = Payouts.PostPlayerBounty(Ledger, CoinBank.Get(), FunderKey, Target, Coins,
+		GetWorld()->GetTimeSeconds(), Rules, &BountyId);
+	if (Result != EDAPostBountyResult::Success)
 	{
-		return Check;
-	}
-	if (!CoinBank)
-	{
-		return EDAPostBountyResult::NoCoinBank;
-	}
-	// Escrow first: the bounty goes up only once the coins have really left the funder.
-	if (!CoinBank->TakeCoins(FunderKey, Coins, EDABountyCoinReason::PlayerBountyEscrow))
-	{
-		return EDAPostBountyResult::NotEnoughCoins;
-	}
-
-	const double Now = GetWorld()->GetTimeSeconds();
-	const int64 BountyId = Ledger.AddPlayerBounty(FunderKey, Target, Coins, Now, Rules);
-	if (BountyId == 0)
-	{
-		Pay(FunderKey, Coins, EDABountyCoinReason::PlayerBountyRefund);
-		return EDAPostBountyResult::InvalidPlayer;
+		return Result;
 	}
 
 	UE_LOG(LogDAGameplay, Log, TEXT("Bounty %lld: %s put %lld coins on %s"), BountyId, *FunderKey.ToString(), Coins, *Target.ToString());
@@ -299,40 +371,19 @@ void UDAInfamySubsystem::HandlePlayerDied(const FDAPlayerDeathEvent& Event)
 
 	Report.bSanctionedWar = SanctionedKillProvider && SanctionedKillProvider(Report.Killer, Report.Victim, Event.Location);
 
-	const FDAKillResolution Result = Ledger.ResolveKill(Report, Rules, Season, AssociationProvider);
+	const FDAKillResolution Result = Ledger.ResolveKill(Report, Rules, Season, MakeAssociationQuery());
 	if (Result.bSanctionedWar)
 	{
 		UE_LOG(LogDAGameplay, Verbose, TEXT("Infamy: %s killed %s in a siege; no infamy"), *Report.Killer.ToString(), *Report.Victim.ToString());
 	}
 
-	// Pay the claims. A kill has one hunter, so the forfeit goes with the first automatic bounty claimed.
-	bool bForfeitDone = Result.TargetForfeitBasisPoints <= 0;
-	for (const FDABountyClaim& Claim : Result.Claims)
+	// Pay the claims (escrow, minted reward, and the forfeit with the first automatic bounty). Anything a wallet
+	// refuses is kept owed, never lost.
+	const FDABountyClaimPayout Payout = Payouts.PayClaims(Result, Report.Victim, CoinBank.Get());
+	for (int32 ClaimIndex = 0; ClaimIndex < Result.Claims.Num(); ++ClaimIndex)
 	{
-		int64 Paid = 0;
-		if (Claim.Bounty.EscrowedCoins > 0)
-		{
-			Pay(Claim.Hunter, Claim.Bounty.EscrowedCoins, EDABountyCoinReason::BountyRewardEscrow);
-			Paid += Claim.Bounty.EscrowedCoins;
-		}
-		if (Claim.Bounty.MintedReward > 0)
-		{
-			Pay(Claim.Hunter, Claim.Bounty.MintedReward, EDABountyCoinReason::BountyRewardMinted);
-			Paid += Claim.Bounty.MintedReward;
-		}
-		if (!bForfeitDone && Claim.Bounty.Source == EDABountySource::System)
-		{
-			bForfeitDone = true;
-			if (CoinBank)
-			{
-				const int64 Forfeit = DAInfamySubsystemPrivate::ApplyBasisPoints(CoinBank->GetCoins(Report.Victim), Result.TargetForfeitBasisPoints);
-				if (Forfeit > 0 && CoinBank->TakeCoins(Report.Victim, Forfeit, EDABountyCoinReason::TargetForfeit))
-				{
-					Pay(Claim.Hunter, Forfeit, EDABountyCoinReason::TargetForfeit);
-					Paid += Forfeit;
-				}
-			}
-		}
+		const FDABountyClaim& Claim = Result.Claims[ClaimIndex];
+		const int64 Paid = Payout.EarnedPerClaim.IsValidIndex(ClaimIndex) ? Payout.EarnedPerClaim[ClaimIndex] : 0;
 		UE_LOG(LogDAGameplay, Log, TEXT("Bounty %lld on %s claimed by %s for %lld coins"),
 			Claim.Bounty.BountyId, *Claim.Bounty.Target.ToString(), *Claim.Hunter.ToString(), Paid);
 		OnBountyClaimedNative.Broadcast(Claim, Paid);
@@ -430,48 +481,14 @@ void UDAInfamySubsystem::TickInfamy()
 	{
 		UE_LOG(LogDAGameplay, Log, TEXT("Bounty %lld on %s expired; refunding %lld coins to %s"), Bounty.BountyId, *Bounty.Target.ToString(),
 			Bounty.EscrowedCoins, *Bounty.Funder.ToString());
-		if (Bounty.EscrowedCoins > 0 && Bounty.Funder.IsValid())
-		{
-			Pay(Bounty.Funder, Bounty.EscrowedCoins, EDABountyCoinReason::PlayerBountyRefund);
-		}
 	}
-
-	PayOwed();
+	Payouts.RefundExpired(Expired, CoinBank.Get());
+	Payouts.PayOwed(CoinBank.Get());
 
 	for (const TPair<ADAPlayerState*, FDAPlayerKey>& Entry : Online)
 	{
 		RefreshNameplate(*Entry.Key, Entry.Value);
 	}
-}
-
-void UDAInfamySubsystem::Pay(const FDAPlayerKey& Player, int64 Amount, EDABountyCoinReason Reason)
-{
-	if (Amount <= 0 || !Player.IsValid())
-	{
-		return;
-	}
-	if (CoinBank && CoinBank->GiveCoins(Player, Amount, Reason))
-	{
-		return;
-	}
-	FOwedPayment& Payment = Owed.AddDefaulted_GetRef();
-	Payment.Player = Player;
-	Payment.Amount = Amount;
-	Payment.Reason = Reason;
-	UE_LOG(LogDAGameplay, Warning, TEXT("Infamy: %lld coins to %s kept owed (%s)"), Amount, *Player.ToString(),
-		CoinBank ? TEXT("bank refused") : TEXT("no coin bank yet"));
-}
-
-void UDAInfamySubsystem::PayOwed()
-{
-	if (!CoinBank || Owed.IsEmpty())
-	{
-		return;
-	}
-	Owed.RemoveAll([this](const FOwedPayment& Payment)
-	{
-		return CoinBank->GiveCoins(Payment.Player, Payment.Amount, Payment.Reason);
-	});
 }
 
 ADAPlayerState* UDAInfamySubsystem::FindOnlinePlayer(const FDAPlayerKey& Player) const
@@ -508,3 +525,28 @@ void UDAInfamySubsystem::RefreshNameplate(ADAPlayerState& PlayerState, const FDA
 		Component->SetServerState(Ledger.GetTier(Key, Rules), Ledger.Board.HasBountyOn(Key));
 	}
 }
+
+#if !UE_BUILD_SHIPPING
+bool UDAInfamySubsystem::DevSetInfamy(const APlayerState* Player, float NewInfamy)
+{
+	const FDAPlayerKey Key = FDAPlayerKey::FromPlayerState(Player);
+	if (!IsServerWorld() || !Key.IsValid() || !FMath::IsFinite(NewInfamy))
+	{
+		return false;
+	}
+	const float Clamped = FMath::Clamp(NewInfamy, 0.f, 1000000.f);
+	if (Clamped <= 0.f)
+	{
+		Ledger.Records.Remove(Key);
+	}
+	else
+	{
+		FDAInfamyRecord& Record = Ledger.Records.FindOrAdd(Key);
+		Record.Infamy = Clamped;
+		Record.SecondsUntilDecay = FMath::Max(0.f, Rules.DecayDelaySeconds);
+	}
+	UE_LOG(LogDAGameplay, Warning, TEXT("Infamy: DEV set %s to %.1f"), *Key.ToString(), Clamped);
+	RefreshNameplate(Key);
+	return true;
+}
+#endif

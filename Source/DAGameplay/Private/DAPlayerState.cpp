@@ -1,9 +1,12 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DAPlayerState.h"
+#include "Bank/DABankVault.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
+#include "Chat/DAChatComponent.h"
 #include "Guilds/DAGuildComponent.h"
+#include "Parties/DAPartyComponent.h"
 #include "Infamy/DAInfamyComponent.h"
 #include "Interaction/DAServerInteraction.h"
 #include "Items/DAEquipmentComponent.h"
@@ -11,6 +14,8 @@
 #include "Items/DAInventoryComponent.h"
 #include "Market/DAMarketComponent.h"
 #include "Loot/DALooterComponent.h"
+#include "Merchant/DAShopperComponent.h"
+#include "Skills/DASkillComponent.h"
 
 ADAPlayerState::ADAPlayerState()
 {
@@ -27,11 +32,16 @@ ADAPlayerState::ADAPlayerState()
 	InventoryComponent = CreateDefaultSubobject<UDAInventoryComponent>(TEXT("InventoryComponent"));
 	EquipmentComponent = CreateDefaultSubobject<UDAEquipmentComponent>(TEXT("EquipmentComponent"));
 	WalletComponent = CreateDefaultSubobject<UDAWalletComponent>(TEXT("WalletComponent"));
+	BankComponent = CreateDefaultSubobject<UDABankComponent>(TEXT("BankComponent"));
 	MarketComponent = CreateDefaultSubobject<UDAMarketComponent>(TEXT("MarketComponent"));
 	LooterComponent = CreateDefaultSubobject<UDALooterComponent>(TEXT("LooterComponent"));
 	InfamyComponent = CreateDefaultSubobject<UDAInfamyComponent>(TEXT("InfamyComponent"));
 	GuildComponent = CreateDefaultSubobject<UDAGuildComponent>(TEXT("GuildComponent"));
+	PartyComponent = CreateDefaultSubobject<UDAPartyComponent>(TEXT("PartyComponent"));
 	InteractionComponent = CreateDefaultSubobject<UDAInteractionComponent>(TEXT("InteractionComponent"));
+	ShopperComponent = CreateDefaultSubobject<UDAShopperComponent>(TEXT("ShopperComponent"));
+	ChatComponent = CreateDefaultSubobject<UDAChatComponent>(TEXT("ChatComponent"));
+	SkillComponent = CreateDefaultSubobject<UDASkillComponent>(TEXT("SkillComponent"));
 }
 
 UAbilitySystemComponent* ADAPlayerState::GetAbilitySystemComponent() const

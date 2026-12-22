@@ -2,6 +2,7 @@
 
 #include "DAAbilitySystemComponent.h"
 #include "Abilities/DAGameplayAbility.h"
+#include "Combat/DACombatTuning.h"
 #include "DAAttributeSet.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
@@ -71,7 +72,14 @@ void UDAAbilitySystemComponent::AbilityInputPressed(const FGameplayTag& InputTag
 		AbilitySpecInputPressed(Spec);
 		if (!Spec.IsActive())
 		{
-			TryActivateAbility(Spec.Handle);
+			if (TryActivateAbility(Spec.Handle))
+			{
+				RefusedInputs.RemoveTag(InputTag);
+			}
+			else
+			{
+				RefusedInputs.AddTag(InputTag);
+			}
 		}
 		else if (UGameplayAbility* Instance = Spec.GetPrimaryInstance())
 		{
@@ -81,12 +89,21 @@ void UDAAbilitySystemComponent::AbilityInputPressed(const FGameplayTag& InputTag
 	}
 }
 
+void UDAAbilitySystemComponent::RetryRefusedInput(const FGameplayTag& InputTag)
+{
+	if (InputTag.IsValid() && RefusedInputs.HasTagExact(InputTag))
+	{
+		AbilityInputPressed(InputTag);
+	}
+}
+
 void UDAAbilitySystemComponent::AbilityInputReleased(const FGameplayTag& InputTag)
 {
 	if (!InputTag.IsValid())
 	{
 		return;
 	}
+	RefusedInputs.RemoveTag(InputTag);
 	ABILITYLIST_SCOPE_LOCK();
 	for (FGameplayAbilitySpec& Spec : GetActivatableAbilities())
 	{
@@ -136,6 +153,7 @@ void UDAAbilitySystemComponent::StartStaminaRegen()
 
 	// A fresh spawn starts with no pending delay.
 	LastStaminaSpendTime = -1.0e9;
+	LastPostureDamageTime = -1.0e9;
 	LastStaminaRegenTime = World->GetTimeSeconds();
 	if (!World->GetTimerManager().IsTimerActive(StaminaRegenTimer))
 	{
@@ -174,6 +192,56 @@ void UDAAbilitySystemComponent::OnStaminaChanged(const FOnAttributeChangeData& D
 	}
 }
 
+void UDAAbilitySystemComponent::ServerDamagePosture(float Amount, AActor* PostureInstigator)
+{
+	const UDAAttributeSet* Attributes = GetSet<UDAAttributeSet>();
+	if (!IsOwnerActorAuthoritative() || !Attributes || !(Amount > 0.f) || Attributes->GetPosture() <= 0.f
+		|| HasMatchingGameplayTag(DAGameplayTags::State_PostureBroken))
+	{
+		return;
+	}
+	if (const UWorld* World = GetWorld())
+	{
+		LastPostureDamageTime = World->GetTimeSeconds();
+	}
+	const FGameplayAttribute PostureAttribute = UDAAttributeSet::GetPostureAttribute();
+	SetNumericAttributeBase(PostureAttribute, FMath::Max(0.f, GetNumericAttributeBase(PostureAttribute) - Amount));
+	if (Attributes->GetPosture() <= 0.f)
+	{
+		// The owner's handler sets State.PostureBroken, times it and restores posture afterwards.
+		Attributes->OnPostureBroken.Broadcast(PostureInstigator);
+	}
+}
+
+void UDAAbilitySystemComponent::ServerBreakPosture(AActor* PostureInstigator)
+{
+	ServerDamagePosture(TNumericLimits<float>::Max(), PostureInstigator);
+}
+
+void UDAAbilitySystemComponent::StepPostureRegen(float DeltaSeconds)
+{
+	const UWorld* World = GetWorld();
+	const UDAAttributeSet* Attributes = GetSet<UDAAttributeSet>();
+	if (!World || !Attributes || !IsOwnerActorAuthoritative()
+		|| HasMatchingGameplayTag(DAGameplayTags::State_Dead)
+		|| HasMatchingGameplayTag(DAGameplayTags::State_Downed)
+		|| HasMatchingGameplayTag(DAGameplayTags::State_PostureBroken)
+		|| HasMatchingGameplayTag(DAGameplayTags::State_Blocking))
+	{
+		return;
+	}
+	const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(CombatTuning);
+	const float Current = Attributes->GetPosture();
+	const float NewValue = FDACombatRules::ComputePostureRegen(Current, Attributes->GetMaxPosture(),
+		Tuning.PostureRegenPerSecond, Tuning.PostureRegenDelaySeconds,
+		static_cast<float>(World->GetTimeSeconds() - LastPostureDamageTime), DeltaSeconds);
+	if (NewValue > Current)
+	{
+		const FGameplayAttribute PostureAttribute = UDAAttributeSet::GetPostureAttribute();
+		SetNumericAttributeBase(PostureAttribute, GetNumericAttributeBase(PostureAttribute) + (NewValue - Current));
+	}
+}
+
 void UDAAbilitySystemComponent::TickStaminaRegen()
 {
 	const UWorld* World = GetWorld();
@@ -204,4 +272,6 @@ void UDAAbilitySystemComponent::TickStaminaRegen()
 		TGuardValue<bool> RegenGuard(bApplyingStaminaRegen, true);
 		SetNumericAttributeBase(StaminaAttribute, GetNumericAttributeBase(StaminaAttribute) + (NewValue - Current));
 	}
+
+	StepPostureRegen(DeltaSeconds);
 }

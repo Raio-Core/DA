@@ -2,8 +2,10 @@
 
 #include "DAUIHud.h"
 
+#include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
 #include "Blueprint/WidgetTree.h"
+#include "Combat/DALockOnComponent.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
 #include "Components/ProgressBar.h"
@@ -16,7 +18,13 @@
 #include "DAPlayerState.h"
 #include "DAUIHudLogic.h"
 #include "DAUIMapLogic.h"
+#include "DAUIMinimap.h"
+#include "DAUIMinimapSettings.h"
+#include "DAUIPartyFrame.h"
+#include "DAUISettings.h"
 #include "GameFramework/PlayerController.h"
+#include "Items/DAInventoryComponent.h"
+#include "World/DAWorldEnvironment.h"
 #include "DAUIWidgets.h"
 
 #define LOCTEXT_NAMESPACE "DAUIHud"
@@ -52,10 +60,17 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 		StaminaText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 13);
 		Vitals->AddChildToVerticalBox(StaminaText);
 		StaminaBar = MakeBar(*WidgetTree, Vitals, 320.f, 12.f, DAUIBuild::EBar::Stamina, FLinearColor(0.85f, 0.7f, 0.2f));
+		PostureText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 12);
+		Vitals->AddChildToVerticalBox(PostureText);
+		PostureBar = MakeBar(*WidgetTree, Vitals, 320.f, 8.f, DAUIBuild::EBar::Stamina, FLinearColor(0.92f, 0.55f, 0.18f));
 		ManaBar = MakeBar(*WidgetTree, Vitals, 320.f, 8.f, DAUIBuild::EBar::Mana, FLinearColor(0.4f, 0.35f, 0.85f));
 		ManaBar->SetVisibility(ESlateVisibility::Collapsed);
-		DodgeText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 14);
+		CombatStatusText = DAUIBuild::BoldText(*WidgetTree, FText::GetEmpty(), 14);
+		Vitals->AddChildToVerticalBox(CombatStatusText);
+		DodgeText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 12);
 		Vitals->AddChildToVerticalBox(DodgeText);
+		SupplyText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 12, DAUIBuild::DimTextColor());
+		Vitals->AddChildToVerticalBox(SupplyText);
 
 		UCanvasPanelSlot* VitalsSlot = Canvas->AddChildToCanvas(Vitals);
 		VitalsSlot->SetAnchors(FAnchors(0.f, 1.f, 0.f, 1.f));
@@ -63,13 +78,45 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 		VitalsSlot->SetPosition(FVector2D(24.f, -24.f));
 		VitalsSlot->SetAutoSize(true);
 
-		// Compass, top centre.
-		CompassText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 18, DAUIBuild::AccentColor());
-		UCanvasPanelSlot* CompassSlot = Canvas->AddChildToCanvas(CompassText);
-		CompassSlot->SetAnchors(FAnchors(0.5f, 0.f, 0.5f, 0.f));
-		CompassSlot->SetAlignment(FVector2D(0.5f, 0.f));
-		CompassSlot->SetPosition(FVector2D(0.f, 16.f));
-		CompassSlot->SetAutoSize(true);
+		// World Clock, Season & Weather, top centre (replaces redundant large compass; minimap has its own compass).
+		WorldClockText = DAUIBuild::BoldText(*WidgetTree, FText::GetEmpty(), 15, DAUIBuild::AccentColor());
+		UCanvasPanelSlot* ClockSlot = Canvas->AddChildToCanvas(WorldClockText);
+		ClockSlot->SetAnchors(FAnchors(0.5f, 0.f, 0.5f, 0.f));
+		ClockSlot->SetAlignment(FVector2D(0.5f, 0.f));
+		ClockSlot->SetPosition(FVector2D(0.f, 16.f));
+		ClockSlot->SetAutoSize(true);
+
+		// Lock-on target banner, below compass.
+		LockOnBox = WidgetTree->ConstructWidget<UVerticalBox>();
+		LockOnNameText = DAUIBuild::BoldText(*WidgetTree, FText::GetEmpty(), 15, DAUIBuild::AccentColor());
+		LockOnNameText->SetJustification(ETextJustify::Center);
+		LockOnBox->AddChildToVerticalBox(LockOnNameText);
+		LockOnHealthBar = MakeBar(*WidgetTree, LockOnBox, 260.f, 10.f, DAUIBuild::EBar::Health, FLinearColor(0.85f, 0.2f, 0.16f));
+		LockOnBox->SetVisibility(ESlateVisibility::Collapsed);
+		UCanvasPanelSlot* LockOnSlot = Canvas->AddChildToCanvas(LockOnBox);
+		LockOnSlot->SetAnchors(FAnchors(0.5f, 0.f, 0.5f, 0.f));
+		LockOnSlot->SetAlignment(FVector2D(0.5f, 0.f));
+		LockOnSlot->SetPosition(FVector2D(0.f, 48.f));
+		LockOnSlot->SetAutoSize(true);
+
+		// Toast banner, lower-centre.
+		ToastText = DAUIBuild::BoldText(*WidgetTree, FText::GetEmpty(), 16, DAUIBuild::AccentColor());
+		ToastText->SetJustification(ETextJustify::Center);
+		ToastText->SetVisibility(ESlateVisibility::Collapsed);
+		UCanvasPanelSlot* ToastSlot = Canvas->AddChildToCanvas(ToastText);
+		ToastSlot->SetAnchors(FAnchors(0.5f, 0.82f, 0.5f, 0.82f));
+		ToastSlot->SetAlignment(FVector2D(0.5f, 0.5f));
+		ToastSlot->SetAutoSize(true);
+
+		// Compact combat controls legend, bottom right.
+		ControlsText = DAUIBuild::Text(*WidgetTree,
+			LOCTEXT("ControlsLegend", "LMB Light  |  MMB Heavy  |  RMB Block/Parry  |  Alt Dodge  |  X Bandage  |  Tab Lock-On"),
+			12, DAUIBuild::DimTextColor());
+		UCanvasPanelSlot* ControlsSlot = Canvas->AddChildToCanvas(ControlsText);
+		ControlsSlot->SetAnchors(FAnchors(1.f, 1.f, 1.f, 1.f));
+		ControlsSlot->SetAlignment(FVector2D(1.f, 1.f));
+		ControlsSlot->SetPosition(FVector2D(-24.f, -20.f));
+		ControlsSlot->SetAutoSize(true);
 
 		// Interaction prompt, just below the centre of the screen.
 		PromptText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 20, DAUIBuild::AccentColor());
@@ -78,6 +125,29 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 		PromptSlot->SetAnchors(FAnchors(0.5f, 0.6f, 0.5f, 0.6f));
 		PromptSlot->SetAlignment(FVector2D(0.5f, 0.f));
 		PromptSlot->SetAutoSize(true);
+
+		// Minimap, in a corner the player picks (top right by default). It places its own slot from the saved layout.
+		if (GetDefault<UDAUIMinimapSettings>()->bEnabled)
+		{
+			Minimap = CreateWidget<UDAUIMinimap>(this, UDAUIMinimap::StaticClass());
+			if (Minimap)
+			{
+				Canvas->AddChildToCanvas(Minimap);
+			}
+		}
+
+		// Party frame, top left. It hides itself when there is no party and no invite.
+		const TSoftClassPtr<UDAUIPartyFrame>& FrameClassRef = GetDefault<UDAUISettings>()->PartyFrameClass;
+		TSubclassOf<UDAUIPartyFrame> FrameClass = FrameClassRef.IsNull() ? nullptr : FrameClassRef.LoadSynchronous();
+		PartyFrame = WidgetTree->ConstructWidget<UDAUIPartyFrame>(FrameClass ? FrameClass.Get() : UDAUIPartyFrame::StaticClass());
+		if (PartyFrame)
+		{
+			UCanvasPanelSlot* PartySlot = Canvas->AddChildToCanvas(PartyFrame);
+			PartySlot->SetAnchors(FAnchors(0.f, 0.f, 0.f, 0.f));
+			PartySlot->SetAlignment(FVector2D(0.f, 0.f));
+			PartySlot->SetPosition(FVector2D(24.f, 96.f));
+			PartySlot->SetAutoSize(true);
+		}
 
 		WidgetTree->RootWidget = Canvas;
 	}
@@ -93,14 +163,77 @@ void UDAUIHud::SetInteractionPrompt(const FText& Prompt)
 	}
 }
 
+void UDAUIHud::PushToast(const FText& Message, float DurationSeconds)
+{
+	if (ToastText)
+	{
+		ToastText->SetText(Message);
+		ToastText->SetRenderOpacity(1.f);
+		ToastText->SetVisibility(Message.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+		ToastTimeRemaining = Message.IsEmpty() ? 0.f : FMath::Max(0.5f, DurationSeconds);
+	}
+}
+
 void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 {
 	Super::NativeTick(MyGeometry, InDeltaTime);
 
+	if (ToastTimeRemaining > 0.f && ToastText)
+	{
+		ToastTimeRemaining = FMath::Max(0.f, ToastTimeRemaining - InDeltaTime);
+		if (ToastTimeRemaining <= 0.f)
+		{
+			ToastText->SetVisibility(ESlateVisibility::Collapsed);
+		}
+		else if (ToastTimeRemaining < 0.75f)
+		{
+			ToastText->SetRenderOpacity(ToastTimeRemaining / 0.75f);
+		}
+	}
+
+	if (WorldClockText)
+	{
+		if (const UDAWorldEnvironmentSubsystem* EnvSub = UDAWorldEnvironmentSubsystem::Get(this))
+		{
+			if (ADAWorldEnvironment* Env = EnvSub->GetEnvironment())
+			{
+				const FDASkyState Sky = Env->GetSkyState();
+				FDAWeatherReport Weather;
+				const TArray<FName> Regions = Env->GetWeatherRegions();
+				if (!Regions.IsEmpty())
+				{
+					Env->GetWeather(Regions[0], Weather);
+				}
+				WorldClockText->SetText(DAUIHudLogic::FormatWorldClock(
+					Sky.DayNumber, Sky.Season, Sky.Hour, Sky.Phase, Weather.State));
+			}
+		}
+	}
+
 	if (const APlayerController* PC = GetOwningPlayer())
 	{
-		const float Heading = DAUIMapLogic::HeadingDegrees(PC->GetControlRotation().Yaw);
-		CompassText->SetText(FText::FromString(FString::Printf(TEXT("%s  %03d"), DAUIMapLogic::HeadingLabel(Heading), FMath::RoundToInt(Heading) % 360)));
+		if (LockOnBox)
+		{
+			const APawn* Pawn = PC->GetPawn();
+			const UDALockOnComponent* LockOn = Pawn ? Pawn->FindComponentByClass<UDALockOnComponent>() : nullptr;
+			AActor* Target = LockOn ? LockOn->GetLockedTarget() : nullptr;
+			if (Target)
+			{
+				LockOnBox->SetVisibility(ESlateVisibility::HitTestInvisible);
+				LockOnNameText->SetText(FText::FromString(Target->GetName()));
+				if (const UAbilitySystemComponent* TargetASC = UAbilitySystemBlueprintLibrary::GetAbilitySystemComponent(Target))
+				{
+					bool bTargetAttr = false;
+					const float TargetHP = TargetASC->GetGameplayAttributeValue(UDAAttributeSet::GetHealthAttribute(), bTargetAttr);
+					const float TargetMaxHP = TargetASC->GetGameplayAttributeValue(UDAAttributeSet::GetMaxHealthAttribute(), bTargetAttr);
+					LockOnHealthBar->SetPercent(DAUIHudLogic::Fraction(TargetHP, TargetMaxHP));
+				}
+			}
+			else
+			{
+				LockOnBox->SetVisibility(ESlateVisibility::Collapsed);
+			}
+		}
 	}
 
 	const ADAPlayerState* PS = GetOwningPlayerState<ADAPlayerState>();
@@ -110,6 +243,16 @@ void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		return;
 	}
 
+	if (SupplyText)
+	{
+		if (const UDAInventoryComponent* Inv = PS->GetInventoryComponent())
+		{
+			const int32 Bandages = Inv->CountItem(FName(TEXT("Item_Bandage")));
+			const int32 Poultices = Inv->CountItem(FName(TEXT("Item_HealingPoultice")));
+			SupplyText->SetText(FText::FromString(FString::Printf(TEXT("[X] Bandages: %d  |  Poultices: %d"), Bandages, Poultices)));
+		}
+	}
+
 	bool bFound = false;
 	const float Health = ASC->GetGameplayAttributeValue(UDAAttributeSet::GetHealthAttribute(), bFound);
 	const float MaxHealth = ASC->GetGameplayAttributeValue(UDAAttributeSet::GetMaxHealthAttribute(), bFound);
@@ -117,6 +260,8 @@ void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	const float MaxShield = ASC->GetGameplayAttributeValue(UDAAttributeSet::GetMaxShieldAttribute(), bFound);
 	const float Stamina = ASC->GetGameplayAttributeValue(UDAAttributeSet::GetStaminaAttribute(), bFound);
 	const float MaxStamina = ASC->GetGameplayAttributeValue(UDAAttributeSet::GetMaxStaminaAttribute(), bFound);
+	const float Posture = ASC->GetGameplayAttributeValue(UDAAttributeSet::GetPostureAttribute(), bFound);
+	const float MaxPosture = ASC->GetGameplayAttributeValue(UDAAttributeSet::GetMaxPostureAttribute(), bFound);
 	const float Mana = ASC->GetGameplayAttributeValue(UDAAttributeSet::GetManaAttribute(), bFound);
 	const float MaxMana = ASC->GetGameplayAttributeValue(UDAAttributeSet::GetMaxManaAttribute(), bFound);
 
@@ -126,8 +271,27 @@ void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	ShieldBar->SetPercent(DAUIHudLogic::Fraction(Shield, MaxShield));
 	StaminaBar->SetPercent(DAUIHudLogic::Fraction(Stamina, MaxStamina));
 	StaminaText->SetText(FText::Format(LOCTEXT("Stamina", "Stamina {0} / {1}"), FText::AsNumber(FMath::FloorToInt(Stamina)), FText::AsNumber(FMath::FloorToInt(MaxStamina))));
+	if (PostureBar && PostureText)
+	{
+		PostureBar->SetPercent(DAUIHudLogic::Fraction(Posture, MaxPosture));
+		PostureText->SetText(FText::Format(LOCTEXT("Posture", "Posture {0} / {1}"), FText::AsNumber(FMath::FloorToInt(Posture)), FText::AsNumber(FMath::FloorToInt(MaxPosture))));
+	}
 	ManaBar->SetVisibility(MaxMana > 0.f ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	ManaBar->SetPercent(DAUIHudLogic::Fraction(Mana, MaxMana));
+
+	if (CombatStatusText)
+	{
+		const DAUIHudLogic::ECombatStatus CombatStatus = DAUIHudLogic::ResolveCombatStatus(
+			ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dead),
+			ASC->HasMatchingGameplayTag(DAGameplayTags::State_Downed),
+			ASC->HasMatchingGameplayTag(DAGameplayTags::State_PostureBroken),
+			ASC->HasMatchingGameplayTag(DAGameplayTags::State_Parrying),
+			ASC->HasMatchingGameplayTag(DAGameplayTags::State_Blocking),
+			ASC->HasMatchingGameplayTag(DAGameplayTags::State_Healing),
+			ASC->HasMatchingGameplayTag(DAGameplayTags::State_Invulnerable));
+		CombatStatusText->SetText(DAUIHudLogic::CombatStatusText(CombatStatus));
+		CombatStatusText->SetColorAndOpacity(FSlateColor(DAUIHudLogic::CombatStatusColor(CombatStatus)));
+	}
 
 	// The owning client's copy of these tags is predicted by the dodge ability and is cosmetic; the server decides hits.
 	const DAUIHudLogic::EDodgeState Dodge = DAUIHudLogic::ResolveDodgeState(

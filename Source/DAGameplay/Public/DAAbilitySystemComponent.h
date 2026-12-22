@@ -26,6 +26,12 @@ public:
 	void AbilityInputPressed(const FGameplayTag& InputTag);
 	void AbilityInputReleased(const FGameplayTag& InputTag);
 
+	/**
+	 * Owning client: if this input was pressed while its ability could not start (mid-swing, mid-dodge) and is still
+	 * held, try again now. Lets a guard raised a moment too early come up as soon as the swing ends.
+	 */
+	void RetryRefusedInput(const FGameplayTag& InputTag);
+
 	bool HasGrantedStartupAbilities() const { return bStartupAbilitiesGranted; }
 
 	/**
@@ -43,6 +49,15 @@ public:
 	void StartStaminaRegen();
 	void StopStaminaRegen();
 
+	/** Server only. Takes posture away; at zero it breaks (UDAAttributeSet::OnPostureBroken). Ignored while already broken. */
+	void ServerDamagePosture(float Amount, AActor* PostureInstigator);
+
+	/** Server only. Breaks posture outright, whatever is left of it. Ignored while already broken or if it has none. */
+	void ServerBreakPosture(AActor* PostureInstigator);
+
+	/** Server only. One step of posture recovery. The stamina timer calls it; owners without that timer (enemies) call it themselves. */
+	void StepPostureRegen(float DeltaSeconds);
+
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 protected:
@@ -50,15 +65,23 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Stamina", meta = (ClampMin = "0.02", UIMin = "0.05", UIMax = "0.5"))
 	float StaminaRegenInterval = 0.1f;
 
+	/** Optional combat tuning asset for posture regeneration rate and delay. */
+	UPROPERTY(EditDefaultsOnly, Category = "Combat")
+	TObjectPtr<class UDACombatTuningDataAsset> CombatTuning;
+
 private:
 	void TickStaminaRegen();
 	void OnStaminaChanged(const FOnAttributeChangeData& Data);
 
 	bool bStartupAbilitiesGranted = false;
 
+	/** Inputs held down whose ability refused to start. See RetryRefusedInput. */
+	FGameplayTagContainer RefusedInputs;
+
 	FTimerHandle StaminaRegenTimer;
 	FDelegateHandle StaminaChangedHandle;
 	double LastStaminaSpendTime = -1.0e9;
+	double LastPostureDamageTime = -1.0e9;
 	double LastStaminaRegenTime = 0.0;
 	bool bApplyingStaminaRegen = false;
 };

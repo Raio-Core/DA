@@ -7,6 +7,7 @@
 #include "DAUISettings.generated.h"
 
 class UDAUITheme;
+class UDAUIPartyFrame;
 class UTexture2D;
 
 /** Project Settings > Game > DarkAge UI. Which theme to use and how the map screen maps the world onto its picture. */
@@ -23,6 +24,10 @@ public:
 	/** The look of the screens. Unset or missing uses the plain built-in look. */
 	UPROPERTY(Config, EditAnywhere, Category = "Theme", meta = (AllowedClasses = "/Script/DAUI.DAUITheme"))
 	TSoftObjectPtr<UDAUITheme> Theme;
+
+	/** The party frame on the HUD. Set a Blueprint subclass of DAUIPartyFrame to restyle it; unset uses the C++ one. */
+	UPROPERTY(Config, EditAnywhere, Category = "HUD")
+	TSoftClassPtr<UDAUIPartyFrame> PartyFrameClass;
 
 	/** Picture drawn behind the map. Unset draws a flat parchment colour. */
 	UPROPERTY(Config, EditAnywhere, Category = "Map")
@@ -60,6 +65,10 @@ public:
 	/** Hide names of bodies behind walls or terrain (one line trace per visible name, a few times a second). */
 	UPROPERTY(Config, EditAnywhere, Category = "Nameplates")
 	bool bNameplatesNeedLineOfSight = true;
+
+	/** Show what an NPC says when it greets you ("Good day to you.") under its name for a few seconds. */
+	UPROPERTY(Config, EditAnywhere, Category = "Nameplates")
+	bool bShowNpcGreetings = true;
 
 	// ---- Talking ----
 

@@ -14,6 +14,7 @@ import unreal
 ROOT = "D:/Work Station/Projects/UE/DA"
 MAP = "/Game/DarkAge/Maps/Lvl_SunderedReach"
 SITES = ROOT + "/Data/World/sundered_reach_sites.json"
+LAND = json.load(open(ROOT + "/Data/World/sundered_reach_land.json"))["land"]   # made by survey_land.py
 R16 = ROOT + "/Saved/Terrain/sundered_reach.r16"
 N, SCALE_XY, SCALE_Z = 1009, 800.0, 200.0
 HALF = (N - 1) * SCALE_XY / 2.0
@@ -28,12 +29,14 @@ PLACEHOLDERS = {
 MESH, MAT = {}, {}
 
 # site kind -> founding population as (role, count); roles are DANpcArchetypePresets roles. Edit and re-run to change.
+# Farmers and labourers work the settlement's own fields and hen runs (ADASettlement.bPlanFarm plans them in code), and
+# the year test (DA.Simulation.WorldYear) mirrors this table in DAWorldYear::GetFoundingRoles: change both together.
 PEOPLE = {
-    "hamlet":  [("Labourer", 2), ("Cook", 1), ("Carpenter", 1)],
-    "village": [("Labourer", 3), ("Cook", 1), ("Carpenter", 1), ("Tanner", 1), ("Smith", 1), ("Soldier", 1)],
-    "town":    [("Labourer", 4), ("Cook", 2), ("Carpenter", 1), ("Tanner", 1), ("Smith", 2), ("Soldier", 3)],
-    "hold":    [("Labourer", 2), ("Cook", 1), ("Smith", 1), ("Soldier", 8)],
-    "city":    [("Labourer", 6), ("Cook", 3), ("Carpenter", 2), ("Tanner", 2), ("Smith", 2), ("Soldier", 6)],
+    "hamlet":  [("Labourer", 2), ("Farmer", 1), ("Cook", 1), ("Carpenter", 1)],
+    "village": [("Labourer", 3), ("Farmer", 2), ("Cook", 1), ("Carpenter", 1), ("Tanner", 1), ("Smith", 1), ("Soldier", 1)],
+    "town":    [("Labourer", 4), ("Farmer", 2), ("Cook", 2), ("Carpenter", 1), ("Tanner", 1), ("Smith", 2), ("Soldier", 3)],
+    "hold":    [("Labourer", 2), ("Farmer", 1), ("Cook", 1), ("Smith", 1), ("Soldier", 8)],
+    "city":    [("Labourer", 6), ("Farmer", 3), ("Cook", 3), ("Carpenter", 2), ("Tanner", 2), ("Smith", 2), ("Soldier", 6)],
 }
 # How far homes scatter around the site centre, in cm, by kind.
 SETTLEMENT_RADIUS = {"hamlet": 2000, "village": 3000, "town": 4500, "hold": 3500, "city": 6000}
@@ -53,7 +56,21 @@ def put_settlement(s):
         r.set_editor_property("count", n)
         roles.append(r)
     actor.set_editor_property("roles", roles)
+    put_land(actor, LAND.get(s["id"]))
     return actor
+
+
+def put_land(actor, land):
+    """Copies the survey (scripts/editor/survey_land.py) onto the settlement; packaged builds do not ship Data/World."""
+    if not land:
+        unreal.log_warning("no land survey for %s: run scripts/editor/survey_land.py" % actor.get_actor_label())
+        return
+    out = unreal.DATownLand()
+    out.set_editor_property("surveyed", True)
+    for name in ("fertility", "field_room", "woodland", "stone", "ore", "salt", "road_links"):
+        out.set_editor_property(name, land[name])
+    out.set_editor_property("water_distance_metres", float(land["water_m"]))
+    actor.set_editor_property("land", out)
 
 data = array.array("H")
 with open(R16, "rb") as f:
@@ -99,7 +116,9 @@ by_id = {s["id"]: s for s in plan["sites"]}
 rng = random.Random(plan.get("seed", 1))
 count = 0
 for s in plan["sites"]:
-    if s.get("layout"):         # hand-made places build themselves: the starting town is build_start_town.py
+    if s.get("layout"):         # its people only: the starting town's buildings come from build_start_town.py
+        put_settlement(s)
+        count += 1
         continue
     cx, cy = s["x"], s["y"]
     n = s["buildings"]

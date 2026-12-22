@@ -82,3 +82,11 @@ Desktop.ini
 /Content/AnimalVarietyPack/
 # MoCap Online Free Animation Pack (Fab): lives only on each machine, the repo is public.
 /Content/MCO_Mocap_Basics/
+# Easy Building System (Fab): tool work animations and tool props; lives only on each machine, the repo is public.
+/Content/EasyBuildingSystem/
+# Medieval Fantasy Kitchen Accessories (Fab): cook and market props; lives only on each machine.
+/Content/Medieval_Kitchen_Accesories_01/
+
+# Python bytecode
+__pycache__/
+*.pyc

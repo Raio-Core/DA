@@ -44,7 +44,7 @@ ground = town.Ground(stamped)
 place = town.Town(ground)
 
 outside = sum(1 for k, (a, b) in enumerate(zip(raw, stamped))
-              if a != b and not town.in_zone(-town.HALF + (k % town.N) * town.SCALE_XY, -town.HALF + (k // town.N) * town.SCALE_XY))
+              if a != b and not town.in_zone(-town.HALF + (k % town.N) * town.SCALE_XY, -town.HALF + (k // town.N) * town.SCALE_XY, town.RIM))
 check("terrain outside the town's area", outside == 0, "%d heights changed" % outside)
 
 # Buildings
@@ -93,8 +93,8 @@ hanging = 0
 for r, d in place.water:                    # a tile's outer edge must be underground or meet another tile
     for ar, ad in ((1, 0), (-1, 0), (0, 1), (0, -1)):
         if (math.floor(r / 15) + ar, math.floor(d / 15) + ad) not in tiles:
-            hanging += sum(ground.height(r + ar * 7.5 + ad * t, d + ad * 7.5 + ar * t) < town.WATER for t in (-7, -3.5, 0, 3.5, 7))
-check("no open water edges", hanging == 0, "%d edge points in the air" % hanging)
+            hanging += math.dist((r, d), town.JOIN) > 60.0 and sum(ground.height(r + ar * 7.5 + ad * t, d + ad * 7.5 + ar * t) < town.WATER for t in (-7, -3.5, 0, 3.5, 7))
+check("no open water edges", hanging == 0, "%d edge points in the air (the Longwater takes over at the lake's outlet)" % hanging)
 
 # Walking: one metre grid, from the player starts to the square; rivers count as closed, so it must use the roads and bridges
 blocked = set()

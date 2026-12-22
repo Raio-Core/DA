@@ -13,6 +13,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "SimulationNpc/DANpcAttentionComponent.h"
 #include "SimulationNpc/DASimulationNpc.h"
 
 namespace DAUINameplatesPrivate
@@ -141,7 +142,10 @@ void UDAUINameplates::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 			: 1.f;
 
 		UTextBlock* Label = Pool[Used++];
-		Label->SetText(Npc->GetTitle());
+		// A greeting shows under the name for a few seconds.
+		const UDANpcAttentionComponent* Attention = Settings->bShowNpcGreetings ? Npc->GetAttention() : nullptr;
+		const FText Bark = Attention ? Attention->GetActiveBark() : FText::GetEmpty();
+		Label->SetText(Bark.IsEmpty() ? Npc->GetTitle() : FText::Format(NSLOCTEXT("DAUINameplates", "TitleWithGreeting", "{0}\n\"{1}\""), Npc->GetTitle(), Bark));
 		Label->SetRenderOpacity(Alpha);
 		if (UCanvasPanelSlot* PanelSlot = Cast<UCanvasPanelSlot>(Label->Slot))
 		{

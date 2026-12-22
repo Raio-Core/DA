@@ -18,7 +18,7 @@ Everything runs on the server; clients see only each player's tier and whether a
 | `FDAInfamyLedger` | `Infamy/DAInfamyLedger.h` | Pure rules and state: gain, decay, posting, claims, anti-abuse |
 | `UDAInfamySubsystem` | `Infamy/DAInfamySubsystem.h` | World subsystem (server): feeds deaths and time to the ledger, moves coins, updates nameplates |
 | `UDAInfamyComponent` | `Infamy/DAInfamyComponent.h` | On `ADAPlayerState`; replicates tier and bounty flag to everyone |
-| `FDAPowerRating` | `Infamy/DAPowerRating.h` | Gear score used as the power rating on death events |
+| `FDAPowerRating` | `Infamy/DAPowerRating.h` | Gear score plus combat skill, the power rating on death events |
 
 All the rules live in `FDAInfamyLedger`, which touches no world, actor or coin, so every rule is covered by
 automation tests that run in a second (`DA.Gameplay.Infamy`).
@@ -141,19 +141,44 @@ class IDABountyCoinBank
 };
 ```
 
-Once both stacks are merged, a small adapter (about 40 lines, in DAGameplay next to the wallet) does it:
+`FDAWalletBountyBank` (`Economy/DAWalletBountyBank.h`) is that adapter. The infamy subsystem installs it on
+server worlds. It finds the connected `ADAPlayerState` for a key and uses its wallet. A player who isn't
+connected has no wallet, so `GiveCoins` returns false and the payment is kept owed and retried every tick.
+A connected player whose save isn't loaded or isn't written (still loading, the load failed, a second login with
+the same ID, or a session-only ID while saving runs) is treated as not connected too: posting is refused and
+payments stay owed until they're properly back. Otherwise coin could move between a wallet that won't be saved
+and the board, which is saved, and the next restart would duplicate or lose it.
 
-1. Find the online `ADAPlayerState` whose `FDAPlayerKey::FromPlayerState` matches, and use its wallet
-   component's server-only add and remove calls.
-2. For an offline player (a refund or a reward owed after logout), `GiveCoins` either writes through the server
-   persistence branch's store, or returns false; the infamy subsystem then keeps the amount owed and retries
-   every tick.
-3. Treat `BountyRewardMinted` as a faucet and `TargetForfeit` as a transfer in economy logs.
-4. Register it in the game mode or a game instance subsystem on the server:
-   `UDAInfamySubsystem::Get(this)->SetCoinBank(MakeShared<FDAWalletBountyBank>(GetWorld()));`
+Every coin movement goes through `FDABountyPayouts` (`Infamy/DABountyPayouts.h`), plain data the subsystem owns:
+
+- **Post:** check the rules, take the coins from the funder, and only then put the bounty up.
+- **Claim:** pay the hunter the escrow and any minted reward; with the first automatic bounty, take
+  `TargetForfeitBasisPoints` of the victim's coins first and then pay them to the hunter.
+- **Expiry:** refund the escrow to the funder.
+- **Refused payments** (offline, purse full, no bank yet) go into `Owed` and are retried every tick.
+
+No coin is created or lost there except the minted reward of an automatic bounty, which is the one faucet.
 
 Until a bank is set, claimed rewards are recorded as owed (`GetOwedCoins`) and paid as soon as one is set.
 Player-funded bounties can't be posted without a bank, because nothing could be escrowed.
+
+## Saving
+
+`DAInfamyPersistence` saves the ledger and the owed payments as the world section `DAInfamy`, registered by the
+infamy subsystem with `UDAPersistenceSubsystem`. It goes into the same atomic world checkpoint as the online
+players' wallets, so a coin that left a funder for the board is saved on exactly one side of that move.
+
+- **Saved:** every infamy record, the bounty board in board order, recent kills and claims (anti-abuse), owed
+  payments.
+- **Not saved:** live fights for self-defence. A restart disconnects everyone, so those fights are over.
+- **Times:** world time restarts at zero with every server start, so bounty times and history are saved relative
+  to the moment of saving and rebased at load. A bounty with 2 days left still has 2 days left. One that was
+  already past due is refunded on the first tick.
+- **Checks on load:** keys, ids below `NextBountyId`, one automatic bounty per target, escrow only on player
+  bounties, no negative or non-finite numbers, no coin total that overflows. A section that fails any check is
+  refused whole, and the persistence layer keeps the original bytes so nothing is lost while someone fixes it.
+- **Late load:** if a bounty was posted before the save arrived, its escrow is refunded to its funder and the save
+  wins.
 
 ## Season rule
 
@@ -161,6 +186,9 @@ Player-funded bounties can't be posted without a bank, because nothing could be 
 bonuses, a decay multiplier (0 = no decay this season), a bounty reward multiplier, and free-form `RuleTags` for
 other systems. The active one comes from config and can be swapped at runtime with `SetSeasonRule`. Neutral
 defaults change nothing.
+
+The same asset now also carries loot and PvP damage numbers, and `UDASeasonSubsystem` switches it on a UTC season
+calendar; see [14-Seasonal-PvP-Rules.md](14-Seasonal-PvP-Rules.md). Without a calendar, the `SeasonRule` below still applies.
 
 ```ini
 [/Script/DAGameplay.DAInfamySubsystem]
@@ -184,10 +212,21 @@ leave the server. UI binds to `OnNameplateChanged`.
 
 ## Power rating
 
-`FDAPowerRating::GearScore` sums `EquippedEffectLevel` over the gear that grants stats, using the same rule as
-gear stats (Tether gear counts only while it stands in for an empty regular slot). It is a first rating:
-classless skill totals should be added once progression exists. Anything else can replace it with
-`UDAZoneRiskSubsystem::SetPowerRatingProvider` (set `bInstallGearScorePowerRating=False`).
+Power = gear score x `GearWeight` + combat skill, tuned by `FDAInfamyRules::PowerRating` (`FDAPowerRatingRules`)
+and read at the moment of death, before anything drops.
+
+- **Gear score** (`FDAPowerRating::GearScore`) sums `EquippedEffectLevel` over the gear that grants stats, using the
+  same rule as gear stats (Tether gear counts only while it stands in for an empty regular slot).
+- **Combat skill** (`CombatSkillFraction`, `SkillScore`): the best combat skill's progress (0 at level 1, 1 at its
+  top level) plus `SecondarySkillShare` (0.1) of each other combat skill's progress, capped at 1, then
+  `SkillPowerAtMax` (15) x fraction ^ `SkillCurveExponent` (0.5). Non-combat skills never count.
+
+Why: rated by gear alone, a veteran in cheap gear scored as weak and could prey on newcomers without the gap
+penalty. The square-root curve keeps veterans close to each other (level 90 vs 60 in the same gear is about 1.12x,
+under `MinRelativeGap`) while a veteran and a newcomer stay far apart (level 80 vs 1 in ten level 1 items is 23.4
+vs 10, past `FullRelativeGap`). Zone tiers, season modifiers, self-defence and sieges are unchanged: they act on
+the gap exactly as before. `bIncludeCombatSkill=False` goes back to gear only. Anything else can replace the rating
+with `UDAZoneRiskSubsystem::SetPowerRatingProvider` (set `bInstallGearScorePowerRating=False`).
 
 ## Hooks for later
 
@@ -195,8 +234,6 @@ classless skill totals should be added once progression exists. Anything else ca
   subsystem and the guild system should plug in here.
 - **NPC rumour:** `OnInfamyTierChangedNative` and `OnBountyPostedNative` are the events an NPC memory and rumour
   system can listen to, so NPCs near a crime hear of it and the news degrades as it spreads.
-- **Persistence:** `GetLedger()` is plain data. Save records, the board (escrow is real coin) and owed
-  payments. Bounty expiry and anti-abuse history use world time; save remaining seconds, not absolute times.
 - **Defending allies:** extend self-defence so killing someone who attacked your guildmate or party counts too,
   once groups exist (use the association provider).
 
@@ -206,4 +243,13 @@ classless skill totals should be added once progression exists. Anything else ca
 outlaws and associates, season modifiers, the cap, tier thresholds and validation, decay and its delay,
 threshold bounties and raises, distinct-victim scaling, claims, funder and target blocks, associates, repeat
 kills, the claim cooldown, self-defence (a weaker attacker who loses gives no infamy, fights expire when quiet,
-a kill ends the fight), player bounty validation and expiry. `DA.Gameplay.Infamy.Power` covers the gear score.
+a kill ends the fight), player bounty validation and expiry. `DA.Gameplay.Infamy.Power` covers the gear score; `DA.Gameplay.Infamy.Power.Skill.*`
+(`DAPowerRatingSkillTests.cpp`) covers combat skill, diminishing returns, validation, the veteran in cheap gear,
+veterans staying peers, zones and seasons, and self-defence.
+
+`DA.Gameplay.Infamy.Payouts.*` (`DABountyPayoutTests.cpp`) run the coin flow against an in-memory bank: escrow on
+post, insufficient funds changing nothing, claims paying the hunter, the minted reward and forfeit, refunds on
+expiry, refused payments kept owed and paid exactly once, and that coins are conserved throughout.
+`DA.Gameplay.Infamy.WalletBank.*` cover the wallet adapter. `DA.Gameplay.Persistence.Infamy.*`
+(`DAInfamyPersistenceTests.cpp`) cover the save: round trip with times rebased, the same bytes for the same
+data, refusal of damaged or impossible data, and escrow surviving a restart and being refunded on time.

@@ -93,14 +93,14 @@ bool FDAWeaponPresetTradeoffTest::RunTest(const FString& Parameters)
 	}
 
 	const FDAWeaponStats Dagger = FDAWeaponRules::MakePreset(EDAWeaponKind::Dagger);
-	const FDAWeaponStats Sword = FDAWeaponRules::MakePreset(EDAWeaponKind::Sword);
+	const FDAWeaponStats SwordStats = FDAWeaponRules::MakePreset(EDAWeaponKind::Sword);
 	const FDAWeaponStats Axe = FDAWeaponRules::MakePreset(EDAWeaponKind::Axe);
 	const FDAWeaponStats Spear = FDAWeaponRules::MakePreset(EDAWeaponKind::Spear);
 	const FDAWeaponStats Bow = FDAWeaponRules::MakePreset(EDAWeaponKind::Bow);
 
-	TestTrue(TEXT("Spear outreaches sword outreaches dagger"), Spear.Reach > Sword.Reach && Sword.Reach > Dagger.Reach);
-	TestTrue(TEXT("Dagger is the fastest melee swing"), Dagger.SwingDuration < Sword.SwingDuration && Dagger.SwingDuration < Axe.SwingDuration);
-	TestTrue(TEXT("Axe hits hardest but costs most stamina"), Axe.BaseDamage > Sword.BaseDamage && Axe.StaminaCost > Sword.StaminaCost);
+	TestTrue(TEXT("Spear outreaches sword outreaches dagger"), Spear.Reach > SwordStats.Reach && SwordStats.Reach > Dagger.Reach);
+	TestTrue(TEXT("Dagger is the fastest melee swing"), Dagger.SwingDuration < SwordStats.SwingDuration && Dagger.SwingDuration < Axe.SwingDuration);
+	TestTrue(TEXT("Axe hits hardest but costs most stamina"), Axe.BaseDamage > SwordStats.BaseDamage && Axe.StaminaCost > SwordStats.StaminaCost);
 	TestTrue(TEXT("Bow is ranged and uses arrows"), Bow.bRanged && Bow.AmmoItemId == FName(TEXT("Item_Arrow")));
 
 	// No melee weapon is simply better: damage per second stays within 30% across the kinds.
@@ -114,10 +114,10 @@ bool FDAWeaponPresetTradeoffTest::RunTest(const FString& Parameters)
 	}
 	TestTrue(*FString::Printf(TEXT("Melee DPS spread %.1f..%.1f within 30%%"), MinDps, MaxDps), MaxDps <= MinDps * 1.3f);
 
-	FDAWeaponStats Bad = Sword;
+	FDAWeaponStats Bad = SwordStats;
 	Bad.SwingDuration = Bad.HitDelay * 0.5f;
 	TestFalse(TEXT("Swing shorter than its hit delay is rejected"), FDAWeaponRules::Validate(Bad).IsEmpty());
-	Bad = Sword;
+	Bad = SwordStats;
 	Bad.AmmoItemId = TEXT("Item_Arrow");
 	TestFalse(TEXT("Melee weapon with ammo is rejected"), FDAWeaponRules::Validate(Bad).IsEmpty());
 	return true;

@@ -150,8 +150,8 @@ def build_sites(settlements, sites_path):
         plan = json.load(f)
     by_id = {v[0]: k for k, v in FACTIONS.items()}
     kind_rank = {"city": 0, "hold": 1, "town": 2, "village": 3, "hamlet": 4}
-    known = {(s["name"], s["faction"]): s["known_for"] for s in settlements}
-    used, out = {s["name"] for s in plan["sites"] if s.get("name")}, OrderedDict()       # a site may bring its own name
+    known = {s["name"]: s["known_for"] for s in settlements}
+    used, out = set(), OrderedDict()
     sites = sorted(plan["sites"], key=lambda s: (s["faction"], kind_rank.get(s["kind"], 9), s["id"]))
     for site in sites:
         pack = by_id.get(site["faction"])
@@ -159,14 +159,14 @@ def build_sites(settlements, sites_path):
             continue
         pool = MAP_TOWNS.get(pack, []) if kind_rank.get(site["kind"], 9) <= 2 else []
         pool = pool + [s["name"] for s in settlements if s["faction"] == pack]
-        name = site.get("name") or next(n for n in pool if n not in used)
+        name = next(n for n in pool if n not in used)
         used.add(name)
         out[site["id"]] = OrderedDict([
             ("Name", name),
             ("Region", "Region_" + pascal(name)),
             ("Faction", site["faction"]),
             ("Kind", site["kind"]),
-            ("KnownFor", known.get((name, pack), "")),
+            ("KnownFor", known.get(name, "")),
         ])
     return OrderedDict(sorted(out.items()))
 
