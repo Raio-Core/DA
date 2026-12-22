@@ -34,7 +34,7 @@ struct DALIVELIHOODS_API FDATownPlotView
 	float Progress = 0.f;
 	/** World days since the stage last changed. */
 	double DaysInStage = 0.0;
-	/** Never touched (hand-made places), but it counts as a building if it stands. */
+	/** Never touched, but it counts as a building if it stands: placed houses, and free ground that cannot be built on. */
 	bool bProtected = false;
 };
 
@@ -89,13 +89,47 @@ struct DALIVELIHOODS_API FDATownPlotRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plots", meta = (ClampMin = "0.1"))
 	float BuildDays = 4.f;
 
+	/** Distance between neighbouring plots. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground", meta = (ClampMin = "500.0", Units = "cm"))
+	float PlotSpacing = 1700.f;
+
+	/** Half depth and half width of a plot. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground", meta = (ClampMin = "100.0", Units = "cm"))
+	FVector2D PlotHalfExtent = FVector2D(550.0, 500.0);
+
+	/** Open ground kept around the heart of the town. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground", meta = (ClampMin = "0.0", Units = "cm"))
+	float OpenMiddle = 1500.f;
+
+	/** Half the width kept clear along a road, measured to the plot's corner. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ground", meta = (ClampMin = "0.0", Units = "cm"))
+	float RoadHalfWidth = 300.f;
+
 	/** World days a boarded-up building stands before it falls in. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plots", meta = (ClampMin = "0.0"))
 	float RuinAfterDays = 20.f;
 };
 
+/** Ground a town could build on. */
+struct DALIVELIHOODS_API FDATownPlotSite
+{
+	/** <Region>_Plot<east><north> in grid steps, e.g. Region_town_01_Plot-2+1. Names a place, so new settings never swap plots. */
+	FName Key;
+	/** At the height of the town's centre; the real ground is found when building starts. */
+	FVector Location = FVector::ZeroVector;
+	/** Faces the heart of the town. */
+	double Yaw = 0.0;
+	bool bOnRoad = false;
+};
+
 struct DALIVELIHOODS_API FDATownPlotPlanner
 {
+	/**
+	 * A town's building ground, nearest the heart first: a loose grid out to Radius, with the middle kept open. RoadsOut are
+	 * directions roads leave in; plots across one are marked. Always the same for the same town.
+	 */
+	static TArray<FDATownPlotSite> PlanSites(FName TownRegion, const FVector& Centre, float Radius, const TArray<FVector2D>& RoadsOut, const FDATownPlotRules& Rules);
+
 	/**
 	 * Today's steps, at most one per plot. A town starts, reoccupies or boards up at most one building a day, so change
 	 * can be watched. FoundedBuildings is how many it was founded with. Town.Latest must be today's count.

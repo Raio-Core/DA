@@ -197,4 +197,41 @@ bool FDATownPlotDeclineTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDATownPlotGroundTest, "DA.Livelihoods.Towns.Plots.Ground", DALivelihoodTests::Flags)
+
+bool FDATownPlotGroundTest::RunTest(const FString& Parameters)
+{
+	using namespace DATownPlotTests;
+	const FDATownPlotRules Rules;
+	const FName Mill(TEXT("Region_Mill"));
+	const FVector Centre(100000.0, -50000.0, 300.0);
+	const TArray<FVector2D> Roads = {FVector2D(1.0, 0.0)};
+	const TArray<FDATownPlotSite> Sites = FDATownPlotPlanner::PlanSites(Mill, Centre, 4500.f, Roads, Rules);
+	const TArray<FDATownPlotSite> Again = FDATownPlotPlanner::PlanSites(Mill, Centre, 4500.f, Roads, Rules);
+	TestTrue(TEXT("A town has room to grow"), Sites.Num() >= 12);
+	bool bSame = Sites.Num() == Again.Num();
+	bool bApart = true;
+	bool bOrdered = true;
+	int32 NumOnRoad = 0;
+	double Last = Rules.OpenMiddle;
+	for (int32 Index = 0; Index < Sites.Num(); ++Index)
+	{
+		const FDATownPlotSite& Site = Sites[Index];
+		bSame = bSame && Site.Key == Again[Index].Key && Site.Location == Again[Index].Location;
+		const double Distance = (Site.Location - Centre).Size();
+		bOrdered &= Distance >= Last && Distance <= 4500.0;
+		Last = Distance;
+		NumOnRoad += Site.bOnRoad ? 1 : 0;
+		for (int32 Other = 0; Other < Index; ++Other)
+		{
+			bApart &= Site.Key != Sites[Other].Key && (Site.Location - Sites[Other].Location).Size() >= 2.0 * Rules.PlotHalfExtent.Size();
+		}
+	}
+	TestTrue(TEXT("Always the same plots"), bSame);
+	TestTrue(TEXT("Nearest first, none in the middle or outside"), bOrdered);
+	TestTrue(TEXT("No two plots can touch"), bApart);
+	TestTrue(TEXT("Only the plots across the road are marked"), NumOnRoad > 0 && NumOnRoad <= 3);
+	return true;
+}
+
 #endif

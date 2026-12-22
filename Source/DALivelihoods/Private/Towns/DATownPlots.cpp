@@ -1,6 +1,50 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Towns/DATownPlots.h"
+#include "Misc/Crc.h"
+
+TArray<FDATownPlotSite> FDATownPlotPlanner::PlanSites(FName TownRegion, const FVector& Centre, float Radius, const TArray<FVector2D>& RoadsOut, const FDATownPlotRules& Rules)
+{
+	TArray<FDATownPlotSite> Out;
+	const double Spacing = FMath::Max(500.0, static_cast<double>(Rules.PlotSpacing));
+	const double Corner = Rules.PlotHalfExtent.Size();
+	const int32 Reach = FMath::FloorToInt32(FMath::Max(0.0, static_cast<double>(Radius)) / Spacing);
+	for (int32 East = -Reach; East <= Reach; ++East)
+	{
+		for (int32 North = -Reach; North <= Reach; ++North)
+		{
+			FDATownPlotSite Site;
+			const FString Key = FString::Printf(TEXT("%s_Plot%+d%+d"), *TownRegion.ToString(), East, North);
+			Site.Key = FName(*Key);
+			// A little out of line, but never by so much that two plots could touch.
+			const uint32 Roll = FCrc::StrCrc32(*Key);
+			const double Loose = FMath::Max(0.0, FMath::Min(200.0, Spacing * 0.5 - Corner));
+			const FVector2D Flat(East * Spacing + ((Roll & 0xFF) / 255.0 - 0.5) * Loose, North * Spacing + (((Roll >> 8) & 0xFF) / 255.0 - 0.5) * Loose);
+			const double Distance = Flat.Size();
+			if (Distance > Radius || Distance < Rules.OpenMiddle)
+			{
+				continue;
+			}
+			Site.Location = Centre + FVector(Flat.X, Flat.Y, 0.0);
+			Site.Yaw = FMath::RadiansToDegrees(FMath::Atan2(-Flat.Y, -Flat.X)) + (((Roll >> 16) & 0xFF) / 255.0 - 0.5) * 20.0;
+			for (const FVector2D& Road : RoadsOut)
+			{
+				const FVector2D Along = Road.GetSafeNormal();
+				const double Forward = Flat.X * Along.X + Flat.Y * Along.Y;
+				const double Aside = FMath::Abs(Flat.X * Along.Y - Flat.Y * Along.X);
+				Site.bOnRoad |= Forward > 0.0 && Aside < Rules.RoadHalfWidth + Corner;
+			}
+			Out.Add(MoveTemp(Site));
+		}
+	}
+	Out.Sort([&Centre](const FDATownPlotSite& A, const FDATownPlotSite& B)
+	{
+		const double DistA = (A.Location - Centre).SizeSquared();
+		const double DistB = (B.Location - Centre).SizeSquared();
+		return DistA != DistB ? DistA < DistB : A.Key.LexicalLess(B.Key);
+	});
+	return Out;
+}
 
 int32 FDATownPlotPlanner::CountNeeded(const FDATownState& Town, int32 FoundedBuildings, float Extra)
 {
