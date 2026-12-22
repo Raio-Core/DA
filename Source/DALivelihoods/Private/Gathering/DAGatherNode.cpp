@@ -51,9 +51,9 @@ ADAGatherNode::ADAGatherNode()
 	SetNetUpdateFrequency(1.f);
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	RootComponent = Mesh;
-	// An engine shape until the level or a Blueprint gives it a real mesh: the interaction prompt is a visibility sweep,
-	// so a node with no mesh (the ones UDAWorldPopulatorSubsystem spawns) could never be found.
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> PlaceholderMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	// An engine shape until a Blueprint gives it a real mesh: without one, a node made at runtime is invisible and the
+	// interaction prompt (a visibility sweep) can never find it.
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> PlaceholderMesh(TEXT("/Engine/BasicShapes/Cone.Cone"));
 	if (PlaceholderMesh.Succeeded())
 	{
 		Mesh->SetStaticMesh(PlaceholderMesh.Object);
