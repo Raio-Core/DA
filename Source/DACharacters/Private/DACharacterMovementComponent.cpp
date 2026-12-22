@@ -3,8 +3,15 @@
 #include "DACharacterMovementComponent.h"
 #include "AbilitySystemInterface.h"
 #include "AbilitySystemComponent.h"
+#include "Combat/DACombatTuning.h"
+#include "Components/CapsuleComponent.h"
 #include "DAAttributeSet.h"
+#include "DAGameplayTags.h"
+#include "Dice/DADiceSubsystem.h"
+#include "Engine/World.h"
 #include "GameFramework/Character.h"
+#include "Items/DAWeaponTypes.h"
+#include "Skills/DASkillComponent.h"
 
 UDACharacterMovementComponent::UDACharacterMovementComponent()
 {
@@ -32,13 +39,49 @@ bool UDACharacterMovementComponent::IsSprintingNow() const
 
 float UDACharacterMovementComponent::GetMaxSpeed() const
 {
-	const float Speed = Super::GetMaxSpeed();
+	float Speed = Super::GetMaxSpeed();
+	if (const IAbilitySystemInterface* Owner = Cast<IAbilitySystemInterface>(CharacterOwner))
+	{
+		if (const UAbilitySystemComponent* ASC = Owner->GetAbilitySystemComponent())
+		{
+			FGameplayTagContainer OwnedTags;
+			ASC->GetOwnedGameplayTags(OwnedTags);
+			Speed *= FDACombatRules::GetArmourMoveSpeedMultiplier(FDAWeaponRules::ArmourFromTags(OwnedTags));
+			if (OwnedTags.HasTagExact(DAGameplayTags::State_Downed))
+			{
+				Speed *= 0.35f;
+			}
+			else if (OwnedTags.HasTagExact(DAGameplayTags::State_Blocking))
+			{
+				Speed *= 0.55f;
+			}
+		}
+	}
 	return (MovementMode == MOVE_Walking && bWantsToSprint && bSprintActive) ? Speed * SprintSpeedMultiplier : Speed;
 }
 
 void UDACharacterMovementComponent::UpdateCharacterStateBeforeMovement(float DeltaSeconds)
 {
 	Super::UpdateCharacterStateBeforeMovement(DeltaSeconds);
+
+	if (bIsVaulting && CharacterOwner)
+	{
+		VaultElapsed += DeltaSeconds;
+		const float Alpha = FMath::Clamp(VaultElapsed / FMath::Max(VaultDuration, 0.05f), 0.f, 1.f);
+		const float OneMinus = 1.f - Alpha;
+		const FVector Pos = (OneMinus * OneMinus) * VaultStartPos
+			+ (2.f * OneMinus * Alpha) * VaultApexPos
+			+ (Alpha * Alpha) * VaultEndPos;
+		CharacterOwner->SetActorLocation(Pos, false, nullptr, ETeleportType::TeleportPhysics);
+		Velocity = VaultExitForward * 240.f;
+
+		if (Alpha >= 1.f)
+		{
+			bIsVaulting = false;
+			SetMovementMode(MOVE_Walking);
+		}
+		return;
+	}
 
 	if (!bWantsToSprint)
 	{
@@ -56,6 +99,119 @@ void UDACharacterMovementComponent::UpdateCharacterStateBeforeMovement(float Del
 		bSprintActive = false;
 		bWantsToSprint = false;
 	}
+}
+
+bool UDACharacterMovementComponent::TryVaultOrMantle()
+{
+	if (bIsVaulting || !CharacterOwner || !GetWorld())
+	{
+		return false;
+	}
+
+	const UCapsuleComponent* Capsule = CharacterOwner->GetCapsuleComponent();
+	if (!Capsule)
+	{
+		return false;
+	}
+
+	const float HalfHeight = Capsule->GetScaledCapsuleHalfHeight();
+	const float Radius = Capsule->GetScaledCapsuleRadius();
+	const FVector ActorLoc = CharacterOwner->GetActorLocation();
+	const float BottomZ = ActorLoc.Z - HalfHeight;
+	const FVector Forward = CharacterOwner->GetActorForwardVector().GetSafeNormal2D();
+	if (Forward.IsNearlyZero())
+	{
+		return false;
+	}
+
+	UDASkillComponent* SkillComp = UDASkillComponent::FindFor(CharacterOwner);
+	const int32 AcrobaticsLevel = SkillComp ? SkillComp->GetSkillLevel(FName(TEXT("Skill_Acrobatics"))) : 1;
+	const float MaxMantleHeight = BaseMaxMantleHeight + static_cast<float>(AcrobaticsLevel) * 0.45f;
+
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DAVaultTrace), false, CharacterOwner);
+	const FVector TraceStart = FVector(ActorLoc.X, ActorLoc.Y, BottomZ + MinVaultHeight + 15.f);
+	const FVector TraceEnd = TraceStart + Forward * VaultTraceDistance;
+
+	FHitResult ForwardHit;
+	if (!GetWorld()->LineTraceSingleByChannel(ForwardHit, TraceStart, TraceEnd, ECC_Visibility, Params))
+	{
+		return false;
+	}
+
+	// Trace down from above the obstacle to find its top surface.
+	const FVector DownStart(ForwardHit.ImpactPoint.X + Forward.X * 28.f,
+		ForwardHit.ImpactPoint.Y + Forward.Y * 28.f,
+		BottomZ + MaxMantleHeight + 25.f);
+	const FVector DownEnd(DownStart.X, DownStart.Y, BottomZ + MinVaultHeight - 10.f);
+	FHitResult TopHit;
+	if (!GetWorld()->LineTraceSingleByChannel(TopHit, DownStart, DownEnd, ECC_Visibility, Params))
+	{
+		return false;
+	}
+
+	const float ObstacleHeight = TopHit.ImpactPoint.Z - BottomZ;
+	if (ObstacleHeight < MinVaultHeight || ObstacleHeight > MaxMantleHeight)
+	{
+		return false;
+	}
+
+	// Check if thin enough to vault cleanly to the far side; otherwise mantle onto the top.
+	bool bIsVaultOver = false;
+	FVector EndPos = FVector(TopHit.ImpactPoint.X, TopHit.ImpactPoint.Y, TopHit.ImpactPoint.Z + HalfHeight + 4.f);
+	const FVector FarStart = TopHit.ImpactPoint + Forward * 75.f + FVector(0.f, 0.f, 30.f);
+	const FVector FarEnd = FarStart - FVector(0.f, 0.f, ObstacleHeight + 60.f);
+	FHitResult FarHit;
+	if (GetWorld()->LineTraceSingleByChannel(FarHit, FarStart, FarEnd, ECC_Visibility, Params))
+	{
+		if (FarHit.ImpactPoint.Z < TopHit.ImpactPoint.Z - 25.f)
+		{
+			bIsVaultOver = true;
+			EndPos = FarHit.ImpactPoint + FVector(0.f, 0.f, HalfHeight + 4.f);
+		}
+	}
+
+	// Check standing clearance at the destination.
+	const FCollisionShape CapsuleShape = FCollisionShape::MakeCapsule(Radius * 0.9f, HalfHeight * 0.9f);
+	if (GetWorld()->OverlapBlockingTestByChannel(EndPos, FQuat::Identity, ECC_Pawn, CapsuleShape, Params))
+	{
+		return false;
+	}
+
+	float Duration = FMath::Max(0.18f, BaseVaultDuration - static_cast<float>(AcrobaticsLevel) * 0.0014f);
+	if (UDADiceSubsystem* Dice = UDADiceSubsystem::Get(CharacterOwner))
+	{
+		if (Dice->IsDnDRollsEnabled())
+		{
+			const int32 DC = 8 + FMath::RoundToInt(ObstacleHeight / 20.f);
+			const int32 Mod = FMath::RoundToInt(static_cast<float>(AcrobaticsLevel) / 10.f);
+			const FDADiceRollResult Roll = Dice->PerformSkillCheck(TEXT("Acrobatics"), Mod, DC);
+			if (Roll.bCriticalSuccess)
+			{
+				Duration *= 0.7f;
+			}
+			else if (Roll.bCriticalFailure)
+			{
+				Duration *= 1.35f;
+			}
+		}
+	}
+
+	bIsVaulting = true;
+	VaultElapsed = 0.f;
+	VaultDuration = Duration;
+	VaultStartPos = ActorLoc;
+	VaultEndPos = EndPos;
+	VaultApexPos = FVector((ActorLoc.X + EndPos.X) * 0.5f, (ActorLoc.Y + EndPos.Y) * 0.5f,
+		TopHit.ImpactPoint.Z + HalfHeight + 14.f);
+	VaultExitForward = Forward;
+	SetMovementMode(MOVE_Flying);
+
+	if (SkillComp && CharacterOwner->HasAuthority())
+	{
+		const FName Activity = bIsVaultOver ? FName(TEXT("Movement.Vault")) : FName(TEXT("Movement.Mantle"));
+		SkillComp->ServerRecordUse({Activity}, -1.f, 1.f, NAME_None);
+	}
+	return true;
 }
 
 void UDACharacterMovementComponent::UpdateFromCompressedFlags(uint8 Flags)

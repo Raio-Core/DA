@@ -68,7 +68,7 @@ namespace DAInventoryTests
 	};
 
 	const FName Wood(TEXT("Item_Wood"));
-	const FName Sword(TEXT("Item_Sword"));
+	const FName SwordItem(TEXT("Item_Sword"));
 	const FName Stone(TEXT("Item_Stone"));
 	const FName Ore(TEXT("Item_IronOre"));
 	const FName Ingot(TEXT("Item_IronIngot"));
@@ -108,7 +108,7 @@ bool FDAInventoryAddStacksTest::RunTest(const FString& Parameters)
 {
 	FTestCatalog Catalog;
 	Catalog.AddItem(Wood, 10);
-	Catalog.AddItem(Sword, 1);
+	Catalog.AddItem(SwordItem, 1);
 
 	FDAInventory Inv;
 	Inv.Initialize(3);
@@ -120,8 +120,8 @@ bool FDAInventoryAddStacksTest::RunTest(const FString& Parameters)
 	ExpectSlot(*this, TEXT("Top-up"), Inv, 0, Wood, 10);
 	ExpectSlot(*this, TEXT("Overflow"), Inv, 1, Wood, 2);
 
-	ExpectResult(*this, TEXT("Add sword"), Inv.AddItem(Catalog, Sword, 1), EDAInventoryResult::Success);
-	ExpectSlot(*this, TEXT("Sword"), Inv, 2, Sword, 1);
+	ExpectResult(*this, TEXT("Add sword"), Inv.AddItem(Catalog, SwordItem, 1), EDAInventoryResult::Success);
+	ExpectSlot(*this, TEXT("Sword"), Inv, 2, SwordItem, 1);
 
 	ExpectResult(*this, TEXT("Add 1 wood"), Inv.AddItem(Catalog, Wood, 1), EDAInventoryResult::Success);
 	ExpectSlot(*this, TEXT("Tops up partial stack"), Inv, 1, Wood, 3);
@@ -134,7 +134,7 @@ bool FDAInventoryAddNoSpaceTest::RunTest(const FString& Parameters)
 {
 	FTestCatalog Catalog;
 	Catalog.AddItem(Wood, 10);
-	Catalog.AddItem(Sword, 1);
+	Catalog.AddItem(SwordItem, 1);
 
 	FDAInventory Inv;
 	Inv.Initialize(2);
@@ -143,7 +143,7 @@ bool FDAInventoryAddNoSpaceTest::RunTest(const FString& Parameters)
 	const FDAInventory Before = Inv;
 	ExpectResult(*this, TEXT("Add 6 wood"), Inv.AddItem(Catalog, Wood, 6), EDAInventoryResult::NotEnoughSpace);
 	ExpectUnchanged(*this, TEXT("Add 6 wood"), Inv, Before);
-	ExpectResult(*this, TEXT("Add sword"), Inv.AddItem(Catalog, Sword, 1), EDAInventoryResult::NotEnoughSpace);
+	ExpectResult(*this, TEXT("Add sword"), Inv.AddItem(Catalog, SwordItem, 1), EDAInventoryResult::NotEnoughSpace);
 	ExpectUnchanged(*this, TEXT("Add sword"), Inv, Before);
 	ExpectResult(*this, TEXT("CanAdd 5 wood"), Inv.CanAddItem(Catalog, Wood, 5), EDAInventoryResult::Success);
 	ExpectUnchanged(*this, TEXT("CanAdd is a query"), Inv, Before);
@@ -267,15 +267,15 @@ bool FDAInventoryMoveRejectTest::RunTest(const FString& Parameters)
 {
 	FTestCatalog Catalog;
 	Catalog.AddItem(Wood, 10);
-	Catalog.AddItem(Sword, 1);
+	Catalog.AddItem(SwordItem, 1);
 
 	FDAInventory Inv;
 	Inv.Initialize(3);
 	ExpectResult(*this, TEXT("Add wood"), Inv.AddItem(Catalog, Wood, 5), EDAInventoryResult::Success);
-	ExpectResult(*this, TEXT("Add sword"), Inv.AddItem(Catalog, Sword, 1), EDAInventoryResult::Success);
+	ExpectResult(*this, TEXT("Add sword"), Inv.AddItem(Catalog, SwordItem, 1), EDAInventoryResult::Success);
 
 	ExpectResult(*this, TEXT("Swap whole stacks"), Inv.MoveItem(Catalog, 0, 1, 5), EDAInventoryResult::Success);
-	ExpectSlot(*this, TEXT("Swapped 0"), Inv, 0, Sword, 1);
+	ExpectSlot(*this, TEXT("Swapped 0"), Inv, 0, SwordItem, 1);
 	ExpectSlot(*this, TEXT("Swapped 1"), Inv, 1, Wood, 5);
 
 	const FDAInventory Before = Inv;

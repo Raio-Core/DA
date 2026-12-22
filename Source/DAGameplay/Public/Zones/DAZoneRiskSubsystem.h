@@ -135,6 +135,13 @@ public:
 	 */
 	void SetDeathDropRulesModifier(TFunction<void(EDAZoneRiskTier, FDADeathDropRules&)> Modifier) { DeathDropRulesModifier = MoveTemp(Modifier); }
 
+#if !UE_BUILD_SHIPPING
+	/** Dev only (server): every lookup reports Tier, with that tier's default drop rules, until turned off. For "da zonetier". */
+	void DevSetTierOverride(bool bEnable, EDAZoneRiskTier Tier);
+	/** Dev only: true and the tier while an override is on. */
+	bool DevGetTierOverride(EDAZoneRiskTier& OutTier) const;
+#endif
+
 	/** Server: fires after every player death, drops done. */
 	FDAOnPlayerDiedNative OnPlayerDiedNative;
 
@@ -171,4 +178,7 @@ private:
 	TFunction<float(const ADAPlayerState&)> PowerRatingProvider;
 	TFunction<void(EDAZoneRiskTier, FDADeathDropRules&)> DeathDropRulesModifier;
 	uint64 DeathCounter = 0;
+	/** Dev override from "da zonetier" (server only, never in Shipping). */
+	bool bDevTierOverride = false;
+	EDAZoneRiskTier DevTierOverride = EDAZoneRiskTier::Safe;
 };
