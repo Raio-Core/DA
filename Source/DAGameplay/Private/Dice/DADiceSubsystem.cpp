@@ -250,7 +250,8 @@ FString FDAFineRollResult::FormatSummary() const
 		*Prefix, *DieText, *ModText, Total, DifficultyClass, Margin, Outcome);
 }
 
-FDAFineRollResult UDADiceSubsystem::RollCurved264(const int32 Modifier, const int32 DifficultyClass,
+FDAFineRollResult UDADiceSubsystem::RollCurvedMulti(const int32 DieCount, const int32 DieSides,
+	const int32 CritThreshold, const int32 FumbleThreshold, const int32 Modifier, const int32 DifficultyClass,
 	const EDADiceRollMode Mode, const FString& ContextLabel, FRandomStream* OptionalStream)
 {
 	FDAFineRollResult Result;
@@ -259,10 +260,12 @@ FDAFineRollResult UDADiceSubsystem::RollCurved264(const int32 Modifier, const in
 	Result.RollMode = Mode;
 	Result.ContextLabel = ContextLabel;
 
-	const int32 RollA = RollDice(3, 88, 0, OptionalStream);
+	const int32 SafeCount = FMath::Max(1, DieCount);
+	const int32 SafeSides = FMath::Max(2, DieSides);
+	const int32 RollA = RollDice(SafeCount, SafeSides, 0, OptionalStream);
 	if (Mode == EDADiceRollMode::Advantage || Mode == EDADiceRollMode::Disadvantage)
 	{
-		const int32 RollB = RollDice(3, 88, 0, OptionalStream);
+		const int32 RollB = RollDice(SafeCount, SafeSides, 0, OptionalStream);
 		Result.Raw264 = (Mode == EDADiceRollMode::Advantage) ? FMath::Max(RollA, RollB) : FMath::Min(RollA, RollB);
 		Result.Second264 = (Mode == EDADiceRollMode::Advantage) ? FMath::Min(RollA, RollB) : FMath::Max(RollA, RollB);
 	}
@@ -274,15 +277,38 @@ FDAFineRollResult UDADiceSubsystem::RollCurved264(const int32 Modifier, const in
 
 	Result.Total = Result.Raw264 + Modifier;
 	Result.Margin = Result.Total - Result.DifficultyClass;
-	Result.bCriticalSuccess = Result.Raw264 >= 252;
-	Result.bCriticalFailure = Result.Raw264 <= 15;
+	Result.bCriticalSuccess = Result.Raw264 >= CritThreshold;
+	Result.bCriticalFailure = Result.Raw264 <= FumbleThreshold;
 	Result.bSuccess = !Result.bCriticalFailure && (Result.bCriticalSuccess || Result.Total >= Result.DifficultyClass);
 	return Result;
+}
+
+FDAFineRollResult UDADiceSubsystem::RollCurved264(const int32 Modifier, const int32 DifficultyClass,
+	const EDADiceRollMode Mode, const FString& ContextLabel, FRandomStream* OptionalStream)
+{
+	return RollCurvedMulti(3, 88, 252, 15, Modifier, DifficultyClass, Mode, ContextLabel, OptionalStream);
+}
+
+FDAFineRollResult UDADiceSubsystem::RollCurved1000(const int32 Modifier, const int32 DifficultyClass,
+	const EDADiceRollMode Mode, const FString& ContextLabel, FRandomStream* OptionalStream)
+{
+	return RollCurvedMulti(4, 250, 960, 40, Modifier, DifficultyClass, Mode, ContextLabel, OptionalStream);
+}
+
+FDAFineRollResult UDADiceSubsystem::RollPrecision10000(const int32 Modifier, const int32 DifficultyClass,
+	const EDADiceRollMode Mode, const FString& ContextLabel, FRandomStream* OptionalStream)
+{
+	return RollCurvedMulti(5, 2000, 9600, 400, Modifier, DifficultyClass, Mode, ContextLabel, OptionalStream);
 }
 
 int32 UDADiceSubsystem::ConvertD20ToDC264(const int32 D20DC)
 {
 	return FMath::Clamp(D20DC * 13, 10, 264);
+}
+
+int32 UDADiceSubsystem::ConvertD20ToDC1000(const int32 D20DC)
+{
+	return FMath::Clamp(D20DC * 50, 25, 1000);
 }
 
 FDAFineRollResult UDADiceSubsystem::PerformFineSkillCheck(const FString& ContextLabel, const int32 Modifier,

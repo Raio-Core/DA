@@ -134,9 +134,28 @@ public:
 		EDADiceRollMode Mode = EDADiceRollMode::Normal, const FString& ContextLabel = TEXT(""),
 		FRandomStream* OptionalStream = nullptr);
 
+	/** High-precision curved 4d250 (4..1000, 0.1% resolution) roll for crafting, economy, and skill checks. */
+	static FDAFineRollResult RollCurved1000(int32 Modifier, int32 DifficultyClass,
+		EDADiceRollMode Mode = EDADiceRollMode::Normal, const FString& ContextLabel = TEXT(""),
+		FRandomStream* OptionalStream = nullptr);
+
+	/** Ultra-high-precision curved 5d2000 (5..10000, 0.01% basis-point resolution) roll for rare loot & masterwork checks. */
+	static FDAFineRollResult RollPrecision10000(int32 Modifier, int32 DifficultyClass,
+		EDADiceRollMode Mode = EDADiceRollMode::Normal, const FString& ContextLabel = TEXT(""),
+		FRandomStream* OptionalStream = nullptr);
+
+	/** Shared multi-die curved roll helper (DieCount d DieSides). */
+	static FDAFineRollResult RollCurvedMulti(int32 DieCount, int32 DieSides, int32 CritThreshold, int32 FumbleThreshold,
+		int32 Modifier, int32 DifficultyClass, EDADiceRollMode Mode = EDADiceRollMode::Normal,
+		const FString& ContextLabel = TEXT(""), FRandomStream* OptionalStream = nullptr);
+
 	/** Converts a tabletop d20 DC (1..30) into a 264-scale DC (10..264). */
 	UFUNCTION(BlueprintPure, Category = "DarkAge|Dice")
 	static int32 ConvertD20ToDC264(int32 D20DC);
+
+	/** Converts a tabletop d20 DC (1..30) into a 1000-scale DC (25..1000). */
+	UFUNCTION(BlueprintPure, Category = "DarkAge|Dice")
+	static int32 ConvertD20ToDC1000(int32 D20DC);
 
 	/** Rolls a curved 3d88 (264-scale) skill check and broadcasts OnFineDiceRoll. */
 	UFUNCTION(BlueprintCallable, Category = "DarkAge|Dice")
