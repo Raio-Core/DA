@@ -29,6 +29,8 @@ enum class EDAInteractResult : uint8
 	MissingRequirement,
 	/** Requests are coming too fast. */
 	TooFrequent,
+	/** The target said no and has told the player why itself. */
+	Refused,
 };
 
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))

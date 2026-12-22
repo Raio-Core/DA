@@ -37,6 +37,15 @@ struct DAENCOUNTERS_API FDADungeonKit
 	/** Middle of a room's floor. For Stairs: the top step. */
 	static FVector RoomMiddle(const FDADungeonRoom& Room);
 
+	/** Box around every room, in the dungeon's local space. */
+	static FBox BoundsOf(const FDADungeonLayout& Layout);
+
+	/**
+	 * Every door that leads out of the dungeon. A layout without one gets a single spot against a closed wall of the room with
+	 * the Entrance marker, or of the first room. Empty if Validate refuses the layout or no wall is free.
+	 */
+	static TArray<FDADungeonWayOut> FindWaysOut(const FDADungeonLayout& Layout);
+
 	/** Where the flame of a WallTorch or Brazier is, in the piece's local space. False for pieces that give no light. */
 	static bool GetFlame(EDADungeonPiece Piece, FVector& OutFlame);
 

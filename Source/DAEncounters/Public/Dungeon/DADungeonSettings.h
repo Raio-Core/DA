@@ -51,4 +51,12 @@ public:
 	/** Torch light fades out this far from the camera. */
 	UPROPERTY(Config, EditAnywhere, Category = "Torches", meta = (ClampMin = "0", Units = "cm"))
 	float TorchDrawDistance = 6000.f;
+
+	/** How far above its gate a party's dungeon is built. Keep it above 600 m, or players on the ground are sent it too. */
+	UPROPERTY(Config, EditAnywhere, Category = "Gates", meta = (ClampMin = "10000", Units = "cm"))
+	float InstanceHeight = 100000.f;
+
+	/** Smallest distance between two open dungeons. Below 600 m each party is also sent its neighbours' dungeons. */
+	UPROPERTY(Config, EditAnywhere, Category = "Gates", meta = (ClampMin = "30000", Units = "cm"))
+	float InstanceSpacing = 70000.f;
 };

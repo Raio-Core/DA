@@ -220,6 +220,15 @@ enum class EDADungeonLayoutResult : uint8
 	NotConnected,
 };
 
+/** Where a way back to the world can stand, relative to the dungeon. */
+struct FDADungeonWayOut
+{
+	/** On the floor in the line of the wall, with +X into the room. */
+	FTransform Transform = FTransform::Identity;
+	/** True in a doorway that leads out of the dungeon, false against a closed wall. */
+	bool bDoor = false;
+};
+
 /** One mesh, relative to the dungeon. */
 struct FDADungeonPlacement
 {
