@@ -13,6 +13,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/PackageName.h"
 #include "Wildlife/DACreatureLooks.h"
 #include "Wildlife/DAWildlifeSettings.h"
 
@@ -64,11 +65,14 @@ bool UDACreatureBodyComponent::ApplyLook(FName CreatureId, uint32 Seed)
 	{
 		return false;
 	}
-	bPropBody = Look->Mesh.IsNull();
+	bPropBody = Look->Mesh.IsNull(); // The moving roots: all props, no skeletal mesh.
+	if (!bPropBody && !FPackageName::DoesPackageExist(Look->Mesh.GetLongPackageName()))
+	{
+		return false; // The pack isn't on this machine.
+	}
 	USkeletalMesh* MeshAsset = Look->Mesh.LoadSynchronous();
 	if (!MeshAsset && !bPropBody)
 	{
-		UE_LOG(LogDAEncounters, Warning, TEXT("%s: creature mesh %s did not load (is the pack in Content?)."), *Character->GetName(), *Look->Mesh.ToString());
 		return false;
 	}
 	bHasLook = true;

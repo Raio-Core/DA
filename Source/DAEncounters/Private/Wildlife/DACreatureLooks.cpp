@@ -52,7 +52,7 @@ namespace DACreatureLooksPrivate
 
 	bool ReadProp(const FDACreaturePropJson& In, FDACreatureProp& Out)
 	{
-		FVector Turn;
+		FVector Turn = FVector::ZeroVector;
 		const bool bTriples = ReadTriple(In.Grip, FVector(0.5), Out.Grip) && ReadTriple(In.Location, FVector::ZeroVector, Out.Location)
 			&& ReadTriple(In.Rotation, FVector::ZeroVector, Turn);
 		if (!bTriples || In.Mesh.IsEmpty())
