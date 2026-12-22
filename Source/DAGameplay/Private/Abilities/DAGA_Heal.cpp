@@ -5,7 +5,10 @@
 #include "Combat/DACombatTuning.h"
 #include "DAAttributeSet.h"
 #include "DAGameplayTags.h"
+#include "DAPlayerState.h"
+#include "Dice/DADndWorldInteractions.h"
 #include "Engine/World.h"
+#include "Interaction/DAServerInteraction.h"
 #include "TimerManager.h"
 
 UDAGA_Heal::UDAGA_Heal()
@@ -62,11 +65,46 @@ void UDAGA_Heal::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const 
 	}
 
 	const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(CombatTuning);
+	TotalHeal = RollTotalHeal(Tuning.BandageTotalHeal);
+	if (TotalHeal <= 0.f)
+	{
+		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
+		return;
+	}
 	RemainingDuration = FMath::Max(0.5f, Tuning.BandageDurationSeconds);
 	LastObservedHealth = Attributes->GetHealth();
 
 	const float Interval = FMath::Max(0.1f, Tuning.BandageTickIntervalSeconds);
 	World->GetTimerManager().SetTimer(HealTickTimer, this, &UDAGA_Heal::OnHealTick, Interval, true);
+}
+
+float UDAGA_Heal::RollTotalHeal(float BaseHeal)
+{
+	const FDAWorldDiceRules& Rules = FDAWorldDiceRules::Get();
+	ADAPlayerState* Player = CurrentActorInfo ? Cast<ADAPlayerState>(CurrentActorInfo->OwnerActor.Get()) : nullptr;
+	if (!Rules.bBandageRolls || !Player)
+	{
+		return BaseHeal;
+	}
+	const double Now = GetWorld()->GetTimeSeconds();
+	UDAInteractionComponent* Interaction = Player->GetInteractionComponent();
+	if (Now - LastRollTime < Rules.BandageRollSeconds)
+	{
+		if (TotalHeal <= 0.f && Interaction)
+		{
+			Interaction->ServerNotify(NSLOCTEXT("DarkAge", "BandageSpoiled", "The bandage is spoiled. Give it a moment before you try again."), true);
+		}
+		return TotalHeal;
+	}
+	LastRollTime = Now;
+
+	const FDAFieldTreatResult Treat = FDADndWorldLogic::TryFieldTreat(BaseHeal, FDASkillChecks::ModifierFor(*Player, TEXT("Skill_Herbalism")), Rules.BandageDC);
+	FDASkillChecks::RecordTry(*Player, TEXT("Check.Medicine"), Rules.BandageDC, Treat.bSucceeded, TEXT("Bandage"));
+	if (Interaction)
+	{
+		Interaction->ServerNotify(FDASkillChecks::DescribeRoll(NSLOCTEXT("DarkAge", "BandageCheck", "Bandaging"), Treat.Roll), !Treat.bSucceeded);
+	}
+	return Treat.HealAmount;
 }
 
 void UDAGA_Heal::OnHealTick()
@@ -96,7 +134,7 @@ void UDAGA_Heal::OnHealTick()
 	const float Interval = FMath::Max(0.1f, Tuning.BandageTickIntervalSeconds);
 	const float Duration = FMath::Max(0.5f, Tuning.BandageDurationSeconds);
 	const float HealAmount = FDACombatRules::ComputeBandageTickHeal(
-		CurrentHP, Attributes->GetMaxHealth(), Tuning.BandageTotalHeal, Duration, Interval);
+		CurrentHP, Attributes->GetMaxHealth(), TotalHeal, Duration, Interval);
 
 	if (HealAmount > 0.f)
 	{

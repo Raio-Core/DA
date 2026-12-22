@@ -80,6 +80,19 @@ bool FDADndHaggleAntiExploitTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDADndHagglePriceTest, "DA.Gameplay.DndWorld.HagglePrice", DADndWorldTestsPrivate::TestFlags)
+bool FDADndHagglePriceTest::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("8% off 100"), FDADndWorldLogic::HagglePrice(100, 80, true, 8), int64(92));
+	TestEqual(TEXT("At least one coin off cheap goods"), FDADndWorldLogic::HagglePrice(7, 6, true, 8), int64(6));
+	TestEqual(TEXT("Never below the bound"), FDADndWorldLogic::HagglePrice(100, 95, true, 15), int64(95));
+	TestEqual(TEXT("A bound above the price does not raise it"), FDADndWorldLogic::HagglePrice(90, 100, true, 15), int64(90));
+	TestEqual(TEXT("6% on top of 50"), FDADndWorldLogic::HagglePrice(50, 80, false, 6), int64(53));
+	TestEqual(TEXT("Never above the bound"), FDADndWorldLogic::HagglePrice(50, 51, false, 12), int64(51));
+	TestEqual(TEXT("A bound below the offer does not cut it"), FDADndWorldLogic::HagglePrice(50, 40, false, 12), int64(50));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDADndTavernDiceConservationTest, "DA.Gameplay.DndWorld.TavernDiceConservation", DADndWorldTestsPrivate::TestFlags)
 bool FDADndTavernDiceConservationTest::RunTest(const FString& Parameters)
 {

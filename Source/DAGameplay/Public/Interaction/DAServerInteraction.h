@@ -82,6 +82,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Interaction")
 	void RequestInteract(AActor* Target);
 
+	/** Ask the server to hold out a dowsing rod where the player stands. The answer comes as a notice. */
+	UFUNCTION(BlueprintCallable, Category = "Interaction")
+	void RequestDowse();
+
 	/** Server: the same checks and call as a client request. For bots and tests. */
 	EDAInteractResult ServerTryInteract(AActor* Target);
 
@@ -103,6 +107,15 @@ private:
 	UFUNCTION(Server, Reliable)
 	void Server_Interact(AActor* Target);
 
+	UFUNCTION(Server, Reliable)
+	void Server_Dowse();
+
+	/** Rate limit, rod and liveness, then FDADowsingLogic over everything in reach. */
+	void ServerTryDowse();
+
+	/** The owner's pawn, or null when they have none or are dead or downed. */
+	APawn* GetLivingPawn() const;
+
 	UFUNCTION(Client, Unreliable)
 	void Client_InteractResult(AActor* Target, EDAInteractResult Result);
 
@@ -110,4 +123,5 @@ private:
 	void Client_Notice(const FText& Text, bool bBad);
 
 	double LastRequestTime = -1.0e9;
+	double LastDowseTime = -1.0e9;
 };

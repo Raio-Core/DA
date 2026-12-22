@@ -276,6 +276,7 @@ void UDAUIDialogueWindow::ShowDialogue(const FDADialogueResult& Dialogue)
 		HireDays = 3;
 		TakenHere.Reset();
 		PendingAccepts.Reset();
+		bHaggling = false;
 		bHaveShop = false;
 	}
 	Bind();
@@ -446,6 +447,21 @@ void UDAUIDialogueWindow::RebuildShop()
 		Header->AddChildToHorizontalBox(DAUIBuild::Text(Tree, LOCTEXT("Friend", "A friend's price"), 13, DAUIBuild::AccentColor()))
 			->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
 	}
+	Header->AddChildToHorizontalBox(Tree.ConstructWidget<USpacer>())->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+	if (ShopView.BargainSecondsLeft > 0.f)
+	{
+		Header->AddChildToHorizontalBox(DAUIBuild::Text(Tree, LOCTEXT("Bargain", "Your bargain holds for now"), 13, DAUIBuild::AccentColor()))
+			->SetVerticalAlignment(VAlign_Center);
+	}
+	else if (ShopView.bOpen)
+	{
+		UTextBlock* HaggleLabel = nullptr;
+		UDAUISlotButton* Haggle = DAUIBuild::SlotButton(Tree, GroupHaggle, 0, HaggleLabel, 80.f, 26.f);
+		HaggleLabel->SetText(LOCTEXT("Haggle", "Haggle"));
+		HaggleLabel->SetJustification(ETextJustify::Center);
+		Haggle->OnSlotClicked.AddDynamic(this, &UDAUIDialogueWindow::HandleSlotClicked);
+		Header->AddChildToHorizontalBox(Haggle)->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
+	}
 	ShopBox->AddChildToVerticalBox(Header)->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
 
 	for (int32 i = 0; i < ShopView.Entries.Num(); ++i)
@@ -567,6 +583,13 @@ void UDAUIDialogueWindow::HandleSlotClicked(UDAUISlotButton* Button)
 			Button->SetIsEnabled(false);
 		}
 		break;
+	case GroupHaggle:
+		if (UDAShopComponent* Shop = FindShop(); Shop && bHaveShop)
+		{
+			bHaggling = true;
+			Shop->RequestHaggle(ShopView.Npc);
+		}
+		break;
 	default:
 		break;
 	}
@@ -676,6 +699,14 @@ void UDAUIDialogueWindow::HandleShopView(const FDAShopView& Shop)
 
 void UDAUIDialogueWindow::HandleShopResult(FDANpcId Npc, FName ItemId, EDAShopResult Result, int64 Total)
 {
+	if (Npc == Current.Npc && ItemId.IsNone() && bHaggling)
+	{
+		bHaggling = false;
+		DAUIBuild::SetFeedback(FeedbackText,
+			Result == EDAShopResult::Ok ? LOCTEXT("HaggleWon", "They give a little. Better prices, for a while.") : DAUIShopLogic::Result(Result),
+			Result == EDAShopResult::Ok);
+		return;
+	}
 	if (Npc != Current.Npc || ItemId.IsNone())
 	{
 		return; // a refused look at the shop changes nothing here; the server sends a fresh view after each trade

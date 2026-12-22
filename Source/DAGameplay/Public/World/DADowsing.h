@@ -5,6 +5,9 @@
 #include "CoreMinimal.h"
 #include "DADowsing.generated.h"
 
+struct FDADiceRollResult;
+struct FDAWorldDiceRules;
+
 /** Result of a dowsing-rod sweep toward a buried bell or barrow stash. */
 USTRUCT(BlueprintType)
 struct DAGAMEPLAY_API FDADowsingReading
@@ -21,14 +24,22 @@ struct DAGAMEPLAY_API FDADowsingReading
 	UPROPERTY(BlueprintReadOnly, Category = "World|Dowsing")
 	float SignalStrength = 0.f;
 
-	/** 8-way compass bearing hint (e.g. "North-East", "Here"). */
+	/** 8-way compass bearing ("north-east"), or "underfoot". Empty out of range. */
 	UPROPERTY(BlueprintReadOnly, Category = "World|Dowsing")
-	FString CompassHint;
+	FText CompassHint;
 };
 
-/** Pure deterministic dowsing-rod bearing and d20 sense helper. */
+/** Pure dowsing rules. The dice are rolled by the caller (UDAInteractionComponent::RequestDowse). */
 struct DAGAMEPLAY_API FDADowsingLogic
 {
 	static FDADowsingReading EvaluateBearing(const FVector& SearcherPos, const FVector& TargetPos, float MaxRangeCm);
-	static bool CanSenseTarget(int32 SkillModifier, float DistanceCm, float MaxRangeCm, FRandomStream& Stream);
+
+	/** What a d20 must reach to feel something this far away. */
+	static int32 DifficultyAt(float DistanceCm, const FDAWorldDiceRules& Rules);
+
+	/** What one roll feels among Targets, nearest first, at most Rules.DowsingMaxFinds. A natural 1 feels nothing. */
+	static TArray<FDADowsingReading> Sweep(const FVector& SearcherPos, TConstArrayView<FVector> Targets, const FDADiceRollResult& Roll, const FDAWorldDiceRules& Rules);
+
+	/** "north-east, strongly". */
+	static FText Describe(const FDADowsingReading& Reading);
 };

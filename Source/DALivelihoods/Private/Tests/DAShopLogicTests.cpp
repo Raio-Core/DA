@@ -13,6 +13,7 @@
 #include "DANpcTypes.h"
 #include "Items/DAInventory.h"
 #include "Items/DAItemDefinition.h"
+#include "Shops/DAHaggleBook.h"
 #include "Shops/DAShopLogic.h"
 
 namespace DAShopTests
@@ -245,6 +246,67 @@ bool FDAShopEntriesTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Logs wanted up to the cap"), Entries[1].Wanted, 10);
 	TestTrue(TEXT("Logs priced"), Entries[1].BuyPrice > 0);
 	TestEqual(TEXT("Shows what the player carries"), Entries[1].PlayerHas, 3);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAShopHaggleTest, "DA.Livelihoods.Shop.Haggle", DALivelihoodTests::Flags)
+bool FDAShopHaggleTest::RunTest(const FString& Parameters)
+{
+	// A bargain moves the price, never the sum of coin, and never past what the goods are worth.
+	FShopFixture Plain;
+	FShopFixture Won;
+	const int64 CoinsBefore = Won.TotalCoins();
+	int64 PlainTotal = 0;
+	int64 WonTotal = 0;
+	TestTrue(TEXT("Plain buy"), FDAShopLogic::PlayerBuys(Plain.Catalog, *Plain.Archetype, Plain.Npc, Plain.PlayerBag, Plain.PlayerCoins, Plank, 3, 10, false, 0, PlainTotal) == EDAShopResult::Ok);
+	TestTrue(TEXT("Haggled buy"), FDAShopLogic::PlayerBuys(Won.Catalog, *Won.Archetype, Won.Npc, Won.PlayerBag, Won.PlayerCoins, Plank, 3, 10, false, 0, WonTotal, 8) == EDAShopResult::Ok);
+	TestTrue(TEXT("Cheaper"), WonTotal < PlainTotal);
+	TestTrue(TEXT("Not below the goods' worth"), WonTotal >= 30);
+	TestEqual(TEXT("No coin made or lost buying"), Won.TotalCoins(), CoinsBefore);
+
+	Won.PlayerBag.AddItem(Won.Catalog, Log, 2);
+	const int64 PlainOffer = FDAShopLogic::QuotePlayerSells(Won.Archetype->Shop, Won.Archetype->TradePolicy.Goods[1], 8, 0, 2);
+	int64 SoldFor = 0;
+	TestTrue(TEXT("Haggled sale"), FDAShopLogic::PlayerSells(Won.Catalog, *Won.Archetype, Won.Npc, Won.PlayerBag, Won.PlayerCoins, FDACoinPurse::MaxCoins, Log, 2, 8, 0, SoldFor, 12) == EDAShopResult::Ok);
+	TestTrue(TEXT("Pays more"), SoldFor > PlainOffer);
+	TestTrue(TEXT("Not above the goods' worth"), SoldFor <= 16);
+	TestEqual(TEXT("No coin made or lost selling"), Won.TotalCoins(), CoinsBefore);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAHaggleBookTest, "DA.Livelihoods.Shop.HaggleBook", DALivelihoodTests::Flags)
+bool FDAHaggleBookTest::RunTest(const FString& Parameters)
+{
+	FDAWorldDiceRules Rules;
+	Rules.BargainSeconds = 300.f;
+	Rules.HaggleRetrySeconds = 200.f;
+	Rules.HaggleInsultSeconds = 900.f;
+	const FDAPersonRef Ann = FDAPersonRef::FromPlayer(1);
+	const FDAPersonRef Bob = FDAPersonRef::FromPlayer(2);
+	const FDANpcId Smith(7);
+	const FDANpcId Cook(8);
+	FDAHaggleBook Book;
+
+	FDADiceRollResult Lost;
+	Book.Record(Ann, Smith, 0.0, Lost, Rules);
+	const FDAHaggleDeal* Deal = Book.Find(Ann, Smith, 100.0);
+	TestTrue(TEXT("A lost haggle can't be tried again at once"), Deal && !Deal->IsBargain());
+	TestNull(TEXT("Another customer may"), Book.Find(Bob, Smith, 100.0));
+	TestNull(TEXT("Another shopkeeper will"), Book.Find(Ann, Cook, 100.0));
+	TestNull(TEXT("Later they will hear it again"), Book.Find(Ann, Smith, 200.0));
+
+	FDADiceRollResult Insult;
+	Insult.bCriticalFailure = true;
+	Book.Record(Ann, Smith, 200.0, Insult, Rules);
+	TestNotNull(TEXT("A natural 1 is remembered longer"), Book.Find(Ann, Smith, 1000.0));
+
+	FDADiceRollResult Won;
+	Won.bSuccess = true;
+	Book.Record(Bob, Smith, 1200.0, Won, Rules);
+	Deal = Book.Find(Bob, Smith, 1400.0);
+	TestTrue(TEXT("A won haggle is a bargain"), Deal && Deal->BuyPercent == Rules.HaggleBuyPercent && Deal->SellPercent == Rules.HaggleSellPercent);
+	TestNull(TEXT("...that runs out"), Book.Find(Bob, Smith, 1500.0));
+	TestEqual(TEXT("What has run out is dropped"), Book.Num(), 1);
 	return true;
 }
 

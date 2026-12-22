@@ -27,6 +27,81 @@ struct DAGAMEPLAY_API FDAWorldDiceRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill Checks", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float FailedTryTeaches = 0.4f;
 
+	// ---- Haggling with shopkeepers ----
+
+	/** What a customer's d20 must reach. A shopkeeper they have helped gives them advantage. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Haggling", meta = (ClampMin = "1", ClampMax = "35"))
+	int32 HaggleDC = 13;
+
+	/** Off the asking price after a won haggle. Never takes a price below what the goods are worth (the reference price). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Haggling", meta = (ClampMin = "0", ClampMax = "50", Units = "Percent"))
+	int32 HaggleBuyPercent = 8;
+
+	/** ... after a natural 20. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Haggling", meta = (ClampMin = "0", ClampMax = "50", Units = "Percent"))
+	int32 HaggleBuyCriticalPercent = 15;
+
+	/** On top of what they pay after a won haggle. Never lifts a price above what the goods are worth. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Haggling", meta = (ClampMin = "0", ClampMax = "50", Units = "Percent"))
+	int32 HaggleSellPercent = 6;
+
+	/** ... after a natural 20. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Haggling", meta = (ClampMin = "0", ClampMax = "50", Units = "Percent"))
+	int32 HaggleSellCriticalPercent = 12;
+
+	/** Real seconds a bargain holds with that one shopkeeper. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Haggling", meta = (ClampMin = "10.0", Units = "s"))
+	float BargainSeconds = 300.f;
+
+	/** Real seconds before a shopkeeper will hear a customer who lost out again. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Haggling", meta = (ClampMin = "10.0", Units = "s"))
+	float HaggleRetrySeconds = 300.f;
+
+	/** ... after a natural 1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Haggling", meta = (ClampMin = "10.0", Units = "s"))
+	float HaggleInsultSeconds = 1800.f;
+
+	// ---- Bandaging ----
+
+	/** Bandaging rolls Herbalism: full healing when it is met, half when missed, 1.5 times on a natural 20, none on a natural 1. Off = always full. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bandaging")
+	bool bBandageRolls = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bandaging", meta = (ClampMin = "1", ClampMax = "35", EditCondition = "bBandageRolls"))
+	int32 BandageDC = 8;
+
+	/** One roll counts this long: stopping and starting again sooner keeps it, so a bad one can't be thrown away. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Bandaging", meta = (ClampMin = "0.0", Units = "s", EditCondition = "bBandageRolls"))
+	float BandageRollSeconds = 20.f;
+
+	// ---- Dowsing ----
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dowsing")
+	bool bDowsing = true;
+
+	/** How far a rod reaches. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dowsing", meta = (ClampMin = "100.0", Units = "cm"))
+	float DowsingRangeCm = 15000.f;
+
+	/** What the d20 must reach for something underfoot, rising evenly to DowsingFarDC at the end of the range. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dowsing", meta = (ClampMin = "1", ClampMax = "35"))
+	int32 DowsingNearDC = 8;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dowsing", meta = (ClampMin = "1", ClampMax = "35"))
+	int32 DowsingFarDC = 18;
+
+	/** Most finds one try points to, nearest first. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dowsing", meta = (ClampMin = "1", ClampMax = "8"))
+	int32 DowsingMaxFinds = 3;
+
+	/** Real seconds between one player's tries. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dowsing", meta = (ClampMin = "1.0", Units = "s"))
+	float DowsingCooldownSeconds = 20.f;
+
+	/** An item the player must carry. None = any forked stick will do. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dowsing")
+	FName DowsingRodItemId;
+
 	/** The project's rules (Project Settings > DarkAge World Dice). */
 	static const FDAWorldDiceRules& Get();
 
@@ -35,6 +110,9 @@ struct DAGAMEPLAY_API FDAWorldDiceRules
 
 	/** The skill level a check of this difficulty is a fair challenge for: where an 11 on the die succeeds. */
 	float ChallengeForDC(int32 DifficultyClass) const;
+
+	/** What a won haggle is worth: off the asking price, or on top of the offer. */
+	int32 HagglePercent(bool bBuyingFromMerchant, bool bCritical) const;
 };
 
 /** Skill checks for a real player: reads their skill, and lets the server teach them from the try. */
@@ -136,6 +214,13 @@ struct DAGAMEPLAY_API FDADndWorldLogic
 {
 	static FDALockpickResult TryPickLock(int32 SkillModifier, int32 LockDC,
 		EDADiceRollMode Mode = EDADiceRollMode::Normal, FRandomStream* OptionalStream = nullptr);
+
+	/**
+	 * Price with a won haggle's Percent off (buying) or on top (selling), rounded the haggler's way so it is worth at
+	 * least one coin on cheap goods. Buying never goes below BoundPrice, selling never above it, and neither ever ends
+	 * up worse than Price.
+	 */
+	static int64 HagglePrice(int64 Price, int64 BoundPrice, bool bBuyingFromMerchant, int32 Percent);
 
 	/**
 	 * Adjusts a merchant buy or sell price via a d20 persuasion check.

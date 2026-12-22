@@ -1,8 +1,9 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "World/DADowsing.h"
-#include "Dice/DADiceSubsystem.h"
-#include "Math/RandomStream.h"
+#include "Dice/DADndWorldInteractions.h"
+
+#define LOCTEXT_NAMESPACE "DADowsing"
 
 FDADowsingReading FDADowsingLogic::EvaluateBearing(const FVector& SearcherPos, const FVector& TargetPos, const float MaxRangeCm)
 {
@@ -17,7 +18,6 @@ FDADowsingReading FDADowsingLogic::EvaluateBearing(const FVector& SearcherPos, c
 	Reading.DistanceCm = Dist2D;
 	if (Dist2D > MaxRangeCm)
 	{
-		Reading.CompassHint = TEXT("No Signal");
 		return Reading;
 	}
 
@@ -26,31 +26,52 @@ FDADowsingReading FDADowsingLogic::EvaluateBearing(const FVector& SearcherPos, c
 
 	if (Dist2D <= 300.f)
 	{
-		Reading.CompassHint = TEXT("Underfoot");
+		Reading.CompassHint = LOCTEXT("Underfoot", "underfoot");
 		return Reading;
 	}
 
 	// UE world axes: +X North, +Y East (clockwise 0..360 from +X).
 	const float AngleDeg = FMath::Fmod(FMath::RadiansToDegrees(FMath::Atan2(Delta.Y, Delta.X)) + 360.f, 360.f);
-	static const TCHAR* Directions[8] = {
-		TEXT("North"), TEXT("North-East"), TEXT("East"), TEXT("South-East"),
-		TEXT("South"), TEXT("South-West"), TEXT("West"), TEXT("North-West")
+	const FText Directions[8] = {
+		LOCTEXT("N", "north"), LOCTEXT("NE", "north-east"), LOCTEXT("E", "east"), LOCTEXT("SE", "south-east"),
+		LOCTEXT("S", "south"), LOCTEXT("SW", "south-west"), LOCTEXT("W", "west"), LOCTEXT("NW", "north-west")
 	};
 	const int32 Sector = FMath::RoundToInt(AngleDeg / 45.f) % 8;
 	Reading.CompassHint = Directions[Sector];
 	return Reading;
 }
 
-bool FDADowsingLogic::CanSenseTarget(const int32 SkillModifier, const float DistanceCm, const float MaxRangeCm, FRandomStream& Stream)
+int32 FDADowsingLogic::DifficultyAt(float DistanceCm, const FDAWorldDiceRules& Rules)
 {
-	if (MaxRangeCm <= 0.f || DistanceCm > MaxRangeCm)
-	{
-		return false;
-	}
-	// Closer targets are much easier to dowse (DC 8 underfoot up to DC 18 at edge of range).
-	const float Ratio = FMath::Clamp(DistanceCm / MaxRangeCm, 0.f, 1.0f);
-	const int32 DC = FMath::RoundToInt(8.f + Ratio * 10.f);
-	const FDADiceRollResult Roll = UDADiceSubsystem::RollD20(
-		SkillModifier, DC, EDADiceRollMode::Normal, TEXT("DowsingRod"), &Stream);
-	return Roll.bSuccess;
+	const float Ratio = FMath::Clamp(DistanceCm / FMath::Max(1.f, Rules.DowsingRangeCm), 0.f, 1.f);
+	return FMath::RoundToInt32(FMath::Lerp(static_cast<float>(Rules.DowsingNearDC), static_cast<float>(Rules.DowsingFarDC), Ratio));
 }
+
+TArray<FDADowsingReading> FDADowsingLogic::Sweep(const FVector& SearcherPos, TConstArrayView<FVector> Targets, const FDADiceRollResult& Roll, const FDAWorldDiceRules& Rules)
+{
+	TArray<FDADowsingReading> Felt;
+	if (Roll.bCriticalFailure)
+	{
+		return Felt;
+	}
+	for (const FVector& Target : Targets)
+	{
+		const FDADowsingReading Reading = EvaluateBearing(SearcherPos, Target, Rules.DowsingRangeCm);
+		if (Reading.bInRange && (Roll.bCriticalSuccess || Roll.Total >= DifficultyAt(Reading.DistanceCm, Rules)))
+		{
+			Felt.Add(Reading);
+		}
+	}
+	Felt.Sort([](const FDADowsingReading& A, const FDADowsingReading& B) { return A.DistanceCm < B.DistanceCm; });
+	Felt.SetNum(FMath::Min(Felt.Num(), FMath::Max(1, Rules.DowsingMaxFinds)));
+	return Felt;
+}
+
+FText FDADowsingLogic::Describe(const FDADowsingReading& Reading)
+{
+	const FText Strength = Reading.SignalStrength > 0.75f ? LOCTEXT("Strong", "strongly")
+		: Reading.SignalStrength > 0.4f ? LOCTEXT("Steady", "steadily") : LOCTEXT("Faint", "faintly");
+	return FText::Format(LOCTEXT("Pull", "{0}, {1}"), Reading.CompassHint, Strength);
+}
+
+#undef LOCTEXT_NAMESPACE
