@@ -113,7 +113,8 @@ def richest(site, kind):
 land = {}
 for s in plan["sites"]:
     ci, cj = round((s["x"] + HALF) / SCALE_XY), round((s["y"] + HALF) / SCALE_XY)
-    water = min((d for i, j, d in disc(ci, cj, WATER_REACH) if under_water(i, j)), default=-1.0)
+    # A river above sea level cannot be read from the heights, so a hand-made site states its own distance.
+    water = s["water_m"] if "water_m" in s else min((d for i, j, d in disc(ci, cj, WATER_REACH) if under_water(i, j)), default=-1.0)
     cells = flat = wood = 0
     for i, j, _ in disc(ci, cj, REACH):
         z, g = z_at(i, j), slope(i, j)

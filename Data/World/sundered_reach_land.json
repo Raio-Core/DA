@@ -239,7 +239,7 @@
    "stone": 0.19,
    "ore": 0.9,
    "salt": 0.0,
-   "water_m": 676,
+   "water_m": 729,
    "road_links": 2
   },
   "hamlet_02": {
@@ -366,8 +366,8 @@
    "fertility": 0.58,
    "field_room": 114,
    "woodland": 0.47,
-   "stone": 0.06,
-   "ore": 0.05,
+   "stone": 0.09,
+   "ore": 0.09,
    "salt": 0.0,
    "water_m": 520,
    "road_links": 2
@@ -741,6 +741,16 @@
    "salt": 0.5,
    "water_m": 419,
    "road_links": 3
+  },
+  "town_06": {
+   "fertility": 0.57,
+   "field_room": 82,
+   "woodland": 0.09,
+   "stone": 0.26,
+   "ore": 0.11,
+   "salt": 0.0,
+   "water_m": 45,
+   "road_links": 2
   }
  }
 }

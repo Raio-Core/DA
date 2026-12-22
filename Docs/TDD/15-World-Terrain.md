@@ -8,7 +8,7 @@ The ground is data. `scripts/editor/shape_world.py` works it out and the editor 
 - Four rivers, four lakes and two sets of salt pans are cut into the ground. **Their water is not drawn yet**: beds are dry until a water piece reads `sundered_reach_water.json`.
 - 31 new settlements (74 in all) give all ten powers a home, with 41 new roads that bend round hills and cross rivers at five fords.
 - The straight steps the noise generator left where it repeats are closed.
-- Ground inside `start_town_exclusions.json` (the starting town) is bit for bit as before.
+- `shape_world.py` leaves the ground inside `start_town_exclusions.json` bit for bit as before; `stamp_start_town.py` then shapes the starting town there.
 
 ## Files in `Data/World`
 
@@ -34,5 +34,7 @@ Editor closed, in this order. Copy each editor script to a path without spaces f
 1. `python scripts/editor/shape_world.py` unpacks the heightmap.
 2. `UnrealEditor.exe DA.uproject -ExecCmds="py C:/path/import_terrain.py"` (real editor, not `-nullrhi`). It saves only if the landscape matches the file.
 3. The same way: `place_settlements.py`, `dress_world.py`, `place_wildlife.py`, `move_player_start.py`.
+
+With the starting town, follow the steps in `16-Starting-Town.md` instead: it adds a stamp before step 2 and a build at the end.
 
 `dress_world.py` now follows curved roads and keeps plants, houses and walls out of water.

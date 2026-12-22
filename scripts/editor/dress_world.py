@@ -4,11 +4,14 @@ Houses Modular Vol 2 kit (and its house maps) and the Medieval Village pine. Run
 otherwise closed; safe to re-run (it replaces its own "SR_dress_" actors and the grey houses and walls):
   UnrealEditor.exe DA.uproject -ExecCmds="py C:/path/without/spaces/dress_world.py"
 Swap art by editing the tables below. Layout stays in Data/World/sundered_reach_sites.json.
+The starting town and its valley are left alone (build_start_town.py dresses them); only their roads are painted here.
 """
-import array, json, math, random, struct, zlib
+import array, json, math, random, struct, sys, zlib
 import unreal
 
 ROOT = "D:/Work Station/Projects/UE/DA"
+sys.path.insert(0, ROOT + "/scripts/editor")
+import start_town_layout as start_town
 MAP = "/Game/DarkAge/Maps/Lvl_SunderedReach"
 STAGES = {"ground", "foliage", "houses", "mood"}          # add "houses" to swap the grey boxes and walls for the house kit
 MAT_PATH, MAT_NAME = "/Game/DarkAge/World", "M_SR_Ground"
@@ -57,7 +60,9 @@ by_id = {s["id"]: s for s in plan["sites"]}
 segments = []
 for r in plan["roads"]:                  # a road follows its own points if it has them, otherwise it runs straight
     line = r.get("points") or [(by_id[r[k]]["x"], by_id[r[k]]["y"]) for k in ("from", "to")]
-    segments += [(p[0], p[1], q[0], q[1]) for p, q in zip(line, line[1:]) if math.dist(p, q) > 1.0]
+    segments += [(p[0], p[1], q[0], q[1]) for p, q in zip(line, line[1:]) if math.dist(p, q) > 1.0
+                 and not (start_town.in_zone(*p) and start_town.in_zone(*q))]            # the starting town paints and clears its own
+dressed_sites = [s for s in plan["sites"] if not s.get("layout")]
 start = (0.0, -80800.0)
 BUCKET = 8000.0                          # segments are looked up by grid square; distances asked for must stay under this
 
@@ -141,7 +146,13 @@ def build_road_mask():
                 v = int(255 * max(0.0, 1.0 - math.hypot(x - ax - t * dx, y - ay - t * dy) / MASK_REACH))
                 if v > red[k]:
                     red[k] = v
-    for site in plan["sites"]:
+    # The starting town's roads, trodden yard and ploughed fields (all earth, no cobbles).
+    spots = [start_town.to_world(*p) for _, line in start_town.ROADS.values() for p in line if start_town.in_zone(*start_town.to_world(*p))]
+    spots += [start_town.to_world(*p) for p in start_town.WALL]
+    for k, x, y in pixels(min(p[0] for p in spots) - 2000, min(p[1] for p in spots) - 2000, max(p[0] for p in spots) + 2000, max(p[1] for p in spots) + 2000):
+        if start_town.in_zone(x, y):
+            red[k] = max(red[k], int(255 * start_town.dirt(*start_town.to_local(x, y))))
+    for site in dressed_sites:
         if site["kind"] in ("town", "city", "hold"):
             reach = 6000.0 if site["kind"] == "city" else 4500.0
             for k, x, y in pixels(site["x"] - reach, site["y"] - reach, site["x"] + reach, site["y"] + reach):
@@ -293,7 +304,7 @@ def in_house(x, y, pad=0.0):
 
 def add(path, x, y, z, yaw=0.0, scale=(1, 1, 1), roll=0.0, pitch=0.0, materials=None):
     plant = path.startswith((PLANTS, KIT_PLANTS, ROCKS, DMM)) or path in OAKS + PINES
-    if plant and (in_house(x, y, 100.0) or near_road(x, y, 320.0) or wet(x, y)):
+    if plant and (start_town.in_zone(x, y) or in_house(x, y, 100.0) or near_road(x, y, 320.0) or wet(x, y)):
         return False
     key = (path, tuple(materials or ()))
     batches.setdefault(key, []).append(unreal.Transform(unreal.Vector(x, y, z), unreal.Rotator(roll, pitch, yaw), unreal.Vector(*scale)))
@@ -323,7 +334,7 @@ def house(name, x, y, yaw):
 
 
 footprints = []
-for s in plan["sites"]:
+for s in dressed_sites:
     cx, cy, n = s["x"], s["y"], s["buildings"]
     spacing = 2600 if s["kind"] in ("city", "town") else 2800
     side = int(math.ceil(math.sqrt(n)))
@@ -378,7 +389,7 @@ for s in plan["sites"]:
 # ---------------------------------------------------------------- walkable area for villagers
 # One nav bounds volume per settlement; the mesh itself is built at run time around the player (navigation invoker).
 if "houses" in STAGES:
-    for s, (cx, cy, r) in zip(plan["sites"], footprints):
+    for s, (cx, cy, r) in zip(dressed_sites, footprints):
         vol = eas.spawn_actor_from_class(unreal.NavMeshBoundsVolume, unreal.Vector(cx, cy, ground(cx, cy)))
         vol.set_actor_label("SR_dress_nav")
         half = r + 2500.0
@@ -439,7 +450,7 @@ def place(mesh, x, y, lo, hi, sink):
 
 
 def clear(x, y, road=600, town=300):
-    return ground(x, y) > 100 and not in_town(x, y, town) and not near_road(x, y, road) and (x - start[0]) ** 2 + (y - start[1]) ** 2 > 900 ** 2
+    return ground(x, y) > 100 and not start_town.in_zone(x, y) and not in_town(x, y, town) and not near_road(x, y, road) and (x - start[0]) ** 2 + (y - start[1]) ** 2 > 900 ** 2
 
 
 step = 1600.0
@@ -515,7 +526,7 @@ PROPS = [DM + n for n in ("SM_DM_Barrel_01", "SM_Wood_Barrel_01", "SM_Crate_01",
 LANTERNS = {"hamlet": 2, "village": 4, "town": 8, "city": 14, "hold": 6}
 lamp_spots = []
 if "mood" in STAGES:
-    for s, (cx, cy, r) in zip(plan["sites"], footprints):
+    for s, (cx, cy, r) in zip(dressed_sites, footprints):
         for i in range(LANTERNS[s["kind"]]):                      # lamps on a ring round the middle
             a = 2 * math.pi * i / LANTERNS[s["kind"]] + 0.4
             d = min(r * 0.45, 900 + 120 * LANTERNS[s["kind"]])

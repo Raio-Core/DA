@@ -516,5 +516,12 @@
   "Faction": "Faction_GreyCloister",
   "Kind": "hamlet",
   "KnownFor": ""
+ },
+ "town_06": {
+  "Name": "Lower Brant",
+  "Region": "Region_LowerBrant",
+  "Faction": "Faction_EmberCrown",
+  "Kind": "town",
+  "KnownFor": "A river port of barges, ropewalks, and warehouses smelling of tar."
  }
 }
