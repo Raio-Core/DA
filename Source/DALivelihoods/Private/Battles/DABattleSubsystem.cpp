@@ -13,7 +13,9 @@
 #include "DANpcArchetypePresets.h"
 #include "DANpcSimulationSubsystem.h"
 #include "DAPlayerState.h"
+#include "Boss/DABossDefinition.h"
 #include "Enemies/DAEnemyCharacter.h"
+#include "Enemies/DAEnemyDefinition.h"
 #include "Enemies/DAEnemyPresets.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -106,12 +108,13 @@ void UDABattleSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			});
 	}
 
+	// Kills outside battles still earn standing (outlaws, deserters, Rootrot), so listen even with battles off.
+	KilledHandle = ADAEnemyCharacter::OnEnemyKilledNative.AddUObject(this, &UDABattleSubsystem::HandleEnemyKilled);
 	const UDALivelihoodSettings* Settings = GetDefault<UDALivelihoodSettings>();
 	if (!Settings->bBattlesEnabled)
 	{
 		return;
 	}
-	KilledHandle = ADAEnemyCharacter::OnEnemyKilledNative.AddUObject(this, &UDABattleSubsystem::HandleEnemyKilled);
 	InWorld.GetTimerManager().SetTimer(TickTimer, this, &UDABattleSubsystem::Tick, FMath::Max(0.5f, Settings->BattleCheckSeconds), true);
 }
 
@@ -601,8 +604,39 @@ bool UDABattleSubsystem::IsEnemyOfSide(int64 BattleId, int32 Side, const APawn* 
 	return FDABattleLogic::SideOfPlayer(Entry->Battle, DALivelihoodKeys::PlayerKey(PlayerState)) == 1 - Side;
 }
 
+void UDABattleSubsystem::ApplyKillStanding(const FDAEnemyKillEvent& Event)
+{
+	const ADAEnemyCharacter* Enemy = Event.Enemy.Get();
+	if (!Enemy || Enemy->GetWorld() != GetWorld() || Cast<ADABattleSoldier>(Enemy))
+	{
+		return; // Battle soldiers are scored by the battle itself.
+	}
+	const UDAEnemyDefinition* Def = DAEnemyPresets::FindDefinition(Event.EnemyId);
+	TMap<FName, float> Deltas;
+	FDAKillStandingRules::Compute(GetDefault<UDALivelihoodSettings>()->KillStanding, Event.OriginFaction, Event.bRootrotTouched, Event.Level,
+		Def && Def->IsA<UDABossDefinition>(), Deltas);
+	if (Deltas.IsEmpty())
+	{
+		return;
+	}
+	for (const TWeakObjectPtr<ADAPlayerState>& Weak : Event.Participants)
+	{
+		const FName Key = DALivelihoodKeys::PlayerKey(Weak.Get());
+		if (Key.IsNone())
+		{
+			continue;
+		}
+		for (const TPair<FName, float>& Pair : Deltas)
+		{
+			Ledger.AddStanding(Key, Pair.Key, Pair.Value);
+		}
+	}
+	UE_LOG(LogDALivelihoods, Verbose, TEXT("Kill of %s: standing to %d player(s) with %d faction(s)"), *Event.EnemyId.ToString(), Event.Participants.Num(), Deltas.Num());
+}
+
 void UDABattleSubsystem::HandleEnemyKilled(const FDAEnemyKillEvent& Event)
 {
+	ApplyKillStanding(Event);
 	const ADABattleSoldier* Soldier = Cast<ADABattleSoldier>(Event.Enemy.Get());
 	if (!Soldier || Soldier->GetWorld() != GetWorld())
 	{

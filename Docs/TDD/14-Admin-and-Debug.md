@@ -137,3 +137,4 @@ of the staff member and sends them only to that person; the client draws them wi
 6. ~~Building blocks and test states~~ (piece 7). Later: a gizmo-style mouse drag, and exporting props to a level.
 7. ~~Saved roles, bans and mutes~~ (piece 8, JSON in `Saved/DAAdmin/`). Later: move to the backend database once it
    is chosen (one file per game server today), and wire `IsMuted` into chat when chat exists.
+8. Towns: `da towns`, `da town <region>` and, in development builds, `da refound <region>`. See `15-Living-Towns.md`.
