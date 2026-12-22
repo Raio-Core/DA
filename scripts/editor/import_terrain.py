@@ -47,7 +47,8 @@ def main():
         if state["ticks"] < TICKS:
             return
         unreal.unregister_slate_post_tick_callback(handle)
-        merged = [int(round(v)) for v in les.get_heightmap_data(landscape, "")]
+        # UE5.9 get_heightmap_data returns world-space heights in cm: (u16 - 32768) * 100 / 64
+        merged = [int(round(v * 64.0 / 100.0)) + 32768 for v in les.get_heightmap_data(landscape, "")]
         if len(merged) != N * N:
             unreal.log_error("SR terrain: read back %d heights, expected %d. NOT saved" % (len(merged), N * N))
         else:
