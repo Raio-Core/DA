@@ -99,6 +99,17 @@ void UDAAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute, f
 {
 	Super::PostAttributeChange(Attribute, OldValue, NewValue);
 
+	// Alive or steady again, however it happened (a revive and a posture reset set the value directly, not through an
+	// effect), so the next time it reaches zero counts.
+	if (Attribute == GetHealthAttribute() && NewValue > 0.f)
+	{
+		bOutOfHealth = false;
+	}
+	else if (Attribute == GetPostureAttribute() && NewValue > 0.f)
+	{
+		bPostureBroken = false;
+	}
+
 	// A max value dropping (gear taken off, a debuff) pulls its current value down with it.
 	// Raising a max never refills the current value.
 	if (Attribute == GetMaxHealthAttribute())
@@ -193,11 +204,10 @@ void UDAAttributeSet::HandleIncomingDamage(const FGameplayEffectModCallbackData&
 	{
 		return;
 	}
-	// Dodge i-frames or timed parry window.
-	if (Data.Target.HasMatchingGameplayTag(DAGameplayTags::State_Invulnerable)
-		|| Data.Target.HasMatchingGameplayTag(DAGameplayTags::State_Parrying))
+	// Dodge i-frames. Parries and blocks are settled in FDACombatHits::ServerApply, which knows where the hit came from.
+	if (Data.Target.HasMatchingGameplayTag(DAGameplayTags::State_Invulnerable))
 	{
-		UE_LOG(LogDAGameplay, Verbose, TEXT("%s avoided %.1f damage (invulnerable/parry)"), *GetNameSafe(GetOwningActor()), Damage);
+		UE_LOG(LogDAGameplay, Verbose, TEXT("%s avoided %.1f damage (invulnerable)"), *GetNameSafe(GetOwningActor()), Damage);
 		return;
 	}
 

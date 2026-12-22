@@ -160,6 +160,7 @@ private:
 
 	FDelegateHandle OutOfHealthHandle;
 	FDelegateHandle PostureBrokenHandle;
+	FDelegateHandle ExecutedHandle;
 	FTimerHandle RespawnTimer;
 	FTimerHandle DownedBleedoutTimer;
 	FTimerHandle PostureBreakTimer;

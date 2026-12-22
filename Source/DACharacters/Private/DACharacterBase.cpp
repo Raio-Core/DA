@@ -84,6 +84,8 @@ void ADACharacterBase::PossessedBy(AController* NewController)
 	if (UDAAbilitySystemComponent* ASC = AbilitySystemComponent.Get())
 	{
 		// A fresh pawn is alive: clear death/downed/stun from a previous life and restore starting values.
+		SetDowned(false);
+		GetWorldTimerManager().ClearTimer(DownedBleedoutTimer);
 		ASC->SetLooseGameplayTagCount(DAGameplayTags::State_Dead, 0, EGameplayTagReplicationState::TagOnly);
 		ASC->SetLooseGameplayTagCount(DAGameplayTags::State_Downed, 0, EGameplayTagReplicationState::TagOnly);
 		ASC->SetLooseGameplayTagCount(DAGameplayTags::State_PostureBroken, 0, EGameplayTagReplicationState::TagOnly);
@@ -91,6 +93,8 @@ void ADACharacterBase::PossessedBy(AController* NewController)
 		ASC->ApplyDefaultAttributes(DefaultAttributesEffect);
 		ASC->StartStaminaRegen();
 
+		ASC->OnExecuted.Remove(ExecutedHandle);
+		ExecutedHandle = ASC->OnExecuted.AddUObject(this, &ADACharacterBase::ServerExecuteDowned);
 		if (const UDAAttributeSet* Attributes = ASC->GetSet<UDAAttributeSet>())
 		{
 			Attributes->OnOutOfHealth.Remove(OutOfHealthHandle);
@@ -126,6 +130,10 @@ void ADACharacterBase::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		Attributes->OnOutOfHealth.Remove(OutOfHealthHandle);
 		Attributes->OnPostureBroken.Remove(PostureBrokenHandle);
 	}
+	if (UDAAbilitySystemComponent* ASC = AbilitySystemComponent.Get())
+	{
+		ASC->OnExecuted.Remove(ExecutedHandle);
+	}
 	GetWorldTimerManager().ClearTimer(RespawnTimer);
 	GetWorldTimerManager().ClearTimer(DownedBleedoutTimer);
 	GetWorldTimerManager().ClearTimer(PostureBreakTimer);
@@ -149,7 +157,7 @@ void ADACharacterBase::HandleOutOfHealth(AActor* DamageInstigator, float DamageT
 
 	if (bEnableDownedState && !IsDowned())
 	{
-		const FDACombatTuningSettings Tuning = CombatTuning ? CombatTuning->Settings : FDACombatTuningSettings();
+		const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(CombatTuning);
 		UE_LOG(LogDACharacter, Log, TEXT("%s downed (by %s) for %.1fs"), *GetName(), *GetNameSafe(DamageInstigator), Tuning.DownedDurationSeconds);
 		ASC->SetLooseGameplayTagCount(DAGameplayTags::State_Downed, 1, EGameplayTagReplicationState::TagOnly);
 		ASC->CancelAllAbilities();
@@ -221,7 +229,7 @@ void ADACharacterBase::ServerRevive(AActor* Reviver)
 
 	if (UDAAttributeSet* Attributes = const_cast<UDAAttributeSet*>(GetAttributeSet()))
 	{
-		const FDACombatTuningSettings Tuning = CombatTuning ? CombatTuning->Settings : FDACombatTuningSettings();
+		const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(CombatTuning);
 		const float ReviveHP = FDACombatRules::ComputeReviveHealth(Attributes->GetMaxHealth(), Tuning);
 		Attributes->SetHealth(ReviveHP);
 		Attributes->SetPosture(Attributes->GetMaxPosture());
@@ -337,7 +345,7 @@ void ADACharacterBase::TickDowned()
 		return;
 	}
 
-	const FDACombatTuningSettings Tuning = CombatTuning ? CombatTuning->Settings : FDACombatTuningSettings();
+	const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(CombatTuning);
 	FDAReviveCheck Check;
 	Check.bVictimStillDowned = IsDowned() && !IsDead();
 	Check.bHelperBusy = CurrentHelper->IsBusyForRevive();
@@ -390,7 +398,7 @@ void ADACharacterBase::HandlePostureBroken(AActor* PostureInstigator)
 		return;
 	}
 
-	const FDACombatTuningSettings Tuning = CombatTuning ? CombatTuning->Settings : FDACombatTuningSettings();
+	const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(CombatTuning);
 	ASC->SetLooseGameplayTagCount(DAGameplayTags::State_PostureBroken, 1, EGameplayTagReplicationState::TagOnly);
 	ASC->CancelAllAbilities();
 	GetWorldTimerManager().SetTimer(PostureBreakTimer, this, &ADACharacterBase::OnPostureBreakExpired,

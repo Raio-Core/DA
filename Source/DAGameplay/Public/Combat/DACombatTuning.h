@@ -7,19 +7,32 @@
 #include "Items/DAWeaponTypes.h"
 #include "DACombatTuning.generated.h"
 
+class UDACombatTuningDataAsset;
+
 /**
  * Designer-tunable Stage 1 Combat System parameters.
- * Lives in UDACombatTuningDataAsset so every parry window, posture break, heavy multiplier,
- * and downed timer can be tuned without touching C++.
+ * The numbers every fight uses are in Project Settings > Game > DarkAge Combat. A UDACombatTuningDataAsset set on one
+ * ability or character replaces them for that class only. Code reads them through Get().
  */
 USTRUCT(BlueprintType)
 struct DAGAMEPLAY_API FDACombatTuningSettings
 {
 	GENERATED_BODY()
 
+	/** The numbers to fight with: Override's if one is set, otherwise the project's (Project Settings > Game > DarkAge Combat). */
+	static const FDACombatTuningSettings& Get(const UDACombatTuningDataAsset* Override = nullptr);
+
 	/** Opening window (seconds) after raising block that counts as a timed parry. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Block & Parry", meta = (ClampMin = "0.05", ClampMax = "1.0", Units = "s"))
 	float ParryWindowSeconds = 0.22f;
+
+	/** After a parry window opens, raising the guard again this soon only blocks. Stops tapping block from parrying everything. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Block & Parry", meta = (ClampMin = "0.0", Units = "s"))
+	float ParryRetrySeconds = 0.8f;
+
+	/** Width of the arc in front of the defender that a raised guard covers. Hits from outside it land as if there were no guard. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Block & Parry", meta = (ClampMin = "10.0", ClampMax = "360.0", Units = "deg"))
+	float GuardArcDegrees = 120.f;
 
 	/** Fraction of incoming HP damage absorbed by a regular block (0.75 = 75% blocked). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Block & Parry", meta = (ClampMin = "0.0", ClampMax = "1.0"))
@@ -37,6 +50,14 @@ struct DAGAMEPLAY_API FDACombatTuningSettings
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Posture", meta = (ClampMin = "0.0"))
 	float PostureDamageFromHeavy = 35.f;
 
+	/** Share of the posture damage above that a hit deals when it lands on someone not guarding. 0 = only blocked hits wear posture down. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Posture", meta = (ClampMin = "0.0", ClampMax = "2.0"))
+	float UnguardedPostureFraction = 0.5f;
+
+	/** Damage multiplier against someone whose posture is broken: the short critical window. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Posture", meta = (ClampMin = "1.0"))
+	float PostureBrokenDamageMultiplier = 1.5f;
+
 	/** Posture damage reflected onto the attacker when the defender lands a timed parry. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Posture", meta = (ClampMin = "0.0"))
 	float ParryAttackerPostureDamage = 45.f;
@@ -52,6 +73,16 @@ struct DAGAMEPLAY_API FDACombatTuningSettings
 	/** Seconds after taking posture damage before posture starts regenerating. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Posture", meta = (ClampMin = "0.0", Units = "s"))
 	float PostureRegenDelaySeconds = 2.0f;
+
+	/** Movement speed multipliers while guarding, stunned by a posture break, and downed. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Movement", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float BlockingMoveSpeedMultiplier = 0.55f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Movement", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float PostureBrokenMoveSpeedMultiplier = 0.2f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Movement", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float DownedMoveSpeedMultiplier = 0.35f;
 
 	/** Damage multiplier for heavy melee attacks relative to the weapon's light BaseDamage. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Heavy", meta = (ClampMin = "1.0"))
@@ -80,6 +111,10 @@ struct DAGAMEPLAY_API FDACombatTuningSettings
 	/** The helper may drift this far from the downed player before the revive is broken off. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Downed", meta = (ClampMin = "100.0", Units = "cm"))
 	float ReviveMaxDistance = 350.f;
+
+	/** A player's heavy melee attack finishes off a downed player. Off = the downed can only bleed out or be helped up. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Downed")
+	bool bHeavyAttackExecutes = true;
 
 	/** Total HP restored over a bandage/remedy channel. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Healing", meta = (ClampMin = "1.0"))
@@ -123,6 +158,11 @@ struct DAGAMEPLAY_API FDADefenseResolution
 /** Pure, deterministic combat math helpers for Stage 1 (testable without a UWorld). */
 struct DAGAMEPLAY_API FDACombatRules
 {
+	/**
+	 * What one hit does to a defender. bDefenderParrying and bDefenderBlocking must already account for facing
+	 * (IsInGuardArc). bDefenderPostureBroken: already stunned, so the guard is down, posture can't break twice and the
+	 * critical multiplier applies.
+	 */
 	static FDADefenseResolution ResolveDefense(
 		float IncomingDamage,
 		bool bDefenderInvulnerable,
@@ -131,6 +171,20 @@ struct DAGAMEPLAY_API FDACombatRules
 		bool bHeavyAttack,
 		float DefenderCurrentPosture,
 		float DefenderCurrentStamina,
+		const FDACombatTuningSettings& Tuning,
+		bool bDefenderPostureBroken = false);
+
+	/** True if a hit coming from AttackOrigin meets a guard facing DefenderForward. Height is ignored. */
+	static bool IsInGuardArc(
+		const FVector& DefenderLocation,
+		const FVector& DefenderForward,
+		const FVector& AttackOrigin,
+		float ArcDegrees);
+
+	/** True if raising the guard now may open a parry window. */
+	static bool CanOpenParryWindow(
+		double Now,
+		double LastParryWindowTime,
 		const FDACombatTuningSettings& Tuning);
 
 	static FDAWeaponStats ComputeHeavyStats(
