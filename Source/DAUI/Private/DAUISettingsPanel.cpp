@@ -162,6 +162,10 @@ UWidget* UDAUISettingsPanel::BuildLayout(UWidgetTree& Tree)
 		AddCyclerRow(Tree, Box, RowGreetings, LOCTEXT("Greetings", "Greetings from passers-by"));
 		AddHeading(Tree, Box, LOCTEXT("Rules", "Rules"));
 		AddCyclerRow(Tree, Box, RowDice, LOCTEXT("Dice", "d20 rolls on checks"));
+		AddHeading(Tree, Box, LOCTEXT("Accessibility", "Accessibility"));
+		AddCyclerRow(Tree, Box, RowSubtitles, LOCTEXT("Subtitles", "Bark subtitles"));
+		AddCyclerRow(Tree, Box, RowColorBlind, LOCTEXT("ColorBlind", "Zone & marker palette"));
+		AddCyclerRow(Tree, Box, RowTextScale, LOCTEXT("TextScale", "UI text size"));
 		Sections->AddChild(Scroll);
 	}
 	Column->AddChildToVerticalBox(Sections)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
@@ -290,6 +294,20 @@ FText UDAUISettingsPanel::ValueFor(ERow Row) const
 		const UDADiceSubsystem* Dice = UDADiceSubsystem::Get(this);
 		return OnOff(Dice ? Dice->IsDnDRollsEnabled() : true);
 	}
+	case RowSubtitles:   return OnOff(GetDefault<UDAUISettings>()->bShowBarkSubtitles);
+	case RowColorBlind:
+	{
+		switch (GetDefault<UDAUISettings>()->ColorBlindMode)
+		{
+		case EDAColorBlindMode::Deuteranopia: return LOCTEXT("ModeDeut", "Deuteranopia");
+		case EDAColorBlindMode::Protanopia:   return LOCTEXT("ModeProt", "Protanopia");
+		case EDAColorBlindMode::Tritanopia:   return LOCTEXT("ModeTrit", "Tritanopia");
+		case EDAColorBlindMode::HighContrast: return LOCTEXT("ModeHC", "High Contrast");
+		default:                              return LOCTEXT("ModeDefault", "Default");
+		}
+	}
+	case RowTextScale:
+		return FText::Format(LOCTEXT("ScalePct", "{0}%"), FText::AsNumber(FMath::RoundToInt(GetDefault<UDAUISettings>()->UiTextScale * 100.f)));
 	default:
 		if (Row >= FirstLevelRow && Row < FirstLevelRow + NumLevels)
 		{
@@ -398,6 +416,34 @@ void UDAUISettingsPanel::StepRow(ERow Row, int32 Step)
 			Dice->SetDnDRollsEnabled(!Dice->IsDnDRollsEnabled());
 		}
 		break;
+	case RowSubtitles:
+	{
+		UDAUISettings* Settings = GetMutableDefault<UDAUISettings>();
+		Settings->bShowBarkSubtitles = !Settings->bShowBarkSubtitles;
+		Settings->bShowNpcGreetings = Settings->bShowBarkSubtitles;
+		Settings->SaveConfig();
+		break;
+	}
+	case RowColorBlind:
+	{
+		UDAUISettings* Settings = GetMutableDefault<UDAUISettings>();
+		const int32 Next = DAUISettingsLogic::Step(static_cast<int32>(Settings->ColorBlindMode), Step, 5);
+		Settings->ColorBlindMode = static_cast<EDAColorBlindMode>(Next);
+		Settings->SaveConfig();
+		break;
+	}
+	case RowTextScale:
+	{
+		UDAUISettings* Settings = GetMutableDefault<UDAUISettings>();
+		static constexpr float Scales[] = { 1.00f, 1.15f, 1.30f };
+		int32 Idx = 0;
+		if (Settings->UiTextScale >= 1.22f) { Idx = 2; }
+		else if (Settings->UiTextScale >= 1.07f) { Idx = 1; }
+		Idx = DAUISettingsLogic::Step(Idx, Step, 3);
+		Settings->UiTextScale = Scales[Idx];
+		Settings->SaveConfig();
+		break;
+	}
 	default:
 		if (Row >= FirstLevelRow && Row < FirstLevelRow + NumLevels)
 		{

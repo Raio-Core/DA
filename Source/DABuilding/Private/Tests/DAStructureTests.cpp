@@ -7,6 +7,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "DAPartList.h"
 #include "DAStructureLedger.h"
 #include "DAStructureParts.h"
 #include "DAStructurePersistence.h"
@@ -276,6 +277,10 @@ bool FDAStructurePartsTest::RunTest(const FString& Parameters)
 	Ledger.Limits.MaxPartsPerStructure = 1;
 	TestTrue(TEXT("Piece limit"), Ledger.SetParts(Id, Shared) == EDAStructureResult::LimitReached);
 	TestTrue(TEXT("One is fine"), Ledger.SetParts(Id, { Shared[0] }) == EDAStructureResult::Ok);
+	Ledger.Limits.MaxPartsPerStructure = 1000000;
+	TArray<FDAStructurePart> TooMany;
+	TooMany.SetNum(FDAPartList::MaxPieces + 1);
+	TestTrue(TEXT("No setting allows more than can be sent to a player"), Ledger.SetParts(Id, TooMany) == EDAStructureResult::LimitReached);
 	TestEqual(TEXT("Counted"), Ledger.GetNumParts(), 1);
 	Ledger.SetProgress(Id, 0.5f, 1.0);
 	TestTrue(TEXT("Fixed once work starts"), Ledger.SetParts(Id, {}) == EDAStructureResult::BadStateChange);
