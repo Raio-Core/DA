@@ -2,7 +2,7 @@
 """Puts the hand-written places in Data/World/discoveries_source.json on the real map and writes
 Content/DarkAge/Data/Discoveries.json, which the game reads (Source/DAExploration).
 
-  python3 scripts/editor/gen_heightmap.py      (only if Saved/Terrain/sundered_reach.r16 is missing or old)
+  python3 scripts/editor/shape_world.py        (only if Saved/Terrain/sundered_reach.r16 is missing or old)
   python3 scripts/data/plan_discoveries.py [--check]
 
 Re-run after the terrain, the settlements or the source file change. Same input, same output.
@@ -50,7 +50,7 @@ def load(name, default=None):
 class Terrain:
     def __init__(self):
         if not os.path.exists(R16):
-            sys.exit('No heightmap: run python3 scripts/editor/gen_heightmap.py first.')
+            sys.exit('No heightmap: run python3 scripts/editor/shape_world.py first.')
         self.data = array.array('H')
         with open(R16, 'rb') as f:
             self.data.fromfile(f, N * N)

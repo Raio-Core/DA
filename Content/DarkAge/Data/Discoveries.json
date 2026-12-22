@@ -112,9 +112,9 @@
    "Sight": "A bare shelf of rock, white with droppings. The crows lift, complain, and settle again behind you.",
    "Lore": "Drovers climb here to count their beasts, and reivers climb here to count the drovers. Both have scratched tallies in the stone. The reivers' marks are neater.",
    "RevealMetres": 1800,
-   "X": -132800,
-   "Y": 356800,
-   "Z": 23778,
+   "X": -300800,
+   "Y": 332800,
+   "Z": 25861,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -132,9 +132,9 @@
     "Disc_BellPatientMaud"
    ],
    "RevealMetres": 1800,
-   "X": -219200,
-   "Y": 306400,
-   "Z": 21097,
+   "X": 83200,
+   "Y": 328000,
+   "Z": 25984,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -155,9 +155,9 @@
     }
    ],
    "RevealMetres": 1800,
-   "X": 356800,
-   "Y": 313600,
-   "Z": 23869,
+   "X": 227200,
+   "Y": 320800,
+   "Z": 19212,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -178,9 +178,9 @@
     }
    ],
    "RevealMetres": 1800,
-   "X": 198400,
-   "Y": 282400,
-   "Z": 16286,
+   "X": 335200,
+   "Y": 304000,
+   "Z": 23216,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -198,9 +198,9 @@
     "Disc_BellLittleHild"
    ],
    "RevealMetres": 1800,
-   "X": 164800,
-   "Y": 306400,
-   "Z": 21902,
+   "X": 198400,
+   "Y": 282400,
+   "Z": 16286,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -221,9 +221,9 @@
     }
    ],
    "RevealMetres": 1800,
-   "X": -264800,
-   "Y": 325600,
-   "Z": 24917,
+   "X": -267200,
+   "Y": 328000,
+   "Z": 24883,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -247,9 +247,9 @@
      "Count": 3
     }
    ],
-   "X": 385600,
-   "Y": -60800,
-   "Z": 3750,
+   "X": -154400,
+   "Y": -116000,
+   "Z": 4177,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -266,9 +266,9 @@
    "Leads": [
     "Disc_BellDrownedTenor"
    ],
-   "X": 289600,
-   "Y": -65600,
-   "Z": 2909,
+   "X": 155200,
+   "Y": -240800,
+   "Z": 1761,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -288,9 +288,9 @@
      "Count": 3
     }
    ],
-   "X": 241600,
-   "Y": 23200,
-   "Z": 2589,
+   "X": -89600,
+   "Y": -159200,
+   "Z": 4522,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -310,9 +310,9 @@
      "Count": 2
     }
    ],
-   "X": -262400,
-   "Y": 292000,
-   "Z": 16880,
+   "X": -96800,
+   "Y": -305600,
+   "Z": 1494,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -332,9 +332,9 @@
      "Count": 4
     }
    ],
-   "X": -202400,
-   "Y": 359200,
-   "Z": 15078,
+   "X": 385600,
+   "Y": 239200,
+   "Z": 5948,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -348,9 +348,9 @@
    "Set": "KingsRow",
    "Sight": "The largest mound of the row. Nothing grazes on it, though the grass is good.",
    "Lore": "He raised a hall of black oak and made nine quarrelling lords swear on salt, iron and bread. Three refused, and were hanged from the beams before the feast was cold. The rest swore. It held for two hundred years, like hoops on a barrel.",
-   "X": 83200,
-   "Y": 330400,
-   "Z": 25714,
+   "X": -212000,
+   "Y": 284800,
+   "Z": 16028,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -370,9 +370,9 @@
      "Count": 2
     }
    ],
-   "X": 96200,
-   "Y": 330400,
-   "Z": 24512,
+   "X": -199000,
+   "Y": 284800,
+   "Z": 15339,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -386,9 +386,9 @@
    "Set": "KingsRow",
    "Sight": "One mound with two doors, set as far apart as the ground allows.",
    "Lore": "Seven years of war between them, and neither won. The elder died of camp fever and the younger was killed by his own guard for a reward that was never paid. Their mother's people buried them together and had the doors cut on opposite sides, so they need not meet.",
-   "X": 109200,
-   "Y": 330400,
-   "Z": 24384,
+   "X": -186000,
+   "Y": 284800,
+   "Z": 14645,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -408,9 +408,9 @@
      "Count": 3
     }
    ],
-   "X": 122200,
-   "Y": 330400,
-   "Z": 24592,
+   "X": -173000,
+   "Y": 284800,
+   "Z": 14412,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -427,9 +427,9 @@
    "Leads": [
     "Disc_LastKingsGrave"
    ],
-   "X": 135200,
-   "Y": 330400,
-   "Z": 26169,
+   "X": -160000,
+   "Y": 284800,
+   "Z": 13612,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -449,15 +449,15 @@
      "Count": 6
     }
    ],
-   "X": 105912,
-   "Y": 343682,
-   "Z": 18388,
+   "X": -166636,
+   "Y": 258402,
+   "Z": 8725,
    "FindMetres": 25,
    "bHidden": true,
    "bNeedsLead": true,
    "bDig": false,
    "bBuilt": false,
-   "Riddle": "The clerks say the last king has no barrow. They do not say he has no grave. His guard buried him in sight of the Row, 430 paces south by south-east of the Unnamed Mound, and told nobody who would have dug him up."
+   "Riddle": "The clerks say the last king has no barrow. They do not say he has no grave. His guard buried him in sight of the Row, 360 paces west by south-west of the Unnamed Mound, and told nobody who would have dug him up."
   },
   {
    "Id": "Disc_ShardBrokenOar",
@@ -466,9 +466,9 @@
    "Set": "NineShards",
    "Sight": "A cairn topped with half an oar, tarred against the weather. Notched sticks hang from it and knock together.",
    "Lore": "The Broken Oar came over the water in the fall years and never went back. Their oath forbids any of them to drown in debt. The sticks are the debts. You count four hundred and stop.",
-   "X": 280000,
-   "Y": 176800,
-   "Z": 2711,
+   "X": 4000,
+   "Y": 169600,
+   "Z": 1148,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -482,9 +482,9 @@
    "Set": "NineShards",
    "Sight": "Not one heap but a line of them, each a little smaller, running off along the slope.",
    "Lore": "Every family adds its stones to the end. The first cairns have sunk to nothing, so nobody can say how long the line is, and it is bad manners to ask.",
-   "X": -202400,
-   "Y": 236800,
-   "Z": 4705,
+   "X": 344800,
+   "Y": 200800,
+   "Z": 3869,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -498,9 +498,9 @@
    "Set": "NineShards",
    "Sight": "Scraps of bread are laid on the stones. Something has been fed here this morning.",
    "Lore": "They feed ravens at the hall door and swear no oath out of a raven's hearing. A bird cannot repeat what it hears. The kindred would like you to be less sure of that.",
-   "X": -5600,
-   "Y": 227200,
-   "Z": 2798,
+   "X": 174400,
+   "Y": 196000,
+   "Z": 734,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -520,9 +520,9 @@
      "Count": 1
     }
    ],
-   "X": 140800,
-   "Y": 217600,
-   "Z": 2573,
+   "X": 260800,
+   "Y": 220000,
+   "Z": 4997,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -542,9 +542,9 @@
      "Count": 3
     }
    ],
-   "X": 366400,
-   "Y": 196000,
-   "Z": 5625,
+   "X": 85600,
+   "Y": 229600,
+   "Z": 3570,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -558,9 +558,9 @@
    "Set": "NineShards",
    "Sight": "Blackthorn grows in a ring around the cairn, with one gap, just wide enough.",
    "Lore": "Brides are carried through the gap and coffins are passed over the top. Nobody has ever gone in by the coffin way and come out by the bride's, though the young men dare each other yearly.",
-   "X": 277600,
-   "Y": 265600,
-   "Z": 10322,
+   "X": -171200,
+   "Y": 193600,
+   "Z": 1056,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -574,9 +574,9 @@
    "Set": "NineShards",
    "Sight": "A tall cairn under a tall noise. The trees above are thick with nests.",
    "Lore": "The birds are counted like cattle, and to take one is theft. The count is kept by a child, on the sound reasoning that a child has the patience for it and no reason to lie.",
-   "X": -123200,
-   "Y": 193600,
-   "Z": 316,
+   "X": 90400,
+   "Y": 133600,
+   "Z": 1019,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -596,9 +596,9 @@
      "Count": 4
     }
    ],
-   "X": 66400,
-   "Y": 196000,
-   "Z": 389,
+   "X": 155200,
+   "Y": 280000,
+   "Z": 15012,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -612,9 +612,9 @@
    "Set": "NineShards",
    "Sight": "The stones are black, and come away on your hands. A burned hall stood here.",
    "Lore": "The village was rebuilt beside the ashes and never on them. On the night it burned they saved the horn-shard first, and then the children, and have argued ever since about the order.",
-   "X": -130400,
-   "Y": 282400,
-   "Z": 11105,
+   "X": 292000,
+   "Y": 128800,
+   "Z": 3297,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -634,9 +634,9 @@
      "Count": 1
     }
    ],
-   "X": 349600,
-   "Y": -173600,
-   "Z": 1233,
+   "X": -39200,
+   "Y": -22400,
+   "Z": 1828,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -656,9 +656,9 @@
      "Count": 1
     }
    ],
-   "X": 347200,
-   "Y": -101600,
-   "Z": 2309,
+   "X": -204800,
+   "Y": 18400,
+   "Z": 1492,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -672,9 +672,9 @@
    "Set": "ClerksPages",
    "Sight": "A flat stone under an oak, worn in the middle. A village could sit in the grass in front of it.",
    "Lore": "THE THIRD LETTER. 'He rode the circuit again this autumn, at seventy, alone but for me. Eleven towns. On the way home they robbed him of the fines. He said a country where the king's judges are robbed on the king's road has delivered its verdict on itself.'",
-   "X": 160000,
-   "Y": 191200,
-   "Z": 361,
+   "X": -252800,
+   "Y": -104000,
+   "Z": 384,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -694,9 +694,9 @@
      "Count": 2
     }
    ],
-   "X": -137600,
-   "Y": 227200,
-   "Z": 3848,
+   "X": 37600,
+   "Y": -168800,
+   "Z": 1873,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -710,9 +710,9 @@
    "Set": "ClerksPages",
    "Sight": "A pillar cut with strokes in fives, thousands of them, too worn to count.",
    "Lore": "THE FIFTH LETTER. 'The last Counting gave us forty-one thousand spears. I have been asked to say how many would come now. I have written the number small, so that it will not be seen from the door.'",
-   "X": -22400,
-   "Y": 198400,
-   "Z": 778,
+   "X": -3200,
+   "Y": -322400,
+   "Z": 559,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -732,9 +732,9 @@
      "Count": 1
     }
    ],
-   "X": 37600,
-   "Y": 210400,
-   "Z": 1595,
+   "X": 11200,
+   "Y": 80800,
+   "Z": 1970,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -754,9 +754,9 @@
      "Count": 1
     }
    ],
-   "X": 260800,
-   "Y": 196000,
-   "Z": 2530,
+   "X": 59200,
+   "Y": -257600,
+   "Z": 984,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -776,15 +776,15 @@
      "Count": 3
     }
    ],
-   "X": -250291,
-   "Y": 323232,
-   "Z": 24125,
+   "X": 99769,
+   "Y": 341686,
+   "Z": 18515,
    "FindMetres": 25,
    "bHidden": true,
    "bNeedsLead": false,
    "bDig": true,
    "bBuilt": false,
-   "Riddle": "The widow's neighbours could not bear the bell after the muster. They carried Patient Maud 470 paces south by south-east of Widow's Watch and put her in the ground with her mouth full of straw, so that she would not speak."
+   "Riddle": "The widow's neighbours could not bear the bell after the muster. They carried Patient Maud 290 paces north-east of Widow's Watch and put her in the ground with her mouth full of straw, so that she would not speak."
   },
   {
    "Id": "Disc_BellLittleHild",
@@ -799,15 +799,15 @@
      "Count": 1
     }
    ],
-   "X": 154995,
-   "Y": 330267,
-   "Z": 25530,
+   "X": 182024,
+   "Y": 308286,
+   "Z": 15038,
    "FindMetres": 25,
    "bHidden": true,
    "bNeedsLead": false,
    "bDig": true,
    "bBuilt": false,
-   "Riddle": "A shepherd's bell for a shepherds' chapel. When the raiders came they hid Little Hild 340 paces east by south-east of the Shepherd's Chair, not deep, because the ground was frozen and there was only one spade."
+   "Riddle": "A shepherd's bell for a shepherds' chapel. When the raiders came they hid Little Hild 410 paces east by south-east of the Shepherd's Chair, not deep, because the ground was frozen and there was only one spade."
   },
   {
    "Id": "Disc_BellDrownedTenor",
@@ -822,15 +822,15 @@
      "Count": 3
     }
    ],
-   "X": 269803,
-   "Y": -92250,
-   "Z": 1714,
+   "X": 181526,
+   "Y": -227151,
+   "Z": 1654,
    "FindMetres": 25,
    "bHidden": true,
    "bNeedsLead": false,
    "bDig": true,
    "bBuilt": false,
-   "Riddle": "When the water turned, the garrison of Greywell sent their bell away before themselves. It lies 440 paces south-west of Greywell Keep. The man who buried it wrote that it rang once as the earth went in, and that he had not touched it."
+   "Riddle": "When the water turned, the garrison of Greywell sent their bell away before themselves. It lies 400 paces north by north-east of Greywell Keep. The man who buried it wrote that it rang once as the earth went in, and that he had not touched it."
   },
   {
    "Id": "Disc_BellSweetEbba",
@@ -849,15 +849,15 @@
      "Count": 2
     }
    ],
-   "X": 351320,
-   "Y": 230382,
-   "Z": 5668,
+   "X": 379502,
+   "Y": 110041,
+   "Z": 6651,
    "FindMetres": 25,
    "bHidden": true,
    "bNeedsLead": false,
    "bDig": true,
    "bBuilt": false,
-   "Riddle": "The congregation sings ankle-deep and will tell you the chapel has always had the one bell. Ask who lies 310 paces south by south-west of the Sunken Chapel, and watch them look at their feet."
+   "Riddle": "The congregation sings ankle-deep and will tell you the chapel has always had the one bell. Ask who lies 220 paces west by south-west of the Sunken Chapel, and watch them look at their feet."
   },
   {
    "Id": "Disc_BellLongOsric",
@@ -872,15 +872,15 @@
      "Count": 3
     }
    ],
-   "X": 313999,
-   "Y": 117211,
-   "Z": 3291,
+   "X": 369742,
+   "Y": 312556,
+   "Z": 20976,
    "FindMetres": 25,
    "bHidden": true,
    "bNeedsLead": false,
    "bDig": true,
    "bBuilt": false,
-   "Riddle": "They dug up everything else in that parish, and this they buried. Long Osric went into the ground 310 paces south by south-east of the Parish That Was Dug Away, on the way to somewhere better."
+   "Riddle": "They dug up everything else in that parish, and this they buried. Long Osric went into the ground 240 paces south by south-east of the Parish That Was Dug Away, on the way to somewhere better."
   },
   {
    "Id": "Disc_BellGreyTom",
@@ -895,15 +895,15 @@
      "Count": 2
     }
    ],
-   "X": 376570,
-   "Y": 67840,
-   "Z": 7092,
+   "X": -112200,
+   "Y": 141351,
+   "Z": 581,
    "FindMetres": 25,
    "bHidden": true,
    "bNeedsLead": false,
    "bDig": true,
    "bBuilt": false,
-   "Riddle": "The brothers would not leave Grey Tom to the roots and could not carry him. Look 360 paces east by south-east of the Garden Behind Walls, where the iron is. If a nail is missing, put it back before you do anything else."
+   "Riddle": "The brothers would not leave Grey Tom to the roots and could not carry him. Look 270 paces south of the Garden Behind Walls, where the iron is. If a nail is missing, put it back before you do anything else."
   },
   {
    "Id": "Disc_StandingRing",
@@ -912,9 +912,9 @@
    "Set": "Wonders",
    "Sight": "A ring of stones taller than two men. The wind stops when you step inside, or you stop hearing it.",
    "Lore": "They were old when the old kings were young. The clerks, who wrote down everything, wrote nothing of them. An oath sworn here cannot be broken without the stones knowing, and nobody will tell you what the stones do about it.",
-   "X": -185600,
-   "Y": 282400,
-   "Z": 14903,
+   "X": -135200,
+   "Y": 356800,
+   "Z": 21388,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -931,9 +931,9 @@
    "Leads": [
     "Disc_BellSweetEbba"
    ],
-   "X": 373600,
-   "Y": 236800,
-   "Z": 4723,
+   "X": 388000,
+   "Y": 124000,
+   "Z": 5675,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -950,9 +950,9 @@
    "Leads": [
     "Disc_BellLongOsric"
    ],
-   "X": 335200,
-   "Y": 107200,
-   "Z": 3669,
+   "X": 385600,
+   "Y": 304000,
+   "Z": 19970,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -966,9 +966,9 @@
    "Set": "Wonders",
    "Sight": "Steam, broken columns, and forty sheep, who look at you as though you had forgotten to knock.",
    "Lore": "The king received envoys here dripping and equal, with their swords in another room. When the flues cracked no one was left who could mend them. The spring itself needs no mason. It is still hot, and it is still the best thing in the building.",
-   "X": 251200,
-   "Y": 316000,
-   "Z": 15459,
+   "X": 388000,
+   "Y": -245600,
+   "Z": 903,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -991,9 +991,9 @@
      "Count": 4
     }
    ],
-   "X": 390400,
-   "Y": 44800,
-   "Z": 7978,
+   "X": -92000,
+   "Y": 143200,
+   "Z": 806,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -1013,9 +1013,9 @@
      "Count": 10
     }
    ],
-   "X": 292000,
-   "Y": 320800,
-   "Z": 25411,
+   "X": 116800,
+   "Y": 328000,
+   "Z": 24712,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -1035,9 +1035,9 @@
      "Count": 2
     }
    ],
-   "X": -180800,
-   "Y": 316000,
-   "Z": 9898,
+   "X": -360800,
+   "Y": 289600,
+   "Z": 8084,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -1057,9 +1057,9 @@
      "Count": 5
     }
    ],
-   "X": 311200,
-   "Y": 294400,
-   "Z": 14836,
+   "X": 388000,
+   "Y": -156800,
+   "Z": 2027,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -1079,9 +1079,9 @@
      "Count": 5
     }
    ],
-   "X": 100000,
-   "Y": 268000,
-   "Z": 8583,
+   "X": 388000,
+   "Y": -29600,
+   "Z": 3114,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -1101,9 +1101,9 @@
      "Count": 1
     }
    ],
-   "X": 121600,
-   "Y": 292000,
-   "Z": 17206,
+   "X": -190400,
+   "Y": -267200,
+   "Z": 2888,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -1129,7 +1129,7 @@
    ],
    "X": 167200,
    "Y": -46400,
-   "Z": 803,
+   "Z": 836,
    "FindMetres": 45,
    "bHidden": false,
    "bNeedsLead": false,
@@ -1157,15 +1157,15 @@
      "Count": 8
     }
    ],
-   "X": 95060,
-   "Y": 302782,
-   "Z": 18261,
+   "X": -194973,
+   "Y": -290527,
+   "Z": 1853,
    "FindMetres": 25,
    "bHidden": true,
    "bNeedsLead": true,
    "bDig": true,
    "bBuilt": false,
-   "Riddle": "With the pages, in the clerk's hand: 'They will sift the hall for coin. Let them. The founder's store is 380 paces south by south-east of the Black Oak Hall. He never trusted a floor.'"
+   "Riddle": "With the pages, in the clerk's hand: 'They will sift the hall for coin. Let them. The founder's store is 320 paces west of the Black Oak Hall. He never trusted a floor.'"
   },
   {
    "Id": "Disc_BoarStandard",
@@ -1180,15 +1180,15 @@
      "Count": 1
     }
    ],
-   "X": -185250,
-   "Y": 342801,
-   "Z": 14783,
+   "X": 376560,
+   "Y": 206439,
+   "Z": 6632,
    "FindMetres": 25,
    "bHidden": true,
    "bNeedsLead": true,
    "bDig": true,
    "bBuilt": false,
-   "Riddle": "On the back of the king's marker the guard cut one more line: 'The keeper would not let go of it, so we left them together. 320 paces north-west of the Ford Castle, where he held it up.'"
+   "Riddle": "On the back of the king's marker the guard cut one more line: 'The keeper would not let go of it, so we left them together. 450 paces west by south-west of the Ford Castle, where he held it up.'"
   },
   {
    "Id": "Disc_TenthStone",
@@ -1203,15 +1203,15 @@
      "Count": 5
     }
    ],
-   "X": -230499,
-   "Y": 235299,
-   "Z": 5100,
+   "X": 352902,
+   "Y": 178165,
+   "Z": 4663,
    "FindMetres": 25,
    "bHidden": true,
    "bNeedsLead": true,
    "bDig": false,
    "bBuilt": false,
-   "Riddle": "Nine shards make a horn, and a horn is for calling people to a place. The nine marks point the same way: 380 paces south of the Long Cairn. Go and see who the tenth stone is for."
+   "Riddle": "Nine shards make a horn, and a horn is for calling people to a place. The nine marks point the same way: 320 paces west by north-west of the Long Cairn. Go and see who the tenth stone is for."
   }
  ]
 }

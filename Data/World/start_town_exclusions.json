@@ -1,0 +1,8 @@
+{
+ "comment": "Areas of Lvl_SunderedReach that belong to the starting town (scripts/editor/build_start_town.py, labels ST_). World cm.",
+ "exclusions": [
+  {"id": "start_town",        "x": -74900,  "y": 234700, "radius": 60000, "why": "town, river ring, fields, overlook, roads; terrain reshaped, own water"},
+  {"id": "start_town_valley", "x": -28700,  "y": 324500, "radius": 95000, "why": "valley and mountains in the opening view; terrain reshaped, own water"},
+  {"id": "start_town_lake",   "x": -106800, "y": 169000, "radius": 25000, "why": "lake where the town's river ends; terrain reshaped, own water"}
+ ]
+}
