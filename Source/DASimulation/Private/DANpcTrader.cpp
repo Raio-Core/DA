@@ -151,12 +151,13 @@ TArray<FDANpcTradeGood> FDANpcTrader::BuildNeedGoods(const FDAItemCatalog& Catal
 	}
 
 	// Demand from needs: a stock of the preferred food for each need, less what other food it holds already covers.
-	// "Preferred" is the first food on the archetype's list that someone is selling here, so a village eats the turnips
-	// and eggs its fields give instead of all bidding for roast meat nobody makes. With nothing on offer it is the first.
+	// "Preferred" is the cheapest meal on offer here (best ask per unit of need it restores), so a village eats the
+	// turnips and eggs its fields give instead of all bidding for dear roast meat. With nothing on offer it is the first.
 	for (const EDANeed Need : { EDANeed::Hunger, EDANeed::Rest, EDANeed::Safety })
 	{
 		const FDANpcConsumable* Preferred = nullptr;
 		const FDANpcConsumable* PreferredOnOffer = nullptr;
+		double CheapestPerRestore = 0.0;
 		double HeldCover = 0.0;
 		for (const FDANpcConsumable& Food : Archetype.Consumables)
 		{
@@ -168,9 +169,15 @@ TArray<FDANpcTradeGood> FDANpcTrader::BuildNeedGoods(const FDAItemCatalog& Catal
 			{
 				Preferred = &Food;
 			}
-			if (!PreferredOnOffer && !Market.GetItemSummary(Food.GetItemId()).Asks.IsEmpty())
+			const FDAMarketItemSummary Offer = Market.GetItemSummary(Food.GetItemId());
+			if (!Offer.Asks.IsEmpty() && Offer.Asks[0].UnitPrice > 0)
 			{
-				PreferredOnOffer = &Food;
+				const double PerRestore = static_cast<double>(Offer.Asks[0].UnitPrice) / Food.Restore;
+				if (!PreferredOnOffer || PerRestore < CheapestPerRestore)
+				{
+					PreferredOnOffer = &Food;
+					CheapestPerRestore = PerRestore;
+				}
 			}
 			HeldCover += static_cast<double>(Npc.Inventory.CountItem(Food.GetItemId())) * Food.Restore;
 		}
@@ -253,9 +260,15 @@ TArray<FDANpcTradeGood> FDANpcTrader::BuildNeedGoods(const FDAItemCatalog& Catal
 			TouchOther(Slot.ItemId);
 		}
 	}
-	for (const FDAMarketOrder& Resting : Market.GetOrdersOf(MakeTraderId(Npc.Id)))
+	const TArray<FDAMarketOrder> OwnOrders = Market.GetOrdersOf(MakeTraderId(Npc.Id));
+	for (const FDAMarketOrder& Resting : OwnOrders)
 	{
 		TouchOther(Resting.ItemId);
+	}
+	TSet<FName> EatenFor;
+	for (const FDANpcConsumable& Food : Archetype.Consumables)
+	{
+		EatenFor.Add(Food.GetItemId());
 	}
 
 	Order.Sort([](const FName& A, const FName& B) { return A.LexicalLess(B); });
@@ -283,6 +296,19 @@ TArray<FDANpcTradeGood> FDANpcTrader::BuildNeedGoods(const FDAItemCatalog& Catal
 		else
 		{
 			Good.KeepStock = Want.Keep;
+			// Food it eats is listed only up to MaxFoodListed units; the rest stays in its pack, where hungry neighbours
+			// can be given it (FDANpcSharing). Otherwise a village's harvest sits unsold in escrow, priced above what
+			// anyone with coin left will pay, while the village starves.
+			if (Policy.MaxFoodListed > 0 && EatenFor.Contains(ItemId))
+			{
+				int64 Listed = 0;
+				for (const FDAMarketOrder& Resting : OwnOrders)
+				{
+					Listed += (Resting.ItemId == ItemId && Resting.Side == EDAMarketSide::Sell) ? Resting.Remaining : 0;
+				}
+				const int64 Held = Npc.Inventory.CountItem(ItemId) + Listed;
+				Good.KeepStock = static_cast<int32>(FMath::Clamp<int64>(FMath::Max<int64>(Good.KeepStock, Held - Policy.MaxFoodListed), 0, MAX_int32));
+			}
 		}
 		if (Want.MaxBuyPercent > 0)
 		{

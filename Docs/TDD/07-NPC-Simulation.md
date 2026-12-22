@@ -542,3 +542,15 @@ Food sharing and settlement farms (same branch, Dec 22):
   Winter still fails: only turnips grow, every unit grown is eaten the same season (food held at autumn's end: 160),
   and hen runs die out in spring because no spare grain is left to feed them (705 hens). Next: tune farm output so
   autumn leaves a store (yields, winter crops, bread from stored grain), then turn the survival checks into failures.
+
+Winter tuning (same branch, Dec 22). The year now passes and the survival checks fail the test again:
+- Crop yields x4 (wheat 32, turnips 24, cabbages 20 per field) and cabbages sown in autumn and hardy through winter.
+  At x3 most villages ran out in late winter; at x3.5, 169 of 389 were starving at year's end.
+- Food listings are capped: an NPC keeps at most `MaxFoodListed` (presets 3) of each food on the market and keeps the
+  rest in its pack for its neighbours. Without it the harvest sat unsold in escrow (9,800 units in midwinter), priced
+  above what anyone with coin left would pay.
+- NPCs buy the cheapest meal on offer (best ask per hunger restored), and `PriceHints` price farm food for everyone
+  (grain and turnips 1, cabbages and milk 2, bread 3). Farmers no longer list their harvest through fixed goods.
+- Placed world now: starving 0 at every season's end, 2.8 to 3.1 meals per NPC per day, 16,924 food units left at
+  year's end. Hens still die in numbers in spring (568), which the checks don't cover yet. "Smiths make tools" stays a
+  warning: ore comes only from players.
