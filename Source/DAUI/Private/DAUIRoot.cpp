@@ -18,6 +18,8 @@
 #include "DAUIBountyPanel.h"
 #include "DAUICharacterPanel.h"
 #include "DAUIFormat.h"
+#include "DAUIHirePanel.h"
+#include "DAUIJobBoardPanel.h"
 #include "DAUIMapPanel.h"
 #include "DAUIMarketPanel.h"
 #include "DAUIQuestPanel.h"
@@ -39,6 +41,8 @@ UDAUIRoot::UDAUIRoot(const FObjectInitializer& ObjectInitializer)
 		UDAUIBankPanel::StaticClass(),
 		UDAUIMapPanel::StaticClass(),
 		UDAUIBountyPanel::StaticClass(),
+		UDAUIJobBoardPanel::StaticClass(),
+		UDAUIHirePanel::StaticClass(),
 		UDAUISettingsPanel::StaticClass()
 	};
 }
@@ -85,15 +89,16 @@ TSharedRef<SWidget> UDAUIRoot::RebuildWidget()
 			Switcher->AddChild(Panel);
 
 			UTextBlock* Label = nullptr;
-			UDAUISlotButton* Tab = DAUIBuild::SlotButton(*WidgetTree, 0, TabIndex, Label, 120.f, 32.f);
+			UDAUISlotButton* Tab = DAUIBuild::SlotButton(*WidgetTree, 0, TabIndex, Label, 96.f, 32.f);
 			Label->SetText(Panel->GetTabTitle());
-			Label->SetFont(FCoreStyle::GetDefaultFontStyle("Bold", 15));
+			Label->SetFont(FCoreStyle::GetDefaultFontStyle("Bold", 14));
+			Label->SetJustification(ETextJustify::Center);
 			if (const UDAUITheme* Theme = DAUIBuild::GetTheme())
 			{
 				if (Theme->HasFont(Theme->BoldFont))
 				{
 					FSlateFontInfo Font = Theme->BoldFont;
-					Font.Size = 15;
+					Font.Size = 14;
 					Label->SetFont(Font);
 				}
 			}
@@ -108,7 +113,11 @@ TSharedRef<SWidget> UDAUIRoot::RebuildWidget()
 		CoinText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 16, DAUIBuild::AccentColor());
 		Bar->AddChildToHorizontalBox(CoinText)->SetVerticalAlignment(VAlign_Center);
 
+		Column->AddChildToVerticalBox(DAUIBuild::Divider(*WidgetTree))->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
 		Column->AddChildToVerticalBox(Switcher)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		UTextBlock* Hint = DAUIBuild::Text(*WidgetTree,
+			LOCTEXT("Hint", "Esc closes  -  press a screen's key again to close it  -  change keys in Settings"), 11, DAUIBuild::DimTextColor());
+		Column->AddChildToVerticalBox(Hint)->SetPadding(FMargin(0.f, 8.f, 0.f, 0.f));
 
 		WidgetTree->RootWidget = Frame;
 	}
@@ -172,6 +181,44 @@ void UDAUIRoot::ShowTab(int32 Index)
 	}
 	Panels[Index]->OnPanelShown();
 	RefreshCoins();
+}
+
+int32 UDAUIRoot::FindTabByClass(const UClass* PanelClass) const
+{
+	if (!PanelClass)
+	{
+		return INDEX_NONE;
+	}
+	for (int32 i = 0; i < Panels.Num(); ++i)
+	{
+		if (Panels[i] && Panels[i]->IsA(PanelClass))
+		{
+			return i;
+		}
+	}
+	return INDEX_NONE;
+}
+
+UDAUIPanel* UDAUIRoot::GetPanel(int32 Index) const
+{
+	return Panels.IsValidIndex(Index) ? Panels[Index].Get() : nullptr;
+}
+
+void UDAUIRoot::PlayOpen()
+{
+	OpenFade = 0.f;
+	SetRenderOpacity(0.f);
+}
+
+void UDAUIRoot::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
+{
+	Super::NativeTick(MyGeometry, InDeltaTime);
+	if (OpenFade < 1.f)
+	{
+		constexpr float FadeSeconds = 0.12f;
+		OpenFade = FMath::Min(1.f, OpenFade + InDeltaTime / FadeSeconds);
+		SetRenderOpacity(OpenFade);
+	}
 }
 
 void UDAUIRoot::NotifyClosed()

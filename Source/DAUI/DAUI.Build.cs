@@ -27,6 +27,7 @@ public class DAUI : ModuleRules
 			"DAQuests",
 			"DALivelihoods",
 			"DAExploration",
+			"EnhancedInput",
 		});
 	}
 }
