@@ -34,6 +34,13 @@ void ADASkyWeatherDriver::CacheSceneActors()
 		for (TActorIterator<ADirectionalLight> It(World); It; ++It)
 		{
 			SunLight = *It;
+			if (UDirectionalLightComponent* LightComp = Cast<UDirectionalLightComponent>((*It)->GetLightComponent()))
+			{
+				if (LightComp->Mobility != EComponentMobility::Movable)
+				{
+					LightComp->SetMobility(EComponentMobility::Movable);
+				}
+			}
 			break;
 		}
 	}
@@ -80,7 +87,15 @@ void ADASkyWeatherDriver::Tick(float DeltaSeconds)
 			const FVector LightDir = bNight ? -Sky.MoonDirection : -Sky.SunDirection;
 			if (!LightDir.IsNearlyZero())
 			{
-				Light->SetActorRotation(LightDir.Rotation());
+				if (LightComp->Mobility != EComponentMobility::Movable)
+				{
+					LightComp->SetMobility(EComponentMobility::Movable);
+				}
+				const FRotator TargetRot = LightDir.Rotation();
+				if (!Light->GetActorRotation().Equals(TargetRot, 0.01f))
+				{
+					Light->SetActorRotation(TargetRot);
+				}
 			}
 
 			const float TargetIntensity = bNight
