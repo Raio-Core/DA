@@ -5,6 +5,7 @@
 #include "DALivelihoods.h"
 #include "DANpcArchetypePresets.h"
 #include "DANpcSimulationSubsystem.h"
+#include "Farming/DAFarmSubsystem.h"
 #include "Engine/World.h"
 #include "SimulationNpc/DASimulationNpcProxySubsystem.h"
 #include "EngineUtils.h"
@@ -31,6 +32,45 @@ TArray<FVector> FDASettlementPlanner::PlanHomes(const FVector& Centre, float Rad
 		Homes.Add(Centre + FVector(FMath::Cos(Angle) * Distance, FMath::Sin(Angle) * Distance, 0.0));
 	}
 	return Homes;
+}
+
+uint64 FDASettlementPlanner::HomeSeed(FName SettlementRegion, FName SettlementFaction)
+{
+	return GetTypeHash(SettlementRegion) ^ (static_cast<uint64>(GetTypeHash(SettlementFaction)) << 32);
+}
+
+void FDASettlementPlanner::PlanFarm(FName SettlementRegion, const FVector& Centre, const TArray<FVector>& Homes, float FieldsPerResident, int32 HomesPerHenRun,
+	TArray<FDAFarmPlot>& OutPlots, TArray<FDAAnimalPen>& OutPens)
+{
+	static const FName Crops[] = {TEXT("Crop_Wheat"), TEXT("Crop_Turnip"), TEXT("Crop_Cabbage")};
+	const int32 NumFields = Homes.IsEmpty() ? 0 : FMath::Max(1, FMath::CeilToInt(Homes.Num() * FMath::Max(0.f, FieldsPerResident)));
+	for (int32 Index = 0; Index < NumFields; ++Index)
+	{
+		FDAFarmPlot& Plot = OutPlots.AddDefaulted_GetRef();
+		Plot.Key = FName(*FString::Printf(TEXT("%s_Field%02d"), *SettlementRegion.ToString(), Index));
+		Plot.Ownership = EDAFarmOwnership::Village;
+		Plot.Region = SettlementRegion;
+		// Strips in rows of ten east of the centre, inside every field hand's work radius.
+		Plot.Location = Centre + FVector(1500.0 + 300.0 * (Index / 10), -1350.0 + 300.0 * (Index % 10), 0.0);
+		Plot.CropId = Crops[Index % UE_ARRAY_COUNT(Crops)];
+	}
+	const int32 Step = FMath::Max(1, HomesPerHenRun);
+	for (int32 Index = 0; Index < Homes.Num(); Index += Step)
+	{
+		FDAAnimalPen& Pen = OutPens.AddDefaulted_GetRef();
+		Pen.Key = FName(*FString::Printf(TEXT("%s_HenRun%02d"), *SettlementRegion.ToString(), Index / Step));
+		Pen.Ownership = EDAFarmOwnership::Household;
+		Pen.Region = SettlementRegion;
+		Pen.Location = Homes[Index];
+		Pen.Capacity = 8;
+		Pen.Feed = 6.f;
+		for (int32 Hen = 0; Hen < 4; ++Hen)
+		{
+			FDAFarmAnimal& Animal = Pen.Animals.AddDefaulted_GetRef();
+			Animal.Kind = TEXT("Chicken");
+			Animal.AgeSimHours = 24.f * 10.f;
+		}
+	}
 }
 
 ADASettlement::ADASettlement()
@@ -65,6 +105,32 @@ void ADASettlement::BeginPlay()
 			Places.WanderRadius = Radius * WanderRadiusFraction;
 			Bodies->SetRegionPlaces(Region, Places);
 		}
+		if (bPlanFarm)
+		{
+			if (UDAFarmSubsystem* Farms = UDAFarmSubsystem::Get(this))
+			{
+				// The same homes SeedIfEmpty founds into, so each hen run sits by a house. Registering again after a load
+				// keeps each site's saved crop and animals.
+				int32 Total = 0;
+				for (const FDASettlementRole& Entry : Roles)
+				{
+					Total += FMath::Max(0, Entry.Count);
+				}
+				TArray<FDAFarmPlot> Plots;
+				TArray<FDAAnimalPen> Pens;
+				FDASettlementPlanner::PlanFarm(Region, GetActorLocation(),
+					FDASettlementPlanner::PlanHomes(GetActorLocation(), Radius, Total, FDASettlementPlanner::HomeSeed(Region, FactionId)),
+					FieldsPerResident, HomesPerHenRun, Plots, Pens);
+				for (const FDAFarmPlot& Plot : Plots)
+				{
+					Farms->RegisterPlot(Plot);
+				}
+				for (const FDAAnimalPen& Pen : Pens)
+				{
+					Farms->RegisterPen(Pen);
+				}
+			}
+		}
 		GetWorldTimerManager().SetTimer(SeedTimer, FTimerDelegate::CreateWeakLambda(this, [this]() { SeedIfEmpty(); }), FMath::Max(0.01f, SeedDelaySeconds), false);
 	}
 }
@@ -89,7 +155,7 @@ int32 ADASettlement::SeedIfEmpty()
 	{
 		Total += FMath::Max(0, Entry.Count);
 	}
-	const TArray<FVector> Homes = FDASettlementPlanner::PlanHomes(GetActorLocation(), Radius, Total, GetTypeHash(Region) ^ (static_cast<uint64>(GetTypeHash(FactionId)) << 32));
+	const TArray<FVector> Homes = FDASettlementPlanner::PlanHomes(GetActorLocation(), Radius, Total, FDASettlementPlanner::HomeSeed(Region, FactionId));
 
 	int32 Added = 0;
 	int32 HomeIndex = 0;

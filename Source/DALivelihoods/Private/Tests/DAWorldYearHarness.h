@@ -81,15 +81,13 @@ namespace DAWorldYear
 		 * NPC steps. A farm job is at most one per NPC per SimHoursPerJob (2 h), so half an hour loses nothing a check sees.
 		 */
 		double FarmStepSimSeconds = 1800.0;
-		/**
-		 * Gives every settlement fields, household pens and farmers (see AddFarmLayout in the .cpp). Not the placed map:
-		 * a scenario for asking whether the farm tuning alone can carry a village through a year.
-		 */
-		bool bFarmLayout = false;
-		/** Village fields per resident in the farm layout (wheat, turnips and cabbages in turn). */
+		/** Each settlement gets the farm ADASettlement plans for itself (FDASettlementPlanner::PlanFarm), as on the map. */
+		bool bPlanFarms = true;
+		/** ADASettlement's defaults. */
 		float FieldsPerResident = 2.f;
-		/** One household chicken run of four grown hens beside every this many homes. */
-		int32 HomesPerCoop = 2;
+		int32 HomesPerHenRun = 2;
+		/** Neighbours share food after every step (FDANpcSharing), as UDASimulationSettings::bNpcFoodSharing does. */
+		bool bFoodSharing = true;
 
 		/** An NPC counts as starving once Hunger has sat at zero this long (the archetypes' own death rule is separate). */
 		double StarvingAfterSimHours = 48.0;
@@ -130,6 +128,8 @@ namespace DAWorldYear
 		int64 ToolsHeld = 0;
 		/** Market fills this season. */
 		int64 UnitsTraded = 0;
+		/** Food units neighbours gave the hungry this season. */
+		int64 UnitsShared = 0;
 
 		double MealsPerNpcDay() const { return NpcDays > 0.0 ? static_cast<double>(FoodEaten) / NpcDays : 0.0; }
 	};

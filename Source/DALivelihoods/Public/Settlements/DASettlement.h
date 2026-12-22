@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Farming/DAFarmTypes.h"
 #include "DASettlement.generated.h"
 
 /** How many NPCs of one working role a settlement starts with. */
@@ -28,6 +29,18 @@ struct DALIVELIHOODS_API FDASettlementPlanner
 {
 	/** Count home points within Radius of Centre, the same for the same Seed. */
 	static TArray<FVector> PlanHomes(const FVector& Centre, float Radius, int32 Count, uint64 Seed);
+
+	/** The seed ADASettlement::SeedIfEmpty plans homes with, so other code can find the same homes. */
+	static uint64 HomeSeed(FName SettlementRegion, FName SettlementFaction);
+
+	/**
+	 * A settlement's own farm: village fields (wheat, turnips and cabbages in turn) east of the centre, FieldsPerResident
+	 * for each founder, and a household hen run of four grown hens at every HomesPerHenRun-th home. Keys are
+	 * <Region>_Field<NN> and <Region>_HenRun<NN>, so a saved world matches them again. Hen runs have no owner: the farm
+	 * step binds each to the nearest living home. Pure, for ADASettlement and the year test.
+	 */
+	static void PlanFarm(FName SettlementRegion, const FVector& Centre, const TArray<FVector>& Homes, float FieldsPerResident, int32 HomesPerHenRun,
+		TArray<FDAFarmPlot>& OutPlots, TArray<FDAAnimalPen>& OutPens);
 };
 
 /**
@@ -103,6 +116,20 @@ protected:
 	/** Idle people stroll anywhere within this share of Radius around the settlement centre. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (ClampMin = "0.0", ClampMax = "1.5"))
 	float WanderRadiusFraction = 0.7f;
+
+	// ---- Its farm (server; registered with UDAFarmSubsystem at begin play) ----
+
+	/** Gives the settlement village fields and hen runs from FDASettlementPlanner::PlanFarm, with no markers placed. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Farm")
+	bool bPlanFarm = true;
+
+	/** Village fields per founder. Two keeps a village fed through the year in the year test with farmers and labourers working them. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Farm", meta = (EditCondition = "bPlanFarm", ClampMin = "0.0", UIMax = "4.0"))
+	float FieldsPerResident = 2.f;
+
+	/** One household hen run of four hens at every this many homes. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Farm", meta = (EditCondition = "bPlanFarm", ClampMin = "1", UIMax = "10"))
+	int32 HomesPerHenRun = 2;
 
 	/** Real seconds after begin play before seeding, so a saved world has restored its NPCs first. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement", meta = (ClampMin = "0.0", Units = "s"))

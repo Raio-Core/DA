@@ -4,6 +4,7 @@
 #include "DANpcArchetypePresets.h"
 #include "DANpcArchetype.h"
 #include "DANpcPersistence.h"
+#include "DANpcSharing.h"
 #include "DANpcTrader.h"
 #include "DANpcNaming.h"
 #include "DASimulation.h"
@@ -98,6 +99,7 @@ void UDANpcSimulationSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Clock.Configure(Settings->TimeRatio, Settings->StepSimSeconds, Settings->MaxStepsPerFrame);
 	SocialRules = Settings->Social;
 	bNpcTrading = Settings->bNpcTradingEnabled;
+	bNpcFoodSharing = Settings->bNpcFoodSharing;
 	NpcMarketLimits = Settings->NpcMarketLimits;
 	WorldSeed = static_cast<uint64>(Settings->WorldSeed);
 	// World content names all ten factions; Project Settings can still replace any one of them.
@@ -287,6 +289,11 @@ void UDANpcSimulationSubsystem::Tick(float DeltaTime)
 		// Deaths become memories in the same step; gossip runs on its own, slower clock.
 		Social.HandleEvents(Simulation, SocialRules, PendingEvents, FirstEvent);
 		Social.Advance(Simulation, SocialRules, Clock.GetStepSimSeconds());
+	}
+	// Once per frame is often enough: a hungry NPC has hours before its hunger runs out.
+	if (bNpcFoodSharing)
+	{
+		FDANpcSharing::ShareFood(*Catalog, ArchetypeSource, Simulation);
 	}
 
 	if (bNpcTrading)
