@@ -4,6 +4,7 @@
 #include "Bank/DABankVault.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
+#include "Character/DACharacterComponent.h"
 #include "Chat/DAChatComponent.h"
 #include "Guilds/DAGuildComponent.h"
 #include "Parties/DAPartyComponent.h"
@@ -42,6 +43,7 @@ ADAPlayerState::ADAPlayerState()
 	ShopperComponent = CreateDefaultSubobject<UDAShopperComponent>(TEXT("ShopperComponent"));
 	ChatComponent = CreateDefaultSubobject<UDAChatComponent>(TEXT("ChatComponent"));
 	SkillComponent = CreateDefaultSubobject<UDASkillComponent>(TEXT("SkillComponent"));
+	CharacterComponent = CreateDefaultSubobject<UDACharacterComponent>(TEXT("CharacterComponent"));
 }
 
 UAbilitySystemComponent* ADAPlayerState::GetAbilitySystemComponent() const
