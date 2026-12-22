@@ -23,11 +23,11 @@ namespace DASkillPresetsPrivate
 		Activity.Challenge = Challenge;
 	}
 
-	void AddEffect(FDASkillSpec& Spec, EDASkillEffect Effect, float AtMaxLevel)
+	void AddEffect(FDASkillSpec& Spec, EDASkillEffect Effect, float AtMastery)
 	{
 		FDASkillEffectSpec& E = Spec.Effects.AddDefaulted_GetRef();
 		E.Effect = Effect;
-		E.AtMaxLevel = AtMaxLevel;
+		E.AtMastery = AtMastery;
 	}
 
 	FDASkillSpec Weapon(const TCHAR* Id, const TCHAR* Name, const TCHAR* Kind, const TCHAR* Description)

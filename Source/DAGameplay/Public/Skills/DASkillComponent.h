@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Engine/TimerHandle.h"
 #include "Items/DAItemTypes.h"
 #include "Skills/DASkillLogic.h"
 #include "DASkillComponent.generated.h"
@@ -45,6 +46,13 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Skills")
 	int32 GetSkillLevel(FName SkillId) const { return Skills.GetLevel(SkillId); }
 
+	/**
+	 * The level to use in formulas that scale with a skill directly (mantle height, dice modifiers). Equals the level
+	 * up to mastery, then flattens out like the skill's effects, so no uncapped level can run away with a formula.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Skills")
+	float GetEffectiveSkillLevel(FName SkillId) const;
+
 	/** 0..1 through the current level. */
 	UFUNCTION(BlueprintPure, Category = "Skills")
 	float GetSkillProgress(FName SkillId) const;
@@ -59,7 +67,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Skills")
 	int32 GetTotalSkillPoints() const;
 
-	/** 0 = no cap. */
+	/** 0 = no cap (the default). */
 	UFUNCTION(BlueprintPure, Category = "Skills")
 	int32 GetSkillPointCap() const;
 
@@ -82,7 +90,7 @@ public:
 
 	// ---- Client requests ----
 
-	/** Asks the server to change how a skill behaves under the total cap. */
+	/** Asks the server to change whether a skill gains from use (and gives way under a total cap, if one is set). */
 	UFUNCTION(BlueprintCallable, Category = "Skills|Requests")
 	void RequestSetSkillLock(FName SkillId, EDASkillLock Lock);
 
@@ -111,10 +119,16 @@ private:
 	const FDASkillCatalog* GetCatalog() const;
 	bool HasServerAuthority() const;
 	void NotifyLevelChanges(const TArray<FDASkillGain>& Gains);
+	void NotifyLevel(FName SkillId);
+
+	/** Server: rusts unused skills up to now. Runs on load, before each use, and on a timer for idle skills. */
+	void ServerApplyRust();
 
 	/** Owner only. The server's copy is the truth; the client's is what it last received. */
 	UPROPERTY(ReplicatedUsing = OnRep_Skills)
 	FDASkillSet Skills;
+
+	FTimerHandle RustTimerHandle;
 
 	/** Anti-farming memory. Server only; never saved or replicated. */
 	FDASkillGainTracker Tracker;

@@ -168,9 +168,9 @@ FString FDASkillLogic::Validate(const FDASkillSpec& Spec)
 	{
 		return TEXT("SkillId is empty");
 	}
-	if (Spec.MaxLevel < 2 || Spec.MaxLevel > 1000)
+	if (Spec.MasteryLevel < 2 || Spec.MasteryLevel > 1000)
 	{
-		return FString::Printf(TEXT("%s: MaxLevel %d is outside 2..1000"), *Spec.SkillId.ToString(), Spec.MaxLevel);
+		return FString::Printf(TEXT("%s: MasteryLevel %d is outside 2..1000"), *Spec.SkillId.ToString(), Spec.MasteryLevel);
 	}
 	if (!(Spec.XpCurveScale >= 0.01f))
 	{
@@ -189,9 +189,9 @@ FString FDASkillLogic::Validate(const FDASkillSpec& Spec)
 	}
 	for (const FDASkillEffectSpec& Effect : Spec.Effects)
 	{
-		if (!FMath::IsFinite(Effect.AtMaxLevel) || Effect.AtMaxLevel < -0.9f || Effect.AtMaxLevel > 10.f)
+		if (!FMath::IsFinite(Effect.AtMastery) || Effect.AtMastery < -0.9f || Effect.AtMastery > 10.f)
 		{
-			return FString::Printf(TEXT("%s: an effect's AtMaxLevel is outside -0.9..10"), *Spec.SkillId.ToString());
+			return FString::Printf(TEXT("%s: an effect's AtMastery is outside -0.9..10"), *Spec.SkillId.ToString());
 		}
 	}
 	return FString();
@@ -224,14 +224,15 @@ FName FDASkillLogic::MakeActivity(const TCHAR* Prefix, const FString& Name)
 
 int64 FDASkillLogic::XpForLevel(const FDASkillSpec& Spec, const FDASkillRules& Rules, int32 Level)
 {
-	const int32 Clamped = FMath::Clamp(Level, 1, FMath::Max(2, Spec.MaxLevel));
+	const int32 Clamped = FMath::Clamp(Level, 1, LevelLimit);
 	if (Clamped <= 1)
 	{
 		return 0;
 	}
 	const double Base = static_cast<double>(FMath::Max<int64>(1, Rules.CurveBaseXp)) * FMath::Max(0.01, static_cast<double>(Spec.XpCurveScale));
 	const double Exponent = FMath::Clamp(static_cast<double>(Rules.CurveExponent), 1.0, 4.0);
-	const double Value = Base * FMath::Pow(static_cast<double>(Clamped - 1), Exponent);
+	// The ceiling only matters for extreme settings; it keeps the conversion to int64 defined.
+	const double Value = FMath::Min(Base * FMath::Pow(static_cast<double>(Clamped - 1), Exponent), 4.0e18);
 	// Strictly increasing, even for tiny bases, so every level costs at least one point.
 	return FMath::Max<int64>(static_cast<int64>(FMath::FloorToDouble(Value + 0.5)), Clamped - 1);
 }
@@ -240,7 +241,7 @@ int32 FDASkillLogic::LevelForXp(const FDASkillSpec& Spec, const FDASkillRules& R
 {
 	// Binary search for the highest level whose threshold Xp has reached.
 	int32 Lo = 1;
-	int32 Hi = FMath::Max(2, Spec.MaxLevel);
+	int32 Hi = LevelLimit;
 	while (Lo < Hi)
 	{
 		const int32 Mid = Lo + (Hi - Lo + 1) / 2;
@@ -259,7 +260,7 @@ int32 FDASkillLogic::LevelForXp(const FDASkillSpec& Spec, const FDASkillRules& R
 float FDASkillLogic::ProgressInLevel(const FDASkillSpec& Spec, const FDASkillRules& Rules, int64 Xp)
 {
 	const int32 Level = LevelForXp(Spec, Rules, Xp);
-	if (Level >= Spec.MaxLevel)
+	if (Level >= LevelLimit)
 	{
 		return 1.f;
 	}
@@ -268,19 +269,32 @@ float FDASkillLogic::ProgressInLevel(const FDASkillSpec& Spec, const FDASkillRul
 	return Next > Start ? FMath::Clamp(static_cast<float>(static_cast<double>(Xp - Start) / static_cast<double>(Next - Start)), 0.f, 1.f) : 0.f;
 }
 
-float FDASkillLogic::ChallengeMultiplier(const FDASkillRules& Rules, int32 Level, float Challenge)
+float FDASkillLogic::ChallengeMultiplier(const FDASkillRules& Rules, int32 Level, float Challenge, int32 MasteryLevel)
 {
 	if (!(Challenge >= 0.f))
 	{
 		return 1.f;
 	}
-	const float Gap = Challenge - static_cast<float>(Level);
+	// The world's challenges stop around the mastery level, so a master is measured against that, not their own level.
+	// Between the two a use is simply fair; only something above the master's real level earns the bonus.
+	float Reference = static_cast<float>(Level);
+	if (Level > MasteryLevel)
+	{
+		Reference = FMath::Clamp(Challenge, static_cast<float>(MasteryLevel), static_cast<float>(Level));
+	}
+	const float Gap = Challenge - Reference;
 	if (Gap >= 0.f)
 	{
 		return 1.f + FMath::Min(FMath::Max(0.f, Rules.MaxChallengeBonus), Gap * FMath::Max(0.f, Rules.BonusPerLevelAbove));
 	}
 	const float Trivial = FMath::Max(1.f, Rules.TrivialGap);
 	return FMath::Clamp(1.f + Gap / Trivial, 0.f, 1.f);
+}
+
+float FDASkillLogic::MasteryGainMultiplier(const FDASkillRules& Rules, int32 MasteryLevel, int32 Level)
+{
+	const float Above = static_cast<float>(FMath::Max(0, Level - MasteryLevel));
+	return 1.f / (1.f + Above / FMath::Max(1.f, Rules.MasteryGainHalfLevels));
 }
 
 int32 FDASkillLogic::TotalPoints(const FDASkillSet& Set, const FDASkillCatalog& Catalog)
@@ -315,19 +329,26 @@ TArray<FDASkillGain> FDASkillLogic::RecordUse(FDASkillSet& Set, FDASkillGainTrac
 		const EDASkillLock CurrentLock = Index == INDEX_NONE ? EDASkillLock::Raise : Set.Skills[Index].Lock;
 		Gain.OldLevel = Gain.NewLevel = CurrentLevel;
 
+		// Using a skill keeps the rust off, even when the use teaches nothing.
+		if (Index != INDEX_NONE && Use.NowUnix > 0)
+		{
+			Set.Skills[Index].LastUsedAt = Use.NowUnix;
+		}
+
 		if (CurrentLock != EDASkillLock::Raise)
 		{
 			Gain.Outcome = EDASkillGainOutcome::NotRaising;
 			continue;
 		}
-		if (CurrentLevel >= Spec.MaxLevel)
+		if (CurrentLevel >= LevelLimit)
 		{
-			Gain.Outcome = EDASkillGainOutcome::AtMaxLevel;
+			Gain.Outcome = EDASkillGainOutcome::AtLevelLimit;
 			continue;
 		}
 
 		const float Challenge = Match.Activity->Challenge >= 0.f ? Match.Activity->Challenge : Use.Challenge;
-		double Multiplier = ChallengeMultiplier(Rules, CurrentLevel, Challenge);
+		double Multiplier = ChallengeMultiplier(Rules, CurrentLevel, Challenge, Spec.MasteryLevel);
+		Multiplier *= MasteryGainMultiplier(Rules, Spec.MasteryLevel, CurrentLevel);
 
 		FDASkillGainTracker::FSkillMemory* Memory = nullptr;
 		if (Tracker)
@@ -356,18 +377,19 @@ TArray<FDASkillGain> FDASkillLogic::RecordUse(FDASkillSet& Set, FDASkillGainTrac
 		{
 			FDASkillProgress& Added = Set.Skills.AddDefaulted_GetRef();
 			Added.SkillId = Spec.SkillId;
+			Added.LastUsedAt = FMath::Max<int64>(0, Use.NowUnix);
 			Index = Set.Skills.Num() - 1;
 		}
 
 		const int64 XpBefore = Set.Skills[Index].Xp;
 		// Walk level by level so every level crossed is checked against the cap.
-		const int64 TopXp = XpForLevel(Spec, Rules, Spec.MaxLevel);
+		const int64 TopXp = XpForLevel(Spec, Rules, LevelLimit);
 		int64 Remaining = Earned;
 		Gain.Outcome = EDASkillGainOutcome::Gained;
 		while (Remaining > 0)
 		{
 			FDASkillProgress& Progress = Set.Skills[Index];
-			if (Progress.Level >= Spec.MaxLevel)
+			if (Progress.Level >= LevelLimit)
 			{
 				break;
 			}
@@ -422,6 +444,55 @@ TArray<FDASkillGain> FDASkillLogic::RecordUse(FDASkillSet& Set, FDASkillGainTrac
 	return Gains;
 }
 
+TArray<FName> FDASkillLogic::ApplyRust(FDASkillSet& Set, const FDASkillCatalog& Catalog, const FDASkillRules& Rules, int64 NowUnix)
+{
+	constexpr double SecondsPerDay = 86400.0;
+
+	TArray<FName> Fallen;
+	if (NowUnix <= 0 || !(Rules.RustHalfLifeDays > 0.f))
+	{
+		return Fallen;
+	}
+	const int64 GraceSeconds = static_cast<int64>(FMath::Max(0.0, static_cast<double>(Rules.RustGraceDays)) * SecondsPerDay);
+	for (FDASkillProgress& P : Set.Skills)
+	{
+		const FDASkillSpec* Spec = Catalog.Find(P.SkillId);
+		if (!Spec || P.Level <= Spec->MasteryLevel)
+		{
+			continue;
+		}
+		// Unknown (an old save) or in the future (the clock was set back): start counting from now.
+		if (P.LastUsedAt <= 0 || P.LastUsedAt > NowUnix)
+		{
+			P.LastUsedAt = NowUnix;
+			continue;
+		}
+		const int64 RustingSeconds = NowUnix - P.LastUsedAt - GraceSeconds;
+		if (RustingSeconds <= 0)
+		{
+			continue;
+		}
+		const int64 MasteryXp = XpForLevel(*Spec, Rules, Spec->MasteryLevel);
+		const double Above = static_cast<double>(P.Xp - MasteryXp);
+		const double Kept = Above * FMath::Pow(0.5, static_cast<double>(RustingSeconds) / (static_cast<double>(Rules.RustHalfLifeDays) * SecondsPerDay));
+		const int64 Lost = static_cast<int64>(FMath::FloorToDouble(Above - Kept));
+		if (Lost <= 0)
+		{
+			continue; // Less than a point so far: leave the clock running so it adds up.
+		}
+		P.Xp = FMath::Max(MasteryXp, P.Xp - Lost);
+		// These days are paid for, and the grace period is already spent.
+		P.LastUsedAt = NowUnix - GraceSeconds;
+		const int32 NewLevel = LevelForXp(*Spec, Rules, P.Xp);
+		if (NewLevel < P.Level)
+		{
+			Fallen.Add(P.SkillId);
+		}
+		P.Level = NewLevel;
+	}
+	return Fallen;
+}
+
 bool FDASkillLogic::SetLock(FDASkillSet& Set, const FDASkillCatalog& Catalog, FName SkillId, EDASkillLock Lock)
 {
 	if (!Catalog.Contains(SkillId) || static_cast<uint8>(Lock) > static_cast<uint8>(EDASkillLock::Lower))
@@ -455,7 +526,7 @@ void FDASkillLogic::Sanitize(FDASkillSet& Set, const FDASkillCatalog& Catalog, c
 		FDASkillProgress Fixed = P;
 		if (const FDASkillSpec* Spec = Catalog.Find(P.SkillId))
 		{
-			Fixed.Xp = FMath::Min(Fixed.Xp, XpForLevel(*Spec, Rules, Spec->MaxLevel));
+			Fixed.Xp = FMath::Min(Fixed.Xp, XpForLevel(*Spec, Rules, LevelLimit));
 			Fixed.Level = LevelForXp(*Spec, Rules, Fixed.Xp);
 		}
 		Fixed.Level = FMath::Max(1, Fixed.Level);
@@ -464,35 +535,47 @@ void FDASkillLogic::Sanitize(FDASkillSet& Set, const FDASkillCatalog& Catalog, c
 	Set.Skills = MoveTemp(Clean);
 }
 
-float FDASkillLogic::EffectAtLevel(const FDASkillSpec& Spec, EDASkillEffect Effect, int32 Level)
+float FDASkillLogic::EffectFraction(const FDASkillSpec& Spec, const FDASkillRules& Rules, int32 Level)
 {
-	const float Fraction = Spec.MaxLevel > 1
-		? FMath::Clamp(static_cast<float>(Level - 1) / static_cast<float>(Spec.MaxLevel - 1), 0.f, 1.f)
-		: 0.f;
+	if (Spec.MasteryLevel <= 1)
+	{
+		return 0.f;
+	}
+	if (Level <= Spec.MasteryLevel)
+	{
+		return FMath::Max(0.f, static_cast<float>(Level - 1) / static_cast<float>(Spec.MasteryLevel - 1));
+	}
+	const float Above = static_cast<float>(Level - Spec.MasteryLevel);
+	return 1.f + FMath::Clamp(Rules.MasteryMaxExtraEffect, 0.f, 1.f) * Above / (Above + FMath::Max(1.f, Rules.MasteryEffectHalfLevels));
+}
+
+float FDASkillLogic::EffectAtLevel(const FDASkillSpec& Spec, const FDASkillRules& Rules, EDASkillEffect Effect, int32 Level)
+{
+	const float Fraction = EffectFraction(Spec, Rules, Level);
 	float Total = 0.f;
 	for (const FDASkillEffectSpec& E : Spec.Effects)
 	{
 		if (E.Effect == Effect)
 		{
-			Total += E.AtMaxLevel * Fraction;
+			Total += E.AtMastery * Fraction;
 		}
 	}
 	return Total;
 }
 
-float FDASkillLogic::EffectForUse(const FDASkillSet& Set, const FDASkillCatalog& Catalog, TConstArrayView<FName> Activities, EDASkillEffect Effect)
+float FDASkillLogic::EffectForUse(const FDASkillSet& Set, const FDASkillCatalog& Catalog, const FDASkillRules& Rules, TConstArrayView<FName> Activities, EDASkillEffect Effect)
 {
 	float Total = 0.f;
 	for (const FDASkillCatalog::FMatch& Match : Catalog.FindMatches(Activities))
 	{
-		Total += EffectAtLevel(*Match.Spec, Effect, Set.GetLevel(Match.Spec->SkillId));
+		Total += EffectAtLevel(*Match.Spec, Rules, Effect, Set.GetLevel(Match.Spec->SkillId));
 	}
 	return Total;
 }
 
-float FDASkillLogic::MultiplierForUse(const FDASkillSet& Set, const FDASkillCatalog& Catalog, TConstArrayView<FName> Activities, EDASkillEffect Effect)
+float FDASkillLogic::MultiplierForUse(const FDASkillSet& Set, const FDASkillCatalog& Catalog, const FDASkillRules& Rules, TConstArrayView<FName> Activities, EDASkillEffect Effect)
 {
-	return FMath::Max(0.1f, 1.f + EffectForUse(Set, Catalog, Activities, Effect));
+	return FMath::Max(0.1f, 1.f + EffectForUse(Set, Catalog, Rules, Activities, Effect));
 }
 
 int32 FDASkillLogic::ScaleYield(int32 Count, float Bonus, float Roll01)

@@ -19,11 +19,11 @@ class UDASkillSettings : public UDeveloperSettings
 public:
 	virtual FName GetCategoryName() const override { return TEXT("Game"); }
 
-	/** Turns skill gains off (levels already earned still apply). */
+	/** Turns skill gains off (levels already earned still apply). Rust pauses too, but the days still count once back on. */
 	UPROPERTY(Config, EditAnywhere, Category = "Skills")
 	bool bSkillGainsEnabled = true;
 
-	/** The curve, the total cap and the anti-farming rules. */
+	/** The curve, mastery, rust, the optional total cap and the anti-farming rules. */
 	UPROPERTY(Config, EditAnywhere, Category = "Skills", meta = (ShowOnlyInnerProperties))
 	FDASkillRules Rules;
 

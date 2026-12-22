@@ -26,21 +26,21 @@ enum class EDASkillCategory : uint8
 };
 
 /**
- * What a skill does when the owner keeps using it. Classless characters can't be good at everything: the total
- * skill points are capped, and a player picks which skills may give way when they learn something new.
+ * What a skill does when the owner keeps using it. There is no total cap by default, so Lower only gives levels up
+ * on a server that sets FDASkillRules::TotalPointCap. No setting protects a skill from rust.
  */
 UENUM(BlueprintType)
 enum class EDASkillLock : uint8
 {
 	/** Gains from use. The default. */
 	Raise,
-	/** Neither gains nor loses. */
+	/** Never gains, and never gives up levels for another skill. */
 	Lock,
-	/** Never gains, and gives up levels when a raised skill needs room under the total cap. */
+	/** Never gains, and gives up levels when a raised skill needs room under the total cap (if there is one). */
 	Lower,
 };
 
-/** What a skill's level changes. Each value is a fraction at the skill's top level: 0.5 = +50%, -0.25 = -25%. */
+/** What a skill's level changes. Each value is a fraction at the skill's mastery level: 0.5 = +50%, -0.25 = -25%. */
 UENUM(BlueprintType)
 enum class EDASkillEffect : uint8
 {
@@ -72,7 +72,7 @@ struct DAGAMEPLAY_API FDASkillActivity
 	float XpPerUse = 100.f;
 
 	/**
-	 * How hard this use is, on the same 1..MaxLevel scale as the skill. Below 0 = the server works it out for each
+	 * How hard this use is, on the same scale as the skill's levels. Below 0 = the server works it out for each
 	 * use (the target's toughness for weapons, the craft time for recipes). Uses far below the skill's level give
 	 * nothing, so a master can't train on hares.
 	 */
@@ -80,7 +80,10 @@ struct DAGAMEPLAY_API FDASkillActivity
 	float Challenge = -1.f;
 };
 
-/** One effect of a skill, growing linearly from nothing at level 1 to AtMaxLevel at the top level. */
+/**
+ * One effect of a skill, growing linearly from nothing at level 1 to AtMastery at the mastery level, then slowly and
+ * never past AtMastery x (1 + FDASkillRules::MasteryMaxExtraEffect).
+ */
 USTRUCT(BlueprintType)
 struct DAGAMEPLAY_API FDASkillEffectSpec
 {
@@ -90,7 +93,7 @@ struct DAGAMEPLAY_API FDASkillEffectSpec
 	EDASkillEffect Effect = EDASkillEffect::Damage;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill")
-	float AtMaxLevel = 0.f;
+	float AtMastery = 0.f;
 };
 
 /** Everything about one skill. Lives on a UDASkillDefinition asset; code presets fill the gaps. */
@@ -112,8 +115,12 @@ struct DAGAMEPLAY_API FDASkillSpec
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill")
 	EDASkillCategory Category = EDASkillCategory::Other;
 
+	/**
+	 * Where mastery begins. Not a cap: the skill keeps rising above it, but gains shrink, effects flatten out, and
+	 * levels above it rust when the skill goes unused.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill", meta = (ClampMin = "2", ClampMax = "1000"))
-	int32 MaxLevel = 100;
+	int32 MasteryLevel = 100;
 
 	/** Multiplies the shared experience curve: 2 = this skill needs twice the experience per level. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skill", meta = (ClampMin = "0.01"))
@@ -145,9 +152,17 @@ struct DAGAMEPLAY_API FDASkillProgress
 	UPROPERTY(BlueprintReadOnly, Category = "Skill")
 	EDASkillLock Lock = EDASkillLock::Raise;
 
+	/**
+	 * When the skill was last used, in Unix seconds (UTC, so time away from the game counts). Taking rust moves it
+	 * forward so the same days are never charged twice. 0 = unknown: the rust clock starts at the next check.
+	 */
+	UPROPERTY(BlueprintReadOnly, Category = "Skill")
+	int64 LastUsedAt = 0;
+
 	bool operator==(const FDASkillProgress& Other) const
 	{
-		return SkillId == Other.SkillId && Xp == Other.Xp && Level == Other.Level && Lock == Other.Lock;
+		return SkillId == Other.SkillId && Xp == Other.Xp && Level == Other.Level && Lock == Other.Lock
+			&& LastUsedAt == Other.LastUsedAt;
 	}
 };
 
@@ -183,7 +198,7 @@ struct DAGAMEPLAY_API FDASkillSet
 };
 
 /**
- * The shared tuning: the experience curve, the total cap and the anti-farming rules.
+ * The shared tuning: the experience curve, mastery and rust, the optional total cap and the anti-farming rules.
  * Project Settings > Game > DarkAge Skills. Every number is a proposal, not settled.
  */
 USTRUCT(BlueprintType)
@@ -191,9 +206,12 @@ struct DAGAMEPLAY_API FDASkillRules
 {
 	GENERATED_BODY()
 
-	/** Total skill points (levels above 1, summed over every skill) a character can hold. 0 = no cap. */
+	/**
+	 * Total skill points (levels above 1, summed over every skill) a character can hold. 0 = no cap, which is the
+	 * design: mastery is uncapped, and time, shrinking gains and rust are what limit a character.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Cap", meta = (ClampMin = "0"))
-	int32 TotalPointCap = 600;
+	int32 TotalPointCap = 0;
 
 	/** Experience to reach level L is CurveBaseXp x (L - 1) ^ CurveExponent, times the skill's XpCurveScale. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Curve", meta = (ClampMin = "1"))
@@ -201,6 +219,36 @@ struct DAGAMEPLAY_API FDASkillRules
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Curve", meta = (ClampMin = "1.0", ClampMax = "4.0"))
 	float CurveExponent = 2.f;
+
+	/**
+	 * Above the mastery level each use teaches less: its experience is divided by 1 + levels above / this. At 25, a use
+	 * at level 125 teaches half and at level 200 a fifth. It never reaches zero, so there is no hard top.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mastery", meta = (ClampMin = "1.0"))
+	float MasteryGainHalfLevels = 25.f;
+
+	/**
+	 * The most that levels above mastery can ever add to a skill's effects, as a share of the effect at mastery. At 0.2
+	 * a weapon skill worth +50% damage at mastery approaches +60% and never passes it, so a grandmaster has an edge
+	 * over a master but not a different game.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mastery", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float MasteryMaxExtraEffect = 0.2f;
+
+	/** Levels above mastery at which half of MasteryMaxExtraEffect is reached. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mastery", meta = (ClampMin = "1.0"))
+	float MasteryEffectHalfLevels = 50.f;
+
+	/** Days (real time) a skill can go unused before its levels above mastery start to rust. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rust", meta = (ClampMin = "0.0"))
+	float RustGraceDays = 7.f;
+
+	/**
+	 * After the grace days, the experience held above the mastery level halves every this many unused days. Mastery
+	 * itself never rusts. 0 = no rust.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Rust", meta = (ClampMin = "0.0"))
+	float RustHalfLifeDays = 30.f;
 
 	/** A use this many levels below the skill gives nothing; in between it fades linearly. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge", meta = (ClampMin = "1.0"))
@@ -275,8 +323,8 @@ enum class EDASkillGainOutcome : uint8
 	Gained,
 	/** The skill is set to Lock or Lower. */
 	NotRaising,
-	/** Already at the skill's top level. */
-	AtMaxLevel,
+	/** At FDASkillLogic::LevelLimit, the technical limit no one reaches in play. */
+	AtLevelLimit,
 	/** The total cap is full and no skill is set to Lower; experience stops just short of the next level. */
 	CapFull,
 	/** The use was too easy, too repetitive or too soon after the last; nothing gained. */
@@ -310,6 +358,8 @@ struct DAGAMEPLAY_API FDASkillUse
 	FName SourceKey;
 	/** Server time in seconds, for the repeat, fatigue and spacing rules. */
 	double NowSeconds = 0.0;
+	/** Unix seconds (UTC), stamped on every skill the use matches so it doesn't rust. 0 = leave the stamps alone. */
+	int64 NowUnix = 0;
 };
 
 /**
