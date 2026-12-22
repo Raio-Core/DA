@@ -115,6 +115,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Armour")
 	EDAArmourClass ArmourClass = EDAArmourClass::None;
 
+	/** Maximum durability when worn (0 = indestructible). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Equipment", meta = (ClampMin = "0", UIMin = "0"))
+	int32 MaxDurability = 100;
+
 	// ---- Consumable ----
 
 	/** True when this item can be consumed from the inventory (food buff, potion, bandage). */
