@@ -249,7 +249,7 @@ bool FDAFarmPenTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAFarmForageTest, "DA.Simulation.Farming.ForagingStretchesFeedOutsideWinter", DALivelihoodTests::Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAFarmForageTest, "DA.Simulation.Farming.ForagingStretchesFeedLessInWinter", DALivelihoodTests::Flags)
 bool FDAFarmForageTest::RunTest(const FString& Parameters)
 {
 	using namespace DAFarmingTests;
@@ -264,8 +264,44 @@ bool FDAFarmForageTest::RunTest(const FString& Parameters)
 		Farms.Step(FDAFarmStepContext(World, Npcs, Rules, Season), 4.0 * Day);
 		return 10.f - Farms.FindPen(TEXT("Coop"))->Feed;
 	};
-	TestEqual(TEXT("In winter a hen eats its full feed from the trough"), FeedEaten(EDASeason::Winter), Hen.FeedPerSimDay * 4.f, 0.01f);
-	TestEqual(TEXT("In summer it finds part of it"), FeedEaten(EDASeason::Summer), Hen.FeedPerSimDay * 4.f * (1.f - Hen.ForageShare), 0.01f);
+	TestEqual(TEXT("In summer a hen finds part of its feed"), FeedEaten(EDASeason::Summer), Hen.FeedPerSimDay * 4.f * (1.f - Hen.ForageShare), 0.01f);
+	TestEqual(TEXT("In winter it finds its winter share"), FeedEaten(EDASeason::Winter), Hen.FeedPerSimDay * 4.f * (1.f - Hen.WinterForageShare), 0.01f);
+	TestTrue(TEXT("So winter takes more from the trough"), FeedEaten(EDASeason::Winter) > FeedEaten(EDASeason::Summer));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAFarmWinterFlockTest, "DA.Simulation.Farming.FlocksAreThinnedForWinter", DALivelihoodTests::Flags)
+bool FDAFarmWinterFlockTest::RunTest(const FString& Parameters)
+{
+	using namespace DAFarmingTests;
+	FWorld World;
+	const FDAFarmRules Rules = FDAFarmRules::MakeDefaults();
+	const float Grown = Rules.FindAnimal(TEXT("Chicken"))->MatureSimHours;
+	auto FlockAfter = [&](const FDAFarmRules& UseRules, EDASeason Season, int32 Hens, double Days, int32& OutSlaughtered)
+	{
+		FDANpcSimulation Npcs;
+		const FDANpcId Owner = World.Add(Npcs, TEXT("Soldier"), TEXT("Oswin Gate"));
+		FDAFarmSimulation Farms;
+		Farms.AddPen(MakePen(TEXT("Coop"), TEXT("Chicken"), Hens, Grown, 200.f, Owner));
+		TArray<FDAFarmEvent> Events;
+		Farms.Step(FDAFarmStepContext(World, Npcs, UseRules, Season), Days * Day, &Events);
+		OutSlaughtered = CountEvents(Events, EDAFarmEventType::Slaughtered, Owner);
+		return Farms.FindPen(TEXT("Coop"))->Animals.Num();
+	};
+	int32 Slaughtered = 0;
+	// MakePen's coops hold 8.
+	const int32 Kept = Rules.FlockLimit(8, EDASeason::Autumn);
+	TestTrue(TEXT("The winter flock is smaller than the pen, and more than a pair"), Kept > 2 && Kept < 8);
+	TestEqual(TEXT("Spring and summer pens may fill up"), Rules.FlockLimit(8, EDASeason::Summer), 8);
+	TestEqual(TEXT("In autumn a crowded coop is thinned to the winter flock"), FlockAfter(Rules, EDASeason::Autumn, 7, 2.0, Slaughtered), Kept);
+	TestEqual(TEXT("By slaughter, not hunger"), Slaughtered, 7 - Kept);
+	TestEqual(TEXT("The winter flock does not breed past its limit"), FlockAfter(Rules, EDASeason::Winter, Kept, 14.0, Slaughtered), Kept);
+	TestEqual(TEXT("And is left alone"), Slaughtered, 0);
+	TestEqual(TEXT("In summer nobody thins a coop with room"), FlockAfter(Rules, EDASeason::Summer, 7, 2.0, Slaughtered), 7);
+
+	FDAFarmRules Off = Rules;
+	Off.WinterFlockShare = 1.f;
+	TestEqual(TEXT("The rule can be turned off"), FlockAfter(Off, EDASeason::Autumn, 7, 2.0, Slaughtered), 7);
 	return true;
 }
 

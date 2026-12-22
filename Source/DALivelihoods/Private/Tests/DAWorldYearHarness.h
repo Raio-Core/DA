@@ -122,6 +122,8 @@ namespace DAWorldYear
 		/** Farm animals alive at the report, and pens with none left. */
 		int32 AnimalsHeld = 0;
 		int32 PensEmpty = 0;
+		/** Where the empty pens are: "Region_x 7, Region_y 2". Names the settlements when the check fails. */
+		FString PensEmptyWhere;
 		/** Tools (pickaxes, axes) and weapons crafted this season. */
 		int64 ToolsMade = 0;
 		int64 WeaponsMade = 0;

@@ -87,8 +87,8 @@ namespace DAWorldYearTests
 				Season.MealsPerNpcDay(), Rules.MinMealsPerNpcDay, *When));
 			Expect(Season.AnimalsHeld >= Rules.MinFlockShare * Result.AnimalsFounded, FString::Printf(TEXT("%d farm animals left of %d founded, under %.0f%%, %lld died (%s)"),
 				Season.AnimalsHeld, Result.AnimalsFounded, Rules.MinFlockShare * 100.0, Season.AnimalsDied, *When));
-			Expect(Season.PensEmpty <= Rules.MaxEmptyPenShare * Result.PensFounded, FString::Printf(TEXT("%d of %d pens stand empty, over %.0f%% (%s)"),
-				Season.PensEmpty, Result.PensFounded, Rules.MaxEmptyPenShare * 100.0, *When));
+			Expect(Season.PensEmpty <= Rules.MaxEmptyPenShare * Result.PensFounded, FString::Printf(TEXT("%d of %d pens stand empty, over %.0f%% (%s): %s"),
+				Season.PensEmpty, Result.PensFounded, Rules.MaxEmptyPenShare * 100.0, *When, *Season.PensEmptyWhere));
 			// Ore comes only from players by design (NPCs cannot mine), so a year with no players runs smiths dry after
 			// spring. Reported, never failed, until NPCs can get ore without players.
 			if (Season.ToolsMade <= 0)

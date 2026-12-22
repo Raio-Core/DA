@@ -403,10 +403,20 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 			Report.RegionsMostlyStarving += (Pair.Value > 0 && StarvingByRegion.FindRef(Pair.Key) * 2 > Pair.Value) ? 1 : 0;
 		}
 		Report.AnimalsHeld = Report.PensEmpty = 0;
+		TMap<FName, int32> EmptyByRegion;
 		for (const FDAAnimalPen& Pen : Farms.GetPens())
 		{
 			Report.AnimalsHeld += Pen.Animals.Num();
-			Report.PensEmpty += Pen.Animals.IsEmpty() ? 1 : 0;
+			if (Pen.Animals.IsEmpty())
+			{
+				++Report.PensEmpty;
+				++EmptyByRegion.FindOrAdd(Pen.Region);
+			}
+		}
+		Report.PensEmptyWhere.Reset();
+		for (const TPair<FName, int32>& Pair : EmptyByRegion)
+		{
+			Report.PensEmptyWhere += FString::Printf(TEXT("%s%s %d"), Report.PensEmptyWhere.IsEmpty() ? TEXT("") : TEXT(", "), *Pair.Key.ToString(), Pair.Value);
 		}
 		TMap<FName, int64> Totals;
 		Counter.CountItems(Totals, AllItems);
