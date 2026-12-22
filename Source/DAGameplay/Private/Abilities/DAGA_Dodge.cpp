@@ -6,11 +6,13 @@
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
 #include "Animation/AnimMontage.h"
+#include "Combat/DACombatTuning.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/RootMotionSource.h"
+#include "Items/DAWeaponTypes.h"
 
 UDAGA_Dodge::UDAGA_Dodge()
 {
@@ -51,6 +53,16 @@ bool UDAGA_Dodge::CanActivateAbility(const FGameplayAbilitySpecHandle Handle, co
 void UDAGA_Dodge::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 	const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
 {
+	const UDAGA_Dodge* Defaults = GetClass()->GetDefaultObject<UDAGA_Dodge>();
+	float ScaledCost = Defaults ? Defaults->GetStaminaCost() : StaminaCost;
+	if (const UAbilitySystemComponent* ASC = ActorInfo ? ActorInfo->AbilitySystemComponent.Get() : nullptr)
+	{
+		FGameplayTagContainer OwnedTags;
+		ASC->GetOwnedGameplayTags(OwnedTags);
+		ScaledCost *= FDACombatRules::GetArmourDodgeStaminaMultiplier(FDAWeaponRules::ArmourFromTags(OwnedTags));
+	}
+	StaminaCost = ScaledCost;
+
 	// Commit pays the stamina cost; with too little Stamina the dodge does nothing.
 	if (!CommitAbility(Handle, ActorInfo, ActivationInfo))
 	{

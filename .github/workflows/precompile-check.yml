@@ -1,0 +1,25 @@
+name: Pre-build check
+
+# Catches MSVC-only compile errors (C4456-C4459 shadowing incl. unity-build leaks,
+# Windows macro names, automation test flags, preset recipe data) in seconds,
+# without Unreal. Run locally: python3 scripts/ci/precompile_check.py
+on:
+  pull_request:
+  push:
+    branches: [master, develop]
+  workflow_dispatch:
+
+jobs:
+  precompile:
+    name: Pre-build check (no Unreal)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install -r scripts/ci/requirements.txt
+      - run: python3 scripts/ci/precompile_check.py
