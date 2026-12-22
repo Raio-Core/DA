@@ -121,7 +121,8 @@ bool FDACombatBlockAbilityDefaultsTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Block binds Input.Block"), BlockCDO->InputTag == DAGameplayTags::Input_Block);
 		TestTrue(TEXT("Block carries Ability.Block"),
 			BlockCDO->GetAssetTags().HasTagExact(DAGameplayTags::Ability_Block));
-		TestEqual(TEXT("Default parry window is 0.22s"), BlockCDO->ResolveParryWindowSeconds(), 0.22f);
+		TestEqual(TEXT("Parry window comes from Project Settings"), BlockCDO->ResolveParryWindowSeconds(),
+			FDACombatTuningSettings::Get().ParryWindowSeconds);
 	}
 	return true;
 }

@@ -7,15 +7,19 @@
 #include "World/DALoreMarker.h"
 #include "World/DAWorldEnvironment.h"
 #include "Crafting/DACraftingStation.h"
+#include "Crafting/DACraftingTags.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Enemies/DAEnemySpawnRegion.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Gathering/DAGatherNode.h"
+#include "Merchant/DAMerchant.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Settlements/DASettlement.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDAWorldPopulator, Log, All);
 
@@ -113,26 +117,37 @@ void UDAWorldPopulatorSubsystem::SpawnSettlementKit(UWorld& World, const FVector
 	}
 	World.SpawnActor<ADABankVault>(ADABankVault::StaticClass(), Center + FVector(0.f, -350.f, 0.f), FRotator::ZeroRotator, Params);
 
-	const TArray<FVector> StationOffsets = {
-		FVector(400.f, 0.f, 0.f),
-		FVector(-400.f, 0.f, 0.f),
-		FVector(0.f, 400.f, 0.f)
+	const struct { FVector Offset; FGameplayTag Tag; } StationPlacements[] = {
+		{ FVector(400.f, 0.f, 0.f),   DACraftingTags::Station_Workbench },
+		{ FVector(-400.f, 0.f, 0.f),  DACraftingTags::Station_Forge },
+		{ FVector(0.f, 400.f, 0.f),   DACraftingTags::Station_Tannery },
+		{ FVector(250.f, 250.f, 0.f), DACraftingTags::Station_Hearth },
 	};
-	for (const FVector& Offset : StationOffsets)
+	for (const auto& Placement : StationPlacements)
 	{
-		World.SpawnActor<ADACraftingStation>(ADACraftingStation::StaticClass(), Center + Offset, FRotator::ZeroRotator, Params);
+		if (ADACraftingStation* Station = World.SpawnActor<ADACraftingStation>(ADACraftingStation::StaticClass(), Center + Placement.Offset, FRotator::ZeroRotator, Params))
+		{
+			Station->SetStationTag(Placement.Tag);
+		}
 	}
 
-	const TArray<FVector> GatherOffsets = {
-		FVector(1400.f, 600.f, 0.f),
-		FVector(-1400.f, 600.f, 0.f),
-		FVector(600.f, -1400.f, 0.f),
-		FVector(-600.f, -1400.f, 0.f)
+	const struct { FVector Offset; EDAGatherNodeKind Kind; } GatherPlacements[] = {
+		{ FVector(1400.f, 600.f, 0.f),   EDAGatherNodeKind::Tree },
+		{ FVector(-1400.f, 600.f, 0.f),  EDAGatherNodeKind::Rock },
+		{ FVector(600.f, -1400.f, 0.f),  EDAGatherNodeKind::IronVein },
+		{ FVector(-600.f, -1400.f, 0.f), EDAGatherNodeKind::HerbPatch },
 	};
-	for (const FVector& Offset : GatherOffsets)
+	for (const auto& Placement : GatherPlacements)
 	{
-		World.SpawnActor<ADAGatherNode>(ADAGatherNode::StaticClass(), Center + Offset, FRotator::ZeroRotator, Params);
+		const FTransform SpawnTransform(FRotator::ZeroRotator, Center + Placement.Offset);
+		if (ADAGatherNode* Node = World.SpawnActorDeferred<ADAGatherNode>(ADAGatherNode::StaticClass(), SpawnTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn))
+		{
+			Node->SetKind(Placement.Kind);
+			Node->FinishSpawning(SpawnTransform);
+		}
 	}
+
+	World.SpawnActor<ADAMerchant>(ADAMerchant::StaticClass(), Center + FVector(-250.f, -250.f, 0.f), FRotator::ZeroRotator, Params);
 }
 
 void UDAWorldPopulatorSubsystem::PopulateSunderedReach(UWorld& World, const TArray<FDASitePlacement>& Sites)
@@ -155,6 +170,24 @@ void UDAWorldPopulatorSubsystem::PopulateSunderedReach(UWorld& World, const TArr
 		if (Site.Kind == TEXT("city") || Site.Kind == TEXT("hold") || Site.Kind == TEXT("town") || Site.Kind == TEXT("village"))
 		{
 			SpawnSettlementKit(World, Site.Location, FText::FromString(Site.Id));
+			bool bHasPlacedSettlement = false;
+			for (TActorIterator<ADASettlement> It(&World); It; ++It)
+			{
+				if (FVector::DistSquared2D(It->GetActorLocation(), Site.Location) < FMath::Square(6500.f))
+				{
+					bHasPlacedSettlement = true;
+					break;
+				}
+			}
+			if (!bHasPlacedSettlement)
+			{
+				const FTransform SettleTransform(FRotator::ZeroRotator, Site.Location);
+				if (ADASettlement* Settlement = World.SpawnActorDeferred<ADASettlement>(ADASettlement::StaticClass(), SettleTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn))
+				{
+					Settlement->ConfigureSettlement(FName(*Site.Id), Site.Faction.IsNone() ? FName(TEXT("Faction_EmberCrown")) : Site.Faction);
+					Settlement->FinishSpawning(SettleTransform);
+				}
+			}
 			if (ADALoreMarker* Marker = World.SpawnActor<ADALoreMarker>(ADALoreMarker::StaticClass(), Site.Location + FVector(220.f, 220.f, 0.f), FRotator::ZeroRotator, Params))
 			{
 				Marker->RegionName = FName(*Site.Id);

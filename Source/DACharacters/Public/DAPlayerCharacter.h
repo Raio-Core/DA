@@ -110,6 +110,10 @@ protected:
 	/** Applies rotation settings (all machines) and active camera (local only) for bInFirstPerson. */
 	void ApplyPerspective();
 
+	/** Body turns with the camera (first person, or guard up) or with movement. */
+	void ApplyFacing();
+	bool bFacingWithGuard = false;
+
 	void MeleePressed();
 	void MeleeReleased();
 	void HeavyMeleePressed();
