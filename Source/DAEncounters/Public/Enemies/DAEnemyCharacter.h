@@ -20,6 +20,7 @@ class UDAAbilitySystemComponent;
 class UDAAttributeSet;
 class UDACreatureBodyComponent;
 class UDAEnemyDefinition;
+class USoundBase;
 
 /** What a kill looked like, for quests and anything else that cares. Server only. */
 struct DAENCOUNTERS_API FDAEnemyKillEvent
@@ -149,6 +150,14 @@ protected:
 	/** Draw the telegraph with debug lines on clients, in non-shipping builds, until the art for it exists. */
 	UPROPERTY(EditDefaultsOnly, Category = "Enemy|Cosmetic")
 	bool bDrawDebugTelegraph = true;
+
+	/** Optional roar/windup sound played on clients when an attack telegraph begins. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Audio")
+	TObjectPtr<USoundBase> TelegraphSound;
+
+	/** Optional death vocalization played on clients when this enemy dies. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Audio")
+	TObjectPtr<USoundBase> DeathSound;
 
 	// ---- Hooks for boss subclasses (server) ----
 

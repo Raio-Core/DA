@@ -1,7 +1,7 @@
 # Building
 
 Status: stages 1 to 3 of the free building design: the record, the drawing, and players building by hand on a
-homestead of their own. Stage 3 is unbuilt: written but not yet compiled or played.
+homestead of their own. Stage 3 builds and passes its tests, but nobody has played it yet.
 
 ## What it is
 
@@ -118,6 +118,8 @@ is sent more than 64 KB at once.
 - The existing houses on the map are not structures, so plots do not avoid them.
 - Player building: friends or guild mates building on your plot, delivering materials to a frame, hirelings hauling, town
   plots, guild castles, furniture (PR 99's cap of 30), undo.
+- Plots avoid ground below sea level, but not rivers and lakes above it (`Data/World/sundered_reach_water.json`). Put a
+  `DA Keep Clear Marker` over those until the server reads that file.
 - Doors are openings: they do not open, close or lock.
 - Generated NPC plans, castles, sieges.
 

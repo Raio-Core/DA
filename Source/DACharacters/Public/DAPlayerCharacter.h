@@ -153,6 +153,18 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Stamina", meta = (ClampMin = "0"))
 	float SprintStaminaPerSecond = 10.f;
 
+	/** Default camera field of view (degrees). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "60.0", ClampMax = "120.0"))
+	float BaseFieldOfView = 90.f;
+
+	/** Camera field of view (degrees) while sprinting. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "60.0", ClampMax = "120.0"))
+	float SprintFieldOfView = 97.f;
+
+	/** Interpolation speed for sprint FOV transitions. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "1.0"))
+	float FovInterpSpeed = 8.f;
+
 	virtual bool CanJumpInternal_Implementation() const override;
 	virtual void OnJumped_Implementation() override;
 	

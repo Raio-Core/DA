@@ -236,9 +236,9 @@ struct DABUILDING_API FDAPlayerBuildRules
 	UPROPERTY(EditAnywhere, Category = "Land")
 	bool bRefuseLowGround = true;
 
-	/** World Z, cm. -300 is where survey_land.py puts the water of the Sundered Reach. */
+	/** World Z, cm. 0 is the sea level of the Sundered Reach, as in survey_land.py. Rivers and lakes higher up are not caught. */
 	UPROPERTY(EditAnywhere, Category = "Land", meta = (EditCondition = "bRefuseLowGround"))
-	double LowestGround = -300.0;
+	double LowestGround = 0.0;
 
 	/** Ground may stick up this far through a piece on the ground floor, cm. */
 	UPROPERTY(EditAnywhere, Category = "Land", meta = (ClampMin = "0"))
