@@ -48,7 +48,7 @@ private:
 		RowQuality, RowWindowMode, RowResolution, RowResScale, RowVSync, RowFrameLimit,
 		RowViewDistance, RowShadows, RowTextures, RowEffects, RowAntiAliasing, RowPostProcess, RowFoliage, RowShading, RowGlobalIllumination, RowReflections,
 		RowMaster, RowMusic, RowSfx, RowAmbient, RowVoice,
-		RowTracker, RowNameplates, RowGreetings, RowMinimap, RowDice,
+		RowTracker, RowGuide, RowNameplates, RowGreetings, RowMinimap, RowDice,
 		RowCount
 	};
 	static constexpr int32 FirstLevelRow = RowViewDistance;

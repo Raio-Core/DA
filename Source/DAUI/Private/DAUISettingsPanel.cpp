@@ -157,6 +157,7 @@ UWidget* UDAUISettingsPanel::BuildLayout(UWidgetTree& Tree)
 		Scroll->AddChild(Box);
 		AddHeading(Tree, Box, LOCTEXT("Hud", "On screen"));
 		AddCyclerRow(Tree, Box, RowTracker, LOCTEXT("Tracker", "Quest tracker"));
+		AddCyclerRow(Tree, Box, RowGuide, LOCTEXT("Guide", "First steps guide"));
 		AddCyclerRow(Tree, Box, RowMinimap, LOCTEXT("Minimap", "Corner minimap"));
 		AddCyclerRow(Tree, Box, RowNameplates, LOCTEXT("Nameplates", "Names over people"));
 		AddCyclerRow(Tree, Box, RowGreetings, LOCTEXT("Greetings", "Greetings from passers-by"));
@@ -282,6 +283,7 @@ FText UDAUISettingsPanel::ValueFor(ERow Row) const
 	case RowAmbient:     return DAUISettingsLogic::Percent(Prefs.AmbientVolume);
 	case RowVoice:       return DAUISettingsLogic::Percent(Prefs.VoiceVolume);
 	case RowTracker:     return OnOff(Prefs.bShowQuestTracker);
+	case RowGuide:       return OnOff(Prefs.bShowGuide);
 	case RowNameplates:  return OnOff(GetDefault<UDAUISettings>()->bShowNpcNameplates);
 	case RowGreetings:   return OnOff(GetDefault<UDAUISettings>()->bShowNpcGreetings);
 	case RowMinimap:     return OnOff(GetDefault<UDAUIMinimapSettings>()->bEnabled);
@@ -369,6 +371,10 @@ void UDAUISettingsPanel::StepRow(ERow Row, int32 Step)
 	case RowVoice:   Prefs.VoiceVolume = DAUISettingsLogic::StepVolume(Prefs.VoiceVolume, Step); bAudio = true; break;
 	case RowTracker:
 		Prefs.bShowQuestTracker = !Prefs.bShowQuestTracker;
+		Prefs.SaveConfig();
+		break;
+	case RowGuide:
+		Prefs.bShowGuide = !Prefs.bShowGuide;
 		Prefs.SaveConfig();
 		break;
 	case RowNameplates:

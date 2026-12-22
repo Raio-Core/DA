@@ -27,6 +27,7 @@
 #include "DAUISettings.h"
 #include "DAUITheme.h"
 #include "DAUIWidgets.h"
+#include "Guide/DAUIGuideSubsystem.h"
 #include "Misc/PackageName.h"
 #include "Interaction/DAInteractable.h"
 #include "GameFramework/Pawn.h"
@@ -580,7 +581,12 @@ void UDAUISubsystem::HandleDialogue(const FDADialogueResult& Result)
 	}
 	SetMinimapLayoutMode(false);
 	Dialogue->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-	Dialogue->ShowDialogue(Result);
+	FDADialogueResult Shown = Result;
+	if (UDAUIGuideSubsystem* Guide = GetWorld()->GetSubsystem<UDAUIGuideSubsystem>())
+	{
+		Guide->AddDialogueHint(Shown, DialogueNpc.Get());
+	}
+	Dialogue->ShowDialogue(Shown);
 	bDialogueOpen = true;
 	if (Hud)
 	{
