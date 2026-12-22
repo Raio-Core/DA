@@ -110,6 +110,13 @@ struct DALIVELIHOODS_API FDAAnimalSpec
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "0.0"))
 	float FeedPerSimDay = 1.f;
 
+	/**
+	 * Share of its feed an animal finds for itself outside winter (hens scratching for worms and spilt grain). The trough
+	 * covers the rest, and an empty trough still starves it: foraging stretches feed, it never replaces it.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "0.0", ClampMax = "0.9"))
+	float ForageShare = 0.f;
+
 	/** An animal with nothing to eat for this long dies. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "1.0"))
 	float StarveDeathSimHours = 24.f * 4.f;
@@ -190,6 +197,14 @@ struct DALIVELIHOODS_API FDAFarmRules
 	/** Feed points a pen holds per animal. NPCs top it up when it drops below half. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "0.0"))
 	float FeedStorePerAnimal = 3.f;
+
+	/**
+	 * Field workers fill a neighbour's household pen when its trough runs low, from food they can spare: they keep at
+	 * least this many food units for themselves. Most homes (cooks, smiths, soldiers) never hold grain of their own.
+	 * Negative = neighbours never feed each other's animals.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "-1"))
+	int32 NeighbourFeedKeepsFood = 6;
 
 	/** A household slaughters a grown animal when its food in hand drops below this many meals (or the pen is full). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "0"))

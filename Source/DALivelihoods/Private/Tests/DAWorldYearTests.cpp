@@ -22,6 +22,10 @@ namespace DAWorldYearTests
 		double MaxStarvingShare = 0.1;
 		/** Food eaten per living NPC per sim day, every season. Staying fed takes about two; one is the floor of a famine. */
 		double MinMealsPerNpcDay = 1.0;
+		/** Share of the founding flock that must be alive at every season's end (births count, so a healthy flock is well over 1). */
+		double MinFlockShare = 0.9;
+		/** Share of the hen runs allowed to stand empty at any season's end: a run that dies out never refills by itself. */
+		double MaxEmptyPenShare = 0.05;
 		/**
 		 * Report-only: a breach is logged as a warning with its numbers instead of failing the test. Off since the food
 		 * economy fix, so a tuning change that brings back a famine fails the build. Conservation is never report-only.
@@ -81,6 +85,10 @@ namespace DAWorldYearTests
 				Season.Starving, Season.Alive, Rules.MaxStarvingShare * 100.0, *When));
 			Expect(Season.MealsPerNpcDay() >= Rules.MinMealsPerNpcDay, FString::Printf(TEXT("%.2f meals per NPC per day, under %.1f (%s)"),
 				Season.MealsPerNpcDay(), Rules.MinMealsPerNpcDay, *When));
+			Expect(Season.AnimalsHeld >= Rules.MinFlockShare * Result.AnimalsFounded, FString::Printf(TEXT("%d farm animals left of %d founded, under %.0f%%, %lld died (%s)"),
+				Season.AnimalsHeld, Result.AnimalsFounded, Rules.MinFlockShare * 100.0, Season.AnimalsDied, *When));
+			Expect(Season.PensEmpty <= Rules.MaxEmptyPenShare * Result.PensFounded, FString::Printf(TEXT("%d of %d pens stand empty, over %.0f%% (%s)"),
+				Season.PensEmpty, Result.PensFounded, Rules.MaxEmptyPenShare * 100.0, *When));
 			// Ore comes only from players by design (NPCs cannot mine), so a year with no players runs smiths dry after
 			// spring. Reported, never failed, until NPCs can get ore without players.
 			if (Season.ToolsMade <= 0)

@@ -63,7 +63,8 @@ void FDASettlementPlanner::PlanFarm(FName SettlementRegion, const FVector& Centr
 		Pen.Region = SettlementRegion;
 		Pen.Location = Homes[Index];
 		Pen.Capacity = 8;
-		Pen.Feed = 6.f;
+		// A full trough (three feed points a hen), to last the founders' hens until the first turnips come in.
+		Pen.Feed = 12.f;
 		for (int32 Hen = 0; Hen < 4; ++Hen)
 		{
 			FDAFarmAnimal& Animal = Pen.Animals.AddDefaulted_GetRef();

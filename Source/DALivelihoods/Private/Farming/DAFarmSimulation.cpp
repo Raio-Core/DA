@@ -15,6 +15,8 @@ namespace DAFarmSimulationPrivate
 	constexpr int32 MaxStoredPerAnimal = 10;
 	/** A household keeps at least this many grown animals of a kind for breeding before it slaughters. */
 	constexpr int32 KeepBreedingPair = 2;
+	/** A neighbour steps in when a household's trough is below this share of full (the household itself acts at half). */
+	constexpr float NeighbourFeedsBelow = 0.35f;
 	/** Longest single chunk a step is split into, in sim seconds. */
 	constexpr double MaxChunkSeconds = 3600.0;
 
@@ -78,6 +80,7 @@ FDAFarmRules FDAFarmRules::MakeDefaults()
 	Chicken.ProduceEverySimHours = 24.f;
 	Chicken.MatureSimHours = 24.f * 6.f;
 	Chicken.FeedPerSimDay = 0.5f;
+	Chicken.ForageShare = 0.5f;
 	Chicken.StarveDeathSimHours = 24.f * 4.f;
 	Chicken.BreedEverySimHours = 24.f * 6.f;
 	Chicken.SlaughterYield = {FDAItemAmount(TEXT("Item_RawMeat"), 1)};
@@ -398,7 +401,8 @@ void FDAFarmSimulation::LivePens(const FDAFarmStepContext& Context, double Hours
 				++i;
 				continue;
 			}
-			const float Need = Spec->FeedPerSimDay * static_cast<float>(Hours) / 24.f;
+			const float Foraged = Context.Season == EDASeason::Winter ? 0.f : FMath::Clamp(Spec->ForageShare, 0.f, 0.9f);
+			const float Need = Spec->FeedPerSimDay * (1.f - Foraged) * static_cast<float>(Hours) / 24.f;
 			const bool bFed = Pen.Feed >= Need;
 			if (bFed)
 			{
@@ -677,11 +681,20 @@ bool FDAFarmSimulation::DoBestJob(const FDAFarmStepContext& Context, const FDANp
 		FeedPointsHeld += Npc.Inventory.CountItem(FeedItem.Item) * FeedItem.FeedPoints;
 	}
 
+	const int32 SpareFeedUnits = Rules.NeighbourFeedKeepsFood < 0 ? 0 : FMath::Max(0, MealsInHand(Context, Npc.Id) - Rules.NeighbourFeedKeepsFood);
+
 	for (int32 i = 0; i < Pens.Num(); ++i)
 	{
 		const FDAAnimalPen& Pen = Pens[i];
 		if (!CanWorkSite(Context, Npc, Pen.Ownership, Pen.Owner, Pen.Region, Pen.Location))
 		{
+			// A neighbour's animals: a field worker with food to spare tops up a trough that is running out, nothing more.
+			if (SpareFeedUnits > 0 && FeedPointsHeld > 0.f && Pen.Ownership == EDAFarmOwnership::Household && Pen.Animals.Num() > 0
+				&& Pen.Feed < Rules.FeedStorePerAnimal * Pen.Animals.Num() * NeighbourFeedsBelow
+				&& CanWorkSite(Context, Npc, EDAFarmOwnership::Village, FDANpcId(), Pen.Region, Pen.Location))
+			{
+				Consider(EJob::Feed, 2.75f, i, false, false);
+			}
 			continue;
 		}
 		const bool bHousehold = Pen.Ownership == EDAFarmOwnership::Household;
@@ -781,18 +794,21 @@ bool FDAFarmSimulation::DoBestJob(const FDAFarmStepContext& Context, const FDANp
 		case EJob::Feed:
 		{
 			const float Store = Rules.FeedStorePerAnimal * Pen.Animals.Num();
+			// The household gives what it has; a neighbour only what it can spare.
+			int32 MayGive = CanWorkSite(Context, Npc, Pen.Ownership, Pen.Owner, Pen.Region, Pen.Location) ? MAX_int32 : SpareFeedUnits;
 			for (const FDAFeedItem& FeedItem : Rules.FeedItems)
 			{
-				if (!Own || Pen.Feed >= Store)
+				if (!Own || Pen.Feed >= Store || MayGive <= 0)
 				{
 					break;
 				}
 				const int32 Held = Own->CountItem(FeedItem.Item);
 				const int32 Want = FMath::CeilToInt((Store - Pen.Feed) / FeedItem.FeedPoints);
-				const int32 Units = FMath::Min(Held, Want);
+				const int32 Units = FMath::Min3(Held, Want, MayGive);
 				if (Units > 0 && Own->RemoveItem(FeedItem.Item, Units) == EDAInventoryResult::Success)
 				{
 					Pen.Feed += Units * FeedItem.FeedPoints;
+					MayGive -= Units;
 					Emit(OutEvents, EDAFarmEventType::Fed, Npc.Id, Pen.Key, Pen.Location, FeedItem.Item, Units);
 					bDone = true;
 				}
