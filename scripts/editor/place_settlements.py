@@ -25,7 +25,6 @@ PLACEHOLDERS = {
     "hall":   ("/Game/LevelPrototyping/Meshes/SM_Cube", "/Game/LevelPrototyping/Materials/MI_PrototypeGrid_Gray", (1800, 900, 700)),
     "wall":   ("/Game/LevelPrototyping/Meshes/SM_Cube", "/Game/LevelPrototyping/Materials/MI_PrototypeGrid_Gray", (100, 100, 700)),
     "tower":  ("/Game/LevelPrototyping/Meshes/SM_Cube", "/Game/LevelPrototyping/Materials/MI_PrototypeGrid_Gray", (500, 500, 1400)),
-    "road":   ("/Game/LevelPrototyping/Meshes/SM_Cube", "/Game/LevelPrototyping/Materials/MI_PrototypeGrid_Gray", (100, 450, 10)),
 }
 MESH, MAT = {}, {}
 
@@ -147,16 +146,8 @@ for s in plan["sites"]:
             put("tower", cx + sx_, cy + sy_, ground(cx + sx_, cy + sy_), 0, "tower_%s_%d" % (s["id"], k))
             count += 1
 
-for k, rd in enumerate(plan["roads"]):
-    a, b = by_id[rd["from"]], by_id[rd["to"]]
-    dx, dy = b["x"] - a["x"], b["y"] - a["y"]
-    length = math.hypot(dx, dy)
-    steps = max(1, int(length // 1000))
-    yaw = math.degrees(math.atan2(dy, dx))
-    for t in range(steps):
-        mx, my = a["x"] + dx * (t + 0.5) / steps, a["y"] + dy * (t + 0.5) / steps
-        put("road", mx, my, ground(mx, my) + 5, yaw, "road_%03d_%03d" % (k, t), (length / steps + 40, 450, 10))
-        count += 1
+# Roads are painted into the ground material by dress_world.py.
+
 unreal.log_warning("SR placed %d actors" % count)
 unreal.log_warning("SR save=%s" % els.save_current_level())
 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)

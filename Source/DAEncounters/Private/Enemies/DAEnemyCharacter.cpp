@@ -216,7 +216,8 @@ bool ADAEnemyCharacter::IsLivePlayerPawn(const APawn* Pawn)
 		return false;
 	}
 	const UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Pawn);
-	return ASC && !ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dead);
+	// Downed players are out of the fight: enemies turn to whoever is still standing.
+	return ASC && !ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dead) && !ASC->HasMatchingGameplayTag(DAGameplayTags::State_Downed);
 }
 
 APawn* ADAEnemyCharacter::FindTarget(const FVector& Origin, float MaxDistance) const

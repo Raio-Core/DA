@@ -71,7 +71,7 @@ namespace DAEnemyPresets
 			else if (Id == Fox)
 			{
 				Fill(Def, TEXT("Red Fox"), TEXT("Wildlife"), 1, 20.f, 0.f, 600.f, 0, 0);
-				Def.Attacks.Add(MakeAttack(TEXT("Bite"), EDAAttackShapeKind::Cone, 120.f, 4.f, 0.6f, 0.6f, 2.f, 110.f, 0.f, 60.f));
+				Def.Attacks.Add(MakeAttack(TEXT("Bite"), EDAAttackShapeKind::Cone, 120.f, 4.f, FDAEnemyAttack::MinWindupSeconds, 0.6f, 2.f, 110.f, 0.f, 60.f));
 				MakeAnimal(Def, EDAAnimalTemperament::Skittish, EDAArmourClass::None,
 					{Yield(TEXT("Item_Fur"), 1, 1), Yield(TEXT("Item_RawMeat"), 1, 1, 5000)});
 				Def.Animal.StartleRadius = 1200.f;
