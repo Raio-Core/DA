@@ -34,7 +34,8 @@ calls it home. `bRefillEmptyTowns` restores the old behaviour for test worlds, a
 `Data/World/sundered_reach_land.json`. `place_settlements.py` copies it onto the settlement actors (packaged builds do not
 ship `Data/World`), so that script must be re-run in the editor before `da town` shows any land.
 
-It is read from the shape of the ground, not from painted materials. As the sites stand, none is near enough to the sea to
+Named salt pans, ore hills and quarries come from `Data/World/sundered_reach_resources.json` when that file exists; its shape is
+in the script's header. The rest is read from the shape of the ground, not from painted materials. As the sites stand, none is near enough to the sea to
 make salt, 24 of 43 have no ore ground within 600 m, and most have no open water within 800 m.
 
 ### Admin
