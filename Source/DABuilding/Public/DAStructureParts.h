@@ -28,9 +28,9 @@ struct DABUILDING_API FDAPartRules
 {
 	GENERATED_BODY()
 
-	/** Width and depth of a cell, cm. Matches the 4 m walls of the medieval house kit. */
+	/** Width and depth of a cell, cm. Matches the 3 m walls of the medieval house kit. */
 	UPROPERTY(EditAnywhere, Category = "Parts", meta = (ClampMin = "50"))
-	float CellSize = 400.f;
+	float CellSize = 300.f;
 
 	/** Height of a storey, cm. */
 	UPROPERTY(EditAnywhere, Category = "Parts", meta = (ClampMin = "50"))

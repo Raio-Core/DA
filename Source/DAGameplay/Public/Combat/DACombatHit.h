@@ -14,7 +14,7 @@ class UGameplayEffect;
 /** What came of one hit. */
 enum class EDACombatHitOutcome : uint8
 {
-	/** Nothing to hit: dead, downed, or no ability system. */
+	/** Nothing to hit: dead, or downed and not being executed. */
 	NoTarget,
 	/** Dodge i-frames, or a partymate the party rules protect. */
 	Avoided,
@@ -26,6 +26,8 @@ enum class EDACombatHitOutcome : uint8
 	PostureBroken,
 	/** Landed clean. */
 	Hit,
+	/** Finished off a downed target. */
+	Executed,
 };
 
 /** One hit about to land, whoever throws it. */
@@ -38,6 +40,8 @@ struct DAGAMEPLAY_API FDACombatHit
 	bool bHeavy = false;
 	/** Melee attackers lose posture when parried. An archer across the field does not. */
 	bool bMelee = true;
+	/** Finishes off a downed target instead of passing over it. Players' heavy swings only; enemies leave the downed alone. */
+	bool bCanExecute = false;
 	/** Where the blow comes from: decides whether the defender's guard faces it. */
 	FVector Origin = FVector::ZeroVector;
 	/** Physical hit, when a trace or sweep found one. */
@@ -58,7 +62,7 @@ struct DAGAMEPLAY_API FDACombatHits
 {
 	static EDACombatHitOutcome ServerApply(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FDACombatHit& Hit);
 
-	/** True if the blow reached the target's body or guard. */
+	/** True if the blow reached the target's body or guard. An execution doesn't count: the helpless teach no skill. */
 	static bool Landed(EDACombatHitOutcome Outcome);
 
 	/** Server: a landed hit trains the wielder's weapon skill. Wielder may be the pawn or its player state. */
