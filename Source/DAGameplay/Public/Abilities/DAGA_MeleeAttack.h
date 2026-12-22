@@ -61,7 +61,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Melee")
 	bool bHeavyAttack = false;
 
-	/** Optional combat tuning asset for heavy attack scaling and block/parry/posture resolution. */
+	/** Combat numbers for this attack only. Empty = Project Settings > DarkAge Combat. */
 	UPROPERTY(EditDefaultsOnly, Category = "Melee")
 	TObjectPtr<UDACombatTuningDataAsset> CombatTuning;
 
@@ -80,6 +80,9 @@ private:
 
 	/** Server: one hit of ActiveWeapon's damage, tagged with its damage type. */
 	bool ApplyHit(class UAbilitySystemComponent& SourceASC, class UAbilitySystemComponent& TargetASC, const FHitResult& Hit);
+
+	/** The active weapon's damage scaled by the wielder's skill with it. */
+	float GetSkilledDamage() const;
 
 	/** Resolved at activation; the hit frame uses the same numbers even if gear changes mid-swing. */
 	FDAWeaponStats ActiveWeapon;
