@@ -25,12 +25,18 @@ public:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
+	/** True when Point lies inside the placed brush, or inside FallbackBoxHalfExtents when spawned without a brush. */
+	bool ContainsPoint(FVector Point, float SphereRadius = 0.f, float* OutDistanceToPoint = nullptr) const;
+
 	/** Tier and tuning for this area: the profile when set, otherwise Tier with its built-in rules. */
 	UFUNCTION(BlueprintPure, Category = "Zone Risk")
 	FDAZoneRiskInfo GetZoneInfo() const;
 
 	UFUNCTION(BlueprintPure, Category = "Zone Risk")
 	int32 GetPriority() const { return Priority; }
+
+	/** Bounding box for map UI: brush bounds when placed in editor, or FallbackBoxHalfExtents when spawned at runtime. */
+	FBox GetZoneBounds() const;
 
 	/** Shared tuning. When set it overrides Tier. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Zone Risk")
@@ -47,4 +53,8 @@ public:
 	/** Optional name for this one area ("Ashford Fields"). Falls back to the profile's name. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Zone Risk")
 	FText ZoneName;
+
+	/** Optional AABB half-extents (cm) used when the volume is spawned at runtime without an editor brush. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Zone Risk")
+	FVector FallbackBoxHalfExtents = FVector::ZeroVector;
 };

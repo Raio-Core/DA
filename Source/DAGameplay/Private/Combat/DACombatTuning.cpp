@@ -1,6 +1,12 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Combat/DACombatTuning.h"
+#include "Combat/DACombatSettings.h"
+
+const FDACombatTuningSettings& FDACombatTuningSettings::Get(const UDACombatTuningDataAsset* Override)
+{
+	return Override ? Override->Settings : GetDefault<UDACombatSettings>()->Tuning;
+}
 
 FDADefenseResolution FDACombatRules::ResolveDefense(
 	float IncomingDamage,
@@ -10,12 +16,19 @@ FDADefenseResolution FDACombatRules::ResolveDefense(
 	bool bHeavyAttack,
 	float DefenderCurrentPosture,
 	float DefenderCurrentStamina,
-	const FDACombatTuningSettings& Tuning)
+	const FDACombatTuningSettings& Tuning,
+	bool bDefenderPostureBroken)
 {
 	FDADefenseResolution Out;
 	const float CleanDamage = FMath::Max(0.f, IncomingDamage);
 	if (CleanDamage <= 0.f || bDefenderInvulnerable)
 	{
+		return Out;
+	}
+
+	if (bDefenderPostureBroken)
+	{
+		Out.FinalHealthDamage = CleanDamage * FMath::Max(1.f, Tuning.PostureBrokenDamageMultiplier);
 		return Out;
 	}
 
@@ -27,11 +40,12 @@ FDADefenseResolution FDACombatRules::ResolveDefense(
 		return Out;
 	}
 
+	const float BasePostureDmg = bHeavyAttack ? Tuning.PostureDamageFromHeavy : Tuning.PostureDamageFromLight;
+
 	if (bDefenderBlocking)
 	{
 		Out.bBlocked = true;
 		const float Mitigation = FMath::Clamp(Tuning.BlockDamageMitigation, 0.f, 1.f);
-		const float BasePostureDmg = bHeavyAttack ? Tuning.PostureDamageFromHeavy : Tuning.PostureDamageFromLight;
 		Out.DefenderPostureDamage = FMath::Max(0.f, BasePostureDmg);
 		Out.DefenderStaminaCost = FMath::Min(FMath::Max(0.f, DefenderCurrentStamina), FMath::Max(0.f, Tuning.BlockStaminaCostPerHit));
 
@@ -50,7 +64,37 @@ FDADefenseResolution FDACombatRules::ResolveDefense(
 	}
 
 	Out.FinalHealthDamage = CleanDamage;
+	// No posture to lose (an enemy that can't be staggered) means nothing to break.
+	if (DefenderCurrentPosture > 0.f)
+	{
+		Out.DefenderPostureDamage = FMath::Max(0.f, BasePostureDmg * Tuning.UnguardedPostureFraction);
+		Out.bPostureBroken = Out.DefenderPostureDamage >= DefenderCurrentPosture;
+	}
 	return Out;
+}
+
+bool FDACombatRules::IsInGuardArc(
+	const FVector& DefenderLocation,
+	const FVector& DefenderForward,
+	const FVector& AttackOrigin,
+	float ArcDegrees)
+{
+	const FVector ToAttack = (AttackOrigin - DefenderLocation).GetSafeNormal2D();
+	const FVector Forward = DefenderForward.GetSafeNormal2D();
+	if (ArcDegrees >= 360.f || ToAttack.IsNearlyZero() || Forward.IsNearlyZero())
+	{
+		return true; // Standing on top of each other: there is no side to be hit from.
+	}
+	const double HalfArc = FMath::DegreesToRadians(FMath::Max(0.f, ArcDegrees) * 0.5);
+	return FVector::DotProduct(Forward, ToAttack) >= FMath::Cos(HalfArc) - UE_KINDA_SMALL_NUMBER;
+}
+
+bool FDACombatRules::CanOpenParryWindow(
+	double Now,
+	double LastParryWindowTime,
+	const FDACombatTuningSettings& Tuning)
+{
+	return Now - LastParryWindowTime >= FMath::Max(0.f, Tuning.ParryRetrySeconds);
 }
 
 FDAWeaponStats FDACombatRules::ComputeHeavyStats(

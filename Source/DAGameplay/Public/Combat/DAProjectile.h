@@ -3,20 +3,18 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Combat/DACombatTuning.h"
+#include "Combat/DACombatHit.h"
 #include "GameFramework/Actor.h"
-#include "Items/DAWeaponTypes.h"
 #include "DAProjectile.generated.h"
 
 class UAbilitySystemComponent;
-class UGameplayEffect;
 class UProjectileMovementComponent;
 class USphereComponent;
 
 /**
  * Server-authoritative ballistic projectile for bows and ranged weapons (Stage 1 Combat).
  * Computes launch direction from MuzzleLocation to the camera's converged AimPoint to eliminate aim parallax,
- * and resolves Block / Parry / Dodge i-frames through FDACombatRules::ResolveDefense on impact.
+ * and lands through FDACombatHits::ServerApply, like every other hit.
  */
 UCLASS(Blueprintable)
 class DAGAMEPLAY_API ADAProjectile : public AActor
@@ -29,14 +27,8 @@ public:
 	/** Computes launch velocity from MuzzleLocation toward AimPoint at Speed (cm/s). */
 	static FVector ComputeLaunchVelocity(const FVector& MuzzleLocation, const FVector& AimPoint, float Speed);
 
-	void InitializeShot(
-		UAbilitySystemComponent* InSourceASC,
-		TSubclassOf<UGameplayEffect> InDamageEffect,
-		float InBaseDamage,
-		EDADamageType InDamageType,
-		const FDACombatTuningSettings& InTuning,
-		const FVector& AimPoint,
-		float Speed);
+	/** Server: InShot lands on whatever is struck first (its origin and hit result are filled in then). A landed shot trains InSkillActivity. */
+	void InitializeShot(UAbilitySystemComponent* InSourceASC, const FDACombatHit& InShot, FName InSkillActivity, const FVector& AimPoint, float Speed);
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Projectile")
 	TObjectPtr<USphereComponent> Collision;
@@ -51,9 +43,10 @@ protected:
 
 private:
 	TWeakObjectPtr<UAbilitySystemComponent> SourceASC;
-	TSubclassOf<UGameplayEffect> DamageEffect;
-	float BaseDamage = 0.f;
-	EDADamageType DamageType = EDADamageType::Pierce;
-	FDACombatTuningSettings Tuning;
+	FDACombatHit Shot;
+	/** Keeps Shot's tuning asset alive while the arrow flies. */
+	UPROPERTY(Transient)
+	TObjectPtr<const UDACombatTuningDataAsset> ShotTuning;
+	FName SkillActivity;
 	bool bImpactHandled = false;
 };

@@ -75,16 +75,76 @@ UWidget* UDAUIBankPanel::BuildLayout(UWidgetTree& Tree)
 void UDAUIBankPanel::NativeConstruct()
 {
 	Super::NativeConstruct();
+	BindBankUpdates();
 	Redraw();
+}
+
+void UDAUIBankPanel::NativeDestruct()
+{
+	UnbindBankUpdates();
+	Super::NativeDestruct();
 }
 
 void UDAUIBankPanel::OnPanelShown()
 {
+	BindBankUpdates();
 	Redraw();
+}
+
+void UDAUIBankPanel::BindBankUpdates()
+{
+	ADAPlayerState* PS = GetDAPlayerState();
+	UDABankComponent* Bank = PS ? PS->GetBankComponent() : nullptr;
+	if (BoundBank.Get() == Bank)
+	{
+		return;
+	}
+	UnbindBankUpdates();
+	if (Bank)
+	{
+		BoundBank = Bank;
+		BankChangedHandle = Bank->OnBankChanged.AddWeakLambda(this, [this]()
+		{
+			Redraw();
+		});
+	}
+}
+
+void UDAUIBankPanel::UnbindBankUpdates()
+{
+	if (UDABankComponent* Bank = BoundBank.Get())
+	{
+		Bank->OnBankChanged.Remove(BankChangedHandle);
+	}
+	BoundBank.Reset();
+	BankChangedHandle.Reset();
+}
+
+bool UDAUIBankPanel::EnsureVaultInReach() const
+{
+	const ADAPlayerState* PS = GetDAPlayerState();
+	const APawn* Pawn = PS ? PS->GetPawn() : nullptr;
+	if (!Pawn || !ADABankVault::FindVaultInReach(*Pawn))
+	{
+		if (FeedbackText)
+		{
+			FeedbackText->SetText(LOCTEXT("NeedVault", "Move closer to a Town Bank Vault to deposit or withdraw."));
+		}
+		return false;
+	}
+	if (FeedbackText)
+	{
+		FeedbackText->SetText(FText::GetEmpty());
+	}
+	return true;
 }
 
 void UDAUIBankPanel::HandleBagSlotClicked(UDAUISlotButton* Button)
 {
+	if (!EnsureVaultInReach())
+	{
+		return;
+	}
 	ADAPlayerState* PS = GetDAPlayerState();
 	UDABankComponent* Bank = PS ? PS->GetBankComponent() : nullptr;
 	if (Bank && Button && BagItems.IsValidIndex(Button->Index))
@@ -96,6 +156,10 @@ void UDAUIBankPanel::HandleBagSlotClicked(UDAUISlotButton* Button)
 
 void UDAUIBankPanel::HandleVaultSlotClicked(UDAUISlotButton* Button)
 {
+	if (!EnsureVaultInReach())
+	{
+		return;
+	}
 	ADAPlayerState* PS = GetDAPlayerState();
 	UDABankComponent* Bank = PS ? PS->GetBankComponent() : nullptr;
 	if (Bank && Button && VaultItems.IsValidIndex(Button->Index))
@@ -107,6 +171,10 @@ void UDAUIBankPanel::HandleVaultSlotClicked(UDAUISlotButton* Button)
 
 void UDAUIBankPanel::HandleDepositCoinsClicked()
 {
+	if (!EnsureVaultInReach())
+	{
+		return;
+	}
 	ADAPlayerState* PS = GetDAPlayerState();
 	if (UDABankComponent* Bank = PS ? PS->GetBankComponent() : nullptr)
 	{
@@ -117,6 +185,10 @@ void UDAUIBankPanel::HandleDepositCoinsClicked()
 
 void UDAUIBankPanel::HandleWithdrawCoinsClicked()
 {
+	if (!EnsureVaultInReach())
+	{
+		return;
+	}
 	ADAPlayerState* PS = GetDAPlayerState();
 	if (UDABankComponent* Bank = PS ? PS->GetBankComponent() : nullptr)
 	{

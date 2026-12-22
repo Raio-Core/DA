@@ -293,6 +293,45 @@ bool FDANpcShiftTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcShiftClockJumpTest, "DA.Simulation.Work.ShiftFollowsTheWorldClock", TestFlags)
+bool FDANpcShiftClockJumpTest::RunTest(const FString& Parameters)
+{
+	FTestWorldData Data;
+	UDANpcArchetype* Archetype = AddBaker(Data);
+	Archetype->Hunger = FDANeedRule(0.f, 1.f, 0.4f);
+	Archetype->Rest = FDANeedRule(0.f, 1.f, 0.4f);
+	Archetype->Safety = FDANeedRule(0.f, 1.f, 0.4f);
+	Archetype->WorkRecipes.Add(FPrimaryAssetId(UDARecipeDefinition::RecipeAssetType, Bake));
+	Archetype->bWorksShifts = true;
+	Archetype->ShiftStartHour = 7.f;
+	Archetype->ShiftEndHour = 18.f;
+	Archetype->ShiftBlockSimHours = 2.f;
+
+	// Sim time starts at midnight; the world clock (what the sun shows) is 10 hours ahead after an admin skip.
+	FDANpcSimContext Context = Data.Context();
+	Context.CalendarOffsetSeconds = 10.0 * 3600.0;
+	FDANpcSimulation Sim;
+	const FDANpcId Worker = Sim.AddNpc(Context, BakerParams());
+	const FDANpcId Breadmaker = Sim.AddNpc(Context, BakerParams({ FDAItemAmount(Flour, 2) }));
+	TArray<FDANpcEvent> Events;
+	RunSteps(Sim, Context, 1, &Events);
+	TestTrue(TEXT("10:00 on the world clock: at work, though sim time says midnight"), Sim.FindNpc(Worker)->Action == EDANpcAction::Working);
+
+	// The clock jumps to 22:00 ("da time 22"): shift work ends at once, crafts carry on.
+	const int32 Ended = Sim.EndShiftWork(&Events);
+	TestEqual(TEXT("One NPC was on shift"), Ended, 1);
+	TestTrue(TEXT("Shift worker stops"), Sim.FindNpc(Worker)->Action == EDANpcAction::Idle);
+	TestTrue(TEXT("A craft is not interrupted"), Sim.FindNpc(Breadmaker)->Action == EDANpcAction::Working
+		&& Sim.FindNpc(Breadmaker)->CurrentRecipeId == Bake);
+	TestTrue(TEXT("FinishedShift raised"), CountEvents(Events, EDANpcEventType::FinishedShift) == 1);
+
+	Context.CalendarOffsetSeconds = 22.0 * 3600.0;
+	RunSteps(Sim, Context, 1, &Events);
+	TestTrue(TEXT("22:00: does not go back to work"), Sim.FindNpc(Worker)->Action == EDANpcAction::Idle);
+	TestEqual(TEXT("Nothing left to end"), Sim.EndShiftWork(nullptr), 0);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcDeadNeverActTest, "DA.Simulation.Death.DeadNpcsNeverAct", TestFlags)
 bool FDANpcDeadNeverActTest::RunTest(const FString& Parameters)
 {
