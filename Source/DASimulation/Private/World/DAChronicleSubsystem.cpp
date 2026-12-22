@@ -34,17 +34,24 @@ void UDAChronicleSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 	if (UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(&InWorld))
 	{
+		TWeakObjectPtr<UDAChronicleSubsystem> WeakThis(this);
 		Persistence->RegisterWorldSection(
 			TEXT("DAChronicle"),
 			FDAChronicleLog::SectionVersion,
-			[this](TArray<uint8>& OutData)
+			[WeakThis](TArray<uint8>& OutData)
 			{
-				Log.WriteBytes(OutData);
+				const UDAChronicleSubsystem* Self = WeakThis.Get();
+				if (!Self)
+				{
+					return false;
+				}
+				Self->Log.WriteBytes(OutData);
 				return true;
 			},
-			[this](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+			[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
 			{
-				return Log.ReadBytes(SavedVersion, Data, OutError);
+				UDAChronicleSubsystem* Self = WeakThis.Get();
+				return Self && Self->Log.ReadBytes(SavedVersion, Data, OutError);
 			});
 	}
 

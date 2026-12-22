@@ -49,8 +49,10 @@ int64 FDAChronicleLog::Record(EDAChronicleKind Kind, const FString& ActorName, c
 		return 0;
 	}
 
+	// Kept aside: when every other entry is a milestone, the new one is the first to be evicted.
+	const int64 NewId = NextEntryId++;
 	FDAChronicleEntry Entry;
-	Entry.EntryId = NextEntryId++;
+	Entry.EntryId = NewId;
 	Entry.Kind = Kind;
 	Entry.ActorName = CleanActor;
 	Entry.SubjectName = CleanSubject;
@@ -61,7 +63,7 @@ int64 FDAChronicleLog::Record(EDAChronicleKind Kind, const FString& ActorName, c
 	Entries.Add(MoveTemp(Entry));
 
 	EvictIfNeeded();
-	return Entries.Last().EntryId;
+	return NewId;
 }
 
 void FDAChronicleLog::EvictIfNeeded()

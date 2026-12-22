@@ -44,6 +44,13 @@ bool FDAChronicleEvictionAndQueryTest::RunTest(const FString& Parameters)
 	const TArray<FDAChronicleEntry> Local = Log.QueryRecent(FName("Region_Barrowgate"), FName("Faction_Wyrdkin"), 1);
 	TestEqual(TEXT("Region query returns 1"), Local.Num(), 1);
 	TestEqual(TEXT("Matching region prioritized"), Local[0].ActorName, FString(TEXT("IronGuild")));
+
+	// A full log of milestones drops a small new deed at once; the caller still gets that deed's own ID.
+	FDAChronicleLog Full(1);
+	Full.Record(EDAChronicleKind::BossSlain, TEXT("Dan"), TEXT("Pyre-Warden"), NAME_None, NAME_None, 100.0, true);
+	const int64 Dropped = Full.Record(EDAChronicleKind::HeroicFeat, TEXT("Bob"), TEXT("saved a cart"), NAME_None, NAME_None, 200.0, false);
+	TestEqual(TEXT("The evicted entry's own ID is returned"), Dropped, int64(2));
+	TestEqual(TEXT("The milestone stayed"), Full.GetEntries()[0].EntryId, int64(1));
 	return true;
 }
 
