@@ -17,6 +17,8 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
+#include "Economy/DAEconomyLedger.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "Guilds/DAGuildRoster.h"
 #include "Guilds/DAGuildSubsystem.h"
 #include "Items/DAInventoryComponent.h"
@@ -388,6 +390,39 @@ namespace DAAdminExtraViews
 		return FDAAdminResult::Ok(FString::Printf(TEXT("NPC %lld is dead (permanent)."), NpcNumber));
 	}
 #endif
+
+	static FDAAdminResult ShowEconomy(FDAAdminContext& Ctx)
+	{
+		UDAEconomySubsystem* Econ = UDAEconomySubsystem::Get(Ctx.World);
+		if (!Econ)
+		{
+			return FDAAdminResult::Fail(TEXT("Economy dashboard is not running in this world."));
+		}
+		const FString Sub = Ctx.Args.Get(0);
+		if (Sub.Equals(TEXT("flush"), ESearchCase::IgnoreCase))
+		{
+			const FDAEconomySnapshot Flushed = Econ->FlushHourlyLog();
+			return FDAAdminResult::Ok(FString::Printf(TEXT("Flushed hourly window:\n%s"), *Flushed.FormatSummary()));
+		}
+		if (Sub.Equals(TEXT("history"), ESearchCase::IgnoreCase))
+		{
+			const TArray<FDAEconomySnapshot>& History = Econ->GetHourlyHistory();
+			if (History.IsEmpty())
+			{
+				return FDAAdminResult::Ok(TEXT("No hourly economy snapshots logged yet. Current:\n") + Econ->CaptureSnapshot().FormatSummary());
+			}
+			TArray<FString> Lines;
+			const int32 Start = FMath::Max(0, History.Num() - 10);
+			for (int32 Index = Start; Index < History.Num(); ++Index)
+			{
+				Lines.Add(FString::Printf(TEXT("[%s] %s"), *History[Index].SampledAtUtc.ToString(TEXT("%H:%M")), *History[Index].FormatSummary(3)));
+			}
+			return FDAAdminResult::Ok(FString::Join(Lines, TEXT("\n")));
+		}
+		const FDAEconomySnapshot Now = Econ->CaptureSnapshot();
+		return FDAAdminResult::Ok(FString::Printf(TEXT("Economy (logged snapshots: %d):\n%s"),
+			Econ->GetHourlyHistory().Num(), *Now.FormatSummary()));
+	}
 }
 
 namespace DAAdminBuiltins
@@ -411,6 +446,10 @@ namespace DAAdminBuiltins
 		Registry.Register({TEXT("items"), {TEXT("itemids")}, TEXT("[filter]"),
 			TEXT("Read-only: item IDs in the catalog, optionally only those containing the filter."),
 			ExtraCatItems, EDAAdminRole::Moderator, false, &ShowItems});
+
+		Registry.Register({TEXT("economy"), {TEXT("econ")}, TEXT("[history|flush]"),
+			TEXT("Economy dashboard: live coin supply, faucets, sinks, wages, and hourly snapshots."),
+			ExtraCatInspect, EDAAdminRole::Moderator, false, &ShowEconomy});
 
 		Registry.Register({TEXT("take"), {TEXT("takeitem")}, TEXT("<item id> [count] [player]"),
 			TEXT("Removes items from a bag (refunds, exploit clean-up)."),
