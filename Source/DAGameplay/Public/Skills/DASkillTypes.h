@@ -218,6 +218,18 @@ struct DAGAMEPLAY_API FDASkillRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge", meta = (ClampMin = "0.0"))
 	float ChallengePerTargetHealth = 0.25f;
 
+	/**
+	 * A player target is rated by their best combat skill level plus their gear score x PlayerChallengePerGearPoint,
+	 * instead of their health (100 health is only challenge 25, so past about level 50 fighting players taught
+	 * nothing). Two veterans keep teaching each other; a veteran hitting a newcomer learns nothing.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge")
+	bool bRatePlayerTargetsBySkill = true;
+
+	/** Challenge levels each point of a player target's gear score adds (ten level 1 items = 5 levels). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge", meta = (ClampMin = "0.0", EditCondition = "bRatePlayerTargetsBySkill"))
+	float PlayerChallengePerGearPoint = 0.5f;
+
 	/** Challenge of a craft = its craft seconds x this (a 20 second sword is 40). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Challenge", meta = (ClampMin = "0.0"))
 	float ChallengePerCraftSecond = 2.f;

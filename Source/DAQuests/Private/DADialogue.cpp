@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DADialogue.h"
+#include "DAQuestPremises.h"
 #include "World/DAWorldNames.h"
 #include "DANpcSimulation.h"
 #include "DASimRandom.h"
@@ -274,6 +275,20 @@ void FDADialogueBuilder::Build(const FDADialogueContext& Context, const FDADialo
 	for (int32 Index = 0; Index < Ranked.Num() && Index < Context.MaxMemoryLines; ++Index)
 	{
 		AddLine(EDADialogueTopic::Memory, SayMemory(Context, T, *Npc, *Ranked[Index], Random), Ranked[Index]->Fact.FactId);
+	}
+	if (Ranked.Num() < Context.MaxMemoryLines && Context.MaxMemoryLines > 0)
+	{
+		const FString WorldRumour = FDAQuestPremiseCatalog::Get().PickRumourForFaction(Npc->FactionId, GetTypeHash(Npc->Id));
+		if (!WorldRumour.IsEmpty())
+		{
+			AddLine(EDADialogueTopic::Memory, WorldRumour);
+		}
+		if (Ranked.Num() + 1 < Context.MaxMemoryLines && !Npc->HomeRegion.IsNone() && !Npc->FactionId.IsNone())
+		{
+			const FString RegionLabel = RegionText(Npc->HomeRegion);
+			const FString FactionLabel = FDAWorldNames::Get().FactionName(Npc->FactionId);
+			AddLine(EDADialogueTopic::Memory, FString::Printf(TEXT("In %s, folk still look to %s when trouble rises on the road."), *RegionLabel, *FactionLabel));
+		}
 	}
 
 	// 5. Anything they want done.
