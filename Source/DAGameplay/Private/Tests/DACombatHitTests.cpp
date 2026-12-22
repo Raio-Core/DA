@@ -9,9 +9,11 @@
 
 #include "Abilities/DAGA_Block.h"
 #include "Abilities/DAGA_Dodge.h"
+#include "Abilities/DAGA_Heal.h"
 #include "Abilities/DAGA_MeleeAttack.h"
 #include "Combat/DACombatHit.h"
 #include "Combat/DACombatTuning.h"
+#include "Components/SceneComponent.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
 #include "DAGameplayTags.h"
@@ -152,6 +154,121 @@ bool FDACombatHitGuardTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatParryStaggerTest, "DA.Gameplay.Combat.Parry.Stagger", DACombatHitTests::Flags)
+bool FDACombatParryStaggerTest::RunTest(const FString& Parameters)
+{
+	using DACombatHitTests::FArena;
+	UDACombatTuningDataAsset* Tuning = NewObject<UDACombatTuningDataAsset>();
+	Tuning->Settings.ParryStaggerSeconds = 1.f;
+	Tuning->Settings.bParryStaggerLocksGuard = false;
+
+	auto GetParried = [Tuning](const FArena& Arena, bool bMelee)
+	{
+		Arena.Defender->SetLooseGameplayTagCount(DAGameplayTags::State_Parrying, 1);
+		FDACombatHit Hit;
+		Hit.Damage = 10.f;
+		Hit.bMelee = bMelee;
+		Hit.Origin = FVector(100.0, 0.0, 0.0);
+		Hit.Tuning = Tuning;
+		const EDACombatHitOutcome Outcome = FDACombatHits::ServerApply(*Arena.Attacker, *Arena.Defender, Hit);
+		Arena.Defender->SetLooseGameplayTagCount(DAGameplayTags::State_Parrying, 0);
+		return Outcome;
+	};
+
+	{
+		const FArena Arena;
+		TestTrue(TEXT("Arrow parried"), GetParried(Arena, false) == EDACombatHitOutcome::Parried);
+		TestFalse(TEXT("The archer does not stagger"), Arena.Attacker->HasMatchingGameplayTag(DAGameplayTags::State_Staggered));
+
+		TestTrue(TEXT("Swing parried"), GetParried(Arena, true) == EDACombatHitOutcome::Parried);
+		TestTrue(TEXT("The attacker staggers"), Arena.Attacker->HasMatchingGameplayTag(DAGameplayTags::State_Staggered));
+		TestTrue(TEXT("and can't attack"), Arena.Attacker->HasMatchingGameplayTag(DAGameplayTags::State_Lockout_Attack));
+		TestTrue(TEXT("or dodge"), Arena.Attacker->HasMatchingGameplayTag(DAGameplayTags::State_Lockout_Dodge));
+		TestFalse(TEXT("A lockout that is switched off is not applied"), Arena.Attacker->HasMatchingGameplayTag(DAGameplayTags::State_Lockout_Guard));
+		TestFalse(TEXT("The parrier is free to act"), Arena.Defender->HasMatchingGameplayTag(DAGameplayTags::State_Staggered));
+
+		Arena.Attacker->ServerClearStagger();
+		TestFalse(TEXT("Cleared"), Arena.Attacker->HasMatchingGameplayTag(DAGameplayTags::State_Staggered));
+		TestFalse(TEXT("with its lockouts"), Arena.Attacker->HasMatchingGameplayTag(DAGameplayTags::State_Lockout_Attack));
+	}
+	{
+		const FArena Arena;
+		GetParried(Arena, true);
+		Arena.Attacker->ServerBreakPosture(nullptr);
+		TestFalse(TEXT("A posture break takes the stagger's place"), Arena.Attacker->HasMatchingGameplayTag(DAGameplayTags::State_Staggered));
+	}
+	{
+		const FArena Arena;
+		Arena.Attacker->SetParryStaggerScale(0.f);
+		GetParried(Arena, true);
+		TestFalse(TEXT("Some enemies shrug parries off"), Arena.Attacker->HasMatchingGameplayTag(DAGameplayTags::State_Staggered));
+		TestFalse(TEXT("and leave no opening"), Arena.Attacker->IsOpenToRiposte(Arena.Defender->GetAvatarActor(), true));
+		TestTrue(TEXT("but still lose posture"), FArena::Posture(Arena.Attacker) < 100.f);
+	}
+	{
+		const FArena Arena;
+		USceneComponent* Root = NewObject<USceneComponent>(Arena.Attacker->GetAvatarActor()); // A bare actor has no location without one.
+		Arena.Attacker->GetAvatarActor()->SetRootComponent(Root);
+		Root->RegisterComponent();
+		Root->SetWorldLocation(FVector(Tuning->Settings.ParryStaggerMaxDistance + 100.f, 0.0, 0.0));
+		TestTrue(TEXT("A blow from far off is parried"), GetParried(Arena, true) == EDACombatHitOutcome::Parried);
+		TestFalse(TEXT("but the distant attacker keeps their feet"), Arena.Attacker->HasMatchingGameplayTag(DAGameplayTags::State_Staggered));
+		TestTrue(TEXT("and only loses posture"), FArena::Posture(Arena.Attacker) < 100.f);
+	}
+	{
+		const FArena Arena;
+		Tuning->Settings.ParryStaggerSeconds = 0.f;
+		GetParried(Arena, true);
+		TestFalse(TEXT("0 seconds switches the stagger off"), Arena.Attacker->HasMatchingGameplayTag(DAGameplayTags::State_Staggered));
+		TestTrue(TEXT("The riposte is a separate switch"), Arena.Attacker->IsOpenToRiposte(Arena.Defender->GetAvatarActor(), true));
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatRiposteTest, "DA.Gameplay.Combat.Parry.Riposte", DACombatHitTests::Flags)
+bool FDACombatRiposteTest::RunTest(const FString& Parameters)
+{
+	using DACombatHitTests::FArena;
+	FDACombatTuningSettings Rules;
+	Rules.RiposteDamageMultiplier = 2.f;
+	Rules.PostureBrokenDamageMultiplier = 1.5f;
+	TestEqual(TEXT("A riposte hits harder"),
+		FDACombatRules::ResolveDefense(10.f, false, false, false, false, 100.f, 50.f, Rules, false, true).FinalHealthDamage, 20.f);
+	TestEqual(TEXT("On a broken posture the higher bonus counts, not both"),
+		FDACombatRules::ResolveDefense(10.f, false, false, false, false, 0.f, 50.f, Rules, true, true).FinalHealthDamage, 20.f);
+	TestEqual(TEXT("A guard answers a riposte like any hit"),
+		FDACombatRules::ResolveDefense(10.f, false, false, true, false, 100.f, 50.f, Rules, false, true).FinalHealthDamage,
+		10.f * (1.f - Rules.BlockDamageMitigation));
+
+	const FArena Arena;
+	const UDAAbilitySystemComponent* Bystander = Arena.MakeFighter();
+	const AActor* Parrier = Arena.Defender->GetAvatarActor();
+	Arena.Defender->AddLooseGameplayTag(DAGameplayTags::State_Parrying);
+	TestFalse(TEXT("No opening before the parry"), Arena.Attacker->IsOpenToRiposte(Parrier, true));
+	Arena.Attacker->ServerStaggerFromParry(Rules, Arena.Defender->GetAvatarActor());
+	TestTrue(TEXT("The parrier may riposte"), Arena.Attacker->IsOpenToRiposte(Parrier, true));
+	TestFalse(TEXT("A bystander may not"), Arena.Attacker->IsOpenToRiposte(Bystander->GetAvatarActor(), true));
+	TestTrue(TEXT("unless the rules let anyone"), Arena.Attacker->IsOpenToRiposte(Bystander->GetAvatarActor(), false));
+
+	UDACombatTuningDataAsset* Tuning = NewObject<UDACombatTuningDataAsset>();
+	Tuning->Settings = Rules;
+	FDACombatHit Riposte;
+	Riposte.Damage = 10.f;
+	Riposte.Origin = FVector(100.0, 0.0, 0.0);
+	Riposte.Tuning = Tuning;
+	Riposte.bMelee = false;
+	FDACombatHits::ServerApply(*Arena.Defender, *Arena.Attacker, Riposte);
+	TestTrue(TEXT("An arrow does not use up the opening"), Arena.Attacker->IsOpenToRiposte(Parrier, true));
+	Riposte.bMelee = true;
+	TestTrue(TEXT("The riposte lands"), FDACombatHits::Landed(FDACombatHits::ServerApply(*Arena.Defender, *Arena.Attacker, Riposte)));
+	TestFalse(TEXT("and closes the opening"), Arena.Attacker->IsOpenToRiposte(Parrier, true));
+
+	Arena.Attacker->ServerStaggerFromParry(Rules, Arena.Defender->GetAvatarActor());
+	Arena.World->TimeSeconds += Rules.RiposteWindowSeconds + 0.1;
+	TestFalse(TEXT("The opening closes by itself"), Arena.Attacker->IsOpenToRiposte(Parrier, true));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatHitBreakTest, "DA.Gameplay.Combat.Hit.PostureBreaksOnce", DACombatHitTests::Flags)
 bool FDACombatHitBreakTest::RunTest(const FString& Parameters)
 {
@@ -262,6 +379,11 @@ bool FDACombatHitCommitTest::RunTest(const FString& Parameters)
 		TestTrue(*(Ability->GetName() + TEXT(" refused while stunned")), AbilityListsTag(Ability, Blocked, DAGameplayTags::State_PostureBroken));
 		TestTrue(*(Ability->GetName() + TEXT(" refused while downed")), AbilityListsTag(Ability, Blocked, DAGameplayTags::State_Downed));
 	}
+	TestTrue(TEXT("The lockouts hold back swings"), AbilityListsTag(GetDefault<UDAGA_MeleeAttack>(), Blocked, DAGameplayTags::State_Lockout_Attack));
+	TestTrue(TEXT("and heavy swings"), AbilityListsTag(GetDefault<UDAGA_HeavyAttack>(), Blocked, DAGameplayTags::State_Lockout_Attack));
+	TestTrue(TEXT("and the guard"), AbilityListsTag(GetDefault<UDAGA_Block>(), Blocked, DAGameplayTags::State_Lockout_Guard));
+	TestTrue(TEXT("and dodges"), AbilityListsTag(GetDefault<UDAGA_Dodge>(), Blocked, DAGameplayTags::State_Lockout_Dodge));
+	TestTrue(TEXT("and bandages"), AbilityListsTag(GetDefault<UDAGA_Heal>(), Blocked, DAGameplayTags::State_Lockout_Heal));
 	TestTrue(TEXT("No guard mid-swing"), AbilityListsTag(GetDefault<UDAGA_Block>(), Blocked, DAGameplayTags::State_Attacking));
 	TestTrue(TEXT("Swinging drops the guard"), AbilityListsTag(GetDefault<UDAGA_MeleeAttack>(), Cancels, DAGameplayTags::Ability_Block));
 	TestTrue(TEXT("Dodging drops the guard"), AbilityListsTag(GetDefault<UDAGA_Dodge>(), Cancels, DAGameplayTags::Ability_Block));
