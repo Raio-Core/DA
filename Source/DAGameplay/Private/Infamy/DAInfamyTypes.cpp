@@ -125,6 +125,10 @@ bool FDAInfamyRules::Validate(FString& OutError) const
 		OutError = TEXT("AggressionExpirySeconds must be 0 (self-defence off) or more.");
 		return false;
 	}
+	if (!PowerRating.Validate(OutError))
+	{
+		return false;
+	}
 	return true;
 }
 

@@ -50,15 +50,23 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Stamina", meta = (ClampMin = "0.02", UIMin = "0.05", UIMax = "0.5"))
 	float StaminaRegenInterval = 0.1f;
 
+	/** Optional combat tuning asset for posture regeneration rate and delay. */
+	UPROPERTY(EditDefaultsOnly, Category = "Combat")
+	TObjectPtr<class UDACombatTuningDataAsset> CombatTuning;
+
 private:
 	void TickStaminaRegen();
 	void OnStaminaChanged(const FOnAttributeChangeData& Data);
+	void OnPostureChanged(const FOnAttributeChangeData& Data);
 
 	bool bStartupAbilitiesGranted = false;
 
 	FTimerHandle StaminaRegenTimer;
 	FDelegateHandle StaminaChangedHandle;
+	FDelegateHandle PostureChangedHandle;
 	double LastStaminaSpendTime = -1.0e9;
+	double LastPostureDamageTime = -1.0e9;
 	double LastStaminaRegenTime = 0.0;
 	bool bApplyingStaminaRegen = false;
+	bool bApplyingPostureRegen = false;
 };
