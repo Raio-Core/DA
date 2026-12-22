@@ -5,6 +5,9 @@
 #include "AbilitySystemComponent.h"
 #include "DAAttributeSet.h"
 #include "DAGameplay.h"
+#include "DAPlayerState.h"
+#include "GameFramework/Pawn.h"
+#include "Infamy/DAPowerRating.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerState.h"
 #include "Persistence/DAPersistenceSubsystem.h"
@@ -68,6 +71,22 @@ float UDASkillSubsystem::GetTargetChallenge(const AActor* Target) const
 	if (!Target)
 	{
 		return -1.f;
+	}
+	// Players are rated by how well they fight, not how much health they have. Ahead of the provider, which is
+	// meant for creatures and NPCs (for example enemy definitions' Level).
+	const FDASkillRules& SkillRules = UDASkillSettings::Get().Rules;
+	if (SkillRules.bRatePlayerTargetsBySkill)
+	{
+		const APawn* TargetPawn = Cast<APawn>(Target);
+		const ADAPlayerState* TargetPlayer = TargetPawn ? TargetPawn->GetPlayerState<ADAPlayerState>() : nullptr;
+		if (TargetPlayer)
+		{
+			const float PlayerChallenge = FDAPowerRating::PlayerTargetChallenge(*TargetPlayer, SkillRules.PlayerChallengePerGearPoint);
+			if (PlayerChallenge >= 0.f)
+			{
+				return PlayerChallenge;
+			}
+		}
 	}
 	if (TargetChallengeProvider)
 	{

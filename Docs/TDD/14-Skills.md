@@ -56,8 +56,11 @@ Clients never report a use. The only client request is the lock setting for a kn
 - **Challenge**: on the same 1..100 scale as the skill. Fixed per activity in the skill's data, or worked out per
   use: a weapon target's max health × `ChallengePerTargetHealth` (a 45-health wolf is about 11), a craft's seconds ×
   `ChallengePerCraftSecond`. A use `TrivialGap` levels below the skill teaches nothing; harder uses teach up to
-  `MaxChallengeBonus` more. `UDASkillSubsystem::SetTargetChallengeProvider` can replace the health rule (for example
-  with enemy definitions' `Level`).
+  `MaxChallengeBonus` more. A **player** target (`bRatePlayerTargetsBySkill`, on by default) is rated by their best
+  combat skill level plus their gear score x `PlayerChallengePerGearPoint` (0.5), so two veterans keep teaching each
+  other at any level while a veteran hitting a newcomer learns nothing (`FDAPowerRating::PlayerChallenge`).
+  `UDASkillSubsystem::SetTargetChallengeProvider` can replace the health rule for everything else (for example with
+  enemy definitions' `Level`).
 - **Repeats**: the first `RepeatFreeUses` uses of one source (a target, a node) in `RepeatWindowSeconds` are full;
   each one after gives `RepeatDecay` of the one before, down to `RepeatFloor`. Crafting has no source.
 - **Fatigue**: experience earned in one skill fades with a one-hour half-life; above `FatigueSoftXp` further gains
@@ -113,9 +116,9 @@ field on the NPC record, the NPC save codec version bump, and a `RecordUse` call
 
 ## Proposals Raioix has not settled
 
-Every number above; the 14 preset skills; whether PvP should rate a player target by their skill instead of their
-health (today a 100-health player is challenge 25, so past about level 50 fighting players teaches nothing); whether
-hits on a dodging (invulnerable) target should teach; whether skill totals should join the infamy power rating.
+Every number above; the 14 preset skills; how much gear should count in a player target's challenge (PvP now
+rates players by combat skill, not health; it used to stop teaching past about level 50); whether
+hits on a dodging (invulnerable) target should teach; the combat skill weight in the infamy power rating (see `09-Infamy-and-Bounties.md`).
 
 ## What the build must verify
 
