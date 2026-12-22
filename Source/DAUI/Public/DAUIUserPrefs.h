@@ -34,7 +34,7 @@ class DAUI_API UDAUIUserPrefs : public UObject
 public:
 	UDAUIUserPrefs();
 
-	/** Volumes, 0..1. Master works without any audio assets; the rest need the sound classes in Project Settings > DarkAge UI. */
+	/** Volumes, 0..1. Master scales every sound; the others reach DAAudio directly, and any sound classes set in Project Settings > DarkAge UI. */
 	UPROPERTY(Config) float MasterVolume = 1.f;
 	UPROPERTY(Config) float MusicVolume = 0.8f;
 	UPROPERTY(Config) float EffectsVolume = 1.f;

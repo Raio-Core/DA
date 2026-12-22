@@ -50,17 +50,8 @@ longer exist. The JSON therefore names the sound waves, never the cues.
 
 ## Volume sliders
 
-`FDAAudioVolumes::Set(Category, 0..1)` takes effect at once. The settings screen (PR 104) owns the sliders and their
-saving. Once both are merged, add `"DAAudio"` to `DAUI.Build.cs`, and in `DAUIAudio::Apply`, before its early return:
-
-```cpp
-FDAAudioVolumes::Set(EDAAudioCategory::Music, Prefs.MusicVolume);
-FDAAudioVolumes::Set(EDAAudioCategory::Ambience, Prefs.AmbientVolume);
-FDAAudioVolumes::Set(EDAAudioCategory::Effects, Prefs.EffectsVolume);
-FDAAudioVolumes::Set(EDAAudioCategory::Voice, Prefs.VoiceVolume);
-```
-
-Master already works there: it scales every sound in the game.
+The Audio section of the settings screen saves the sliders; `DAUIAudio::Apply` passes them to `FDAAudioVolumes::Set`, and
+sounds already playing follow at once. Master scales every sound in the game.
 
 ## Tests
 
