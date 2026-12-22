@@ -92,6 +92,8 @@ private:
 	void UpdateBanners(FActiveBattle& Active) const;
 	void KillFighter(FActiveBattle& Active, FDANpcId Npc, const FDAPersonRef& Killer);
 	void SeedInfluenceFromSettlements();
+	/** Standing for outlaw, deserter and Rootrot kills outside battles (FDAKillStandingRules). */
+	void ApplyKillStanding(const FDAEnemyKillEvent& Event);
 	void HandleEnemyKilled(const FDAEnemyKillEvent& Event);
 	static FString FrontKey(FName A, FName B);
 

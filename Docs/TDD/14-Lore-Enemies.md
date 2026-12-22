@@ -98,9 +98,39 @@ Then link the skeletons, once, with `scripts/editor/link_enemy_skeletons.py` (it
   mesh sizes, not seen in the editor; the crossbow, shield and back boughs are the likeliest to need turning.
 - Draugr, skeleton and human bodies all swing, walk and fall on the linked clips.
 
+## Hunt quests ask for what lives nearby
+Hunt quests used to ask every town for the same four enemies (bandit, wolf, skeleton, brute). Now, when the board for a
+region refills, `UDAQuestSubsystem` gathers every `ADAEnemySpawnRegion` in the world and what it fields
+(`GetEnemyIds`), and `DAQuestHostiles::Pick` chooses the targets:
+- spawn regions whose `RegionName` is the town's region always count (a designer tied them to the town);
+- otherwise, regions within `NearbyHostileRadiusCm` (default 400 m) of the town's centre, the average of its people's
+  home locations, nearest first;
+- each enemy once, at most `MaxHuntKinds` (default 4) so the quest text stays readable;
+- never bosses (a boss lair's followers become the hunt instead) and never shy or defensive animals.
+
+A region listed by hand in `Rules.RegionHostiles` keeps its list; if nothing is near, `DefaultHostiles` is used as
+before. Settings: Project Settings > Game > DarkAge Quests > Quests|Hunt (`bHostilesFromNearbySpawns`, on by default).
+So a village by a Rootrot field asks for root-touched wretches and rootsick boar, and a town beside a Hearthcrown camp
+asks for poachers and levy deserters. Kill credit is unchanged: any listed enemy counts.
+
+## Kills earn standing with the powers that care
+Outside battles, kills now add faction standing to every player who helped (the same participants who share the coin),
+in the battle ledger that is already saved and already gates joining battles (`FDAKillStandingRules`, `KillStanding` in the livelihood
+settings, under Battles):
+- an outlaw or deserter: with the power it came from, `OriginStandingPerLevel` x level (0.2: a level 3 outlaw gives 0.6,
+  a level 4 deserter 0.8);
+- anything Rootrot-touched: per level with the Order of the Ashen Bell (0.15), the Rootwise (0.1) and the Wellkeepers
+  (0.05), editable as a map;
+- bosses count `BossMultiplier` (5) times over, capped at `MaxPerKill` (15) per power per kill. The One the Hills Gave
+  Back counts with the Barrow Clans and with the Rootrot's enemies.
+
+Battle soldiers are skipped here; battles score them as before. The kill listener now runs even with battles turned off.
+
 ## Not done
 - `Enemy_Rootrot_Bear` has no body: no owned pack looked at has a bear.
 - Loosing a bow, a bolt or a sling stone has no clip, only its ground marker.
 - The roots are still meshes moved about; they need a writhing animation or material.
-- Quests and rumours do not read `OriginFaction` or `bRootrotTouched` yet.
+- Rumours do not read `OriginFaction` or `bRootrotTouched` yet, and quest dialogue does not mention the enemy's power.
+- No on-screen notice when standing changes.
+- Boss posture and heavy attacks wait on the combat work (posture and `bHeavy` land there); preset values follow after.
 - Bosses are tuned on paper only; play them before trusting the numbers.
