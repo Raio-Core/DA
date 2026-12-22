@@ -6,7 +6,7 @@ Welcome to the **DarkAge (DA)** wiki!
 > **Note:** `DA` stands for **DarkAge** (not Dynamic Action). The repository uses a 10-module C++ architecture designed for server-authoritative multiplayer survival, deep NPC settlement simulation, and data-driven designer tuning.
 
 ## Quick Links
-- **[Architecture & 10 C++ Modules](Architecture-and-Modules.md)** — Module dependency graph and subsystem breakdown (`DA`, `DACharacters`, `DAGameplay`, `DASimulation`, `DAEncounters`, `DAQuests`, `DALivelihoods`, `DAAdmin`, `DAAdminUI`, `DAUI`).
+- **[Architecture & 11 C++ Modules](Architecture-and-Modules.md)** — Module dependency graph and subsystem breakdown (`DA`, `DACharacters`, `DAGameplay`, `DASimulation`, `DAEncounters`, `DAQuests`, `DABuilding`, `DALivelihoods`, `DAAdmin`, `DAAdminUI`, `DAUI`).
 - **[Gameplay & Simulation Systems](Gameplay-and-Simulation-Systems.md)** — GAS combat, classless use-based skills, living NPC work shifts & market trading, wildlife & Rootrot enemies, and the Sundered Reach 8 km world.
 - **[Admin Suite & Debugging](Admin-Suite-and-Debugging.md)** — F10 Admin Panel, live world/spawn/inspect/overlay/build tools, ban & disconnect controls.
 - **[Build, Testing & Release Roadmap](Build-Test-and-Roadmap.md)** — Building on Unreal Engine 5.9, running the **405+ `DA.` automation tests**, and Stage 0–2 release gates.
