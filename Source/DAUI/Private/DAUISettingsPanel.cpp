@@ -5,10 +5,6 @@
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
 #include "Components/Button.h"
-<<<<<<< HEAD
-#include "Components/CheckBox.h"
-=======
->>>>>>> origin/master
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/ScrollBox.h"
@@ -318,29 +314,6 @@ FText UDAUISettingsPanel::ValueFor(ERow Row) const
 			return DAUISettingsLogic::QualityName(Draft.Levels[Row - FirstLevelRow]);
 		}
 		return FText::GetEmpty();
-	}
-	const UDAUISettings* UISettings = GetDefault<UDAUISettings>();
-	if (SubtitlesToggle)
-	{
-		SubtitlesToggle->SetIsChecked(UISettings->bShowBarkSubtitles);
-	}
-	if (ColorBlindLabel)
-	{
-		FText ModeText = LOCTEXT("ModeDefault", "Default");
-		switch (UISettings->ColorBlindMode)
-		{
-		case EDAColorBlindMode::Deuteranopia: ModeText = LOCTEXT("ModeDeut", "Deuteranopia"); break;
-		case EDAColorBlindMode::Protanopia:   ModeText = LOCTEXT("ModeProt", "Protanopia"); break;
-		case EDAColorBlindMode::Tritanopia:   ModeText = LOCTEXT("ModeTrit", "Tritanopia"); break;
-		case EDAColorBlindMode::HighContrast: ModeText = LOCTEXT("ModeHC", "High Contrast"); break;
-		default: break;
-		}
-		ColorBlindLabel->SetText(ModeText);
-	}
-	if (TextScaleLabel)
-	{
-		const int32 Pct = FMath::RoundToInt(UISettings->UiTextScale * 100.f);
-		TextScaleLabel->SetText(FText::Format(LOCTEXT("ScalePct", "{0}%"), FText::AsNumber(Pct)));
 	}
 }
 
@@ -818,54 +791,6 @@ void UDAUISettingsPanel::HandleButton(UDAUISlotButton* Button)
 	else if (Button->Group >= GroupCycleBase && Button->Group < GroupCycleBase + RowCount)
 	{
 		StepRow(static_cast<ERow>(Button->Group - GroupCycleBase), Button->Index);
-	}
-}
-
-void UDAUISettingsPanel::HandleSubtitlesChanged(bool bChecked)
-{
-	UDAUISettings* Settings = GetMutableDefault<UDAUISettings>();
-	Settings->bShowBarkSubtitles = bChecked;
-	Settings->bShowNpcGreetings = bChecked;
-	Settings->SaveConfig();
-	if (StatusText)
-	{
-		DAUIBuild::SetFeedback(StatusText, LOCTEXT("Saved", "Preference saved."), true);
-	}
-}
-
-void UDAUISettingsPanel::HandleColorBlindCycle()
-{
-	UDAUISettings* Settings = GetMutableDefault<UDAUISettings>();
-	const uint8 Next = (static_cast<uint8>(Settings->ColorBlindMode) + 1) % 5;
-	Settings->ColorBlindMode = static_cast<EDAColorBlindMode>(Next);
-	Settings->SaveConfig();
-	SyncFromSettings();
-	if (StatusText)
-	{
-		DAUIBuild::SetFeedback(StatusText, LOCTEXT("PaletteSaved", "Zone & marker palette updated."), true);
-	}
-}
-
-void UDAUISettingsPanel::HandleTextScaleCycle()
-{
-	UDAUISettings* Settings = GetMutableDefault<UDAUISettings>();
-	if (Settings->UiTextScale < 1.05f)
-	{
-		Settings->UiTextScale = 1.15f;
-	}
-	else if (Settings->UiTextScale < 1.25f)
-	{
-		Settings->UiTextScale = 1.30f;
-	}
-	else
-	{
-		Settings->UiTextScale = 1.00f;
-	}
-	Settings->SaveConfig();
-	SyncFromSettings();
-	if (StatusText)
-	{
-		DAUIBuild::SetFeedback(StatusText, LOCTEXT("ScaleSaved", "UI text scale updated."), true);
 	}
 }
 

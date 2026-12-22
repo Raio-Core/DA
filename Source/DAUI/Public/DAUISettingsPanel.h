@@ -113,5 +113,4 @@ private:
 	int32 CurrentSection = SectionGraphics;
 	ECapture Capture = ECapture::None;
 	int32 CaptureIndex = INDEX_NONE;
->>>>>>> origin/master
 };
