@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DAStructureLedger.h"
+#include "DAPartList.h"
 
 namespace DAStructureLedgerPrivate
 {
@@ -350,7 +351,8 @@ EDAStructureResult FDAStructureLedger::SetParts(FDAStructureId Id, const TArray<
 	{
 		return EDAStructureResult::BadStateChange;
 	}
-	if (Parts.Num() > Limits.GetMaxParts(Record->View.Request.Purpose) || NumParts - Record->Parts.Num() + Parts.Num() > Limits.MaxPartsOnServer)
+	if (Parts.Num() > FMath::Min(Limits.GetMaxParts(Record->View.Request.Purpose), FDAPartList::MaxPieces)
+		|| NumParts - Record->Parts.Num() + Parts.Num() > Limits.MaxPartsOnServer)
 	{
 		return EDAStructureResult::LimitReached;
 	}
