@@ -72,6 +72,10 @@ void UDAWorldPopulatorSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		{
 			PopulateSunderedReach(InWorld, Sites);
 		}
+		else
+		{
+			UE_LOG(LogDAWorldPopulator, Error, TEXT("Could not read %s: no settlements or enemies in %s. In a packaged build, check that Data/World is staged (DefaultGame.ini)."), *SitesPath, *MapName);
+		}
 	}
 	else if (MapName.Contains(TEXT("Lvl_Hollow")))
 	{
