@@ -64,8 +64,8 @@ To give a new ability a cost, set `StaminaCost` on its Blueprint. To use a diffe
 - The dodge direction comes from acceleration, which the server learns from movement packets. If an
   input change and the dodge land in the same instant, the server may pick a slightly different angle
   and correct the client. If that shows up in testing, send the direction as ability target data.
-- Perfect dodge, block, parry and sprint costs from the GDD are not built yet; they should reuse the
-  cost effect, `State.Stamina.RegenBlocked` and `State.Invulnerable`.
+- Perfect dodge and the GDD's 1.0 s dodge cooldown are not built yet. Block, parry and posture are in
+  [Combat](15-Combat.md).
 
 ## Tests
 

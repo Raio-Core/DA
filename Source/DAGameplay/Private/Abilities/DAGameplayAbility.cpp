@@ -9,7 +9,10 @@ UDAGameplayAbility::UDAGameplayAbility()
 	InstancingPolicy = EGameplayAbilityInstancingPolicy::InstancedPerActor;
 	NetExecutionPolicy = EGameplayAbilityNetExecutionPolicy::LocalPredicted;
 	NetSecurityPolicy = EGameplayAbilityNetSecurityPolicy::ClientOrServer;
+	// Dead, downed or stunned: nothing can be started.
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Dead);
+	ActivationBlockedTags.AddTag(DAGameplayTags::State_Downed);
+	ActivationBlockedTags.AddTag(DAGameplayTags::State_PostureBroken);
 	CostGameplayEffectClass = UDAGE_StaminaCost::StaticClass();
 }
 

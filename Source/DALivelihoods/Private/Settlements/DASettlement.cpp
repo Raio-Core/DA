@@ -10,6 +10,8 @@
 #include "SimulationNpc/DASimulationNpcProxySubsystem.h"
 #include "EngineUtils.h"
 #include "TimerManager.h"
+#include "Towns/DATownSettings.h"
+#include "Towns/DATownSubsystem.h"
 
 TArray<FVector> FDASettlementPlanner::PlanHomes(const FVector& Centre, float Radius, int32 Count, uint64 Seed)
 {
@@ -94,6 +96,10 @@ void ADASettlement::BeginPlay()
 	Super::BeginPlay();
 	if (HasAuthority())
 	{
+		if (UDATownSubsystem* Towns = UDATownSubsystem::Get(this))
+		{
+			Towns->RegisterTown(Region, FactionId, Land);
+		}
 		if (UDASimulationNpcProxySubsystem* Bodies = UDASimulationNpcProxySubsystem::Get(this))
 		{
 			const FTransform& Xf = GetActorTransform();
@@ -136,19 +142,31 @@ void ADASettlement::BeginPlay()
 	}
 }
 
-int32 ADASettlement::SeedIfEmpty()
+int32 ADASettlement::SeedIfEmpty(bool bEvenIfFounded)
 {
 	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
 	if (!HasAuthority() || !Sim || !Sim->IsSimulationRunning() || Region.IsNone())
 	{
 		return 0;
 	}
+	UDATownSubsystem* Towns = UDATownSubsystem::Get(this);
+	// The dead count too: a world saved before the town ledger existed still remembers its towns by their graves.
+	bool bEverSettled = Towns && Towns->GetLedger().IsFounded(Region);
 	for (const FDANpcRecord& Npc : Sim->GetSimulation().GetNpcs())
 	{
-		if (Npc.IsAlive() && Npc.HomeRegion == Region)
+		if (Npc.HomeRegion == Region)
 		{
-			return 0; // People live here already.
+			if (Npc.IsAlive())
+			{
+				return 0; // People live here already.
+			}
+			bEverSettled = true;
 		}
+	}
+	if (bEverSettled && !bEvenIfFounded && !GetDefault<UDATownSettings>()->bRefillEmptyTowns)
+	{
+		UE_LOG(LogDALivelihoods, Log, TEXT("%s: %s was settled before and has emptied; it stays empty"), *GetName(), *Region.ToString());
+		return 0;
 	}
 
 	int32 Total = 0;
@@ -181,6 +199,10 @@ int32 ADASettlement::SeedIfEmpty()
 				++Added;
 			}
 		}
+	}
+	if (Towns && Added > 0)
+	{
+		Towns->MarkFounded(Region, Added);
 	}
 	UE_LOG(LogDALivelihoods, Log, TEXT("%s founded %s (%s): %d NPC(s)"), *GetName(), *Region.ToString(), *FactionId.ToString(), Added);
 	return Added;

@@ -31,6 +31,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Crafting")
 	FGameplayTag GetStationTag() const { return StationTag; }
 
+	/** Server/populator setup for runtime-spawned stations. */
+	void SetStationTag(const FGameplayTag& InTag) { StationTag = InTag; }
+
 	/** DisplayName, or the last part of the station tag when that is empty. */
 	UFUNCTION(BlueprintPure, Category = "Crafting")
 	FText GetStationName() const;
