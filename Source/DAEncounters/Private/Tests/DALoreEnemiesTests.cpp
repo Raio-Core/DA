@@ -58,8 +58,8 @@ bool FDALoreIdsUniqueTest::RunTest(const FString& Parameters)
 		TestFalse(*FString::Printf(TEXT("%s has a display name"), *Id.ToString()), Def->DisplayName.IsEmpty());
 		TestTrue(*FString::Printf(TEXT("%s has a faction"), *Id.ToString()), !Def->Faction.IsNone() || Id == FName(TEXT("Enemy_Soldier")));
 	}
-	// 11 starter presets (with the fox) + 9 Rootrot + 20 outlaws/deserters + 4 lore bosses.
-	TestEqual(TEXT("Preset count"), Ids.Num(), 44);
+	// 12 starter presets (with the fox and the horse) + 9 Rootrot + 20 outlaws/deserters + 4 lore bosses.
+	TestEqual(TEXT("Preset count"), Ids.Num(), 45);
 	TestNull(TEXT("Unknown ID builds nothing"), DAEnemyPresets::Create(TEXT("Enemy_NotAThing"), GetTransientPackage()));
 	return true;
 }
