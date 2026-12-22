@@ -47,13 +47,18 @@ float UDACharacterMovementComponent::GetMaxSpeed() const
 			FGameplayTagContainer OwnedTags;
 			ASC->GetOwnedGameplayTags(OwnedTags);
 			Speed *= FDACombatRules::GetArmourMoveSpeedMultiplier(FDAWeaponRules::ArmourFromTags(OwnedTags));
+			const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get();
 			if (OwnedTags.HasTagExact(DAGameplayTags::State_Downed))
 			{
-				Speed *= 0.35f;
+				Speed *= Tuning.DownedMoveSpeedMultiplier;
+			}
+			else if (OwnedTags.HasTagExact(DAGameplayTags::State_PostureBroken))
+			{
+				Speed *= Tuning.PostureBrokenMoveSpeedMultiplier;
 			}
 			else if (OwnedTags.HasTagExact(DAGameplayTags::State_Blocking))
 			{
-				Speed *= 0.55f;
+				Speed *= Tuning.BlockingMoveSpeedMultiplier;
 			}
 		}
 	}

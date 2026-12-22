@@ -218,6 +218,14 @@ public:
 	bool bNpcTradingEnabled = false;
 
 	/**
+	 * Neighbours feed each other: after every step, a hungry NPC with no food takes a unit from a neighbour in its home
+	 * region who holds more than its own stock (FDANpcSharing). No coin moves and nothing is created. Without it,
+	 * soldiers and craftsmen starve beside full stores once their coin is spent.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Simulation")
+	bool bNpcFoodSharing = true;
+
+	/**
 	 * What all NPCs together may do in one region's market per sim day, so they can't flood a market with goods or
 	 * drain it of goods and coin. Players are never limited by this. 0 = no cap.
 	 */

@@ -9,12 +9,15 @@
 
 class UButton;
 class UDAQuestComponent;
+class UProgressBar;
 class UTextBlock;
 class UVerticalBox;
+class UWidget;
 
 /**
- * Quest Log screen inside UDAUIRoot. Lists active & ready-to-turn-in quests sorted by DAUIQuestLogic::SortLog,
- * showing progress bars, time remaining, and server-validated Turn In / Abandon actions.
+ * The quest log (L). Left: every quest the player carries, finished work first. Right: the chosen quest's giver,
+ * place, what is asked, progress, reward and time left, with Turn in and Abandon (press twice). Reads the owner-only
+ * view the server replicates; turning in and abandoning are ID-only requests the server checks.
  */
 UCLASS()
 class DAUI_API UDAUIQuestPanel : public UDAUIPanel
@@ -30,28 +33,45 @@ protected:
 	virtual UWidget* BuildLayout(UWidgetTree& Tree) override;
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 private:
 	UFUNCTION() void HandleQuestsChanged();
 	UFUNCTION() void HandleQuestResult(int64 QuestId, EDAQuestResult Result);
 	UFUNCTION() void HandleRowClicked(UDAUISlotButton* Button);
-	UFUNCTION() void HandleTurnInClicked();
-	UFUNCTION() void HandleAbandonClicked();
+	UFUNCTION() void HandleTurnIn();
+	UFUNCTION() void HandleAbandon();
 
 	void Bind();
 	void Unbind();
 	void RedrawList();
-	void RefreshSelection();
-	UDAQuestComponent* GetQuestComponent() const;
+	void RedrawDetail();
+	const FDAQuestView* FindSelected() const;
+	UDAQuestComponent* FindQuests() const;
 
-	UPROPERTY(Transient) TObjectPtr<UVerticalBox> QuestList;
-	UPROPERTY(Transient) TObjectPtr<UTextBlock> SelectedTitleText;
-	UPROPERTY(Transient) TObjectPtr<UTextBlock> SelectedDetailText;
+	UPROPERTY(Transient) TObjectPtr<UVerticalBox> ListBox;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> EmptyText;
+	UPROPERTY(Transient) TObjectPtr<UWidget> DetailBox;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> TitleText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> StatusText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> GiverText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> DescriptionText;
+	UPROPERTY(Transient) TObjectPtr<UWidget> ProgressRow;
+	UPROPERTY(Transient) TObjectPtr<UProgressBar> ProgressBar;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ProgressText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> RewardText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> TimeText;
 	UPROPERTY(Transient) TObjectPtr<UButton> TurnInButton;
 	UPROPERTY(Transient) TObjectPtr<UButton> AbandonButton;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> AbandonLabel;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> FeedbackText;
+	UPROPERTY(Transient) TArray<TObjectPtr<UDAUISlotButton>> RowButtons;
 
-	TArray<FDAQuestView> CachedQuests;
-	int64 SelectedQuestId = 0;
-	bool bBound = false;
+	TWeakObjectPtr<UDAQuestComponent> BoundQuests;
+	TArray<FDAQuestView> Sorted;
+	int64 SelectedId = 0;
+	/** Abandon needs a second press on the same quest. */
+	int64 ArmedAbandonId = 0;
+	bool bShown = false;
+	bool bDirty = true;
 };

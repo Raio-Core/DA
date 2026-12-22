@@ -15,6 +15,7 @@
 #include "Market/DAMarketComponent.h"
 #include "Loot/DALooterComponent.h"
 #include "Merchant/DAShopperComponent.h"
+#include "Net/UnrealNetwork.h"
 #include "Skills/DASkillComponent.h"
 
 ADAPlayerState::ADAPlayerState()
@@ -47,4 +48,32 @@ ADAPlayerState::ADAPlayerState()
 UAbilitySystemComponent* ADAPlayerState::GetAbilitySystemComponent() const
 {
 	return AbilitySystemComponent;
+}
+
+void ADAPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME_CONDITION(ADAPlayerState, LastDeathSummary, COND_OwnerOnly);
+}
+
+void ADAPlayerState::SetLastDeathSummary(const FDADeathSummary& InSummary)
+{
+	if (HasAuthority())
+	{
+		const EDARespawnTarget KeptTarget = LastDeathSummary.PreferredRespawn;
+		LastDeathSummary = InSummary;
+		LastDeathSummary.PreferredRespawn = KeptTarget;
+		OnDeathSummaryUpdated.Broadcast(LastDeathSummary);
+	}
+}
+
+void ADAPlayerState::RequestSetPreferredRespawn_Implementation(EDARespawnTarget Target)
+{
+	LastDeathSummary.PreferredRespawn = Target;
+	OnDeathSummaryUpdated.Broadcast(LastDeathSummary);
+}
+
+void ADAPlayerState::OnRep_LastDeathSummary()
+{
+	OnDeathSummaryUpdated.Broadcast(LastDeathSummary);
 }

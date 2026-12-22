@@ -107,6 +107,13 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats", meta = (ClampMin = "0.0", ClampMax = "90.0"))
 	float DamageReduction = 0.f;
 
+	/**
+	 * How much punishment it takes before it staggers. Every hit wears it down (heavy hits most) and so does being parried;
+	 * at zero its attack is cut short and it stands open for the posture break time. 0 = never staggers.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats", meta = (ClampMin = "0.0"))
+	float MaxPosture = 100.f;
+
 	/** How weapons land on it: hide counts as Leather, a bear's thick coat as Mail, a knight's harness as Plate. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats")
 	EDAArmourClass ArmourClass = EDAArmourClass::None;

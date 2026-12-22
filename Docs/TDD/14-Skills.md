@@ -45,6 +45,7 @@ a skill's keys match, the longest wins, and a skill gains at most once per use.
 | A weapon hit that landed | `Weapon.<Kind>` (`Unarmed`, `Dagger`, `Sword`, `Axe`, `Spear`, `Bow`, `Staff`) | `UDAGA_MeleeAttack::ApplyHit`, after the server's own sweep or trace found the target |
 | A finished craft | `Recipe.<RecipeId>`, plus each recipe tag's name | `UDAInventoryComponent::OnCraftFinished` on the server (success only) |
 | A successful gather | `Gather.<NodeKind>` (`Tree`, `Rock`, `IronVein`, `HerbPatch`, `SaltDeposit`, `Custom`) | `ADAGatherNode::ServerInteract`, after the yield fit the bag |
+| A skill check in the world | `Check.<What>` (`Lockpick`) | `FDASkillChecks::RecordTry`, after the server's d20; a lost check teaches `FailedTryTeaches` of a won one |
 
 Clients never report a use. The only client request is the lock setting for a known skill.
 
@@ -56,8 +57,11 @@ Clients never report a use. The only client request is the lock setting for a kn
 - **Challenge**: on the same 1..100 scale as the skill. Fixed per activity in the skill's data, or worked out per
   use: a weapon target's max health × `ChallengePerTargetHealth` (a 45-health wolf is about 11), a craft's seconds ×
   `ChallengePerCraftSecond`. A use `TrivialGap` levels below the skill teaches nothing; harder uses teach up to
-  `MaxChallengeBonus` more. `UDASkillSubsystem::SetTargetChallengeProvider` can replace the health rule (for example
-  with enemy definitions' `Level`).
+  `MaxChallengeBonus` more. A **player** target (`bRatePlayerTargetsBySkill`, on by default) is rated by their best
+  combat skill level plus their gear score x `PlayerChallengePerGearPoint` (0.5), so two veterans keep teaching each
+  other at any level while a veteran hitting a newcomer learns nothing (`FDAPowerRating::PlayerChallenge`).
+  `UDASkillSubsystem::SetTargetChallengeProvider` can replace the health rule for everything else (for example with
+  enemy definitions' `Level`).
 - **Repeats**: the first `RepeatFreeUses` uses of one source (a target, a node) in `RepeatWindowSeconds` are full;
   each one after gives `RepeatDecay` of the one before, down to `RepeatFloor`. Crafting has no source.
 - **Fatigue**: experience earned in one skill fades with a one-hour half-life; above `FatigueSoftXp` further gains
@@ -88,7 +92,8 @@ Multipliers never go below 0.1.
 Combat: Brawling, Daggers, Swords, Axes, Spears, Archery, Staves (one per weapon kind, 60 XP per hit, challenge from
 the target). Gathering: Woodcutting (trees, challenge 10), Mining (rock 10, salt 20, iron 35), Herbalism (herbs 10).
 Crafting: Smithing, Leatherworking, Woodworking, Cooking, each trained by its preset recipes (100 XP per use,
-challenge from craft time). Total cap 600 points: about six skills at the top, or a broad spread.
+challenge from craft time). Checks: Lockpicking (90 XP per try, challenge from the lock); its level adds to the d20
+(+1 per 10 levels, at most +12, Project Settings > DarkAge World Dice) instead of scaling an effect. Total cap 600 points: about six skills at the top, or a broad spread.
 
 ## Saving
 
@@ -113,9 +118,9 @@ field on the NPC record, the NPC save codec version bump, and a `RecordUse` call
 
 ## Proposals Raioix has not settled
 
-Every number above; the 14 preset skills; whether PvP should rate a player target by their skill instead of their
-health (today a 100-health player is challenge 25, so past about level 50 fighting players teaches nothing); whether
-hits on a dodging (invulnerable) target should teach; whether skill totals should join the infamy power rating.
+Every number above; the 14 preset skills; how much gear should count in a player target's challenge (PvP now
+rates players by combat skill, not health; it used to stop teaching past about level 50); whether
+hits on a dodging (invulnerable) target should teach; the combat skill weight in the infamy power rating (see `09-Infamy-and-Bounties.md`).
 
 ## What the build must verify
 

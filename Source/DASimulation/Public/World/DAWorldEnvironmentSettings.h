@@ -48,12 +48,13 @@ public:
 	TMap<EDAWeatherState, FDAWeatherLook> LookOverrides;
 
 	/**
-	 * Real seconds one sky day (sunrise to sunrise) takes. The sun and moon turn on this clock so players see several
-	 * dawns in a session; the date, seasons, moon phase, weather and the whole NPC economy stay on world time (4:1 by
-	 * default, six real hours a day). 0 makes the sky follow the world clock exactly.
+	 * 0 (default): the sun and moon follow the world clock, the same one NPC work shifts, the economy, dates and
+	 * weather run on, so NPCs work in daylight and go home at dark. To see more dawns per session, raise the world's
+	 * TimeRatio (DarkAge Simulation) instead. Above 0: real seconds per sky day on a separate, faster sky clock; NPC
+	 * hours then no longer match the sun.
 	 */
 	UPROPERTY(Config, EditAnywhere, Category = "Time", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
-	float SkyDayRealSeconds = 7200.f;
+	float SkyDayRealSeconds = 0.f;
 
 	/** Real seconds between the server telling clients the world time. Clients keep their own time between updates. */
 	UPROPERTY(Config, EditAnywhere, Category = "Network", meta = (ClampMin = "0.5", UIMin = "0.5", Units = "s"))

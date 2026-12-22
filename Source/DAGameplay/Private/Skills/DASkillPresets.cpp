@@ -87,6 +87,13 @@ TArray<FDASkillSpec> DASkillPresets::MakeAll()
 		All.Add(Spec);
 	}
 
+	{
+		// Challenge comes from the lock itself; the level adds to the d20 rather than scaling anything.
+		FDASkillSpec Spec = Make(TEXT("Skill_Lockpicking"), TEXT("Lockpicking"), TEXT("Feeling out old locks. Trained by trying them, open or not."), EDASkillCategory::Other);
+		AddActivity(Spec, CheckPrefix, TEXT("Lockpick"), 90.f);
+		All.Add(Spec);
+	}
+
 	All.Add(Crafting(TEXT("Skill_Smithing"), TEXT("Smithing"), TEXT("Smelting iron and forging blades, tools and armour."),
 		{TEXT("Recipe_SmeltIron"), TEXT("Recipe_Dagger"), TEXT("Recipe_Sword"), TEXT("Recipe_Axe"), TEXT("Recipe_Pickaxe"),
 		 TEXT("Recipe_MailShirt"), TEXT("Recipe_PlateCuirass"), TEXT("Recipe_IronShield"), TEXT("Recipe_Greataxe"),
