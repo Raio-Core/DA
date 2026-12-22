@@ -299,5 +299,222 @@
   "Faction": "Faction_SteppeHosts",
   "Kind": "village",
   "KnownFor": "A winter camp in a wind-cut hollow; the sound keeps strangers awake and locals home."
+ },
+ "city_03": {
+  "Name": "Kingshearth",
+  "Region": "Region_Kingshearth",
+  "Faction": "Faction_EmberCrown",
+  "Kind": "city",
+  "KnownFor": "Seat of the Hearthcrown, between the river ford and the black oak hall."
+ },
+ "town_07": {
+  "Name": "Bellhouse Prime",
+  "Region": "Region_BellhousePrime",
+  "Faction": "Faction_GreyCloister",
+  "Kind": "town",
+  "KnownFor": "Mother house of the Order; its bells are rung each dusk toward the waste."
+ },
+ "town_08": {
+  "Name": "Bondwick",
+  "Region": "Region_Bondwick",
+  "Faction": "Faction_FreeCompanies",
+  "Kind": "town",
+  "KnownFor": "Where the Coinsworn sign, seal and settle every contract."
+ },
+ "town_09": {
+  "Name": "Mudhaven",
+  "Region": "Region_Mudhaven",
+  "Faction": "Faction_Netwardens",
+  "Kind": "town",
+  "KnownFor": "Net-lofts and tide-stairs at the mouth of the Longwater."
+ },
+ "town_10": {
+  "Name": "Stiltmere",
+  "Region": "Region_Stiltmere",
+  "Faction": "Faction_Rootwise",
+  "Kind": "town",
+  "KnownFor": "Built on stilts, because the ground here belongs to the water."
+ },
+ "town_11": {
+  "Name": "Firstwell",
+  "Region": "Region_Firstwell",
+  "Faction": "Faction_Wellkeepers",
+  "Kind": "town",
+  "KnownFor": "The oldest well in the Red Waste, and the law that guards it."
+ },
+ "town_12": {
+  "Name": "Mound of the First Fire",
+  "Region": "Region_MoundOfTheFirstFire",
+  "Faction": "Faction_Wyrdkin",
+  "Kind": "town",
+  "KnownFor": "The clans' first hearth, never let go out."
+ },
+ "hold_03": {
+  "Name": "Whitewall",
+  "Region": "Region_Whitewall",
+  "Faction": "Faction_LastWard",
+  "Kind": "hold",
+  "KnownFor": "The last wall between the waste and the farms."
+ },
+ "hold_04": {
+  "Name": "Gatesharn",
+  "Region": "Region_Gatesharn",
+  "Faction": "Faction_IronholdClans",
+  "Kind": "hold",
+  "KnownFor": "The Ironhold's gate, shut every night since the order fell."
+ },
+ "village_15": {
+  "Name": "Emberford",
+  "Region": "Region_Emberford",
+  "Faction": "Faction_EmberCrown",
+  "Kind": "village",
+  "KnownFor": ""
+ },
+ "village_16": {
+  "Name": "Stonecross",
+  "Region": "Region_Stonecross",
+  "Faction": "Faction_EmberCrown",
+  "Kind": "village",
+  "KnownFor": ""
+ },
+ "village_17": {
+  "Name": "Barrowgate",
+  "Region": "Region_Barrowgate",
+  "Faction": "Faction_EmberCrown",
+  "Kind": "village",
+  "KnownFor": ""
+ },
+ "village_18": {
+  "Name": "Eelford",
+  "Region": "Region_Eelford",
+  "Faction": "Faction_Netwardens",
+  "Kind": "village",
+  "KnownFor": ""
+ },
+ "village_19": {
+  "Name": "Herringstaithe",
+  "Region": "Region_Herringstaithe",
+  "Faction": "Faction_Netwardens",
+  "Kind": "village",
+  "KnownFor": ""
+ },
+ "village_20": {
+  "Name": "Saint's Rest",
+  "Region": "Region_SaintSRest",
+  "Faction": "Faction_GreyCloister",
+  "Kind": "village",
+  "KnownFor": ""
+ },
+ "village_21": {
+  "Name": "The Muffled Tower",
+  "Region": "Region_TheMuffledTower",
+  "Faction": "Faction_GreyCloister",
+  "Kind": "village",
+  "KnownFor": ""
+ },
+ "village_22": {
+  "Name": "Oathcoin",
+  "Region": "Region_Oathcoin",
+  "Faction": "Faction_FreeCompanies",
+  "Kind": "village",
+  "KnownFor": ""
+ },
+ "village_23": {
+  "Name": "Paymere",
+  "Region": "Region_Paymere",
+  "Faction": "Faction_FreeCompanies",
+  "Kind": "village",
+  "KnownFor": ""
+ },
+ "village_24": {
+  "Name": "Saltpan End",
+  "Region": "Region_SaltpanEnd",
+  "Faction": "Faction_Wellkeepers",
+  "Kind": "village",
+  "KnownFor": "The pans where the Salt Road begins."
+ },
+ "village_25": {
+  "Name": "Reedhollow",
+  "Region": "Region_Reedhollow",
+  "Faction": "Faction_Rootwise",
+  "Kind": "village",
+  "KnownFor": ""
+ },
+ "village_26": {
+  "Name": "Bittergrass Wells",
+  "Region": "Region_BittergrassWells",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "village",
+  "KnownFor": ""
+ },
+ "hamlet_21": {
+  "Name": "Oxbridge",
+  "Region": "Region_Oxbridge",
+  "Faction": "Faction_EmberCrown",
+  "Kind": "hamlet",
+  "KnownFor": ""
+ },
+ "hamlet_22": {
+  "Name": "Grainthorpe",
+  "Region": "Region_Grainthorpe",
+  "Faction": "Faction_EmberCrown",
+  "Kind": "hamlet",
+  "KnownFor": ""
+ },
+ "hamlet_23": {
+  "Name": "Ferrywick",
+  "Region": "Region_Ferrywick",
+  "Faction": "Faction_Netwardens",
+  "Kind": "hamlet",
+  "KnownFor": ""
+ },
+ "hamlet_24": {
+  "Name": "Sealgate",
+  "Region": "Region_Sealgate",
+  "Faction": "Faction_LastWard",
+  "Kind": "hamlet",
+  "KnownFor": ""
+ },
+ "hamlet_25": {
+  "Name": "The Muster Field",
+  "Region": "Region_TheMusterField",
+  "Faction": "Faction_FreeCompanies",
+  "Kind": "hamlet",
+  "KnownFor": ""
+ },
+ "hamlet_26": {
+  "Name": "Final Bond",
+  "Region": "Region_FinalBond",
+  "Faction": "Faction_FreeCompanies",
+  "Kind": "hamlet",
+  "KnownFor": ""
+ },
+ "hamlet_27": {
+  "Name": "Glassmarket",
+  "Region": "Region_Glassmarket",
+  "Faction": "Faction_Wellkeepers",
+  "Kind": "hamlet",
+  "KnownFor": ""
+ },
+ "hamlet_28": {
+  "Name": "The Last Water",
+  "Region": "Region_TheLastWater",
+  "Faction": "Faction_SteppeHosts",
+  "Kind": "hamlet",
+  "KnownFor": ""
+ },
+ "hamlet_29": {
+  "Name": "Coldforge",
+  "Region": "Region_Coldforge",
+  "Faction": "Faction_IronholdClans",
+  "Kind": "hamlet",
+  "KnownFor": ""
+ },
+ "hamlet_30": {
+  "Name": "Last Bell",
+  "Region": "Region_LastBell",
+  "Faction": "Faction_GreyCloister",
+  "Kind": "hamlet",
+  "KnownFor": ""
  }
 }
