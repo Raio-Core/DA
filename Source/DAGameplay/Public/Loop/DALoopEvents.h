@@ -28,4 +28,7 @@ struct DAGAMEPLAY_API FDALoopClientEvents
 
 	/** A loot container (ADALootContainer) was searched. */
 	static FOnOpen& OnOpenLoot();
+
+	/** A town bank vault (ADABankVault) was used. */
+	static FOnOpen& OnOpenBank();
 };

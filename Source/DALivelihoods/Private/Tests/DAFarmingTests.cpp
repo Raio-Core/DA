@@ -136,7 +136,9 @@ bool FDAFarmCropCycleTest::RunTest(const FString& Parameters)
 	{
 		Harvested += E.Type == EDAFarmEventType::Harvested ? E.Count : 0;
 	}
-	TestTrue(TEXT("A tended field gives most of its yield"), Harvested >= 6 && Harvested <= 8);
+	const int32 WheatYield = Rules.FindCrop(TEXT("Crop_Wheat"))->BaseYield;
+	TestTrue(*FString::Printf(TEXT("A tended field gives most of its yield (%d of %d)"), Harvested, WheatYield),
+		Harvested >= WheatYield * 3 / 4 && Harvested <= WheatYield);
 	TestEqual(TEXT("The harvest is in the farmer's own pack"), Npcs.FindNpc(Farmer)->Inventory.CountItem(Grain), GrainBefore + Harvested);
 	FVector Where;
 	FName Site;

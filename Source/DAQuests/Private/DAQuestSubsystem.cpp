@@ -8,6 +8,7 @@
 #include "DAPlayerState.h"
 #include "DAQuestComponent.h"
 #include "DAQuestGenerator.h"
+#include "DAQuestHostiles.h"
 #include "DAQuestPersistence.h"
 #include "DAQuestPurse.h"
 #include "DAQuestSettings.h"
@@ -16,6 +17,8 @@
 #include "Enemies/DAEnemyCharacter.h"
 #include "Enemies/DAEnemyDefinition.h"
 #include "Enemies/DAEnemyPresets.h"
+#include "Enemies/DAEnemySpawnRegion.h"
+#include "EngineUtils.h"
 #include "Engine/World.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/GameStateBase.h"
@@ -387,10 +390,38 @@ void UDAQuestSubsystem::Refresh()
 	TSet<FDANpcId> Busy;
 	CollectBusyGivers(Busy);
 	const FSubsystemArchetypes Archetypes(*Sim);
+	const UDAQuestSettings* Settings = GetDefault<UDAQuestSettings>();
+	TArray<FDAQuestNearbySpawn> Spawns;
+	if (Settings->bHostilesFromNearbySpawns)
+	{
+		GatherSpawnRegions(Spawns);
+	}
 	for (const FName Region : Regions)
 	{
 		TArray<FDAQuest>& Board = Boards.FindOrAdd(Region);
-		FDAQuestGenInput Input(Sim->GetSimulation(), Archetypes, Rules);
+		// Hunts ask for what lives near this town, unless the region's hostiles are set by hand.
+		FDAQuestRules RegionRules = Rules;
+		if (Settings->bHostilesFromNearbySpawns && !Spawns.IsEmpty() && !Rules.RegionHostiles.Contains(Region))
+		{
+			FVector Centre = FVector::ZeroVector;
+			int32 Homes = 0;
+			for (const FDANpcRecord& Npc : Sim->GetSimulation().GetNpcs())
+			{
+				if (Npc.IsAlive() && Npc.HomeRegion == Region)
+				{
+					Centre += Npc.HomeLocation;
+					++Homes;
+				}
+			}
+			FDAQuestHostiles Nearby;
+			Nearby.EnemyIds = DAQuestHostiles::Pick(Region, Homes > 0 ? Centre / Homes : FVector::ZeroVector, Homes > 0, Spawns,
+				Settings->NearbyHostileRadiusCm, Settings->MaxHuntKinds, &DAQuestHostiles::IsHuntableEnemy);
+			if (!Nearby.EnemyIds.IsEmpty())
+			{
+				RegionRules.RegionHostiles.Add(Region, MoveTemp(Nearby));
+			}
+		}
+		FDAQuestGenInput Input(Sim->GetSimulation(), Archetypes, RegionRules);
 		Input.Region = Region;
 		Input.BusyGivers = Busy;
 		Input.Purse = Purse.Get();
@@ -403,6 +434,26 @@ void UDAQuestSubsystem::Refresh()
 			Offer.QuestId = NextQuestId++;
 			Busy.Add(Offer.Giver);
 			Board.Add(MoveTemp(Offer));
+		}
+	}
+}
+
+void UDAQuestSubsystem::GatherSpawnRegions(TArray<FDAQuestNearbySpawn>& Out) const
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	for (TActorIterator<ADAEnemySpawnRegion> It(World); It; ++It)
+	{
+		FDAQuestNearbySpawn& Spawn = Out.AddDefaulted_GetRef();
+		Spawn.Location = It->GetActorLocation();
+		Spawn.RegionName = It->RegionName;
+		Spawn.EnemyIds = It->GetEnemyIds();
+		if (Spawn.EnemyIds.IsEmpty())
+		{
+			Out.Pop();
 		}
 	}
 }

@@ -16,6 +16,7 @@
 #include "Engine/Texture2D.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
 #include "Styling/CoreStyle.h"
 
 UDAUISlotButton::UDAUISlotButton()
@@ -74,7 +75,11 @@ namespace DAUIBuild
 		}
 		else
 		{
-			Frame->SetBrushColor(PanelColor());
+			// Built-in look: rounded umber panel with a faint gold edge.
+			FLinearColor Edge = AccentColor();
+			Edge.A = 0.35f;
+			Frame->SetBrush(FSlateRoundedBoxBrush(PanelColor(), 6.f, Edge, 1.5f));
+			Frame->SetBrushColor(FLinearColor::White);
 		}
 	}
 
@@ -193,7 +198,10 @@ namespace DAUIBuild
 		}
 		else
 		{
-			Frame->SetBrushColor(RowColor());
+			FLinearColor Edge = AccentColor();
+			Edge.A = 0.12f;
+			Frame->SetBrush(FSlateRoundedBoxBrush(RowColor(), 4.f, Edge, 1.f));
+			Frame->SetBrushColor(FLinearColor::White);
 		}
 		Frame->SetPadding(Padding);
 		if (Content)
@@ -247,7 +255,22 @@ namespace DAUIBuild
 			Button->SetBackgroundColor(FLinearColor::White);
 			return;
 		}
-		Button->SetBackgroundColor(Color);
+		// Built-in look: rounded fill in Color, lighter with a gold edge on hover, darker when pressed, faded when disabled.
+		const FLinearColor Hover = FLinearColor::LerpUsingHSV(Color, AccentColor(), 0.18f);
+		const FLinearColor Press = Color * FLinearColor(0.75f, 0.75f, 0.75f, 1.f);
+		FLinearColor Edge = AccentColor();
+		Edge.A = 0.25f;
+		FLinearColor Disabled = Color;
+		Disabled.A = 0.45f;
+		FButtonStyle Style = Button->GetStyle();
+		Style.Normal = FSlateRoundedBoxBrush(Color, 3.f, Edge, 1.f);
+		Style.Hovered = FSlateRoundedBoxBrush(Hover, 3.f, AccentColor(), 1.f);
+		Style.Pressed = FSlateRoundedBoxBrush(Press, 3.f, AccentColor(), 1.f);
+		Style.Disabled = FSlateRoundedBoxBrush(Disabled, 3.f, FLinearColor::Transparent, 0.f);
+		Style.NormalPadding = FMargin(8.f, 3.f);
+		Style.PressedPadding = FMargin(8.f, 4.f, 8.f, 2.f);
+		Button->SetStyle(Style);
+		Button->SetBackgroundColor(FLinearColor::White);
 	}
 
 	UButton* TextButton(UWidgetTree& Tree, const FText& Label, int32 Size)
