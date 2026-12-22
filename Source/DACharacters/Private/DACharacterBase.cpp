@@ -7,7 +7,9 @@
 #include "Abilities/DAGA_MeleeAttack.h"
 #include "Combat/DACombatTuning.h"
 #include "Combat/DARespawnShrine.h"
+#include "Combat/DAReviveRules.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SphereComponent.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
 #include "DAGameplayTags.h"
@@ -15,15 +17,31 @@
 #include "Effects/DAGameplayEffects.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameModeBase.h"
+#include "Net/UnrealNetwork.h"
 #include "TimerManager.h"
 #include "Zones/DAZoneRiskSubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogDACharacter, Log, All);
 
+namespace
+{
+	/** Seconds between server checks on a downed player and their helper. */
+	constexpr float DownedTickSeconds = 0.2f;
+}
+
 ADACharacterBase::ADACharacterBase(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 {
 	PrimaryActorTick.bCanEverTick = true;
+
+	ReviveShape = CreateDefaultSubobject<USphereComponent>(TEXT("ReviveShape"));
+	ReviveShape->SetupAttachment(GetCapsuleComponent());
+	ReviveShape->InitSphereRadius(90.f);
+	ReviveShape->SetCollisionResponseToAllChannels(ECR_Ignore);
+	ReviveShape->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	ReviveShape->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	ReviveShape->SetGenerateOverlapEvents(false);
+	ReviveShape->SetCanEverAffectNavigation(false);
 
 	StartupAbilities.Add(UDAGA_MeleeAttack::StaticClass());
 	StartupAbilities.Add(UDAGA_HeavyAttack::StaticClass());
@@ -111,7 +129,14 @@ void ADACharacterBase::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	GetWorldTimerManager().ClearTimer(RespawnTimer);
 	GetWorldTimerManager().ClearTimer(DownedBleedoutTimer);
 	GetWorldTimerManager().ClearTimer(PostureBreakTimer);
+	GetWorldTimerManager().ClearTimer(DownedTickTimer);
 	Super::EndPlay(EndPlayReason);
+}
+
+void ADACharacterBase::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ADACharacterBase, DownedState);
 }
 
 void ADACharacterBase::HandleOutOfHealth(AActor* DamageInstigator, float DamageTaken)
@@ -136,6 +161,7 @@ void ADACharacterBase::HandleOutOfHealth(AActor* DamageInstigator, float DamageT
 			OnDownedBleedoutExpired(WeakInstigator.Get());
 		});
 		GetWorldTimerManager().SetTimer(DownedBleedoutTimer, BleedoutDelegate, FMath::Max(1.f, Tuning.DownedDurationSeconds), false);
+		SetDowned(true);
 		return;
 	}
 
@@ -150,6 +176,7 @@ void ADACharacterBase::Die(AActor* DamageInstigator)
 		return;
 	}
 
+	SetDowned(false);
 	GetWorldTimerManager().ClearTimer(DownedBleedoutTimer);
 	GetWorldTimerManager().ClearTimer(PostureBreakTimer);
 	ASC->SetLooseGameplayTagCount(DAGameplayTags::State_Downed, 0, EGameplayTagReplicationState::TagOnly);
@@ -188,6 +215,7 @@ void ADACharacterBase::ServerRevive(AActor* Reviver)
 		return;
 	}
 
+	SetDowned(false);
 	GetWorldTimerManager().ClearTimer(DownedBleedoutTimer);
 	ASC->SetLooseGameplayTagCount(DAGameplayTags::State_Downed, 0, EGameplayTagReplicationState::TagOnly);
 
@@ -199,6 +227,151 @@ void ADACharacterBase::ServerRevive(AActor* Reviver)
 		Attributes->SetPosture(Attributes->GetMaxPosture());
 	}
 	UE_LOG(LogDACharacter, Log, TEXT("%s revived by %s"), *GetName(), *GetNameSafe(Reviver));
+}
+
+// ---- Helping a downed player up ----
+
+void ADACharacterBase::SetDowned(bool bNewDowned)
+{
+	if (!bNewDowned)
+	{
+		StopRevive();
+		GetWorldTimerManager().ClearTimer(DownedTickTimer);
+	}
+	DownedState = FDADownedState();
+	DownedState.bDowned = bNewDowned;
+	if (bNewDowned)
+	{
+		GetWorldTimerManager().SetTimer(DownedTickTimer, this, &ADACharacterBase::TickDowned, DownedTickSeconds, true);
+		TickDowned();
+	}
+	OnRep_DownedState();
+}
+
+void ADACharacterBase::OnRep_DownedState()
+{
+	const ECollisionEnabled::Type Wanted = DownedState.bDowned ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision;
+	if (ReviveShape->GetCollisionEnabled() != Wanted)
+	{
+		ReviveShape->SetCollisionEnabled(Wanted);
+	}
+}
+
+bool ADACharacterBase::IsBusyForRevive() const
+{
+	const UDAAbilitySystemComponent* ASC = AbilitySystemComponent.Get();
+	return !ASC
+		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dead)
+		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_Downed)
+		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_PostureBroken)
+		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_Attacking)
+		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_Blocking)
+		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dodging);
+}
+
+FText ADACharacterBase::GetInteractionPrompt(const APawn* Interactor) const
+{
+	const ADACharacterBase* Candidate = Cast<ADACharacterBase>(Interactor);
+	if (!DownedState.bDowned || !Candidate || Candidate == this || Candidate->IsDead() || Candidate->IsDowned())
+	{
+		return FText::GetEmpty();
+	}
+	const APlayerState* PS = GetPlayerState();
+	const FText Name = FText::FromString(PS ? PS->GetPlayerName() : GetName());
+	if (DownedState.bBeingHelped)
+	{
+		return FText::Format(NSLOCTEXT("DACharacters", "RevivingPrompt", "Helping {0} up: {1}%"), Name, FText::AsNumber(DownedState.RevivePercent));
+	}
+	return FText::Format(NSLOCTEXT("DACharacters", "RevivePrompt", "Help {0} up ({1}s left)"), Name, FText::AsNumber(DownedState.BleedoutSeconds));
+}
+
+void ADACharacterBase::OnInteractLocal(APawn* Interactor)
+{
+	if (UDAInteractionComponent* Interaction = UDAInteractionComponent::FindFor(Interactor))
+	{
+		Interaction->RequestInteract(this);
+	}
+}
+
+EDAInteractResult ADACharacterBase::ServerInteract(ADAPlayerState& Player, APawn& Pawn)
+{
+	ADACharacterBase* Candidate = Cast<ADACharacterBase>(&Pawn);
+	if (!HasAuthority() || !Candidate || Candidate == this)
+	{
+		return EDAInteractResult::InvalidTarget;
+	}
+	if (Helper.Get() == Candidate)
+	{
+		return EDAInteractResult::Ok; // Already on it; pressing again doesn't start over.
+	}
+	const UDAAttributeSet* CandidateAttributes = Candidate->GetAttributeSet();
+	if (!IsDowned() || IsDead() || Helper.IsValid() || Candidate->IsBusyForRevive() || !CandidateAttributes)
+	{
+		return EDAInteractResult::NotAvailable;
+	}
+
+	Helper = Candidate;
+	ReviveElapsed = 0.f;
+	HelperHealthBefore = CandidateAttributes->GetHealth();
+	GetWorldTimerManager().PauseTimer(DownedBleedoutTimer);
+	DownedState.bBeingHelped = true;
+	DownedState.RevivePercent = 0;
+	UE_LOG(LogDACharacter, Log, TEXT("%s is helping %s up"), *Candidate->GetName(), *GetName());
+	return EDAInteractResult::Ok;
+}
+
+void ADACharacterBase::TickDowned()
+{
+	DownedState.BleedoutSeconds = static_cast<uint8>(FMath::Clamp(
+		FMath::CeilToInt(GetWorldTimerManager().GetTimerRemaining(DownedBleedoutTimer)), 0, 255));
+
+	if (!DownedState.bBeingHelped)
+	{
+		return;
+	}
+	ADACharacterBase* CurrentHelper = Helper.Get();
+	const UDAAttributeSet* HelperAttributes = CurrentHelper ? CurrentHelper->GetAttributeSet() : nullptr;
+	if (!HelperAttributes)
+	{
+		StopRevive(); // Logged off or gone.
+		return;
+	}
+
+	const FDACombatTuningSettings Tuning = CombatTuning ? CombatTuning->Settings : FDACombatTuningSettings();
+	FDAReviveCheck Check;
+	Check.bVictimStillDowned = IsDowned() && !IsDead();
+	Check.bHelperBusy = CurrentHelper->IsBusyForRevive();
+	Check.HelperHealth = HelperAttributes->GetHealth();
+	Check.HelperHealthBefore = HelperHealthBefore;
+	Check.Distance = FVector::Dist(CurrentHelper->GetActorLocation(), GetActorLocation());
+	Check.MaxDistance = Tuning.ReviveMaxDistance;
+	if (!FDAReviveRules::ShouldContinue(Check))
+	{
+		StopRevive();
+		return;
+	}
+
+	HelperHealthBefore = Check.HelperHealth;
+	ReviveElapsed += DownedTickSeconds;
+	const int32 Percent = FDAReviveRules::ProgressPercent(ReviveElapsed, Tuning.ReviveDurationSeconds);
+	DownedState.RevivePercent = static_cast<uint8>(Percent);
+	if (Percent >= 100)
+	{
+		ServerRevive(CurrentHelper);
+	}
+}
+
+void ADACharacterBase::StopRevive()
+{
+	if (!DownedState.bBeingHelped)
+	{
+		return;
+	}
+	Helper.Reset();
+	ReviveElapsed = 0.f;
+	DownedState.bBeingHelped = false;
+	DownedState.RevivePercent = 0;
+	GetWorldTimerManager().UnPauseTimer(DownedBleedoutTimer); // Bleeding again, from where it stopped.
 }
 
 void ADACharacterBase::ServerExecuteDowned(AActor* Executor)
