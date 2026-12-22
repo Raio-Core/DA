@@ -43,7 +43,7 @@ namespace DAShopTests
 
 		FShopFixture()
 		{
-			Archetype.Reset(NewObject<UDANpcArchetype>(GetTransientPackage(), TEXT("Npc_TestCarpenter"), RF_Transient));
+			Archetype.Reset(NewObject<UDANpcArchetype>(GetTransientPackage(), NAME_None, RF_Transient));
 			Archetype->Shop.bKeepsShop = true;
 			Archetype->TradePolicy.CoinReserve = 50;
 			Archetype->TradePolicy.Goods = { Good(Plank, 2, 0, 10), Good(Log, 0, 10, 8) };
