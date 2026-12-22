@@ -518,7 +518,7 @@ void UDAUISettingsPanel::ReadInputRows()
 {
 	InputRows.Reset();
 	const UEnhancedInputUserSettings* Settings = FindInputSettings(GetOwningPlayer());
-	const UEnhancedPlayerMappableKeyProfile* Profile = Settings ? Settings->GetCurrentKeyProfile() : nullptr;
+	const UEnhancedPlayerMappableKeyProfile* Profile = Settings ? Settings->GetActiveKeyProfile() : nullptr;
 	if (!Profile)
 	{
 		return;
