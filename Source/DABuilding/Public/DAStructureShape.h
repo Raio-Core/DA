@@ -62,10 +62,14 @@ struct DABUILDING_API FDAStructureLooks
 	UPROPERTY()
 	uint16 HalfY = 0;
 
+	/** Pieces in the list sent beside this; 0 = the plain house. Tells a client when it has the whole list. */
+	UPROPERTY()
+	uint16 NumParts = 0;
+
 	static constexpr int32 ProgressSteps = 20;
 	static constexpr int32 IntegritySteps = 4;
 
-	static FDAStructureLooks From(const FDAStructureView& View);
+	static FDAStructureLooks From(const FDAStructureView& View, int32 InNumParts = 0);
 	bool operator==(const FDAStructureLooks& Other) const;
 	bool operator!=(const FDAStructureLooks& Other) const { return !(*this == Other); }
 };
@@ -111,4 +115,7 @@ struct DABUILDING_API FDAHouseShapeRules
 struct DABUILDING_API FDAStructureShape
 {
 	static void MakeHouse(const FDAStructureLooks& Looks, const FDAHouseShapeRules& Rules, TArray<FDAShapeBox>& OutBoxes);
+
+	/** Stakes and lines round the whole plot, for a structure with pieces that nobody has started on. */
+	static void MakePlotStakes(const FDAStructureLooks& Looks, TArray<FDAShapeBox>& OutBoxes);
 };
