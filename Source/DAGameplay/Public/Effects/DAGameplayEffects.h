@@ -29,6 +29,19 @@ public:
 	UDAGE_StaminaCost();
 };
 
+/**
+ * A meal's buff: timed, adds MaxHealth, MaxStamina and StaminaRegenRate. Every magnitude and the duration are
+ * SetByCaller (Data.Buff.*, Data.Duration); FDAConsumables::ServerApply sets them and grants State.WellFed.
+ */
+UCLASS()
+class DAGAMEPLAY_API UDAGE_FoodBuff : public UGameplayEffect
+{
+	GENERATED_BODY()
+
+public:
+	UDAGE_FoodBuff();
+};
+
 /** Instant effect that sets starting attributes for a player. Blueprint subclasses can retune it. */
 UCLASS()
 class DAGAMEPLAY_API UDAGE_PlayerDefaultAttributes : public UGameplayEffect

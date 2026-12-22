@@ -301,6 +301,7 @@ UDAItemDefinition* DAItemPresets::CreateItem(FName Id, UObject* Outer)
 			Def->Weapon.AmmoItemId = FName(TEXT("Item_Arrow"));
 		}
 	}
+	Def->Consumable = FDAConsumables::MakePreset(Id, Def->ItemTags, Def->Weight);
 	Def->ArmourClass = Spec->Armour;
 	Def->SpoilsAfterWorldHours = Spec->SpoilHours;
 	Def->SpoilsInto = Spec->SpoilsInto ? FName(Spec->SpoilsInto) : NAME_None;
