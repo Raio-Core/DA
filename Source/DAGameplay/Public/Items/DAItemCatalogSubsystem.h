@@ -57,7 +57,7 @@ public:
 private:
 	void LoadAllDefinitions();
 
-	/** Adds DAItemPresets, then world-content items (Items.json), for every ID no asset claimed. */
+	/** Adds DAItemPresets, then world-content items (Items.json, ItemsExploration.json), for every ID no asset claimed. */
 	void AddCodePresets();
 
 	UPROPERTY(Transient)

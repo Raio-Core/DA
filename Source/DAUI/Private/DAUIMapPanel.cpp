@@ -14,6 +14,8 @@
 #include "DAUIFormat.h"
 #include "DAUIMapLogic.h"
 #include "DAUISettings.h"
+#include "Discovery/DADiscoveryComponent.h"
+#include "Discovery/DADiscoveryLogic.h"
 #include "Engine/Texture2D.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
@@ -65,7 +67,7 @@ UWidget* UDAUIMapPanel::BuildLayout(UWidgetTree& Tree)
 	Column->AddChildToVerticalBox(RegionText);
 
 	UTextBlock* Legend = DAUIBuild::Text(Tree,
-		LOCTEXT("Legend", "Green: safe  -  Amber: borderland, some loot drops  -  Red: wilds, everything but Tether gear drops  -  $: market"),
+		LOCTEXT("Legend", "Green: safe  -  Amber: borderland, some loot drops  -  Red: wilds, everything but Tether gear drops  -  $: market  -  +: place found  -  ?: seen from a lookout"),
 		12, DAUIBuild::DimTextColor());
 	Legend->SetAutoWrapText(true);
 	Column->AddChildToVerticalBox(Legend)->SetPadding(FMargin(0.f, 4.f, 0.f, 0.f));
@@ -153,6 +155,31 @@ void UDAUIMapPanel::RebuildStatic()
 		MarkerSlot->SetPosition(Pixel);
 	}
 
+	// Places you have found, and the ones you have only seen from a lookout.
+	const ADAPlayerState* PS = GetDAPlayerState();
+	if (const UDADiscoveryComponent* Journal = PS ? PS->FindComponentByClass<UDADiscoveryComponent>() : nullptr)
+	{
+		for (const FDADiscoveryEntry& Entry : Journal->GetEntries())
+		{
+			bool bInside = false;
+			const FVector2D Pixel = WorldToMapPixels(Entry.Location, bInside);
+			if (!Entry.HasPin() || !bInside)
+			{
+				continue;
+			}
+			const FDADiscoveryPlace* Place = FDADiscoveryCatalog::Get().FindPlace(Entry.Id);
+			const bool bFound = Entry.Has(DADiscoveryState::Found);
+			const bool bStudied = Entry.Has(DADiscoveryState::Studied);
+			UTextBlock* Pin = DAUIBuild::BoldText(*WidgetTree, bFound ? LOCTEXT("PlacePin", "+") : LOCTEXT("SeenPin", "?"), 16,
+				bStudied ? DAUIBuild::DimTextColor() : DAUIBuild::AccentColor());
+			Pin->SetToolTipText(bFound && Place ? FText::FromString(Place->Name) : LOCTEXT("SeenPinTip", "Something you saw from a lookout"));
+			Pin->SetVisibility(ESlateVisibility::Visible);
+			UCanvasPanelSlot* PinSlot = Canvas->AddChildToCanvas(Pin);
+			PinSlot->SetAutoSize(true);
+			PinSlot->SetAlignment(FVector2D(0.5, 0.5));
+			PinSlot->SetPosition(Pixel);
+		}
+	}
 
 	// You, on top of everything.
 	PlayerMarker = DAUIBuild::Text(*WidgetTree, LOCTEXT("You", "^"), 26, FLinearColor::White);

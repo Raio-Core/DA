@@ -12,6 +12,6 @@ public class DAServerTarget : TargetRules
 		Type = TargetType.Server;
 		DefaultBuildSettings = BuildSettingsVersion.V8;
 		IncludeOrderVersion = EngineIncludeOrderVersion.Unreal5_9;
-		ExtraModuleNames.AddRange(new string[] { "DA", "DACharacters", "DAGameplay", "DASimulation", "DAEncounters", "DAQuests", "DALivelihoods", "DAAdmin" });
+		ExtraModuleNames.AddRange(new string[] { "DA", "DACharacters", "DAGameplay", "DASimulation", "DAEncounters", "DAQuests", "DALivelihoods", "DAExploration", "DAAdmin" });
 	}
 }
