@@ -86,6 +86,8 @@ Desktop.ini
 /Content/EasyBuildingSystem/
 # Medieval Fantasy Kitchen Accessories (Fab): cook and market props; lives only on each machine.
 /Content/Medieval_Kitchen_Accesories_01/
+# Craft Resources Icons (Fab): item and recipe icons; lives only on each machine, the repo is public.
+/Content/CraftResourcesIcons/
 
 # Python bytecode
 __pycache__/
