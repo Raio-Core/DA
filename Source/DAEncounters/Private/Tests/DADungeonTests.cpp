@@ -216,6 +216,32 @@ bool FDADungeonCorridorTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDADungeonDressingTest, "DA.Encounters.Dungeon.Kit.DressingCanBeSwitchedOff", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FDADungeonDressingTest::RunTest(const FString& Parameters)
+{
+	using namespace DADungeonTests;
+	const FDADungeonLayout Layout = FDADungeonPlanner::Plan(7, FDADungeonRules());
+	FDADungeonDressing Bare;
+	Bare.WallsPerTorch = 0;
+	Bare.bStairTorches = Bare.bBossBraziers = Bare.bVaultedCorridors = Bare.bPillars = Bare.bBurialNiches = Bare.bFloorCoffins = false;
+	Bare.NicheSkeletonChance = Bare.NicheCoffinChance = Bare.CornerRubbleChance = Bare.CornerSkeletonChance = 0;
+	const TArray<FDADungeonPlacement> Dressed = FDADungeonKit::Assemble(Layout);
+	const TArray<FDADungeonPlacement> Empty = FDADungeonKit::Assemble(Layout, Bare);
+	for (const EDADungeonPiece Piece : { EDADungeonPiece::CryptWall, EDADungeonPiece::Vault, EDADungeonPiece::VaultLedge, EDADungeonPiece::Pillar, EDADungeonPiece::WallTorch,
+		EDADungeonPiece::Brazier, EDADungeonPiece::Coffin, EDADungeonPiece::SkeletonLying, EDADungeonPiece::SkeletonSprawled, EDADungeonPiece::SkeletonSitting, EDADungeonPiece::Rubble })
+	{
+		TestTrue(FString::Printf(TEXT("Piece %d is there by default"), static_cast<int32>(Piece)), CountOf(Dressed, Piece) > 0);
+		TestEqual(FString::Printf(TEXT("Piece %d can be switched off"), static_cast<int32>(Piece)), CountOf(Empty, Piece), 0);
+	}
+	const auto WallsIn = [](const TArray<FDADungeonPlacement>& Placements) { return CountOf(Placements, EDADungeonPiece::Wall) + CountOf(Placements, EDADungeonPiece::CryptWall); };
+	TestEqual(TEXT("The walls still close"), WallsIn(Empty), WallsIn(Dressed));
+	Bare.WallsPerTorch = 1;
+	FDADungeonLayout Cell;
+	Cell.Rooms.Add(MakeRoom(EDADungeonRoomKind::Chamber, 0, 0, 0, 1, 1));
+	TestEqual(TEXT("A torch on every wall"), CountOf(FDADungeonKit::Assemble(Cell, Bare), EDADungeonPiece::WallTorch), 4);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDADungeonValidateTest, "DA.Encounters.Dungeon.Layout.BadLayoutsAreRefused", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 bool FDADungeonValidateTest::RunTest(const FString& Parameters)
 {
@@ -285,6 +311,10 @@ bool FDADungeonPlannerTest::RunTest(const FString& Parameters)
 			Rules.MainRooms = 16;
 			Rules.SideRooms = 8;
 			Rules.StairFlights = 8;
+			Rules.MinRoomSize = Seed % 9 == 0 ? 6 : 1;
+			Rules.MaxRoomSize = 8;
+			Rules.BossRoomSize = 8;
+			Rules.MaxSideRoomSize = Seed % 9 == 0 ? 8 : 1;
 		}
 		const FDADungeonLayout Layout = FDADungeonPlanner::Plan(Seed, Rules);
 		const FString Name = FString::Printf(TEXT("Seed %d: "), Seed);

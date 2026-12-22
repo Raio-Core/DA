@@ -32,7 +32,7 @@ struct DAENCOUNTERS_API FDADungeonKit
 	static EDADungeonLayoutResult Validate(const FDADungeonLayout& Layout);
 
 	/** All meshes of a layout, always in the same order for the same layout. Empty if Validate refuses it. */
-	static TArray<FDADungeonPlacement> Assemble(const FDADungeonLayout& Layout);
+	static TArray<FDADungeonPlacement> Assemble(const FDADungeonLayout& Layout, const FDADungeonDressing& Dressing = FDADungeonDressing());
 
 	/** Middle of a room's floor. For Stairs: the top step. */
 	static FVector RoomMiddle(const FDADungeonRoom& Room);

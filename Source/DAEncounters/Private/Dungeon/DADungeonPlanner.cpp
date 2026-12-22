@@ -6,7 +6,7 @@
 
 namespace DADungeonPlannerPrivate
 {
-	constexpr int32 TriesPerRoom = 60;
+	constexpr int32 TriesPerRoom = 200;
 	/** After this many tries from the last room, the main way carries on from any earlier one. */
 	constexpr int32 TriesFromLast = 30;
 
@@ -22,6 +22,10 @@ namespace DADungeonPlannerPrivate
 		{
 			const int32 MainRooms = FMath::Clamp(Rules.MainRooms, 2, 16);
 			const int32 SideRooms = FMath::Clamp(Rules.SideRooms, 0, 8);
+			const int32 MinSize = FMath::Clamp(Rules.MinRoomSize, 1, FDADungeonKit::MaxRoomSize);
+			const int32 MaxSize = FMath::Clamp(Rules.MaxRoomSize, MinSize, FDADungeonKit::MaxRoomSize);
+			const int32 BossSize = FMath::Clamp(Rules.BossRoomSize, 1, FDADungeonKit::MaxRoomSize);
+			const int32 MaxSideSize = FMath::Clamp(Rules.MaxSideRoomSize, 1, FDADungeonKit::MaxRoomSize);
 			const int32 Flights = FMath::Clamp(Rules.StairFlights, 0, MainRooms - 1);
 
 			FDADungeonRoom First;
@@ -46,8 +50,8 @@ namespace DADungeonPlannerPrivate
 				const bool bDown = Step * Flights / (MainRooms - 1) > (Step - 1) * Flights / (MainRooms - 1);
 				const bool bLast = Step == MainRooms - 1;
 				FDADungeonRoom Room;
-				Room.Kind = bLast || Random.RandRange(0, 1) == 0 ? EDADungeonRoomKind::Crypt : EDADungeonRoomKind::Chamber;
-				Room.Size = bLast ? FIntPoint(5, 5) : RandomSize(2, 4);
+				Room.Kind = bLast || Random.RandRange(0, 99) < Rules.CryptChance ? EDADungeonRoomKind::Crypt : EDADungeonRoomKind::Chamber;
+				Room.Size = bLast ? FIntPoint(BossSize, BossSize) : RandomSize(MinSize, MaxSize);
 				const int32 Added = Attach(Main, true, Room, bDown);
 				if (Added == INDEX_NONE)
 				{
@@ -61,7 +65,7 @@ namespace DADungeonPlannerPrivate
 			{
 				FDADungeonRoom Room;
 				Room.Kind = EDADungeonRoomKind::Crypt;
-				Room.Size = RandomSize(2, 3);
+				Room.Size = RandomSize(FMath::Min(2, MaxSideSize), MaxSideSize);
 				const int32 Added = Attach(Main, false, Room, false);
 				if (Added != INDEX_NONE)
 				{

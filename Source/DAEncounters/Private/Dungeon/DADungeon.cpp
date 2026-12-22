@@ -45,21 +45,6 @@ namespace DADungeonPrivate
 		Mesh.SetCollisionProfileName(bSolid ? UCollisionProfile::BlockAll_ProfileName : UCollisionProfile::NoCollision_ProfileName);
 		Mesh.SetCanEverAffectNavigation(bSolid);
 	}
-
-	/** Null if the pack is not on this machine. Checks first, because loading a missing mesh logs a warning each time. */
-	UStaticMesh* LoadPiece(EDADungeonPiece Piece)
-	{
-		const TSoftObjectPtr<UStaticMesh>* Mesh = GetDefault<UDADungeonSettings>()->FindMesh(Piece);
-		if (!Mesh || Mesh->IsNull())
-		{
-			return nullptr;
-		}
-		if (UStaticMesh* Loaded = Mesh->Get())
-		{
-			return Loaded;
-		}
-		return FPackageName::DoesPackageExist(Mesh->GetLongPackageName()) ? Mesh->LoadSynchronous() : nullptr;
-	}
 }
 
 ADADungeon::ADADungeon()
@@ -99,6 +84,8 @@ void ADADungeon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(ADADungeon, Layout);
+	DOREPLIFETIME(ADADungeon, Dressing);
+	DOREPLIFETIME(ADADungeon, MeshOverrides);
 }
 
 void ADADungeon::OnConstruction(const FTransform& Transform)
@@ -109,7 +96,7 @@ void ADADungeon::OnConstruction(const FTransform& Transform)
 	{
 		return;
 	}
-	if (bGenerate)
+	if (bAutoLayout)
 	{
 		Layout = FDADungeonPlanner::Plan(Seed, Rules);
 	}
@@ -119,7 +106,7 @@ void ADADungeon::OnConstruction(const FTransform& Transform)
 void ADADungeon::BeginPlay()
 {
 	Super::BeginPlay();
-	// Placed dungeons load with their layout; on clients OnRep_Layout only runs when the server's differs.
+	// Placed dungeons load with their layout; on clients OnRep_Build only runs when something differs.
 	if (!bBuilt && !Layout.Rooms.IsEmpty())
 	{
 		Rebuild();
@@ -145,12 +132,16 @@ ADADungeon* ADADungeon::SpawnGenerated(UWorld& World, const FTransform& Transfor
 EDADungeonLayoutResult ADADungeon::SetLayout(const FDADungeonLayout& NewLayout)
 {
 	const EDADungeonLayoutResult Result = FDADungeonKit::Validate(NewLayout);
-	if (!HasAuthority() || Result != EDADungeonLayoutResult::Ok || Layout == NewLayout)
+	if (!HasAuthority() || Result != EDADungeonLayoutResult::Ok)
+	{
+		return Result;
+	}
+	bAutoLayout = false;
+	if (Layout == NewLayout)
 	{
 		return Result;
 	}
 	FlushNetDormancy();
-	bGenerate = false;
 	Layout = NewLayout;
 	Rebuild();
 	return Result;
@@ -169,9 +160,61 @@ TArray<FVector> ADADungeon::GetMarkerLocations(EDADungeonMarkerKind Kind) const
 	return Locations;
 }
 
-void ADADungeon::OnRep_Layout()
+void ADADungeon::Regenerate(int32 NewSeed)
 {
+	if (!HasAuthority())
+	{
+		return;
+	}
+	FlushNetDormancy();
+	bAutoLayout = true;
+	Seed = NewSeed;
+	Layout = FDADungeonPlanner::Plan(Seed, Rules);
 	Rebuild();
+}
+
+void ADADungeon::TryAnotherSeed()
+{
+#if WITH_EDITOR
+	if (bAutoLayout)
+	{
+		Modify();
+		Seed = FMath::RandRange(1, 999999);
+		RerunConstructionScripts();
+	}
+#endif
+}
+
+void ADADungeon::OnRep_Build()
+{
+	bRebuildAfterNotifies = true;
+}
+
+void ADADungeon::PostRepNotifies()
+{
+	Super::PostRepNotifies();
+	// Once, however many of the properties arrived together.
+	if (bRebuildAfterNotifies)
+	{
+		bRebuildAfterNotifies = false;
+		Rebuild();
+	}
+}
+
+/** Null if the pack is not on this machine. Checks first, because loading a missing mesh logs a warning each time. */
+UStaticMesh* ADADungeon::LoadPiece(EDADungeonPiece Piece) const
+{
+	const FDADungeonMesh* Override = MeshOverrides.FindByPredicate([Piece](const FDADungeonMesh& Entry) { return Entry.Piece == Piece; });
+	const TSoftObjectPtr<UStaticMesh>* Mesh = Override ? &Override->Mesh : GetDefault<UDADungeonSettings>()->FindMesh(Piece);
+	if (!Mesh || Mesh->IsNull())
+	{
+		return nullptr;
+	}
+	if (UStaticMesh* Loaded = Mesh->Get())
+	{
+		return Loaded;
+	}
+	return FPackageName::DoesPackageExist(Mesh->GetLongPackageName()) ? Mesh->LoadSynchronous() : nullptr;
 }
 
 void ADADungeon::Clear()
@@ -208,7 +251,7 @@ void ADADungeon::Rebuild()
 		return;
 	}
 
-	const TArray<FDADungeonPlacement> Placements = FDADungeonKit::Assemble(Layout);
+	const TArray<FDADungeonPlacement> Placements = FDADungeonKit::Assemble(Layout, Dressing);
 	TArray<TArray<FTransform>> ByPiece;
 	ByPiece.SetNum(PieceCount);
 	for (const FDADungeonPlacement& Placement : Placements)
@@ -250,7 +293,7 @@ void ADADungeon::Rebuild()
 		UE_LOG(LogDAEncounters, Warning, TEXT("%s: %d kinds of piece have no mesh here and are grey boxes. See Docs/TDD/16-Barrow-Dungeons.md."), *GetName(), Missing);
 	}
 
-	if (bDraws)
+	if (bDraws && Dressing.TorchBrightness > 0.f)
 	{
 		for (const FDADungeonPlacement& Placement : Placements)
 		{
@@ -272,7 +315,7 @@ void ADADungeon::AddTorchLight(const FVector& Location)
 	Light->SetupAttachment(GetRootComponent());
 	Light->SetRelativeLocation(Location);
 	Light->SetIntensityUnits(ELightUnits::Candelas);
-	Light->SetIntensity(Settings->TorchBrightness);
+	Light->SetIntensity(Settings->TorchBrightness * Dressing.TorchBrightness);
 	Light->SetLightColor(Settings->TorchColor);
 	Light->SetAttenuationRadius(Settings->TorchReach);
 	Light->SetCastShadows(false);

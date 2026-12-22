@@ -4,17 +4,19 @@
 
 #include "CoreMinimal.h"
 #include "Dungeon/DADungeonPlanner.h"
+#include "Dungeon/DADungeonSettings.h"
 #include "Dungeon/DADungeonTypes.h"
 #include "GameFramework/Actor.h"
 #include "DADungeon.generated.h"
 
 class UInstancedStaticMeshComponent;
 class UPointLightComponent;
+class UStaticMesh;
 
 /**
- * A barrow built from the dungeon kit. Drop it in a level and either let it lay itself out from a seed, or switch bGenerate
- * off and list the rooms and doors by hand (one room is fine). The server may also spawn one while the game runs.
- * Only the layout is sent; server and clients each build the same meshes and collision from it.
+ * A barrow built from the dungeon kit. Drop it in a level and either let it lay itself out from a seed, or switch
+ * bAutoLayout off and list the rooms and doors by hand (one room is fine). The server may also spawn one while the game runs.
+ * Only the layout and dressing are sent; server and clients each build the same meshes and collision from them.
  * The middle of the actor is the lowest X and Y corner of cell 0,0, at floor height.
  */
 UCLASS()
@@ -26,14 +28,23 @@ public:
 	ADADungeon();
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void PostRepNotifies() override;
 	virtual void OnConstruction(const FTransform& Transform) override;
 
 	/** Server: spawns a generated barrow. */
 	static ADADungeon* SpawnGenerated(UWorld& World, const FTransform& Transform, int32 InSeed, const FDADungeonRules& InRules);
 
-	/** Server: replaces the layout. A layout FDADungeonKit::Validate refuses changes nothing. */
+	/** Server: replaces the layout and switches bAutoLayout off. A layout FDADungeonKit::Validate refuses changes nothing. */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Dungeon")
 	EDADungeonLayoutResult SetLayout(const FDADungeonLayout& NewLayout);
+
+	/** Server: lays the dungeon out again from a seed, with its own Rules, and switches bAutoLayout on. */
+	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Dungeon")
+	void Regenerate(int32 NewSeed);
+
+	/** Button in the details panel: tries another seed. Does nothing for a hand-built dungeon. */
+	UFUNCTION(CallInEditor, Category = "Dungeon")
+	void TryAnotherSeed();
 
 	const FDADungeonLayout& GetLayout() const { return Layout; }
 
@@ -44,26 +55,40 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
+	/**
+	 * On: the dungeon lays itself out from Seed and Rules.
+	 * Off: it is built by hand from the rooms and doors in Layout. Switching off keeps the last automatic layout to edit.
+	 * Each dungeon has its own switch; a Blueprint of this class can carry its own defaults.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dungeon")
+	bool bAutoLayout = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dungeon", meta = (EditCondition = "bAutoLayout", EditConditionHides))
+	int32 Seed = 1;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dungeon", meta = (EditCondition = "bAutoLayout", EditConditionHides))
+	FDADungeonRules Rules;
+
+	/** Greyed out while the layout is automatic, which overwrites it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, ReplicatedUsing = OnRep_Build, Category = "Dungeon", meta = (EditCondition = "!bAutoLayout"))
+	FDADungeonLayout Layout;
+
+	/** Used by automatic and hand-built layouts alike. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, ReplicatedUsing = OnRep_Build, Category = "Dungeon")
+	FDADungeonDressing Dressing;
+
+	/** Other meshes for this dungeon only. Pieces not listed use Project Settings > DarkAge Dungeons. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, ReplicatedUsing = OnRep_Build, Category = "Dungeon", meta = (TitleProperty = "Piece"))
+	TArray<FDADungeonMesh> MeshOverrides;
+
 private:
 	UFUNCTION()
-	void OnRep_Layout();
+	void OnRep_Build();
 
 	void Rebuild();
 	void Clear();
+	UStaticMesh* LoadPiece(EDADungeonPiece Piece) const;
 	void AddTorchLight(const FVector& Location);
-
-	/** Off = the rooms listed in Layout. */
-	UPROPERTY(EditAnywhere, Category = "Dungeon")
-	bool bGenerate = true;
-
-	UPROPERTY(EditAnywhere, Category = "Dungeon", meta = (EditCondition = "bGenerate"))
-	int32 Seed = 1;
-
-	UPROPERTY(EditAnywhere, Category = "Dungeon", meta = (EditCondition = "bGenerate"))
-	FDADungeonRules Rules;
-
-	UPROPERTY(EditAnywhere, ReplicatedUsing = OnRep_Layout, Category = "Dungeon", meta = (EditCondition = "!bGenerate"))
-	FDADungeonLayout Layout;
 
 	/** One per EDADungeonPiece. */
 	UPROPERTY()
@@ -80,4 +105,5 @@ private:
 	TArray<TObjectPtr<UPointLightComponent>> TorchLights;
 
 	bool bBuilt = false;
+	bool bRebuildAfterNotifies = false;
 };

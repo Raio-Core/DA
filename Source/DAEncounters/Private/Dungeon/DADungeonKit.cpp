@@ -15,8 +15,6 @@ namespace DADungeonKitPrivate
 	constexpr double TorchHeight = 140.0;
 	/** Under the vault ledge. */
 	constexpr double CorridorTorchHeight = 100.0;
-	/** Every third wall of a room carries a torch. */
-	constexpr int32 WallsPerTorch = 3;
 
 	FIntPoint ColumnOf(const FIntVector& Cell)
 	{
@@ -81,7 +79,7 @@ namespace DADungeonKitPrivate
 	class FAssembler
 	{
 	public:
-		explicit FAssembler(const FDADungeonLayout& InLayout) : Layout(InLayout), Random(InLayout.DressingSeed)
+		FAssembler(const FDADungeonLayout& InLayout, const FDADungeonDressing& InDressing) : Layout(InLayout), Dressing(InDressing), Random(InLayout.DressingSeed)
 		{
 			for (int32 Index = 0; Index < Layout.Rooms.Num(); ++Index)
 			{
@@ -137,7 +135,7 @@ namespace DADungeonKitPrivate
 				const FVector Middle = CellMiddle(Column, Room.Cell.Z);
 				Add(EDADungeonPiece::Floor, 0.0, Middle);
 				AddTurned(EDADungeonPiece::Ceiling, Middle + FVector(0.0, 0.0, FDADungeonKit::StoreyHeight), 0.0, WallPivot);
-				if (Room.Kind != EDADungeonRoomKind::Corridor)
+				if (Room.Kind != EDADungeonRoomKind::Corridor || !Dressing.bVaultedCorridors)
 				{
 					continue;
 				}
@@ -167,7 +165,11 @@ namespace DADungeonKitPrivate
 			{
 				AddTurned(EDADungeonPiece::Ceiling, CellMiddle(Column, Room.Cell.Z + 1), 0.0, WallPivot);
 			}
-			// One torch per flight, on the left going down, 160 above the middle step.
+			if (!Dressing.bStairTorches)
+			{
+				return;
+			}
+			// One torch per half flight, on the left going down, 160 above the middle step.
 			const double WallYaw = YawOf(static_cast<uint8>((Room.Turn + 1) % 4));
 			AddTorch(CellMiddle(Columns[0], Room.Cell.Z), WallYaw, 60.0);
 			AddTorch(CellMiddle(Columns[1], Bottom), WallYaw, 260.0);
@@ -203,8 +205,8 @@ namespace DADungeonKitPrivate
 							AddWayThrough(Middle, Yaw, *bArch);
 							continue;
 						}
-						const bool bTorch = !bStairs && WallCount++ % WallsPerTorch == 1;
-						if (Room.Kind == EDADungeonRoomKind::Crypt && !bTorch && !Neighbour)
+						const bool bTorch = !bStairs && Dressing.WallsPerTorch > 0 && WallCount++ % Dressing.WallsPerTorch == Dressing.WallsPerTorch / 2;
+						if (Room.Kind == EDADungeonRoomKind::Crypt && Dressing.bBurialNiches && !bTorch && !Neighbour)
 						{
 							AddCryptWall(Middle, Yaw);
 							continue;
@@ -244,20 +246,14 @@ namespace DADungeonKitPrivate
 			for (const double Height : NicheHeights)
 			{
 				const FVector Niche = WallPivot + NicheMiddle + FVector(0.0, 0.0, Height);
-				switch (Random.RandRange(0, 4))
+				const int32 Pick = Random.RandRange(0, 99);
+				if (Pick < Dressing.NicheSkeletonChance)
 				{
-				case 0:
-				case 1:
-					AddTurned(EDADungeonPiece::SkeletonLying, Middle, Yaw, Niche);
-					break;
-				case 2:
-					AddTurned(EDADungeonPiece::SkeletonSprawled, Middle, Yaw, Niche);
-					break;
-				case 3:
+					AddTurned(Roll(67) ? EDADungeonPiece::SkeletonLying : EDADungeonPiece::SkeletonSprawled, Middle, Yaw, Niche);
+				}
+				else if (Pick < Dressing.NicheSkeletonChance + Dressing.NicheCoffinChance)
+				{
 					AddTurned(EDADungeonPiece::Coffin, Middle, Yaw, Niche);
-					break;
-				default:
-					break;
 				}
 			}
 		}
@@ -268,7 +264,7 @@ namespace DADungeonKitPrivate
 			const FVector2D Extent(Room.Size.X * FDADungeonKit::CellSize, Room.Size.Y * FDADungeonKit::CellSize);
 
 			// Pillars one cell in from each corner, once the room is wide enough to walk around them.
-			if (Room.Size.X >= 4 && Room.Size.Y >= 4)
+			if (Dressing.bPillars && Room.Size.X >= 4 && Room.Size.Y >= 4)
 			{
 				for (const double X : { FDADungeonKit::CellSize, Extent.X - FDADungeonKit::CellSize })
 				{
@@ -283,39 +279,45 @@ namespace DADungeonKitPrivate
 			{
 				return Marker.Room == RoomIndex && Marker.Kind != EDADungeonMarkerKind::Enemies;
 			});
-			const bool bBoss = Layout.Markers.ContainsByPredicate([RoomIndex](const FDADungeonMarker& Marker)
+			const bool bBraziers = Dressing.bBossBraziers && Layout.Markers.ContainsByPredicate([RoomIndex](const FDADungeonMarker& Marker)
 			{
 				return Marker.Room == RoomIndex && Marker.Kind == EDADungeonMarkerKind::Boss;
 			});
-			if (Room.Kind == EDADungeonRoomKind::Crypt && !bMarked && Room.Size.X >= 3 && Room.Size.Y >= 3)
+			if (Dressing.bFloorCoffins && Room.Kind == EDADungeonRoomKind::Crypt && !bMarked && Room.Size.X >= 3 && Room.Size.Y >= 3)
 			{
 				Add(EDADungeonPiece::Coffin, 90.0 * Random.RandRange(0, 1), Corner + FVector(Extent.X * 0.5, Extent.Y * 0.5, 0.0));
 			}
 
 			// Bones and rubble have no collision, so only the braziers must stay clear of a doorway in a corner cell.
-			const double CornerInset = bBoss ? 60.0 : 95.0;
+			const double CornerInset = bBraziers ? 60.0 : 95.0;
 			for (int32 Index = 0; Index < 4; ++Index)
 			{
 				const bool bFarX = Index == 1 || Index == 2;
 				const bool bFarY = Index >= 2;
 				const FVector Spot = Corner + FVector(bFarX ? Extent.X - CornerInset : CornerInset, bFarY ? Extent.Y - CornerInset : CornerInset, 0.0);
-				const int32 Roll = Random.RandRange(0, 5);
-				if (bBoss)
+				const int32 Pick = Random.RandRange(0, 99);
+				if (bBraziers)
 				{
 					Add(EDADungeonPiece::Brazier, 0.0, Spot);
 				}
-				else if (Roll == 0)
+				else if (Pick < Dressing.CornerSkeletonChance)
 				{
 					Add(EDADungeonPiece::SkeletonSitting, 90.0 * Index, Spot);
 				}
-				else if (Roll <= 2)
+				else if (Pick < Dressing.CornerSkeletonChance + Dressing.CornerRubbleChance)
 				{
 					Add(EDADungeonPiece::Rubble, 90.0 * Random.RandRange(0, 3), Spot);
 				}
 			}
 		}
 
+		bool Roll(int32 Chance)
+		{
+			return Random.RandRange(0, 99) < Chance;
+		}
+
 		const FDADungeonLayout& Layout;
+		const FDADungeonDressing& Dressing;
 		FRandomStream Random;
 		TMap<FIntPoint, int32> RoomByColumn;
 		/** Every door; the value is whether it is an arch. */
@@ -439,13 +441,13 @@ EDADungeonLayoutResult FDADungeonKit::Validate(const FDADungeonLayout& Layout)
 	return Reached.Num() == Layout.Rooms.Num() ? EDADungeonLayoutResult::Ok : EDADungeonLayoutResult::NotConnected;
 }
 
-TArray<FDADungeonPlacement> FDADungeonKit::Assemble(const FDADungeonLayout& Layout)
+TArray<FDADungeonPlacement> FDADungeonKit::Assemble(const FDADungeonLayout& Layout, const FDADungeonDressing& Dressing)
 {
 	if (Validate(Layout) != EDADungeonLayoutResult::Ok)
 	{
 		return {};
 	}
-	return DADungeonKitPrivate::FAssembler(Layout).Run();
+	return DADungeonKitPrivate::FAssembler(Layout, Dressing).Run();
 }
 
 FVector FDADungeonKit::RoomMiddle(const FDADungeonRoom& Room)

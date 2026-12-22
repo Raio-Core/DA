@@ -9,16 +9,16 @@
 
 class UStaticMesh;
 
-USTRUCT()
+USTRUCT(BlueprintType)
 struct DAENCOUNTERS_API FDADungeonMesh
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, Category = "Dungeon")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
 	EDADungeonPiece Piece = EDADungeonPiece::Floor;
 
 	/** Must have the size, pivot and facing written down in FDADungeonKit. */
-	UPROPERTY(EditAnywhere, Category = "Dungeon")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
 	TSoftObjectPtr<UStaticMesh> Mesh;
 };
 

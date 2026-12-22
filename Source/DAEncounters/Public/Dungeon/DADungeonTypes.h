@@ -122,6 +122,61 @@ struct DAENCOUNTERS_API FDADungeonMarker
 	bool operator==(const FDADungeonMarker& Other) const { return Kind == Other.Kind && Room == Other.Room; }
 };
 
+/** What a dungeon is furnished with, auto-laid or hand-built. Chances are out of 100. */
+USTRUCT(BlueprintType)
+struct DAENCOUNTERS_API FDADungeonDressing
+{
+	GENERATED_BODY()
+
+	/** A torch on every so many walls of a room or corridor. 1 = every wall, 0 = none. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon", meta = (ClampMin = "0", ClampMax = "50"))
+	int32 WallsPerTorch = 3;
+
+	/** Times the brightness in Project Settings > DarkAge Dungeons. 0 = torches and braziers give no light. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon", meta = (ClampMin = "0", UIMax = "4"))
+	float TorchBrightness = 1.f;
+
+	/** A torch on each half of a flight of stairs. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
+	bool bStairTorches = true;
+
+	/** Braziers in the corners of rooms with a Boss marker. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
+	bool bBossBraziers = true;
+
+	/** Off = corridors have flat ceilings. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
+	bool bVaultedCorridors = true;
+
+	/** Pillars in rooms of 4 by 4 cells and up. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
+	bool bPillars = true;
+
+	/** Off = crypts have plain walls. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
+	bool bBurialNiches = true;
+
+	/** A coffin in the middle of crypts without an Entrance, Treasure or Boss marker. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
+	bool bFloorCoffins = true;
+
+	/** For each burial niche. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon", meta = (ClampMin = "0", ClampMax = "100", Units = "%"))
+	int32 NicheSkeletonChance = 60;
+
+	/** For each burial niche. Niches with neither stay empty. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon", meta = (ClampMin = "0", ClampMax = "100", Units = "%"))
+	int32 NicheCoffinChance = 20;
+
+	/** For each corner of a room. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon", meta = (ClampMin = "0", ClampMax = "100", Units = "%"))
+	int32 CornerRubbleChance = 33;
+
+	/** For each corner of a room. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon", meta = (ClampMin = "0", ClampMax = "100", Units = "%"))
+	int32 CornerSkeletonChance = 17;
+};
+
 /** Everything needed to build the same dungeon on the server and on every client. */
 USTRUCT(BlueprintType)
 struct DAENCOUNTERS_API FDADungeonLayout
@@ -137,7 +192,7 @@ struct DAENCOUNTERS_API FDADungeonLayout
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
 	TArray<FDADungeonMarker> Markers;
 
-	/** Picks the dressing: bones, coffins, torches, rubble. */
+	/** Which bones, coffins and rubble FDADungeonDressing's chances come up with. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
 	int32 DressingSeed = 1;
 
