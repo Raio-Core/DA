@@ -13,12 +13,9 @@ UDAGA_Heal::UDAGA_Heal()
 	InputTag = DAGameplayTags::Input_Heal;
 	SetAssetTags(FGameplayTagContainer(DAGameplayTags::Ability_Heal));
 	ActivationOwnedTags.AddTag(DAGameplayTags::State_Healing);
-	ActivationBlockedTags.AddTag(DAGameplayTags::State_Dead);
-	ActivationBlockedTags.AddTag(DAGameplayTags::State_Downed);
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Attacking);
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Dodging);
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Blocking);
-	ActivationBlockedTags.AddTag(DAGameplayTags::State_PostureBroken);
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Healing);
 	StaminaCost = 0.f;
 }
@@ -64,7 +61,7 @@ void UDAGA_Heal::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const 
 		return;
 	}
 
-	const FDACombatTuningSettings Tuning = CombatTuning ? CombatTuning->Settings : FDACombatTuningSettings();
+	const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(CombatTuning);
 	RemainingDuration = FMath::Max(0.5f, Tuning.BandageDurationSeconds);
 	LastObservedHealth = Attributes->GetHealth();
 
@@ -95,7 +92,7 @@ void UDAGA_Heal::OnHealTick()
 		return;
 	}
 
-	const FDACombatTuningSettings Tuning = CombatTuning ? CombatTuning->Settings : FDACombatTuningSettings();
+	const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(CombatTuning);
 	const float Interval = FMath::Max(0.1f, Tuning.BandageTickIntervalSeconds);
 	const float Duration = FMath::Max(0.5f, Tuning.BandageDurationSeconds);
 	const float HealAmount = FDACombatRules::ComputeBandageTickHeal(

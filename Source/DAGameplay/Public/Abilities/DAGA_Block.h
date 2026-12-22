@@ -11,7 +11,8 @@ class UDACombatTuningDataAsset;
 /**
  * Block & Timed Parry ability (Stage 1.1 Combat System).
  * Raising guard grants State.Blocking + State.Stamina.RegenBlocked until input release,
- * and opens State.Parrying for ParryWindowSeconds (0.22s default, tunable via UDACombatTuningDataAsset).
+ * and opens State.Parrying for ParryWindowSeconds, unless a window already opened within ParryRetrySeconds
+ * (both in Project Settings > DarkAge Combat). The guard only covers GuardArcDegrees in front.
  */
 UCLASS()
 class DAGAMEPLAY_API UDAGA_Block : public UDAGameplayAbility
@@ -40,9 +41,6 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Combat|Block")
 	TObjectPtr<UDACombatTuningDataAsset> CombatTuning;
 
-	UPROPERTY(EditDefaultsOnly, Category = "Combat|Block", meta = (ClampMin = "0.05", Units = "s"))
-	float DefaultParryWindowSeconds = 0.22f;
-
 private:
 	UFUNCTION()
 	void OnParryWindowExpired();
@@ -50,5 +48,6 @@ private:
 	void SetParryingTag(bool bActive);
 
 	bool bParryingApplied = false;
+	double LastParryWindowTime = -1.0e9;
 	FTimerHandle ParryTimerHandle;
 };
