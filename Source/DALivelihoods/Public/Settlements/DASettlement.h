@@ -72,6 +72,9 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Settlement")
 	int32 SeedIfEmpty();
 
+	/** Server/populator setup before FinishSpawning so BeginPlay seeds the right region and faction. */
+	void ConfigureSettlement(FName InRegion, FName InFactionId) { Region = InRegion; FactionId = InFactionId; }
+
 	/** The settlement whose region is Region in this world, or null. */
 	static ADASettlement* FindByRegion(const UObject* WorldContextObject, FName Region);
 
