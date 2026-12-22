@@ -191,6 +191,8 @@ private:
 	/** Copied from UDASimulationSettings at Initialize. */
 	bool bNpcTrading = false;
 	/** Copied from UDASimulationSettings at Initialize. */
+	bool bNpcFoodSharing = true;
+	/** Copied from UDASimulationSettings at Initialize. */
 	FDANpcMarketLimits NpcMarketLimits;
 	/** NPC bookkeeping per region (today's caps, remembered prices). Plain data, not saved. */
 	TMap<FName, FDANpcRegionTradeState> RegionTrade;

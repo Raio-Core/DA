@@ -530,3 +530,15 @@ Food economy, first fixes (branch `fix/npc-food-economy`):
   stops. Soldiers, smiths and carpenters earn nothing from other NPCs, so their coin runs out buying food (a soldier
   had 39 coins left by day 15). Open design question: wages, or neighbours sharing food without coin.
 - The placed map still has no farms or farmers, so `FoundedWorldSurvivesAYear` is unchanged.
+
+Food sharing and settlement farms (same branch, Dec 22):
+- `FDANpcSharing::ShareFood` (setting `bNpcFoodSharing`, on): once per server frame, a hungry NPC holding no food takes
+  one unit from a neighbour in its home region who holds more than its own `FoodStockSimHours` stock. No coin moves.
+- `ADASettlement` plans its own farm at begin play (`bPlanFarm`, `FieldsPerResident` 2, `HomesPerHenRun` 2) through
+  `FDASettlementPlanner::PlanFarm`: village fields keyed `<Region>_FieldNN` and hen runs keyed `<Region>_HenRunNN` at
+  homes, registered with `UDAFarmSubsystem` (a save keeps each site's state). `place_settlements.py` founds farmers
+  (1 to 3 by size). Re-run the script in the editor so placed settlements get the new roles.
+- Placed world now (meals per NPC per day by season): 1.53, 1.23, 1.16, 0.24; starving 62, 166, 104 and 389 of 389.
+  Winter still fails: only turnips grow, every unit grown is eaten the same season (food held at autumn's end: 160),
+  and hen runs die out in spring because no spare grain is left to feed them (705 hens). Next: tune farm output so
+  autumn leaves a store (yields, winter crops, bread from stored grain), then turn the survival checks into failures.

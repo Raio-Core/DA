@@ -5,6 +5,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "DANpcArchetypePresets.h"
+#include "DANpcSharing.h"
 #include "DANpcSimulation.h"
 #include "DANpcTrader.h"
 #include "Farming/DAFarmSimulation.h"
@@ -159,64 +160,12 @@ namespace DAWorldYearHarnessPrivate
 		return TEXT("?");
 	}
 
-	/** Extra farmers a site of Kind gets in the farm scenario (the ADASettlement default is two). */
-	int32 FarmersFor(FName Kind)
-	{
-		if (Kind == TEXT("hamlet") || Kind == TEXT("hold"))
-		{
-			return 1;
-		}
-		return Kind == TEXT("city") ? 3 : 2;
-	}
-
-	/** One founded settlement: its region, centre and founders in ID order. */
+	/** One founded settlement: its region and centre. */
 	struct FSiteFounding
 	{
 		FName Region;
 		FVector Centre = FVector::ZeroVector;
-		TArray<FDANpcId> People;
 	};
-
-	/**
-	 * The farm scenario's layout for one founded settlement: a village field for every two residents (wheat, turnips
-	 * and cabbages in turn) and a household chicken run of four grown hens beside every fourth home.
-	 */
-	void AddFarmLayout(FDAFarmSimulation& Farms, const FSiteFounding& Founding, float FieldsPerResident, int32 HomesPerCoop);
-}
-
-void DAWorldYearHarnessPrivate::AddFarmLayout(FDAFarmSimulation& Farms, const FSiteFounding& Founding, float FieldsPerResident, int32 HomesPerCoop)
-{
-	static const FName Crops[] = {TEXT("Crop_Wheat"), TEXT("Crop_Turnip"), TEXT("Crop_Cabbage")};
-	const int32 NumFields = FMath::Max(1, FMath::CeilToInt(Founding.People.Num() * FMath::Max(0.f, FieldsPerResident)));
-	for (int32 Index = 0; Index < NumFields; ++Index)
-	{
-		FDAFarmPlot Plot;
-		Plot.Key = FName(*FString::Printf(TEXT("%s_Field%02d"), *Founding.Region.ToString(), Index));
-		Plot.Ownership = EDAFarmOwnership::Village;
-		Plot.Region = Founding.Region;
-		Plot.Location = Founding.Centre + FVector(1500.0 + 100.0 * Index, 0.0, 0.0);
-		Plot.CropId = Crops[Index % UE_ARRAY_COUNT(Crops)];
-		Farms.AddPlot(Plot);
-	}
-	const int32 Step = FMath::Max(1, HomesPerCoop);
-	for (int32 Index = 0; Index < Founding.People.Num(); Index += Step)
-	{
-		FDAAnimalPen Pen;
-		Pen.Key = FName(*FString::Printf(TEXT("%s_Coop%02d"), *Founding.Region.ToString(), Index / Step));
-		Pen.Ownership = EDAFarmOwnership::Household;
-		Pen.Owner = Founding.People[Index];
-		Pen.Region = Founding.Region;
-		Pen.Location = Founding.Centre;
-		Pen.Capacity = 8;
-		Pen.Feed = 6.f;
-		for (int32 Hen = 0; Hen < 4; ++Hen)
-		{
-			FDAFarmAnimal& Animal = Pen.Animals.AddDefaulted_GetRef();
-			Animal.Kind = TEXT("Chicken");
-			Animal.AgeSimHours = 24.f * 10.f;
-		}
-		Farms.AddPen(Pen);
-	}
 }
 
 // ---- Founding table (mirrors Scripts/editor/place_settlements.py) ----
@@ -225,25 +174,26 @@ TArray<FDASettlementRole> DAWorldYear::GetFoundingRoles(FName Kind)
 {
 	if (Kind == TEXT("hamlet"))
 	{
-		return {FDASettlementRole(TEXT("Labourer"), 2), FDASettlementRole(TEXT("Cook"), 1), FDASettlementRole(TEXT("Carpenter"), 1)};
+		return {FDASettlementRole(TEXT("Labourer"), 2), FDASettlementRole(TEXT("Farmer"), 1), FDASettlementRole(TEXT("Cook"), 1),
+			FDASettlementRole(TEXT("Carpenter"), 1)};
 	}
 	if (Kind == TEXT("town"))
 	{
-		return {FDASettlementRole(TEXT("Labourer"), 4), FDASettlementRole(TEXT("Cook"), 2), FDASettlementRole(TEXT("Carpenter"), 1),
+		return {FDASettlementRole(TEXT("Labourer"), 4), FDASettlementRole(TEXT("Farmer"), 2), FDASettlementRole(TEXT("Cook"), 2), FDASettlementRole(TEXT("Carpenter"), 1),
 			FDASettlementRole(TEXT("Tanner"), 1), FDASettlementRole(TEXT("Smith"), 2), FDASettlementRole(TEXT("Soldier"), 3)};
 	}
 	if (Kind == TEXT("hold"))
 	{
-		return {FDASettlementRole(TEXT("Labourer"), 2), FDASettlementRole(TEXT("Cook"), 1), FDASettlementRole(TEXT("Smith"), 1),
+		return {FDASettlementRole(TEXT("Labourer"), 2), FDASettlementRole(TEXT("Farmer"), 1), FDASettlementRole(TEXT("Cook"), 1), FDASettlementRole(TEXT("Smith"), 1),
 			FDASettlementRole(TEXT("Soldier"), 8)};
 	}
 	if (Kind == TEXT("city"))
 	{
-		return {FDASettlementRole(TEXT("Labourer"), 6), FDASettlementRole(TEXT("Cook"), 3), FDASettlementRole(TEXT("Carpenter"), 2),
+		return {FDASettlementRole(TEXT("Labourer"), 6), FDASettlementRole(TEXT("Farmer"), 3), FDASettlementRole(TEXT("Cook"), 3), FDASettlementRole(TEXT("Carpenter"), 2),
 			FDASettlementRole(TEXT("Tanner"), 2), FDASettlementRole(TEXT("Smith"), 2), FDASettlementRole(TEXT("Soldier"), 6)};
 	}
 	// "village", and anything the script does not know.
-	return {FDASettlementRole(TEXT("Labourer"), 3), FDASettlementRole(TEXT("Cook"), 1), FDASettlementRole(TEXT("Carpenter"), 1),
+	return {FDASettlementRole(TEXT("Labourer"), 3), FDASettlementRole(TEXT("Farmer"), 2), FDASettlementRole(TEXT("Cook"), 1), FDASettlementRole(TEXT("Carpenter"), 1),
 		FDASettlementRole(TEXT("Tanner"), 1), FDASettlementRole(TEXT("Smith"), 1), FDASettlementRole(TEXT("Soldier"), 1)};
 }
 
@@ -273,9 +223,9 @@ FString DAWorldYear::FYearResult::Describe() const
 	for (const FSeasonReport& S : Seasons)
 	{
 		Out += FString::Printf(TEXT("  %-6s to day %3d: alive %d, dead %d, starving %d, empty regions %d, mostly-starving regions %d, ")
-			TEXT("meals per NPC per day %.2f, food farmed %lld (farm jobs %lld, crops rotted %lld, animals died %lld), tools made %lld, weapons made %lld, food held %lld, grain held %lld, tools held %lld, units traded %lld\n"),
+			TEXT("meals per NPC per day %.2f, food farmed %lld (farm jobs %lld, crops rotted %lld, animals died %lld), tools made %lld, weapons made %lld, food held %lld, grain held %lld, tools held %lld, units traded %lld, units shared %lld\n"),
 			DAWorldYearHarnessPrivate::SeasonName(S.Season), S.Day, S.Alive, S.Dead, S.Starving, S.RegionsEmpty, S.RegionsMostlyStarving,
-			S.MealsPerNpcDay(), S.FoodFarmed, S.FarmJobs, S.CropsRotted, S.AnimalsDied, S.ToolsMade, S.WeaponsMade, S.FoodHeld, S.GrainHeld, S.ToolsHeld, S.UnitsTraded);
+			S.MealsPerNpcDay(), S.FoodFarmed, S.FarmJobs, S.CropsRotted, S.AnimalsDied, S.ToolsMade, S.WeaponsMade, S.FoodHeld, S.GrainHeld, S.ToolsHeld, S.UnitsTraded, S.UnitsShared);
 	}
 	if (!bCoinConserved || !bItemsConserved)
 	{
@@ -312,18 +262,14 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 		Founding.Region = MakeRegion(Site.Id);
 		Founding.Centre = Site.Location;
 
-		TArray<FDASettlementRole> Roles = GetFoundingRoles(Site.Kind);
-		if (Config.bFarmLayout)
-		{
-			Roles.Add(FDASettlementRole(TEXT("Farmer"), P::FarmersFor(Site.Kind)));
-		}
+		const TArray<FDASettlementRole> Roles = GetFoundingRoles(Site.Kind);
 		int32 Total = 0;
 		for (const FDASettlementRole& Entry : Roles)
 		{
 			Total += FMath::Max(0, Entry.Count);
 		}
 		const TArray<FVector> Homes = FDASettlementPlanner::PlanHomes(Site.Location, GetSettlementRadius(Site.Kind), Total,
-			GetTypeHash(Founding.Region) ^ (static_cast<uint64>(GetTypeHash(Site.FactionId)) << 32));
+			FDASettlementPlanner::HomeSeed(Founding.Region, Site.FactionId));
 		int32 HomeIndex = 0;
 		for (const FDASettlementRole& Entry : Roles)
 		{
@@ -335,16 +281,23 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 				Params.HomeRegion = Founding.Region;
 				Params.HomeLocation = Homes.IsValidIndex(HomeIndex) ? Homes[HomeIndex] : Site.Location;
 				++HomeIndex;
-				const FDANpcId Id = Npcs.AddNpc(Context, Params);
-				if (Id.IsValid())
-				{
-					Founding.People.Add(Id);
-				}
+				Npcs.AddNpc(Context, Params);
 			}
 		}
-		if (Config.bFarmLayout)
+		// The farm ADASettlement registers at begin play (bPlanFarm), with its default numbers.
+		if (Config.bPlanFarms)
 		{
-			P::AddFarmLayout(Farms, Founding, Config.FieldsPerResident, Config.HomesPerCoop);
+			TArray<FDAFarmPlot> Plots;
+			TArray<FDAAnimalPen> Pens;
+			FDASettlementPlanner::PlanFarm(Founding.Region, Site.Location, Homes, Config.FieldsPerResident, Config.HomesPerHenRun, Plots, Pens);
+			for (const FDAFarmPlot& Plot : Plots)
+			{
+				Farms.AddPlot(Plot);
+			}
+			for (const FDAAnimalPen& Pen : Pens)
+			{
+				Farms.AddPen(Pen);
+			}
 		}
 		Markets.FindOrAdd(Founding.Region).Initialize(Founding.Region, FDAMarketTuning());
 	}
@@ -405,6 +358,7 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 	const int64 StepsPerDay = FMath::Max<int64>(1, static_cast<int64>(FMath::RoundToDouble(P::SecondsPerDay / Dt)));
 	const int64 StepsPerFarmStep = FMath::Max<int64>(1, static_cast<int64>(FMath::RoundToDouble(Config.FarmStepSimSeconds / Dt)));
 	double FarmPending = 0.0;
+	const int64 StepsPerShare = FMath::Max<int64>(1, static_cast<int64>(FMath::RoundToDouble(480.0 / Dt)));
 
 	FSeasonReport Current;
 	Current.Season = FDAWorldTime::SeasonAt(Config.Time, 0.0);
@@ -500,6 +454,13 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 			default:
 				break;
 			}
+		}
+
+		// Neighbours feed the hungry who hold no food (UDANpcSimulationSubsystem does this once per server frame).
+		// The server shares once per frame (up to 8 steps); the year shares at the same cadence.
+		if (Config.bFoodSharing && (StepIndex + 1) % StepsPerShare == 0)
+		{
+			Current.UnitsShared += FDANpcSharing::ShareFood(World, World, Npcs).UnitsShared;
 		}
 
 		// Farms: the land is where food comes from, so this is the one step allowed to create items.
@@ -643,6 +604,7 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 		Last.ToolsMade += Current.ToolsMade;
 		Last.WeaponsMade += Current.WeaponsMade;
 		Last.UnitsTraded += Current.UnitsTraded;
+		Last.UnitsShared += Current.UnitsShared;
 		Snapshot(Last, Days);
 	}
 	else
