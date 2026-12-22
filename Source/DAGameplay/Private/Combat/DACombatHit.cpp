@@ -9,6 +9,7 @@
 #include "Effects/DAGameplayEffects.h"
 #include "GameFramework/Actor.h"
 #include "Parties/DAPartySubsystem.h"
+#include "Season/DASeasonSubsystem.h"
 #include "Skills/DASkillComponent.h"
 #include "Skills/DASkillSubsystem.h"
 
@@ -16,8 +17,12 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 {
 	AActor* Target = TargetASC.GetAvatarActor();
 	if (!TargetASC.IsOwnerActorAuthoritative() || !Target
-		|| TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_Dead)
-		|| TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_Downed))
+		|| TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_Dead))
+	{
+		return EDACombatHitOutcome::NoTarget;
+	}
+	const bool bDowned = TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_Downed);
+	if (bDowned && !Hit.bCanExecute)
 	{
 		return EDACombatHitOutcome::NoTarget;
 	}
@@ -34,6 +39,18 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 	}
 
 	const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(Hit.Tuning);
+	if (bDowned)
+	{
+		// No damage effect runs here, so ask the season's zone rules directly: where players can't hurt each other, no executions.
+		UDAAbilitySystemComponent* Victim = Cast<UDAAbilitySystemComponent>(&TargetASC);
+		if (!Victim || !Tuning.bHeavyAttackExecutes || UDASeasonSubsystem::GetPvPDamageMultiplier(Attacker, Target) <= 0.f)
+		{
+			return EDACombatHitOutcome::NoTarget;
+		}
+		Victim->OnExecuted.Broadcast(Attacker);
+		return EDACombatHitOutcome::Executed;
+	}
+
 	const UDAAttributeSet* TargetAttributes = TargetASC.GetSet<UDAAttributeSet>();
 	const bool bGuardFacesHit = FDACombatRules::IsInGuardArc(
 		Target->GetActorLocation(), Target->GetActorForwardVector(), Hit.Origin, Tuning.GuardArcDegrees);
