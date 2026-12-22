@@ -62,6 +62,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Spawn")
 	int32 GetNumAlive() const;
 
+	/** The enemy IDs this region fields, in table order. Empty until the region has populated (server, after BeginPlay). */
+	UFUNCTION(BlueprintPure, Category = "Spawn")
+	TArray<FName> GetEnemyIds() const;
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
