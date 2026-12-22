@@ -42,6 +42,7 @@ graph TB
         DASim[DASimulation: NPC AI, Shifts, Markets]
         DAEnc[DAEncounters: Wildlife, Bosses, Spawns]
         DAQuests[DAQuests: Quests, Bounties, Escorts]
+        DABuild[DABuilding: Structures]
         DALiv[DALivelihoods: Shops, Farming]
     end
 
@@ -56,6 +57,7 @@ graph TB
     DASim --> DAEnc
     DASim --> DALiv
     DAGameplay --> DAQuests
+    DAGameplay --> DABuild
     DAAdmin --> DAAdminUI
     DAChars --> DAUI
 ```
@@ -75,6 +77,7 @@ graph LR
         DASimulation[DASimulation<br/>NPC AI, World Time]
         DAEncounters[DAEncounters<br/>Enemies, Spawns]
         DAQuests[DAQuests<br/>Quest System]
+        DABuilding[DABuilding<br/>Structures]
         DALivelihoods[DALivelihoods<br/>Shops, Farming]
         DAAdmin[DAAdmin<br/>Admin Tools]
     end

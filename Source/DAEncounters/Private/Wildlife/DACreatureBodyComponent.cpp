@@ -11,6 +11,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/PackageName.h"
 #include "Wildlife/DACreatureLooks.h"
 #include "Wildlife/DAWildlifeSettings.h"
 
@@ -44,14 +45,13 @@ bool UDACreatureBodyComponent::ApplyLook(FName CreatureId, uint32 Seed)
 		return false; // A Blueprint look is already there.
 	}
 	const FDACreatureLook* Look = FDACreatureLooks::Pick(FDACreatureLooks::Get(), CreatureId, Seed);
-	if (!Look)
+	if (!Look || Look->Mesh.IsNull() || !FPackageName::DoesPackageExist(Look->Mesh.GetLongPackageName()))
 	{
 		return false;
 	}
 	USkeletalMesh* MeshAsset = Look->Mesh.LoadSynchronous();
 	if (!MeshAsset)
 	{
-		UE_LOG(LogDAEncounters, Warning, TEXT("%s: creature mesh %s did not load (is the pack in Content?)."), *Character->GetName(), *Look->Mesh.ToString());
 		return false;
 	}
 	bHasLook = true;

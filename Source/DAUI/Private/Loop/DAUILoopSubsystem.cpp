@@ -6,6 +6,7 @@
 #include "Components/InputComponent.h"
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
+#include "DAUIBankPanel.h"
 #include "DAUIFormat.h"
 #include "DAUISubsystem.h"
 #include "DAUIWidgets.h"
@@ -60,6 +61,18 @@ void UDAUILoopSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		HandleOpen(Target, Interactor, EDAUILoopMode::Loot);
 	});
+	OpenBankHandle = FDALoopClientEvents::OnOpenBank().AddWeakLambda(this, [this](AActor* Target, APawn* Interactor)
+	{
+		APlayerController* PC = BoundController.Get();
+		if (!Target || Target->GetWorld() != GetWorld() || !PC || !Interactor || Interactor != PC->GetPawn())
+		{
+			return;
+		}
+		if (UDAUISubsystem* MainUI = GetWorld()->GetSubsystem<UDAUISubsystem>())
+		{
+			MainUI->TogglePanel(UDAUIBankPanel::StaticClass());
+		}
+	});
 }
 
 void UDAUILoopSubsystem::Deinitialize()
@@ -67,6 +80,7 @@ void UDAUILoopSubsystem::Deinitialize()
 	FDALoopClientEvents::OnOpenStation().Remove(OpenStationHandle);
 	FDALoopClientEvents::OnOpenMerchant().Remove(OpenMerchantHandle);
 	FDALoopClientEvents::OnOpenLoot().Remove(OpenLootHandle);
+	FDALoopClientEvents::OnOpenBank().Remove(OpenBankHandle);
 	ReleaseInput(false);
 	UnbindPlayer();
 	if (Window)
