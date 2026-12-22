@@ -12,6 +12,7 @@
 #include "Dom/JsonValue.h"
 #include "Enemies/DAEnemySpawnRegion.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Gathering/DAGatherNode.h"
 #include "Merchant/DAMerchant.h"
 #include "Misc/FileHelper.h"
@@ -169,11 +170,23 @@ void UDAWorldPopulatorSubsystem::PopulateSunderedReach(UWorld& World, const TArr
 		if (Site.Kind == TEXT("city") || Site.Kind == TEXT("hold") || Site.Kind == TEXT("town") || Site.Kind == TEXT("village"))
 		{
 			SpawnSettlementKit(World, Site.Location, FText::FromString(Site.Id));
-			const FTransform SettleTransform(FRotator::ZeroRotator, Site.Location);
-			if (ADASettlement* Settlement = World.SpawnActorDeferred<ADASettlement>(ADASettlement::StaticClass(), SettleTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn))
+			bool bHasPlacedSettlement = false;
+			for (TActorIterator<ADASettlement> It(&World); It; ++It)
 			{
-				Settlement->ConfigureSettlement(FName(*Site.Id), Site.Faction.IsNone() ? FName(TEXT("Faction_EmberCrown")) : Site.Faction);
-				Settlement->FinishSpawning(SettleTransform);
+				if (FVector::DistSquared2D(It->GetActorLocation(), Site.Location) < FMath::Square(6500.f))
+				{
+					bHasPlacedSettlement = true;
+					break;
+				}
+			}
+			if (!bHasPlacedSettlement)
+			{
+				const FTransform SettleTransform(FRotator::ZeroRotator, Site.Location);
+				if (ADASettlement* Settlement = World.SpawnActorDeferred<ADASettlement>(ADASettlement::StaticClass(), SettleTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn))
+				{
+					Settlement->ConfigureSettlement(FName(*Site.Id), Site.Faction.IsNone() ? FName(TEXT("Faction_EmberCrown")) : Site.Faction);
+					Settlement->FinishSpawning(SettleTransform);
+				}
 			}
 			if (ADALoreMarker* Marker = World.SpawnActor<ADALoreMarker>(ADALoreMarker::StaticClass(), Site.Location + FVector(220.f, 220.f, 0.f), FRotator::ZeroRotator, Params))
 			{
