@@ -106,6 +106,45 @@ struct DAGAMEPLAY_API FDASceneryPerformance
 	float WindDistance = 8000.f;
 };
 
+/**
+ * Enemy regions (ADAEnemySpawnRegion): hunting grounds, outlaw camps, boss lairs. Their enemies and animals exist only
+ * while a player is about. Distances count from the region's edge, not its centre. A region can set its own distance and
+ * delay, or be always spawned, in its details under Spawn > On Approach.
+ */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDARegionSpawnPerformance
+{
+	GENERATED_BODY()
+
+	/** Fill a region when a player comes near and empty it once they have all left. Off = every region is full from the start. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy Regions")
+	bool bSpawnOnApproach = true;
+
+	/** Fill a region when a player is this near its edge. Keep it above the enemies' Sleep Distance, or players may see them appear. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy Regions", meta = (EditCondition = "bSpawnOnApproach", ClampMin = "1000.0", Units = "cm"))
+	float SpawnDistance = 25000.f;
+
+	/** Empty a region this long after the last player left. Enemies come back unhurt; the dead keep their respawn time. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy Regions", meta = (EditCondition = "bSpawnOnApproach", ClampMin = "1.0", Units = "s"))
+	float DespawnDelaySeconds = 30.f;
+
+	/**
+	 * Most regions filled at once, across the whole server. 0 = no limit. At the limit, regions players have left are emptied
+	 * early, then the nearest ones are filled first and the rest stay EMPTY until there is room, so set it with care.
+	 * Always-spawned regions do not count.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy Regions", meta = (EditCondition = "bSpawnOnApproach", ClampMin = "0"))
+	int32 MaxSpawnedRegions = 0;
+
+	/** Most enemies created in one frame, so filling a region does not cause a hitch. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy Regions", meta = (EditCondition = "bSpawnOnApproach", ClampMin = "1", UIMax = "20"))
+	int32 SpawnsPerFrame = 2;
+
+	/** Seconds between checks for players near regions. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy Regions", meta = (EditCondition = "bSpawnOnApproach", ClampMin = "0.1", UIMax = "5.0", Units = "s"))
+	float CheckSeconds = 1.f;
+};
+
 USTRUCT(BlueprintType)
 struct DAGAMEPLAY_API FDASunPerformance
 {
@@ -186,6 +225,9 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Minimap", meta = (ShowOnlyInnerProperties))
 	FDAMinimapPerformance Minimap;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Enemy Regions", meta = (ShowOnlyInnerProperties))
+	FDARegionSpawnPerformance Regions;
 };
 
 /** The decisions behind the settings, over plain data so they can be tested without a world. */

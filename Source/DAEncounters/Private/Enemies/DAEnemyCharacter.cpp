@@ -16,6 +16,7 @@
 #include "Enemies/DAEnemyDefinition.h"
 #include "Enemies/DAEnemyPresets.h"
 #include "Enemies/DAHerdSubsystem.h"
+#include "Enemies/DASpawnRegionSubsystem.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -49,6 +50,10 @@ static FAutoConsoleCommandWithWorld CmdDAPerfReport(
 	TEXT("Logs how many enemies, wild animals and town animals are awake and asleep. Run it on the server; town animals also sleep on each client."),
 	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
 	{
+		if (const UDASpawnRegionSubsystem* Regions = UDASpawnRegionSubsystem::Get(World))
+		{
+			UE_LOG(LogDAEncounters, Display, TEXT("Enemy regions: %d of %d spawned"), Regions->NumSpawned(), Regions->NumRegions());
+		}
 		int32 Awake = 0;
 		int32 Asleep = 0;
 		for (TActorIterator<ADAEnemyCharacter> It(World); It; ++It)

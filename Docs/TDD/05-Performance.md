@@ -38,6 +38,27 @@ Looked at and left alone:
 - **Niagara.** The map's only placed effect is chimney smoke on five houses.
 - **Texture streaming.** On. The pool size decides sharpness and memory, not frame rate.
 
+### Finding 7, done: enemy regions fill on approach
+
+`UDASpawnRegionSubsystem` (server) checks once a second which `ADAEnemySpawnRegion`s have a player within 250 m of their
+**edge**, and fills those, nearest first, two enemies a frame. 30 seconds after the last player left, the region is emptied.
+
+- Every region still plans its enemies at the start, so quests know what lives where before anyone has been there.
+- Killed enemies keep their respawn time while the region is empty: leaving and coming back does not bring a boss back sooner.
+- The living come back as the same individuals (look, starting place), but unhurt.
+- A region is kept while one of its enemies is still near a player, such as a herd that bolted out of it. Corpses stay their own time.
+- New enemies appear beyond the sleep distance (140 m) and the network distance (120 m), so they fall asleep once they stand on the ground
+  and wake as the player closes in.
+- After fast travel straight into a region, its enemies take up to a second or so to appear.
+- `Max Spawned Regions` is 0, no limit. A limit protects the server but leaves the regions over it empty even with players in them.
+- One region can be always spawned, or have its own distance and delay: `Spawn > On Approach` in its details.
+- Dungeon enemies are not in regions and are not affected.
+
+Settings: `Project Settings > DarkAge Performance > Enemy Regions`. `da.Perf.Report` logs how many regions are spawned. To
+measure, time the start of the level with `Spawn On Approach` ticked and unticked.
+
+The decision is `FDASpawnRegionRules`, tested by `DA.Encounters.SpawnRegions`.
+
 ### Settings
 
 `Project Settings > DarkAge Performance`: sleep and wake distances (enemies and town animals apart), network rates, scenery draw, detail and wind distances,
