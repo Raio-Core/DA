@@ -20,6 +20,35 @@
 static TAutoConsoleVariable<float> CVarDAMoodForce(TEXT("da.Mood.Force"), -1.f,
 	TEXT("Hold the night blend at this value (0..1) for tuning. -1 follows the world clock."));
 
+namespace DAMoodPrivate
+{
+	static FDASkyLook SkyLook(const FDAMood& Mood)
+	{
+		FDASkyLook Look;
+		Look.LightIntensity = Mood.LightIntensity;
+		Look.LightColor = Mood.LightColor;
+		Look.FogDensity = Mood.FogDensity;
+		return Look;
+	}
+}
+
+FDAMood FDAMood::Blend(const FDAMood& A, const FDAMood& B, float T)
+{
+	FDAMood Out;
+	Out.LightIntensity = FMath::Lerp(A.LightIntensity, B.LightIntensity, T);
+	Out.LightColor = FMath::Lerp(A.LightColor, B.LightColor, T);
+	Out.SkyLightIntensity = FMath::Lerp(A.SkyLightIntensity, B.SkyLightIntensity, T);
+	Out.FogDensity = FMath::Lerp(A.FogDensity, B.FogDensity, T);
+	Out.FogHeightFalloff = FMath::Lerp(A.FogHeightFalloff, B.FogHeightFalloff, T);
+	Out.FogColor = FMath::Lerp(A.FogColor, B.FogColor, T);
+	Out.FogStartMetres = FMath::Lerp(A.FogStartMetres, B.FogStartMetres, T);
+	Out.ExposureBias = FMath::Lerp(A.ExposureBias, B.ExposureBias, T);
+	Out.Contrast = FMath::Lerp(A.Contrast, B.Contrast, T);
+	Out.Saturation = FMath::Lerp(A.Saturation, B.Saturation, T);
+	Out.WhiteTemperature = FMath::Lerp(A.WhiteTemperature, B.WhiteTemperature, T);
+	return Out;
+}
+
 ADAMoodDirector::ADAMoodDirector()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -82,6 +111,15 @@ void ADAMoodDirector::BeginPlay()
 	}
 }
 
+void ADAMoodDirector::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (ADASkyWeatherDriver* Driver = WeatherDriver.Get())
+	{
+		Driver->SetMood(FDASkyMood());
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
 void ADAMoodDirector::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -116,21 +154,19 @@ void ADAMoodDirector::Tick(float DeltaSeconds)
 	}
 
 	// Day towards night, then whatever that gives towards Rootrot.
-	FDAMood Mixed = Night;
-	float Alpha = NightAlpha;
-	if (RotAlpha > 0.f)
+	ADASkyWeatherDriver* Driver = FindWeatherDriver();
+	if (Driver)
 	{
-		const FDAMood& From = NightAlpha > 0.f ? Night : Day;
-		Mixed = Rootrot;
-		Mixed.LightIntensity = FMath::Lerp(FMath::Lerp(Day.LightIntensity, From.LightIntensity, NightAlpha), Rootrot.LightIntensity, RotAlpha);
-		Mixed.LightColor = FMath::Lerp(FMath::Lerp(Day.LightColor, Night.LightColor, NightAlpha), Rootrot.LightColor, RotAlpha);
-		Mixed.SkyLightIntensity = FMath::Lerp(FMath::Lerp(Day.SkyLightIntensity, Night.SkyLightIntensity, NightAlpha), Rootrot.SkyLightIntensity, RotAlpha);
-		Mixed.FogDensity = FMath::Lerp(FMath::Lerp(Day.FogDensity, Night.FogDensity, NightAlpha), Rootrot.FogDensity, RotAlpha);
-		Mixed.FogColor = FMath::Lerp(FMath::Lerp(Day.FogColor, Night.FogColor, NightAlpha), Rootrot.FogColor, RotAlpha);
-		Alpha = 1.f;
+		FDASkyMood NightMood;
+		NightMood.Look = DAMoodPrivate::SkyLook(Night);
+		NightMood.Weight = NightAlpha;
+		Driver->SetMood(NightMood.Under(DAMoodPrivate::SkyLook(Rootrot), RotAlpha));
 	}
-	Apply(Mixed, Alpha, SunDirection);
-	Grade->BlendWeight = FMath::Max(NightAlpha, RotAlpha);
+	ApplyScene(FDAMood::Blend(FDAMood::Blend(Day, Night, NightAlpha), Rootrot, RotAlpha), SunDirection, Driver);
+
+	// The level has no grade of its own to start from, so the day is no grade at all and only the two moods are mixed.
+	const float GradeWeight = 1.f - (1.f - NightAlpha) * (1.f - RotAlpha);
+	ApplyGrade(FDAMood::Blend(Night, Rootrot, GradeWeight > 0.f ? RotAlpha / GradeWeight : 0.f), GradeWeight);
 
 	const float Lit = FMath::Max(NightAlpha, RotAlpha);
 	for (const TWeakObjectPtr<ULightComponent>& Lantern : Lanterns)
@@ -143,7 +179,7 @@ void ADAMoodDirector::Tick(float DeltaSeconds)
 	}
 }
 
-bool ADAMoodDirector::HasWeatherDriver()
+ADASkyWeatherDriver* ADAMoodDirector::FindWeatherDriver()
 {
 	// It is spawned by the server and can reach a client after this actor began play.
 	if (!WeatherDriver.IsValid())
@@ -154,22 +190,25 @@ bool ADAMoodDirector::HasWeatherDriver()
 			break;
 		}
 	}
-	return WeatherDriver.IsValid();
+	return WeatherDriver.Get();
 }
 
-void ADAMoodDirector::Apply(const FDAMood& Mood, float Alpha, const FVector& SunDirection)
+void ADAMoodDirector::ApplyScene(const FDAMood& Mood, const FVector& SunDirection, const ADASkyWeatherDriver* Driver)
 {
 	if (ADirectionalLight* SunActor = Sun.Get())
 	{
-		ULightComponent* Light = SunActor->GetLightComponent();
-		Light->SetIntensity(FMath::Lerp(Day.LightIntensity, Mood.LightIntensity, Alpha));
-		Light->SetLightColor(FMath::Lerp(Day.LightColor, Mood.LightColor, Alpha));
+		if (!Driver)
+		{
+			ULightComponent* Light = SunActor->GetLightComponent();
+			Light->SetIntensity(Mood.LightIntensity);
+			Light->SetLightColor(Mood.LightColor);
+		}
 		// The sun follows the clock while it is up; below that the same light stands in as the moon.
 		// Every turn redraws all sun shadows. Two actors turning the light to slightly different angles did that many times
 		// a second, so where there is a weather driver it alone turns the light, and otherwise it moves in small steps.
 		const FDASunPerformance& Rules = GetDefault<UDAPerformanceSettings>()->Sun;
 		const bool bTrim = FDAPerformanceRules::IsEnabled();
-		if (!bTrim || !Rules.bWeatherDriverOwnsSunDirection || !HasWeatherDriver())
+		if (!bTrim || !Rules.bWeatherDriverOwnsSunDirection || !Driver)
 		{
 			const FRotator Target = SunDirection.Z > 0.1 ? (-SunDirection).Rotation() : MoonRotation;
 			if (!bTrim || FDAPerformanceRules::ShouldTurnSun(SunActor->GetActorRotation(), Target, Rules.StepDegrees))
@@ -180,17 +219,24 @@ void ADAMoodDirector::Apply(const FDAMood& Mood, float Alpha, const FVector& Sun
 	}
 	if (ASkyLight* SkyActor = Sky.Get())
 	{
-		SkyActor->GetLightComponent()->SetIntensity(FMath::Lerp(Day.SkyLightIntensity, Mood.SkyLightIntensity, Alpha));
+		SkyActor->GetLightComponent()->SetIntensity(Mood.SkyLightIntensity);
 	}
 	if (AExponentialHeightFog* FogActor = Fog.Get())
 	{
 		UExponentialHeightFogComponent* Component = FogActor->GetComponent();
-		Component->SetFogDensity(FMath::Lerp(Day.FogDensity, Mood.FogDensity, Alpha));
-		Component->SetFogHeightFalloff(FMath::Lerp(Day.FogHeightFalloff, Mood.FogHeightFalloff, Alpha));
-		Component->SetFogInscatteringColor(FMath::Lerp(Day.FogColor, Mood.FogColor, Alpha));
-		Component->SetStartDistance(FMath::Lerp(Day.FogStartMetres, Mood.FogStartMetres, Alpha) * 100.f);
+		if (!Driver)
+		{
+			Component->SetFogDensity(Mood.FogDensity);
+		}
+		Component->SetFogHeightFalloff(Mood.FogHeightFalloff);
+		Component->SetFogInscatteringColor(Mood.FogColor);
+		Component->SetStartDistance(Mood.FogStartMetres * 100.f);
 	}
+}
 
+void ADAMoodDirector::ApplyGrade(const FDAMood& Mood, float Weight)
+{
+	Grade->BlendWeight = Weight;
 	FPostProcessSettings& Settings = Grade->Settings;
 	Settings.bOverride_AutoExposureMinBrightness = Settings.bOverride_AutoExposureMaxBrightness = true;
 	Settings.AutoExposureMinBrightness = Settings.AutoExposureMaxBrightness = 1.f;

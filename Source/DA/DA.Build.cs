@@ -21,7 +21,9 @@ public class DA : ModuleRules
 			"DASimulation",
 			"Slate",
 			"GameplayAbilities",
-			"DAGameplay"
+			"DAGameplay",
+			// Public: UDASkySettings derives from UDeveloperSettings.
+			"DeveloperSettings"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] {
