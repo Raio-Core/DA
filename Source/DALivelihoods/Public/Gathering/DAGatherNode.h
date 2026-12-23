@@ -71,7 +71,7 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gathering", meta = (EditCondition = "bCustomRules"))
 	FDAGatherNodeRules CustomRules;
 
-	/** A dowsing rod can find it when it is an iron vein or a salt deposit. Off = never. */
+	/** A dowsing rod can find it when it is an ore vein (iron, deep iron, pale ore) or a salt deposit. Off = never. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gathering")
 	bool bCanBeDowsed = true;
 
