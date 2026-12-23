@@ -4,7 +4,7 @@
 
 Death should hurt, teach, and be worth something to the world. It must never be worth something to the person who dies often.
 
-**State: design only, no code.** Every number is a proposal and belongs in a data asset designers can edit. "Today" means on master, read
+**State: design only, no code.** Three choices are settled (see the end). Every number is a proposal and belongs in a data asset designers can edit. "Today" means on master, read
 from the code on 23 December 2026; nothing was played. A PR number means written but not merged.
 
 ## In short
@@ -156,7 +156,7 @@ So the first three deaths give a character its face. Every one after that costs 
 | Heir | Keeps the top ranks | Loses the top rank in each branch |
 
 - **Gear still drops.** A death with no cost teaches nothing, and gear is what a newcomer can replace.
-- **The life rule is an addition.** Skipping the Scar and the branch loss alone would still let a newcomer lose the character while learning, which is what this is meant to prevent.
+- **Why lives are covered too** (decided for the borderland, proposed for the wilds). Skipping the Scar and the branch loss alone would still let a newcomer lose the character while learning, which is what this is meant to prevent.
 - **It belongs to the player, not the character.** Inexperience is the person's. A veteran's heir doesn't get 30 new hours, nor does a second character. TDD 21 has the same rule for its protection.
 - **Nobody else can see it,** and the killer's loot is the same, so there is nothing to hunt or avoid. The player sees a small line on the map: "Learning the borderland: 12 h left."
 - **Attacking another player first suspends it** for an hour, so it can't be used as armour for raiding.
@@ -325,11 +325,11 @@ None of these rest on streaks, chores or fear of missing a day. TDD 21's list of
 
 ## 9. What this changes elsewhere
 
-If this is accepted, these need a line each:
+These need a change to match:
 
 | Where | Change |
 |---|---|
-| TDD 20 ([#191]) | Its Scar takes 1% off every attribute, up to 5. Replace it with these (`ScarStatLoss` 0, three at most). Losses that add up fall hardest on people who are still learning. The rust bite, the Order's mark and the 24-hour study pause stay as the price of a saved life |
+| TDD 20 ([#191]) | **Decided, and must ship with the Scars.** Its Scar takes 1% off every attribute, up to 5. These replace it: set `ScarStatLoss` to 0 and retire `MaxCostlyScars` in `UDAPermadeathSettings`. Until Scars are built a saved life leaves a mark with no stat loss, so the flat loss is never live. Losses that add up fall hardest on people who are still learning. The rust bite, the Order's mark and the 24-hour study pause stay as the price of a saved life |
 | TDD 20 ([#191]) | The shield in both tiers, and "skills are gone" becomes the heir rule above |
 | TDD 23 ([#195]) | `HeirBranchRule` is C, and the shield skips it |
 | TDD 19 ([#190]) | Step 6 shares the body history |
@@ -347,7 +347,7 @@ Ranked by how much rests on each.
 | **3** | **Body history, hit log and the Lesson Replay** | The strongest hook, and it **needs none of the others**, so it can start now beside 1 | Combat (today), numbers from [#175] | Medium |
 | **4** | **Death signals:** the event log of TDD 21 | Without it nobody can tell whether any of this keeps people or loses them | Nothing | Small |
 | 5 | Hours for each tier, and the shield | Must be on before the first final death | 1 | Small |
-| 6 | Scars, and the vow | Needs lives to count and somewhere to save | 1; [#178] and [#135] for two of them | Medium |
+| 6 | Scars, and the vow, **with #191's flat stat loss removed in the same change** | Needs lives to count and somewhere to save | 1; [#178] and [#135] for two of them | Medium |
 | 7 | **A way to write to the Chronicle for ever** | Today it keeps 256 entries, drops the oldest and has no kind for a death | 2 | Small |
 | 8 | Shade, with the page, the seal and the stone | The first three uses | 2, 7, [#173] | Medium |
 | 9 | The name in the bell | Needs real wards to write in | 8, [#191] step 4 | Small |
@@ -355,11 +355,13 @@ Ranked by how much rests on each.
 
 **Don't switch on permanent death before 1 to 5.** Each of the rest can follow on its own.
 
-## Decisions for Raioix
+## Decided by Raioix, 23 December 2026
 
-1. **May a dead player's name add 5 points to someone else's ward?** It is the only place Shade touches the odds. Suggested: yes, with the limits in section 2.
-2. **Should the shield also protect lives,** not only spare the Scar and the branch ranks? Suggested: yes.
-3. **Do these Scars replace the 1% attribute loss** in [#191]? Suggested: yes.
+1. **A dead player's name adds to a stranger's ward.** The 5 points and the limits in section 2 are still numbers to tune.
+2. **Under the shield, a borderland death takes no life.**
+3. **These Scars replace the flat 1% attribute loss** of [#191]. The two must ship together (section 9).
+
+Still a proposal: that a shielded death in the *wilds* takes a life instead of the character.
 
 ## Tests
 
