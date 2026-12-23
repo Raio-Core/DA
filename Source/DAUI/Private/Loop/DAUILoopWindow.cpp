@@ -9,6 +9,7 @@
 #include "Components/CanvasPanelSlot.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
+#include "Components/Image.h"
 #include "Components/ScrollBox.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
@@ -17,19 +18,18 @@
 #include "Crafting/DACraftingStation.h"
 #include "DAPlayerState.h"
 #include "DAUIFormat.h"
+#include "DAUISettings.h"
 #include "DAUIWidgets.h"
 #include "Economy/DAWalletComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
 #include "Items/DAInventoryComponent.h"
-#include "Items/DAItemCatalogSubsystem.h"
-#include "Items/DARecipeDefinition.h"
+#include "Loop/DAUICraftingPanel.h"
 #include "Loop/DAUILoopLogic.h"
 #include "Loop/DAUILoopText.h"
 #include "Loot/DALootContainer.h"
 #include "Loot/DALooterComponent.h"
 #include "Merchant/DAShopperComponent.h"
-#include "Skills/DASkillCatalogSubsystem.h"
 #include "Skills/DASkillComponent.h"
 
 #define LOCTEXT_NAMESPACE "DAUILoopWindow"
@@ -38,7 +38,6 @@ namespace DAUILoopWindowPrivate
 {
 	enum EAction : int32
 	{
-		Craft = 1,
 		Buy1 = 2,
 		Buy5 = 3,
 		Sell1 = 4,
@@ -86,19 +85,14 @@ TSharedRef<SWidget> UDAUILoopWindow::RebuildWidget()
 		UBorder* Frame = Tree.ConstructWidget<UBorder>();
 		DAUIBuild::StyleWindow(Frame);
 		Frame->SetPadding(FMargin(16.f));
-		UCanvasPanelSlot* FrameSlot = Canvas->AddChildToCanvas(Frame);
-		// Right of centre, so the character stays visible on the left.
-		FrameSlot->SetAnchors(FAnchors(0.62f, 0.5f, 0.62f, 0.5f));
-		FrameSlot->SetAlignment(FVector2D(0.f, 0.5f));
-		FrameSlot->SetAutoSize(true);
+		WindowSlot = Canvas->AddChildToCanvas(Frame);
+		WindowSlot->SetAutoSize(true);
 
-		USizeBox* Size = Tree.ConstructWidget<USizeBox>();
-		Size->SetWidthOverride(620.f);
-		Size->SetHeightOverride(560.f);
-		Frame->SetContent(Size);
+		WindowSize = Tree.ConstructWidget<USizeBox>();
+		Frame->SetContent(WindowSize);
 
 		UVerticalBox* Column = Tree.ConstructWidget<UVerticalBox>();
-		Size->AddChild(Column);
+		WindowSize->AddChild(Column);
 
 		UHorizontalBox* Header = Tree.ConstructWidget<UHorizontalBox>();
 		TitleText = DAUIBuild::Text(Tree, FText::GetEmpty(), 20, DAUIBuild::AccentColor());
@@ -111,10 +105,13 @@ TSharedRef<SWidget> UDAUILoopWindow::RebuildWidget()
 		InfoText->SetAutoWrapText(true);
 		Column->AddChildToVerticalBox(InfoText)->SetPadding(FMargin(0.f, 4.f, 0.f, 8.f));
 
-		UScrollBox* Scroll = Tree.ConstructWidget<UScrollBox>();
+		RowScroll = Tree.ConstructWidget<UScrollBox>();
 		RowList = Tree.ConstructWidget<UVerticalBox>();
-		Scroll->AddChild(RowList);
-		Column->AddChildToVerticalBox(Scroll)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		RowScroll->AddChild(RowList);
+		Column->AddChildToVerticalBox(RowScroll)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+
+		CraftingPanel = Tree.ConstructWidget<UDAUICraftingPanel>();
+		Column->AddChildToVerticalBox(CraftingPanel)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 
 		FeedbackText = DAUIBuild::Text(Tree, FText::GetEmpty(), 14);
 		FeedbackText->SetAutoWrapText(true);
@@ -122,8 +119,36 @@ TSharedRef<SWidget> UDAUILoopWindow::RebuildWidget()
 
 		CloseButton->OnClicked.AddUniqueDynamic(this, &UDAUILoopWindow::HandleCloseClicked);
 		WidgetTree->RootWidget = Canvas;
+		ApplyLayout();
 	}
 	return Super::RebuildWidget();
+}
+
+void UDAUILoopWindow::ApplyLayout()
+{
+	if (!WindowSlot || !WindowSize || !RowScroll || !CraftingPanel)
+	{
+		return;
+	}
+	const bool bCrafting = Mode == EDAUILoopMode::Crafting;
+	RowScroll->SetVisibility(bCrafting ? ESlateVisibility::Collapsed : ESlateVisibility::Visible);
+	CraftingPanel->SetVisibility(bCrafting ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
+	if (bCrafting)
+	{
+		const FVector2D CraftingSize = GetDefault<UDAUISettings>()->CraftingWindowSize;
+		WindowSlot->SetAnchors(FAnchors(0.5f, 0.5f, 0.5f, 0.5f));
+		WindowSlot->SetAlignment(FVector2D(0.5f, 0.5f));
+		WindowSize->SetWidthOverride(static_cast<float>(CraftingSize.X));
+		WindowSize->SetHeightOverride(static_cast<float>(CraftingSize.Y));
+	}
+	else
+	{
+		// Right of centre, so the character stays visible on the left.
+		WindowSlot->SetAnchors(FAnchors(0.62f, 0.5f, 0.62f, 0.5f));
+		WindowSlot->SetAlignment(FVector2D(0.f, 0.5f));
+		WindowSize->SetWidthOverride(620.f);
+		WindowSize->SetHeightOverride(560.f);
+	}
 }
 
 void UDAUILoopWindow::ShowFor(EDAUILoopMode InMode, AActor* InTarget)
@@ -134,6 +159,11 @@ void UDAUILoopWindow::ShowFor(EDAUILoopMode InMode, AActor* InTarget)
 	bDirty = true;
 	SetFeedback(FText::GetEmpty(), false);
 	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	ApplyLayout();
+	if (Mode == EDAUILoopMode::Crafting && CraftingPanel)
+	{
+		CraftingPanel->ShowStation(Cast<ADACraftingStation>(InTarget));
+	}
 	Redraw();
 }
 
@@ -230,7 +260,6 @@ void UDAUILoopWindow::Redraw()
 		return;
 	}
 	DAUIBuild::Clear(RowList);
-	RowRecipes.Reset();
 	RowCounts.Reset();
 	switch (Mode)
 	{
@@ -241,9 +270,17 @@ void UDAUILoopWindow::Redraw()
 	}
 }
 
-void UDAUILoopWindow::AddRow(const FText& Label, const TArray<TPair<int32, FText>>& Buttons, const TArray<bool>& Enabled, int32 RowIndex, bool bDim)
+void UDAUILoopWindow::AddRow(const FText& Label, const TArray<TPair<int32, FText>>& Buttons, const TArray<bool>& Enabled, int32 RowIndex, bool bDim, FName IconItem)
 {
 	UHorizontalBox* Row = WidgetTree->ConstructWidget<UHorizontalBox>();
+	if (!IconItem.IsNone())
+	{
+		UImage* Icon = WidgetTree->ConstructWidget<UImage>();
+		DAUIBuild::SetItemIcon(Icon, this, IconItem, GetDefault<UDAUISettings>()->TradeRowIconSize);
+		UHorizontalBoxSlot* IconSlot = Row->AddChildToHorizontalBox(Icon);
+		IconSlot->SetPadding(FMargin(0.f, 0.f, 8.f, 0.f));
+		IconSlot->SetVerticalAlignment(VAlign_Center);
+	}
 	UTextBlock* Text = DAUIBuild::Text(*WidgetTree, Label, 14, bDim ? DAUIBuild::DimTextColor() : FLinearColor::White);
 	Text->SetAutoWrapText(true);
 	UHorizontalBoxSlot* TextSlot = Row->AddChildToHorizontalBox(Text);
@@ -263,83 +300,15 @@ void UDAUILoopWindow::AddRow(const FText& Label, const TArray<TPair<int32, FText
 
 void UDAUILoopWindow::DrawCrafting()
 {
-	using namespace DAUILoopWindowPrivate;
 	const ADACraftingStation* Station = Cast<ADACraftingStation>(Target.Get());
-	const ADAPlayerState* PS = GetOwningPlayerState<ADAPlayerState>();
-	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
-	const UDAInventoryComponent* Inventory = PS ? PS->GetInventoryComponent() : nullptr;
-	if (!Station || !Catalog || !Inventory)
+	if (!Station)
 	{
 		return;
 	}
 	TitleText->SetText(Station->GetStationName());
-	InfoText->SetText(Inventory->IsCrafting()
-		? LOCTEXT("Busy", "You are working on something. Stay close to the station until it is done.")
-		: LOCTEXT("CraftHint", "Stay at the station while you work; walking away spoils nothing but stops the work."));
-
-	// This station's recipes first, then what can be made by hand anywhere.
-	TArray<const UDARecipeDefinition*> StationRecipes;
-	TArray<const UDARecipeDefinition*> HandRecipes;
-	for (const FName RecipeId : Catalog->GetRecipeIds())
-	{
-		const UDARecipeDefinition* Recipe = Catalog->FindRecipeDefinition(RecipeId);
-		if (!Recipe || !Recipe->IsWellFormed())
-		{
-			continue;
-		}
-		const FGameplayTag Required = FDACraftingRules::GetRequiredStation(*Recipe);
-		if (!Required.IsValid())
-		{
-			HandRecipes.Add(Recipe);
-		}
-		else if (FDACraftingRules::StationServes(Station->GetStationTag(), Required))
-		{
-			StationRecipes.Add(Recipe);
-		}
-	}
-
-	auto DrawRecipe = [&](const UDARecipeDefinition& Recipe)
-	{
-		const FDAUIRecipeRow Row = DAUILoopLogic::MakeRecipeRow(*Catalog, Recipe, Inventory->GetInventory());
-		FString Needs;
-		for (const FDAUIRecipePart& Part : Row.Inputs)
-		{
-			Needs += FString::Printf(TEXT("%s%s %d/%d"), Needs.IsEmpty() ? TEXT("") : TEXT(", "), *DAUILoopText::ItemName(this, Part.ItemId).ToString(), Part.Have, Part.Need);
-		}
-		FString Makes;
-		for (const FDAUIRecipePart& Part : Row.Outputs)
-		{
-			Makes += FString::Printf(TEXT("%s%s x%d"), Makes.IsEmpty() ? TEXT("") : TEXT(", "), *DAUILoopText::ItemName(this, Part.ItemId).ToString(), Part.Need);
-		}
-		FText Label = FText::Format(LOCTEXT("RecipeRow", "{0} ({1}s)\n{2}  ->  {3}"), DAUILoopText::RecipeName(this, Row.RecipeId),
-			FText::AsNumber(FMath::RoundToInt(Row.Seconds)), FText::FromString(Needs), FText::FromString(Makes));
-		const bool bSkilled = UDASkillComponent::MeetsRequirement(PS, Recipe.RequiredSkill, Recipe.RequiredSkillLevel);
-		if (!bSkilled)
-		{
-			Label = FText::Format(LOCTEXT("RecipeNeedsSkill", "{0}\nNeeds {1} {2}"), Label,
-				UDASkillCatalogSubsystem::GetSkillName(this, Recipe.RequiredSkill), FText::AsNumber(Recipe.RequiredSkillLevel));
-		}
-		const bool bCanMake = Row.bCanCraft && bSkilled;
-		const int32 RowIndex = RowRecipes.Add(Row.RecipeId);
-		AddRow(Label, {TPair<int32, FText>(Craft, LOCTEXT("Craft", "Make"))}, {bCanMake && !Inventory->IsCrafting()}, RowIndex, !bCanMake);
-	};
-
-	if (StationRecipes.IsEmpty())
-	{
-		AddRow(LOCTEXT("NoStationRecipes", "Nothing is made at this station yet."), {}, {}, INDEX_NONE, true);
-	}
-	for (const UDARecipeDefinition* Recipe : StationRecipes)
-	{
-		DrawRecipe(*Recipe);
-	}
-	if (!HandRecipes.IsEmpty())
-	{
-		AddRow(LOCTEXT("ByHand", "By hand, anywhere:"), {}, {}, INDEX_NONE, true);
-		for (const UDARecipeDefinition* Recipe : HandRecipes)
-		{
-			DrawRecipe(*Recipe);
-		}
-	}
+	const FDACraftingStationInfo* Info = FDACraftingRules::FindStationInfo(Station->GetStationTag());
+	InfoText->SetText(Info ? Info->Description : FText::GetEmpty());
+	CraftingPanel->Redraw();
 }
 
 void UDAUILoopWindow::DrawMerchant()
@@ -403,7 +372,7 @@ void UDAUILoopWindow::DrawMerchant()
 			Enabled.Add(Row.MaxPlayerSell >= 2);
 			RowCounts.Add(CountKey(LineIndex, SellAll), FMath::Max(1, Row.MaxPlayerSell));
 		}
-		AddRow(Label, Buttons, Enabled, LineIndex, Row.PlayerHas == 0 && Row.MaxPlayerBuy == 0);
+		AddRow(Label, Buttons, Enabled, LineIndex, Row.PlayerHas == 0 && Row.MaxPlayerBuy == 0, Row.ItemId);
 	}
 }
 
@@ -432,7 +401,7 @@ void UDAUILoopWindow::DrawLoot()
 		}
 		bAny = true;
 		AddRow(FText::Format(LOCTEXT("LootRow", "{0} x{1}"), DAUILoopText::ItemName(this, InvSlot.ItemId), FText::AsNumber(InvSlot.Count)),
-			{TPair<int32, FText>(Take, LOCTEXT("Take", "Take"))}, {true}, SlotIndex);
+			{TPair<int32, FText>(Take, LOCTEXT("Take", "Take"))}, {true}, SlotIndex, false, InvSlot.ItemId);
 	}
 	if (bAny)
 	{
@@ -456,12 +425,6 @@ void UDAUILoopWindow::HandleRowButton(UDAUISlotButton* Button)
 	SetFeedback(FText::GetEmpty(), false);
 	switch (Button->Group)
 	{
-	case Craft:
-		if (UDAInventoryComponent* Inventory = PS->GetInventoryComponent(); Inventory && RowRecipes.IsValidIndex(Button->Index))
-		{
-			Inventory->RequestCraft(FPrimaryAssetId(UDARecipeDefinition::RecipeAssetType, RowRecipes[Button->Index]));
-		}
-		break;
 	case Buy1:
 	case Buy5:
 	case Sell1:

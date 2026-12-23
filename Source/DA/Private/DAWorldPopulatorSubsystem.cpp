@@ -144,6 +144,7 @@ void UDAWorldPopulatorSubsystem::SpawnSettlementKit(UWorld& World, const FVector
 		{ FVector(-400.f, 0.f, 0.f),  DACraftingTags::Station_Forge },
 		{ FVector(0.f, 400.f, 0.f),   DACraftingTags::Station_Tannery },
 		{ FVector(250.f, 250.f, 0.f), DACraftingTags::Station_Hearth },
+		{ FVector(250.f, -250.f, 0.f), DACraftingTags::Station_Alchemy },
 	};
 	for (const auto& Placement : StationPlacements)
 	{

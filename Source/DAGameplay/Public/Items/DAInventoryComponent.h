@@ -7,6 +7,7 @@
 #include "Net/Serialization/FastArraySerializer.h"
 #include "GameplayEffectTypes.h"
 #include "Items/DAConsumableTypes.h"
+#include "Crafting/DACraftQuality.h"
 #include "Items/DAInventory.h"
 #include "DAInventoryComponent.generated.h"
 
@@ -63,6 +64,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnInventorySlotChanged, int32, Sl
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnInventoryRequestRejected, EDAInventoryResult, Reason);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnCraftStarted, FName, RecipeId, float, Seconds);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnCraftFinished, FName, RecipeId, EDAInventoryResult, Result);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnCraftQualityRolled, FName, RecipeId, const FDACraftQualityRoll&, Roll);
 
 /**
  * A player's inventory: a thin wrapper around FDAInventory that the server changes and the owning
@@ -161,6 +163,13 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Inventory")
 	FDAOnCraftFinished OnCraftFinished;
 
+	/**
+	 * How well a finished craft came out. Fires on the server and the owning client, just after OnCraftFinished, for
+	 * crafts that roll (see FDACraftQualityRules). The item itself doesn't record it yet.
+	 */
+	UPROPERTY(BlueprintAssignable, Category = "Inventory")
+	FDAOnCraftQualityRolled OnCraftQualityRolled;
+
 	// ---- Saving (server only, C++ only) ----
 
 	/**
@@ -205,6 +214,9 @@ private:
 
 	UFUNCTION(Client, Reliable)
 	void ClientCraftFinished(FName RecipeId, EDAInventoryResult Result);
+
+	UFUNCTION(Client, Reliable)
+	void ClientCraftQualityRolled(FName RecipeId, const FDACraftQualityRoll& Roll);
 
 	bool HasServerAuthority() const;
 	const FDAItemCatalog* GetCatalog() const;

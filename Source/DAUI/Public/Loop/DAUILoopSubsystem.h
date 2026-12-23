@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Crafting/DACraftQuality.h"
 #include "Interaction/DAServerInteraction.h"
 #include "Items/DAItemTypes.h"
 #include "Loot/DALootRules.h"
@@ -54,6 +55,7 @@ private:
 	UFUNCTION() void HandleInventoryRejected(EDAInventoryResult Reason);
 	UFUNCTION() void HandleCraftStarted(FName RecipeId, float Seconds);
 	UFUNCTION() void HandleCraftFinished(FName RecipeId, EDAInventoryResult Result);
+	UFUNCTION() void HandleCraftQualityRolled(FName RecipeId, const FDACraftQualityRoll& Roll);
 	UFUNCTION() void HandleCoinsChanged(int64 NewCoins);
 	UFUNCTION() void HandleInteractResult(AActor* Target, EDAInteractResult Result);
 	UFUNCTION() void HandleTrade(const FDAMerchantTradeReport& Report);

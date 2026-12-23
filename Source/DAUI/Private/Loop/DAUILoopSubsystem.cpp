@@ -304,6 +304,7 @@ void UDAUILoopSubsystem::BindPlayer(ADAPlayerState* PS)
 		Inventory->OnRequestRejected.AddUniqueDynamic(this, &UDAUILoopSubsystem::HandleInventoryRejected);
 		Inventory->OnCraftStarted.AddUniqueDynamic(this, &UDAUILoopSubsystem::HandleCraftStarted);
 		Inventory->OnCraftFinished.AddUniqueDynamic(this, &UDAUILoopSubsystem::HandleCraftFinished);
+		Inventory->OnCraftQualityRolled.AddUniqueDynamic(this, &UDAUILoopSubsystem::HandleCraftQualityRolled);
 	}
 	if (UDAWalletComponent* Wallet = PS->GetWalletComponent())
 	{
@@ -340,6 +341,7 @@ void UDAUILoopSubsystem::UnbindPlayer()
 		Inventory->OnRequestRejected.RemoveDynamic(this, &UDAUILoopSubsystem::HandleInventoryRejected);
 		Inventory->OnCraftStarted.RemoveDynamic(this, &UDAUILoopSubsystem::HandleCraftStarted);
 		Inventory->OnCraftFinished.RemoveDynamic(this, &UDAUILoopSubsystem::HandleCraftFinished);
+		Inventory->OnCraftQualityRolled.RemoveDynamic(this, &UDAUILoopSubsystem::HandleCraftQualityRolled);
 	}
 	if (UDAWalletComponent* Wallet = PS->GetWalletComponent())
 	{
@@ -412,6 +414,17 @@ void UDAUILoopSubsystem::HandleCraftFinished(FName RecipeId, EDAInventoryResult 
 	if (Window)
 	{
 		Window->MarkDirty();
+	}
+}
+
+void UDAUILoopSubsystem::HandleCraftQualityRolled(FName RecipeId, const FDACraftQualityRoll& Roll)
+{
+	const bool bCrude = Roll.Tier == EDACraftQualityTier::Crude;
+	const FText Text = DAUILoopText::QualityRoll(DAUILoopText::RecipeName(this, RecipeId), Roll);
+	Feed(Text, bCrude);
+	if (IsWindowOpen())
+	{
+		Window->SetFeedback(Text, bCrude);
 	}
 }
 

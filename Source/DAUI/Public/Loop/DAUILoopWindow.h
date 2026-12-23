@@ -9,8 +9,11 @@
 class ADACraftingStation;
 class ADALootContainer;
 class UButton;
+class UCanvasPanelSlot;
+class UDAUICraftingPanel;
 class UDAUISlotButton;
 class UScrollBox;
+class USizeBox;
 class UTextBlock;
 class UVerticalBox;
 
@@ -24,8 +27,8 @@ enum class EDAUILoopMode : uint8
 };
 
 /**
- * The small window the first playable loop opens from the world: a crafting station's recipes, a merchant's lines, or
- * a dead player's remains. Built in C++ like the other screens; reads replicated state only and sends nothing but
+ * The window the first playable loop opens from the world: a crafting station's screen (UDAUICraftingPanel), a
+ * merchant's lines, or a dead player's remains. Built in C++ like the other screens; reads replicated state only and sends nothing but
  * the components' Request* calls (craft, buy, sell, take), so the server decides everything.
  * Opened and closed by UDAUILoopSubsystem.
  */
@@ -63,20 +66,24 @@ private:
 
 	void Redraw();
 	void DrawCrafting();
+	/** Large and centred with the crafting screen, or small and to the right with the row list. */
+	void ApplyLayout();
 	void DrawMerchant();
 	void DrawLoot();
 
-	/** Adds one row: a label that fills the width and up to four buttons (Group = action, Index = row). */
-	void AddRow(const FText& Label, const TArray<TPair<int32, FText>>& Buttons, const TArray<bool>& Enabled, int32 RowIndex, bool bDim = false);
+	/** Adds one row: IconItem's icon if it has one, a label that fills the width and up to four buttons (Group = action, Index = row). */
+	void AddRow(const FText& Label, const TArray<TPair<int32, FText>>& Buttons, const TArray<bool>& Enabled, int32 RowIndex, bool bDim = false, FName IconItem = NAME_None);
 
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> TitleText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> InfoText;
+	UPROPERTY(Transient) TObjectPtr<UScrollBox> RowScroll;
 	UPROPERTY(Transient) TObjectPtr<UVerticalBox> RowList;
+	UPROPERTY(Transient) TObjectPtr<UDAUICraftingPanel> CraftingPanel;
+	UPROPERTY(Transient) TObjectPtr<USizeBox> WindowSize;
+	UPROPERTY(Transient) TObjectPtr<UCanvasPanelSlot> WindowSlot;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> FeedbackText;
 	UPROPERTY(Transient) TObjectPtr<UButton> CloseButton;
 
-	/** The recipe behind each crafting row, by row index. */
-	TArray<FName> RowRecipes;
 	/** The count each merchant button would send, by row index and action. */
 	TMap<int32, int32> RowCounts;
 

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Crafting/DACraftQuality.h"
 #include "Interaction/DAServerInteraction.h"
 #include "Loot/DALootRules.h"
 #include "Merchant/DAMerchantTypes.h"
@@ -15,6 +16,12 @@ namespace DAUILoopText
 
 	/** A recipe's display name from the catalog, or its ID. */
 	DAUI_API FText RecipeName(const UObject* WorldContext, FName RecipeId);
+
+	/** "Crude", "Sound", "Fine", "Masterwork". */
+	DAUI_API FText QualityTier(EDACraftQualityTier Tier);
+
+	/** The line a finished craft gets: how it came out and the roll behind it. */
+	DAUI_API FText QualityRoll(const FText& Recipe, const FDACraftQualityRoll& Roll);
 
 	DAUI_API FText MerchantResult(EDAMerchantResult Result);
 	DAUI_API FText LootResult(EDALootResult Result);

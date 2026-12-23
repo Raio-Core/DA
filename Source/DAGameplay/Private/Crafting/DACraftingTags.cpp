@@ -9,4 +9,5 @@ namespace DACraftingTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Station_Forge, "Station.Forge", "Smelting and smithing: ingots, blades, tools, mail and plate");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Station_Tannery, "Station.Tannery", "Turning hides into leather");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Station_Hearth, "Station.Hearth", "Cooking: a campfire or a kitchen hearth");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Station_Alchemy, "Station.Alchemy", "Poultices, salves and draughts");
 }

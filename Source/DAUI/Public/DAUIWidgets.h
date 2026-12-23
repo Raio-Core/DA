@@ -142,6 +142,9 @@ namespace DAUIBuild
 	 */
 	DAUI_API void SetItemIcon(UImage* Image, const UObject* WorldContext, FName ItemId, float IconSize = 32.f);
 
+	/** The same for a recipe: its Icon, which the catalog fills with what it makes or a recipe page. */
+	DAUI_API void SetRecipeIcon(UImage* Image, const UObject* WorldContext, FName RecipeId, float IconSize = 32.f);
+
 	/** Removes every child of Panel. */
 	DAUI_API void Clear(UPanelWidget* Panel);
 
