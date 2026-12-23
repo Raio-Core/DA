@@ -2,7 +2,6 @@
 
 # Short map names only resolve while the editor's asset files are on disk. A cooked server needs the full path.
 $DAMaps = @{
-    "Lvl_ThirdPerson"   = "/Game/ThirdPerson/Lvl_ThirdPerson"
     "Lvl_SunderedReach" = "/Game/DarkAge/Maps/Lvl_SunderedReach"
     "Lvl_Hollow"        = "/Game/DarkAge/Maps/Lvl_Hollow"
 }

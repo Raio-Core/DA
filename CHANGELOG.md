@@ -87,6 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Fixed Enhanced Input subsystem usage in `DAPlayerCharacter.cpp`
 - Corrected movement axis mapping (X=strafe, Y=forward/back)
+- The Sundered Reach is the default map for the editor, game and server (unbuilt), in place of the third-person template map. Test runs open the empty `/Engine/Maps/Entry` instead, and the server smoke test and packaging default to the Sundered Reach.
 - Added `Super::SetupPlayerInputComponent()` call
 - Added `EnhancedInputSubsystems.h` include
 

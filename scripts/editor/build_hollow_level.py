@@ -3,12 +3,12 @@
 Run headless with the editor CLOSED:
   UnrealEditor-Cmd.exe DA.uproject -run=pythonscript "-script=D:/path/to/DA/scripts/editor/build_hollow_level.py" -unattended -nullrhi
 Layout (cm, +X is forward from the player start): a 120 m square floor, a ring wall, cover blocks, two enemy spawn
-regions, a raised boss platform at the far end, a nav mesh over everything and a gate back to the test map.
+regions, a raised boss platform at the far end, a nav mesh over everything and a gate back to the Sundered Reach.
 """
 import unreal
 
 MAP = "/Game/DarkAge/Maps/Lvl_Hollow"
-BACK = "/Game/ThirdPerson/Lvl_ThirdPerson"
+BACK = "/Game/DarkAge/Maps/Lvl_SunderedReach"
 CUBE = unreal.load_asset("/Game/LevelPrototyping/Meshes/SM_Cube")
 CYL = unreal.load_asset("/Game/LevelPrototyping/Meshes/SM_Cylinder")
 GRID = unreal.load_asset("/Game/LevelPrototyping/Materials/MI_PrototypeGrid_Gray")
@@ -160,8 +160,8 @@ if True:
         region.set_editor_property("region_name", "Region_Hollow")
         region.set_editor_property("radius", 1800.0)
 
-    # Way back to the test map, beside the player start.
-    gate = spawn(unreal.DALevelGate, (-5400, 0, 300), label="Gate_ToTestMap")
+    # Way back to the Sundered Reach, beside the player start.
+    gate = spawn(unreal.DALevelGate, (-5400, 0, 300), label="Gate_ToSunderedReach")
     gate.set_editor_property("destination_level", unreal.load_asset(BACK))
 
     unreal.log_warning("HOLLOW save=%s" % els.save_current_level())

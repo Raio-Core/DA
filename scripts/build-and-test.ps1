@@ -14,5 +14,6 @@ if (-not $SkipBuild) {
 }
 
 $CmdExe = Join-Path $EngineDir "Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
-& $CmdExe "$ProjectFile" -ExecCmds="Automation RunTests $Filter;Quit" -unattended -nopause -nosplash -NullRHI -nosound -stdout -TestExit="Automation Test Queue Empty"
+# An empty engine map: the tests build their own worlds, and the startup map is the whole 8 km world.
+& $CmdExe "$ProjectFile" /Engine/Maps/Entry -ExecCmds="Automation RunTests $Filter;Quit" -unattended -nopause -nosplash -NullRHI -nosound -stdout -TestExit="Automation Test Queue Empty"
 exit $LASTEXITCODE

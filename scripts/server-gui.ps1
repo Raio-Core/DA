@@ -39,7 +39,6 @@ $MapBox.Location = New-Object System.Drawing.Point(60, 48)
 $MapBox.Size = New-Object System.Drawing.Size(170, 26)
 $MapBox.DropDownStyle = "DropDownList"
 [void]$MapBox.Items.Add("Lvl_SunderedReach")
-[void]$MapBox.Items.Add("Lvl_Hollow")
 $MapBox.SelectedIndex = 0
 $Form.Controls.Add($MapBox)
 
