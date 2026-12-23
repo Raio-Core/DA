@@ -5,6 +5,7 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
 #include "Blueprint/WidgetTree.h"
+#include "Combat/DACombatHudSettings.h"
 #include "Combat/DALockOnComponent.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
@@ -30,7 +31,9 @@
 #include "DAUISettings.h"
 #include "GameFramework/PlayerController.h"
 #include "Guide/DAUIGuideSubsystem.h"
+#include "Items/DAEquipmentComponent.h"
 #include "Items/DAInventoryComponent.h"
+#include "Loop/DAUILoopText.h"
 #include "World/DAWorldEnvironment.h"
 #include "DAUIWidgets.h"
 
@@ -70,6 +73,11 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 		PostureText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 12);
 		Vitals->AddChildToVerticalBox(PostureText);
 		PostureBar = MakeBar(*WidgetTree, Vitals, 320.f, 8.f, DAUIBuild::EBar::Stamina, FLinearColor(0.92f, 0.55f, 0.18f));
+		ShieldDurabilityText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 12);
+		ShieldDurabilityText->SetVisibility(ESlateVisibility::Collapsed);
+		Vitals->AddChildToVerticalBox(ShieldDurabilityText);
+		ShieldDurabilityBar = MakeBar(*WidgetTree, Vitals, 320.f, 8.f, DAUIBuild::EBar::Shield, FDACombatHudSettings::Get().ShieldColor);
+		ShieldDurabilityBar->SetVisibility(ESlateVisibility::Collapsed);
 		ManaBar = MakeBar(*WidgetTree, Vitals, 320.f, 8.f, DAUIBuild::EBar::Mana, FLinearColor(0.4f, 0.35f, 0.85f));
 		ManaBar->SetVisibility(ESlateVisibility::Collapsed);
 		CombatStatusText = DAUIBuild::BoldText(*WidgetTree, FText::GetEmpty(), 14);
@@ -299,6 +307,36 @@ void UDAUIHud::UpdateTracker()
 	}
 }
 
+void UDAUIHud::UpdateShieldDurability(const ADAPlayerState& PlayerState, const UAbilitySystemComponent& AbilitySystem)
+{
+	if (!ShieldDurabilityBar || !ShieldDurabilityText)
+	{
+		return;
+	}
+	const FDACombatHudSettings& Settings = FDACombatHudSettings::Get();
+	const UDAEquipmentComponent* Equipment = PlayerState.GetEquipmentComponent();
+	const int32 ShieldSlot = Equipment ? Equipment->GetShieldSlot() : INDEX_NONE;
+	const int32 MaxDurability = ShieldSlot == INDEX_NONE ? 0 : Equipment->GetSlotMaxDurability(ShieldSlot);
+	const int32 Durability = ShieldSlot == INDEX_NONE ? 0 : Equipment->GetSlotDurability(ShieldSlot);
+	const bool bLow = DAUIHudLogic::IsShieldLow(Durability, MaxDurability, Settings.ShieldLowFraction);
+	const bool bShow = DAUIHudLogic::ShowShieldDurability(Settings.ShieldDurability, MaxDurability,
+		AbilitySystem.HasMatchingGameplayTag(DAGameplayTags::State_Blocking), bLow);
+
+	ShieldDurabilityBar->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	ShieldDurabilityText->SetVisibility(bShow && Settings.bShowShieldNumbers ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	if (!bShow)
+	{
+		return;
+	}
+	ShieldDurabilityBar->SetPercent(DAUIHudLogic::Fraction(static_cast<float>(Durability), static_cast<float>(MaxDurability)));
+	ShieldDurabilityBar->SetFillColorAndOpacity(bLow ? Settings.ShieldLowColor : Settings.ShieldColor);
+	const FText Name = DAUILoopText::ItemName(this, Equipment->GetEquippedItem(ShieldSlot));
+	ShieldDurabilityText->SetText(Durability > 0
+		? FText::Format(LOCTEXT("ShieldDurability", "{0} {1} / {2}"), Name, FText::AsNumber(Durability), FText::AsNumber(MaxDurability))
+		: FText::Format(LOCTEXT("ShieldBroken", "{0} - broken"), Name));
+	ShieldDurabilityText->SetColorAndOpacity(FSlateColor(bLow ? Settings.ShieldLowColor : DAUIBuild::TextColor()));
+}
+
 void UDAUIHud::PushToast(const FText& Message, float DurationSeconds)
 {
 	if (ToastText && ToastBox)
@@ -419,6 +457,7 @@ void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		PostureBar->SetPercent(DAUIHudLogic::Fraction(Posture, MaxPosture));
 		PostureText->SetText(FText::Format(LOCTEXT("Posture", "Posture {0} / {1}"), FText::AsNumber(FMath::FloorToInt(Posture)), FText::AsNumber(FMath::FloorToInt(MaxPosture))));
 	}
+	UpdateShieldDurability(*PS, *ASC);
 	ManaBar->SetVisibility(MaxMana > 0.f ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	ManaBar->SetPercent(DAUIHudLogic::Fraction(Mana, MaxMana));
 

@@ -8,6 +8,11 @@ const FDACombatTuningSettings& FDACombatTuningSettings::Get(const UDACombatTunin
 	return Override ? Override->Settings : GetDefault<UDACombatSettings>()->Tuning;
 }
 
+const FDACombatHudSettings& FDACombatHudSettings::Get()
+{
+	return GetDefault<UDACombatSettings>()->Hud;
+}
+
 float FDAShieldWear::Get(const TOptional<EDAWeaponKind>& Kind) const
 {
 	if (!Kind.IsSet())

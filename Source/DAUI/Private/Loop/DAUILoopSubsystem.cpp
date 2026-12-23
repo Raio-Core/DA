@@ -16,6 +16,7 @@
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Interaction/DAInteractable.h"
+#include "Items/DAEquipmentComponent.h"
 #include "Items/DAInventoryComponent.h"
 #include "Loop/DALoopEvents.h"
 #include "Loop/DAUILoopFeed.h"
@@ -305,6 +306,12 @@ void UDAUILoopSubsystem::BindPlayer(ADAPlayerState* PS)
 		Inventory->OnCraftStarted.AddUniqueDynamic(this, &UDAUILoopSubsystem::HandleCraftStarted);
 		Inventory->OnCraftFinished.AddUniqueDynamic(this, &UDAUILoopSubsystem::HandleCraftFinished);
 	}
+	if (UDAEquipmentComponent* Gear = PS->GetEquipmentComponent())
+	{
+		Gear->OnRepairStarted.AddUniqueDynamic(this, &UDAUILoopSubsystem::HandleRepairStarted);
+		Gear->OnRepairFinished.AddUniqueDynamic(this, &UDAUILoopSubsystem::HandleRepairFinished);
+		Gear->OnRepairRejected.AddUniqueDynamic(this, &UDAUILoopSubsystem::HandleRepairRejected);
+	}
 	if (UDAWalletComponent* Wallet = PS->GetWalletComponent())
 	{
 		LastCoins = Wallet->GetCoins();
@@ -341,6 +348,12 @@ void UDAUILoopSubsystem::UnbindPlayer()
 		Inventory->OnRequestRejected.RemoveDynamic(this, &UDAUILoopSubsystem::HandleInventoryRejected);
 		Inventory->OnCraftStarted.RemoveDynamic(this, &UDAUILoopSubsystem::HandleCraftStarted);
 		Inventory->OnCraftFinished.RemoveDynamic(this, &UDAUILoopSubsystem::HandleCraftFinished);
+	}
+	if (UDAEquipmentComponent* Gear = PS->GetEquipmentComponent())
+	{
+		Gear->OnRepairStarted.RemoveDynamic(this, &UDAUILoopSubsystem::HandleRepairStarted);
+		Gear->OnRepairFinished.RemoveDynamic(this, &UDAUILoopSubsystem::HandleRepairFinished);
+		Gear->OnRepairRejected.RemoveDynamic(this, &UDAUILoopSubsystem::HandleRepairRejected);
 	}
 	if (UDAWalletComponent* Wallet = PS->GetWalletComponent())
 	{
@@ -414,6 +427,52 @@ void UDAUILoopSubsystem::HandleCraftFinished(FName RecipeId, EDAInventoryResult 
 	if (Window)
 	{
 		Window->MarkDirty();
+	}
+}
+
+void UDAUILoopSubsystem::HandleRepairStarted(int32 EquipSlot, float Seconds)
+{
+	const ADAPlayerState* PS = BoundPlayer.Get();
+	const UDAEquipmentComponent* Gear = PS ? PS->GetEquipmentComponent() : nullptr;
+	if (FeedWidget && Gear)
+	{
+		FeedWidget->StartCraft(FText::Format(LOCTEXT("Mending", "Mending {0}"), DAUILoopText::ItemName(this, Gear->GetEquippedItem(EquipSlot))), Seconds);
+	}
+	if (Window)
+	{
+		Window->MarkDirty();
+	}
+}
+
+void UDAUILoopSubsystem::HandleRepairFinished(int32 EquipSlot, EDARepairResult Result)
+{
+	if (FeedWidget)
+	{
+		FeedWidget->StopCraft();
+	}
+	const ADAPlayerState* PS = BoundPlayer.Get();
+	const UDAEquipmentComponent* Gear = PS ? PS->GetEquipmentComponent() : nullptr;
+	if (Result != EDARepairResult::Success)
+	{
+		HandleRepairRejected(EquipSlot, Result);
+	}
+	else if (Gear)
+	{
+		Feed(FText::Format(LOCTEXT("Mended", "{0} is as good as new."), DAUILoopText::ItemName(this, Gear->GetEquippedItem(EquipSlot))));
+	}
+	if (Window)
+	{
+		Window->MarkDirty();
+	}
+}
+
+void UDAUILoopSubsystem::HandleRepairRejected(int32 EquipSlot, EDARepairResult Reason)
+{
+	const FText Text = DAUIFormat::RepairResult(Reason);
+	Feed(Text, true);
+	if (IsWindowOpen())
+	{
+		Window->SetFeedback(Text, true);
 	}
 }
 

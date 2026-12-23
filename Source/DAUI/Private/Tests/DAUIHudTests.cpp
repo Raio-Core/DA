@@ -30,6 +30,25 @@ bool FDAUIHudFractionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAUIHudShieldTest, "DA.UI.Hud.ShieldDurability", DAUIHudTests::TestFlags)
+bool FDAUIHudShieldTest::RunTest(const FString& Parameters)
+{
+	using EVisibility = EDAShieldHudVisibility;
+	TestFalse(TEXT("half is fine"), DAUIHudLogic::IsShieldLow(50, 100, 0.35f));
+	TestTrue(TEXT("a third is low"), DAUIHudLogic::IsShieldLow(33, 100, 0.35f));
+	TestTrue(TEXT("broken is low"), DAUIHudLogic::IsShieldLow(0, 100, 0.35f));
+	TestFalse(TEXT("no shield is never low"), DAUIHudLogic::IsShieldLow(0, 0, 0.35f));
+
+	TestFalse(TEXT("no shield, no bar"), DAUIHudLogic::ShowShieldDurability(EVisibility::WhileCarried, 0, true, false));
+	TestTrue(TEXT("carried"), DAUIHudLogic::ShowShieldDurability(EVisibility::WhileCarried, 100, false, false));
+	TestFalse(TEXT("switched off"), DAUIHudLogic::ShowShieldDurability(EVisibility::Never, 100, true, true));
+	TestFalse(TEXT("guard down"), DAUIHudLogic::ShowShieldDurability(EVisibility::WhileGuarding, 100, false, true));
+	TestTrue(TEXT("guard up"), DAUIHudLogic::ShowShieldDurability(EVisibility::WhileGuarding, 100, true, false));
+	TestTrue(TEXT("guard down but low"), DAUIHudLogic::ShowShieldDurability(EVisibility::WhileGuardingOrLow, 100, false, true));
+	TestFalse(TEXT("guard down and sound"), DAUIHudLogic::ShowShieldDurability(EVisibility::WhileGuardingOrLow, 100, false, false));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAUIHudDodgeTest, "DA.UI.Hud.DodgeState", DAUIHudTests::TestFlags)
 bool FDAUIHudDodgeTest::RunTest(const FString& Parameters)
 {

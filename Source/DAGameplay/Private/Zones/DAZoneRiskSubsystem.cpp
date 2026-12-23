@@ -284,10 +284,11 @@ ADALootContainer* UDAZoneRiskSubsystem::DropLoot(ADAPlayerState& Victim, ADAPlay
 				continue;
 			}
 			FName Removed;
+			int32 Wear = 0;
 			// bAllowProtected false: even a bug upstream cannot take Tether gear here.
-			if (EquipmentComponent->RemoveFromSlot(Stack.SourceSlot, Removed, false) == EDAEquipmentResult::Success && !Removed.IsNone())
+			if (EquipmentComponent->RemoveFromSlot(Stack.SourceSlot, Removed, false, &Wear) == EDAEquipmentResult::Success && !Removed.IsNone())
 			{
-				Moved.Emplace(true, Stack.SourceSlot, Removed, 1);
+				Moved.Emplace(true, Stack.SourceSlot, Removed, 1, Wear);
 			}
 		}
 	}

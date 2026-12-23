@@ -98,6 +98,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Inventory")
 	int32 CountItem(FName ItemId) const { return Inventory.CountItem(ItemId); }
 
+	/** How many are as new. Traders and quest givers only take these. */
+	UFUNCTION(BlueprintPure, Category = "Inventory")
+	int32 CountUnwornItem(FName ItemId) const { return Inventory.CountUnwornItem(ItemId); }
+
 	UFUNCTION(BlueprintPure, Category = "Inventory")
 	float GetTotalWeight() const;
 
@@ -113,6 +117,9 @@ public:
 	/** Takes items from this inventory. All or nothing. Server only. */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Inventory")
 	EDAInventoryResult RemoveItem(FName ItemId, int32 Count);
+
+	/** RemoveItem that only takes items that are as new. Server only. */
+	EDAInventoryResult RemoveUnwornItem(FName ItemId, int32 Count);
 
 	/**
 	 * Server only, C++ only. Replaces the inventory with Updated, a copy another server system (equipment) has

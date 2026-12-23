@@ -91,7 +91,7 @@ int32 UDAUIMarketPanel::HeldCount(FName ItemId) const
 {
 	const ADAPlayerState* PlayerState = GetDAPlayerState();
 	const UDAInventoryComponent* Inventory = PlayerState ? PlayerState->GetInventoryComponent() : nullptr;
-	return Inventory ? Inventory->CountItem(ItemId) : 0;
+	return Inventory ? Inventory->CountUnwornItem(ItemId) : 0;
 }
 
 UWidget* UDAUIMarketPanel::BuildLayout(UWidgetTree& Tree)

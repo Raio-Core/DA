@@ -30,7 +30,7 @@ Existing types gained small hooks: `FDARegionalMarket::ExportSaveRecord`/`Import
 | Record | Key | Holds |
 |--------|-----|-------|
 | `World/Checkpoint` | fixed | Every region's market, every online player, players who logged out since the last checkpoint, and world sections. |
-| `Players/<key>` | the player's stable ID | That player's slots (item ID + count), coin and player sections. |
+| `Players/<key>` | the player's stable ID | That player's slots (item ID, count, wear), coin and player sections. |
 
 A market record is its open orders (owner, item ID, side, price, quantity, remaining, time order), every trader's
 uncollected claims (coin and items from sales, refunds and cancels), the order and time counters, fee and tax totals,
@@ -161,6 +161,8 @@ Saves->RegisterWorldSection(TEXT("NpcSimulation"), 1, Capture, Apply);
 ```
 
 - A section carries its own version; the handler migrates its own old versions.
+- Wear on bag items is a section the codec itself writes and reads (`DAItemWear`: slot, item ID, wear), only when something is
+  worn. Records from before it load as unworn, so `PlayerSchemaVersion` did not change.
 - A section with no handler (code removed, or not loaded yet) is carried through saves unchanged.
 - A handler registered after load still gets its saved data.
 - If applying a section fails, the saved bytes are kept and win over the next capture, so nothing is overwritten.

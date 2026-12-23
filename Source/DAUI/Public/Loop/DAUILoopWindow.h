@@ -26,7 +26,7 @@ enum class EDAUILoopMode : uint8
 /**
  * The small window the first playable loop opens from the world: a crafting station's recipes, a merchant's lines, or
  * a dead player's remains. Built in C++ like the other screens; reads replicated state only and sends nothing but
- * the components' Request* calls (craft, buy, sell, take), so the server decides everything.
+ * the components' Request* calls (craft, repair, buy, sell, take), so the server decides everything.
  * Opened and closed by UDAUILoopSubsystem.
  */
 UCLASS()
@@ -63,6 +63,8 @@ private:
 
 	void Redraw();
 	void DrawCrafting();
+	/** Worn-down gear the player has on, when this station does repairs. Row index = equipment slot. */
+	void DrawRepairs();
 	void DrawMerchant();
 	void DrawLoot();
 

@@ -54,10 +54,12 @@ abilities list the lockout tags as blocking, so the owning client refuses them t
   takes `MinStaminaToGuard` (10). `UDAAbilitySystemComponent::StepGuardDrain`, on the server's stamina timer.
 - **A shield** is an off-hand item tagged `Item.Gear.Shield`. It absorbs `ShieldDamageMitigation` (0.9) instead of
   `BlockDamageMitigation` (0.75), which any weapon or bare hands still get.
-- **Durability** is the worn item's own (`UDAEquipmentComponent`): `MaxDurability` on the item, 100 wood and 180 iron, 0 = never
-  breaks. Each blocked hit takes `ShieldWearPerHit` for the attacker's weapon class (unarmed 1, dagger 2, sword 4, axe 8, spear 4,
+- **Durability** belongs to the item, worn or in a bag (see [Wear](06-Items-and-Inventory.md#wear-and-repair)): `MaxDurability`,
+  100 wood and 180 iron, 0 = never breaks. Each blocked hit takes `ShieldWearPerHit` for the attacker's weapon class (unarmed 1, dagger 2, sword 4, axe 8, spear 4,
   bow 2, staff 5, enemies and animals 4), times `HeavyShieldWearMultiplier` (2). A parry costs the shield nothing. At 0 it
   protects no better than no shield until repaired.
+- **On the HUD:** a bar under posture with the shield's name and points left, in a warning colour when low. When it shows, the
+  numbers and the colours are under **HUD** in the combat settings (`FDACombatHudSettings`).
 - **Guard break:** when stamina or the shield reaches 0 (by a hit, or by holding on too long unless `bHoldingToExhaustionBreaksGuard`
   is off), the guard drops and the defender reels for `GuardBreakStaggerSeconds` (1.2) with `State.GuardBroken` and the same
   `State.Lockout.*` tags as a parry stagger, each with its own switch. A held button does not raise the guard again: press afresh.
@@ -101,8 +103,10 @@ numbers for that class only. Code reads them with `FDACombatTuningSettings::Get(
 - No revive or execution animations yet.
 - No stagger montage or sound is assigned yet, and animals have no stagger clip in `CreatureLooks.json`: their swing just stops.
 - A riposte has no animation, sound or number of its own.
-- Nothing on screen shows a shield's durability, and nothing in the UI calls `RequestRepairSlot`.
-- Gear durability lives on the worn slot, not on the item: taking a shield off and putting it back on, or logging out, restores it.
+- Only blocked hits wear anything: weapons and armour have durability but nothing takes it yet.
+- Worn equipment is not in player saves at all, so what a player has on (and its wear) does not come back after a restart.
+  Items in the bags do, wear included.
+- NPC smiths do not repair for coin; players mend their own gear at a forge.
 - Enemies don't guard, so only players' guards break.
 - No guard break montage or sound is assigned yet.
 - The dodge has no cooldown (GDD: 1.0 s).

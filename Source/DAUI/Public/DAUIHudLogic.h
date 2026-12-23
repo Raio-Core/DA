@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Combat/DACombatHudSettings.h"
 #include "World/DAWeather.h"
 #include "World/DAWorldTime.h"
 
@@ -11,6 +12,12 @@ namespace DAUIHudLogic
 {
 	/** Current / Max clamped to 0..1. A zero, negative or NaN max gives 0 so a bar never shows garbage. */
 	DAUI_API float Fraction(float Current, float Max);
+
+	/** The shield is at or below the warning mark. Never for an indestructible one (Max 0). */
+	DAUI_API bool IsShieldLow(int32 Durability, int32 MaxDurability, float LowFraction);
+
+	/** Whether the shield durability bar is on screen. No shield, or one that never wears (MaxDurability 0), shows nothing. */
+	DAUI_API bool ShowShieldDurability(EDAShieldHudVisibility Visibility, int32 MaxDurability, bool bGuarding, bool bLow);
 
 	enum class EDodgeState : uint8
 	{

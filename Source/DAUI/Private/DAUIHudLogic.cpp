@@ -13,6 +13,26 @@ namespace DAUIHudLogic
 		return FMath::Clamp(Current / Max, 0.f, 1.f);
 	}
 
+	bool IsShieldLow(int32 Durability, int32 MaxDurability, float LowFraction)
+	{
+		return MaxDurability > 0 && Fraction(static_cast<float>(Durability), static_cast<float>(MaxDurability)) <= LowFraction;
+	}
+
+	bool ShowShieldDurability(EDAShieldHudVisibility Visibility, int32 MaxDurability, bool bGuarding, bool bLow)
+	{
+		if (MaxDurability <= 0)
+		{
+			return false;
+		}
+		switch (Visibility)
+		{
+		case EDAShieldHudVisibility::WhileCarried: return true;
+		case EDAShieldHudVisibility::WhileGuarding: return bGuarding;
+		case EDAShieldHudVisibility::WhileGuardingOrLow: return bGuarding || bLow;
+		default: return false;
+		}
+	}
+
 	EDodgeState ResolveDodgeState(bool bInvulnerable, bool bDodging)
 	{
 		if (bInvulnerable)

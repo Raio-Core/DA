@@ -3,10 +3,12 @@
 #include "Items/DAEquipmentComponent.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
+#include "Crafting/DACraftingStation.h"
 #include "DAGameplay.h"
-#include "DAPlayerState.h"
-#include "Economy/DAWalletComponent.h"
+#include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerState.h"
 #include "GameplayEffect.h"
 #include "Items/DAInventory.h"
 #include "Items/DAInventoryComponent.h"
@@ -16,6 +18,10 @@
 #include "Items/DAItemTags.h"
 #include "Items/DAWeaponTypes.h"
 #include "Net/UnrealNetwork.h"
+#include "Skills/DASkillActivities.h"
+#include "Skills/DASkillComponent.h"
+#include "Skills/DASkillSettings.h"
+#include "TimerManager.h"
 
 UDAEquipmentComponent::UDAEquipmentComponent(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
@@ -32,7 +38,6 @@ void UDAEquipmentComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAEquipmentComponent, Equipment, COND_OwnerOnly, REPNOTIFY_Always);
 	// Everyone else gets appearance IDs for visible slots. The owner already has the full copy.
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAEquipmentComponent, AppearanceItems, COND_SkipOwner, REPNOTIFY_Always);
-	DOREPLIFETIME_CONDITION(UDAEquipmentComponent, SlotDurabilities, COND_OwnerOnly);
 }
 
 void UDAEquipmentComponent::BeginPlay()
@@ -47,6 +52,10 @@ void UDAEquipmentComponent::BeginPlay()
 
 void UDAEquipmentComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (const UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(RepairTimerHandle);
+	}
 	if (HasServerAuthority())
 	{
 		RemoveAllSlotEffects();
@@ -212,7 +221,7 @@ EDAEquipmentResult UDAEquipmentComponent::MoveEquipped(int32 FromSlot, int32 ToS
 	});
 }
 
-EDAEquipmentResult UDAEquipmentComponent::RemoveFromSlot(int32 SlotIndex, FName& OutItemId, bool bAllowProtected)
+EDAEquipmentResult UDAEquipmentComponent::RemoveFromSlot(int32 SlotIndex, FName& OutItemId, bool bAllowProtected, int32* OutWear)
 {
 	OutItemId = NAME_None;
 	if (!bAllowProtected && FDAEquipment::IsProtectedSlot(GetLayout(), SlotIndex))
@@ -220,13 +229,18 @@ EDAEquipmentResult UDAEquipmentComponent::RemoveFromSlot(int32 SlotIndex, FName&
 		return EDAEquipmentResult::Protected;
 	}
 	FName Removed;
+	int32 RemovedWear = 0;
 	const EDAEquipmentResult Result = RunServerChange(false, [&](const FDAItemCatalog&, FDAEquipment& Equip, FDAInventory&)
 	{
-		return Equip.RemoveFromSlot(SlotIndex, Removed);
+		return Equip.RemoveFromSlot(SlotIndex, Removed, &RemovedWear);
 	});
 	if (Result == EDAEquipmentResult::Success)
 	{
 		OutItemId = Removed;
+		if (OutWear)
+		{
+			*OutWear = RemovedWear;
+		}
 	}
 	return Result;
 }
@@ -246,14 +260,14 @@ void UDAEquipmentComponent::CommitEquipment(const FDAEquipment& NewEquipment)
 		NewStatActive.Init(false, NewEquipment.NumSlots());
 	}
 
-	// Slots whose item changed, and slots whose gear effects need redoing (item changed, or a Tether item
+	// Slots whose item (or its wear) changed, and slots whose gear effects need redoing (item changed, or a Tether item
 	// started or stopped standing in for an empty regular slot).
 	TArray<int32, TInlineAllocator<4>> Changed;
 	TArray<int32, TInlineAllocator<4>> StatsChanged;
 	for (int32 Index = 0; Index < NewEquipment.NumSlots(); ++Index)
 	{
 		const bool bItemChanged = NewEquipment.Items[Index] != Equipment.Items[Index];
-		if (bItemChanged)
+		if (bItemChanged || NewEquipment.GetWear(Index) != Equipment.GetWear(Index))
 		{
 			Changed.Add(Index);
 		}
@@ -264,24 +278,6 @@ void UDAEquipmentComponent::CommitEquipment(const FDAEquipment& NewEquipment)
 	}
 	Equipment = NewEquipment;
 	StatActiveSlots = NewStatActive;
-
-	const FDAItemCatalog* Catalog = GetCatalog();
-	if (SlotDurabilities.Num() != Equipment.NumSlots())
-	{
-		SlotDurabilities.Init(0, Equipment.NumSlots());
-	}
-	for (const int32 Index : Changed)
-	{
-		if (Equipment.Items[Index].IsNone())
-		{
-			SlotDurabilities[Index] = 0;
-		}
-		else
-		{
-			const UDAItemDefinition* Def = Catalog ? Catalog->FindItemDefinition(Equipment.Items[Index]) : nullptr;
-			SlotDurabilities[Index] = Def ? Def->MaxDurability : 100;
-		}
-	}
 
 	// Apply the new gear effects before removing the old ones. Removing first would briefly lower max values and
 	// clamp current Health (and the like) down, so swapping a helm for an equal one would cost health.
@@ -450,7 +446,7 @@ void UDAEquipmentComponent::OnRep_Equipment(const FDAEquipment& OldEquipment)
 	const int32 Num = FMath::Max(OldEquipment.NumSlots(), Equipment.NumSlots());
 	for (int32 Index = 0; Index < Num; ++Index)
 	{
-		if (OldEquipment.GetItem(Index) != Equipment.GetItem(Index))
+		if (OldEquipment.GetItem(Index) != Equipment.GetItem(Index) || OldEquipment.GetWear(Index) != Equipment.GetWear(Index))
 		{
 			OnSlotChanged.Broadcast(Index);
 		}
@@ -542,7 +538,7 @@ void UDAEquipmentComponent::UpdateArmourTag()
 
 int32 UDAEquipmentComponent::GetSlotDurability(int32 EquipSlot) const
 {
-	return SlotDurabilities.IsValidIndex(EquipSlot) ? SlotDurabilities[EquipSlot] : 0;
+	return FDADurabilityRules::Remaining(Equipment.GetWear(EquipSlot), GetSlotMaxDurability(EquipSlot));
 }
 
 int32 UDAEquipmentComponent::GetSlotMaxDurability(int32 EquipSlot) const
@@ -569,61 +565,174 @@ float UDAEquipmentComponent::GetSlotEffectiveness(int32 EquipSlot) const
 
 bool UDAEquipmentComponent::ApplySlotWear(int32 EquipSlot, int32 Amount)
 {
-	if (!HasServerAuthority() || !Equipment.Items.IsValidIndex(EquipSlot) || Equipment.Items[EquipSlot].IsNone())
+	if (!HasServerAuthority() || Equipment.IsSlotEmpty(EquipSlot))
 	{
 		return false;
-	}
-	if (SlotDurabilities.Num() != Equipment.NumSlots())
-	{
-		SlotDurabilities.Init(0, Equipment.NumSlots());
 	}
 	const int32 MaxDur = GetSlotMaxDurability(EquipSlot);
 	if (MaxDur <= 0)
 	{
 		return false;
 	}
-	const int32 Updated = FDADurabilityRules::ApplyWear(SlotDurabilities[EquipSlot], MaxDur, Amount);
-	if (Updated == SlotDurabilities[EquipSlot])
+	const int32 Current = GetSlotDurability(EquipSlot);
+	const int32 Updated = FDADurabilityRules::ApplyWear(Current, MaxDur, Amount);
+	if (Updated == Current)
 	{
 		return false;
 	}
-	SlotDurabilities[EquipSlot] = Updated;
+	Equipment.SetWear(EquipSlot, MaxDur - Updated);
 	OnSlotChanged.Broadcast(EquipSlot);
 	return true;
 }
 
-bool UDAEquipmentComponent::ServerRepairSlot(int32 EquipSlot, UDAWalletComponent* Wallet, int32 CostPerPoint)
+// ---- Repair ----
+
+EDARepairResult UDAEquipmentComponent::CheckRepair(int32 EquipSlot, FDARepairQuote& OutQuote) const
 {
-	if (!HasServerAuthority() || !Equipment.Items.IsValidIndex(EquipSlot) || Equipment.Items[EquipSlot].IsNone())
+	const EDARepairResult Result = CheckRepairIgnoringBusy(EquipSlot, OutQuote);
+	const UDAInventoryComponent* InventoryComponent = GetInventoryComponent();
+	const bool bBusy = IsRepairing() || (InventoryComponent && InventoryComponent->IsCrafting());
+	return Result == EDARepairResult::Success && bBusy ? EDARepairResult::Busy : Result;
+}
+
+EDARepairResult UDAEquipmentComponent::CheckRepairIgnoringBusy(int32 EquipSlot, FDARepairQuote& OutQuote) const
+{
+	OutQuote = FDARepairQuote();
+	const FDAItemCatalog* Catalog = GetCatalog();
+	const UDAInventoryComponent* InventoryComponent = GetInventoryComponent();
+	if (!Catalog || !InventoryComponent)
 	{
-		return false;
+		return EDARepairResult::NotRepairable;
 	}
-	const int32 MaxDur = GetSlotMaxDurability(EquipSlot);
-	const int32 CurDur = GetSlotDurability(EquipSlot);
-	if (MaxDur <= 0 || CurDur >= MaxDur)
+
+	const FDARepairTuning& Tuning = FDARepairTuning::Get();
+	const UDASkillComponent* Skills = Tuning.RepairSkill.IsNone() ? nullptr : UDASkillComponent::FindFor(GetOwner());
+	const int32 SkillLevel = Skills ? Skills->GetSkillLevel(Tuning.RepairSkill) : 0;
+	const EDARepairResult Quoted = FDARepairRules::Quote(*Catalog, Equipment.GetItem(EquipSlot), Equipment.GetWear(EquipSlot), SkillLevel, Tuning, OutQuote);
+	if (Quoted != EDARepairResult::Success)
 	{
-		return false;
+		return Quoted;
 	}
-	const int32 Cost = FDADurabilityRules::ComputeRepairCost(CurDur, MaxDur, CostPerPoint);
-	if (Cost > 0)
+
+	if (Tuning.Station.IsValid())
 	{
-		if (!Wallet || !Wallet->RemoveCoins(Cost))
+		// Gear lives on the player state; what stands at the forge is its pawn.
+		const APlayerState* PlayerState = Cast<APlayerState>(GetOwner());
+		const AActor* Body = PlayerState ? PlayerState->GetPawn() : nullptr;
+		if (!Body || !FDACraftingRules::FindStationInReach(*Body, Tuning.Station))
 		{
-			return false;
+			return EDARepairResult::MissingStation;
 		}
 	}
-	if (SlotDurabilities.Num() != Equipment.NumSlots())
+	if (!Tuning.RepairSkill.IsNone() && Tuning.RequiredSkillLevel > 1 && SkillLevel < Tuning.RequiredSkillLevel)
 	{
-		SlotDurabilities.Init(0, Equipment.NumSlots());
+		return EDARepairResult::SkillTooLow;
 	}
-	SlotDurabilities[EquipSlot] = MaxDur;
-	OnSlotChanged.Broadcast(EquipSlot);
-	return true;
+	for (const FDAItemAmount& Material : OutQuote.Materials)
+	{
+		if (InventoryComponent->CountItem(Material.GetItemId()) < Material.Count)
+		{
+			return EDARepairResult::MissingMaterials;
+		}
+	}
+	return EDARepairResult::Success;
 }
 
 void UDAEquipmentComponent::RequestRepairSlot_Implementation(int32 EquipSlot)
 {
-	ADAPlayerState* PS = Cast<ADAPlayerState>(GetOwner());
-	UDAWalletComponent* Wallet = PS ? PS->GetWalletComponent() : nullptr;
-	ServerRepairSlot(EquipSlot, Wallet, 2);
+	EnsureServerInitialized();
+
+	FDARepairQuote Quote;
+	const EDARepairResult Check = CheckRepair(EquipSlot, Quote);
+	if (Check != EDARepairResult::Success)
+	{
+		UE_LOG(LogDAGameplay, Verbose, TEXT("%s: rejected repair (%s)"), *GetNameSafe(GetOwner()), *UEnum::GetValueAsString(Check));
+		ClientRepairRejected(EquipSlot, Check);
+		return;
+	}
+
+	RepairingSlot = EquipSlot;
+	RepairingItem = Equipment.GetItem(EquipSlot);
+	RepairingWear = Equipment.GetWear(EquipSlot);
+	OnRepairStarted.Broadcast(EquipSlot, Quote.Seconds);
+	ClientRepairStarted(EquipSlot, Quote.Seconds);
+
+	UWorld* World = GetWorld();
+	if (Quote.Seconds <= 0.f || !World)
+	{
+		FinishRepair();
+		return;
+	}
+	World->GetTimerManager().SetTimer(RepairTimerHandle, this, &UDAEquipmentComponent::FinishRepair, Quote.Seconds, false);
+}
+
+void UDAEquipmentComponent::FinishRepair()
+{
+	const int32 EquipSlot = RepairingSlot;
+	RepairingSlot = INDEX_NONE;
+	RepairTimerHandle.Invalidate();
+	if (!HasServerAuthority() || EquipSlot == INDEX_NONE)
+	{
+		return;
+	}
+
+	// Anything may have changed while the timer ran, so check from scratch. Nothing has been spent yet.
+	FDARepairQuote Quote;
+	EDARepairResult Result = EDARepairResult::Interrupted;
+	if (Equipment.GetItem(EquipSlot) == RepairingItem && Equipment.GetWear(EquipSlot) == RepairingWear)
+	{
+		Result = CheckRepairIgnoringBusy(EquipSlot, Quote);
+	}
+	if (Result == EDARepairResult::Success)
+	{
+		UDAInventoryComponent* InventoryComponent = GetInventoryComponent();
+		FDAInventory Updated = InventoryComponent->GetInventory();
+		if (Updated.Exchange(*GetCatalog(), Quote.Materials, {}) != EDAInventoryResult::Success
+			|| InventoryComponent->CommitServerInventory(Updated) != EDAInventoryResult::Success)
+		{
+			Result = EDARepairResult::MissingMaterials;
+		}
+	}
+	if (Result == EDARepairResult::Success)
+	{
+		Equipment.SetWear(EquipSlot, 0);
+		OnSlotChanged.Broadcast(EquipSlot);
+
+		// Counted like a craft of the same length.
+		UDASkillComponent* Skills = FDARepairTuning::Get().bTrainsSkill ? UDASkillComponent::FindFor(GetOwner()) : nullptr;
+		if (Skills)
+		{
+			const FDASkillRules& Rules = UDASkillSettings::Get().Rules;
+			const FName Activity = DASkillActivities::ForRepair();
+			Skills->ServerRecordUse(MakeArrayView(&Activity, 1), Quote.BaseSeconds * Rules.ChallengePerCraftSecond,
+				FMath::Max(1.f, Quote.BaseSeconds / FMath::Max(0.1f, Rules.CraftSecondsPerUse)), NAME_None);
+		}
+	}
+	OnRepairFinished.Broadcast(EquipSlot, Result);
+	ClientRepairFinished(EquipSlot, Result);
+}
+
+void UDAEquipmentComponent::ClientRepairStarted_Implementation(int32 EquipSlot, float Seconds)
+{
+	if (HasServerAuthority())
+	{
+		return; // Listen-server host already broadcast this.
+	}
+	RepairingSlot = EquipSlot;
+	OnRepairStarted.Broadcast(EquipSlot, Seconds);
+}
+
+void UDAEquipmentComponent::ClientRepairFinished_Implementation(int32 EquipSlot, EDARepairResult Result)
+{
+	if (HasServerAuthority())
+	{
+		return;
+	}
+	RepairingSlot = INDEX_NONE;
+	OnRepairFinished.Broadcast(EquipSlot, Result);
+}
+
+void UDAEquipmentComponent::ClientRepairRejected_Implementation(int32 EquipSlot, EDARepairResult Reason)
+{
+	OnRepairRejected.Broadcast(EquipSlot, Reason);
 }

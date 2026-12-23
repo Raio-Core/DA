@@ -115,7 +115,7 @@ the result as a line on their HUD (`UDAInteractionComponent::ServerNotify`).
 
 Combat: Brawling, Daggers, Swords, Axes, Spears, Archery, Staves (one per weapon kind, 60 XP per hit, challenge from
 the target). Gathering: Woodcutting (trees, challenge 10), Mining (rock 10, salt 20, iron 35), Herbalism (herbs 10).
-Crafting: Smithing, Leatherworking, Woodworking, Cooking, each trained by its preset recipes (100 XP per use,
+Crafting: Smithing (also trained by repairing gear), Leatherworking, Woodworking, Cooking, each trained by its preset recipes (100 XP per use,
 challenge from craft time). Checks: Lockpicking (90 XP per try, challenge from the lock), Haggling (90); Mining also trains by dowsing and Herbalism by bandaging (40 each). The level adds to the d20
 (+1 per 10 levels, at most +12, Project Settings > DarkAge World Dice) instead of scaling an effect. Total cap 600 points: about six skills at the top, or a broad spread.
 
