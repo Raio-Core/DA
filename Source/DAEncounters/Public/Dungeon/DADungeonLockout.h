@@ -43,11 +43,11 @@ struct DAENCOUNTERS_API FDADungeonLockoutRules
 	EDADungeonLockoutClock Clock = EDADungeonLockoutClock::WhicheverFirst;
 
 	/** Real hours since the boss died. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lockout", meta = (EditCondition = "bLockout && Clock != EDADungeonLockoutClock::WorldTime", ClampMin = "0", Units = "h"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lockout", meta = (EditCondition = "bLockout && Clock != EDADungeonLockoutClock::WorldTime", ClampMin = "0", Units = "Hours"))
 	float RealHours = 20.f;
 
 	/** In-game days since the boss died. 7 = one in-game week. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lockout", meta = (EditCondition = "bLockout && Clock != EDADungeonLockoutClock::RealTime", ClampMin = "0", Units = "days"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lockout", meta = (EditCondition = "bLockout && Clock != EDADungeonLockoutClock::RealTime", ClampMin = "0"))
 	float WorldDays = 7.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Lockout", meta = (EditCondition = "bLockout"))
