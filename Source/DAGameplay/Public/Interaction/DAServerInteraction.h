@@ -21,6 +21,8 @@ enum class EDAInteractResult : uint8
 	OutOfRange,
 	/** The player is dead, downed or has no pawn. */
 	NotAlive,
+	/** A skill check was made and lost. The try is spent; nothing else changed. */
+	CheckFailed,
 	/** Used up, already taken, or not ready again yet. */
 	NotAvailable,
 	/** The items would not fit in the player's inventory. */
@@ -60,6 +62,7 @@ public:
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnServerInteractedNative, ADAPlayerState& /*Player*/, AActor& /*Target*/, EDAInteractResult /*Result*/);
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnInteractResult, AActor*, Target, EDAInteractResult, Result);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnInteractNotice, const FText&, Text, bool, bBad);
 
 /**
  * A player's one channel for using world actors that change server state. Lives on ADAPlayerState.
@@ -90,6 +93,13 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Interaction")
 	FDAOnInteractResult OnInteractResult;
 
+	/** Server: one line for this player alone, such as the dice they just rolled. bBad colours it as a setback. */
+	void ServerNotify(const FText& Text, bool bBad = false);
+
+	/** Fires on the owning client for each line the server sent it. */
+	UPROPERTY(BlueprintAssignable, Category = "Interaction")
+	FDAOnInteractNotice OnNotice;
+
 	/** Smallest gap between two requests, in seconds. */
 	UPROPERTY(EditDefaultsOnly, Category = "Interaction", meta = (ClampMin = "0.0", Units = "s"))
 	float MinRequestInterval = 0.25f;
@@ -100,6 +110,9 @@ private:
 
 	UFUNCTION(Client, Unreliable)
 	void Client_InteractResult(AActor* Target, EDAInteractResult Result);
+
+	UFUNCTION(Client, Reliable)
+	void Client_Notice(const FText& Text, bool bBad);
 
 	double LastRequestTime = -1.0e9;
 };

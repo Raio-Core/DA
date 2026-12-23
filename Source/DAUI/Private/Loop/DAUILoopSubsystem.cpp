@@ -313,6 +313,7 @@ void UDAUILoopSubsystem::BindPlayer(ADAPlayerState* PS)
 	if (UDAInteractionComponent* Interaction = PS->GetInteractionComponent())
 	{
 		Interaction->OnInteractResult.AddUniqueDynamic(this, &UDAUILoopSubsystem::HandleInteractResult);
+		Interaction->OnNotice.AddUniqueDynamic(this, &UDAUILoopSubsystem::HandleInteractNotice);
 	}
 	if (UDAShopperComponent* Shopper = PS->GetShopperComponent())
 	{
@@ -348,6 +349,7 @@ void UDAUILoopSubsystem::UnbindPlayer()
 	if (UDAInteractionComponent* Interaction = PS->GetInteractionComponent())
 	{
 		Interaction->OnInteractResult.RemoveDynamic(this, &UDAUILoopSubsystem::HandleInteractResult);
+		Interaction->OnNotice.RemoveDynamic(this, &UDAUILoopSubsystem::HandleInteractNotice);
 	}
 	if (UDAShopperComponent* Shopper = PS->GetShopperComponent())
 	{
@@ -432,6 +434,11 @@ void UDAUILoopSubsystem::HandleCoinsChanged(int64 NewCoins)
 void UDAUILoopSubsystem::HandleInteractResult(AActor* Target, EDAInteractResult Result)
 {
 	Feed(DAUILoopText::InteractResult(Result), true);
+}
+
+void UDAUILoopSubsystem::HandleInteractNotice(const FText& Text, bool bBad)
+{
+	Feed(Text, bBad);
 }
 
 void UDAUILoopSubsystem::HandleTrade(const FDAMerchantTradeReport& Report)

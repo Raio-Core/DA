@@ -43,6 +43,19 @@ void UDAInteractionComponent::Client_InteractResult_Implementation(AActor* Targe
 	OnInteractResult.Broadcast(Target, Result);
 }
 
+void UDAInteractionComponent::ServerNotify(const FText& Text, bool bBad)
+{
+	if (GetOwner() && GetOwner()->HasAuthority() && !Text.IsEmpty())
+	{
+		Client_Notice(Text, bBad);
+	}
+}
+
+void UDAInteractionComponent::Client_Notice_Implementation(const FText& Text, bool bBad)
+{
+	OnNotice.Broadcast(Text, bBad);
+}
+
 EDAInteractResult UDAInteractionComponent::ServerTryInteract(AActor* Target)
 {
 	ADAPlayerState* Player = Cast<ADAPlayerState>(GetOwner());
