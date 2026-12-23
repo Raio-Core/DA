@@ -28,7 +28,7 @@ public:
 
 	static constexpr int32 DefaultVaultSlots = 40;
 
-	/** Pure, all-or-nothing item deposit between two FDAInventory structs (testable without a world). */
+	/** Pure, all-or-nothing item deposit between two FDAInventory structs (testable without a world). Items keep their wear. */
 	static EDAInventoryResult TransferItem(const FDAItemCatalog& Catalog, FDAInventory& From, FDAInventory& To, FName ItemId, int32 Count);
 
 	/** Server: deposits Count of ItemId from PlayerInv into the player's bank vault. */

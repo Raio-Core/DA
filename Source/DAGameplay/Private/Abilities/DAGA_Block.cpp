@@ -3,6 +3,7 @@
 #include "Abilities/DAGA_Block.h"
 #include "AbilitySystemComponent.h"
 #include "Combat/DACombatTuning.h"
+#include "DAAttributeSet.h"
 #include "DAGameplayTags.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
@@ -34,7 +35,13 @@ bool UDAGA_Block::CanActivateAbility(const FGameplayAbilitySpecHandle Handle, co
 	const FGameplayTagContainer* SourceTags, const FGameplayTagContainer* TargetTags,
 	FGameplayTagContainer* OptionalRelevantTags) const
 {
-	return Super::CanActivateAbility(Handle, ActorInfo, SourceTags, TargetTags, OptionalRelevantTags);
+	if (!Super::CanActivateAbility(Handle, ActorInfo, SourceTags, TargetTags, OptionalRelevantTags))
+	{
+		return false;
+	}
+	const UAbilitySystemComponent* ASC = ActorInfo ? ActorInfo->AbilitySystemComponent.Get() : nullptr;
+	const UDAAttributeSet* Attributes = ASC ? ASC->GetSet<UDAAttributeSet>() : nullptr;
+	return !Attributes || Attributes->GetStamina() >= FDACombatTuningSettings::Get(CombatTuning).MinStaminaToGuard;
 }
 
 void UDAGA_Block::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,

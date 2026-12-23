@@ -11,6 +11,7 @@
 #include "DAGameplay.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "Items/DAEquipmentComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
 #include "Items/DARecipeDefinition.h"
@@ -207,6 +208,22 @@ EDAInventoryResult UDAInventoryComponent::RemoveItem(FName ItemId, int32 Count)
 	return Result;
 }
 
+EDAInventoryResult UDAInventoryComponent::RemoveUnwornItem(FName ItemId, int32 Count)
+{
+	if (!HasServerAuthority())
+	{
+		return EDAInventoryResult::NoAuthority;
+	}
+	EnsureServerInitialized();
+
+	const EDAInventoryResult Result = Inventory.RemoveUnwornItem(ItemId, Count);
+	if (Result == EDAInventoryResult::Success)
+	{
+		SyncReplicatedSlots();
+	}
+	return Result;
+}
+
 EDAInventoryResult UDAInventoryComponent::CommitServerInventory(const FDAInventory& Updated)
 {
 	if (!HasServerAuthority())
@@ -274,7 +291,9 @@ void UDAInventoryComponent::ServerDiscardFromSlot_Implementation(int32 SlotIndex
 
 void UDAInventoryComponent::ServerRequestCraft_Implementation(const FPrimaryAssetId& RecipeId)
 {
-	if (IsCrafting())
+	// One pair of hands: no craft while a repair is running (UDAEquipmentComponent::CheckRepair is the other way round).
+	const UDAEquipmentComponent* Gear = GetOwner() ? GetOwner()->FindComponentByClass<UDAEquipmentComponent>() : nullptr;
+	if (IsCrafting() || (Gear && Gear->IsRepairing()))
 	{
 		return RejectRequest(TEXT("craft"), EDAInventoryResult::Busy);
 	}

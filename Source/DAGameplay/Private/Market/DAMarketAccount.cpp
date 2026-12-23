@@ -6,7 +6,7 @@
 
 int32 FDAInventoryMarketAccount::CountItem(FName ItemId) const
 {
-	return Inventory.CountItem(ItemId);
+	return Inventory.CountUnwornItem(ItemId);
 }
 
 EDAInventoryResult FDAInventoryMarketAccount::CanAddItem(FName ItemId, int32 Count) const
@@ -21,7 +21,7 @@ EDAInventoryResult FDAInventoryMarketAccount::AddItem(FName ItemId, int32 Count)
 
 EDAInventoryResult FDAInventoryMarketAccount::RemoveItem(FName ItemId, int32 Count)
 {
-	return Inventory.RemoveItem(ItemId, Count);
+	return Inventory.RemoveUnwornItem(ItemId, Count);
 }
 
 int64 FDAInventoryMarketAccount::GetCoins() const

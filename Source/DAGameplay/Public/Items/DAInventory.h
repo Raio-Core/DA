@@ -6,14 +6,14 @@
 #include "Items/DAItemTypes.h"
 #include "DAInventory.generated.h"
 
-/** One inventory slot: an item ID and how many. Empty when Count is 0. */
+/** One inventory slot: an item ID, how many, and how worn they are. Empty when Count is 0. */
 USTRUCT(BlueprintType)
 struct DAGAMEPLAY_API FDAInventorySlot
 {
 	GENERATED_BODY()
 
 	FDAInventorySlot() = default;
-	FDAInventorySlot(FName InItemId, int32 InCount) : ItemId(InItemId), Count(InCount) {}
+	FDAInventorySlot(FName InItemId, int32 InCount, int32 InWear = 0) : ItemId(InItemId), Count(InCount), Wear(InWear) {}
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory")
 	FName ItemId;
@@ -21,10 +21,17 @@ struct DAGAMEPLAY_API FDAInventorySlot
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory")
 	int32 Count = 0;
 
-	bool IsEmpty() const { return Count <= 0 || ItemId.IsNone(); }
-	void Clear() { ItemId = NAME_None; Count = 0; }
+	/**
+	 * Durability these items have lost: 0 = as new. It belongs to the item, so it goes wherever the item goes (worn, bank,
+	 * remains, saves). Only equally worn items share a slot. What is left is FDADurabilityRules::Remaining.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Inventory")
+	int32 Wear = 0;
 
-	bool operator==(const FDAInventorySlot& Other) const { return ItemId == Other.ItemId && Count == Other.Count; }
+	bool IsEmpty() const { return Count <= 0 || ItemId.IsNone(); }
+	void Clear() { ItemId = NAME_None; Count = 0; Wear = 0; }
+
+	bool operator==(const FDAInventorySlot& Other) const { return ItemId == Other.ItemId && Count == Other.Count && Wear == Other.Wear; }
 	bool operator!=(const FDAInventorySlot& Other) const { return !(*this == Other); }
 };
 
@@ -60,7 +67,10 @@ struct DAGAMEPLAY_API FDAInventory
 	bool IsValidSlot(int32 SlotIndex) const { return Slots.IsValidIndex(SlotIndex); }
 
 	/** Total of ItemId across all slots. */
-	int32 CountItem(FName ItemId) const;
+	int32 CountItem(FName ItemId) const { return CountMatching(ItemId, false); }
+
+	/** Total of ItemId that is as new. Traders deal only in these: they keep goods by ID, which would forget the wear. */
+	int32 CountUnwornItem(FName ItemId) const { return CountMatching(ItemId, true); }
 
 	/** Sum of item weights. Items the catalog no longer knows weigh nothing. */
 	float GetTotalWeight(const FDAItemCatalog& Catalog) const;
@@ -70,17 +80,23 @@ struct DAGAMEPLAY_API FDAInventory
 
 	// ---- Queries (same checks as the matching mutation, no change) ----
 
-	EDAInventoryResult CanAddItem(const FDAItemCatalog& Catalog, FName ItemId, int32 Count) const;
+	EDAInventoryResult CanAddItem(const FDAItemCatalog& Catalog, FName ItemId, int32 Count, int32 Wear = 0) const;
 	EDAInventoryResult CanExchange(const FDAItemCatalog& Catalog, TConstArrayView<FDAItemAmount> ToRemove, TConstArrayView<FDAItemAmount> ToAdd) const;
 	EDAInventoryResult CanCraft(const FDAItemCatalog& Catalog, const UDARecipeDefinition& Recipe) const;
 
 	// ---- Mutations (server only) ----
 
-	/** Adds Count of ItemId: tops up existing stacks first, then fills empty slots. All or nothing. */
-	EDAInventoryResult AddItem(const FDAItemCatalog& Catalog, FName ItemId, int32 Count);
+	/** Adds Count of ItemId, each worn by Wear: tops up equally worn stacks first, then fills empty slots. All or nothing. */
+	EDAInventoryResult AddItem(const FDAItemCatalog& Catalog, FName ItemId, int32 Count, int32 Wear = 0);
 
-	/** Removes Count of ItemId from wherever it is held, last slots first. All or nothing. */
-	EDAInventoryResult RemoveItem(FName ItemId, int32 Count);
+	/** Removes Count of ItemId from wherever it is held, last slots first, worn or not. All or nothing. */
+	EDAInventoryResult RemoveItem(FName ItemId, int32 Count) { return RemoveMatching(ItemId, Count, false); }
+
+	/** RemoveItem that only takes items that are as new. For anything that keeps the item by ID and count alone. */
+	EDAInventoryResult RemoveUnwornItem(FName ItemId, int32 Count) { return RemoveMatching(ItemId, Count, true); }
+
+	/** Moves Count of ItemId from one inventory to another, last slots first, each keeping its wear. All or nothing across both. */
+	static EDAInventoryResult Transfer(const FDAItemCatalog& Catalog, FDAInventory& From, FDAInventory& To, FName ItemId, int32 Count);
 
 	/** Removes Count items from one slot. */
 	EDAInventoryResult RemoveFromSlot(int32 SlotIndex, int32 Count);
@@ -88,8 +104,8 @@ struct DAGAMEPLAY_API FDAInventory
 	/**
 	 * Moves Count items from one slot to another.
 	 *  - Empty target: moves them (a partial count splits the stack).
-	 *  - Same item in target: merges, if all of Count fits under the stack size.
-	 *  - Different item in target: swaps the two slots, only when moving the whole source stack.
+	 *  - Same item in target, equally worn: merges, if all of Count fits under the stack size.
+	 *  - Different item (or wear) in target: swaps the two slots, only when moving the whole source stack.
 	 */
 	EDAInventoryResult MoveItem(const FDAItemCatalog& Catalog, int32 FromSlot, int32 ToSlot, int32 Count);
 
@@ -100,5 +116,7 @@ struct DAGAMEPLAY_API FDAInventory
 	EDAInventoryResult Craft(const FDAItemCatalog& Catalog, const UDARecipeDefinition& Recipe);
 
 private:
+	int32 CountMatching(FName ItemId, bool bUnwornOnly) const;
+	EDAInventoryResult RemoveMatching(FName ItemId, int32 Count, bool bUnwornOnly);
 	static bool IsValidRequestCount(int32 Count) { return Count > 0 && Count <= MaxRequestCount; }
 };

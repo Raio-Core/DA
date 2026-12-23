@@ -154,6 +154,26 @@ const UDARecipeDefinition* UDAItemCatalogSubsystem::FindRecipeDefinition(FName R
 	return Found ? Found->Get() : nullptr;
 }
 
+const UDARecipeDefinition* UDAItemCatalogSubsystem::FindRecipeProducing(FName ItemId) const
+{
+	if (ItemId.IsNone())
+	{
+		return nullptr;
+	}
+	const UDARecipeDefinition* Best = nullptr;
+	for (const TPair<FName, TObjectPtr<UDARecipeDefinition>>& Pair : Recipes)
+	{
+		const UDARecipeDefinition* Recipe = Pair.Value.Get();
+		if (Recipe && Recipe->IsWellFormed()
+			&& Recipe->Outputs.ContainsByPredicate([ItemId](const FDAItemAmount& Output) { return Output.GetItemId() == ItemId; })
+			&& (!Best || Recipe->GetRecipeId().LexicalLess(Best->GetRecipeId())))
+		{
+			Best = Recipe;
+		}
+	}
+	return Best;
+}
+
 TArray<FName> UDAItemCatalogSubsystem::GetRecipeIds() const
 {
 	TArray<FName> Ids;

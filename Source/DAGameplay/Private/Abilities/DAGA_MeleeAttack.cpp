@@ -161,6 +161,7 @@ bool UDAGA_MeleeAttack::ApplyHit(UAbilitySystemComponent& SourceASC, UAbilitySys
 	FDACombatHit Blow;
 	Blow.Damage = GetSkilledDamage();
 	Blow.DamageType = ActiveWeapon.DamageType;
+	Blow.WeaponKind = ActiveWeapon.Kind;
 	Blow.bHeavy = bHeavyAttack;
 	Blow.bMelee = !ActiveWeapon.bRanged;
 	Blow.bCanExecute = bHeavyAttack && Blow.bMelee;
@@ -275,6 +276,7 @@ void UDAGA_MeleeAttack::ServerShootAndApplyDamage()
 			FDACombatHit Shot;
 			Shot.Damage = GetSkilledDamage();
 			Shot.DamageType = ActiveWeapon.DamageType;
+			Shot.WeaponKind = ActiveWeapon.Kind;
 			Shot.bHeavy = bHeavyAttack;
 			Shot.bMelee = false;
 			Shot.Level = GetAbilityLevel();

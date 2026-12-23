@@ -54,13 +54,3 @@ int32 FDADurabilityRules::ApplyRepair(int32 Current, int32 Max, int32 Amount)
 	}
 	return FMath::Clamp(Current + Amount, 0, Max);
 }
-
-int32 FDADurabilityRules::ComputeRepairCost(int32 Current, int32 Max, int32 CostPerPoint)
-{
-	if (Max <= 0 || CostPerPoint <= 0)
-	{
-		return 0;
-	}
-	const int32 Missing = FMath::Max(0, Max - FMath::Clamp(Current, 0, Max));
-	return Missing * CostPerPoint;
-}

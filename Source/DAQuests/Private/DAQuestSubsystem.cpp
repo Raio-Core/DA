@@ -582,7 +582,7 @@ EDAQuestResult UDAQuestSubsystem::TurnIn(ADAPlayerState* Player, int64 QuestId)
 		{
 			return EDAQuestResult::GiverUnavailable;
 		}
-		if (Bag->GetInventory().CountItem(Quest->ItemId) < Quest->ItemCount)
+		if (Bag->GetInventory().CountUnwornItem(Quest->ItemId) < Quest->ItemCount)
 		{
 			return EDAQuestResult::MissingItems;
 		}
@@ -591,7 +591,7 @@ EDAQuestResult UDAQuestSubsystem::TurnIn(ADAPlayerState* Player, int64 QuestId)
 			return EDAQuestResult::GiverUnavailable;
 		}
 		FDAInventory Updated = Bag->GetInventory();
-		if (Updated.RemoveItem(Quest->ItemId, Quest->ItemCount) != EDAInventoryResult::Success
+		if (Updated.RemoveUnwornItem(Quest->ItemId, Quest->ItemCount) != EDAInventoryResult::Success
 			|| Bag->CommitServerInventory(Updated) != EDAInventoryResult::Success)
 		{
 			return EDAQuestResult::MissingItems;

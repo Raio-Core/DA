@@ -4,10 +4,12 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Engine/TimerHandle.h"
 #include "GameplayEffectTypes.h"
 #include "Templates/Function.h"
 #include "Items/DADurability.h"
 #include "Items/DAEquipment.h"
+#include "Items/DARepair.h"
 #include "DAEquipmentComponent.generated.h"
 
 class UAbilitySystemComponent;
@@ -15,6 +17,8 @@ class UDAInventoryComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnEquipmentSlotChanged, int32, SlotIndex);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnEquipmentRequestRejected, EDAEquipmentResult, Reason);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnRepairStarted, int32, EquipSlot, float, Seconds);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnRepairResult, int32, EquipSlot, EDARepairResult, Result);
 
 /**
  * A player's worn gear: a thin wrapper around FDAEquipment on ADAPlayerState, next to the inventory and the
@@ -75,6 +79,13 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Equipment")
 	FName GetWieldedWeaponItem() const;
 
+	/**
+	 * The slot holding the shield a raised guard uses: the first off-hand item tagged Item.Gear.Shield among the slots
+	 * that grant stats. INDEX_NONE = no shield. A broken shield still counts here; ask GetSlotDurability.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Equipment")
+	int32 GetShieldSlot() const;
+
 	/** Server: items in Tether slots, which death-drop rules must never take in any zone tier. */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Equipment")
 	TArray<FName> GetProtectedItems() const;
@@ -84,6 +95,7 @@ public:
 	TArray<int32> GetUnprotectedOccupiedSlots() const;
 
 	// ---- Durability & Repair ----
+	// Wear belongs to the item (FDAEquipment::Wear, FDAInventorySlot::Wear), so taking it off does not mend it.
 
 	UFUNCTION(BlueprintPure, Category = "Equipment|Durability")
 	int32 GetSlotDurability(int32 EquipSlot) const;
@@ -101,11 +113,20 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Equipment|Durability")
 	bool ApplySlotWear(int32 EquipSlot, int32 Amount = 1);
 
-	/** Server: repairs EquipSlot to MaxDurability using Wallet (CostPerPoint coins per missing point). */
-	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Equipment|Durability")
-	bool ServerRepairSlot(int32 EquipSlot, class UDAWalletComponent* Wallet, int32 CostPerPoint = 2);
+	/**
+	 * Could the wearer repair EquipSlot here and now? OutQuote holds the cost whenever there is one, also when the answer
+	 * is no. Works on the server and the owning client, so the window shows what the server will check.
+	 */
+	EDARepairResult CheckRepair(int32 EquipSlot, FDARepairQuote& OutQuote) const;
 
-	/** Client -> Server repair request for an equipped slot. */
+	/** A repair is running. Server and owning client. */
+	UFUNCTION(BlueprintPure, Category = "Equipment|Durability")
+	bool IsRepairing() const { return RepairingSlot != INDEX_NONE; }
+
+	/**
+	 * Asks the server to repair the item in EquipSlot to full. Timed like a craft: checked when it starts and again when
+	 * it ends, and the materials are only taken then. Answers through OnRepairStarted, OnRepairFinished and OnRepairRejected.
+	 */
 	UFUNCTION(Server, Reliable, BlueprintCallable, Category = "Equipment|Durability")
 	void RequestRepairSlot(int32 EquipSlot);
 
@@ -124,10 +145,10 @@ public:
 	EDAEquipmentResult MoveEquipped(int32 FromSlot, int32 ToSlot);
 
 	/**
-	 * Server, C++ only. Empties a slot and returns the item ID without putting it anywhere, for death drops.
+	 * Server, C++ only. Empties a slot and returns the item ID and its wear without putting it anywhere, for death drops.
 	 * Refuses protected (Tether) slots unless bAllowProtected, so a drop rule cannot take Tether gear by mistake.
 	 */
-	EDAEquipmentResult RemoveFromSlot(int32 SlotIndex, FName& OutItemId, bool bAllowProtected = false);
+	EDAEquipmentResult RemoveFromSlot(int32 SlotIndex, FName& OutItemId, bool bAllowProtected = false, int32* OutWear = nullptr);
 
 	// ---- Client requests (sent to the server, validated there) ----
 
@@ -151,6 +172,18 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Equipment")
 	FDAOnEquipmentRequestRejected OnRequestRejected;
 
+	/** Fires on the server and the owning client. */
+	UPROPERTY(BlueprintAssignable, Category = "Equipment|Durability")
+	FDAOnRepairStarted OnRepairStarted;
+
+	/** A started repair ended, well or not. Fires on the server and the owning client. */
+	UPROPERTY(BlueprintAssignable, Category = "Equipment|Durability")
+	FDAOnRepairResult OnRepairFinished;
+
+	/** The server would not start a repair. Fires on the owning client. */
+	UPROPERTY(BlueprintAssignable, Category = "Equipment|Durability")
+	FDAOnRepairResult OnRepairRejected;
+
 protected:
 	// ---- Tuning (Blueprint defaults only) ----
 
@@ -172,6 +205,16 @@ private:
 	UFUNCTION(Client, Unreliable)
 	void ClientRequestRejected(EDAEquipmentResult Reason);
 
+	UFUNCTION(Client, Reliable)
+	void ClientRepairStarted(int32 EquipSlot, float Seconds);
+
+	UFUNCTION(Client, Reliable)
+	void ClientRepairFinished(int32 EquipSlot, EDARepairResult Result);
+
+	/** Unreliable for the same reason as ClientRequestRejected. */
+	UFUNCTION(Client, Unreliable)
+	void ClientRepairRejected(int32 EquipSlot, EDARepairResult Reason);
+
 	UFUNCTION()
 	void OnRep_Equipment(const FDAEquipment& OldEquipment);
 
@@ -191,6 +234,12 @@ private:
 
 	/** Server: stores NewEquipment, swaps gear effects and appearance for every slot that changed, and notifies. */
 	void CommitEquipment(const FDAEquipment& NewEquipment);
+
+	/** CheckRepair without the "already busy" part, for the end of a repair. */
+	EDARepairResult CheckRepairIgnoringBusy(int32 EquipSlot, FDARepairQuote& OutQuote) const;
+
+	/** Server: the repair timer fired. Checks everything again, then takes the materials and mends the item. */
+	void FinishRepair();
 
 	/** Server: applies the gear effects of the item in SlotIndex and appends their handles to OutHandles. */
 	void ApplySlotEffects(int32 SlotIndex, TArray<FActiveGameplayEffectHandle>& OutHandles);
@@ -215,9 +264,12 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_AppearanceItems)
 	TArray<FName> AppearanceItems;
 
-	/** Current durability per equipment slot (replicated to owner only). */
-	UPROPERTY(Replicated)
-	TArray<int32> SlotDurabilities;
+	/** The slot being repaired, or INDEX_NONE. Set on the server, mirrored to the owning client by RPC. */
+	int32 RepairingSlot = INDEX_NONE;
+	/** Server: what was in it when the work began. Anything else at the end and the repair is off. */
+	FName RepairingItem;
+	int32 RepairingWear = 0;
+	FTimerHandle RepairTimerHandle;
 
 	/** Server: active gear effects per equipment slot. */
 	TArray<TArray<FActiveGameplayEffectHandle>> SlotEffectHandles;
