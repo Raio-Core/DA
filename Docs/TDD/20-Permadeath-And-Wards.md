@@ -107,10 +107,12 @@ wearer's kin or the Order, and a pyre should count by renown earned.
 
 | Effect | What happens | Settings |
 |---|---|---|
-| Scar | Visible for good. 1% off every attribute, up to 5 scars; later ones are only for show | `ScarStatLoss`, `MaxCostlyScars` |
+| Scar | Visible for good. No attribute loss | |
 | Rust bite | 5% of the best skill's level is lost at once, below mastery too. It can be trained back | `RustBiteShare` |
 | The Order's mark | 7 real days: guards watch and follow, the Order's houses serve but don't trust. Uses the guards of PR 181 | `OrderMarkDays` |
 | The maker feels it | Told at once, or at next login, that a ward was spent; not whose or where. The wearer dreams of the maker's mark | |
+
+What a Scar does is designed in `Docs/TDD/24-Death-As-Currency.md` ([PR 199](https://github.com/Raio-Core/DA/pull/199)).
 
 Which effects belong to which ward is set per tradition (`SideEffects`) and copied to the ward when it is made.
 

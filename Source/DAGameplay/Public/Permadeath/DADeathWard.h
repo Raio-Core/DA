@@ -22,7 +22,7 @@ struct DAGAMEPLAY_API FDAWardSideEffects
 {
 	GENERATED_BODY()
 
-	/** A scar for good, which also costs a little of every attribute (UDAPermadeathSettings::ScarStatLoss). */
+	/** A scar for good. It costs no attributes; what scars do is in Docs/TDD/24-Death-As-Currency.md (PR 199). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Ward")
 	bool bScar = true;
 

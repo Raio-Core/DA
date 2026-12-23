@@ -173,14 +173,6 @@ public:
 
 	// ---- Price of a save ----
 
-	/** Share of every attribute each scar costs. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Price of a Save", meta = (ClampMin = "0.0", ClampMax = "0.5"))
-	float ScarStatLoss = 0.01f;
-
-	/** Scars past this many are only for show. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Price of a Save", meta = (ClampMin = "0"))
-	int32 MaxCostlyScars = 5;
-
 	/** Share of the wearer's best skill that a rust bite takes. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Price of a Save", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float RustBiteShare = 0.05f;
