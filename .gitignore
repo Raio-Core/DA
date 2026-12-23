@@ -82,6 +82,8 @@ Desktop.ini
 /Content/AnimalVarietyPack/
 # MoCap Online Free Animation Pack (Fab): lives only on each machine, the repo is public.
 /Content/MCO_Mocap_Basics/
+# Modular Dungeon Collection (Fab): barrow dungeon kit; lives only on each machine, the repo is public.
+/Content/Dungeon_Modular_V1/
 # Easy Building System (Fab): tool work animations and tool props; lives only on each machine, the repo is public.
 /Content/EasyBuildingSystem/
 # Medieval Fantasy Kitchen Accessories (Fab): cook and market props; lives only on each machine.
