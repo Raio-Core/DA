@@ -29,7 +29,7 @@
 // The tests sit inside the namespace, not behind a using-directive, so a unity build cannot mix up helper names.
 namespace DAItemWearTests
 {
-	constexpr EAutomationTestFlags TestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
+	constexpr EAutomationTestFlags ItemWearTestFlags = EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter;
 
 	const FName WoodShield(TEXT("Item_WoodShield"));
 	const FName IronShield(TEXT("Item_IronShield"));
@@ -99,7 +99,7 @@ namespace DAItemWearTests
 		return Found ? Found->Count : 0;
 	}
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAItemWearEquipTest, "DA.Gameplay.Items.Wear.SurvivesUnequip", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAItemWearEquipTest, "DA.Gameplay.Items.Wear.SurvivesUnequip", ItemWearTestFlags)
 bool FDAItemWearEquipTest::RunTest(const FString& Parameters)
 {
 	const FPresetCatalog Catalog;
@@ -137,7 +137,7 @@ bool FDAItemWearEquipTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAItemWearStacksTest, "DA.Gameplay.Items.Wear.OnlyEqualWearStacks", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAItemWearStacksTest, "DA.Gameplay.Items.Wear.OnlyEqualWearStacks", ItemWearTestFlags)
 bool FDAItemWearStacksTest::RunTest(const FString& Parameters)
 {
 	const FPresetCatalog Catalog;
@@ -162,7 +162,7 @@ bool FDAItemWearStacksTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAItemWearHandoverTest, "DA.Gameplay.Items.Wear.BankLootAndTraders", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAItemWearHandoverTest, "DA.Gameplay.Items.Wear.BankLootAndTraders", ItemWearTestFlags)
 bool FDAItemWearHandoverTest::RunTest(const FString& Parameters)
 {
 	const FPresetCatalog Catalog;
@@ -203,7 +203,7 @@ bool FDAItemWearHandoverTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAItemWearSaveTest, "DA.Gameplay.Items.Wear.SavedWithTheItem", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAItemWearSaveTest, "DA.Gameplay.Items.Wear.SavedWithTheItem", ItemWearTestFlags)
 bool FDAItemWearSaveTest::RunTest(const FString& Parameters)
 {
 	FDASaveCodec Codec;
@@ -253,7 +253,7 @@ bool FDAItemWearSaveTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDARepairQuoteTest, "DA.Gameplay.Items.Repair.Quote", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDARepairQuoteTest, "DA.Gameplay.Items.Repair.Quote", ItemWearTestFlags)
 bool FDARepairQuoteTest::RunTest(const FString& Parameters)
 {
 	FPresetCatalog Catalog;
@@ -302,7 +302,7 @@ bool FDARepairQuoteTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDARepairPresetsTest, "DA.Gameplay.Items.Repair.PresetGearAndSkill", TestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDARepairPresetsTest, "DA.Gameplay.Items.Repair.PresetGearAndSkill", ItemWearTestFlags)
 bool FDARepairPresetsTest::RunTest(const FString& Parameters)
 {
 	const FPresetCatalog Catalog;
