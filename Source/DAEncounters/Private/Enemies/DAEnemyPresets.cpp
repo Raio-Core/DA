@@ -3,6 +3,7 @@
 #include "Enemies/DAEnemyPresets.h"
 #include "Boss/DABossDefinition.h"
 #include "Engine/AssetManager.h"
+#include "Enemies/DAEnemyCombatWeight.h"
 #include "Enemies/DAEnemyDefinition.h"
 #include "Enemies/DAEnemyLorePresets.h"
 #include "Enemies/DAEnemyPresetBuilders.h"
@@ -220,6 +221,7 @@ namespace DAEnemyPresets
 		UClass* Class = IsBoss(Id) ? UDABossDefinition::StaticClass() : UDAEnemyDefinition::StaticClass();
 		UDAEnemyDefinition* Def = NewObject<UDAEnemyDefinition>(DAEnemyPresetBuilders::OuterForPreset(Outer, Id), Class, Id, RF_Transient);
 		Build(*Def, Id);
+		DAEnemyCombatWeight::Apply(*Def, Id);
 		return Def;
 	}
 
