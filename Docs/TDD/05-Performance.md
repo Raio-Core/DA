@@ -24,7 +24,7 @@ the PC the game is played on (i7-10750H, RTX 2080 Super laptop, 1080p) until som
 | 4 | Grass cast shadows, and wind in the trees redrew theirs every frame | GPU | 1 to 3 ms in meadows and woods | Done, if the packs' materials sway (not checked) |
 | 5 | The minimap rendered the world from above 10 times a second, even standing still | GPU, render thread | 0.5 to 2 ms on average, and steadier frames | Done: only when the view changes |
 | 6 | Enemies were offered to the network 100 times a second, to 150 m | Server, bandwidth | Little for one player, a lot for 50 | Done: 20 a second, 120 m |
-| 7 | Those 450 characters are all spawned as the level starts | Join stall, not frame rate | Seconds at load | Done: a region's enemies are created when a player nears it |
+| 7 | Those 450 characters are all spawned as the level starts | Join stall, not frame rate | Seconds at load | Next: spawn a region when a player nears it |
 | 8 | Standing town animals (up to 342 from `place_wildlife.py`) tick their meshes everywhere | Game thread | Under 1 ms | Later |
 
 Looked at and left alone:
@@ -38,7 +38,7 @@ Looked at and left alone:
 - **Niagara.** The map's only placed effect is chimney smoke on five houses.
 - **Texture streaming.** On. The pool size decides sharpness and memory, not frame rate.
 
-### Enemy regions fill on approach
+### Finding 7, done: enemy regions fill on approach
 
 `UDASpawnRegionSubsystem` (server) checks once a second which `ADAEnemySpawnRegion`s have a player within 250 m of their
 **edge**, and fills those, nearest first, two enemies a frame. 30 seconds after the last player left, the region is emptied.
@@ -54,11 +54,14 @@ Looked at and left alone:
 - One region can be always spawned, or have its own distance and delay: `Spawn > On Approach` in its details.
 - Dungeon enemies are not in regions and are not affected.
 
+Settings: `Project Settings > DarkAge Performance > Enemy Regions`. `da.Perf.Report` logs how many regions are spawned. To
+measure, time the start of the level with `Spawn On Approach` ticked and unticked.
+
 The decision is `FDASpawnRegionRules`, tested by `DA.Encounters.SpawnRegions`.
 
 ### Settings
 
-`Project Settings > DarkAge Performance`: sleep and wake distances, enemy regions (distance, delay, limit, enemies a frame), network rates, scenery draw, detail and wind distances,
+`Project Settings > DarkAge Performance`: sleep and wake distances, network rates, scenery draw, detail and wind distances,
 grass shadows, sun step, minimap rates. Other knobs stay where they were: townsfolk under `DarkAge Simulation > NPC Bodies >
 Performance`, animal drawing and its lowest detail level under `DarkAge Wildlife > Performance`, anti-aliasing and
 `Screen Percentage` under `Rendering`. A resolution scale a player has chosen replaces
@@ -71,9 +74,7 @@ the default screen percentage.
 3. `da.Perf.Enabled 0`, wait ten seconds, note them again, then `da.Perf.Enabled 1`. (The network rates and the minimap's
    lighting only change for things spawned afterwards.)
 4. For finding 1, compare `r.ScreenPercentage 100` with `r.ScreenPercentage 70`, and `r.AntiAliasingMethod 0` with `4`.
-5. `da.Perf.Report` logs how many enemies are awake; away from camps nearly all should be asleep. It also logs how many
-   enemy regions are spawned.
-6. For finding 7, time the start of the level with `Spawn On Approach` ticked and unticked.
+5. `da.Perf.Report` logs how many enemies are awake; away from camps nearly all should be asleep.
 
 | Place | Frame / Game / Draw / GPU, off | Frame / Game / Draw / GPU, on |
 |-------|--------------------------------|-------------------------------|

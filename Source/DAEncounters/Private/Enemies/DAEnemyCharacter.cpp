@@ -46,9 +46,13 @@ FDAEnemyKilledNative ADAEnemyCharacter::OnEnemyKilledNative;
 #if !UE_BUILD_SHIPPING
 static FAutoConsoleCommandWithWorld CmdDAPerfReport(
 	TEXT("da.Perf.Report"),
-	TEXT("Logs how many enemies and wild animals are awake and asleep, and how many regions are spawned. Run it on the server."),
+	TEXT("Logs how many enemies and wild animals are awake and asleep. Run it on the server."),
 	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
 	{
+		if (const UDASpawnRegionSubsystem* Regions = UDASpawnRegionSubsystem::Get(World))
+		{
+			UE_LOG(LogDAEncounters, Display, TEXT("Enemy regions: %d of %d spawned"), Regions->NumSpawned(), Regions->NumRegions());
+		}
 		int32 Awake = 0;
 		int32 Asleep = 0;
 		for (TActorIterator<ADAEnemyCharacter> It(World); It; ++It)
@@ -57,10 +61,6 @@ static FAutoConsoleCommandWithWorld CmdDAPerfReport(
 		}
 		UE_LOG(LogDAEncounters, Display, TEXT("Enemies and animals: %d awake, %d asleep (da.Perf.Enabled %d)"),
 			Awake, Asleep, FDAPerformanceRules::IsEnabled() ? 1 : 0);
-		if (const UDASpawnRegionSubsystem* Regions = UDASpawnRegionSubsystem::Get(World))
-		{
-			UE_LOG(LogDAEncounters, Display, TEXT("Enemy regions: %d of %d spawned"), Regions->NumSpawned(), Regions->NumRegions());
-		}
 	}));
 #endif
 

@@ -45,6 +45,37 @@ struct DAGAMEPLAY_API FDAEnemyPerformance
 	float NetCullDistance = 12000.f;
 };
 
+/** Instanced scenery (ADAInstancedScatter): trees, houses, rocks, props and grass. Applied when a level starts; never saved into the map. */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDASceneryPerformance
+{
+	GENERATED_BODY()
+
+	/** Scales every scenery draw distance set in the map. 0.7 draws 30% less far. Scenery with no limit stays unlimited. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scenery", meta = (ClampMin = "0.1", ClampMax = "4.0"))
+	float DrawDistanceScale = 1.f;
+
+	/** Below 1 switches to simpler meshes sooner, above 1 later. No effect on Nanite meshes. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scenery", meta = (ClampMin = "0.1", ClampMax = "4.0"))
+	float LodDistanceScale = 1.f;
+
+	/** Scenery without collision that is drawn no farther than this counts as ground cover (grass, ferns, flowers). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scenery|Ground Cover", meta = (ClampMin = "0.0", Units = "cm"))
+	float GroundCoverMaxDrawDistance = 20000.f;
+
+	/** Off saves drawing every blade of grass a second time into the shadow maps. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scenery|Ground Cover")
+	bool bGroundCoverCastsShadows = false;
+
+	/** Shadows of swaying trees and bushes stand still, so they are kept from frame to frame instead of being redrawn. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scenery|Wind")
+	bool bStillShadows = true;
+
+	/** Leaves and grass stop swaying beyond this distance. 0 = use what the map says. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scenery|Wind", meta = (ClampMin = "0.0", Units = "cm"))
+	float WindDistance = 8000.f;
+};
+
 /**
  * Enemy regions (ADAEnemySpawnRegion): hunting grounds, outlaw camps, boss lairs. Their enemies and animals exist only
  * while a player is about. Distances count from the region's edge, not its centre. A region can set its own distance and
@@ -82,37 +113,6 @@ struct DAGAMEPLAY_API FDARegionSpawnPerformance
 	/** Seconds between checks for players near regions. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy Regions", meta = (EditCondition = "bSpawnOnApproach", ClampMin = "0.1", UIMax = "5.0", Units = "s"))
 	float CheckSeconds = 1.f;
-};
-
-/** Instanced scenery (ADAInstancedScatter): trees, houses, rocks, props and grass. Applied when a level starts; never saved into the map. */
-USTRUCT(BlueprintType)
-struct DAGAMEPLAY_API FDASceneryPerformance
-{
-	GENERATED_BODY()
-
-	/** Scales every scenery draw distance set in the map. 0.7 draws 30% less far. Scenery with no limit stays unlimited. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scenery", meta = (ClampMin = "0.1", ClampMax = "4.0"))
-	float DrawDistanceScale = 1.f;
-
-	/** Below 1 switches to simpler meshes sooner, above 1 later. No effect on Nanite meshes. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scenery", meta = (ClampMin = "0.1", ClampMax = "4.0"))
-	float LodDistanceScale = 1.f;
-
-	/** Scenery without collision that is drawn no farther than this counts as ground cover (grass, ferns, flowers). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scenery|Ground Cover", meta = (ClampMin = "0.0", Units = "cm"))
-	float GroundCoverMaxDrawDistance = 20000.f;
-
-	/** Off saves drawing every blade of grass a second time into the shadow maps. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scenery|Ground Cover")
-	bool bGroundCoverCastsShadows = false;
-
-	/** Shadows of swaying trees and bushes stand still, so they are kept from frame to frame instead of being redrawn. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scenery|Wind")
-	bool bStillShadows = true;
-
-	/** Leaves and grass stop swaying beyond this distance. 0 = use what the map says. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Scenery|Wind", meta = (ClampMin = "0.0", Units = "cm"))
-	float WindDistance = 8000.f;
 };
 
 USTRUCT(BlueprintType)
@@ -184,9 +184,6 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Enemies and Animals", meta = (ShowOnlyInnerProperties))
 	FDAEnemyPerformance Enemies;
 
-	UPROPERTY(Config, EditAnywhere, Category = "Enemy Regions", meta = (ShowOnlyInnerProperties))
-	FDARegionSpawnPerformance Regions;
-
 	UPROPERTY(Config, EditAnywhere, Category = "Scenery", meta = (ShowOnlyInnerProperties))
 	FDASceneryPerformance Scenery;
 
@@ -195,6 +192,9 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Minimap", meta = (ShowOnlyInnerProperties))
 	FDAMinimapPerformance Minimap;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Enemy Regions", meta = (ShowOnlyInnerProperties))
+	FDARegionSpawnPerformance Regions;
 };
 
 /** The decisions behind the settings, over plain data so they can be tested without a world. */
