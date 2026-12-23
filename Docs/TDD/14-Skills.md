@@ -47,8 +47,22 @@ a skill's keys match, the longest wins, and a skill gains at most once per use.
 | A weapon hit that landed | `Weapon.<Kind>` (`Unarmed`, `Dagger`, `Sword`, `Axe`, `Spear`, `Bow`, `Staff`) | `UDAGA_MeleeAttack::ApplyHit`, after the server's own sweep or trace found the target |
 | A finished craft | `Recipe.<RecipeId>`, plus each recipe tag's name | `UDAInventoryComponent::OnCraftFinished` on the server (success only) |
 | A successful gather | `Gather.<NodeKind>` (`Tree`, `Rock`, `IronVein`, `HerbPatch`, `SaltDeposit`, `BlackOak`, `BarrowYew`, `DeepVein`, `PaleVein`, `MoonwortPatch`, `MandrakePatch`, `Custom`) | `ADAGatherNode::ServerInteract`, after the yield fit the bag |
+| A skill check in the world | `Check.<What>` (`Lockpick`, `Haggle`, `Medicine`, `Dowse`) | `FDASkillChecks::RecordTry`, after the server's d20; a lost check teaches `FailedTryTeaches` of a won one |
 
 Clients never report a use. The only client request is the lock setting for a known skill.
+
+### Chests and buried bells
+
+`ADATreasureSite` (`World/DATreasureSite.h`) is the base of `ADABarrowChest` and `ADABuriedBell`. Every number is on the
+placed actor, category Treasure: difficulty, skill, what a try trains, an item the player must carry, contents, refill
+time, whether a dowsing rod finds it. Blueprints react to `OnTreasureStateChanged` (Closed, Open, Empty).
+
+- A won check rolls the contents once. They go into the bags all or nothing; if they do not fit, the site stays Open
+  with them inside, and anyone may take them. An Open site that nobody empties is Closed again after a restart.
+- Coin cannot be listed, and weapons and armour are skipped with a warning: crafters make those.
+- Emptied sites are saved by the ID they were given when placed in the editor, with a real-time refill date. Bells
+  never refill. A site spawned while playing has no ID and is not saved.
+- `scripts/editor/place_chests_and_bells.py` puts them on Lvl_SunderedReach (`--plan` shows the numbers without Unreal).
 
 ## How much a use teaches
 
@@ -138,13 +152,26 @@ and applies to uses the skill trains.
 
 Multipliers never go below 0.1.
 
+## Checks a player makes
+
+All numbers and switches: Project Settings > DarkAge World Dice (`FDAWorldDiceRules`). The server rolls; the player gets
+the result as a line on their HUD (`UDAInteractionComponent::ServerNotify`).
+
+- **Bandaging** (`UDAGA_Heal`): Herbalism. Met: full healing. Missed: half. Natural 20: 1.5 times. Natural 1: none. One
+  roll counts for `BandageRollSeconds`, so stopping early can't buy another. `bBandageRolls` turns it off.
+- **Haggling** and **tavern dice**: see Shops in 12-Livelihoods.md.
+- **Dowsing** (`/dowse`, or `RequestDowse` from a key or item): Mining. One roll feels up to three `IDADowsable` things
+  in range, the near ones more easily. A miss and an empty field read the same.
+
 ## Presets
 
 Combat: Brawling, Daggers, Swords, Axes, Spears, Archery, Staves (one per weapon kind, 60 XP per hit, challenge from
 the target). Gathering: Woodcutting (trees, challenge 10; black oak 50; barrow yew 100), Mining (rock 10, salt 20, iron 35, deep iron 65,
 pale ore 100), Herbalism (herbs 10, moonwort 50, mandrake 100).
 Crafting: Smithing, Leatherworking, Woodworking, Cooking, each trained by its preset recipes (100 XP per use,
-challenge from craft time).
+challenge from craft time). Checks: Lockpicking (90 XP per try, challenge from the lock), Haggling (90); Mining also
+trains by dowsing and Herbalism by bandaging (40 each). The level adds to the d20 (+1 per 10 levels, at most +12, Project
+Settings > DarkAge World Dice) instead of scaling an effect.
 
 ## Saving
 

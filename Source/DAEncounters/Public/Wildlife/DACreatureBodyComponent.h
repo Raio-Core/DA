@@ -8,10 +8,14 @@
 
 class ACharacter;
 class UAnimSequenceBase;
+class UMeshComponent;
 class UDALocomotionAnimInstance;
+class USkeletalMesh;
+struct FDACreatureLook;
+struct FDACreaturePerformance;
 
 /**
- * Dresses an animal (or any enemy) from CreatureLooks.json and animates it with UDALocomotionAnimInstance: idles
+ * Dresses an animal, a person or a moving root from CreatureLooks.json (body, clothes, weapons) and animates it with UDALocomotionAnimInstance: idles
  * cross-fading, walk and run blended by speed and kept in step, attack and death clips faded over the top. Also gives
  * it gentle acceleration and turning so it doesn't start, stop or spin instantly. No Animation Blueprint needed.
  * Does nothing if the character's mesh is already set (a Blueprint subclass with its own look wins).
@@ -51,6 +55,12 @@ public:
 	float MaxAnimPlayRate = 1.8f;
 
 private:
+	/** Clothes that follow the body's pose, and props on its bones. Cosmetic: never on a dedicated server. */
+	void AddOutfitAndProps(const FDACreatureLook& Look, const FDACreaturePerformance& Perf);
+
+	/** The clip, or null (and one log line per clip) if it is missing or its skeleton isn't linked to the body's. */
+	UAnimSequenceBase* LoadClip(const TSoftObjectPtr<UAnimSequenceBase>& Ref, const USkeletalMesh* Body) const;
+
 	ACharacter* GetCharacter() const;
 	UDALocomotionAnimInstance* GetAnim() const;
 
@@ -60,6 +70,13 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimSequenceBase> DeathAnim;
+
+	/** Clothes and props, destroyed with the actor. */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UMeshComponent>> Worn;
+
+	/** The whole body is props (a moving root): it topples when it dies instead of playing a clip or going limp. */
+	bool bPropBody = false;
 
 	bool bHasLook = false;
 	bool bAnimate = false;

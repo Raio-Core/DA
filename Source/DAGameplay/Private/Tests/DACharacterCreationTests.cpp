@@ -219,7 +219,7 @@ bool FDACharacterSkillTest::RunTest(const FString& Parameters)
 		Progress.Level = Spec->MasteryLevel - 1;
 		Progress.Xp = FDASkillLogic::XpForLevel(*Spec, Rules, Progress.Level);
 		FDACharacterCreation::ApplyHomelandSkills(Data, Data.Homelands[0], Catalog, Rules, Master);
-		TestEqual(TEXT("Never past the mastery level"), Master.GetLevel(Swords), Spec->MasteryLevel);
+		TestEqual(TEXT("Never past the top level"), Master.GetLevel(Swords), Spec->MasteryLevel);
 	}
 	return true;
 }

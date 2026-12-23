@@ -16,11 +16,15 @@ GRID = unreal.load_asset("/Game/LevelPrototyping/Materials/MI_PrototypeGrid_Gray
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 els = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 
-# Always rebuild: the level is generated, so delete the old one first (editor must be closed, file may be read-only).
+# Rebuild in place when the level already exists (delete_asset + new_level fails in UE 5.9 commandlets).
 if unreal.EditorAssetLibrary.does_asset_exist(MAP):
-    unreal.EditorAssetLibrary.delete_asset(MAP)
-if True:
+    els.load_level(MAP)
+    for _a in eas.get_all_level_actors():
+        if _a.get_class().get_name() not in ("WorldSettings", "DefaultPhysicsVolume"):
+            eas.destroy_actor(_a)
+else:
     els.new_level(MAP)
+if True:
 
     def spawn(cls, loc=(0, 0, 0), scale=(1, 1, 1), label=None):
         actor = eas.spawn_actor_from_class(cls, unreal.Vector(*loc))
@@ -84,10 +88,68 @@ if True:
         cylinder((4800 + 1800 * math.cos(a), 1800 * math.sin(a), 0), 220, 700, "BossPillar_%d" % i)
 
     spawn(unreal.PlayerStart, (-4800, 0, 120), label="PlayerStart")
-    spawn(unreal.DirectionalLight, (0, 0, 2000), label="Sun")
+
+    sun = spawn(unreal.DirectionalLight, (0, 0, 2000), label="Sun")
+    sun.set_actor_rotation(unreal.Rotator(-28.0, 35.0, 0.0), False)
+    if hasattr(sun, "light_component") and sun.light_component:
+        sun.light_component.set_intensity(6.5)
+
     spawn(unreal.SkyLight, (0, 0, 1500), label="SkyLight")
     spawn(unreal.SkyAtmosphere, (0, 0, 0), label="SkyAtmosphere")
-    spawn(unreal.ExponentialHeightFog, (0, 0, 0), label="Fog")
+    fog = spawn(unreal.ExponentialHeightFog, (0, 0, 0), label="Fog")
+    if hasattr(fog, "component") and fog.component:
+        fog.component.set_fog_density(0.015)
+
+    # Full village game loop: settlement NPCs, merchant, crafting stations and gather nodes.
+    settlement = spawn(unreal.DASettlement, (-2500, 0, 0), label="Settlement_Hollow")
+    settlement.set_editor_property("region", "Region_Hollow")
+    settlement.set_editor_property("faction_id", "Faction_EmberCrown")
+    settlement.set_editor_property("radius", 2600.0)
+    roles = []
+    # The roles of DANpcArchetypePresets; any other name founds nobody.
+    for role_name, count in (("Farmer", 3), ("Labourer", 2), ("Soldier", 2), ("Carpenter", 1), ("Smith", 1), ("Tanner", 1), ("Cook", 1)):
+        r = unreal.DASettlementRole()
+        r.set_editor_property("role", role_name)
+        r.set_editor_property("count", count)
+        roles.append(r)
+    settlement.set_editor_property("roles", roles)
+
+    spawn(unreal.DAMerchant, (-2100, 350, 0), label="Merchant_Hollow")
+
+    # The station kinds of DACraftingTags, set by tag.
+    for kind, sx, sy in (("Forge", -2900, 500), ("Tannery", -2900, -500), ("Hearth", -2100, -500), ("Workbench", -2100, 650)):
+        station = spawn(unreal.DACraftingStation, (sx, sy, 0), label="Station_%s" % kind)
+        tag = unreal.GameplayTag()
+        tag.import_text('(TagName="Station.%s")' % kind)
+        station.set_editor_property("station_tag", tag)
+
+    # Python drops the E from C++ enum names: EDAGatherNodeKind is unreal.DAGatherNodeKind.
+    # A node has no mesh of its own, and the prompt needs something to hit: engine shapes, 100 cm, origin in the middle.
+    shapes = {"TREE": ("Cylinder", (0.6, 0.6, 4.0)), "ROCK": ("Sphere", (1.6, 1.6, 1.2)),
+              "IRON_VEIN": ("Sphere", (1.4, 1.4, 1.6)), "HERB_PATCH": ("Sphere", (0.7, 0.7, 0.4))}
+    for idx, (g_kind, gx, gy) in enumerate((
+        ("TREE", -1200, 2600), ("TREE", -600, 2900),
+        ("ROCK", -1200, -2600), ("IRON_VEIN", -400, -2900),
+        ("HERB_PATCH", -3200, 2700), ("HERB_PATCH", -3200, -2700),
+    )):
+        shape, g_scale = shapes[g_kind]
+        node = spawn(unreal.DAGatherNode, (gx, gy, g_scale[2] * 50.0 - 10.0), g_scale, "Gather_%s_%d" % (g_kind, idx))
+        node.set_editor_property("kind", getattr(unreal.DAGatherNodeKind, g_kind))
+        node.get_component_by_class(unreal.StaticMeshComponent).set_static_mesh(unreal.load_asset("/Engine/BasicShapes/" + shape))
+
+    # Optional local DarkMedieval prop dressing (no-op on clean CI clones without Fab packs).
+    for prop_path, px, py, label in (
+        ("/Game/DarkMedieval/Meshes/SM_Old_Well_01", -2500, 0, "Prop_Well"),
+        ("/Game/DarkMedieval/Meshes/SM_HorseCart01", -1750, 260, "Prop_Cart"),
+        ("/Game/DarkMedieval/Meshes/SM_DM_StreetLamp_01", -2300, 220, "Prop_Lamp_0"),
+        ("/Game/DarkMedieval/Meshes/SM_DM_StreetLamp_01", -2300, -220, "Prop_Lamp_1"),
+        ("/Game/DarkMedieval/Meshes/SM_DM_Barrel_01", -2020, 420, "Prop_Barrel"),
+        ("/Game/DarkMedieval/Meshes/SM_Crate_01", -2060, 460, "Prop_Crate"),
+    ):
+        if unreal.EditorAssetLibrary.does_asset_exist(prop_path):
+            mesh = unreal.load_asset(prop_path)
+            if mesh:
+                _mesh_actor(mesh, (px, py, 0), (1, 1, 1), label)
 
     # Nav mesh over the whole ground (volume brush is 200 cm, so scale = size / 200).
     spawn(unreal.NavMeshBoundsVolume, (0, 0, 200), (60, 60, 4), "NavMeshBounds")

@@ -1,5 +1,5 @@
 {
-  "_comment": "Which mesh and clips each animal wears, by enemy definition ID. Meshes and clips come from the Animal Variety Pack, copied into the project at /Game/AnimalVarietyPack (not committed: the repo is public). Clips play from C++: idles while still, walk and run matched to speed (WalkAnimSpeed/RunAnimSpeed are the speeds the clips were made at), AttackAnims by attack name ('*' = any), DeathAnim instead of a ragdoll. MeshHeight/MeshYaw place the mesh in the capsule. An animal with no entry (Animal_Hare, Animal_Bear: no owned pack has one) keeps its actor's own look. Birds are ambient scenery (Project Settings > DarkAge Wildlife > Ambient Birds). Acceleration/Braking (cm/s per second) and TurnRate (deg/s) make starts, stops and turns gradual: lower = heavier and smoother. Stand_* entries are for DAStandingAnimal actors, which only use Mesh, Materials, IdleAnims, placement and capsule. bNeedsMaterials: the look is not worn unless every material in Materials loads (wild horses wear the African Animals zebra body with a plain coat made by scripts/editor/build_horse_coats.py).",
+  "_comment": "Which mesh and clips each animal wears, by enemy definition ID. Meshes and clips come from the Animal Variety Pack, copied into the project at /Game/AnimalVarietyPack (not committed: the repo is public). Clips play from C++: idles while still, walk and run matched to speed (WalkAnimSpeed/RunAnimSpeed are the speeds the clips were made at), AttackAnims by attack name ('*' = any), DeathAnim instead of a ragdoll. MeshHeight/MeshYaw place the mesh in the capsule. An animal with no entry (Animal_Hare, Animal_Bear, Enemy_Rootrot_Bear: no owned pack has one) keeps its actor's own look. Birds are ambient scenery (Project Settings > DarkAge Wildlife > Ambient Birds). Acceleration/Braking (cm/s per second) and TurnRate (deg/s) make starts, stops and turns gradual: lower = heavier and smoother. Stand_* entries are for DAStandingAnimal actors, which only use Mesh, Materials, IdleAnims, placement and capsule. bNeedsMaterials: the look is not worn unless every material in Materials loads (wild horses wear the African Animals zebra body with a plain coat made by scripts/editor/build_horse_coats.py). People, undead and roots: Outfit = clothes on the body's own skeleton; Props = static meshes on a bone (Grip = the point held, as fractions of the prop's box, so [0.5, 0.5, 0.1] holds a sword near its foot; Location in cm and Rotation pitch, yaw, roll about the grip). A look with Props and no Mesh is all props (the moving roots). An attack with no clip (Loose, Bolt, Sling Stone: no pack has one) shows only its ground marker. Packs and one-time skeleton links: Docs/TDD/14-Lore-Enemies.md.",
   "Creatures": [
     {
       "Id": "Animal_Deer",
@@ -308,6 +308,2032 @@
           "Scale": 0.5,
           "CapsuleRadius": 0,
           "CapsuleHalfHeight": 0
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Bandit",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_07_Type3_Medium_T1_m1.SK_Gloves_07_Type3_Medium_T1_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Shoulders/SK_Shoulders_16_Rods_Leather.SK_Shoulders_16_Rods_Leather"
+          ],
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_DM_Axe01.SM_DM_Axe01", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.18], "Location": [-9, 3, 0], "Rotation": [0, 90, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "*": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Gut_Shot.Deaths_Gut_Shot",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_07_Type3_Medium_T1_m1.SK_Gloves_07_Type3_Medium_T1_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Shoulders/SK_Shoulders_16_Rods_Leather.SK_Shoulders_16_Rods_Leather"
+          ],
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_DM_Axe01.SM_DM_Axe01", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.18], "Location": [-9, 3, 0], "Rotation": [0, 90, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "*": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Dazed.Deaths_Hit_Dazed",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Soldier",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Helms/SK_Helm_03_Type1_Light_T4.SK_Helm_03_Type1_Light_T4",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_17_Type3_Heavy_T5_m7_set_Guard.SK_Gloves_17_Type3_Heavy_T5_m7_set_Guard",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Shoulders/SK_Shoulders_09_Heavy_T6_m7_set_Guard.SK_Shoulders_09_Heavy_T6_m7_set_Guard"
+          ],
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_Sword01.SM_Sword01", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.1], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] },
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_Shield01.SM_Shield01", "Socket": "hand_l", "Grip": [0.5, 0.5, 0.5], "Location": [14, -3, 0], "Rotation": [0, -90, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Cut": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Thrust": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Dazed.Deaths_Hit_Dazed",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Helms/SK_Helm_03_Type1_Light_T4.SK_Helm_03_Type1_Light_T4",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_17_Type3_Heavy_T5_m7_set_Guard.SK_Gloves_17_Type3_Heavy_T5_m7_set_Guard",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Shoulders/SK_Shoulders_09_Heavy_T6_m7_set_Guard.SK_Shoulders_09_Heavy_T6_m7_set_Guard"
+          ],
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_Sword01.SM_Sword01", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.1], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] },
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_Shield01.SM_Shield01", "Socket": "hand_l", "Grip": [0.5, 0.5, 0.5], "Location": [14, -3, 0], "Rotation": [0, -90, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Cut": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Thrust": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Mid_Right.Deaths_Hit_Mid_Right",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Outlaw_EmberCrown",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_07_Type3_Medium_T1_m2_set_Forester.SK_Gloves_07_Type3_Medium_T1_m2_set_Forester",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Cloaks/SK_Cloak_01_Type1_Dark_Grey.SK_Cloak_01_Type1_Dark_Grey"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Weapons/Bows/BasicBow/SM_Bow.SM_Bow", "Socket": "hand_l", "Grip": [0.85, 0.5, 0.5], "Location": [9, -3, 0], "Rotation": [0, 0, 0] },
+            { "Mesh": "/Game/ResourcePack/Weapons/Daggers/SM_Dagger_Iron.SM_Dagger_Iron", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.18], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Knife": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Gut_Shot.Deaths_Gut_Shot",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_07_Type3_Medium_T1_m2_set_Forester.SK_Gloves_07_Type3_Medium_T1_m2_set_Forester",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Cloaks/SK_Cloak_01_Type1_Dark_Grey.SK_Cloak_01_Type1_Dark_Grey"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Weapons/Bows/BasicBow/SM_Bow.SM_Bow", "Socket": "hand_l", "Grip": [0.85, 0.5, 0.5], "Location": [9, -3, 0], "Rotation": [0, 0, 0] },
+            { "Mesh": "/Game/ResourcePack/Weapons/Daggers/SM_Dagger_Iron.SM_Dagger_Iron", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.18], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Knife": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Dazed.Deaths_Hit_Dazed",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Deserter_EmberCrown",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_07_Type3_Medium_T1_m1.SK_Gloves_07_Type3_Medium_T1_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Bracers/SK_L_Bracer_02.SK_L_Bracer_02",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Bracers/SK_R_Bracer_02.SK_R_Bracer_02"
+          ],
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SPEAR_001.SPEAR_001", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.42], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Thrust": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A",
+            "Sweep": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_C.2H_Attack_C"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Dazed.Deaths_Hit_Dazed",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_07_Type3_Medium_T1_m1.SK_Gloves_07_Type3_Medium_T1_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Bracers/SK_L_Bracer_02.SK_L_Bracer_02",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Bracers/SK_R_Bracer_02.SK_R_Bracer_02"
+          ],
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SPEAR_001.SPEAR_001", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.42], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Thrust": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A",
+            "Sweep": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_C.2H_Attack_C"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Mid_Right.Deaths_Hit_Mid_Right",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Outlaw_Wyrdkin",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Cloaks/SK_Cloak_06_Type2_Wolf.SK_Cloak_06_Type2_Wolf",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_19_Type2_Wraps.SK_Gloves_19_Type2_Wraps"
+          ],
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_DM_Axe01.SM_DM_Axe01", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.18], "Location": [-9, 3, 0], "Rotation": [0, 90, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Hack": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Overhead": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Mid_Right.Deaths_Hit_Mid_Right",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Cloaks/SK_Cloak_06_Type2_Wolf.SK_Cloak_06_Type2_Wolf",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_19_Type2_Wraps.SK_Gloves_19_Type2_Wraps"
+          ],
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_DM_Axe01.SM_DM_Axe01", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.18], "Location": [-9, 3, 0], "Rotation": [0, 90, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Hack": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Overhead": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Left_Chest_Head.Deaths_Hit_Left_Chest_Head",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Deserter_Wyrdkin",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Cloaks/SK_Cloak_06_Type2_Wolf.SK_Cloak_06_Type2_Wolf",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_08_Type3_Medium_T2_m2_set_Forester.SK_Gloves_08_Type3_Medium_T2_m2_set_Forester"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Weapons/Bows/BasicBow/SM_Bow.SM_Bow", "Socket": "hand_l", "Grip": [0.85, 0.5, 0.5], "Location": [9, -3, 0], "Rotation": [0, 0, 0] },
+            { "Mesh": "/Game/ResourcePack/Weapons/Daggers/SM_Dagger_Iron.SM_Dagger_Iron", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.18], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Knife": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Left_Chest_Head.Deaths_Hit_Left_Chest_Head",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Cloaks/SK_Cloak_06_Type2_Wolf.SK_Cloak_06_Type2_Wolf",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_08_Type3_Medium_T2_m2_set_Forester.SK_Gloves_08_Type3_Medium_T2_m2_set_Forester"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Weapons/Bows/BasicBow/SM_Bow.SM_Bow", "Socket": "hand_l", "Grip": [0.85, 0.5, 0.5], "Location": [9, -3, 0], "Rotation": [0, 0, 0] },
+            { "Mesh": "/Game/ResourcePack/Weapons/Daggers/SM_Dagger_Iron.SM_Dagger_Iron", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.18], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Knife": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Slow_Bleedout.Deaths_Hit_Slow_Bleedout",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Outlaw_GreyCloister",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Robes/SK_Chest_90_Type5_Robe_T1_m1.SK_Chest_90_Type5_Robe_T1_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_19_Type2_Wraps.SK_Gloves_19_Type2_Wraps"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Tools/Hammer/SM_Hammer.SM_Hammer", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.2], "Location": [-9, 3, 0], "Rotation": [0, 90, 0], "Scale": 1.4 }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Scourge": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Censer Ring": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Slow_Bleedout.Deaths_Hit_Slow_Bleedout",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Robes/SK_Chest_90_Type5_Robe_T1_m1.SK_Chest_90_Type5_Robe_T1_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_19_Type2_Wraps.SK_Gloves_19_Type2_Wraps"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Tools/Hammer/SM_Hammer.SM_Hammer", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.2], "Location": [-9, 3, 0], "Rotation": [0, 90, 0], "Scale": 1.4 }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Scourge": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Censer Ring": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Head_Spinning.Deaths_Hit_Head_Spinning",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Deserter_GreyCloister",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Robes/SK_Chest_90_Type5_Robe_T1_m3.SK_Chest_90_Type5_Robe_T1_m3",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_07_Type3_Medium_T1_m1.SK_Gloves_07_Type3_Medium_T1_m1"
+          ],
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SPEAR_002.SPEAR_002", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.42], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Gaff": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A",
+            "Cudgel": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_C.2H_Attack_C"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Head_Spinning.Deaths_Hit_Head_Spinning",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Robes/SK_Chest_90_Type5_Robe_T1_m3.SK_Chest_90_Type5_Robe_T1_m3",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_07_Type3_Medium_T1_m1.SK_Gloves_07_Type3_Medium_T1_m1"
+          ],
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SPEAR_002.SPEAR_002", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.42], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Gaff": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A",
+            "Cudgel": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_C.2H_Attack_C"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Gut_Shot.Deaths_Gut_Shot",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Outlaw_SteppeHosts",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Shoulders/SK_Shoulders_14_Medium_T5_m2_set_Bronze.SK_Shoulders_14_Medium_T5_m2_set_Bronze",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_08_Type3_Medium_T2_m1.SK_Gloves_08_Type3_Medium_T2_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Bracers/SK_L_Bracer_02.SK_L_Bracer_02",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Bracers/SK_R_Bracer_02.SK_R_Bracer_02"
+          ],
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_DM_Axe01.SM_DM_Axe01", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.18], "Location": [-9, 3, 0], "Rotation": [0, 90, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Pick Strike": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Rush": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Gut_Shot.Deaths_Gut_Shot",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Shoulders/SK_Shoulders_14_Medium_T5_m2_set_Bronze.SK_Shoulders_14_Medium_T5_m2_set_Bronze",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_08_Type3_Medium_T2_m1.SK_Gloves_08_Type3_Medium_T2_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Bracers/SK_L_Bracer_02.SK_L_Bracer_02",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Bracers/SK_R_Bracer_02.SK_R_Bracer_02"
+          ],
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_DM_Axe01.SM_DM_Axe01", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.18], "Location": [-9, 3, 0], "Rotation": [0, 90, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Pick Strike": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Rush": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Dazed.Deaths_Hit_Dazed",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Deserter_SteppeHosts",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Shoulders/SK_Shoulders_10_Medium_T1_m1.SK_Shoulders_10_Medium_T1_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_08_Type3_Medium_T2_m1.SK_Gloves_08_Type3_Medium_T2_m1"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Weapons/Bows/BasicBow/SM_Bow.SM_Bow", "Socket": "hand_l", "Grip": [0.85, 0.5, 0.5], "Location": [9, -3, 0], "Rotation": [0, 0, 0] },
+            { "Mesh": "/Game/ResourcePack/Weapons/Daggers/SM_Dagger_Iron.SM_Dagger_Iron", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.18], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Knife": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Dazed.Deaths_Hit_Dazed",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Shoulders/SK_Shoulders_10_Medium_T1_m1.SK_Shoulders_10_Medium_T1_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_08_Type3_Medium_T2_m1.SK_Gloves_08_Type3_Medium_T2_m1"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Weapons/Bows/BasicBow/SM_Bow.SM_Bow", "Socket": "hand_l", "Grip": [0.85, 0.5, 0.5], "Location": [9, -3, 0], "Rotation": [0, 0, 0] },
+            { "Mesh": "/Game/ResourcePack/Weapons/Daggers/SM_Dagger_Iron.SM_Dagger_Iron", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.18], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Knife": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Mid_Right.Deaths_Hit_Mid_Right",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Outlaw_FreeCompanies",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Cloaks/SK_Cloak_01_Type1_Yellow.SK_Cloak_01_Type1_Yellow",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_08_Type3_Medium_T2_m1.SK_Gloves_08_Type3_Medium_T2_m1"
+          ],
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_Sword01.SM_Sword01", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.1], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Cut": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Thrust": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Mid_Right.Deaths_Hit_Mid_Right",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Cloaks/SK_Cloak_01_Type1_Yellow.SK_Cloak_01_Type1_Yellow",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_08_Type3_Medium_T2_m1.SK_Gloves_08_Type3_Medium_T2_m1"
+          ],
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_Sword01.SM_Sword01", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.1], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Cut": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Thrust": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Left_Chest_Head.Deaths_Hit_Left_Chest_Head",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Deserter_FreeCompanies",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Helms/SK_Helm_03_Type1_Light_T4.SK_Helm_03_Type1_Light_T4",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Shoulders/SK_Shoulders_10_Medium_T1_m1.SK_Shoulders_10_Medium_T1_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_13_Type3_Heavy_T1.SK_Gloves_13_Type3_Heavy_T1"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Weapons/Crossbow/Mesh/SM_Crossbow.SM_Crossbow", "Socket": "hand_r", "Grip": [0.35, 0.5, 0.5], "Location": [-9, 3, 0], "Rotation": [0, 180, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Butt Stroke": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Left_Chest_Head.Deaths_Hit_Left_Chest_Head",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Helms/SK_Helm_03_Type1_Light_T4.SK_Helm_03_Type1_Light_T4",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Shoulders/SK_Shoulders_10_Medium_T1_m1.SK_Shoulders_10_Medium_T1_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_13_Type3_Heavy_T1.SK_Gloves_13_Type3_Heavy_T1"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Weapons/Crossbow/Mesh/SM_Crossbow.SM_Crossbow", "Socket": "hand_r", "Grip": [0.35, 0.5, 0.5], "Location": [-9, 3, 0], "Rotation": [0, 180, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Butt Stroke": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Slow_Bleedout.Deaths_Hit_Slow_Bleedout",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Outlaw_Netwardens",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_19_Type2_Wraps.SK_Gloves_19_Type2_Wraps"
+          ],
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SPEAR_002.SPEAR_002", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.42], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Gaff": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A",
+            "Cudgel": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_C.2H_Attack_C"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Slow_Bleedout.Deaths_Hit_Slow_Bleedout",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_19_Type2_Wraps.SK_Gloves_19_Type2_Wraps"
+          ],
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SPEAR_002.SPEAR_002", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.42], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Gaff": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A",
+            "Cudgel": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_C.2H_Attack_C"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Head_Spinning.Deaths_Hit_Head_Spinning",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Deserter_Netwardens",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Helms/SK_Helm_03_Type1_Light_T4.SK_Helm_03_Type1_Light_T4",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_07_Type3_Medium_T1_m1.SK_Gloves_07_Type3_Medium_T1_m1"
+          ],
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SPEAR_001.SPEAR_001", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.42], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Thrust": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A",
+            "Sweep": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_C.2H_Attack_C"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Head_Spinning.Deaths_Hit_Head_Spinning",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Helms/SK_Helm_03_Type1_Light_T4.SK_Helm_03_Type1_Light_T4",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_07_Type3_Medium_T1_m1.SK_Gloves_07_Type3_Medium_T1_m1"
+          ],
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SPEAR_001.SPEAR_001", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.42], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Thrust": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A",
+            "Sweep": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_C.2H_Attack_C"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Gut_Shot.Deaths_Gut_Shot",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Outlaw_IronholdClans",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Shoulders/SK_Shoulders_21_Spikes_Leather.SK_Shoulders_21_Spikes_Leather",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_13_Type3_Heavy_T1.SK_Gloves_13_Type3_Heavy_T1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Bracers/SK_L_Bracer_02.SK_L_Bracer_02",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Bracers/SK_R_Bracer_02.SK_R_Bracer_02"
+          ],
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_DM_Axe01.SM_DM_Axe01", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.18], "Location": [-9, 3, 0], "Rotation": [0, 90, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Hack": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Overhead": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Gut_Shot.Deaths_Gut_Shot",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Shoulders/SK_Shoulders_21_Spikes_Leather.SK_Shoulders_21_Spikes_Leather",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_13_Type3_Heavy_T1.SK_Gloves_13_Type3_Heavy_T1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Bracers/SK_L_Bracer_02.SK_L_Bracer_02",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Bracers/SK_R_Bracer_02.SK_R_Bracer_02"
+          ],
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_DM_Axe01.SM_DM_Axe01", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.18], "Location": [-9, 3, 0], "Rotation": [0, 90, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Hack": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Overhead": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Dazed.Deaths_Hit_Dazed",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Deserter_IronholdClans",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Helms/SK_Helm_03_Type1_Light_T4.SK_Helm_03_Type1_Light_T4",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Shoulders/SK_Shoulders_09_Heavy_T6_m2_set_Bronze.SK_Shoulders_09_Heavy_T6_m2_set_Bronze",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_17_Type3_Heavy_T5_m2_set_Bronze.SK_Gloves_17_Type3_Heavy_T5_m2_set_Bronze"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Tools/Hammer/SM_Hammer.SM_Hammer", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.15], "Location": [-9, 3, 0], "Rotation": [0, 90, 0], "Scale": 2.2 }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Hammer Blow": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A",
+            "Anvil Slam": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_C.2H_Attack_C"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Dazed.Deaths_Hit_Dazed",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Helms/SK_Helm_03_Type1_Light_T4.SK_Helm_03_Type1_Light_T4",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Shoulders/SK_Shoulders_09_Heavy_T6_m2_set_Bronze.SK_Shoulders_09_Heavy_T6_m2_set_Bronze",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_17_Type3_Heavy_T5_m2_set_Bronze.SK_Gloves_17_Type3_Heavy_T5_m2_set_Bronze"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Tools/Hammer/SM_Hammer.SM_Hammer", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.15], "Location": [-9, 3, 0], "Rotation": [0, 90, 0], "Scale": 2.2 }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Hammer Blow": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A",
+            "Anvil Slam": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_C.2H_Attack_C"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Mid_Right.Deaths_Hit_Mid_Right",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Outlaw_Rootwise",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Robes/SK_Chest_90_Type5_Robe_T1_m2.SK_Chest_90_Type5_Robe_T1_m2",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_07_Type3_Medium_T1_m2_set_Forester.SK_Gloves_07_Type3_Medium_T1_m2_set_Forester"
+          ],
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SPEAR_001.SPEAR_001", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.42], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Thrust": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A",
+            "Sweep": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_C.2H_Attack_C"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Mid_Right.Deaths_Hit_Mid_Right",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Robes/SK_Chest_90_Type5_Robe_T1_m2.SK_Chest_90_Type5_Robe_T1_m2",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_07_Type3_Medium_T1_m2_set_Forester.SK_Gloves_07_Type3_Medium_T1_m2_set_Forester"
+          ],
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SPEAR_001.SPEAR_001", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.42], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Thrust": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A",
+            "Sweep": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_C.2H_Attack_C"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Left_Chest_Head.Deaths_Hit_Left_Chest_Head",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Deserter_Rootwise",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Cloaks/SK_Cloak_04_Type2.SK_Cloak_04_Type2",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_08_Type3_Medium_T2_m2_set_Forester.SK_Gloves_08_Type3_Medium_T2_m2_set_Forester"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Tools/Torch/SM_Torch.SM_Torch", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.15], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Club": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Left_Chest_Head.Deaths_Hit_Left_Chest_Head",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Cloaks/SK_Cloak_04_Type2.SK_Cloak_04_Type2",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_08_Type3_Medium_T2_m2_set_Forester.SK_Gloves_08_Type3_Medium_T2_m2_set_Forester"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Tools/Torch/SM_Torch.SM_Torch", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.15], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Club": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Slow_Bleedout.Deaths_Hit_Slow_Bleedout",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Outlaw_LastWard",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Cloaks/SK_Cloak_01_Type1_Dark_Grey.SK_Cloak_01_Type1_Dark_Grey",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_19_Type2_Wraps.SK_Gloves_19_Type2_Wraps"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Weapons/Daggers/SM_Dagger_Iron.SM_Dagger_Iron", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.18], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Stab": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Gut Cut": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Slow_Bleedout.Deaths_Hit_Slow_Bleedout",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Cloaks/SK_Cloak_01_Type1_Dark_Grey.SK_Cloak_01_Type1_Dark_Grey",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_19_Type2_Wraps.SK_Gloves_19_Type2_Wraps"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Weapons/Daggers/SM_Dagger_Iron.SM_Dagger_Iron", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.18], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Stab": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Gut Cut": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Head_Spinning.Deaths_Hit_Head_Spinning",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Deserter_LastWard",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Cloaks/SK_Cloak_02_Type1_set_Guard.SK_Cloak_02_Type1_set_Guard",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_17_Type3_Heavy_T5_m7_set_Guard.SK_Gloves_17_Type3_Heavy_T5_m7_set_Guard"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Weapons/Crossbow/Mesh/SM_Crossbow.SM_Crossbow", "Socket": "hand_r", "Grip": [0.35, 0.5, 0.5], "Location": [-9, 3, 0], "Rotation": [0, 180, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Butt Stroke": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Head_Spinning.Deaths_Hit_Head_Spinning",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Cloaks/SK_Cloak_02_Type1_set_Guard.SK_Cloak_02_Type1_set_Guard",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_17_Type3_Heavy_T5_m7_set_Guard.SK_Gloves_17_Type3_Heavy_T5_m7_set_Guard"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Weapons/Crossbow/Mesh/SM_Crossbow.SM_Crossbow", "Socket": "hand_r", "Grip": [0.35, 0.5, 0.5], "Location": [-9, 3, 0], "Rotation": [0, 180, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Butt Stroke": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Gut_Shot.Deaths_Gut_Shot",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Outlaw_Wellkeepers",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Cloaks/SK_Cloak_02_Type1_Yellow.SK_Cloak_02_Type1_Yellow",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_19_Type2_Wraps.SK_Gloves_19_Type2_Wraps"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Tools/Torch/SM_Torch.SM_Torch", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.15], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Club": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Gut_Shot.Deaths_Gut_Shot",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Cloaks/SK_Cloak_02_Type1_Yellow.SK_Cloak_02_Type1_Yellow",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_19_Type2_Wraps.SK_Gloves_19_Type2_Wraps"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Tools/Torch/SM_Torch.SM_Torch", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.15], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Club": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Dazed.Deaths_Hit_Dazed",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Deserter_Wellkeepers",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Helms/SK_Helm_03_Type1_Light_T4.SK_Helm_03_Type1_Light_T4",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Cloaks/SK_Cloak_02_Type1_Yellow.SK_Cloak_02_Type1_Yellow",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_07_Type3_Medium_T1_m1.SK_Gloves_07_Type3_Medium_T1_m1"
+          ],
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_Sword01.SM_Sword01", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.1], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Cut": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Thrust": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Dazed.Deaths_Hit_Dazed",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Female/Helms/SK_Helm_03_Type1_Light_T4.SK_Helm_03_Type1_Light_T4",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Cloaks/SK_Cloak_02_Type1_Yellow.SK_Cloak_02_Type1_Yellow",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Female/Gloves/SK_Gloves_07_Type3_Medium_T1_m1.SK_Gloves_07_Type3_Medium_T1_m1"
+          ],
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_Sword01.SM_Sword01", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.1], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Idle.A_CC_Female_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Walk_Fwd.A_CC_Female_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/Animations/A_CC_Female_Run_Fwd.A_CC_Female_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Cut": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Thrust": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Mid_Right.Deaths_Hit_Mid_Right",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Skeleton",
+      "Looks": [
+        {
+          "Weight": 2,
+          "Mesh": "/Game/SKnight_modular/Skeleton/mesh/SK_Skeleton_base.SK_Skeleton_base",
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SWORD_005.SWORD_005", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.1], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/SKnight_modular/Showcase/animations/Anim_Idle.Anim_Idle"
+          ],
+          "WalkAnim": "/Game/SKnight_modular/Showcase/animations/Anim_walk.Anim_walk",
+          "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Jog_F_IPC.MOB1_Jog_F_IPC",
+          "WalkAnimSpeed": 120,
+          "RunAnimSpeed": 320,
+          "AttackAnims": {
+            "*": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Gut_Shot.Deaths_Gut_Shot",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 2,
+          "Mesh": "/Game/SKnight_modular/Skeleton_Knight_07/mesh/SK_SKnight_07_full.SK_SKnight_07_full",
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SWORD_005.SWORD_005", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.1], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/SKnight_modular/Showcase/animations/Anim_Idle.Anim_Idle"
+          ],
+          "WalkAnim": "/Game/SKnight_modular/Showcase/animations/Anim_walk.Anim_walk",
+          "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Jog_F_IPC.MOB1_Jog_F_IPC",
+          "WalkAnimSpeed": 120,
+          "RunAnimSpeed": 320,
+          "AttackAnims": {
+            "*": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Dazed.Deaths_Hit_Dazed",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/SKnight_modular/Skeleton_Knight_02/mesh/SK_SKnigh_02_full.SK_SKnigh_02_full",
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SWORD_005.SWORD_005", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.1], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/SKnight_modular/Showcase/animations/Anim_Idle.Anim_Idle"
+          ],
+          "WalkAnim": "/Game/SKnight_modular/Showcase/animations/Anim_walk.Anim_walk",
+          "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Jog_F_IPC.MOB1_Jog_F_IPC",
+          "WalkAnimSpeed": 120,
+          "RunAnimSpeed": 320,
+          "AttackAnims": {
+            "*": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Mid_Right.Deaths_Hit_Mid_Right",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/SKnight_modular/Skeleton_Knight_06/mesh/SK_SKnight_full_06.SK_SKnight_full_06",
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SWORD_005.SWORD_005", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.1], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/SKnight_modular/Showcase/animations/Anim_Idle.Anim_Idle"
+          ],
+          "WalkAnim": "/Game/SKnight_modular/Showcase/animations/Anim_walk.Anim_walk",
+          "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Jog_F_IPC.MOB1_Jog_F_IPC",
+          "WalkAnimSpeed": 120,
+          "RunAnimSpeed": 320,
+          "AttackAnims": {
+            "*": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Left_Chest_Head.Deaths_Hit_Left_Chest_Head",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Brute",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Shoulders/SK_Shoulders_21_Spikes_Leather.SK_Shoulders_21_Spikes_Leather",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_17_Type3_Heavy_T5_m4_set_HeavyBlack.SK_Gloves_17_Type3_Heavy_T5_m4_set_HeavyBlack",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Bracers/SK_L_Bracer_02.SK_L_Bracer_02",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Bracers/SK_R_Bracer_02.SK_R_Bracer_02"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Tools/Hammer/SM_Hammer.SM_Hammer", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.15], "Location": [-9, 3, 0], "Rotation": [0, 90, 0], "Scale": 2.2 }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Heavy Swing": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A",
+            "Ground Slam": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_C.2H_Attack_C"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Left_Chest_Head.Deaths_Hit_Left_Chest_Head",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 600,
+          "Braking": 700,
+          "TurnRate": 240,
+          "Scale": 1.2
+        }
+      ]
+    },
+    {
+      "Id": "Boss_Warlord",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Mesh": "/Game/SKnight_modular/Skeleton_Knight_01/mesh/SK_SKnigh_01_full.SK_SKnigh_01_full",
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_Sword02.SM_Sword02", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.16], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Idle.2H_Idle"
+          ],
+          "WalkAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Walk_F_IPC.MOB1_Walk_F_IPC",
+          "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Jog_F_IPC.MOB1_Jog_F_IPC",
+          "WalkAnimSpeed": 160,
+          "RunAnimSpeed": 320,
+          "AttackAnims": {
+            "Cleave": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A",
+            "Ground Slam": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_C.2H_Attack_C",
+            "Charge": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_D.2H_Attack_D",
+            "Whirlwind": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Head_Spinning.Deaths_Hit_Head_Spinning",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 700,
+          "Braking": 800,
+          "TurnRate": 240,
+          "Scale": 1.25
+        }
+      ]
+    },
+    {
+      "Id": "Boss_SealEater",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Chests/SK_Chest_05_Type1_Light_T5.SK_Chest_05_Type1_Light_T5",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Helms/SK_Helm_03_Type1_Light_T4.SK_Helm_03_Type1_Light_T4",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Cloaks/SK_Cloak_05_Type1_Crow.SK_Cloak_05_Type1_Crow",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_17_Type3_Heavy_T5_m5_set_Crow.SK_Gloves_17_Type3_Heavy_T5_m5_set_Crow",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Shoulders/SK_Shoulders_09_Heavy_T6_m5_set_Crow.SK_Shoulders_09_Heavy_T6_m5_set_Crow"
+          ],
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_Sword01.SM_Sword01", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.1], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] },
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_Shield01.SM_Shield01", "Socket": "hand_l", "Grip": [0.5, 0.5, 0.5], "Location": [14, -3, 0], "Rotation": [0, -90, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Cut": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Lunge": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B",
+            "Shield Bash": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_C.AxeAndShield_Attack_C",
+            "Captain's Whirl": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_D.AxeAndShield_Attack_D"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Slow_Bleedout.Deaths_Hit_Slow_Bleedout",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 700,
+          "Braking": 800,
+          "TurnRate": 240,
+          "Scale": 1.1
+        }
+      ]
+    },
+    {
+      "Id": "Boss_PyreWarden",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+          "Outfit": [
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Shirts/SK_Shirt_Slim.SK_Shirt_Slim",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+            "/Game/ROG_Modular_Assets/Armor/Characters_CC/CC_Male/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Robes/SK_Chest_90_Type5_Robe_T1_m1.SK_Chest_90_Type5_Robe_T1_m1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Cloaks/SK_Cloak_01_Type1_Dark_Grey.SK_Cloak_01_Type1_Dark_Grey",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Gloves/SK_Gloves_13_Type3_Heavy_T1.SK_Gloves_13_Type3_Heavy_T1",
+            "/Game/ROG_Modular_Assets/Accessories_Robes/Characters_CC/CC_Male/Shoulders/SK_Shoulders_10_Medium_T1_m1.SK_Shoulders_10_Medium_T1_m1"
+          ],
+          "Props": [
+            { "Mesh": "/Game/ResourcePack/Tools/Hammer/SM_Hammer.SM_Hammer", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.2], "Location": [-9, 3, 0], "Rotation": [0, 90, 0], "Scale": 1.4 },
+            { "Mesh": "/Game/ResourcePack/Tools/Torch/SM_Torch.SM_Torch", "Socket": "hand_l", "Grip": [0.5, 0.5, 0.15], "Location": [9, -3, 0], "Rotation": [180, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Idle.A_CC_Male_Idle"
+          ],
+          "WalkAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Walk_Fwd.A_CC_Male_Walk_Fwd",
+          "RunAnim": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/Animations/A_CC_Male_Run_Fwd.A_CC_Male_Run_Fwd",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 350,
+          "AttackAnims": {
+            "Scourge": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A",
+            "Censer Ring": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_B.AxeAndShield_Attack_B",
+            "Torch Sweep": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_C.AxeAndShield_Attack_C",
+            "Firebreak": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_D.AxeAndShield_Attack_D",
+            "Burn It Standing": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Head_Spinning.Deaths_Hit_Head_Spinning",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 700,
+          "Braking": 800,
+          "TurnRate": 240,
+          "Scale": 1.12
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Rootrot_Wretch",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Mesh": "/Game/YI_NPC/Meshes/Draugr_M01_Soldier01/Whole/SK_Draugr_M01_Soldier01_Compiled.SK_Draugr_M01_Soldier01_Compiled",
+          "Props": [],
+          "IdleAnims": [
+            "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC",
+            "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Fgt_v1_IPC.MOB1_Stand_Relaxed_Fgt_v1_IPC"
+          ],
+          "WalkAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Walk_F_IPC.MOB1_Walk_F_IPC",
+          "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Jog_F_IPC.MOB1_Jog_F_IPC",
+          "WalkAnimSpeed": 160,
+          "RunAnimSpeed": 320,
+          "AttackAnims": {
+            "Claw": "/Game/FlexibleCombatSystem/Animations/Fists/Fists_Attack_A.Fists_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Dazed.Deaths_Hit_Dazed",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Rootrot_Husk",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Mesh": "/Game/YI_NPC/Meshes/Draugr_M01_Knight02/Whole/SK_Draugr_M01_Knight02_Compiled.SK_Draugr_M01_Knight02_Compiled",
+          "Props": [
+            { "Mesh": "/Game/DragonCave/Meshes/SM_DeadTree04.SM_DeadTree04", "Socket": "spine_03", "Grip": [0.5, 0.5, 0.05], "Location": [0, -8, 0], "Rotation": [-75, -15, 0], "Scale": 0.35 },
+            { "Mesh": "/Game/DragonCave/Meshes/SM_DeadTree05.SM_DeadTree05", "Socket": "spine_03", "Grip": [0.5, 0.5, 0.05], "Location": [0, -8, 0], "Rotation": [-75, -50, 0], "Scale": 0.45 }
+          ],
+          "IdleAnims": [
+            "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC",
+            "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Fgt_v1_IPC.MOB1_Stand_Relaxed_Fgt_v1_IPC"
+          ],
+          "WalkAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Walk_F_IPC.MOB1_Walk_F_IPC",
+          "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Jog_F_IPC.MOB1_Jog_F_IPC",
+          "WalkAnimSpeed": 160,
+          "RunAnimSpeed": 320,
+          "AttackAnims": {
+            "Root Fist": "/Game/FlexibleCombatSystem/Animations/Fists/Fists_Attack_A.Fists_Attack_A",
+            "Tendril Lash": "/Game/FlexibleCombatSystem/Animations/Fists/Fists_Attack_B.Fists_Attack_B",
+            "Burst": "/Game/FlexibleCombatSystem/Animations/Fists/Fists_Attack_C.Fists_Attack_C"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Slow_Bleedout.Deaths_Hit_Slow_Bleedout",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 500,
+          "Braking": 600,
+          "TurnRate": 200,
+          "Scale": 1.12
+        }
+      ]
+    },
+    {
+      "Id": "Boss_HillReturned",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Mesh": "/Game/YI_NPC/Meshes/Draugr_M01_Knight02/Whole/SK_Draugr_M01_Knight02_Compiled.SK_Draugr_M01_Knight02_Compiled",
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_DM_Axe01.SM_DM_Axe01", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.18], "Location": [-9, 3, 0], "Rotation": [0, 90, 0], "Scale": 1.5 },
+            { "Mesh": "/Game/DragonCave/Meshes/SM_DeadTree03.SM_DeadTree03", "Socket": "spine_03", "Grip": [0.5, 0.5, 0.05], "Location": [0, -8, 0], "Rotation": [-75, -15, 0], "Scale": 0.35 },
+            { "Mesh": "/Game/DragonCave/Meshes/SM_DeadTree04.SM_DeadTree04", "Socket": "spine_03", "Grip": [0.5, 0.5, 0.05], "Location": [0, -8, 0], "Rotation": [-75, -45, 0], "Scale": 0.5 }
+          ],
+          "IdleAnims": [
+            "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Idle.2H_Idle"
+          ],
+          "WalkAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Walk_F_IPC.MOB1_Walk_F_IPC",
+          "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Jog_F_IPC.MOB1_Jog_F_IPC",
+          "WalkAnimSpeed": 160,
+          "RunAnimSpeed": 320,
+          "AttackAnims": {
+            "Clan Axe": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A",
+            "Root Grasp": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_C.2H_Attack_C",
+            "Barrow Howl": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_D.2H_Attack_D",
+            "Tendril Charge": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Slow_Bleedout.Deaths_Hit_Slow_Bleedout",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 700,
+          "Braking": 800,
+          "TurnRate": 240,
+          "Scale": 1.35
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Rootrot_Runner",
+      "Looks": [
+        {
+          "Props": [
+            { "Mesh": "/Game/DragonCave/Meshes/SM_DeadTree05.SM_DeadTree05", "Grip": [0.5, 0.5, 0.1], "Location": [0, 0, 0], "Rotation": [0, 0, 0], "Scale": 0.9 },
+            { "Mesh": "/Game/DragonCave/Meshes/SM_DeadTree04.SM_DeadTree04", "Grip": [0.5, 0.5, 0.03], "Location": [40, 0, 0], "Rotation": [-25, 0, 0], "Scale": 0.45 }
+          ],
+          "MeshHeight": -90,
+          "MeshYaw": 0,
+          "Acceleration": 600,
+          "Braking": 700,
+          "TurnRate": 240
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Rootrot_Rejoined",
+      "Looks": [
+        {
+          "Props": [
+            { "Mesh": "/Game/DragonCave/Meshes/SM_DeadTree05.SM_DeadTree05", "Grip": [0.5, 0.5, 0.1], "Location": [0, 0, 0], "Rotation": [0, 0, 0], "Scale": 1.2 },
+            { "Mesh": "/Game/DragonCave/Meshes/SM_DeadTree04.SM_DeadTree04", "Grip": [0.5, 0.5, 0.03], "Location": [30, 20, 0], "Rotation": [-15, 40, 0], "Scale": 0.8 },
+            { "Mesh": "/Game/DragonCave/Meshes/SM_DeadTree03.SM_DeadTree03", "Grip": [0.5, 0.5, 0.03], "Location": [-40, 0, 0], "Rotation": [10, 150, 0], "Scale": 0.7 }
+          ],
+          "MeshHeight": -90,
+          "MeshYaw": 0,
+          "Acceleration": 400,
+          "Braking": 500,
+          "TurnRate": 160
+        }
+      ]
+    },
+    {
+      "Id": "Boss_GraftKnot",
+      "Looks": [
+        {
+          "Props": [
+            { "Mesh": "/Game/DragonCave/Meshes/SM_DeadTree05.SM_DeadTree05", "Grip": [0.5, 0.5, 0.15], "Location": [0, 0, 0], "Rotation": [0, 0, 0], "Scale": 2 },
+            { "Mesh": "/Game/DragonCave/Meshes/SM_DeadTree05.SM_DeadTree05", "Grip": [0.5, 0.5, 0.15], "Location": [0, 0, 0], "Rotation": [0, 65, 0], "Scale": 2 },
+            { "Mesh": "/Game/DragonCave/Meshes/SM_DeadTree05.SM_DeadTree05", "Grip": [0.5, 0.5, 0.15], "Location": [0, 0, 0], "Rotation": [0, 125, 0], "Scale": 2 },
+            { "Mesh": "/Game/DragonCave/Meshes/SM_DeadTree04.SM_DeadTree04", "Grip": [0.5, 0.5, 0.03], "Location": [50, 30, 0], "Rotation": [-20, 30, 0], "Scale": 1.5 },
+            { "Mesh": "/Game/DragonCave/Meshes/SM_DeadTree03.SM_DeadTree03", "Grip": [0.5, 0.5, 0.03], "Location": [-50, 40, 0], "Rotation": [15, 140, 0], "Scale": 1.3 },
+            { "Mesh": "/Game/DragonCave/Meshes/SM_DeadTree04.SM_DeadTree04", "Grip": [0.5, 0.5, 0.03], "Location": [0, -70, 0], "Rotation": [-15, 260, 0], "Scale": 1.8 }
+          ],
+          "MeshHeight": -90,
+          "MeshYaw": 0,
+          "Acceleration": 200,
+          "Braking": 300,
+          "TurnRate": 60
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Rootrot_Cur",
+      "Looks": [
+        {
+          "Mesh": "/Game/AnimalVarietyPack/Wolf/Meshes/SK_Wolf.SK_Wolf",
+          "IdleAnims": [
+            "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_IdleBreathe.ANIM_Wolf_IdleBreathe",
+            "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_IdleLookAround.ANIM_Wolf_IdleLookAround",
+            "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_Howl.ANIM_Wolf_Howl"
+          ],
+          "WalkAnim": "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_Walk.ANIM_Wolf_Walk",
+          "RunAnim": "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_Run.ANIM_Wolf_Run",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 650,
+          "AttackAnims": {
+            "Snap": "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_Bite.ANIM_Wolf_Bite",
+            "Leap": "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_JumpBite.ANIM_Wolf_JumpBite"
+          },
+          "DeathAnim": "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_Death.ANIM_Wolf_Death",
+          "MeshHeight": -34,
+          "MeshYaw": -90,
+          "Scale": 0.75,
+          "CapsuleRadius": 30,
+          "CapsuleHalfHeight": 34,
+          "Acceleration": 700,
+          "Braking": 800,
+          "TurnRate": 300
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Rootrot_Wolf",
+      "Looks": [
+        {
+          "Mesh": "/Game/AnimalVarietyPack/Wolf/Meshes/SK_Wolf.SK_Wolf",
+          "IdleAnims": [
+            "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_IdleBreathe.ANIM_Wolf_IdleBreathe",
+            "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_IdleLookAround.ANIM_Wolf_IdleLookAround",
+            "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_Howl.ANIM_Wolf_Howl"
+          ],
+          "WalkAnim": "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_Walk.ANIM_Wolf_Walk",
+          "RunAnim": "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_Run.ANIM_Wolf_Run",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 650,
+          "AttackAnims": {
+            "Bite": "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_Bite.ANIM_Wolf_Bite",
+            "Lunge": "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_JumpBite.ANIM_Wolf_JumpBite",
+            "Grey Retch": "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_Bite.ANIM_Wolf_Bite"
+          },
+          "DeathAnim": "/Game/AnimalVarietyPack/Wolf/Animations/ANIM_Wolf_Death.ANIM_Wolf_Death",
+          "MeshHeight": -50,
+          "MeshYaw": -90,
+          "Scale": 1.1,
+          "CapsuleRadius": 44,
+          "CapsuleHalfHeight": 50,
+          "Acceleration": 700,
+          "Braking": 800,
+          "TurnRate": 300
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Rootrot_Boar",
+      "Looks": [
+        {
+          "Mesh": "/Game/AnimalVarietyPack/Pig/Meshes/SK_Pig.SK_Pig",
+          "IdleAnims": [
+            "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_IdleBreathe.ANIM_Pig_IdleBreathe",
+            "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_IdleLookAround.ANIM_Pig_IdleLookAround",
+            "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_SniffleforFood.ANIM_Pig_SniffleforFood",
+            "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_Chew.ANIM_Pig_Chew"
+          ],
+          "WalkAnim": "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_Walk.ANIM_Pig_Walk",
+          "RunAnim": "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_Run.ANIM_Pig_Run",
+          "WalkAnimSpeed": 100,
+          "RunAnimSpeed": 450,
+          "AttackAnims": {
+            "Gore": "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_attack.ANIM_Pig_attack",
+            "Charge": "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_JumpAttack.ANIM_Pig_JumpAttack"
+          },
+          "DeathAnim": "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_Death.ANIM_Pig_Death",
+          "MeshHeight": -46,
+          "MeshYaw": -90,
+          "Scale": 1.15,
+          "CapsuleRadius": 46,
+          "CapsuleHalfHeight": 46,
+          "Acceleration": 450,
+          "Braking": 600,
+          "TurnRate": 200
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Rootrot_Stag",
+      "Looks": [
+        {
+          "Mesh": "/Game/AnimalVarietyPack/DeerStagAndDoe/Meshes/SK_DeerStag.SK_DeerStag",
+          "IdleAnims": [
+            "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_IdleBreathe.ANIM_DeerStag_IdleBreathe",
+            "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_IdleChew.ANIM_DeerStag_IdleChew",
+            "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_IdleGraze.ANIM_DeerStag_IdleGraze",
+            "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_IdleLookAround.ANIM_DeerStag_IdleLookAround",
+            "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_GrazeOnce.ANIM_DeerStag_GrazeOnce"
+          ],
+          "WalkAnim": "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_Walk.ANIM_DeerStag_Walk",
+          "RunAnim": "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_Run.ANIM_DeerStag_Run",
+          "WalkAnimSpeed": 150,
+          "RunAnimSpeed": 800,
+          "AttackAnims": {
+            "Antler Rake": "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_AntlersAttack.ANIM_DeerStag_AntlersAttack",
+            "Charge": "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_AntlersAttack.ANIM_DeerStag_AntlersAttack",
+            "Stamp": "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_AntlersAttack.ANIM_DeerStag_AntlersAttack"
+          },
+          "DeathAnim": "/Game/AnimalVarietyPack/DeerStagAndDoe/Animations/ANIM_DeerStag_Death.ANIM_DeerStag_Death",
+          "MeshHeight": -82,
+          "MeshYaw": -90,
+          "Scale": 1.1,
+          "CapsuleRadius": 50,
+          "CapsuleHalfHeight": 82,
+          "Acceleration": 400,
+          "Braking": 500,
+          "TurnRate": 200
         }
       ]
     }

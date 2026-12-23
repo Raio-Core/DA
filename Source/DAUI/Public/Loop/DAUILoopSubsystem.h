@@ -58,6 +58,7 @@ private:
 	UFUNCTION() void HandleCraftQualityRolled(FName RecipeId, const FDACraftQualityRoll& Roll);
 	UFUNCTION() void HandleCoinsChanged(int64 NewCoins);
 	UFUNCTION() void HandleInteractResult(AActor* Target, EDAInteractResult Result);
+	UFUNCTION() void HandleInteractNotice(const FText& Text, bool bBad);
 	UFUNCTION() void HandleTrade(const FDAMerchantTradeReport& Report);
 	UFUNCTION() void HandleLootRejected(EDALootResult Reason);
 
