@@ -135,7 +135,7 @@ Two harder tiers now follow the first. Each opens before the one below it runs d
   settlement, master ones at least 500 m and each with a beast or Rootrot region on it. It uses the new terrain's lands,
   ore deposits and water when those files exist. `--plan` prints the plan without Unreal. Until it is run, no such node is in the level.
 
-Not done: salves, draughts and food still do nothing when a player uses them (healing spends no item yet), so for now they are trade goods. NPCs
+Salves and food can be used from the bag (see "Using items up" in [06-Items-and-Inventory.md](06-Items-and-Inventory.md)). Not done: the mandrake draught has no effect yet, so it is a trade good. NPCs
 don't make or gather any of this. No icons or meshes of their own yet.
 
 ## What skills improve

@@ -100,6 +100,7 @@ UDAItemDefinition* DAItemDataImport::CreateItem(const FDAItemDataRow& Row, UObje
 	{
 		Def->Weapon = MakeWeaponStats(Row);
 	}
+	Def->Consumable = FDAConsumables::MakePreset(Row.Id, Def->ItemTags, Def->Weight);
 	Def->ArmourClass = Row.ArmourClass;
 	Def->SpoilsAfterWorldHours = FMath::Max(0.f, Row.SpoilHours);
 	return Def;

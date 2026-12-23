@@ -81,6 +81,38 @@ starts and again when it ends, and only then takes the materials. Moving the ite
 
 All of it is in Project Settings > Game > **DarkAge Combat** > Repair, with the station, a required level and an off switch. The
 numbers are proposals.
+## Using items up
+
+Status: **UNBUILT**. Select an item in the bag and press Use. `UDAItemDefinition::Consumable` says what one unit does;
+`FDAConsumables::MakePreset` fills it for code and `Items.json` items, an asset sets its own.
+
+| Item | At once | Buff |
+|------|---------|------|
+| Linen bandage | 15 health, stops bleeding | |
+| Herbal poultice | 35 health, lifts bleeding, burning, poison | |
+| Moonwort salve | 60 health, lifts bleeding, burning, poison | |
+| Bread | 25 stamina | +1.5 stamina a second, 3 min |
+| Roast meat | 25 stamina | +5 max health, 3 min |
+| Salt meat | 20 stamina | +5 max health, 2 min |
+| Raised game pie | 40 stamina | +10 max health, +1.5 stamina a second, 5 min |
+| Feast platter | 60 stamina | +15 max health, +15 max stamina, +3 stamina a second, 10 min |
+| Any other `Item.Food` up to 2 weight | 15 stamina | |
+
+Raw meat, grain, spoiled meat and bulk casks or sacks can't be eaten. All numbers are proposals.
+
+- `RequestUseItem` sends the slot and the item seen in it. The server refuses, spending nothing, if the slot changed, the
+  player is dead, downed, stunned, swinging, dodging or blocking, the item would do nothing, or one of the same kind was
+  used within its cooldown (remedies 20 s, food 10 s).
+- One meal buff at a time (`State.WellFed`): the next buffed meal replaces it, a plain snack leaves it alone. It is not saved.
+- Preset recipes carry no tags, so effects belong to the item, not the recipe that made it.
+- **Ailments**: nothing inflicts bleeding, burning or poison yet. Whatever does must be a gameplay effect that grants
+  `State.Ailment.Bleeding`, `.Burning` or `.Poisoned`; a remedy cures by removing that effect. A loose tag would not be cured.
+
+Not done: the X bandage still heals for free, the HUD doesn't show the buff or cooldown, there is no use animation or quick slot,
+and the mandrake draught has no effect.
+
+To check in PIE (dedicated server, 2 clients): get hurt and use a salve; use a second at once (refused, count unchanged);
+eat a feast platter and watch both maximums rise and fall back after 10 minutes; try to eat mid-swing and while downed.
 
 ## NPC simulation
 
@@ -95,6 +127,7 @@ Wear and repair: `DAItemWearTests.cpp`, under `DA.Gameplay.Items.Wear` and `DA.G
 `Source/DAGameplay/Private/Tests/DAInventoryTests.cpp`, under `DA.Gameplay.Inventory`. They need no world:
 definitions are transient objects served by a test catalog.
 
+- Using items up: `DAConsumableTests.cpp`, filter `DA.Gameplay.Consumables` (needs a throwaway world).
 - Editor: Window > Test Automation, filter `DA.Gameplay.Inventory`, run.
 - Command line:
   ```

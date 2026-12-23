@@ -2,6 +2,8 @@
 
 #include "DAUIFormat.h"
 
+#include "DAGameplayTags.h"
+
 #define LOCTEXT_NAMESPACE "DAUIFormat"
 
 namespace DAUIFormat
@@ -151,8 +153,46 @@ namespace DAUIFormat
 		case EDAInventoryResult::NoAuthority:    return LOCTEXT("InvNoAuth", "That cannot be done here.");
 		case EDAInventoryResult::MissingStation: return LOCTEXT("InvNoStation", "You need to be at the right crafting station.");
 		case EDAInventoryResult::NotSkilled:     return LOCTEXT("InvNotSkilled", "This is beyond your skill. Practise on easier work first.");
+		case EDAInventoryResult::NotUsable:      return LOCTEXT("InvNotUsable", "That cannot be eaten or applied.");
+		case EDAInventoryResult::NoEffect:       return LOCTEXT("InvNoEffect", "You do not need that right now.");
+		case EDAInventoryResult::OnCooldown:     return LOCTEXT("InvCooldown", "Too soon after the last one.");
+		case EDAInventoryResult::CannotUseNow:   return LOCTEXT("InvCannotUse", "You cannot do that right now.");
 		default:                                 return LOCTEXT("InvUnknown", "That did not work.");
 		}
+	}
+
+	FText Consumable(const FDAConsumableStats& Stats)
+	{
+		TArray<FText> Parts;
+		if (!Stats.IsUsable())
+		{
+			return FText::GetEmpty();
+		}
+		if (Stats.Heal > 0.f)
+		{
+			Parts.Add(FText::Format(LOCTEXT("UseHeal", "Heals {0}."), FText::AsNumber(Stats.Heal)));
+		}
+		if (Stats.Stamina > 0.f)
+		{
+			Parts.Add(FText::Format(LOCTEXT("UseStamina", "Restores {0} stamina."), FText::AsNumber(Stats.Stamina)));
+		}
+		TArray<FText> Cures;
+		if (Stats.Cures.HasTag(DAGameplayTags::State_Ailment_Bleeding)) { Cures.Add(LOCTEXT("CureBleed", "bleeding")); }
+		if (Stats.Cures.HasTag(DAGameplayTags::State_Ailment_Burning)) { Cures.Add(LOCTEXT("CureBurn", "burns")); }
+		if (Stats.Cures.HasTag(DAGameplayTags::State_Ailment_Poisoned)) { Cures.Add(LOCTEXT("CurePoison", "poison")); }
+		if (!Cures.IsEmpty())
+		{
+			Parts.Add(FText::Format(LOCTEXT("UseCures", "Treats {0}."), FText::Join(LOCTEXT("CureSeparator", ", "), Cures)));
+		}
+		if (Stats.HasBuff())
+		{
+			TArray<FText> Bonuses;
+			if (Stats.BuffMaxHealth > 0.f) { Bonuses.Add(FText::Format(LOCTEXT("BuffHealth", "+{0} max health"), FText::AsNumber(Stats.BuffMaxHealth))); }
+			if (Stats.BuffMaxStamina > 0.f) { Bonuses.Add(FText::Format(LOCTEXT("BuffStamina", "+{0} max stamina"), FText::AsNumber(Stats.BuffMaxStamina))); }
+			if (Stats.BuffStaminaRegen > 0.f) { Bonuses.Add(FText::Format(LOCTEXT("BuffRegen", "+{0} stamina a second"), FText::AsNumber(Stats.BuffStaminaRegen))); }
+			Parts.Add(FText::Format(LOCTEXT("UseBuff", "{0} for {1} min."), FText::Join(LOCTEXT("BuffSeparator", ", "), Bonuses), FText::AsNumber(Stats.BuffSeconds / 60.f)));
+		}
+		return FText::Join(LOCTEXT("UseSeparator", " "), Parts);
 	}
 
 	FText EquipmentResult(EDAEquipmentResult Result)

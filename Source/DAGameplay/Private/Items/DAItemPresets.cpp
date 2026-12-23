@@ -301,6 +301,7 @@ UDAItemDefinition* DAItemPresets::CreateItem(FName Id, UObject* Outer)
 			Def->Weapon.AmmoItemId = FName(TEXT("Item_Arrow"));
 		}
 	}
+	Def->Consumable = FDAConsumables::MakePreset(Id, Def->ItemTags, Def->Weight);
 	Def->ArmourClass = Spec->Armour;
 	if (Id == FName(TEXT("Item_IronShield")))
 	{

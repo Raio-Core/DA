@@ -60,6 +60,14 @@ enum class EDAInventoryResult : uint8
 	MissingStation,
 	/** The player's skill is below what the recipe needs. */
 	NotSkilled,
+	/** The item is not one that can be eaten or applied. */
+	NotUsable,
+	/** Using it now would do nothing (full health, no ailment), so it is not spent. */
+	NoEffect,
+	/** Another item of the same kind was used moments ago. */
+	OnCooldown,
+	/** Dead, downed, stunned, or in the middle of a swing, dodge or block. */
+	CannotUseNow,
 };
 
 /**

@@ -2,11 +2,9 @@
 
 #include "Items/DAInventoryComponent.h"
 #include "AbilitySystemComponent.h"
+#include "AbilitySystemGlobals.h"
 #include "Crafting/DACraftingStation.h"
-#include "DAAttributeSet.h"
-#include "DAPlayerState.h"
 #include "GameFramework/PlayerState.h"
-#include "GameplayEffect.h"
 #include "Persistence/DAPersistenceRules.h"
 #include "DAGameplay.h"
 #include "Engine/World.h"
@@ -256,6 +254,11 @@ void UDAInventoryComponent::RequestDiscardFromSlot(int32 SlotIndex, int32 Count)
 	ServerDiscardFromSlot(SlotIndex, Count);
 }
 
+void UDAInventoryComponent::RequestUseItem(int32 SlotIndex)
+{
+	ServerUseItem(SlotIndex, Inventory.IsValidSlot(SlotIndex) ? Inventory.Slots[SlotIndex].ItemId : NAME_None);
+}
+
 void UDAInventoryComponent::RequestCraft(const FPrimaryAssetId& RecipeId)
 {
 	ServerRequestCraft(RecipeId);
@@ -290,6 +293,67 @@ void UDAInventoryComponent::ServerDiscardFromSlot_Implementation(int32 SlotIndex
 		return RejectRequest(TEXT("discard"), Result);
 	}
 	SyncReplicatedSlots();
+}
+
+void UDAInventoryComponent::ServerUseItem_Implementation(int32 SlotIndex, FName ItemId)
+{
+	EnsureServerInitialized();
+
+	const EDAInventoryResult Result = UseFromSlot(SlotIndex, ItemId);
+	if (Result != EDAInventoryResult::Success)
+	{
+		return RejectRequest(TEXT("use"), Result);
+	}
+	ClientItemUsed(ItemId);
+}
+
+EDAInventoryResult UDAInventoryComponent::UseFromSlot(int32 SlotIndex, FName ItemId)
+{
+	if (!Inventory.IsValidSlot(SlotIndex))
+	{
+		return EDAInventoryResult::InvalidSlot;
+	}
+	const FDAInventorySlot& Slot = Inventory.Slots[SlotIndex];
+	if (Slot.IsEmpty() || Slot.ItemId != ItemId)
+	{
+		return EDAInventoryResult::NotEnoughItems;
+	}
+	const FDAItemCatalog* Catalog = GetCatalog();
+	const UDAItemDefinition* Item = Catalog ? Catalog->FindItemDefinition(ItemId) : nullptr;
+	if (!Item)
+	{
+		return EDAInventoryResult::UnknownItem;
+	}
+
+	const UWorld* World = GetWorld();
+	UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(GetOwner());
+	if (!World || !ASC || !GetCraftingBody())
+	{
+		return EDAInventoryResult::CannotUseNow;
+	}
+	const FDAConsumableStats& Stats = Item->Consumable;
+	const EDAInventoryResult Check = FDAConsumables::CanUse(*ASC, Stats);
+	if (Check != EDAInventoryResult::Success)
+	{
+		return Check;
+	}
+	const double Now = World->GetTimeSeconds();
+	double& ReadyTime = ConsumableReadyTimes.FindOrAdd(Stats.Kind, 0.0);
+	if (Now < ReadyTime)
+	{
+		return EDAInventoryResult::OnCooldown;
+	}
+
+	// Take the item first: nothing may be gained from an item that could not be spent.
+	const EDAInventoryResult Taken = Inventory.RemoveFromSlot(SlotIndex, 1);
+	if (Taken != EDAInventoryResult::Success)
+	{
+		return Taken;
+	}
+	ReadyTime = Now + Stats.CooldownSeconds;
+	SyncReplicatedSlots();
+	FDAConsumables::ServerApply(*ASC, Stats);
+	return EDAInventoryResult::Success;
 }
 
 void UDAInventoryComponent::ServerRequestCraft_Implementation(const FPrimaryAssetId& RecipeId)
@@ -428,6 +492,11 @@ void UDAInventoryComponent::ClientRequestRejected_Implementation(EDAInventoryRes
 	OnRequestRejected.Broadcast(Reason);
 }
 
+void UDAInventoryComponent::ClientItemUsed_Implementation(FName ItemId)
+{
+	OnItemUsed.Broadcast(ItemId);
+}
+
 void UDAInventoryComponent::ClientCraftStarted_Implementation(FName RecipeId, float Seconds)
 {
 	if (HasServerAuthority())
@@ -482,111 +551,4 @@ EDAInventoryResult UDAInventoryComponent::RestoreFromSave(TConstArrayView<FDAInv
 	Inventory.Slots = MoveTemp(Restored.Slots);
 	SyncReplicatedSlots();
 	return EDAInventoryResult::Success;
-}
-
-void UDAInventoryComponent::RequestUseConsumable(int32 InventorySlot)
-{
-	ServerUseConsumable(InventorySlot);
-}
-
-void UDAInventoryComponent::ServerUseConsumable_Implementation(int32 InventorySlot)
-{
-	UseConsumableOnServer(InventorySlot);
-}
-
-EDAConsumeResult UDAInventoryComponent::UseConsumableOnServer(int32 InventorySlot)
-{
-	if (!HasServerAuthority())
-	{
-		return EDAConsumeResult::NotConsumable;
-	}
-	EnsureServerInitialized();
-
-	if (!Inventory.IsValidSlot(InventorySlot) || Inventory.Slots[InventorySlot].IsEmpty())
-	{
-		return EDAConsumeResult::NotConsumable;
-	}
-
-	const FDAItemCatalog* Catalog = GetCatalog();
-	const FName ItemId = Inventory.Slots[InventorySlot].ItemId;
-	const UDAItemDefinition* Def = Catalog ? Catalog->FindItemDefinition(ItemId) : nullptr;
-
-	UAbilitySystemComponent* ASC = nullptr;
-	if (ADAPlayerState* PS = Cast<ADAPlayerState>(GetOwner()))
-	{
-		ASC = PS->GetAbilitySystemComponent();
-	}
-	const bool bInCombat = ASC && ASC->HasMatchingGameplayTag(FGameplayTag::RequestGameplayTag(TEXT("State.InCombat"), false));
-	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
-	const double CooldownEnd = Def ? ConsumableCooldownEnds.FindRef(Def->Consumable.Kind) : 0.0;
-
-	const EDAConsumeResult Check = FDAConsumableRules::CanConsume(Def, bInCombat, Now, CooldownEnd);
-	if (Check != EDAConsumeResult::Success)
-	{
-		return Check;
-	}
-
-	if (Inventory.RemoveFromSlot(InventorySlot, 1) != EDAInventoryResult::Success)
-	{
-		return EDAConsumeResult::NotConsumable;
-	}
-	SyncReplicatedSlots();
-
-	const FDAConsumableStats& Stats = Def->Consumable;
-	ConsumableCooldownEnds.Add(Stats.Kind, FDAConsumableRules::ComputeNextCooldownEnd(Now, Stats.CooldownSeconds));
-
-	if (ASC)
-	{
-		if (Stats.RestoreHealth > 0.f)
-		{
-			const float Cur = ASC->GetNumericAttribute(UDAAttributeSet::GetHealthAttribute());
-			const float Max = ASC->GetNumericAttribute(UDAAttributeSet::GetMaxHealthAttribute());
-			ASC->SetNumericAttributeBase(UDAAttributeSet::GetHealthAttribute(), FMath::Min(Max, Cur + Stats.RestoreHealth));
-		}
-		if (Stats.RestoreStamina > 0.f)
-		{
-			const float Cur = ASC->GetNumericAttribute(UDAAttributeSet::GetStaminaAttribute());
-			const float Max = ASC->GetNumericAttribute(UDAAttributeSet::GetMaxStaminaAttribute());
-			ASC->SetNumericAttributeBase(UDAAttributeSet::GetStaminaAttribute(), FMath::Min(Max, Cur + Stats.RestoreStamina));
-		}
-		if (Stats.RestoreMana > 0.f)
-		{
-			const float Cur = ASC->GetNumericAttribute(UDAAttributeSet::GetManaAttribute());
-			const float Max = ASC->GetNumericAttribute(UDAAttributeSet::GetMaxManaAttribute());
-			ASC->SetNumericAttributeBase(UDAAttributeSet::GetManaAttribute(), FMath::Min(Max, Cur + Stats.RestoreMana));
-		}
-
-		if (Stats.BuffDurationSeconds > 0.f && (Stats.BonusMaxHealth > 0.f || Stats.BonusMaxStamina > 0.f || Stats.BonusStaminaRegenRate > 0.f))
-		{
-			if (Stats.Kind == EDAConsumableKind::Food && ActiveFoodBuffHandle.IsValid())
-			{
-				ASC->RemoveActiveGameplayEffect(ActiveFoodBuffHandle);
-				ActiveFoodBuffHandle.Invalidate();
-			}
-			UGameplayEffect* BuffGE = NewObject<UGameplayEffect>(GetTransientPackage(), NAME_None, RF_Transient);
-			BuffGE->DurationPolicy = EGameplayEffectDurationType::HasDuration;
-			BuffGE->DurationMagnitude = FGameplayEffectModifierMagnitude(FScalableFloat(Stats.BuffDurationSeconds));
-
-			auto AddMod = [&](const FGameplayAttribute& Attr, float Magnitude)
-			{
-				if (Magnitude > 0.f)
-				{
-					FGameplayModifierInfo& Mod = BuffGE->Modifiers.AddDefaulted_GetRef();
-					Mod.Attribute = Attr;
-					Mod.ModifierOp = EGameplayModOp::Additive;
-					Mod.ModifierMagnitude = FGameplayEffectModifierMagnitude(FScalableFloat(Magnitude));
-				}
-			};
-			AddMod(UDAAttributeSet::GetMaxHealthAttribute(), Stats.BonusMaxHealth);
-			AddMod(UDAAttributeSet::GetMaxStaminaAttribute(), Stats.BonusMaxStamina);
-			AddMod(UDAAttributeSet::GetStaminaRegenRateAttribute(), Stats.BonusStaminaRegenRate);
-
-			const FActiveGameplayEffectHandle Handle = ASC->ApplyGameplayEffectToSelf(BuffGE, 1.f, ASC->MakeEffectContext());
-			if (Stats.Kind == EDAConsumableKind::Food)
-			{
-				ActiveFoodBuffHandle = Handle;
-			}
-		}
-	}
-	return EDAConsumeResult::Success;
 }

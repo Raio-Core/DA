@@ -45,6 +45,8 @@ private:
 	UFUNCTION() void HandleEquipmentChanged(int32 SlotIndex);
 	UFUNCTION() void HandleInventoryRejected(EDAInventoryResult Reason);
 	UFUNCTION() void HandleEquipmentRejected(EDAEquipmentResult Reason);
+	UFUNCTION() void HandleItemUsed(FName ItemId);
+	UFUNCTION() void HandleUseClicked();
 	UFUNCTION() void HandleEquipClicked();
 	UFUNCTION() void HandleTetherClicked();
 	UFUNCTION() void HandleUnequipClicked();
@@ -68,6 +70,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> DetailText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> WeightText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> FeedbackText;
+	UPROPERTY(Transient) TObjectPtr<UButton> UseButton;
 	UPROPERTY(Transient) TObjectPtr<UButton> EquipButton;
 	UPROPERTY(Transient) TObjectPtr<UButton> TetherButton;
 	UPROPERTY(Transient) TObjectPtr<UButton> UnequipButton;
