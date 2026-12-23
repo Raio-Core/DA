@@ -55,6 +55,9 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 	const bool bGuardFacesHit = FDACombatRules::IsInGuardArc(
 		Target->GetActorLocation(), Target->GetActorForwardVector(), Hit.Origin, Tuning.GuardArcDegrees);
 
+	UDAAbilitySystemComponent* Defender = Cast<UDAAbilitySystemComponent>(&TargetASC);
+	const bool bRiposte = Hit.bMelee && Defender && Defender->IsOpenToRiposte(Attacker, Tuning.bRiposteOnlyByParrier);
+
 	const FDADefenseResolution Defense = FDACombatRules::ResolveDefense(
 		Hit.Damage,
 		/*bDefenderInvulnerable*/ false,
@@ -64,19 +67,30 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 		TargetAttributes ? TargetAttributes->GetPosture() : 0.f,
 		TargetAttributes ? TargetAttributes->GetStamina() : 0.f,
 		Tuning,
-		TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_PostureBroken));
+		TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_PostureBroken),
+		bRiposte);
 
 	if (Defense.bParried)
 	{
 		if (UDAAbilitySystemComponent* Source = Hit.bMelee ? Cast<UDAAbilitySystemComponent>(&SourceASC) : nullptr)
 		{
+			// Posture first: if this breaks it, the longer stun replaces the stagger.
 			Source->ServerDamagePosture(Defense.AttackerPostureDamage, Target);
+			if (Attacker && (Tuning.ParryStaggerMaxDistance <= 0.f
+				|| FVector::Dist2D(Attacker->GetActorLocation(), Target->GetActorLocation()) <= Tuning.ParryStaggerMaxDistance))
+			{
+				Source->ServerStaggerFromParry(Tuning, Target);
+			}
 		}
 		return EDACombatHitOutcome::Parried;
 	}
 
-	if (UDAAbilitySystemComponent* Defender = Cast<UDAAbilitySystemComponent>(&TargetASC))
+	if (Defender)
 	{
+		if (bRiposte && !Defense.bBlocked && Tuning.bRiposteEndsOnHit)
+		{
+			Defender->ServerCloseRiposte();
+		}
 		if (Defense.DefenderStaminaCost > 0.f)
 		{
 			Defender->SpendStamina(Defense.DefenderStaminaCost);

@@ -3,8 +3,11 @@
 #include "DACharacterMovementComponent.h"
 #include "AbilitySystemInterface.h"
 #include "AbilitySystemComponent.h"
+#include "Animation/AnimInstance.h"
+#include "Animation/AnimMontage.h"
 #include "Combat/DACombatTuning.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "DAAttributeSet.h"
 #include "DAGameplayTags.h"
 #include "Dice/DADiceSubsystem.h"
@@ -15,6 +18,13 @@
 
 UDACharacterMovementComponent::UDACharacterMovementComponent()
 {
+	NavAgentProps.bCanCrouch = true;
+	MaxWalkSpeedCrouched = 240.f;
+	bCanWalkOffLedgesWhenCrouching = true;
+	GroundFriction = 8.0f;
+	BrakingDecelerationWalking = 2048.f;
+	AirControl = 0.35f;
+	RotationRate = FRotator(0.f, 540.f, 0.f);
 }
 
 float UDACharacterMovementComponent::ReadStamina() const
@@ -55,6 +65,10 @@ float UDACharacterMovementComponent::GetMaxSpeed() const
 			else if (OwnedTags.HasTagExact(DAGameplayTags::State_PostureBroken))
 			{
 				Speed *= Tuning.PostureBrokenMoveSpeedMultiplier;
+			}
+			else if (OwnedTags.HasTagExact(DAGameplayTags::State_Staggered))
+			{
+				Speed *= Tuning.ParryStaggerMoveSpeedMultiplier;
 			}
 			else if (OwnedTags.HasTagExact(DAGameplayTags::State_Blocking))
 			{
@@ -211,6 +225,21 @@ bool UDACharacterMovementComponent::TryVaultOrMantle()
 		TopHit.ImpactPoint.Z + HalfHeight + 14.f);
 	VaultExitForward = Forward;
 	SetMovementMode(MOVE_Flying);
+
+	if (UAnimMontage* ChosenMontage = bIsVaultOver ? VaultMontage.Get() : MantleMontage.Get())
+	{
+		if (const USkeletalMeshComponent* MeshComp = CharacterOwner->GetMesh())
+		{
+			if (UAnimInstance* AnimInst = MeshComp->GetAnimInstance())
+			{
+				const float PlayRate = ChosenMontage->GetPlayLength() > 0.f
+					? FMath::Clamp(ChosenMontage->GetPlayLength() / FMath::Max(Duration, 0.05f), 0.5f, 2.5f)
+					: 1.f;
+				AnimInst->Montage_Play(ChosenMontage, PlayRate);
+			}
+		}
+	}
+	OnVaultStarted.Broadcast(bIsVaultOver, Duration);
 
 	if (SkillComp && CharacterOwner->HasAuthority())
 	{

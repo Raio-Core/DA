@@ -223,9 +223,9 @@ FString DAWorldYear::FYearResult::Describe() const
 	for (const FSeasonReport& S : Seasons)
 	{
 		Out += FString::Printf(TEXT("  %-6s to day %3d: alive %d, dead %d, starving %d, empty regions %d, mostly-starving regions %d, ")
-			TEXT("meals per NPC per day %.2f, food farmed %lld (farm jobs %lld, crops rotted %lld, animals died %lld), tools made %lld, weapons made %lld, food held %lld, grain held %lld, tools held %lld, units traded %lld, units shared %lld\n"),
+			TEXT("meals per NPC per day %.2f, food farmed %lld (farm jobs %lld, crops rotted %lld), animals %d (died %lld, empty pens %d), tools made %lld, weapons made %lld, food held %lld, grain held %lld, tools held %lld, units traded %lld, units shared %lld\n"),
 			DAWorldYearHarnessPrivate::SeasonName(S.Season), S.Day, S.Alive, S.Dead, S.Starving, S.RegionsEmpty, S.RegionsMostlyStarving,
-			S.MealsPerNpcDay(), S.FoodFarmed, S.FarmJobs, S.CropsRotted, S.AnimalsDied, S.ToolsMade, S.WeaponsMade, S.FoodHeld, S.GrainHeld, S.ToolsHeld, S.UnitsTraded, S.UnitsShared);
+			S.MealsPerNpcDay(), S.FoodFarmed, S.FarmJobs, S.CropsRotted, S.AnimalsHeld, S.AnimalsDied, S.PensEmpty, S.ToolsMade, S.WeaponsMade, S.FoodHeld, S.GrainHeld, S.ToolsHeld, S.UnitsTraded, S.UnitsShared);
 	}
 	if (!bCoinConserved || !bItemsConserved)
 	{
@@ -303,6 +303,11 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 	}
 	Result.Sites = NumSites;
 	Result.Founded = Npcs.NumNpcs();
+	Result.PensFounded = Farms.GetPens().Num();
+	for (const FDAAnimalPen& Pen : Farms.GetPens())
+	{
+		Result.AnimalsFounded += Pen.Animals.Num();
+	}
 
 	// ---- What the checks count ----
 	TSet<FName> FoodItems;
@@ -396,6 +401,22 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 		{
 			Report.RegionsEmpty += Pair.Value == 0 ? 1 : 0;
 			Report.RegionsMostlyStarving += (Pair.Value > 0 && StarvingByRegion.FindRef(Pair.Key) * 2 > Pair.Value) ? 1 : 0;
+		}
+		Report.AnimalsHeld = Report.PensEmpty = 0;
+		TMap<FName, int32> EmptyByRegion;
+		for (const FDAAnimalPen& Pen : Farms.GetPens())
+		{
+			Report.AnimalsHeld += Pen.Animals.Num();
+			if (Pen.Animals.IsEmpty())
+			{
+				++Report.PensEmpty;
+				++EmptyByRegion.FindOrAdd(Pen.Region);
+			}
+		}
+		Report.PensEmptyWhere.Reset();
+		for (const TPair<FName, int32>& Pair : EmptyByRegion)
+		{
+			Report.PensEmptyWhere += FString::Printf(TEXT("%s%s %d"), Report.PensEmptyWhere.IsEmpty() ? TEXT("") : TEXT(", "), *Pair.Key.ToString(), Pair.Value);
 		}
 		TMap<FName, int64> Totals;
 		Counter.CountItems(Totals, AllItems);

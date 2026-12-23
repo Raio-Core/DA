@@ -32,6 +32,8 @@ public class DALivelihoods : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
 			"AIModule",
+			// Towns ask for the buildings they put up through UDAStructureSubsystem.
+			"DABuilding",
 			"Json",
 		});
 	}

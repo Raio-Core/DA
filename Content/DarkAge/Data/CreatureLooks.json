@@ -1,5 +1,5 @@
 {
-  "_comment": "Which mesh and clips each animal wears, by enemy definition ID. Meshes and clips come from the Animal Variety Pack, copied into the project at /Game/AnimalVarietyPack (not committed: the repo is public). Clips play from C++: idles while still, walk and run matched to speed (WalkAnimSpeed/RunAnimSpeed are the speeds the clips were made at), AttackAnims by attack name ('*' = any), DeathAnim instead of a ragdoll. MeshHeight/MeshYaw place the mesh in the capsule. An animal with no entry (Animal_Hare, Animal_Bear for now) keeps its actor's own look. Birds are ambient scenery (Project Settings > DarkAge Wildlife > Ambient Birds). Acceleration/Braking (cm/s per second) and TurnRate (deg/s) make starts, stops and turns gradual: lower = heavier and smoother.",
+  "_comment": "Which mesh and clips each animal wears, by enemy definition ID. Meshes and clips come from the Animal Variety Pack, copied into the project at /Game/AnimalVarietyPack (not committed: the repo is public). Clips play from C++: idles while still, walk and run matched to speed (WalkAnimSpeed/RunAnimSpeed are the speeds the clips were made at), AttackAnims by attack name ('*' = any), DeathAnim instead of a ragdoll. MeshHeight/MeshYaw place the mesh in the capsule. An animal with no entry (Animal_Hare, Animal_Bear: no owned pack has one) keeps its actor's own look. Birds are ambient scenery (Project Settings > DarkAge Wildlife > Ambient Birds). Acceleration/Braking (cm/s per second) and TurnRate (deg/s) make starts, stops and turns gradual: lower = heavier and smoother. Stand_* entries are for DAStandingAnimal actors, which only use Mesh, Materials, IdleAnims, placement and capsule. bNeedsMaterials: the look is not worn unless every material in Materials loads (wild horses wear the African Animals zebra body with a plain coat made by scripts/editor/build_horse_coats.py).",
   "Creatures": [
     {
       "Id": "Animal_Deer",
@@ -146,6 +146,168 @@
           "Acceleration": 450,
           "Braking": 600,
           "TurnRate": 200
+        }
+      ]
+    },
+    {
+      "Id": "Animal_Horse",
+      "Looks": [
+        {
+          "Weight": 3,
+          "Mesh": "/Game/AfricanAnimalsPack/Zebra/Meshes/SK_Zebra.SK_Zebra",
+          "Materials": [
+            "/Game/DarkAge/Materials/Horses/MI_HorseCoat_Dun.MI_HorseCoat_Dun",
+            "/Game/DarkAge/Materials/Horses/MI_HorseCoat_Dun.MI_HorseCoat_Dun"
+          ],
+          "bNeedsMaterials": true,
+          "IdleAnims": [
+            "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_IdleBreathe.ANIM_Zebra_IdleBreathe",
+            "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_IdleChew.ANIM_Zebra_IdleChew",
+            "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_IdleEat.ANIM_Zebra_IdleEat",
+            "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_IdleEat.ANIM_Zebra_IdleEat",
+            "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_IdleLookAround.ANIM_Zebra_IdleLookAround"
+          ],
+          "WalkAnim": "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_Walk.ANIM_Zebra_Walk",
+          "RunAnim": "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_Gallop.ANIM_Zebra_Gallop",
+          "WalkAnimSpeed": 102,
+          "RunAnimSpeed": 1235,
+          "AttackAnims": {},
+          "DeathAnim": "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_Death.ANIM_Zebra_Death",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Scale": 1.0,
+          "CapsuleRadius": 50,
+          "CapsuleHalfHeight": 90,
+          "Acceleration": 600,
+          "Braking": 500,
+          "TurnRate": 160
+        },
+        {
+          "Weight": 2,
+          "Mesh": "/Game/AfricanAnimalsPack/Zebra/Meshes/SK_Zebra.SK_Zebra",
+          "Materials": [
+            "/Game/DarkAge/Materials/Horses/MI_HorseCoat_Bay.MI_HorseCoat_Bay",
+            "/Game/DarkAge/Materials/Horses/MI_HorseCoat_Bay.MI_HorseCoat_Bay"
+          ],
+          "bNeedsMaterials": true,
+          "IdleAnims": [
+            "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_IdleBreathe.ANIM_Zebra_IdleBreathe",
+            "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_IdleChew.ANIM_Zebra_IdleChew",
+            "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_IdleEat.ANIM_Zebra_IdleEat",
+            "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_IdleEat.ANIM_Zebra_IdleEat",
+            "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_IdleLookAround.ANIM_Zebra_IdleLookAround"
+          ],
+          "WalkAnim": "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_Walk.ANIM_Zebra_Walk",
+          "RunAnim": "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_Gallop.ANIM_Zebra_Gallop",
+          "WalkAnimSpeed": 102,
+          "RunAnimSpeed": 1235,
+          "AttackAnims": {},
+          "DeathAnim": "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_Death.ANIM_Zebra_Death",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Scale": 1.0,
+          "CapsuleRadius": 50,
+          "CapsuleHalfHeight": 90,
+          "Acceleration": 600,
+          "Braking": 500,
+          "TurnRate": 160
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/AfricanAnimalsPack/Zebra/Meshes/SK_Zebra.SK_Zebra",
+          "Materials": [
+            "/Game/DarkAge/Materials/Horses/MI_HorseCoat_Grey.MI_HorseCoat_Grey",
+            "/Game/DarkAge/Materials/Horses/MI_HorseCoat_Grey.MI_HorseCoat_Grey"
+          ],
+          "bNeedsMaterials": true,
+          "IdleAnims": [
+            "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_IdleBreathe.ANIM_Zebra_IdleBreathe",
+            "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_IdleChew.ANIM_Zebra_IdleChew",
+            "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_IdleEat.ANIM_Zebra_IdleEat",
+            "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_IdleEat.ANIM_Zebra_IdleEat",
+            "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_IdleLookAround.ANIM_Zebra_IdleLookAround"
+          ],
+          "WalkAnim": "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_Walk.ANIM_Zebra_Walk",
+          "RunAnim": "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_Gallop.ANIM_Zebra_Gallop",
+          "WalkAnimSpeed": 102,
+          "RunAnimSpeed": 1235,
+          "AttackAnims": {},
+          "DeathAnim": "/Game/AfricanAnimalsPack/Zebra/Animations/ANIM_Zebra_Death.ANIM_Zebra_Death",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Scale": 1.0,
+          "CapsuleRadius": 50,
+          "CapsuleHalfHeight": 90,
+          "Acceleration": 600,
+          "Braking": 500,
+          "TurnRate": 160
+        }
+      ]
+    },
+    {
+      "Id": "Stand_Horse",
+      "Looks": [
+        {
+          "Mesh": "/Game/DarkMedieval/Meshes/SK_HorseAnimated.SK_HorseAnimated",
+          "IdleAnims": [
+            "/Game/DarkMedieval/Meshes/SK_HorseAnimated_Anim.SK_HorseAnimated_Anim"
+          ],
+          "MeshHeight": 0,
+          "MeshYaw": 180,
+          "Scale": 1.0,
+          "CapsuleRadius": 50,
+          "CapsuleHalfHeight": 90
+        }
+      ]
+    },
+    {
+      "Id": "Stand_SaddledHorse",
+      "Looks": [
+        {
+          "Mesh": "/Game/DarkMedieval/Meshes/SK_HorsewithSaddle02.SK_HorsewithSaddle02",
+          "IdleAnims": [
+            "/Game/DarkMedieval/Meshes/SK_HorsewithSaddle02_Anim.SK_HorsewithSaddle02_Anim"
+          ],
+          "MeshHeight": 0,
+          "MeshYaw": 180,
+          "Scale": 1.0,
+          "CapsuleRadius": 50,
+          "CapsuleHalfHeight": 90
+        }
+      ]
+    },
+    {
+      "Id": "Stand_Pig",
+      "Looks": [
+        {
+          "Mesh": "/Game/AnimalVarietyPack/Pig/Meshes/SK_Pig.SK_Pig",
+          "IdleAnims": [
+            "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_IdleBreathe.ANIM_Pig_IdleBreathe",
+            "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_IdleLookAround.ANIM_Pig_IdleLookAround",
+            "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_SniffleforFood.ANIM_Pig_SniffleforFood",
+            "/Game/AnimalVarietyPack/Pig/Animations/ANIM_Pig_Chew.ANIM_Pig_Chew"
+          ],
+          "MeshHeight": 0,
+          "MeshYaw": -90,
+          "Scale": 1.0,
+          "CapsuleRadius": 40,
+          "CapsuleHalfHeight": 40
+        }
+      ]
+    },
+    {
+      "Id": "Stand_Rat",
+      "Looks": [
+        {
+          "Mesh": "/Game/DarkMedieval/Meshes/SK_Rat_Anim.SK_Rat_Anim",
+          "IdleAnims": [
+            "/Game/DarkMedieval/Meshes/SK_Rat_Anim_Anim.SK_Rat_Anim_Anim"
+          ],
+          "MeshHeight": 0,
+          "MeshYaw": -90,
+          "Scale": 0.5,
+          "CapsuleRadius": 0,
+          "CapsuleHalfHeight": 0
         }
       ]
     }

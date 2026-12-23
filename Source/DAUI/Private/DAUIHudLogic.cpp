@@ -29,11 +29,13 @@ namespace DAUIHudLogic
 		bool bParrying,
 		bool bBlocking,
 		bool bHealing,
-		bool bInvulnerable)
+		bool bInvulnerable,
+		bool bStaggered)
 	{
 		if (bDead) { return ECombatStatus::Dead; }
 		if (bDowned) { return ECombatStatus::Downed; }
 		if (bPostureBroken) { return ECombatStatus::PostureBroken; }
+		if (bStaggered) { return ECombatStatus::Staggered; }
 		if (bParrying) { return ECombatStatus::Parrying; }
 		if (bBlocking) { return ECombatStatus::Blocking; }
 		if (bHealing) { return ECombatStatus::Healing; }
@@ -48,6 +50,7 @@ namespace DAUIHudLogic
 		case ECombatStatus::Dead: return NSLOCTEXT("DAUIHud", "StatusDead", "DEAD - awaiting shrine");
 		case ECombatStatus::Downed: return NSLOCTEXT("DAUIHud", "StatusDowned", "DOWNED - bleedout");
 		case ECombatStatus::PostureBroken: return NSLOCTEXT("DAUIHud", "StatusStaggered", "POSTURE BROKEN");
+		case ECombatStatus::Staggered: return NSLOCTEXT("DAUIHud", "StatusParried", "PARRIED - staggered");
 		case ECombatStatus::Parrying: return NSLOCTEXT("DAUIHud", "StatusParry", "PARRY WINDOW");
 		case ECombatStatus::Blocking: return NSLOCTEXT("DAUIHud", "StatusBlock", "GUARDING");
 		case ECombatStatus::Healing: return NSLOCTEXT("DAUIHud", "StatusHeal", "BANDAGING");
@@ -62,6 +65,7 @@ namespace DAUIHudLogic
 		{
 		case ECombatStatus::Dead:
 		case ECombatStatus::PostureBroken:
+		case ECombatStatus::Staggered:
 			return FLinearColor(0.9f, 0.25f, 0.2f);
 		case ECombatStatus::Downed:
 			return FLinearColor(0.95f, 0.55f, 0.15f);

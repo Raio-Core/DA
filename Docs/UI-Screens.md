@@ -32,7 +32,7 @@ the hard-coded tab numbers were stale: B opened Quests, M opened Bank, J opened 
 - **Settings:** Graphics (window mode, resolution, render scale, vsync, frame limit, overall preset and every
   scalability group; Apply, Defaults, Auto-detect), Audio (master, music, effects, ambience, voices), Controls
   (screen keys + every Enhanced Input player-mappable action when user settings are on; otherwise a key reference),
-  Interface (quest tracker, minimap, nameplates, greetings, d20 rolls).
+  Interface (quest tracker, first steps guide, minimap, nameplates, greetings, d20 rolls).
 - **HUD:** interaction prompt is a key cap plus label on a dark pill; toasts on a dark pill; quest tracker (up to 3,
   right edge, middle height; toggle in Settings > Interface).
 - Built-in look (no theme asset): rounded umber panels with a faint gold edge, buttons that light with a gold edge

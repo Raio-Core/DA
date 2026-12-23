@@ -75,5 +75,7 @@ Battle soldiers are skipped here; battles score them as before. The kill listene
 - No meshes or animations: every preset uses the default enemy body until an asset sets `CharacterClass` and visuals.
 - Rumours do not read `OriginFaction` or `bRootrotTouched` yet, and quest dialogue does not mention the enemy's power.
 - No on-screen notice when standing changes.
-- Boss posture and heavy attacks wait on the combat work (posture and `bHeavy` land there); preset values follow after.
+- Posture and heavy attacks: set after the combat hit path landed, in one table (`DAEnemyCombatWeight`). Bosses 300 (Warlord,
+  Seal-Eater), 320 (Pyre-Warden), 360 (Hills Gave Back), 450 (Knot); elites 150-220; everyone else keeps 100. Slams,
+  charges, whirls and overheads are heavy, and every heavy attack telegraphs for 0.8s or more. Tuned on paper only.
 - Bosses are tuned on paper only; play them before trusting the numbers.
