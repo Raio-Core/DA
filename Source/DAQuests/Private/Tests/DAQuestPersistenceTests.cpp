@@ -24,6 +24,7 @@
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
 #include "Persistence/DAPersistenceSubsystem.h"
+#include "Persistence/DASaveCodec.h"
 #include "UObject/StrongObjectPtr.h"
 #include "UObject/UnrealType.h"
 
@@ -296,6 +297,44 @@ bool FDAQuestSaveDamageTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Taken quest on a board"), RefusedState([](DAQuestPersistence::FWorldState& S) { S.Boards[Vale][0].Status = EDAQuestStatus::Active; }, State));
 	TestTrue(TEXT("Negative reward"), RefusedState([](DAQuestPersistence::FWorldState& S) { S.Boards[Vale][0].RewardCoins = -1; }, State));
 	TestTrue(TEXT("More kills than asked"), RefusedState([](DAQuestPersistence::FWorldState& S) { S.Boards[Vale][0].Progress = 5; }, State));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAQuestSaveEscortTest, "DA.Quests.Saving.EscortsAndVersionOne", DAQuestPersistenceTests::Flags)
+bool FDAQuestSaveEscortTest::RunTest(const FString& Parameters)
+{
+	using namespace DAQuestPersistenceTests;
+	FDAQuest Escort;
+	Escort.QuestId = 1;
+	Escort.Kind = EDAQuestKind::Escort;
+	Escort.Reason = EDAQuestReason::Kin;
+	Escort.Giver = FDANpcId(101);
+	Escort.Region = Vale;
+	Escort.DestinationRegion = TEXT("Fell");
+	Escort.DestinationLocation = FVector(1.5, -2.5, 3.0);
+	Escort.DestinationNpc = FDANpcId(7);
+	Escort.RewardCoins = 40;
+	Escort.ExpiresSimTime = 500.0;
+
+	DAQuestPersistence::FPlayerState State;
+	State.Quests = {Escort};
+	TArray<uint8> Data;
+	DAQuestPersistence::WritePlayer(State, Data);
+	DAQuestPersistence::FPlayerState Loaded;
+	FString Error;
+	TestTrue(TEXT("An escort reads back"), DAQuestPersistence::ReadPlayer(DAQuestPersistence::SectionVersion, Data, Loaded, Error) && Same(State.Quests, Loaded.Quests));
+
+	State.Quests[0].DestinationNpc = FDANpcId();
+	DAQuestPersistence::WritePlayer(State, Data);
+	TestFalse(TEXT("An escort to nobody is refused"), DAQuestPersistence::ReadPlayer(DAQuestPersistence::SectionVersion, Data, Loaded, Error));
+
+	// Version 1 is version 2 without the escort fields at the end of each quest: a name, three doubles and an NPC ID.
+	State.Quests = {MakeHunt(2, Vale)};
+	DAQuestPersistence::WritePlayer(State, Data);
+	FDASaveWriter NoName;
+	NoName.WriteName(NAME_None);
+	Data.SetNum(Data.Num() - NoName.GetBuffer().Num() - 32);
+	TestTrue(TEXT("A version 1 log still loads"), DAQuestPersistence::ReadPlayer(1, Data, Loaded, Error) && Same(State.Quests, Loaded.Quests));
 	return true;
 }
 

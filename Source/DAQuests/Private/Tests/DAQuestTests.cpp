@@ -11,6 +11,7 @@
 #include "DANpcSimulation.h"
 #include "DANpcSocial.h"
 #include "DADialogue.h"
+#include "DAEscort.h"
 #include "DAQuestGenerator.h"
 #include "DAQuestPremises.h"
 #include "DAQuestPurse.h"
@@ -408,6 +409,74 @@ bool FDAQuestPremisesCatalogTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Hunt/Safety premise non-empty"), Catalog.PickPremise(EDAQuestKind::Hunt, EDAQuestReason::Safety, 13).IsEmpty());
 	TestFalse(TEXT("Rumour non-empty"), Catalog.PickRumour(42).IsEmpty());
 	TestFalse(TEXT("Faction rumour non-empty"), Catalog.PickRumourForFaction(FName(TEXT("Faction_EmberCrown")), 3).IsEmpty());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAQuestEscortGeneratorTest, "DA.Quests.Escort.FrightenedNpcFleesToKin", DAQuestTests::Flags)
+bool FDAQuestEscortGeneratorTest::RunTest(const FString& Parameters)
+{
+	FWorldData Data;
+	FDANpcSimulation Sim;
+	const FName Scared = Data.AddArchetype(TEXT("Npc_EscortScared"), 1.f, 0.1f);
+	const FDANpcId Edda = Data.Spawn(Sim, Scared, TEXT("Edda"));
+	const FDANpcId Bram = Data.Spawn(Sim, Scared, TEXT("Bram"), FVector(50000.0, 0.0, 0.0));
+	FDANpcRecord* Kin = Sim.GetMutableLivingNpc(Bram);
+	if (!TestNotNull(TEXT("Kin exists"), Kin) || !TestTrue(TEXT("Married"), Sim.LinkSpouses(Edda, Bram)))
+	{
+		return false;
+	}
+	FDAQuestRules Rules;
+	Rules.bEscorts = true;
+
+	const TArray<FDAQuest> SameRegion = Generate(Data, Sim, Rules);
+	TestFalse(TEXT("Kin in the same region: no escort"), SameRegion.ContainsByPredicate([](const FDAQuest& Q) { return Q.Kind == EDAQuestKind::Escort; }));
+
+	Kin->HomeRegion = TEXT("Fell");
+	const TArray<FDAQuest> Offers = Generate(Data, Sim, Rules);
+	if (!TestEqual(TEXT("One offer"), Offers.Num(), 1))
+	{
+		return false;
+	}
+	TestEqual(TEXT("Escort"), Offers[0].Kind, EDAQuestKind::Escort);
+	TestEqual(TEXT("For good"), Offers[0].Reason, EDAQuestReason::Refuge);
+	TestTrue(TEXT("To their kin"), Offers[0].DestinationNpc == Bram);
+	TestEqual(TEXT("In the kin's region"), Offers[0].DestinationRegion, FName(TEXT("Fell")));
+	TestTrue(TEXT("At the kin's door"), Offers[0].DestinationLocation.Equals(FVector(50000.0, 0.0, 0.0)));
+
+	Rules.bEscorts = false;
+	const TArray<FDAQuest> Off = Generate(Data, Sim, Rules);
+	TestFalse(TEXT("Switched off: no escort"), Off.ContainsByPredicate([](const FDAQuest& Q) { return Q.Kind == EDAQuestKind::Escort; }));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAQuestEscortLogicTest, "DA.Quests.Escort.FollowsWaitsGivesUpAndArrives", DAQuestTests::Flags)
+bool FDAQuestEscortLogicTest::RunTest(const FString& Parameters)
+{
+	const FDAQuestRules Rules;
+	const FVector Destination(100000.0, 0.0, 0.0);
+	FDAEscortState State;
+	FDAEscortMove Move;
+
+	TestTrue(TEXT("Close behind: following"), FDAEscortLogic::Step(State, FVector::ZeroVector, FVector(100.0, 0.0, 0.0), Destination, 0.25f, Rules, Move) == EDAEscortStep::Following);
+	TestFalse(TEXT("But standing"), Move.bMove);
+
+	// The player rounds a corner: the NPC heads for the player's first footstep, not straight at them.
+	FDAEscortLogic::Step(State, FVector::ZeroVector, FVector(400.0, 0.0, 0.0), Destination, 0.25f, Rules, Move);
+	FDAEscortLogic::Step(State, FVector::ZeroVector, FVector(400.0, 600.0, 0.0), Destination, 0.25f, Rules, Move);
+	TestTrue(TEXT("Walks the player's own path"), Move.bMove && Move.Target.Equals(FVector(100.0, 0.0, 0.0)));
+	TestEqual(TEXT("At a walk"), Move.Speed, Rules.EscortWalkSpeed);
+	FDAEscortLogic::Step(State, FVector::ZeroVector, FVector(400.0, 1500.0, 0.0), Destination, 0.25f, Rules, Move);
+	TestEqual(TEXT("Hurries when far behind"), Move.Speed, Rules.EscortHurrySpeed);
+
+	const FVector Gone(0.0, Rules.EscortLeashCm + 100.0, 0.0);
+	TestTrue(TEXT("Past the leash: waits"), FDAEscortLogic::Step(State, FVector::ZeroVector, Gone, Destination, 1.f, Rules, Move) == EDAEscortStep::Waiting);
+	TestFalse(TEXT("Standing still"), Move.bMove);
+	TestTrue(TEXT("Too long: gives up"), FDAEscortLogic::Step(State, FVector::ZeroVector, Gone, Destination, Rules.EscortGiveUpSeconds, Rules, Move) == EDAEscortStep::GaveUp);
+	TestTrue(TEXT("Home is home, even with the player gone"), FDAEscortLogic::Step(State, Destination, Gone, Destination, 1.f, Rules, Move) == EDAEscortStep::Arrived);
+
+	TestEqual(TEXT("Reward: base plus distance"), FDAQuestLogic::EscortReward(Rules, 100000.f, false), (int64)(Rules.EscortRewardBase + 10 * Rules.EscortRewardPer100m));
+	TestTrue(TEXT("Someone fleeing pays more"), FDAQuestLogic::EscortReward(Rules, 100000.f, true) > FDAQuestLogic::EscortReward(Rules, 100000.f, false));
+	TestEqual(TEXT("Capped"), FDAQuestLogic::EscortReward(Rules, 1.0e9f, true), (int64)Rules.MaxRewardCoins);
 	return true;
 }
 

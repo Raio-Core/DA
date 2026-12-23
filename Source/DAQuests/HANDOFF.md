@@ -47,4 +47,5 @@ Left:
 - The body caches `HomeLocation`: refresh it from the record when an escort ends (refugees).
 - `MakeView` titles/descriptions for escorts (`DestinationLocation`, `bEscortUnderway`), dialogue templates
   `AskEscortVisit`/`AskEscortRefuge`, `UDAQuestComponent::RequestStartEscort`, result texts in `DAUIQuestLogic.cpp`.
-- Tests `DA.Quests.Escort.*` (logic, reward, generator, save v2 + v1 read), then turn `bEscorts` on.
+- Tests exist for the logic, reward, generator and saving (`DA.Quests.Escort.*`, `DA.Quests.Saving.EscortsAndVersionOne`). Add runtime
+  tests with the subsystem work, then make `bEscorts` editable and turn it on.

@@ -113,9 +113,12 @@ struct DAQUESTS_API FDAQuestRules
 
 	// ---- Escort (from kin elsewhere, and from fear) ----
 
-	/** NPCs with kin in another region ask to be walked there. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort")
-	bool bEscorts = false; // Off until UDAQuestSubsystem runs escorts (see HANDOFF.md). Turn on when that lands.
+	/**
+	 * NPCs with kin in another region ask to be walked there. Shown but not editable: until UDAQuestSubsystem runs escorts
+	 * (see HANDOFF.md) an accepted one could never be finished. Make it EditAnywhere and true when that lands.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Escort")
+	bool bEscorts = false;
 
 	/** A trip shorter than this (straight line, home to the kin's door) is not worth an escort. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escort", meta = (ClampMin = "0", Units = "cm"))
