@@ -7,9 +7,9 @@
 #include "Enemies/DAEnemyCharacter.h"
 #include "Enemies/DAEnemyDefinition.h"
 #include "Enemies/DAEnemyPresets.h"
-#include "Enemies/DASpawnRegionSubsystem.h"
 #include "Engine/World.h"
 #include "Loot/DADeathDrop.h"
+#include "Enemies/DASpawnRegionSubsystem.h"
 #include "TimerManager.h"
 
 ADAEnemySpawnRegion::ADAEnemySpawnRegion()
