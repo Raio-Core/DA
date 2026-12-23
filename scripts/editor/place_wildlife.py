@@ -10,10 +10,12 @@ Editor must be CLOSED. Copy this script to a path WITHOUT spaces, set ROOT below
   UnrealEditor.exe DA.uproject -ExecCmds="py C:/path/without/spaces/place_wildlife.py"
 Tune with the constants below and re-run; the animals' looks come from Content/DarkAge/Data/CreatureLooks.json.
 """
-import array, json, math, random
+import array, json, math, random, sys
 import unreal
 
 ROOT = "D:/Work Station/Projects/UE/DA"
+sys.path.insert(0, ROOT + "/scripts/editor")
+import world_level
 MAP = "/Game/DarkAge/Maps/Lvl_SunderedReach"
 SITES = ROOT + "/Data/World/sundered_reach_sites.json"
 R16 = ROOT + "/Saved/Terrain/sundered_reach.r16"
@@ -82,9 +84,9 @@ for c in candidates:
     if len(chosen) >= REGION_COUNT:
         break
 
-els = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-els.load_level(MAP)
+if not world_level.open_level(MAP):
+    raise RuntimeError("could not open " + MAP)
 for a in eas.get_all_level_actors():
     if a.get_actor_label().startswith("WL_"):
         eas.destroy_actor(a)
@@ -153,6 +155,6 @@ for s in sites:
 
 unreal.log_warning("WL placed town animals %s, no room for %d" % (town, skipped))
 unreal.log_warning("WL placed %d hunting grounds (%s), upland above z=%.0f" % (len(chosen), counts, upland_z))
-unreal.log_warning("WL save=%s" % els.save_current_level())
+unreal.log_warning("WL save=%s" % world_level.save())
 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
 unreal.SystemLibrary.quit_editor()

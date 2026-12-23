@@ -38,3 +38,5 @@ Editor closed, in this order. Copy each editor script to a path without spaces f
 With the starting town, follow the steps in `16-Starting-Town.md` instead: it adds a stamp before step 2 and a build at the end.
 
 `dress_world.py` now follows curved roads and keeps plants, houses and walls out of water.
+
+The same scripts work once the map streams in chunks; then rebuild the distant scenery afterwards, see `17-World-Streaming.md`.
