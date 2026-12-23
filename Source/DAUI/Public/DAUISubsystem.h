@@ -10,6 +10,7 @@
 class ADASimulationNpc;
 class APlayerController;
 class UDAQuestComponent;
+class UDAStallComponent;
 class UDAUIDialogueWindow;
 class UDAUIDamageNumbers;
 class UDAUINameplates;
@@ -80,6 +81,7 @@ private:
 	void UpdateInteraction();
 	void Interact();
 	void BindQuests(APlayerController* PC);
+	void BindStalls(APlayerController* PC);
 	void SetMenuInput(bool bMenu);
 	/** Closes the talk window when the NPC is gone, dead, or too far away. */
 	void CheckDialogueRange();
@@ -90,6 +92,10 @@ private:
 	/** A job board answer: hand it to the job board screen and open it. */
 	UFUNCTION()
 	void HandleBoard(FName Region, const TArray<FDAQuestView>& Offers);
+
+	/** The player used a market stall: open the stall screen on that town. */
+	UFUNCTION()
+	void HandleStallOpened(FName Town);
 
 	UPROPERTY(Transient)
 	TObjectPtr<UDAUIRoot> Root;
@@ -110,6 +116,7 @@ private:
 	TObjectPtr<UDAUIDialogueWindow> Dialogue;
 
 	TWeakObjectPtr<UDAQuestComponent> BoundQuests;
+	TWeakObjectPtr<UDAStallComponent> BoundStalls;
 	/** The body being talked to, if it is near enough to have one on this machine. */
 	TWeakObjectPtr<ADASimulationNpc> DialogueNpc;
 	bool bDialogueOpen = false;

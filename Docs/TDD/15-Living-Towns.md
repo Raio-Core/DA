@@ -43,6 +43,9 @@ make salt, 24 of 43 have no ore ground within 600 m, and most have no open water
 `da towns [filter]` lists every town as it is now. `da town <region>` shows one in full, with averages and land.
 `da refound <region>` is for development builds only.
 
+Each settlement has a treasury, filled by market stall tax (`UDATownSubsystem::GetTreasury`, `17-Market-Stalls.md`).
+Nothing spends it yet.
+
 ## Visible growth
 
 After each daily count every town may put up, board up or lose buildings. `UDATownGrowthSubsystem` asks
