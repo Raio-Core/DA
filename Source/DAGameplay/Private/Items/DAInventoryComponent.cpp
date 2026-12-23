@@ -301,7 +301,7 @@ void UDAInventoryComponent::ServerRequestCraft_Implementation(const FPrimaryAsse
 	const UDARecipeDefinition* Recipe = (Catalog && RecipeId.PrimaryAssetType == UDARecipeDefinition::RecipeAssetType)
 		? Catalog->FindRecipeDefinition(RecipeId.PrimaryAssetName)
 		: nullptr;
-	if (!Recipe)
+	if (!Recipe || !FDACraftingRules::IsEnabled(*Recipe))
 	{
 		return RejectRequest(TEXT("craft"), EDAInventoryResult::UnknownRecipe);
 	}
@@ -311,6 +311,13 @@ void UDAInventoryComponent::ServerRequestCraft_Implementation(const FPrimaryAsse
 	if (!FDACraftingRules::CanCraftHere(GetCraftingBody(), *Recipe))
 	{
 		return RejectRequest(TEXT("craft"), EDAInventoryResult::MissingStation);
+	}
+
+	// Hard recipes need practice. Checked once: a level can't be lost in the seconds a craft takes.
+	const FDACraftSkillGate Gate = FDACraftingRules::GetSkillGate(*Recipe);
+	if (!UDASkillComponent::MeetsRequirement(GetOwner(), Gate.Skill, Gate.Level))
+	{
+		return RejectRequest(TEXT("craft"), EDAInventoryResult::NotSkilled);
 	}
 
 	// Check now so the client gets an immediate answer; checked again when the timer fires.
@@ -360,6 +367,7 @@ void UDAInventoryComponent::FinishCraft()
 
 	// The inventory may have changed while the timer ran, so validate from scratch.
 	EDAInventoryResult Result = EDAInventoryResult::UnknownRecipe;
+	TOptional<FDACraftQualityRoll> QualityRoll;
 	const FDAItemCatalog* Catalog = GetCatalog();
 	if (const UDARecipeDefinition* Recipe = Catalog ? Catalog->FindRecipeDefinition(RecipeId) : nullptr)
 	{
@@ -367,6 +375,12 @@ void UDAInventoryComponent::FinishCraft()
 		Result = FDACraftingRules::CanCraftHere(GetCraftingBody(), *Recipe)
 			? Inventory.Craft(*Catalog, *Recipe)
 			: EDAInventoryResult::MissingStation;
+		// Rolled before anyone hears of the craft: finishing it can raise the skill, and the screen showed the odds without that.
+		if (Result == EDAInventoryResult::Success && FDACraftingRules::RollsQuality(*Catalog, *Recipe))
+		{
+			QualityRoll = FDACraftQuality::Roll(FDACraftingRules::GetQualityRules(),
+				FDACraftingRules::GetQualityCheck(GetOwner(), GetCraftingBody(), *Recipe));
+		}
 	}
 	if (Result == EDAInventoryResult::Success)
 	{
@@ -375,6 +389,11 @@ void UDAInventoryComponent::FinishCraft()
 
 	OnCraftFinished.Broadcast(RecipeId, Result);
 	ClientCraftFinished(RecipeId, Result);
+	if (QualityRoll.IsSet())
+	{
+		OnCraftQualityRolled.Broadcast(RecipeId, QualityRoll.GetValue());
+		ClientCraftQualityRolled(RecipeId, QualityRoll.GetValue());
+	}
 }
 
 // ---- Client RPC handlers ----
@@ -402,6 +421,15 @@ void UDAInventoryComponent::ClientCraftFinished_Implementation(FName RecipeId, E
 	}
 	ActiveRecipeId = NAME_None;
 	OnCraftFinished.Broadcast(RecipeId, Result);
+}
+
+void UDAInventoryComponent::ClientCraftQualityRolled_Implementation(FName RecipeId, const FDACraftQualityRoll& Roll)
+{
+	if (HasServerAuthority())
+	{
+		return; // Listen-server host already broadcast this.
+	}
+	OnCraftQualityRolled.Broadcast(RecipeId, Roll);
 }
 
 // ---- Saving ----

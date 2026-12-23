@@ -148,8 +148,9 @@ bool UDACharacterMovementComponent::TryVaultOrMantle()
 	}
 
 	UDASkillComponent* SkillComp = UDASkillComponent::FindFor(CharacterOwner);
-	const int32 AcrobaticsLevel = SkillComp ? SkillComp->GetSkillLevel(FName(TEXT("Skill_Acrobatics"))) : 1;
-	const float MaxMantleHeight = BaseMaxMantleHeight + static_cast<float>(AcrobaticsLevel) * 0.45f;
+	// The effective level: skills are uncapped, but reach must not outgrow the walls the levels are built with.
+	const float AcrobaticsLevel = SkillComp ? SkillComp->GetEffectiveSkillLevel(FName(TEXT("Skill_Acrobatics"))) : 1.f;
+	const float MaxMantleHeight = BaseMaxMantleHeight + AcrobaticsLevel * FDASkillLogic::ClimbReachPerLevel;
 
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(DAVaultTrace), false, CharacterOwner);
 	const FVector TraceStart = FVector(ActorLoc.X, ActorLoc.Y, BottomZ + MinVaultHeight + 15.f);
@@ -200,13 +201,13 @@ bool UDACharacterMovementComponent::TryVaultOrMantle()
 		return false;
 	}
 
-	float Duration = FMath::Max(0.18f, BaseVaultDuration - static_cast<float>(AcrobaticsLevel) * 0.0014f);
+	float Duration = FMath::Max(0.18f, BaseVaultDuration - AcrobaticsLevel * 0.0014f);
 	if (UDADiceSubsystem* Dice = UDADiceSubsystem::Get(CharacterOwner))
 	{
 		if (Dice->IsDnDRollsEnabled())
 		{
 			const int32 DC = 8 + FMath::RoundToInt(ObstacleHeight / 20.f);
-			const int32 Mod = FMath::RoundToInt(static_cast<float>(AcrobaticsLevel) / 10.f);
+			const int32 Mod = FMath::RoundToInt(AcrobaticsLevel / 10.f);
 			const FDADiceRollResult Roll = Dice->PerformSkillCheck(TEXT("Acrobatics"), Mod, DC);
 			if (Roll.bCriticalSuccess)
 			{
@@ -247,7 +248,8 @@ bool UDACharacterMovementComponent::TryVaultOrMantle()
 	if (SkillComp && CharacterOwner->HasAuthority())
 	{
 		const FName Activity = bIsVaultOver ? FName(TEXT("Movement.Vault")) : FName(TEXT("Movement.Mantle"));
-		SkillComp->ServerRecordUse({Activity}, -1.f, 1.f, NAME_None);
+		const float Challenge = FDASkillLogic::ClimbChallenge(ObstacleHeight, BaseMaxMantleHeight, bIsVaultOver ? 15.f : 25.f);
+		SkillComp->ServerRecordUse({Activity}, Challenge, 1.f, NAME_None);
 	}
 	return true;
 }

@@ -31,6 +31,8 @@ enum class EDAInteractResult : uint8
 	MissingRequirement,
 	/** Requests are coming too fast. */
 	TooFrequent,
+	/** The player's skill is too low for this. */
+	NotSkilled,
 };
 
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))

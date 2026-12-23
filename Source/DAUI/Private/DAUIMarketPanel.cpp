@@ -7,6 +7,7 @@
 #include "Components/EditableTextBox.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
+#include "Components/Image.h"
 #include "Components/ScrollBox.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
@@ -14,6 +15,7 @@
 #include "Components/VerticalBoxSlot.h"
 #include "DAPlayerState.h"
 #include "DAUIFormat.h"
+#include "DAUISettings.h"
 #include "Economy/DAWalletComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
@@ -57,6 +59,16 @@ namespace DAUIMarketPanelPrivate
 		{
 			Parent->AddChildToVerticalBox(Button)->SetPadding(FMargin(0.f, 0.f, 0.f, 3.f));
 		}
+		return Button;
+	}
+
+	/** A row button that starts with the item's icon (none = name only, as without the icon pack). */
+	UDAUISlotButton* MakeItemRow(UWidgetTree& Tree, const UObject* WorldContext, FName ItemId, int32 Group, int32 Index, UTextBlock*& OutLabel, float Width, float Height)
+	{
+		const float IconSize = GetDefault<UDAUISettings>()->TradeRowIconSize;
+		UImage* Icon = nullptr;
+		UDAUISlotButton* Button = DAUIBuild::ItemSlotButton(Tree, Group, Index, Icon, OutLabel, Width, Height, IconSize);
+		DAUIBuild::SetItemIcon(Icon, WorldContext, ItemId, IconSize);
 		return Button;
 	}
 }
@@ -646,7 +658,7 @@ void UDAUIMarketPanel::RebuildListings()
 	{
 		const FDAMarketListing& Row = Listings[i];
 		UTextBlock* Label = nullptr;
-		UDAUISlotButton* Button = DAUIBuild::SlotButton(*WidgetTree, GroupListing, i, Label, 200.f, 44.f);
+		UDAUISlotButton* Button = DAUIMarketPanelPrivate::MakeItemRow(*WidgetTree, this, Row.ItemId, GroupListing, i, Label, 200.f, 44.f);
 		Label->SetText(FText::Format(LOCTEXT("ListingRow", "{0}\nbuy {1} | sell {2} | last {3}"),
 			ItemName(Row.ItemId),
 			Row.BestBid > 0 ? DAUIFormat::Coins(Row.BestBid) : LOCTEXT("None", "-"),
@@ -729,7 +741,7 @@ void UDAUIMarketPanel::RebuildBags()
 	for (int32 i = 0; i < Held.Num(); ++i)
 	{
 		UTextBlock* Label = nullptr;
-		UDAUISlotButton* Button = DAUIBuild::SlotButton(*WidgetTree, GroupBag, i, Label, 150.f, 24.f);
+		UDAUISlotButton* Button = DAUIMarketPanelPrivate::MakeItemRow(*WidgetTree, this, Held[i].ItemId, GroupBag, i, Label, 150.f, 24.f);
 		Label->SetText(FText::Format(LOCTEXT("BagRow", "{0} x {1}"), ItemName(Held[i].ItemId), FText::AsNumber(Held[i].Count)));
 		DAUIBuild::SetButtonColor(Button, Held[i].ItemId == SelectedItem ? DAUIBuild::SelectedColor() : DAUIBuild::SlotColor());
 		Button->OnSlotClicked.AddDynamic(this, &UDAUIMarketPanel::HandleButton);
@@ -753,7 +765,7 @@ void UDAUIMarketPanel::RebuildOrders()
 	{
 		const FDAMarketOrder& Order = Orders[i];
 		UTextBlock* Label = nullptr;
-		UDAUISlotButton* Button = DAUIBuild::SlotButton(*WidgetTree, GroupOrder, i, Label, 200.f, 44.f);
+		UDAUISlotButton* Button = DAUIMarketPanelPrivate::MakeItemRow(*WidgetTree, this, Order.ItemId, GroupOrder, i, Label, 200.f, 44.f);
 		Label->SetText(FText::Format(LOCTEXT("OrderRow", "{0} {1}  {2} each\n{3} of {4} left - click to cancel"),
 			Order.Side == EDAMarketSide::Buy ? LOCTEXT("OrderBuy", "Buy") : LOCTEXT("OrderSell", "Sell"),
 			ItemName(Order.ItemId),

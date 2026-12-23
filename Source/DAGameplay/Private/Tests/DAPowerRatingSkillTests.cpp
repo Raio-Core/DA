@@ -32,7 +32,7 @@ namespace DAPowerSkillTests
 	/** A full kit of level 1 gear in the default layout's ten regular slots. */
 	constexpr float CheapKitGear = 10.f;
 
-	/** The shipped presets: seven weapon skills (combat, max level 100) and seven others. */
+	/** The shipped presets: seven weapon skills (combat, mastery level 100) and seven others. */
 	FDASkillCatalog MakePresetCatalog()
 	{
 		FDASkillCatalog Catalog;
@@ -93,7 +93,7 @@ namespace DAPowerSkillTests
 
 	float Rate(float Gear, const FDASkillSet& Skills, const FDASkillCatalog& Catalog, const FDAPowerRatingRules& Rules)
 	{
-		return FDAPowerRating::Rate(Gear, &Skills, &Catalog, Rules);
+		return FDAPowerRating::Rate(Gear, &Skills, &Catalog, FDASkillRules(), Rules);
 	}
 
 	FDAKillReport MakeKill(const TCHAR* KillerName, const TCHAR* VictimName, EDAZoneRiskTier Zone, float KillerPower, float VictimPower, double Time = 0.0)
@@ -118,7 +118,7 @@ namespace DAPowerSkillTests
 	FDASkillRules PvPSkillRules()
 	{
 		FDASkillRules R;
-		R.TotalPointCap = 600;
+		R.TotalPointCap = 0;
 		R.TrivialGap = 25.f;
 		R.BonusPerLevelAbove = 0.02f;
 		R.MaxChallengeBonus = 0.5f;
@@ -142,34 +142,36 @@ bool FDAPowerSkillFractionTest::RunTest(const FString& Parameters)
 	const FDASkillCatalog Catalog = DAPowerSkillTests::MakePresetCatalog();
 
 	FDASkillSet Set;
-	TestEqual(TEXT("Nothing trained: 0"), FDAPowerRating::CombatSkillFraction(Set, Catalog, 0.1f), 0.f, DAPowerSkillTests::PowerTolerance);
+	TestEqual(TEXT("Nothing trained: 0"), FDAPowerRating::CombatSkillFraction(Set, Catalog, FDASkillRules(), 0.1f), 0.f, DAPowerSkillTests::PowerTolerance);
 	TestEqual(TEXT("Nothing trained: best level 1"), FDAPowerRating::BestCombatLevel(Set, Catalog), 1);
 
 	DAPowerSkillTests::SetLevel(Set, DAPowerSkillTests::MiningSkill, 100);
 	DAPowerSkillTests::SetLevel(Set, FName(TEXT("Skill_NotInCatalog")), 100);
-	TestEqual(TEXT("A master miner is no fighter"), FDAPowerRating::CombatSkillFraction(Set, Catalog, 0.1f), 0.f, DAPowerSkillTests::PowerTolerance);
+	TestEqual(TEXT("A master miner is no fighter"), FDAPowerRating::CombatSkillFraction(Set, Catalog, FDASkillRules(), 0.1f), 0.f, DAPowerSkillTests::PowerTolerance);
 	TestEqual(TEXT("Unknown and non-combat skills give no best level"), FDAPowerRating::BestCombatLevel(Set, Catalog), 1);
 
 	DAPowerSkillTests::SetLevel(Set, DAPowerSkillTests::SwordsSkill, 80);
-	TestEqual(TEXT("Swords 80 is 79/99 of the way"), FDAPowerRating::CombatSkillFraction(Set, Catalog, 0.1f), 79.f / 99.f, DAPowerSkillTests::PowerTolerance);
+	TestEqual(TEXT("Swords 80 is 79/99 of the way"), FDAPowerRating::CombatSkillFraction(Set, Catalog, FDASkillRules(), 0.1f), 79.f / 99.f, DAPowerSkillTests::PowerTolerance);
 	TestEqual(TEXT("Best level is the sword's"), FDAPowerRating::BestCombatLevel(Set, Catalog), 80);
 
 	DAPowerSkillTests::SetLevel(Set, DAPowerSkillTests::AxesSkill, 30);
-	TestEqual(TEXT("A second weapon adds a tenth of its own progress"), FDAPowerRating::CombatSkillFraction(Set, Catalog, 0.1f),
+	TestEqual(TEXT("A second weapon adds a tenth of its own progress"), FDAPowerRating::CombatSkillFraction(Set, Catalog, FDASkillRules(), 0.1f),
 		79.f / 99.f + 0.1f * 29.f / 99.f, DAPowerSkillTests::PowerTolerance);
-	TestEqual(TEXT("Share 0: only the best counts"), FDAPowerRating::CombatSkillFraction(Set, Catalog, 0.f), 79.f / 99.f, DAPowerSkillTests::PowerTolerance);
+	TestEqual(TEXT("Share 0: only the best counts"), FDAPowerRating::CombatSkillFraction(Set, Catalog, FDASkillRules(), 0.f), 79.f / 99.f, DAPowerSkillTests::PowerTolerance);
 	TestEqual(TEXT("Best level stays the sword's"), FDAPowerRating::BestCombatLevel(Set, Catalog), 80);
 
 	FDASkillSet Everything;
 	for (const FDASkillSpec& Spec : Catalog.GetAll())
 	{
-		DAPowerSkillTests::SetLevel(Everything, Spec.SkillId, Spec.MaxLevel);
+		DAPowerSkillTests::SetLevel(Everything, Spec.SkillId, Spec.MasteryLevel);
 	}
-	TestEqual(TEXT("Never above a master"), FDAPowerRating::CombatSkillFraction(Everything, Catalog, 1.f), 1.f, DAPowerSkillTests::PowerTolerance);
+	TestEqual(TEXT("Breadth alone never passes a master"), FDAPowerRating::CombatSkillFraction(Everything, Catalog, FDASkillRules(), 1.f), 1.f, DAPowerSkillTests::PowerTolerance);
 
-	FDASkillSet Corrupt = DAPowerSkillTests::SwordsAt(5000);
-	TestEqual(TEXT("A level above the top is read as the top"), FDAPowerRating::CombatSkillFraction(Corrupt, Catalog, 0.1f), 1.f, DAPowerSkillTests::PowerTolerance);
-	TestEqual(TEXT("...and the best level is clamped too"), FDAPowerRating::BestCombatLevel(Corrupt, Catalog), 100);
+	// Uncapped levels: the rating follows the damage bonus, which stops short of 1.2 times a master's at any level.
+	const FDASkillSet Grandmaster = DAPowerSkillTests::SwordsAt(150);
+	TestEqual(TEXT("Level 150 rates a tenth past a master"), FDAPowerRating::CombatSkillFraction(Grandmaster, Catalog, FDASkillRules(), 0.1f), 1.1f, DAPowerSkillTests::PowerTolerance);
+	TestEqual(TEXT("The best level is uncapped"), FDAPowerRating::BestCombatLevel(Grandmaster, Catalog), 150);
+	TestTrue(TEXT("No level passes 1.2"), FDAPowerRating::CombatSkillFraction(DAPowerSkillTests::SwordsAt(10000), Catalog, FDASkillRules(), 0.1f) < 1.2f);
 	return true;
 }
 
@@ -216,7 +218,7 @@ bool FDAPowerSkillGearOnlyTest::RunTest(const FString& Parameters)
 	FDAPowerRatingRules Off = DAPowerSkillTests::PowerRules();
 	Off.bIncludeCombatSkill = false;
 	TestEqual(TEXT("Skill off: the old gear score"), DAPowerSkillTests::Rate(7.f, Veteran, Catalog, Off), 7.f, DAPowerSkillTests::PowerTolerance);
-	TestEqual(TEXT("No skills to read: gear only"), FDAPowerRating::Rate(7.f, nullptr, nullptr, DAPowerSkillTests::PowerRules()), 7.f,
+	TestEqual(TEXT("No skills to read: gear only"), FDAPowerRating::Rate(7.f, nullptr, nullptr, FDASkillRules(), DAPowerSkillTests::PowerRules()), 7.f,
 		DAPowerSkillTests::PowerTolerance);
 
 	FDAPowerRatingRules Heavy = DAPowerSkillTests::PowerRules();
@@ -304,6 +306,13 @@ bool FDAPowerSkillPeersTest::RunTest(const FString& Parameters)
 		DAPowerSkillTests::MakeKill(TEXT("A"), TEXT("B"), EDAZoneRiskTier::Partial, Ninety, Sixty)) < 0.25f);
 	TestEqual(TEXT("So a veteran killing a veteran in the borderland is no crime"),
 		DAPowerSkillTests::KillInfamy(DAPowerSkillTests::MakeKill(TEXT("A"), TEXT("B"), EDAZoneRiskTier::Partial, Ninety, Sixty)), 0.f, DAPowerSkillTests::PowerTolerance);
+
+	// Uncapped skill never makes a master prey: any grandmaster against a level 100 in the same kit is still a fair fight.
+	const float Master = DAPowerSkillTests::Rate(Gear, DAPowerSkillTests::SwordsAt(100), Catalog, R);
+	const float Grandmaster = DAPowerSkillTests::Rate(Gear, DAPowerSkillTests::SwordsAt(10000), Catalog, R);
+	TestTrue(TEXT("A grandmaster is stronger than a master"), Grandmaster > Master);
+	TestEqual(TEXT("...but killing one in the borderland is no crime"),
+		DAPowerSkillTests::KillInfamy(DAPowerSkillTests::MakeKill(TEXT("A"), TEXT("B"), EDAZoneRiskTier::Partial, Grandmaster, Master)), 0.f, DAPowerSkillTests::PowerTolerance);
 
 	// Better gear can still outweigh skill: a level 60 fighter in a good kit is a fair fight for a level 90 in a cheap one.
 	const float SixtyWellGeared = DAPowerSkillTests::Rate(2.f * Gear, DAPowerSkillTests::SwordsAt(60), Catalog, R);

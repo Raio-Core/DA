@@ -89,6 +89,70 @@ FDAGatherNodeRules FDAGatherLogic::MakePreset(EDAGatherNodeKind Kind)
 		R.RegrowWorldHours = 48.f;
 		R.UseCooldownSeconds = 3.f;
 		break;
+	case EDAGatherNodeKind::BlackOak:
+		R.Verb = LOCTEXT("Fell", "Fell");
+		R.NodeName = LOCTEXT("BlackOak", "black oak");
+		R.RequiredTool = DAItemTags::Item_Tool_Woodcutting;
+		R.RequiredSkill = TEXT("Skill_Woodcutting");
+		R.RequiredSkillLevel = 25;
+		R.Yield.Entries = {Entry(TEXT("Item_BlackOakLog"), 1, 2)};
+		R.Charges = 8;
+		R.RegrowWorldHours = 48.f;
+		R.UseCooldownSeconds = 4.f;
+		break;
+	case EDAGatherNodeKind::BarrowYew:
+		R.Verb = LOCTEXT("Fell", "Fell");
+		R.NodeName = LOCTEXT("BarrowYew", "barrow yew");
+		R.RequiredTool = DAItemTags::Item_Tool_Woodcutting;
+		R.RequiredSkill = TEXT("Skill_Woodcutting");
+		R.RequiredSkillLevel = 65;
+		R.Yield.Entries = {Entry(TEXT("Item_BarrowYewLog"), 1, 1)};
+		R.Charges = 8;
+		R.RegrowWorldHours = 72.f;
+		R.UseCooldownSeconds = 5.f;
+		break;
+	case EDAGatherNodeKind::DeepVein:
+		R.Verb = LOCTEXT("Mine", "Mine");
+		R.NodeName = LOCTEXT("DeepVein", "deep iron seam");
+		R.RequiredTool = DAItemTags::Item_Tool_Mining;
+		R.RequiredSkill = TEXT("Skill_Mining");
+		R.RequiredSkillLevel = 45;
+		R.Yield.Entries = {Entry(TEXT("Item_DeepOre"), 1, 2)};
+		R.Charges = 8;
+		R.RegrowWorldHours = 72.f;
+		R.UseCooldownSeconds = 4.f;
+		break;
+	case EDAGatherNodeKind::PaleVein:
+		R.Verb = LOCTEXT("Mine", "Mine");
+		R.NodeName = LOCTEXT("PaleVein", "pale vein");
+		R.RequiredTool = DAItemTags::Item_Tool_Mining;
+		R.RequiredSkill = TEXT("Skill_Mining");
+		R.RequiredSkillLevel = 75;
+		R.Yield.Entries = {Entry(TEXT("Item_PaleOre"), 1, 1)};
+		R.Charges = 8;
+		R.RegrowWorldHours = 96.f;
+		R.UseCooldownSeconds = 5.f;
+		break;
+	case EDAGatherNodeKind::MoonwortPatch:
+		R.Verb = LOCTEXT("Pick", "Pick");
+		R.NodeName = LOCTEXT("MoonwortPatch", "moonwort");
+		R.RequiredSkill = TEXT("Skill_Herbalism");
+		R.RequiredSkillLevel = 25;
+		R.Yield.Entries = {Entry(TEXT("Item_Moonwort"), 1, 2)};
+		R.Charges = 5;
+		R.RegrowWorldHours = 24.f;
+		R.UseCooldownSeconds = 2.5f;
+		break;
+	case EDAGatherNodeKind::MandrakePatch:
+		R.Verb = LOCTEXT("Dig", "Dig");
+		R.NodeName = LOCTEXT("MandrakePatch", "mandrake");
+		R.RequiredSkill = TEXT("Skill_Herbalism");
+		R.RequiredSkillLevel = 65;
+		R.Yield.Entries = {Entry(TEXT("Item_Mandrake"), 1, 1)};
+		R.Charges = 5;
+		R.RegrowWorldHours = 48.f;
+		R.UseCooldownSeconds = 4.f;
+		break;
 	case EDAGatherNodeKind::Custom:
 	default:
 		R.Verb = LOCTEXT("Gather", "Gather");
@@ -113,7 +177,7 @@ void FDAGatherLogic::Refresh(FDAGatherNodeState& State, const FDAGatherNodeRules
 	}
 }
 
-EDAGatherCheck FDAGatherLogic::Check(const FDAGatherNodeState& State, const FDAGatherNodeRules& Rules, bool bHasTool, double SecondsSinceLastUse)
+EDAGatherCheck FDAGatherLogic::Check(const FDAGatherNodeState& State, const FDAGatherNodeRules& Rules, bool bHasTool, double SecondsSinceLastUse, bool bSkilled)
 {
 	if (State.ChargesLeft <= 0)
 	{
@@ -122,6 +186,10 @@ EDAGatherCheck FDAGatherLogic::Check(const FDAGatherNodeState& State, const FDAG
 	if (!bHasTool)
 	{
 		return EDAGatherCheck::MissingTool;
+	}
+	if (!bSkilled)
+	{
+		return EDAGatherCheck::NotSkilled;
 	}
 	if (SecondsSinceLastUse < Rules.UseCooldownSeconds)
 	{

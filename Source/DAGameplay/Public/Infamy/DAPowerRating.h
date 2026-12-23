@@ -10,6 +10,7 @@ class FDAItemCatalog;
 class FDASkillCatalog;
 struct FDAEquipment;
 struct FDAEquipmentLayout;
+struct FDASkillRules;
 struct FDASkillSet;
 
 /**
@@ -30,8 +31,8 @@ struct DAGAMEPLAY_API FDAPowerRatingRules
 	float GearWeight = 1.f;
 
 	/**
-	 * Power a combat master (best combat skill at its top level) adds on top of gear, on the gear-score scale. The
-	 * default layout has ten regular slots, so 15 is a master worth about one and a half full kits of level 1 gear.
+	 * Power a combat master (best combat skill at its mastery level) adds on top of gear, on the gear-score scale.
+	 * Levels above mastery add a little more, in step with the damage they add. The default layout has ten regular slots, so 15 is a master worth about one and a half full kits of level 1 gear.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Power", meta = (ClampMin = "0.0", UIMin = "0.0"))
 	float SkillPowerAtMax = 15.f;
@@ -46,7 +47,7 @@ struct DAGAMEPLAY_API FDAPowerRatingRules
 
 	/**
 	 * The best combat skill counts in full; each other combat skill adds this share of its own progress (so a
-	 * fighter trained in sword and axe rates a little higher than a sword-only one, never above a master).
+	 * fighter trained in sword and axe rates a little higher than a sword-only one). Breadth alone never passes a master.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Power", meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
 	float SecondarySkillShare = 0.1f;
@@ -69,13 +70,14 @@ struct DAGAMEPLAY_API FDAPowerRating
 	static float GearScore(const FDAItemCatalog& Catalog, const FDAEquipmentLayout& Layout, const FDAEquipment& Equipment);
 
 	/**
-	 * Combat skill progress, 0 (every combat skill at level 1) to 1 (a master). The best combat skill counts in full
-	 * and each other one adds SecondaryShare of its own progress, capped at 1. Skills the catalog doesn't know, or
-	 * that aren't combat skills, are ignored.
+	 * Combat skill progress, 0 (every combat skill at level 1) to 1 (a master), and a little over 1 above the mastery
+	 * level: the same FDASkillLogic::EffectFraction that scales damage, so the rating follows real strength however high
+	 * the level is. The best combat skill counts in full and each other one adds SecondaryShare of its own progress,
+	 * but only up to 1. Skills the catalog doesn't know, or that aren't combat skills, are ignored.
 	 */
-	static float CombatSkillFraction(const FDASkillSet& Skills, const FDASkillCatalog& Catalog, float SecondaryShare);
+	static float CombatSkillFraction(const FDASkillSet& Skills, const FDASkillCatalog& Catalog, const FDASkillRules& SkillRules, float SecondaryShare);
 
-	/** The highest combat skill level in Skills (1 when there is none), on the skill's own 1..MaxLevel scale. */
+	/** The highest combat skill level in Skills (1 when there is none). Uncapped. */
 	static int32 BestCombatLevel(const FDASkillSet& Skills, const FDASkillCatalog& Catalog);
 
 	/** SkillPowerAtMax x Fraction ^ SkillCurveExponent; 0 when combat skill is turned off. */
@@ -85,13 +87,14 @@ struct DAGAMEPLAY_API FDAPowerRating
 	static float Combine(float InGearScore, float InSkillScore, const FDAPowerRatingRules& Rules);
 
 	/** The full rating from plain data. Skills and SkillCatalog may be null (gear only). */
-	static float Rate(float InGearScore, const FDASkillSet* Skills, const FDASkillCatalog* SkillCatalog, const FDAPowerRatingRules& Rules);
+	static float Rate(float InGearScore, const FDASkillSet* Skills, const FDASkillCatalog* SkillCatalog, const FDASkillRules& SkillRules,
+		const FDAPowerRatingRules& Rules);
 
 	/** Server: rates a player from their own equipment and skill components and the game's catalogs. */
 	static float RatePlayer(const ADAPlayerState& Player, const FDAPowerRatingRules& Rules);
 
 	/**
-	 * How hard a player target is to train a weapon skill on, on the skill's 1..MaxLevel scale: their best combat
+	 * How hard a player target is to train a weapon skill on, on the same scale as skill levels: their best combat
 	 * level plus their gear score x ChallengePerGearPoint. A fair fight between two veterans keeps teaching at any
 	 * level; a veteran hitting a newcomer learns nothing (the usual trivial-gap rule).
 	 */

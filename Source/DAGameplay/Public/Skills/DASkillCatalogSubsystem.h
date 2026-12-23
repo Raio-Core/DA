@@ -31,6 +31,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "DA|Skills")
 	bool GetSkillSpec(FName SkillId, FDASkillSpec& OutSpec) const;
 
+	/** The skill's display name for prompts, or its ID when the skill is unknown. */
+	static FText GetSkillName(const UObject* WorldContextObject, FName SkillId);
+
 	/** Every skill ID, sorted. */
 	UFUNCTION(BlueprintPure, Category = "DA|Skills")
 	TArray<FName> GetAllSkillIds() const;

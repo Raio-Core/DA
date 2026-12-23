@@ -218,7 +218,8 @@ and read at the moment of death, before anything drops.
 - **Gear score** (`FDAPowerRating::GearScore`) sums `EquippedEffectLevel` over the gear that grants stats, using the
   same rule as gear stats (Tether gear counts only while it stands in for an empty regular slot).
 - **Combat skill** (`CombatSkillFraction`, `SkillScore`): the best combat skill's progress (0 at level 1, 1 at its
-  top level) plus `SecondarySkillShare` (0.1) of each other combat skill's progress, capped at 1, then
+  mastery level) plus `SecondarySkillShare` (0.1) of each other combat skill's progress, capped at 1. Only the best
+  skill's own levels above mastery go past 1, in step with the damage they add and never reaching 1.2. Then
   `SkillPowerAtMax` (15) x fraction ^ `SkillCurveExponent` (0.5). Non-combat skills never count.
 
 Why: rated by gear alone, a veteran in cheap gear scored as weak and could prey on newcomers without the gap

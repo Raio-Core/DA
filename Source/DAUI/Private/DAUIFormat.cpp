@@ -150,6 +150,7 @@ namespace DAUIFormat
 		case EDAInventoryResult::Busy:           return LOCTEXT("InvBusy", "You are already crafting.");
 		case EDAInventoryResult::NoAuthority:    return LOCTEXT("InvNoAuth", "That cannot be done here.");
 		case EDAInventoryResult::MissingStation: return LOCTEXT("InvNoStation", "You need to be at the right crafting station.");
+		case EDAInventoryResult::NotSkilled:     return LOCTEXT("InvNotSkilled", "This is beyond your skill. Practise on easier work first.");
 		default:                                 return LOCTEXT("InvUnknown", "That did not work.");
 		}
 	}
