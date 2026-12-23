@@ -70,6 +70,10 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 	}
 
 	float Damage = FMath::Max(Spec.GetSetByCallerMagnitude(DAGameplayTags::Data_Damage, false, 0.f), 0.f);
+	// Each step's share, kept for the death replay.
+	FDADamageBreakdown Breakdown;
+	auto Ratio = [](float After, float Before) { return Before > 0.f ? After / Before : 1.f; };
+	const float BeforeRoll = Damage;
 
 	float CritChance = 0.f;
 	ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(DamageStatics().CritChanceDef, EvalParams, CritChance);
@@ -104,10 +108,13 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 			}
 		}
 	}
+	Breakdown.Roll = Ratio(Damage, BeforeRoll);
 	if (bCritical)
 	{
-		Damage *= 1.f + FMath::Max(CritDamage, 0.f) / 100.f;
+		Breakdown.Critical = 1.f + FMath::Max(CritDamage, 0.f) / 100.f;
+		Damage *= Breakdown.Critical;
 	}
+	const float BeforeArmour = Damage;
 	if (FDAGameplayEffectContext* Context = FDAGameplayEffectContext::Get(Spec.GetContext()))
 	{
 		Context->SetIsCriticalHit(bCritical);
@@ -122,13 +129,21 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 		Damage *= FDAWeaponRules::ArmourMultiplier(DamageType, Armour);
 	}
 
+	Breakdown.Armour = Ratio(Damage, BeforeArmour);
+
 	// Seasonal PvP rule: scales player-on-player hits by the zone tier the target stands in. 1 for anything else.
 	const UAbilitySystemComponent* SourceASC = ExecutionParams.GetSourceAbilitySystemComponent();
 	const UAbilitySystemComponent* TargetASC = ExecutionParams.GetTargetAbilitySystemComponent();
-	Damage *= UDASeasonSubsystem::GetPvPDamageMultiplier(SourceASC ? SourceASC->GetAvatarActor() : nullptr,
+	Breakdown.Rules = UDASeasonSubsystem::GetPvPDamageMultiplier(SourceASC ? SourceASC->GetAvatarActor() : nullptr,
 		TargetASC ? TargetASC->GetAvatarActor() : nullptr);
+	Damage *= Breakdown.Rules;
 
-	Damage *= 1.f - FMath::Clamp(DamageReduction, 0.f, 100.f) / 100.f;
+	Breakdown.Reduction = 1.f - FMath::Clamp(DamageReduction, 0.f, 100.f) / 100.f;
+	Damage *= Breakdown.Reduction;
+	if (FDAGameplayEffectContext* Context = FDAGameplayEffectContext::Get(Spec.GetContext()))
+	{
+		Context->SetBreakdown(Breakdown);
+	}
 
 	if (Damage > 0.f)
 	{

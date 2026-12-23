@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Combat/DACombatFeedback.h"
 #include "Combat/DACombatTuning.h"
+#include "Combat/DADeathReplay.h"
 #include "Engine/DeveloperSettings.h"
 #include "DACombatSettings.generated.h"
 
@@ -27,4 +28,8 @@ public:
 	/** Effects, sounds, camera shake, hit stop and damage numbers. None of it changes a fight. */
 	UPROPERTY(Config, EditAnywhere, Category = "Feedback", meta = (ShowOnlyInnerProperties))
 	FDACombatFeedbackSettings Feedback;
+
+	/** What the server records of each fight and sends to a player who died. How it plays is in DarkAge UI > Death Replay. */
+	UPROPERTY(Config, EditAnywhere, Category = "Death Replay", meta = (ShowOnlyInnerProperties))
+	FDADeathReplaySettings DeathReplay;
 };

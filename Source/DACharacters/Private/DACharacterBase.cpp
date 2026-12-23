@@ -6,6 +6,7 @@
 #include "Abilities/DAGA_Heal.h"
 #include "Abilities/DAGA_MeleeAttack.h"
 #include "Animation/AnimMontage.h"
+#include "Combat/DACombatRecorderSubsystem.h"
 #include "Combat/DACombatTuning.h"
 #include "Combat/DARespawnShrine.h"
 #include "Combat/DAReviveRules.h"
@@ -184,6 +185,10 @@ void ADACharacterBase::HandleOutOfHealth(AActor* DamageInstigator, float DamageT
 	{
 		const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(CombatTuning);
 		UE_LOG(LogDACharacter, Log, TEXT("%s downed (by %s) for %.1fs"), *GetName(), *GetNameSafe(DamageInstigator), Tuning.DownedDurationSeconds);
+		if (UDACombatRecorderSubsystem* Recorder = UDACombatRecorderSubsystem::GetServer(this))
+		{
+			Recorder->MarkDowned(*this); // The replay ends here, not after a bleedout spent lying still.
+		}
 		ASC->SetLooseGameplayTagCount(DAGameplayTags::State_Downed, 1, EGameplayTagReplicationState::TagOnly);
 		ASC->CancelAllAbilities();
 		ASC->ServerClearStagger();
@@ -210,6 +215,10 @@ void ADACharacterBase::Die(AActor* DamageInstigator)
 		return;
 	}
 
+	if (UDACombatRecorderSubsystem* Recorder = UDACombatRecorderSubsystem::GetServer(this))
+	{
+		Recorder->NotifyDied(*this, DamageInstigator, IsDowned());
+	}
 	SetDowned(false);
 	GetWorldTimerManager().ClearTimer(DownedBleedoutTimer);
 	GetWorldTimerManager().ClearTimer(PostureBreakTimer);

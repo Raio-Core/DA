@@ -101,6 +101,34 @@ to think about effects. The server sends one small unreliable message to each pl
   missing pack leaves its slot quiet. Slots take Niagara or Cascade; the only blood owned is Cascade, which since 5.9 needs the Cascade
   plugin (`CascadeRuntime`), now on in `DA.uproject`.
 
+## Death replay
+
+When a player dies, they are shown the last ten seconds before they went down: who struck, from where, and how each blow's damage was worked
+out. The design is "The Lesson Replay" in TDD 24.
+
+1. **Record.** `UDACombatRecorderSubsystem` (server) keeps `BufferSeconds` (10) of places, facing and pose for every player and everyone
+   fighting one, every `SampleSeconds` (0.1), and every blow aimed at a player. `FDACombatHits::ServerApply` reports the blows, so new
+   attacks are recorded for free; set `AttackerName` and `AttackName` on the hit if the attacker isn't a player.
+2. **Cut.** The record ends when they go down, not when they bleed out. Being helped up drops it.
+3. **Send.** On death it goes to the dead player only, once and reliably, through `UDADeathReplayComponent` on their player state.
+4. **Play.** `UDAUIDeathReplay` draws the fight from above in slow motion, north up, with an arrow per blow, the sums below it and one
+   sentence of advice when a rule fits. It waits until they are on their feet and never takes the mouse or keyboard. Backspace or Esc
+   skips, R plays it again, and being hit closes it.
+
+The sum is `FDADamageBreakdown`, filled in by `UDAExecCalc_Damage` and carried on the effect context on the server. A new multiplier there needs
+a field here, or the steps no longer multiply out to the damage (`DA.Gameplay.Combat.DeathReplay.RealHitAddsUp` checks).
+
+**It must not spy on other players.** An attacker the victim's machine had not been sent stays unnamed, and only the blow's direction is told.
+A player's strength, critical bonus and attack roll are left out unless `bTellPlayerAttackersNumbers` is on.
+
+- **Server settings:** Project Settings > DarkAge Combat > **Death Replay**: on or off, length, detail, how much is sent, and for each zone tier
+  whether deaths to enemies and to players are replayed.
+- **Playback settings:** Project Settings > DarkAge UI > **Death Replay**: speed, sums, advice, keys, when it starts and closes.
+- **Players:** Settings > Interface > Replay of your death: off, killed by enemies (default), always.
+- **Deathwards (PR 191)** call `NoteDeathward` before the death is reported, and the replay says whether the ward held. Nothing calls it yet.
+- **Anti-cheat (PR 190)** should take positions from `UDACombatRecorderSubsystem::GetHistory` instead of keeping its own. Rewinding needs
+  finer samples over the last 200 ms than the replay does.
+
 ## What can interrupt what
 
 | Doing | Can start |
@@ -133,8 +161,10 @@ numbers for that class only. Code reads them with `FDACombatTuningSettings::Get(
 - Swings that hit a wall leave no mark, and dust does not depend on what the ground is made of.
 - Enemies don't guard, so only players' guards break.
 - No guard break montage or sound is assigned yet.
+- The death replay shows only blows that came through `ServerApply`: no falls or burns, no dodge refused for lack of stamina, and not the
+  finishing blow on someone already down. It isn't kept in a Record to watch later, and its cost on the server is unmeasured.
 - The dodge has no cooldown (GDD: 1.0 s).
 
 ## Tests
 
-`DA.Gameplay.Combat.Hit.*`, `DA.Gameplay.Combat.Parry.*`, `DA.Gameplay.Combat.Block.*`, `DA.Gameplay.Combat.Revive.*`, `DA.Gameplay.Combat.Execute`, `DA.Gameplay.Combat.Feedback.*`
+`DA.Gameplay.Combat.Hit.*`, `DA.Gameplay.Combat.Parry.*`, `DA.Gameplay.Combat.Block.*`, `DA.Gameplay.Combat.Revive.*`, `DA.Gameplay.Combat.Execute`, `DA.Gameplay.Combat.Feedback.*`, `DA.Gameplay.Combat.DeathReplay.*`, `DA.UI.DeathReplay.*`

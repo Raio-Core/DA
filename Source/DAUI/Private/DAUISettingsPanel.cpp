@@ -14,6 +14,7 @@
 #include "Components/VerticalBoxSlot.h"
 #include "Components/WidgetSwitcher.h"
 #include "Combat/DACombatFeedbackSubsystem.h"
+#include "DAUIDeathReplayLogic.h"
 #include "DAUIMinimapSettings.h"
 #include "DAUISettings.h"
 #include "DAUISettingsLogic.h"
@@ -165,6 +166,7 @@ UWidget* UDAUISettingsPanel::BuildLayout(UWidgetTree& Tree)
 		AddCyclerRow(Tree, Box, RowGreetings, LOCTEXT("Greetings", "Greetings from passers-by"));
 		AddCyclerRow(Tree, Box, RowDamageNumbers, LOCTEXT("DamageNumbers", "Damage numbers"));
 		AddCyclerRow(Tree, Box, RowCameraShake, LOCTEXT("CameraShake", "Camera shake on hits"));
+		AddCyclerRow(Tree, Box, RowDeathReplay, LOCTEXT("DeathReplay", "Replay of your death"));
 		AddHeading(Tree, Box, LOCTEXT("Rules", "Rules"));
 		AddCyclerRow(Tree, Box, RowDice, LOCTEXT("Dice", "d20 rolls on checks"));
 		AddHeading(Tree, Box, LOCTEXT("Accessibility", "Accessibility"));
@@ -297,6 +299,7 @@ FText UDAUISettingsPanel::ValueFor(ERow Row) const
 	case RowMinimap:     return OnOff(GetDefault<UDAUIMinimapSettings>()->bEnabled);
 	case RowDamageNumbers: return OnOff(Prefs.bShowDamageNumbers);
 	case RowCameraShake: return OnOff(Prefs.bCameraShake);
+	case RowDeathReplay: return DAUIDeathReplayLogic::ChoiceName(Prefs.DeathReplay);
 	case RowDice:
 	{
 		const UDADiceSubsystem* Dice = UDADiceSubsystem::Get(this);
@@ -433,6 +436,11 @@ void UDAUISettingsPanel::StepRow(ERow Row, int32 Step)
 		{
 			Feedback->SetPlayerShakeScale(Prefs.bCameraShake ? 1.f : 0.f);
 		}
+		break;
+	case RowDeathReplay:
+		Prefs.DeathReplay = static_cast<EDADeathReplayChoice>(DAUISettingsLogic::Cycle(
+			static_cast<int32>(Prefs.DeathReplay), Step, static_cast<int32>(EDADeathReplayChoice::Count)));
+		Prefs.SaveConfig();
 		break;
 	case RowDice:
 		if (UDADiceSubsystem* Dice = UDADiceSubsystem::Get(this))

@@ -8,10 +8,13 @@
 #include "DAUISubsystem.generated.h"
 
 class ADASimulationNpc;
+class APawn;
 class APlayerController;
 class UDAQuestComponent;
 class UDAUIDialogueWindow;
+class UDADeathReplayComponent;
 class UDAUIDamageNumbers;
+class UDAUIDeathReplay;
 class UDAUINameplates;
 class UDAUIRoot;
 class UDAUIHud;
@@ -81,6 +84,10 @@ private:
 	void Interact();
 	void BindQuests(APlayerController* PC);
 	void SetMenuInput(bool bMenu);
+	/** Listens for replays, and starts a waiting one when the player wakes. */
+	void UpdateDeathReplay(APlayerController* PC);
+	void HandleDeathReplay();
+	void ForgetDeathReplay();
 	/** Closes the talk window when the NPC is gone, dead, or too far away. */
 	void CheckDialogueRange();
 
@@ -105,6 +112,15 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UDAUIDamageNumbers> DamageNumbers;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UDAUIDeathReplay> DeathReplay;
+
+	TWeakObjectPtr<UDADeathReplayComponent> BoundReplays;
+	FDelegateHandle ReplayHandle;
+	/** The body the player died in: a replay waits until they have another. */
+	TWeakObjectPtr<APawn> DiedAs;
+	bool bReplayWaiting = false;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UDAUIDialogueWindow> Dialogue;
