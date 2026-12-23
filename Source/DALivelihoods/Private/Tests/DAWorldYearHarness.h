@@ -8,6 +8,7 @@
 #include "Misc/AutomationTest.h"
 #include "DANpcArchetype.h"
 #include "DANpcMarketEconomy.h"
+#include "DANpcRoutine.h"
 #include "Farming/DAFarmTypes.h"
 #include "Settlements/DASettlement.h"
 #include "Tests/DALivelihoodTestCatalog.h"
@@ -88,6 +89,9 @@ namespace DAWorldYear
 		int32 HomesPerHenRun = 2;
 		/** Neighbours share food after every step (FDANpcSharing), as UDASimulationSettings::bNpcFoodSharing does. */
 		bool bFoodSharing = true;
+		/** Daily routines as shipped. Off here so the older runs keep their baseline; the server has them on. */
+		bool bRoutines = false;
+		FDANpcRoutineRules Routines = FDANpcRoutineRules::MakeDefaults();
 
 		/** An NPC counts as starving once Hunger has sat at zero this long (the archetypes' own death rule is separate). */
 		double StarvingAfterSimHours = 48.0;

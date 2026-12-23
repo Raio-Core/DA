@@ -179,7 +179,7 @@ void ADASimulationNpc::UpdateErrand(const FDANpcRecord& Record)
 	}
 	LastNextTradeSimTime = Record.NextTradeSimTime;
 
-	const EDANpcBodyErrand Wanted = FDANpcBodyErrands::Choose(Record.Action, Now < MarketUntil);
+	const EDANpcBodyErrand Wanted = FDANpcBodyErrands::Choose(Record.Action, Record.Activity, Now < MarketUntil);
 	if (Wanted != Errand)
 	{
 		// Leave the old spot first, so the new errand's work loop never starts on the way there.
@@ -245,8 +245,16 @@ FVector ADASimulationNpc::PickErrandSpot()
 		Spot = FDANpcBodyErrands::PointInDisc(Places.WorkCentre, Places.WorkRadius, Seed, 1);
 		break;
 	case EDANpcBodyErrand::Market:
-		Spot = FDANpcBodyErrands::PointInDisc(Places.MarketCentre, Places.MarketRadius, Seed, 1000 + static_cast<uint64>(++WanderCount));
+	case EDANpcBodyErrand::Tavern:
+	case EDANpcBodyErrand::Pray:
+	case EDANpcBodyErrand::Festival:
+	{
+		FVector Centre = HomeLocation;
+		float GatherRadius = 0.f;
+		Places.GetGathering(Errand, Centre, GatherRadius);
+		Spot = FDANpcBodyErrands::PointInDisc(Centre, GatherRadius, Seed, 1000 + static_cast<uint64>(++WanderCount));
 		break;
+	}
 	case EDANpcBodyErrand::Wander:
 		Spot = FDANpcBodyErrands::PointInDisc(Places.WanderCentre, Places.WanderRadius, Seed,
 			2000 + static_cast<uint64>(++WanderCount) + static_cast<uint64>(GetWorld()->GetTimeSeconds()));
@@ -300,15 +308,19 @@ void ADASimulationNpc::OnRep_Errand(EDANpcBodyErrand OldErrand)
 void ADASimulationNpc::SetArrived(bool bInArrived)
 {
 	bArrived = bInArrived;
-	if (bInArrived && HasAuthority() && Errand == EDANpcBodyErrand::Market)
+	if (bInArrived && HasAuthority())
 	{
+		// People who gather face the middle of it.
 		if (const UDASimulationNpcProxySubsystem* Bodies = UDASimulationNpcProxySubsystem::Get(this))
 		{
 			const FDANpcRegionPlaces Places = Bodies->GetRegionPlaces(HomeRegion, HomeLocation);
-			const FVector ToMarket = Places.MarketCentre - GetActorLocation();
-			if (ToMarket.SizeSquared2D() > 1.f)
+			FVector Centre = FVector::ZeroVector;
+			float GatherRadius = 0.f;
+			const bool bGathering = Places.GetGathering(Errand, Centre, GatherRadius);
+			const FVector ToCentre = Centre - GetActorLocation();
+			if (bGathering && ToCentre.SizeSquared2D() > 1.f)
 			{
-				SetActorRotation(FRotator(0.f, ToMarket.Rotation().Yaw, 0.f));
+				SetActorRotation(FRotator(0.f, ToCentre.Rotation().Yaw, 0.f));
 			}
 		}
 	}

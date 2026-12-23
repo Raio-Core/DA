@@ -666,8 +666,8 @@ bool FDAFarmSimulation::DoBestJob(const FDAFarmStepContext& Context, const FDANp
 	using namespace DAFarmSimulationPrivate;
 	const FDAFarmRules& Rules = Context.Rules;
 	const bool bHungry = Npc.Needs.Hunger < HungryBelow;
-	// A craftsman at their bench only leaves it when hungry; farmers and idle hands are free.
-	const bool bFree = Npc.Action == EDANpcAction::Idle;
+	// A craftsman at their bench only leaves it when hungry; farmers and idle hands are free, but not at table or prayer.
+	const bool bFree = Npc.IsFreeForJobs();
 
 	enum class EJob : uint8 { None, Sow, Tend, Harvest, Feed, Collect, Slaughter };
 	EJob BestJob = EJob::None;

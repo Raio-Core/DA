@@ -91,6 +91,47 @@ event into memories (see below).
 
 Safety has no threat model yet. It decays at its archetype rate (0 by default) and recovers by resting at home.
 
+## Daily routines
+
+What an NPC does hour by hour: sleep, work at their trade, eat at home or the tavern, pray, go to town events. Rules are
+data in Project Settings > DarkAge NPCs (`UDANpcRoutineSettings`, `FDANpcRoutineRules` in `Public/DANpcRoutine.h`),
+read every step, so an edit shows in a running game at once. `bEnabled` off brings back shifts and resting when tired.
+
+**Sun-hour grid.** A routine is 24 entries, one per hour. The grid follows the sun: grid hour 6 is sunrise and 18 is
+sunset whatever the season (`GridSunriseHour`, `GridSunsetHour`), so working days are long in summer and short in
+winter. `SunFollow` 0 makes them plain clock hours. A world day is six real hours at 4:1. It reads the world clock, so
+with a separate sky clock (`SkyDayRealSeconds` above 0) hours no longer match the drawn sun.
+
+**Who follows what**, first match wins:
+1. a routine set in play (`SetNpcRoutine`, `DA.Sim.Routine <NpcId> <RoutineId>`, or `RoutineId` on a settlement's role),
+   saved in world section `DANpcRoutines`;
+2. `NpcOverrides`, by NPC ID or full name;
+3. `RoutineId` on the archetype;
+4. `Presets`: faction and trade together, then trade, then faction;
+5. `DefaultRoutineId`.
+
+Shipped: `Townsfolk` (default), `Farmhand` (farmers, labourers), `Watch` (soldiers), `Devout` (Order of the Ashen Bell),
+`Sellsword` (Coinsworn Companies), and `NightWatch`, which nobody has until it is given to them.
+
+**Conflicts.** `PriorityOrder`, top wins: Festival, Pray, meals, Work, Sleep, Tavern, Free. So a feast draws people from
+work, and a night shift keeps them from bed. An archetype's shift hours replace the grid's Work hours unless the
+routine's `bUseShiftHours` is off. An NPC below `ExhaustedBelow` Rest goes home whatever the hour.
+
+**Town events** (`Events`): every N days from a first day, with hours, share of people who come, faction, region and
+exempt trades. Shipped: a season feast every 24 days and seventh-day prayers.
+
+**In the simulation.** `FDANpcRecord::Activity` is worked out each step and never saved. Sleep means `Resting`, Work
+means crafting or a shift block, everything else is `Idle` with the body sent to the right place. A craft on the bench is
+always finished. Mealtimes let an NPC eat before it is hungry, but only what fits, so a town eats no more than before.
+Farm jobs go only to those working or on their own time (`IsFreeForJobs`), unless hungry.
+
+**Detail tiers.** Every NPC with a record (Simulated) follows its routine; bodies near players (Acted) walk it.
+`FDANpcRoutineRules::Resolve` is a pure function of rules, NPC and time, so Dormant and Statistical NPCs can be placed
+with one call when those tiers exist.
+
+Not yet: shops keep their own clock hours, market orders still go in overnight, and events change where people are but
+nothing else (no stalls, music or prices).
+
 ## Death is permanent
 
 - `KillNpc` and starvation are the only ways to die. Nothing in the simulation sets `bAlive` back to true,
@@ -365,6 +406,8 @@ Each body (server) reads its record every `ErrandCheckInterval` and walks where 
 | `Resting` | Home | its home point |
 | `Working` | Work | its own fixed spot in the settlement's work area |
 | `Idle`, just traded | Market | a spot in the market square, for `MarketVisitSeconds` |
+| `Idle`, routine at a meal at home | Home | its home point |
+| `Idle`, routine at the tavern, prayer or a town event | Tavern, Pray, Festival | a spot there, facing the middle |
 | `Idle` | Wander | random points around the settlement, pausing `WanderPauseMin`-`WanderPauseMax` at each |
 
 A market visit is noticed when the record's `NextTradeSimTime` moves on, so it needs `bNpcTradingEnabled`.
@@ -372,7 +415,8 @@ Bodies use a plain `AAIController`: through the nav mesh when `bUseNavMesh` and 
 ground. A stalled walk is retried `MaxMoveRetries` times, then the body waits there. The errand replicates and fires
 `OnErrandChanged` on every machine, for work loops and props in a Blueprint body. The body never changes the record.
 
-Places come from the region's `DASettlement` (Settlement > Places: `WorkArea`, `MarketArea` as draggable diamonds,
+Places come from the region's `DASettlement` (Settlement > Places: `WorkArea`, `MarketArea`,
+`TavernArea`, `PrayerArea`, `FestivalArea` as draggable diamonds,
 radii, `WanderRadiusFraction`). A region with no settlement does everything within `HomelessWanderRadius` of home.
 Per-body tuning (walk speed, pauses) is on the body class defaults; make a Blueprint child to change it.
 
@@ -446,6 +490,8 @@ objects.
 | `Needs.EatsSharedItemsFromInventory` | Eats only when below threshold and only what it holds; inventory goes down. |
 | `Needs.RestsAtHomeUntilRecovered` | Rests when tired and stops at `RestUntil`. |
 | `Work.CraftsFromSharedRecipes` | Uses the shared recipe, `CraftSeconds × ratio` duration, inputs taken at the end, same result as a player craft. |
+| `Routine.*` | Grid follows sunrise and sunset, festival beats work beats sleep, presets and overrides, overrides save, a five-day life with one sleep a night. |
+| `WorldYear.RoutinesFeedTheWorldForAYear` | The one-year world test with routines on. |
 | `Work.CraftRechecksInputsAtTheEnd` | Inputs removed mid-craft: craft fails, inventory untouched. |
 | `Death.DeadNpcsNeverAct` | No decay, eating, work, events, spawning or inventory access after death; second kill refused; IDs not reused. |
 | `Death.StarvationIsPermanent` | Starves after the allowance and stays dead when conditions improve. |

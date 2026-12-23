@@ -251,6 +251,8 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 	FDANpcSimContext Context(World, World, 4.0);
 	Context.WorldSeed = 20261217;
 	Context.CalendarOffsetSeconds = Config.Time.ToCalendarSeconds(0.0);
+	Context.Routines = Config.bRoutines ? &Config.Routines : nullptr;
+	Context.WorldTime = &Config.Time;
 
 	// ---- Found every settlement as ADASettlement::SeedIfEmpty does ----
 	const int32 NumSites = Config.MaxSites > 0 ? FMath::Min(Config.MaxSites, Sites.Num()) : Sites.Num();

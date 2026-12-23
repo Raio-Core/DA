@@ -110,6 +110,21 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Identity")
 	FText GetNpcTitle(FDANpcId Id) const;
 
+	/**
+	 * Gives one NPC a routine from Project Settings > DarkAge NPCs, over every preset. None gives them back their usual
+	 * one. Saved with the world. Server only; false on a client, for an unknown or dead NPC, or for a name no routine has.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Routine")
+	bool SetNpcRoutine(FDANpcId Id, FName RoutineId);
+
+	/** The routine an NPC follows now, or None. Server only. */
+	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Routine")
+	FName GetNpcRoutine(FDANpcId Id) const;
+
+	/** What an NPC's routine has them doing now. Server only. */
+	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Routine")
+	EDANpcRoutineActivity GetNpcActivity(FDANpcId Id) const;
+
 	/** Copies an NPC's record. Server only. */
 	UFUNCTION(BlueprintCallable, Category = "DA|Simulation")
 	bool GetNpc(FDANpcId Id, FDANpcRecord& OutRecord) const;
@@ -193,6 +208,9 @@ private:
 	/** Copied from UDASimulationSettings at Initialize. */
 	uint64 WorldSeed = 0;
 	TArray<FDANamingProfile> NamingOverrides;
+
+	/** NPC ID -> routine set in play (SetNpcRoutine, a settlement's Roles). Saved as its own world section. */
+	TMap<int64, FName> RoutineOverrides;
 
 	/** See SetWorldClockOffset. */
 	double WorldClockOffsetSeconds = 0.0;
