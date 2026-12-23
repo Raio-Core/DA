@@ -217,8 +217,11 @@ bool FDACombatArmourMobilityTest::RunTest(const FString& Parameters)
 {
 	TestTrue(TEXT("Cloth moves faster than Plate"),
 		FDACombatRules::GetArmourMoveSpeedMultiplier(EDAArmourClass::Cloth) > FDACombatRules::GetArmourMoveSpeedMultiplier(EDAArmourClass::Plate));
-	TestTrue(TEXT("Plate dodge costs more stamina than Leather"),
-		FDACombatRules::GetArmourDodgeStaminaMultiplier(EDAArmourClass::Plate) > FDACombatRules::GetArmourDodgeStaminaMultiplier(EDAArmourClass::Leather));
+	const FDACombatTuningSettings Tuning;
+	const FDADodgePlan Leather = FDACombatRules::ComputeDodge(EDAArmourClass::Leather, Tuning);
+	const FDADodgePlan Plate = FDACombatRules::ComputeDodge(EDAArmourClass::Plate, Tuning);
+	TestTrue(TEXT("Plate dodge costs more stamina than Leather"), Plate.StaminaCost > Leather.StaminaCost);
+	TestTrue(TEXT("and carries less far"), Plate.Distance < Leather.Distance);
 	return true;
 }
 

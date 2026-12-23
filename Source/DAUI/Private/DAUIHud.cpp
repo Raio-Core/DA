@@ -13,6 +13,7 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
+#include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
@@ -438,9 +439,11 @@ void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	}
 
 	// The owning client's copy of these tags is predicted by the dodge ability and is cosmetic; the server decides hits.
+	const UDAAbilitySystemComponent* DodgeASC = Cast<UDAAbilitySystemComponent>(ASC);
 	const DAUIHudLogic::EDodgeState Dodge = DAUIHudLogic::ResolveDodgeState(
 		ASC->HasMatchingGameplayTag(DAGameplayTags::State_Invulnerable),
-		ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dodging));
+		ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dodging),
+		DodgeASC ? DodgeASC->GetDodgeCooldownRemaining() : 0.f);
 	switch (Dodge)
 	{
 	case DAUIHudLogic::EDodgeState::Invulnerable:
@@ -449,6 +452,10 @@ void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		break;
 	case DAUIHudLogic::EDodgeState::Dodging:
 		DodgeText->SetText(LOCTEXT("Dodging", "Dodging..."));
+		DodgeText->SetColorAndOpacity(FSlateColor(DAUIBuild::DimTextColor()));
+		break;
+	case DAUIHudLogic::EDodgeState::Cooldown:
+		DodgeText->SetText(LOCTEXT("DodgeCooldown", "Catching your footing..."));
 		DodgeText->SetColorAndOpacity(FSlateColor(DAUIBuild::DimTextColor()));
 		break;
 	default:

@@ -8,12 +8,18 @@
 #include "Animation/AnimMontage.h"
 #include "Combat/DACombatTuning.h"
 #include "DAAbilitySystemComponent.h"
+#include "DAAttributeSet.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
+#include "Effects/DAGameplayEffects.h"
+#include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/RootMotionSource.h"
 #include "Items/DAWeaponTypes.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
+#include "Stamina/DAStaminaRules.h"
 
 UDAGA_Dodge::UDAGA_Dodge()
 {
@@ -24,7 +30,7 @@ UDAGA_Dodge::UDAGA_Dodge()
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Lockout_Dodge);
 	CancelAbilitiesWithTag.AddTag(DAGameplayTags::Ability_Melee_Light);
 	CancelAbilitiesWithTag.AddTag(DAGameplayTags::Ability_Block);
-	StaminaCost = 20.f;
+	StaminaCost = FDACombatTuningSettings().DodgeStaminaCost; // Shown until the first dodge sets the real one.
 }
 
 FVector UDAGA_Dodge::ResolveDodgeDirection(const FVector& Acceleration, const FVector& Forward)
@@ -50,27 +56,79 @@ bool UDAGA_Dodge::CanActivateAbility(const FGameplayAbilitySpecHandle Handle, co
 	{
 		return false; // Root motion dashes need a character.
 	}
-	return bAllowInAir || !Movement->IsFalling();
+	return FDACombatTuningSettings::Get(CombatTuning).bDodgeInAir || !Movement->IsFalling();
+}
+
+FDADodgePlan UDAGA_Dodge::MakePlan(const FGameplayAbilityActorInfo* ActorInfo) const
+{
+	FGameplayTagContainer OwnedTags;
+	if (const UAbilitySystemComponent* ASC = ActorInfo ? ActorInfo->AbilitySystemComponent.Get() : nullptr)
+	{
+		ASC->GetOwnedGameplayTags(OwnedTags);
+	}
+	return FDACombatRules::ComputeDodge(FDAWeaponRules::ArmourFromTags(OwnedTags), FDACombatTuningSettings::Get(CombatTuning));
+}
+
+bool UDAGA_Dodge::CheckCost(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+	FGameplayTagContainer* OptionalRelevantTags) const
+{
+	if (CostGameplayEffectClass != UDAGE_StaminaCost::StaticClass())
+	{
+		return Super::CheckCost(Handle, ActorInfo, OptionalRelevantTags); // A Blueprint charges something else.
+	}
+	const UAbilitySystemComponent* ASC = ActorInfo ? ActorInfo->AbilitySystemComponent.Get() : nullptr;
+	const UDAAttributeSet* Attributes = ASC ? ASC->GetSet<UDAAttributeSet>() : nullptr;
+	return Attributes && DAStaminaRules::CanAfford(Attributes->GetStamina(), MakePlan(ActorInfo).StaminaCost);
+}
+
+bool UDAGA_Dodge::CheckCooldown(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+	FGameplayTagContainer* OptionalRelevantTags) const
+{
+	if (!Super::CheckCooldown(Handle, ActorInfo, OptionalRelevantTags))
+	{
+		return false;
+	}
+	const bool bJudgingRemotePlayer = ActorInfo && ActorInfo->IsNetAuthority() && !ActorInfo->IsLocallyControlled();
+	const float Grace = bJudgingRemotePlayer ? FMath::Max(0.f, FDACombatTuningSettings::Get(CombatTuning).DodgeCooldownLagGraceSeconds) : 0.f;
+	return GetDodgeCooldownRemaining() <= Grace;
+}
+
+float UDAGA_Dodge::GetDodgeCooldownRemaining() const
+{
+	const UWorld* World = GetWorld();
+	return World ? FDACombatRules::ComputeCooldownRemaining(World->GetTimeSeconds(), LastDodgeTime, LastCooldownSeconds) : 0.f;
+}
+
+void UDAGA_Dodge::PlayDodgeSound(const AActor* Dodger) const
+{
+	if (!Dodger || Dodger->GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	if (USoundBase* Sound = FDACombatTuningSettings::Get(CombatTuning).DodgeSound.LoadSynchronous())
+	{
+		UGameplayStatics::PlaySoundAtLocation(Dodger, Sound, Dodger->GetActorLocation());
+	}
 }
 
 void UDAGA_Dodge::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 	const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
 {
-	const UDAGA_Dodge* Defaults = GetClass()->GetDefaultObject<UDAGA_Dodge>();
-	float ScaledCost = Defaults ? Defaults->GetStaminaCost() : StaminaCost;
-	if (const UAbilitySystemComponent* ASC = ActorInfo ? ActorInfo->AbilitySystemComponent.Get() : nullptr)
-	{
-		FGameplayTagContainer OwnedTags;
-		ASC->GetOwnedGameplayTags(OwnedTags);
-		ScaledCost *= FDACombatRules::GetArmourDodgeStaminaMultiplier(FDAWeaponRules::ArmourFromTags(OwnedTags));
-	}
-	StaminaCost = ScaledCost;
+	const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(CombatTuning);
+	const FDADodgePlan Plan = MakePlan(ActorInfo);
+	StaminaCost = Plan.StaminaCost;
 
-	// Commit pays the stamina cost; with too little Stamina the dodge does nothing.
+	// Commit pays the stamina cost; with too little Stamina, or too soon after the last one, the dodge does nothing.
 	if (!CommitAbility(Handle, ActorInfo, ActivationInfo))
 	{
 		EndAbility(Handle, ActorInfo, ActivationInfo, true, true);
 		return;
+	}
+
+	if (const UWorld* World = GetWorld())
+	{
+		LastDodgeTime = World->GetTimeSeconds();
+		LastCooldownSeconds = Plan.CooldownSeconds;
 	}
 
 	const UCharacterMovementComponent* Movement = Cast<UCharacterMovementComponent>(ActorInfo->MovementComponent.Get());
@@ -79,39 +137,49 @@ void UDAGA_Dodge::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const
 		Movement ? Movement->GetCurrentAcceleration() : FVector::ZeroVector,
 		Avatar ? Avatar->GetActorForwardVector() : FVector::ForwardVector);
 
-	const float DashDuration = FMath::Max(Duration, 0.05f);
 	if (UAbilityTask_ApplyRootMotionConstantForce* DashTask = UAbilityTask_ApplyRootMotionConstantForce::ApplyRootMotionConstantForce(
-		this, TEXT("DADodge"), Direction, Distance / DashDuration, DashDuration,
+		this, TEXT("DADodge"), Direction, Plan.Distance / Plan.DurationSeconds, Plan.DurationSeconds,
 		/*bIsAdditive*/ false, /*StrengthOverTime*/ nullptr, ERootMotionFinishVelocityMode::ClampVelocity,
-		/*SetVelocityOnFinish*/ FVector::ZeroVector, ExitSpeed, /*bEnableGravity*/ true))
+		/*SetVelocityOnFinish*/ FVector::ZeroVector, Tuning.DodgeExitSpeed, /*bEnableGravity*/ true))
 	{
 		DashTask->ReadyForActivation();
 	}
 
-	if (UAnimMontage* DodgeMontage = Montage.LoadSynchronous())
+	if (UAnimMontage* DodgeMontage = Tuning.DodgeMontage.LoadSynchronous())
 	{
+		const float Length = DodgeMontage->GetPlayLength();
+		const float Rate = Tuning.bFitDodgeMontageToRoll && Length > 0.f ? Length / Plan.DurationSeconds : 1.f;
 		if (UAbilityTask_PlayMontageAndWait* MontageTask =
-			UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, NAME_None, DodgeMontage))
+			UAbilityTask_PlayMontageAndWait::CreatePlayMontageAndWaitProxy(this, NAME_None, DodgeMontage, Rate))
 		{
 			MontageTask->ReadyForActivation();
 		}
 	}
 
-	if (InvulnerabilityDuration > 0.f && InvulnerabilityStart < DashDuration)
+	// Whoever dodges hears it at once; the server tells everyone else.
+	if (ActorInfo->IsLocallyControlled())
 	{
-		if (InvulnerabilityStart <= 0.f)
+		PlayDodgeSound(Avatar);
+	}
+	if (UDAAbilitySystemComponent* ASC = HasAuthority(&ActivationInfo) ? Cast<UDAAbilitySystemComponent>(ActorInfo->AbilitySystemComponent.Get()) : nullptr)
+	{
+		ASC->MulticastDodged(GetClass());
+	}
+
+	if (Plan.HasInvulnerability())
+	{
+		if (Plan.InvulnerabilityStart <= 0.f)
 		{
 			OnInvulnerabilityStart();
 		}
-		else if (UAbilityTask_WaitDelay* StartTask = UAbilityTask_WaitDelay::WaitDelay(this, InvulnerabilityStart))
+		else if (UAbilityTask_WaitDelay* StartTask = UAbilityTask_WaitDelay::WaitDelay(this, Plan.InvulnerabilityStart))
 		{
 			StartTask->OnFinish.AddDynamic(this, &UDAGA_Dodge::OnInvulnerabilityStart);
 			StartTask->ReadyForActivation();
 		}
-		const float WindowEnd = InvulnerabilityStart + InvulnerabilityDuration;
-		if (WindowEnd < DashDuration)
+		if (Plan.InvulnerabilityEnd < Plan.DurationSeconds) // Otherwise EndAbility closes it.
 		{
-			if (UAbilityTask_WaitDelay* EndTask = UAbilityTask_WaitDelay::WaitDelay(this, WindowEnd))
+			if (UAbilityTask_WaitDelay* EndTask = UAbilityTask_WaitDelay::WaitDelay(this, Plan.InvulnerabilityEnd))
 			{
 				EndTask->OnFinish.AddDynamic(this, &UDAGA_Dodge::OnInvulnerabilityEnd);
 				EndTask->ReadyForActivation();
@@ -119,7 +187,7 @@ void UDAGA_Dodge::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const
 		}
 	}
 
-	if (UAbilityTask_WaitDelay* FinishTask = UAbilityTask_WaitDelay::WaitDelay(this, DashDuration))
+	if (UAbilityTask_WaitDelay* FinishTask = UAbilityTask_WaitDelay::WaitDelay(this, Plan.DurationSeconds))
 	{
 		FinishTask->OnFinish.AddDynamic(this, &UDAGA_Dodge::OnDodgeFinished);
 		FinishTask->ReadyForActivation();

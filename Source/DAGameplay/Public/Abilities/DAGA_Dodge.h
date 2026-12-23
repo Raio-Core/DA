@@ -6,10 +6,12 @@
 #include "Abilities/DAGameplayAbility.h"
 #include "DAGA_Dodge.generated.h"
 
-class UAnimMontage;
+class UDACombatTuningDataAsset;
+struct FDADodgePlan;
 
 /**
- * Dodge: a short predicted dash with an invulnerability window, paid for with stamina.
+ * Dodge: a short predicted roll with an invulnerability window and a cooldown, paid for with stamina.
+ * Every number, the montage and the sound are in the combat tuning (Combat|Dodge), scaled by the armour worn.
  * Movement uses a GAS root motion source, so the character movement component predicts it on the
  * owning client and corrects it from the server. I-frames are the State.Invulnerable tag; only the
  * server's copy decides damage (see UDAExecCalc_Damage).
@@ -27,6 +29,17 @@ public:
 		const FGameplayTagContainer* SourceTags = nullptr, const FGameplayTagContainer* TargetTags = nullptr,
 		FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
 
+	/** Checks the cost for the armour worn right now, not the one the last dodge was made in. */
+	virtual bool CheckCost(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+		FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
+
+	/**
+	 * Client and server each time the cooldown from their own copy of the dodge. A cooldown effect would only leave the
+	 * client once the server's copy ran out, making the wait longer the worse the connection.
+	 */
+	virtual bool CheckCooldown(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
+		FGameplayTagContainer* OptionalRelevantTags = nullptr) const override;
+
 	virtual void ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 		const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) override;
 
@@ -39,36 +52,19 @@ public:
 	 */
 	static FVector ResolveDodgeDirection(const FVector& Acceleration, const FVector& Forward);
 
+	/** Seconds until this fighter may dodge again, as this machine sees it. */
+	float GetDodgeCooldownRemaining() const;
+
+	/** Cosmetic: the dodge sound, where Dodger stands. */
+	void PlayDodgeSound(const AActor* Dodger) const;
+
 protected:
-	/** Distance covered by the dash, in cm. */
-	UPROPERTY(EditDefaultsOnly, Category = "Dodge", meta = (ClampMin = "0", UIMin = "0"))
-	float Distance = 500.f;
-
-	/** Seconds the dash lasts; the ability ends (and can be used again) after this. */
-	UPROPERTY(EditDefaultsOnly, Category = "Dodge", meta = (ClampMin = "0.05", UIMin = "0.05"))
-	float Duration = 0.35f;
-
-	/** Seconds from activation until the i-frames start. */
-	UPROPERTY(EditDefaultsOnly, Category = "Dodge|Invulnerability", meta = (ClampMin = "0", UIMin = "0"))
-	float InvulnerabilityStart = 0.f;
-
-	/** Length of the i-frame window. Always ends when the dodge ends. */
-	UPROPERTY(EditDefaultsOnly, Category = "Dodge|Invulnerability", meta = (ClampMin = "0", UIMin = "0"))
-	float InvulnerabilityDuration = 0.3f;
-
-	/** Speed the character keeps when the dash ends, in cm/s. */
-	UPROPERTY(EditDefaultsOnly, Category = "Dodge", meta = (ClampMin = "0", UIMin = "0"))
-	float ExitSpeed = 300.f;
-
-	UPROPERTY(EditDefaultsOnly, Category = "Dodge")
-	bool bAllowInAir = false;
-
 	/**
-	 * Animation hook. Optional; leave empty until a dodge animation exists. Use an in-place montage
-	 * (no root motion): the dash itself is driven by the root motion source above.
+	 * Optional tuning asset. If unset, Project Settings > Game > DarkAge Combat is used. The stamina cost comes from there
+	 * too: StaminaCost on this ability is overwritten by every dodge.
 	 */
 	UPROPERTY(EditDefaultsOnly, Category = "Dodge")
-	TSoftObjectPtr<UAnimMontage> Montage;
+	TObjectPtr<UDACombatTuningDataAsset> CombatTuning;
 
 private:
 	UFUNCTION()
@@ -82,5 +78,11 @@ private:
 
 	void SetInvulnerable(bool bInvulnerable);
 
+	/** The dodge ActorInfo's fighter would make now. */
+	FDADodgePlan MakePlan(const FGameplayAbilityActorInfo* ActorInfo) const;
+
 	bool bInvulnerableApplied = false;
+
+	double LastDodgeTime = -1.0e9;
+	float LastCooldownSeconds = 0.f;
 };

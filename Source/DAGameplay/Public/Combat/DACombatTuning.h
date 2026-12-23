@@ -11,6 +11,56 @@ class UAnimMontage;
 class UDACombatTuningDataAsset;
 class USoundBase;
 
+/** How one armour class changes the dodge. Each number multiplies the matching one in Combat|Dodge; 1 = unchanged. */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDADodgeScale
+{
+	GENERATED_BODY()
+
+	FDADodgeScale() = default;
+	FDADodgeScale(float InDistance, float InStaminaCost) : Distance(InDistance), StaminaCost(InStaminaCost) {}
+
+	/** How far the roll carries. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dodge", meta = (ClampMin = "0.0"))
+	float Distance = 1.f;
+
+	/** What it costs. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dodge", meta = (ClampMin = "0.0"))
+	float StaminaCost = 1.f;
+
+	/** How long the invulnerability window stays open. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dodge", meta = (ClampMin = "0.0"))
+	float InvulnerabilitySeconds = 1.f;
+
+	/** How long until the next dodge. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dodge", meta = (ClampMin = "0.0"))
+	float CooldownSeconds = 1.f;
+};
+
+/** The dodge by heaviest worn armour class: light gear rolls as set, mail and plate roll shorter and pay more. */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDADodgeArmourScales
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dodge")
+	FDADodgeScale Unarmoured;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dodge")
+	FDADodgeScale Cloth;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dodge")
+	FDADodgeScale Leather = FDADodgeScale(0.95f, 1.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dodge")
+	FDADodgeScale Mail = FDADodgeScale(0.85f, 1.2f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dodge")
+	FDADodgeScale Plate = FDADodgeScale(0.7f, 1.35f);
+
+	const FDADodgeScale& Get(EDAArmourClass Armour) const;
+};
+
 /**
  * Designer-tunable Stage 1 Combat System parameters.
  * The numbers every fight uses are in Project Settings > Game > DarkAge Combat. A UDACombatTuningDataAsset set on one
@@ -138,6 +188,62 @@ struct DAGAMEPLAY_API FDACombatTuningSettings
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Movement", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float DownedMoveSpeedMultiplier = 0.35f;
 
+	/** Ground a dodge covers, before the armour scale. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge", meta = (ClampMin = "0.0", Units = "cm"))
+	float DodgeDistance = 500.f;
+
+	/** Seconds the roll lasts. Nothing else can be started until it ends. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge", meta = (ClampMin = "0.05", ClampMax = "3.0", Units = "s"))
+	float DodgeDurationSeconds = 0.4f;
+
+	/** Seconds into the roll before hits start to miss. 0 = from the first instant. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge", meta = (ClampMin = "0.0", Units = "s"))
+	float DodgeInvulnerabilityStartSeconds = 0.f;
+
+	/** How long hits do nothing. Always over when the roll is. 0 = a dodge only moves you. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge", meta = (ClampMin = "0.0", Units = "s"))
+	float DodgeInvulnerabilitySeconds = 0.2f;
+
+	/** Stamina a dodge costs, before the armour scale. With less than that it does not start. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge", meta = (ClampMin = "0.0"))
+	float DodgeStaminaCost = 25.f;
+
+	/** Seconds before dodging again, counted from the start of the roll. 0 = as soon as the roll is over. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge", meta = (ClampMin = "0.0", Units = "s"))
+	float DodgeCooldownSeconds = 0.8f;
+
+	/** Count the cooldown from the end of the roll instead. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge")
+	bool bDodgeCooldownStartsAfterRoll = false;
+
+	/** The server lets a remote player dodge this much early, so uneven lag does not refuse a dodge their own screen allowed. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge", meta = (ClampMin = "0.0", ClampMax = "0.5", Units = "s"))
+	float DodgeCooldownLagGraceSeconds = 0.1f;
+
+	/** Fastest a character still moves when the roll ends. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge", meta = (ClampMin = "0.0", Units = "cm/s"))
+	float DodgeExitSpeed = 300.f;
+
+	/** Allow dodging while jumping or falling. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge")
+	bool bDodgeInAir = false;
+
+	/** Distance, cost, invulnerability and cooldown by the heaviest armour worn. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge")
+	FDADodgeArmourScales DodgeArmourScales;
+
+	/** Played by whoever dodges. Use an in-place clip: the roll itself moves the character. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge")
+	TSoftObjectPtr<UAnimMontage> DodgeMontage;
+
+	/** Speed the montage up or down so it lasts exactly as long as the roll. Off = its own speed, cut off when the roll ends. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge")
+	bool bFitDodgeMontageToRoll = true;
+
+	/** Heard where the dodge starts. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge")
+	TSoftObjectPtr<USoundBase> DodgeSound;
+
 	/** Damage multiplier for heavy melee attacks relative to the weapon's light BaseDamage. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Heavy", meta = (ClampMin = "1.0"))
 	float HeavyAttackDamageMultiplier = 1.65f;
@@ -207,6 +313,21 @@ struct DAGAMEPLAY_API FDADefenseResolution
 	float DefenderPostureDamage = 0.f;
 	float DefenderStaminaCost = 0.f;
 	float AttackerPostureDamage = 0.f;
+};
+
+/** One dodge, worked out from the tuning and the armour worn. */
+struct DAGAMEPLAY_API FDADodgePlan
+{
+	float Distance = 0.f;
+	float DurationSeconds = 0.f;
+	/** The invulnerability window, in seconds from the start of the roll. Start == End means there is none. */
+	float InvulnerabilityStart = 0.f;
+	float InvulnerabilityEnd = 0.f;
+	float StaminaCost = 0.f;
+	/** From the start of the roll. */
+	float CooldownSeconds = 0.f;
+
+	bool HasInvulnerability() const { return InvulnerabilityEnd > InvulnerabilityStart; }
 };
 
 /** Pure, deterministic combat math helpers for Stage 1 (testable without a UWorld). */
@@ -282,6 +403,9 @@ struct DAGAMEPLAY_API FDACombatRules
 	/** Movement speed multiplier by heaviest worn armour class (Light=1.0, Leather=0.96, Mail=0.88, Plate=0.82). */
 	static float GetArmourMoveSpeedMultiplier(EDAArmourClass Armour);
 
-	/** Dodge stamina cost multiplier by heaviest worn armour class (Cloth=0.90, Leather=1.0, Mail=1.20, Plate=1.35). */
-	static float GetArmourDodgeStaminaMultiplier(EDAArmourClass Armour);
+	/** The dodge someone in this armour makes. */
+	static FDADodgePlan ComputeDodge(EDAArmourClass Armour, const FDACombatTuningSettings& Tuning);
+
+	/** Seconds left of a cooldown that started at StartTime. */
+	static float ComputeCooldownRemaining(double Now, double StartTime, float CooldownSeconds);
 };

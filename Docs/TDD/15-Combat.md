@@ -86,7 +86,6 @@ numbers for that class only. Code reads them with `FDACombatTuningSettings::Get(
 - No stagger montage or sound is assigned yet, and animals have no stagger clip in `CreatureLooks.json`: their swing just stops.
 - A riposte has no animation, sound or number of its own.
 - Any weapon can guard. Shields give no extra protection yet.
-- The dodge has no cooldown (GDD: 1.0 s).
 
 ## Tests
 
