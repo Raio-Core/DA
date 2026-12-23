@@ -12,6 +12,7 @@
 #include "DAEncounters.h"
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
+#include "Dungeon/DADungeon.h"
 #include "Economy/DAWalletComponent.h"
 #include "Enemies/DAEnemyDefinition.h"
 #include "Enemies/DAEnemyPresets.h"
@@ -153,6 +154,11 @@ void ADAEnemyCharacter::InitFromDefinition(const UDAEnemyDefinition* Definition,
 	}
 }
 
+void ADAEnemyCharacter::SetDungeon(const ADADungeon* InDungeon)
+{
+	Dungeon = InDungeon;
+}
+
 void ADAEnemyCharacter::ApplyStats()
 {
 	const UDAEnemyDefinition* Definition = GetDefinition();
@@ -231,6 +237,24 @@ bool ADAEnemyCharacter::IsLivePlayerPawn(const APawn* Pawn)
 	return ASC && !ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dead) && !ASC->HasMatchingGameplayTag(DAGameplayTags::State_Downed);
 }
 
+bool ADAEnemyCharacter::IsWithinReach(const APawn& Pawn) const
+{
+	if (const ADADungeon* Ground = Dungeon.Get())
+	{
+		return Ground->IsInside(Pawn.GetActorLocation());
+	}
+	// Distances are measured flat, and a party's dungeon hangs in the sky right above its gate.
+	constexpr double MaxHeight = 5000.0;
+	return FMath::Abs(Pawn.GetActorLocation().Z - GetActorLocation().Z) <= MaxHeight;
+}
+
+bool ADAEnemyCharacter::IsWalledOff(const FVector& From, const FVector& To) const
+{
+	const UWorld* World = GetWorld();
+	return World && Dungeon.IsValid()
+		&& World->LineTraceTestByObjectType(From, To, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(DAEnemyWall), false, this));
+}
+
 APawn* ADAEnemyCharacter::FindTarget(const FVector& Origin, float MaxDistance) const
 {
 	const UWorld* World = GetWorld();
@@ -238,16 +262,26 @@ APawn* ADAEnemyCharacter::FindTarget(const FVector& Origin, float MaxDistance) c
 	{
 		return nullptr;
 	}
+	const ADADungeon* Ground = Dungeon.Get();
 	APawn* Best = nullptr;
 	double BestDistance = MaxDistance;
 	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
 	{
 		APawn* Pawn = It->IsValid() ? (*It)->GetPawn() : nullptr;
-		if (!IsLivePlayerPawn(Pawn) || !CanTargetPlayer(Pawn))
+		if (!IsLivePlayerPawn(Pawn) || !CanTargetPlayer(Pawn) || !IsWithinReach(*Pawn))
 		{
 			continue;
 		}
-		const double Distance = FVector::Dist2D(Origin, Pawn->GetActorLocation());
+		double Distance = FVector::Dist2D(Origin, Pawn->GetActorLocation());
+		if (Ground && Distance <= BestDistance)
+		{
+			FDADungeonStep Way;
+			if (!Ground->FindWay(Origin, Pawn->GetActorLocation(), Way))
+			{
+				continue;
+			}
+			Distance = Way.Length;
+		}
 		if (Distance <= BestDistance)
 		{
 			BestDistance = Distance;
@@ -286,14 +320,14 @@ void ADAEnemyCharacter::Think()
 	}
 
 	APawn* Target = CurrentTarget.Get();
-	if (!IsLivePlayerPawn(Target) || !CanTargetPlayer(Target))
+	if (!IsLivePlayerPawn(Target) || !CanTargetPlayer(Target) || !IsWithinReach(*Target))
 	{
 		Target = nullptr;
 	}
 	if (!Target && Brain.GetState() != EDAEnemyBrainState::Returning)
 	{
 		APawn* Provoker = ProvokedBy.Get();
-		Target = IsLivePlayerPawn(Provoker) && CanTargetPlayer(Provoker) ? Provoker : FindTarget(Self, Definition->Aggro.AggroRadius);
+		Target = IsLivePlayerPawn(Provoker) && CanTargetPlayer(Provoker) && IsWithinReach(*Provoker) ? Provoker : FindTarget(Self, Definition->Aggro.AggroRadius);
 	}
 
 	FDAEnemyBrainInput Input;
@@ -306,10 +340,13 @@ void ADAEnemyCharacter::Think()
 		Input.bHasTarget = true;
 		Input.Target = Target->GetActorLocation();
 
-		TArray<int32> Allowed;
-		GetAllowedAttackIndices(Allowed);
-		Input.StartableAttack = FDAEnemyAttackSelector::Pick(Definition->Attacks, Allowed, AttackReadyAt, Now,
-			FVector::Dist2D(Self, Input.Target), LastAttackIndex, static_cast<uint32>(Random.Next()));
+		if (!IsWalledOff(Self, Input.Target))
+		{
+			TArray<int32> Allowed;
+			GetAllowedAttackIndices(Allowed);
+			Input.StartableAttack = FDAEnemyAttackSelector::Pick(Definition->Attacks, Allowed, AttackReadyAt, Now,
+				FVector::Dist2D(Self, Input.Target), LastAttackIndex, static_cast<uint32>(Random.Next()));
+		}
 	}
 
 	const FDAEnemyBrainDecision Decision = Brain.Think(Definition->Aggro, Input);
@@ -356,15 +393,47 @@ void ADAEnemyCharacter::MoveTowards(const FVector& Destination, float AcceptRadi
 		const EPathFollowingRequestResult::Type Result = AI->MoveToLocation(Destination, AcceptRadius, true, true, true, false);
 		if (Result != EPathFollowingRequestResult::Failed)
 		{
+			DirectMoveUntil = -1.0;
 			return;
 		}
 	}
-	// No navigation (no nav mesh in this level yet, or off it): walk straight at the point.
-	AddMovementInput((Destination - GetActorLocation()).GetSafeNormal2D());
+	// No navigation (no nav mesh in this level yet, or off it): walk straight at the point, or in a dungeon at the next doorway.
+	DirectMoveGoal = Destination;
+	DirectMoveAcceptRadius = AcceptRadius;
+	if (const ADADungeon* Ground = Dungeon.Get())
+	{
+		const FVector Self = GetActorLocation();
+		// Narrower than the body, and off the floor.
+		const FCollisionShape Body = FCollisionShape::MakeCapsule(30.f, 60.f);
+		const bool bInTheWay = GetWorld()->SweepTestByObjectType(Self, Destination, FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), Body,
+			FCollisionQueryParams(SCENE_QUERY_STAT(DAEnemyWay), false, this));
+		FDADungeonStep Way;
+		if (bInTheWay && Ground->FindWay(Self, Destination, Way) && !Way.Next.Equals(Destination, 1.0))
+		{
+			DirectMoveGoal = Way.Next;
+			DirectMoveAcceptRadius = 0.f;
+		}
+	}
+	// A little longer than until the next think, so the walk does not stutter.
+	DirectMoveUntil = GetServerNow() + ThinkIntervalSeconds * 1.5;
+}
+
+void ADAEnemyCharacter::StepDirectMove()
+{
+	if (GetServerNow() >= DirectMoveUntil)
+	{
+		return;
+	}
+	const FVector Ahead = DirectMoveGoal - GetActorLocation();
+	if (Ahead.SizeSquared2D() > FMath::Square(FMath::Max(10.f, DirectMoveAcceptRadius)))
+	{
+		AddMovementInput(Ahead.GetSafeNormal2D());
+	}
 }
 
 void ADAEnemyCharacter::StopMoving()
 {
+	DirectMoveUntil = -1.0;
 	if (AAIController* AI = Cast<AAIController>(GetController()))
 	{
 		AI->StopMovement();
@@ -457,7 +526,7 @@ void ADAEnemyCharacter::ResolveAttackHit()
 	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
 	{
 		APawn* Pawn = It->IsValid() ? (*It)->GetPawn() : nullptr;
-		if (!IsLivePlayerPawn(Pawn) || !CanTargetPlayer(Pawn))
+		if (!IsLivePlayerPawn(Pawn) || !CanTargetPlayer(Pawn) || !IsWithinReach(*Pawn) || IsWalledOff(TelegraphOrigin, Pawn->GetActorLocation()))
 		{
 			continue;
 		}
@@ -651,7 +720,7 @@ void ADAEnemyCharacter::PayOutLoot(const TArray<TWeakObjectPtr<ADAPlayerState>>&
 	}
 	// Seeded like a player death drop: unpredictable to players, but logged so a disputed kill can be replayed.
 	const uint64 Seed = (SpawnSeed * 0x9E3779B97F4A7C15ull) ^ (static_cast<uint64>(GFrameCounter) << 17) ^ GetTypeHash(DefinitionId);
-	const FDALootRollResult Roll = FDALootRoll::Roll(Definition->Loot, Seed);
+	const FDALootRollResult Roll = FDALootRoll::Roll(LootOverride.IsSet() ? LootOverride.GetValue() : Definition->Loot, Seed);
 	UE_LOG(LogDAEncounters, Log, TEXT("%s loot: %d stack(s), %lld coin (seed %llu)"), *GetName(), Roll.Items.Num(), Roll.Coins, Seed);
 
 	// Coin goes straight to everyone who helped, split so nothing is lost or created.
@@ -809,6 +878,10 @@ void ADAEnemyCharacter::OnStaggerTagChanged(const FGameplayTag Tag, int32 NewCou
 void ADAEnemyCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (HasAuthority() && !bDead)
+	{
+		StepDirectMove();
+	}
 
 #if !UE_BUILD_SHIPPING
 	if (!bDrawDebugTelegraph || GetNetMode() == NM_DedicatedServer || !Telegraph.IsActive() || TelegraphReceivedTime < 0.0 || !GetWorld())

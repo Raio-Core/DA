@@ -8,6 +8,7 @@
 #include "Enemies/DAAnimalBrain.h"
 #include "Enemies/DAEnemyBrain.h"
 #include "Enemies/DAEnemyContribution.h"
+#include "Enemies/DAEnemyLoot.h"
 #include "GameFramework/Character.h"
 #include "GameplayTagContainer.h"
 #include "Interaction/DAInteractable.h"
@@ -15,6 +16,7 @@
 #include "Loot/DADeathDrop.h"
 #include "DAEnemyCharacter.generated.h"
 
+class ADADungeon;
 class ADALootContainer;
 class ADAPlayerState;
 class UDAAbilitySystemComponent;
@@ -75,6 +77,15 @@ public:
 	 * applies the stats and starts thinking. Seed makes the enemy's attack choices and drops repeatable in tests and logs.
 	 */
 	void InitFromDefinition(const UDAEnemyDefinition* Definition, FName InRegion, const FVector& InHome, uint64 Seed);
+
+	/**
+	 * Server: the enemy lives in this dungeon. It notices players by how far they are on foot and not through rock, chases
+	 * through doorways, never strikes through a wall, and leaves anyone outside alone.
+	 */
+	void SetDungeon(const ADADungeon* InDungeon);
+
+	/** Server: what it drops, in place of its definition's Loot. */
+	void SetLootOverride(const FDALootTable& Table) { LootOverride = Table; }
 
 	/** The definition, loaded on first use (clients load it from the replicated ID). */
 	UFUNCTION(BlueprintPure, Category = "Enemy")
@@ -202,7 +213,13 @@ private:
 	void ApplyStats();
 	APawn* FindTarget(const FVector& Origin, float MaxDistance) const;
 	static bool IsLivePlayerPawn(const APawn* Pawn);
+	/** Whether Pawn is somewhere this enemy can get to: in its dungeon, or not far above or below it. */
+	bool IsWithinReach(const APawn& Pawn) const;
+	/** In a dungeon, whether stone lies between here and there. */
+	bool IsWalledOff(const FVector& From, const FVector& To) const;
 	void MoveTowards(const FVector& Destination, float AcceptRadius);
+	/** Every frame, while there is no nav mesh to follow. */
+	void StepDirectMove();
 	void StopMoving();
 
 	void StartAttack(int32 AttackIndex, const APawn* Target);
@@ -267,6 +284,14 @@ private:
 	uint64 SpawnSeed = 1;
 
 	FVector HomeLocation = FVector::ZeroVector;
+
+	TWeakObjectPtr<const ADADungeon> Dungeon;
+	TOptional<FDALootTable> LootOverride;
+
+	/** Without a nav mesh: walk straight at this until the time runs out. Each think that wants to move sets it again. */
+	FVector DirectMoveGoal = FVector::ZeroVector;
+	float DirectMoveAcceptRadius = 0.f;
+	double DirectMoveUntil = -1.0;
 
 	FDAAnimalBrain AnimalBrain;
 	double HerdAlarmTime = -1.0e9;

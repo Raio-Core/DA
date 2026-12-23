@@ -34,6 +34,8 @@
 		"Item_IronOre": "Tex_stone_10",
 		"Item_DeepOre": "Tex_stone_12",
 		"Item_PaleOre": "Tex_stone_09",
+		"Item_BarrowAlloy": "Tex_ingots_05",
+		"Item_GhoulTalon": "Tex_bone_02",
 		"Item_IronIngot": "Tex_ingots_11",
 		"Item_FineSteelIngot": "Tex_ingots_04",
 		"Item_PaleIngot": "Tex_ingots_03",

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Dungeon/DADungeonMap.h"
 #include "Dungeon/DADungeonPlanner.h"
 #include "Dungeon/DADungeonSettings.h"
 #include "Dungeon/DADungeonTypes.h"
@@ -10,6 +11,7 @@
 #include "Templates/SubclassOf.h"
 #include "DADungeon.generated.h"
 
+class UDADungeonGarrison;
 class UInstancedStaticMeshComponent;
 class UPointLightComponent;
 class UStaticMesh;
@@ -63,6 +65,17 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Dungeon")
 	bool IsInside(const FVector& WorldLocation) const;
 
+	/** Index into the layout's rooms, or -1 outside all of them. Server only. */
+	UFUNCTION(BlueprintPure, Category = "Dungeon")
+	int32 GetRoomAt(const FVector& WorldLocation) const;
+
+	/** The way on foot between two places inside, in world space. Server only. False if there is none. */
+	bool FindWay(const FVector& From, const FVector& To, FDADungeonStep& OutStep) const;
+
+	/** Who lives here. Never null. */
+	UFUNCTION(BlueprintPure, Category = "Dungeon")
+	UDADungeonGarrison* GetGarrison() const { return Garrison; }
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -92,6 +105,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, ReplicatedUsing = OnRep_Build, Category = "Dungeon", meta = (TitleProperty = "Piece"))
 	TArray<FDADungeonMesh> MeshOverrides;
 
+	/** The enemies, the boss and what they drop, for this dungeon only. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Dungeon")
+	TObjectPtr<UDADungeonGarrison> Garrison;
+
 private:
 	UFUNCTION()
 	void OnRep_Build();
@@ -114,6 +131,9 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UPointLightComponent>> TorchLights;
+
+	/** Server only: enemies are thought for there. */
+	FDADungeonMap Map;
 
 	bool bBuilt = false;
 	bool bRebuildAfterNotifies = false;

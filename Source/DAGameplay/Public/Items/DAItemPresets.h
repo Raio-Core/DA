@@ -20,7 +20,9 @@ class UDARecipeDefinition;
  *   Armour         Item_Robe (cloth), Item_LeatherJerkin, Item_MailShirt, Item_PlateCuirass
  *   Rootrot        Item_PaleRoot, Item_GreySap, Item_BlightedMeat, Item_BlightedHide, Item_RootWardensTally,
  *                  Item_GraftingKnife, Item_RootHook (dropped by the Rootrot enemies and root-cutters)
- *   Trophies       Item_WarlordBanner, Item_GraftHeartwood, Item_CompanySeal, Item_PyreBell, Item_RootBoundTorc (one per boss)
+ *   Catalysts      Item_BarrowAlloy, Item_GhoulTalon (rare, from the dead in barrow dungeons)
+ *   Trophies       Item_WarlordBanner, Item_GraftHeartwood, Item_CompanySeal, Item_PyreBell, Item_RootBoundTorc,
+ *                  Item_WightCrown (one per boss)
  *   Recipes        cooking, salting, tanning (also salt-tanning grey-veined hides), sawing, smelting, fletching, and one recipe per weapon and armour
  */
 namespace DAItemPresets

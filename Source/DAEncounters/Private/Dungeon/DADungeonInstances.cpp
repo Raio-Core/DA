@@ -7,6 +7,7 @@
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
 #include "Dungeon/DADungeon.h"
+#include "Dungeon/DADungeonGarrison.h"
 #include "Dungeon/DADungeonKit.h"
 #include "Dungeon/DADungeonSettings.h"
 #include "Engine/World.h"
@@ -253,6 +254,11 @@ bool UDADungeonInstanceSubsystem::Open(ADADungeonGate& Gate, FInstance& OutInsta
 			Dungeon->Destroy();
 		}
 		return false;
+	}
+	if (!OutInstance.bSpawned)
+	{
+		// The last party may have killed them all.
+		Dungeon->GetGarrison()->Populate();
 	}
 	OutInstance.Dungeon = Dungeon;
 	OutInstance.FallbackReturn = Gate.GetFallbackReturn();

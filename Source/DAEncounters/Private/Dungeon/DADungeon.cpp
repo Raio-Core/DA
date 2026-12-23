@@ -5,6 +5,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/SceneComponent.h"
 #include "DAEncounters.h"
+#include "Dungeon/DADungeonGarrison.h"
 #include "Dungeon/DADungeonKit.h"
 #include "Dungeon/DADungeonSettings.h"
 #include "Engine/CollisionProfile.h"
@@ -78,6 +79,8 @@ ADADungeon::ADADungeon()
 	LooseBoxes->SetupAttachment(Root);
 	LooseBoxes->SetStaticMesh(CubeFinder.Object);
 	DADungeonPrivate::SetSolid(*LooseBoxes, false);
+
+	Garrison = CreateDefaultSubobject<UDADungeonGarrison>(TEXT("Garrison"));
 }
 
 void ADADungeon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -111,6 +114,8 @@ void ADADungeon::BeginPlay()
 	{
 		Rebuild();
 	}
+	// Only now is there a floor to stand on.
+	Garrison->Populate();
 }
 
 ADADungeon* ADADungeon::SpawnGenerated(UWorld& World, const FTransform& Transform, int32 InSeed, const FDADungeonRules& InRules)
@@ -169,6 +174,10 @@ EDADungeonLayoutResult ADADungeon::SetLayout(const FDADungeonLayout& NewLayout)
 	FlushNetDormancy();
 	Layout = NewLayout;
 	Rebuild();
+	if (HasActorBegunPlay())
+	{
+		Garrison->Populate();
+	}
 	return Result;
 }
 
@@ -196,6 +205,26 @@ void ADADungeon::Regenerate(int32 NewSeed)
 	Seed = NewSeed;
 	Layout = FDADungeonPlanner::Plan(Seed, Rules);
 	Rebuild();
+	if (HasActorBegunPlay())
+	{
+		Garrison->Populate();
+	}
+}
+
+int32 ADADungeon::GetRoomAt(const FVector& WorldLocation) const
+{
+	return IsInside(WorldLocation) ? Map.FindRoom(GetActorTransform().InverseTransformPosition(WorldLocation)) : INDEX_NONE;
+}
+
+bool ADADungeon::FindWay(const FVector& From, const FVector& To, FDADungeonStep& OutStep) const
+{
+	const FTransform& Transform = GetActorTransform();
+	if (!IsInside(From) || !IsInside(To) || !Map.FindWay(Transform.InverseTransformPosition(From), Transform.InverseTransformPosition(To), OutStep))
+	{
+		return false;
+	}
+	OutStep.Next = Transform.TransformPosition(OutStep.Next);
+	return true;
 }
 
 void ADADungeon::TryAnotherSeed()
@@ -267,6 +296,7 @@ void ADADungeon::Rebuild()
 {
 	using namespace DADungeonPrivate;
 	Clear();
+	Map.Reset();
 	bBuilt = true;
 
 	const EDADungeonLayoutResult Result = FDADungeonKit::Validate(Layout);
@@ -277,6 +307,10 @@ void ADADungeon::Rebuild()
 	}
 
 	const TArray<FDADungeonPlacement> Placements = FDADungeonKit::Assemble(Layout, Dressing);
+	if (HasAuthority())
+	{
+		Map.Build(Layout, Placements);
+	}
 	TArray<TArray<FTransform>> ByPiece;
 	ByPiece.SetNum(PieceCount);
 	for (const FDADungeonPlacement& Placement : Placements)
