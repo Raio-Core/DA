@@ -8,6 +8,8 @@
 #include "Loot/DALootRules.h"
 #include "Merchant/DAMerchantTypes.h"
 
+struct FDAItemProvenance;
+
 /** Player-facing words for the first loop's answers. */
 namespace DAUILoopText
 {
@@ -19,6 +21,9 @@ namespace DAUILoopText
 
 	/** "Crude", "Sound", "Fine", "Masterwork". */
 	DAUI_API FText QualityTier(EDACraftQualityTier Tier);
+
+	/** Who made an item, where, how well, and what has happened to it since, one line each. Empty for an unmarked item. */
+	DAUI_API FText MakersMark(const FDAItemProvenance& Mark);
 
 	/** The line a finished craft gets: how it came out and the roll behind it. */
 	DAUI_API FText QualityRoll(const FText& Recipe, const FDACraftQualityRoll& Roll);

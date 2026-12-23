@@ -45,8 +45,7 @@ Gear rolls one d20 when it is finished. All numbers are proposals.
 rolls in `UDAInventoryComponent::FinishCraft`, before the craft's own skill gain, and tells the crafter through
 `OnCraftQualityRolled`.
 
-**The tier isn't kept on the item yet.** Inventory slots hold an item ID and a count, so a masterwork sword is the same
-sword. Maker's marks (PR 69) are where it will be stored: stamp from the roll in `FinishCraft`.
+The tier is kept on the item, in its [maker's mark](18-Makers-Marks.md).
 
 ## Authority
 
@@ -67,7 +66,7 @@ recipe is enabled, the station is in reach, the skill is high enough, and the ma
 
 ## Not done
 
-- Quality on the item, and any effect on its stats or price (PR 69 first).
+- Any effect of quality on an item's stats or price.
 - Catalysts (`FDACatalystAndSalvageLogic`) as an extra slot on this screen.
 - Making several in a row with one press.
 - Icons for gear and tools: the table has none yet, so those recipes show a recipe page.

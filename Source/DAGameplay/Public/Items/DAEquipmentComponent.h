@@ -149,7 +149,8 @@ public:
 	 * Server, C++ only. Empties a slot and returns the item ID and its wear without putting it anywhere, for death drops.
 	 * Refuses protected (Tether) slots unless bAllowProtected, so a drop rule cannot take Tether gear by mistake.
 	 */
-	EDAEquipmentResult RemoveFromSlot(int32 SlotIndex, FName& OutItemId, bool bAllowProtected = false, int32* OutWear = nullptr);
+	EDAEquipmentResult RemoveFromSlot(int32 SlotIndex, FName& OutItemId, bool bAllowProtected = false, int32* OutWear = nullptr,
+		FDAItemProvenance* OutProvenance = nullptr);
 
 	// ---- Client requests (sent to the server, validated there) ----
 

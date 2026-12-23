@@ -78,13 +78,17 @@ struct DAGAMEPLAY_API FDAItemProvenance
 	UPROPERTY(NotReplicated, VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
 	FString MakerKey;
 
-	/** Market region or settlement ID where it was made, or None. */
+	/** Region ID of the settlement it was made in, or None out in the wild. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
 	FName Origin;
 
-	/** From the d20 craft roll (FDAFableRenownAndCraftLogic::RollCraftQuality). Means nothing while IsSet() is false. */
+	/** The tier of the craft's d20 roll (FDACraftQuality). Only means something with bRated. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
 	EDACraftQualityTier Quality = EDACraftQualityTier::Standard;
+
+	/** False when quality rolls were switched off as it was made: the mark then says nothing about quality. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
+	bool bRated = false;
 
 	/** UTC Unix seconds on the server clock when it was made. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
@@ -94,7 +98,7 @@ struct DAGAMEPLAY_API FDAItemProvenance
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
 	FGuid InstanceId;
 
-	/** Notable events, oldest first, at most FDAItemProvenanceRules::MaxHistory (the oldest falls off). */
+	/** Notable events, oldest first, at most FDAMakersMarkRules::HistoryLines (the oldest falls off). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
 	TArray<FDAProvenanceEvent> History;
 
@@ -105,14 +109,40 @@ struct DAGAMEPLAY_API FDAItemProvenance
 
 	bool operator==(const FDAItemProvenance& Other) const
 	{
-		return InstanceId == Other.InstanceId && Quality == Other.Quality && CraftedAtUnixSeconds == Other.CraftedAtUnixSeconds
+		return InstanceId == Other.InstanceId && Quality == Other.Quality && bRated == Other.bRated && CraftedAtUnixSeconds == Other.CraftedAtUnixSeconds
 			&& Origin == Other.Origin && MakerName.Equals(Other.MakerName, ESearchCase::CaseSensitive)
 			&& MakerKey.Equals(Other.MakerKey, ESearchCase::CaseSensitive) && History == Other.History;
 	}
 	bool operator!=(const FDAItemProvenance& Other) const { return !(*this == Other); }
 };
 
-/** Server rules for maker's marks, as pure functions so players, NPCs and tests share them. */
+/** What designers can change about maker's marks. Edited in Project Settings > DarkAge Crafting. */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDAMakersMarkRules
+{
+	GENERATED_BODY()
+
+	/** Off = new gear gets no mark, and so no quality either: the mark is where an item keeps it. Marks already made stay. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Maker's Marks")
+	bool bMarkCraftedGear = true;
+
+	/** Add a line to marked gear when another player takes it from someone's remains. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Maker's Marks")
+	bool bRecordPlunder = true;
+
+	/** Lines of history an item keeps. The oldest falls off. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Maker's Marks", meta = (ClampMin = "0", ClampMax = "16"))
+	int32 HistoryLines = 4;
+
+	/** How far from the middle of a settlement still counts as in it, as a multiple of its radius. 0 = marks never name a place. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Maker's Marks", meta = (ClampMin = "0.0", UIMax = "3.0"))
+	float SettlementReach = 1.25f;
+
+	/** The values in Project Settings. */
+	static const FDAMakersMarkRules& Get();
+};
+
+/** Server rules for maker's marks, as functions so players, NPCs and tests share them. */
 struct DAGAMEPLAY_API FDAItemProvenanceRules
 {
 	/** Longest name kept, in characters. Longer names are cut. */
@@ -121,22 +151,22 @@ struct DAGAMEPLAY_API FDAItemProvenanceRules
 	/** Longest maker key kept. A longer key is dropped (it would not be a real key). */
 	static constexpr int32 MaxKeyChars = 128;
 
-	/** History lines kept per item. */
-	static constexpr int32 MaxHistory = 4;
+	/** Most history lines any setting allows; a save with more is damaged. */
+	static constexpr int32 MaxHistory = 16;
 
 	/** Only items that never stack carry a mark: a stack of 20 arrows has no single maker. */
 	static bool CanCarryProvenance(const UDAItemDefinition& Definition);
 
 	/**
 	 * A new mark for an item just crafted. InstanceId is new (FGuid::NewGuid). Names and key go through Sanitize.
-	 * Quality is the tier the craft roll gave.
+	 * Quality is the tier the craft roll gave, unset if there was no roll.
 	 */
-	static FDAItemProvenance MakeCraftStamp(const FString& MakerName, const FString& MakerKey, FName Origin, EDACraftQualityTier Quality, int64 NowUnixSeconds);
+	static FDAItemProvenance MakeCraftStamp(const FString& MakerName, const FString& MakerKey, FName Origin, const TOptional<EDACraftQualityTier>& Quality, int64 NowUnixSeconds);
 
 	/** The mark for the Index-th copy when one craft makes several items: same maker, a distinct InstanceId. Index 0 is Stamp itself. */
 	static FDAItemProvenance ForCopy(const FDAItemProvenance& Stamp, int32 Index);
 
-	/** Adds Event to the end of History, dropping the oldest past MaxHistory. Does nothing to an unset mark or an unset event. */
+	/** Adds Event to the end of History, dropping the oldest past FDAMakersMarkRules::HistoryLines. Does nothing to an unset mark or an unset event. */
 	static void RecordEvent(FDAItemProvenance& Provenance, const FDAProvenanceEvent& Event);
 
 	/** Trims names, drops an over-long key, keeps the newest MaxHistory events and removes unset ones. Idempotent. */
@@ -149,14 +179,21 @@ struct DAGAMEPLAY_API FDAItemProvenanceRules
 /** Player-facing text for a mark, for tooltips and the character screen. */
 struct DAGAMEPLAY_API FDAItemProvenanceText
 {
+	/** Turns a region ID into its name. DAGameplay can't read the world's names; the UI passes FDAWorldNames. */
+	using FPlaceNamer = TFunctionRef<FString(FName)>;
+
+	/** "Crude", "Sound", "Fine", "Masterwork". */
 	static FText QualityName(EDACraftQualityTier Quality);
 
-	/** "Fine work by Edda of Coldford" (no line for an unset mark). */
-	static FText MakerLine(const FDAItemProvenance& Provenance);
+	/** "Fine work by Edda, made in Coldford". Empty for an unset mark. */
+	static FText MakerLine(const FDAItemProvenance& Provenance, FPlaceNamer PlaceName);
 
 	/** "Taken from the remains of Bram by Wulf, in Coldford." */
-	static FText EventLine(const FDAProvenanceEvent& Event);
+	static FText EventLine(const FDAProvenanceEvent& Event, FPlaceNamer PlaceName);
 
 	/** Maker line then one line per event, newline separated. Empty for an unset mark. */
+	static FText Describe(const FDAItemProvenance& Provenance, FPlaceNamer PlaceName);
+
+	/** The same with places named after their IDs ("Region_OldMill" reads "Old Mill"). */
 	static FText Describe(const FDAItemProvenance& Provenance);
 };

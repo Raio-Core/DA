@@ -163,6 +163,7 @@ Saves->RegisterWorldSection(TEXT("NpcSimulation"), 1, Capture, Apply);
 - A section carries its own version; the handler migrates its own old versions.
 - Wear on bag items is a section the codec itself writes and reads (`DAItemWear`: slot, item ID, wear), only when something is
   worn. Records from before it load as unworn, so `PlayerSchemaVersion` did not change.
+- Maker's marks on bag items work the same way (`DAItemMarks`: slot, item ID, mark).
 - A section with no handler (code removed, or not loaded yet) is carried through saves unchanged.
 - A handler registered after load still gets its saved data.
 - If applying a section fails, the saved bytes are kept and win over the next capture, so nothing is overwritten.
@@ -181,7 +182,7 @@ each occupied slot, Tether slots included. The persistence subsystem registers i
 - Saves from before this have no such section and load with nothing worn.
 - A slot switched off in the settings is not written: what is worn there is **lost** at logout and restart. Gear already in
   a save is still put back on.
-- Craft quality is not on the item yet. When it is, add it to `FDASavedGear` as section version 2 and keep reading version 1.
+- Version 2 adds each item's [maker's mark](18-Makers-Marks.md), which holds its craft quality. Version 1 is still read.
 
 ## Settings
 

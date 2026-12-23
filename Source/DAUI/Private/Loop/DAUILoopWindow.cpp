@@ -482,7 +482,11 @@ void UDAUILoopWindow::DrawLoot()
 			continue;
 		}
 		bAny = true;
-		AddRow(FText::Format(LOCTEXT("LootRow", "{0} x{1}"), DAUILoopText::ItemName(this, InvSlot.ItemId), FText::AsNumber(InvSlot.Count)),
+		const FText Name = DAUILoopText::ItemName(this, InvSlot.ItemId);
+		const FText Label = InvSlot.HasProvenance()
+			? FText::Format(LOCTEXT("LootRowMarked", "{0}\n{1}"), Name, DAUILoopText::MakersMark(InvSlot.Provenance))
+			: FText::Format(LOCTEXT("LootRow", "{0} x{1}"), Name, FText::AsNumber(InvSlot.Count));
+		AddRow(Label,
 			{TPair<int32, FText>(Take, LOCTEXT("Take", "Take"))}, {true}, SlotIndex, false, InvSlot.ItemId);
 	}
 	if (bAny)

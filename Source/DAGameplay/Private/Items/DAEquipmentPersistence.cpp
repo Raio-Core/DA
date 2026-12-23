@@ -4,11 +4,12 @@
 #include "Items/DAEquipment.h"
 #include "Items/DAInventory.h"
 #include "Items/DAItemDefinition.h"
+#include "Items/DAItemProvenancePersistence.h"
 #include "Persistence/DASaveCodec.h"
 
 namespace DAEquipmentPersistencePrivate
 {
-	/** Two names (at least a 4-byte length each), u8, i32. */
+	/** Two names (at least a 4-byte length each), u8, i32: what every version has. */
 	constexpr int32 MinEntryBytes = 4 + 1 + 4 + 4;
 
 	int32 FindSlot(const FDAEquipmentLayout& Layout, const FDASavedGear& Saved)
@@ -23,9 +24,11 @@ namespace DAEquipmentPersistencePrivate
 	/** Weight must already be off. */
 	bool PutInBags(const FDAItemCatalog& Catalog, FDAInventory& Bags, const FDASavedGear& Saved)
 	{
+		FDAInventorySlot Item(Saved.ItemId, 1, Saved.Wear);
+		Item.Provenance = Saved.Provenance;
 		if (Catalog.FindItemDefinition(Saved.ItemId))
 		{
-			return Bags.AddItem(Catalog, Saved.ItemId, 1, Saved.Wear) == EDAInventoryResult::Success;
+			return Bags.AddStack(Catalog, Item) == EDAInventoryResult::Success;
 		}
 		// Unknown items can't go through the stacking rules, so they take an empty slot as they are.
 		FDAInventorySlot* Empty = Bags.Slots.FindByPredicate([](const FDAInventorySlot& Slot) { return Slot.IsEmpty(); });
@@ -33,7 +36,7 @@ namespace DAEquipmentPersistencePrivate
 		{
 			return false;
 		}
-		*Empty = FDAInventorySlot(Saved.ItemId, 1, Saved.Wear);
+		*Empty = MoveTemp(Item);
 		return true;
 	}
 }
@@ -57,6 +60,7 @@ TArray<FDASavedGear> DAEquipmentPersistence::Capture(const FDAEquipment& Equipme
 			Saved.SlotIndex = Index;
 			Saved.ItemId = Equipment.GetItem(Index);
 			Saved.Wear = Equipment.GetWear(Index);
+			Saved.Provenance = Equipment.GetProvenance(Index);
 		}
 	}
 	return Gear;
@@ -72,15 +76,20 @@ void DAEquipmentPersistence::Write(const TArray<FDASavedGear>& Gear, TArray<uint
 		Writer.WriteU8(static_cast<uint8>(Saved.SlotIndex));
 		Writer.WriteName(Saved.ItemId);
 		Writer.WriteI32(Saved.Wear);
+		Writer.WriteBool(Saved.Provenance.IsSet());
+		if (Saved.Provenance.IsSet())
+		{
+			DAItemProvenancePersistence::Write(Writer, Saved.Provenance);
+		}
 	}
 	OutData = MoveTemp(Writer.GetBuffer());
 }
 
 bool DAEquipmentPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, TArray<FDASavedGear>& OutGear, FString& OutError)
 {
-	if (SavedVersion != SectionVersion)
+	if (SavedVersion < 1 || SavedVersion > SectionVersion)
 	{
-		OutError = FString::Printf(TEXT("equipment section version %u is not %u"), SavedVersion, SectionVersion);
+		OutError = FString::Printf(TEXT("equipment section version %u is not 1 to %u"), SavedVersion, SectionVersion);
 		return false;
 	}
 	FDASaveReader Reader(Data);
@@ -100,9 +109,14 @@ bool DAEquipmentPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data
 		Reader.ReadU8(SlotIndex);
 		Reader.ReadName(Saved.ItemId);
 		Reader.ReadI32(Saved.Wear);
-		if (Reader.HasFailed())
+		bool bMarked = false;
+		if (SavedVersion >= 2)
 		{
-			OutError = TEXT("equipment: truncated");
+			Reader.ReadBool(bMarked);
+		}
+		if (Reader.HasFailed() || (bMarked && !DAItemProvenancePersistence::Read(Reader, Saved.Provenance)))
+		{
+			OutError = TEXT("equipment: truncated or damaged");
 			return false;
 		}
 		Saved.SlotIndex = SlotIndex;
@@ -141,6 +155,7 @@ bool DAEquipmentPersistence::Restore(const TArray<FDASavedGear>& Gear, const FDA
 	{
 		Worn.Items[Slot] = Saved.ItemId;
 		Worn.SetWear(Slot, Saved.Wear);
+		Worn.SetProvenance(Slot, Saved.Provenance);
 	};
 
 	// Everything that still belongs where it was goes first, so nothing that doesn't can take its place.

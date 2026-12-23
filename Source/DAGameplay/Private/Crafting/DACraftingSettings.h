@@ -6,6 +6,7 @@
 #include "Crafting/DACraftingRuleTypes.h"
 #include "Crafting/DACraftQuality.h"
 #include "Engine/DeveloperSettings.h"
+#include "Items/DAItemProvenance.h"
 #include "DACraftingSettings.generated.h"
 
 /**
@@ -38,6 +39,10 @@ public:
 	/** The d20 quality roll: difficulty, bonus and tier weights. */
 	UPROPERTY(Config, EditAnywhere, Category = "Quality", meta = (ShowOnlyInnerProperties))
 	FDACraftQualityRules Quality;
+
+	/** The maker, place and quality kept on crafted gear. */
+	UPROPERTY(Config, EditAnywhere, Category = "Maker's Marks", meta = (ShowOnlyInnerProperties))
+	FDAMakersMarkRules MakersMarks;
 
 	static const UDACraftingSettings& Get() { return *GetDefault<UDACraftingSettings>(); }
 };

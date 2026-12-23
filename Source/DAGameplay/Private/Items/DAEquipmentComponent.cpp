@@ -222,7 +222,8 @@ EDAEquipmentResult UDAEquipmentComponent::MoveEquipped(int32 FromSlot, int32 ToS
 	});
 }
 
-EDAEquipmentResult UDAEquipmentComponent::RemoveFromSlot(int32 SlotIndex, FName& OutItemId, bool bAllowProtected, int32* OutWear)
+EDAEquipmentResult UDAEquipmentComponent::RemoveFromSlot(int32 SlotIndex, FName& OutItemId, bool bAllowProtected, int32* OutWear,
+	FDAItemProvenance* OutProvenance)
 {
 	OutItemId = NAME_None;
 	if (!bAllowProtected && FDAEquipment::IsProtectedSlot(GetLayout(), SlotIndex))
@@ -231,9 +232,10 @@ EDAEquipmentResult UDAEquipmentComponent::RemoveFromSlot(int32 SlotIndex, FName&
 	}
 	FName Removed;
 	int32 RemovedWear = 0;
+	FDAItemProvenance RemovedProvenance;
 	const EDAEquipmentResult Result = RunServerChange(false, [&](const FDAItemCatalog&, FDAEquipment& Equip, FDAInventory&)
 	{
-		return Equip.RemoveFromSlot(SlotIndex, Removed, &RemovedWear);
+		return Equip.RemoveFromSlot(SlotIndex, Removed, &RemovedWear, &RemovedProvenance);
 	});
 	if (Result == EDAEquipmentResult::Success)
 	{
@@ -241,6 +243,10 @@ EDAEquipmentResult UDAEquipmentComponent::RemoveFromSlot(int32 SlotIndex, FName&
 		if (OutWear)
 		{
 			*OutWear = RemovedWear;
+		}
+		if (OutProvenance)
+		{
+			*OutProvenance = MoveTemp(RemovedProvenance);
 		}
 	}
 	return Result;
@@ -275,14 +281,15 @@ void UDAEquipmentComponent::CommitEquipment(const FDAEquipment& NewEquipment)
 		NewStatActive.Init(false, NewEquipment.NumSlots());
 	}
 
-	// Slots whose item (or its wear) changed, and slots whose gear effects need redoing (item changed, or a Tether item
+	// Slots whose item (or its wear or mark) changed, and slots whose gear effects need redoing (item changed, or a Tether item
 	// started or stopped standing in for an empty regular slot).
 	TArray<int32, TInlineAllocator<4>> Changed;
 	TArray<int32, TInlineAllocator<4>> StatsChanged;
 	for (int32 Index = 0; Index < NewEquipment.NumSlots(); ++Index)
 	{
 		const bool bItemChanged = NewEquipment.Items[Index] != Equipment.Items[Index];
-		if (bItemChanged || NewEquipment.GetWear(Index) != Equipment.GetWear(Index))
+		if (bItemChanged || NewEquipment.GetWear(Index) != Equipment.GetWear(Index)
+			|| NewEquipment.GetProvenance(Index) != Equipment.GetProvenance(Index))
 		{
 			Changed.Add(Index);
 		}
@@ -461,7 +468,8 @@ void UDAEquipmentComponent::OnRep_Equipment(const FDAEquipment& OldEquipment)
 	const int32 Num = FMath::Max(OldEquipment.NumSlots(), Equipment.NumSlots());
 	for (int32 Index = 0; Index < Num; ++Index)
 	{
-		if (OldEquipment.GetItem(Index) != Equipment.GetItem(Index) || OldEquipment.GetWear(Index) != Equipment.GetWear(Index))
+		if (OldEquipment.GetItem(Index) != Equipment.GetItem(Index) || OldEquipment.GetWear(Index) != Equipment.GetWear(Index)
+			|| OldEquipment.GetProvenance(Index) != Equipment.GetProvenance(Index))
 		{
 			OnSlotChanged.Broadcast(Index);
 		}

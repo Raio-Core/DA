@@ -20,14 +20,16 @@ EDAInventoryResult FDAPersistenceRules::RestoreInventory(FDAInventory& Inventory
 		FName ItemId;
 		int32 Wear = 0;
 		int64 Count = 0;
+		FDAItemProvenance Provenance;
 	};
 	TArray<FOverflow> Overflow;
 	auto AddOverflow = [&Overflow](const FDAInventorySlot& Saved, int64 Count)
 	{
-		FOverflow* Entry = Overflow.FindByPredicate([&Saved](const FOverflow& Candidate) { return Candidate.ItemId == Saved.ItemId && Candidate.Wear == Saved.Wear; });
+		// A marked item is one of a kind and gets an entry of its own.
+		FOverflow* Entry = Saved.HasProvenance() ? nullptr : Overflow.FindByPredicate([&Saved](const FOverflow& Candidate) { return Candidate.ItemId == Saved.ItemId && Candidate.Wear == Saved.Wear && !Candidate.Provenance.IsSet(); });
 		if (!Entry)
 		{
-			Entry = &Overflow.Add_GetRef({Saved.ItemId, Saved.Wear, 0});
+			Entry = &Overflow.Add_GetRef({Saved.ItemId, Saved.Wear, 0, Saved.Provenance});
 		}
 		Entry->Count += Count;
 	};
@@ -51,6 +53,10 @@ EDAInventoryResult FDAPersistenceRules::RestoreInventory(FDAInventory& Inventory
 		}
 		const int32 InPlace = FMath::Min(Saved.Count, FMath::Max(1, Def->MaxStack));
 		Restored.Slots[Index] = FDAInventorySlot(Saved.ItemId, InPlace, Saved.Wear);
+		if (Saved.Count == 1 && FDAItemProvenanceRules::CanCarryProvenance(*Def))
+		{
+			Restored.Slots[Index].Provenance = Saved.Provenance;
+		}
 		if (Saved.Count > InPlace)
 		{
 			AddOverflow(Saved, Saved.Count - InPlace);
@@ -85,7 +91,9 @@ EDAInventoryResult FDAPersistenceRules::RestoreInventory(FDAInventory& Inventory
 		while (Left > 0)
 		{
 			const int32 Chunk = static_cast<int32>(FMath::Min<int64>(Left, FDAInventory::MaxRequestCount));
-			const EDAInventoryResult Result = Restored.AddItem(Catalog, Entry.ItemId, Chunk, Entry.Wear);
+			FDAInventorySlot Stack(Entry.ItemId, Chunk, Entry.Wear);
+			Stack.Provenance = Entry.Provenance;
+			const EDAInventoryResult Result = Restored.AddStack(Catalog, Stack);
 			if (Result != EDAInventoryResult::Success)
 			{
 				return EDAInventoryResult::NotEnoughSpace;

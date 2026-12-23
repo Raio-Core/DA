@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Persistence/DASaveCodec.h"
+#include "Items/DAItemProvenancePersistence.h"
 #include "Misc/Crc.h"
 
 const TCHAR* const FDASaveCodec::PlayerRecordType = TEXT("Player");
@@ -133,6 +134,77 @@ namespace DASaveCodecPrivate
 				return false;
 			}
 			Record.Slots[SlotIndex].Wear = Wear;
+		}
+		if (!Reader.IsAtEnd())
+		{
+			return false;
+		}
+		Record.Sections.RemoveAt(SectionIndex);
+		return true;
+	}
+
+	/** Maker's marks on the items in a player's bags, a section beside the slots for the same reason. */
+	const FName MarkSectionId(TEXT("DAItemMarks"));
+	constexpr uint32 MarkSectionVersion = 1;
+	constexpr int32 MinMarkEntryBytes = 4 + MinNameBytes + DAItemProvenancePersistence::MinBytes;
+
+	/** False (nothing to write) when no item is marked. */
+	bool MakeMarkSection(const FDAPlayerSaveRecord& Record, FDASaveSection& Out)
+	{
+		TArray<int32> MarkedSlots;
+		for (int32 Index = 0; Index < Record.Slots.Num(); ++Index)
+		{
+			if (!Record.Slots[Index].IsEmpty() && Record.Slots[Index].Count == 1 && Record.Slots[Index].HasProvenance())
+			{
+				MarkedSlots.Add(Index);
+			}
+		}
+		if (MarkedSlots.IsEmpty() || Record.Sections.ContainsByPredicate([](const FDASaveSection& Section) { return Section.Id == MarkSectionId; }))
+		{
+			return false;
+		}
+
+		FDASaveWriter Writer;
+		Writer.WriteI32(MarkedSlots.Num());
+		for (const int32 Index : MarkedSlots)
+		{
+			Writer.WriteI32(Index);
+			Writer.WriteName(Record.Slots[Index].ItemId);
+			DAItemProvenancePersistence::Write(Writer, Record.Slots[Index].Provenance);
+		}
+		Out.Id = MarkSectionId;
+		Out.Version = MarkSectionVersion;
+		Out.Data = Writer.GetBuffer();
+		return true;
+	}
+
+	/** Moves the marks section, if there is one, onto the slots. False when it is damaged. */
+	bool TakeMarkSection(FDAPlayerSaveRecord& Record)
+	{
+		const int32 SectionIndex = Record.Sections.IndexOfByPredicate([](const FDASaveSection& Section) { return Section.Id == MarkSectionId; });
+		if (SectionIndex == INDEX_NONE || Record.Sections[SectionIndex].Version != MarkSectionVersion)
+		{
+			return true;
+		}
+
+		FDASaveReader Reader(Record.Sections[SectionIndex].Data);
+		int32 Count = 0;
+		if (!Reader.ReadCount(Count, MinMarkEntryBytes))
+		{
+			return false;
+		}
+		for (int32 Entry = 0; Entry < Count; ++Entry)
+		{
+			int32 SlotIndex = INDEX_NONE;
+			FName ItemId;
+			FDAItemProvenance Mark;
+			if (!Reader.ReadI32(SlotIndex) || !Reader.ReadName(ItemId) || !DAItemProvenancePersistence::Read(Reader, Mark)
+				|| !Record.Slots.IsValidIndex(SlotIndex) || ItemId.IsNone() || Record.Slots[SlotIndex].ItemId != ItemId
+				|| Record.Slots[SlotIndex].Count != 1 || Record.Slots[SlotIndex].HasProvenance())
+			{
+				return false;
+			}
+			Record.Slots[SlotIndex].Provenance = MoveTemp(Mark);
 		}
 		if (!Reader.IsAtEnd())
 		{
@@ -586,17 +658,18 @@ void FDASaveCodec::WritePlayerBody(FDASaveWriter& Writer, const FDAPlayerSaveRec
 	}
 	Writer.WriteI64(Record.Coins);
 
+	TArray<FDASaveSection> Sections = Record.Sections;
 	FDASaveSection Wear;
 	if (DASaveCodecPrivate::MakeWearSection(Record, Wear))
 	{
-		TArray<FDASaveSection> Sections = Record.Sections;
 		Sections.Add(MoveTemp(Wear));
-		WriteSections(Writer, Sections);
 	}
-	else
+	FDASaveSection Marks;
+	if (DASaveCodecPrivate::MakeMarkSection(Record, Marks))
 	{
-		WriteSections(Writer, Record.Sections);
+		Sections.Add(MoveTemp(Marks));
 	}
+	WriteSections(Writer, Sections);
 }
 
 bool FDASaveCodec::ReadPlayerBody(FDASaveReader& Reader, FDAPlayerSaveRecord& OutRecord)
@@ -626,7 +699,7 @@ bool FDASaveCodec::ReadPlayerBody(FDASaveReader& Reader, FDAPlayerSaveRecord& Ou
 			return false;
 		}
 	}
-	return Reader.ReadI64(OutRecord.Coins) && ReadSections(Reader, OutRecord.Sections) && TakeWearSection(OutRecord);
+	return Reader.ReadI64(OutRecord.Coins) && ReadSections(Reader, OutRecord.Sections) && TakeWearSection(OutRecord) && TakeMarkSection(OutRecord);
 }
 
 void FDASaveCodec::WriteMarketBody(FDASaveWriter& Writer, const FDAMarketSaveRecord& Record)

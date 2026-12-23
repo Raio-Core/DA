@@ -3,7 +3,9 @@
 #include "Loop/DAUILoopText.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
+#include "Items/DAItemProvenance.h"
 #include "Items/DARecipeDefinition.h"
+#include "World/DAWorldNames.h"
 
 #define LOCTEXT_NAMESPACE "DAUILoopText"
 
@@ -39,14 +41,12 @@ FText DAUILoopText::RecipeName(const UObject* WorldContext, FName RecipeId)
 
 FText DAUILoopText::QualityTier(EDACraftQualityTier Tier)
 {
-	switch (Tier)
-	{
-	case EDACraftQualityTier::Crude:      return LOCTEXT("QCrude", "Crude");
-	case EDACraftQualityTier::Fine:       return LOCTEXT("QFine", "Fine");
-	case EDACraftQualityTier::Masterwork: return LOCTEXT("QMasterwork", "Masterwork");
-	case EDACraftQualityTier::Standard:
-	default:                              return LOCTEXT("QStandard", "Sound");
-	}
+	return FDAItemProvenanceText::QualityName(Tier);
+}
+
+FText DAUILoopText::MakersMark(const FDAItemProvenance& Mark)
+{
+	return FDAItemProvenanceText::Describe(Mark, [](FName Place) { return FDAWorldNames::Get().RegionName(Place); });
 }
 
 FText DAUILoopText::QualityRoll(const FText& Recipe, const FDACraftQualityRoll& Roll)

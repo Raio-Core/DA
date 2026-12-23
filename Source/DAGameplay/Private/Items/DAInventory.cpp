@@ -8,6 +8,13 @@ namespace DAInventoryPrivate
 {
 	/** Weight comparisons tolerate float rounding from summing many items. */
 	constexpr float WeightTolerance = 1.e-3f;
+
+	/** Which copy of an item is spent first: unmarked ones, then marked ones from crude to masterwork. */
+	int32 SpendRank(const FDAInventorySlot& Slot)
+	{
+		return Slot.HasProvenance() ? 1 + static_cast<int32>(Slot.Provenance.Quality) : 0;
+	}
+	constexpr int32 MaxSpendRank = 1 + static_cast<int32>(EDACraftQualityTier::Masterwork);
 }
 
 void FDAInventory::Initialize(int32 NumSlots, float InMaxWeight)
@@ -180,12 +187,12 @@ EDAInventoryResult FDAInventory::RemoveMatching(FName ItemId, int32 Count, bool 
 	}
 
 	int32 Remaining = Count;
-	for (const bool bMarkedPass : { false, true })
+	for (int32 Rank = 0; Rank <= DAInventoryPrivate::MaxSpendRank && Remaining > 0; ++Rank)
 	{
 		for (int32 Index = Slots.Num() - 1; Index >= 0 && Remaining > 0; --Index)
 		{
 			FDAInventorySlot& Slot = Slots[Index];
-			if (Slot.IsEmpty() || Slot.ItemId != ItemId || Slot.HasProvenance() != bMarkedPass || (bUnwornOnly && Slot.Wear > 0))
+			if (Slot.IsEmpty() || Slot.ItemId != ItemId || DAInventoryPrivate::SpendRank(Slot) != Rank || (bUnwornOnly && Slot.Wear > 0))
 			{
 				continue;
 			}

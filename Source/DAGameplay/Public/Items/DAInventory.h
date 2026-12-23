@@ -103,8 +103,8 @@ struct DAGAMEPLAY_API FDAInventory
 
 	/**
 	 * Removes Count of ItemId from wherever it is held, last slots first, worn or not. All or nothing.
-	 * Unmarked copies go before marked ones, so spending "a sword" (a recipe input, a sale) never takes the masterwork
-	 * when a plain one is there.
+	 * Unmarked copies go first, then marked ones from crude to masterwork, so spending "a sword" (a recipe input, a sale)
+	 * never takes the masterwork while a lesser one is there.
 	 */
 	EDAInventoryResult RemoveItem(FName ItemId, int32 Count) { return RemoveMatching(ItemId, Count, false); }
 

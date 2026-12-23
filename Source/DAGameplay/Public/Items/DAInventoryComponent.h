@@ -237,6 +237,9 @@ private:
 	/** Server: the craft timer fired. Re-checks everything (station included), then crafts. */
 	void FinishCraft();
 
+	/** The mark for what this player is finishing now, with the tier of Roll. Unset when marks are switched off. */
+	FDAItemProvenance MakeMakersMark(const TOptional<FDACraftQualityRoll>& Roll) const;
+
 	/** The body whose position decides station recipes: the owning player state's pawn, or null. */
 	const AActor* GetCraftingBody() const;
 

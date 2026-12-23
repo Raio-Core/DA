@@ -55,6 +55,11 @@ The pack has nothing for bread, eggs, pies or cheese, and gear, tools and househ
 - Crafts are timed on the server by `CraftSeconds`. Inputs are only consumed when the timer fires, after a fresh check.
 - Replication is `COND_OwnerOnly`: nobody else sees a player's bags.
 
+## Maker's marks
+
+Crafted gear carries its maker, place, quality and history in `FDAInventorySlot::Provenance`. Move items with
+`FDAInventory::Transfer` or `AddStack`, not `AddItem`, or the mark is lost. See [Maker's Marks](18-Makers-Marks.md).
+
 ## Wear and repair
 
 `FDAInventorySlot::Wear` and `FDAEquipment::Wear` hold the durability an item has **lost** (0 = as new); what is left is

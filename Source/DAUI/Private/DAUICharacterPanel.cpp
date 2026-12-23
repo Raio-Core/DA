@@ -21,6 +21,7 @@
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
+#include "Loop/DAUILoopText.h"
 
 #define LOCTEXT_NAMESPACE "DAUICharacterPanel"
 
@@ -231,7 +232,14 @@ void UDAUICharacterPanel::Redraw()
 		Button->OnSlotClicked.AddDynamic(this, &UDAUICharacterPanel::HandleSlotButton);
 		if (!Slots[i].IsEmpty())
 		{
-			Label->SetText(FText::Format(LOCTEXT("BagSlot", "{0}\nx{1}"), ItemName(this, Slots[i].ItemId), Slots[i].Count));
+			const FDAItemProvenance& Mark = Slots[i].Provenance;
+			Label->SetText(Mark.IsSet() && Mark.bRated
+				? FText::Format(LOCTEXT("BagSlotRated", "{0}\n{1}"), ItemName(this, Slots[i].ItemId), DAUILoopText::QualityTier(Mark.Quality))
+				: FText::Format(LOCTEXT("BagSlot", "{0}\nx{1}"), ItemName(this, Slots[i].ItemId), Slots[i].Count));
+			if (Mark.IsSet())
+			{
+				Button->SetToolTipText(DAUILoopText::MakersMark(Mark));
+			}
 			DAUIBuild::SetItemIcon(Icon, this, Slots[i].ItemId);
 		}
 		BagGrid->AddChildToUniformGrid(Button, i / BagColumns, i % BagColumns);
@@ -257,6 +265,10 @@ void UDAUICharacterPanel::Redraw()
 			? FText::Format(LOCTEXT("GearEmpty", "{0}: -"), SlotName)
 			: FText::Format(LOCTEXT("GearFull", "{0}: {1}"), SlotName, ItemName(this, Item)));
 		DAUIBuild::SetItemIcon(Icon, this, Item, 28.f);
+		if (const FDAItemProvenance& Mark = Equipment->GetEquipment().GetProvenance(i); Mark.IsSet())
+		{
+			Button->SetToolTipText(DAUILoopText::MakersMark(Mark));
+		}
 		if (bTether)
 		{
 			Label->SetColorAndOpacity(FSlateColor(DAUIBuild::AccentColor()));
@@ -305,6 +317,7 @@ void UDAUICharacterPanel::RefreshDetails()
 	FName ItemId;
 	int32 Count = 0;
 	int32 Wear = 0;
+	FText Mark;
 	if (SelectedGroup == BagGroup)
 	{
 		const UDAInventoryComponent* Inventory = GetInventory();
@@ -314,6 +327,7 @@ void UDAUICharacterPanel::RefreshDetails()
 			ItemId = (*Slots)[SelectedIndex].ItemId;
 			Count = (*Slots)[SelectedIndex].Count;
 			Wear = (*Slots)[SelectedIndex].Wear;
+			Mark = DAUILoopText::MakersMark((*Slots)[SelectedIndex].Provenance);
 		}
 	}
 	else if (SelectedGroup == GearGroup)
@@ -323,6 +337,7 @@ void UDAUICharacterPanel::RefreshDetails()
 			ItemId = Equipment->GetEquippedItem(SelectedIndex);
 			Count = ItemId.IsNone() ? 0 : 1;
 			Wear = Equipment->GetEquipment().GetWear(SelectedIndex);
+			Mark = DAUILoopText::MakersMark(Equipment->GetEquipment().GetProvenance(SelectedIndex));
 		}
 	}
 	if (ItemId.IsNone())
@@ -355,9 +370,10 @@ void UDAUICharacterPanel::RefreshDetails()
 				}
 			}
 		}
-		DetailText->SetText(FText::Format(LOCTEXT("Detail", "{0} x{1}  (weight {2} each){3}{4}\n{5}"),
+		const FText Details = FText::Format(LOCTEXT("Detail", "{0} x{1}  (weight {2} each){3}{4}\n{5}"),
 			ItemName(this, ItemId), Count, FText::AsNumber(Weight), Durability,
-			bTetherOk ? LOCTEXT("TetherOk", "  - can be tethered") : FText::GetEmpty(), Description));
+			bTetherOk ? LOCTEXT("TetherOk", "  - can be tethered") : FText::GetEmpty(), Description);
+		DetailText->SetText(Mark.IsEmpty() ? Details : FText::Format(LOCTEXT("DetailMarked", "{0}\n{1}"), Details, Mark));
 	}
 	RefreshButtonStates();
 }

@@ -15,10 +15,13 @@
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
 #include "Items/DARecipeDefinition.h"
+#include "Market/DAMarketComponent.h"
+#include "Misc/DateTime.h"
 #include "Net/UnrealNetwork.h"
 #include "Skills/DASkillActivities.h"
 #include "Skills/DASkillComponent.h"
 #include "TimerManager.h"
+#include "Zones/DAZoneRiskSubsystem.h"
 
 // ---- FDAInventorySlotEntry (client callbacks) ----
 
@@ -354,6 +357,24 @@ const AActor* UDAInventoryComponent::GetCraftingBody() const
 	return PlayerState ? PlayerState->GetPawn() : nullptr;
 }
 
+FDAItemProvenance UDAInventoryComponent::MakeMakersMark(const TOptional<FDACraftQualityRoll>& Roll) const
+{
+	const APlayerState* PlayerState = Cast<APlayerState>(GetOwner());
+	if (!PlayerState || !FDAMakersMarkRules::Get().bMarkCraftedGear)
+	{
+		return FDAItemProvenance();
+	}
+	const FDATraderId Maker = UDAMarketComponent::MakeTraderId(PlayerState);
+	const AActor* Body = GetCraftingBody();
+	const UDAZoneRiskSubsystem* Zones = UDAZoneRiskSubsystem::Get(this);
+	return FDAItemProvenanceRules::MakeCraftStamp(
+		PlayerState->GetPlayerName(),
+		Maker.IsPersistable() ? Maker.Key.ToString() : FString(),
+		Body && Zones ? Zones->GetSettlementAt(Body->GetActorLocation()) : FName(),
+		Roll.IsSet() ? TOptional<EDACraftQualityTier>(Roll->Tier) : TOptional<EDACraftQualityTier>(),
+		FDateTime::UtcNow().ToUnixTimestamp());
+}
+
 void UDAInventoryComponent::FinishCraft()
 {
 	const FName RecipeId = ActiveRecipeId;
@@ -373,13 +394,17 @@ void UDAInventoryComponent::FinishCraft()
 	{
 		// Walked away from the station (or died) while the timer ran: nothing is spent.
 		Result = FDACraftingRules::CanCraftHere(GetCraftingBody(), *Recipe)
-			? Inventory.Craft(*Catalog, *Recipe)
+			? Inventory.CanCraft(*Catalog, *Recipe)
 			: EDAInventoryResult::MissingStation;
-		// Rolled before anyone hears of the craft: finishing it can raise the skill, and the screen showed the odds without that.
-		if (Result == EDAInventoryResult::Success && FDACraftingRules::RollsQuality(*Catalog, *Recipe))
+		if (Result == EDAInventoryResult::Success)
 		{
-			QualityRoll = FDACraftQuality::Roll(FDACraftingRules::GetQualityRules(),
-				FDACraftingRules::GetQualityCheck(GetOwner(), GetCraftingBody(), *Recipe));
+			// Rolled before anyone hears of the craft: finishing it can raise the skill, and the screen showed the odds without that.
+			if (FDACraftingRules::RollsQuality(*Catalog, *Recipe))
+			{
+				QualityRoll = FDACraftQuality::Roll(FDACraftingRules::GetQualityRules(),
+					FDACraftingRules::GetQualityCheck(GetOwner(), GetCraftingBody(), *Recipe));
+			}
+			Result = Inventory.CraftWithProvenance(*Catalog, *Recipe, MakeMakersMark(QualityRoll));
 		}
 	}
 	if (Result == EDAInventoryResult::Success)
@@ -389,7 +414,7 @@ void UDAInventoryComponent::FinishCraft()
 
 	OnCraftFinished.Broadcast(RecipeId, Result);
 	ClientCraftFinished(RecipeId, Result);
-	if (QualityRoll.IsSet())
+	if (QualityRoll.IsSet() && Result == EDAInventoryResult::Success)
 	{
 		OnCraftQualityRolled.Broadcast(RecipeId, QualityRoll.GetValue());
 		ClientCraftQualityRolled(RecipeId, QualityRoll.GetValue());

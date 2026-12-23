@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Items/DAItemProvenance.h"
+#include "Crafting/DACraftingSettings.h"
 #include "Items/DAItemDefinition.h"
 
 #define LOCTEXT_NAMESPACE "DAItemProvenance"
@@ -41,6 +42,11 @@ namespace DAItemProvenancePrivate
 }
 
 // ---- Rules ----
+
+const FDAMakersMarkRules& FDAMakersMarkRules::Get()
+{
+	return UDACraftingSettings::Get().MakersMarks;
+}
 
 bool FDAItemProvenanceRules::CanCarryProvenance(const UDAItemDefinition& Definition)
 {
@@ -94,13 +100,14 @@ void FDAItemProvenanceRules::Sanitize(FDAItemProvenance& Provenance)
 	}
 }
 
-FDAItemProvenance FDAItemProvenanceRules::MakeCraftStamp(const FString& MakerName, const FString& MakerKey, FName Origin, EDACraftQualityTier Quality, int64 NowUnixSeconds)
+FDAItemProvenance FDAItemProvenanceRules::MakeCraftStamp(const FString& MakerName, const FString& MakerKey, FName Origin, const TOptional<EDACraftQualityTier>& Quality, int64 NowUnixSeconds)
 {
 	FDAItemProvenance Stamp;
 	Stamp.MakerName = MakerName;
 	Stamp.MakerKey = MakerKey;
 	Stamp.Origin = Origin;
-	Stamp.Quality = Quality;
+	Stamp.bRated = Quality.IsSet();
+	Stamp.Quality = Quality.Get(EDACraftQualityTier::Standard);
 	Stamp.CraftedAtUnixSeconds = FMath::Max<int64>(0, NowUnixSeconds);
 	Stamp.InstanceId = FGuid::NewGuid();
 	Sanitize(Stamp);
@@ -132,9 +139,10 @@ void FDAItemProvenanceRules::RecordEvent(FDAItemProvenance& Provenance, const FD
 	Clean.ActorName = CleanName(Clean.ActorName);
 	Clean.SubjectName = CleanName(Clean.SubjectName);
 	Provenance.History.Add(MoveTemp(Clean));
-	if (Provenance.History.Num() > MaxHistory)
+	const int32 Kept = FMath::Clamp(FDAMakersMarkRules::Get().HistoryLines, 0, MaxHistory);
+	if (Provenance.History.Num() > Kept)
 	{
-		Provenance.History.RemoveAt(0, Provenance.History.Num() - MaxHistory);
+		Provenance.History.RemoveAt(0, Provenance.History.Num() - Kept);
 	}
 }
 
@@ -148,32 +156,30 @@ FText FDAItemProvenanceText::QualityName(EDACraftQualityTier Quality)
 	case EDACraftQualityTier::Standard:   return LOCTEXT("QualityStandard", "Sound");
 	case EDACraftQualityTier::Fine:       return LOCTEXT("QualityFine", "Fine");
 	case EDACraftQualityTier::Masterwork: return LOCTEXT("QualityMasterwork", "Masterwork");
-	default:                          return FText::GetEmpty();
+	default:                              return FText::GetEmpty();
 	}
 }
 
-FText FDAItemProvenanceText::MakerLine(const FDAItemProvenance& Provenance)
+FText FDAItemProvenanceText::MakerLine(const FDAItemProvenance& Provenance, FPlaceNamer PlaceName)
 {
 	if (!Provenance.IsSet())
 	{
 		return FText::GetEmpty();
 	}
-	const FText Quality = QualityName(Provenance.Quality);
-	const FText Maker = Provenance.MakerName.IsEmpty() ? LOCTEXT("UnknownMaker", "an unknown smith") : FText::FromString(Provenance.MakerName);
-	if (Provenance.Origin.IsNone())
-	{
-		return FText::Format(LOCTEXT("MakerLine", "{0} work, marked by {1}"), Quality, Maker);
-	}
-	return FText::Format(LOCTEXT("MakerLineOrigin", "{0} work, marked by {1} of {2}"), Quality, Maker,
-		FText::FromString(DAItemProvenancePrivate::ReadablePlace(Provenance.Origin)));
+	const FText Maker = Provenance.MakerName.IsEmpty() ? LOCTEXT("UnknownMaker", "an unknown hand") : FText::FromString(Provenance.MakerName);
+	const FText Work = Provenance.bRated
+		? FText::Format(LOCTEXT("MakerLine", "{0} work by {1}"), QualityName(Provenance.Quality), Maker)
+		: FText::Format(LOCTEXT("MakerLineUnrated", "The work of {0}"), Maker);
+	return Provenance.Origin.IsNone() ? Work
+		: FText::Format(LOCTEXT("MakerLineOrigin", "{0}, made in {1}"), Work, FText::FromString(PlaceName(Provenance.Origin)));
 }
 
-FText FDAItemProvenanceText::EventLine(const FDAProvenanceEvent& Event)
+FText FDAItemProvenanceText::EventLine(const FDAProvenanceEvent& Event, FPlaceNamer PlaceName)
 {
 	const FText Actor = Event.ActorName.IsEmpty() ? LOCTEXT("Someone", "someone") : FText::FromString(Event.ActorName);
 	const FText Subject = Event.SubjectName.IsEmpty() ? LOCTEXT("SomeoneElse", "the fallen") : FText::FromString(Event.SubjectName);
 	const bool bHasPlace = !Event.Where.IsNone();
-	const FText Place = bHasPlace ? FText::FromString(DAItemProvenancePrivate::ReadablePlace(Event.Where)) : FText::GetEmpty();
+	const FText Place = bHasPlace ? FText::FromString(PlaceName(Event.Where)) : FText::GetEmpty();
 
 	switch (Event.Kind)
 	{
@@ -192,14 +198,19 @@ FText FDAItemProvenanceText::EventLine(const FDAProvenanceEvent& Event)
 
 FText FDAItemProvenanceText::Describe(const FDAItemProvenance& Provenance)
 {
+	return Describe(Provenance, [](FName Place) { return DAItemProvenancePrivate::ReadablePlace(Place); });
+}
+
+FText FDAItemProvenanceText::Describe(const FDAItemProvenance& Provenance, FPlaceNamer PlaceName)
+{
 	if (!Provenance.IsSet())
 	{
 		return FText::GetEmpty();
 	}
-	FString Out = MakerLine(Provenance).ToString();
+	FString Out = MakerLine(Provenance, PlaceName).ToString();
 	for (const FDAProvenanceEvent& Event : Provenance.History)
 	{
-		const FText Line = EventLine(Event);
+		const FText Line = EventLine(Event, PlaceName);
 		if (!Line.IsEmpty())
 		{
 			Out += TEXT("\n");

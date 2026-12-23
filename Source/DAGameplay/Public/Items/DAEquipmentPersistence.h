@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Items/DAItemProvenance.h"
 
 class FDAItemCatalog;
 struct FDAEquipment;
@@ -19,10 +20,13 @@ struct FDASavedGear
 	FName ItemId;
 	/** Durability the item has lost, as in FDAEquipment::Wear. */
 	int32 Wear = 0;
+	/** Its maker's mark, unset for unmarked gear. */
+	FDAItemProvenance Provenance;
 
 	bool operator==(const FDASavedGear& Other) const
 	{
-		return SlotName == Other.SlotName && SlotIndex == Other.SlotIndex && ItemId == Other.ItemId && Wear == Other.Wear;
+		return SlotName == Other.SlotName && SlotIndex == Other.SlotIndex && ItemId == Other.ItemId && Wear == Other.Wear
+			&& Provenance == Other.Provenance;
 	}
 };
 
@@ -30,15 +34,16 @@ struct FDASavedGear
  * The player section "DAEquipment" in the server checkpoint: what a player is wearing. It is written in the same record
  * as their bags, so an item moving between the two is never saved in both or in neither.
  *
- * Layout, version 1 (FDASaveWriter, little-endian):
- *   u32 count, then per worn item: name SlotName, u8 SlotIndex, name ItemId, i32 Wear.
- * Anything else an item instance comes to carry (craft quality) goes at the end of each entry as version 2, with Read
- * still taking version 1.
+ * Layout, version 2 (FDASaveWriter, little-endian):
+ *   u32 count, then per worn item: name SlotName, u8 SlotIndex, name ItemId, i32 Wear, bool marked, and if so its
+ *   maker's mark (DAItemProvenancePersistence).
+ * Version 1 had no marks; Read still takes it. Anything else an item comes to carry goes at the end of each entry as
+ * version 3.
  */
 namespace DAEquipmentPersistence
 {
 	inline const FName PlayerSectionId = FName(TEXT("DAEquipment"));
-	constexpr uint32 SectionVersion = 1;
+	constexpr uint32 SectionVersion = 2;
 
 	/** Whether a slot is saved: its switch if it has one, otherwise yes. */
 	DAGAMEPLAY_API bool IsSlotSaved(const TMap<FName, bool>& SlotSwitches, FName SlotName);
@@ -48,7 +53,7 @@ namespace DAEquipmentPersistence
 
 	DAGAMEPLAY_API void Write(const TArray<FDASavedGear>& Gear, TArray<uint8>& OutData);
 
-	/** False (with a reason, and OutGear untouched) for a newer version, damaged bytes, bad values or a repeated slot. */
+	/** False (with a reason, and OutGear untouched) for an unknown version, damaged bytes, bad values or a repeated slot. */
 	DAGAMEPLAY_API bool Read(uint32 SavedVersion, const TArray<uint8>& Data, TArray<FDASavedGear>& OutGear, FString& OutError);
 
 	/**
