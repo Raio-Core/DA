@@ -106,8 +106,8 @@ namespace DAItemPresetsPrivate
 			// ---- Healing, Shields & Tier II Combat Gear ----
 			{TEXT("Item_Bandage"), TEXT("Linen Bandage"), TEXT("Clean cloth bound over a wound. Mends flesh slowly when out of combat."), 10, 0.2f, {Item_Material}},
 			{TEXT("Item_HealingPoultice"), TEXT("Herbal Poultice"), TEXT("Crushed herbs and grey sap steeped into a strong field salve."), 5, 0.4f, {Item_Material}},
-			{TEXT("Item_WoodShield"), TEXT("Ashwood Roundshield"), TEXT("Light rimmed shield for parrying blows and turning arrows."), 1, 3.f, {Item_Gear_Armour}, DAEquipmentTags::Equip_Slot_OffHand, false, EDAWeaponKind::Unarmed, EDAArmourClass::Cloth},
-			{TEXT("Item_IronShield"), TEXT("Iron-Bossed Kite Shield"), TEXT("Heavy iron-faced ward built to weather warlord strikes."), 1, 6.f, {Item_Gear_Armour}, DAEquipmentTags::Equip_Slot_OffHand, false, EDAWeaponKind::Unarmed, EDAArmourClass::Mail},
+			{TEXT("Item_WoodShield"), TEXT("Ashwood Roundshield"), TEXT("Light rimmed shield for parrying blows and turning arrows."), 1, 3.f, {Item_Gear_Armour, Item_Gear_Shield}, DAEquipmentTags::Equip_Slot_OffHand, false, EDAWeaponKind::Unarmed, EDAArmourClass::Cloth},
+			{TEXT("Item_IronShield"), TEXT("Iron-Bossed Kite Shield"), TEXT("Heavy iron-faced ward built to weather warlord strikes."), 1, 6.f, {Item_Gear_Armour, Item_Gear_Shield}, DAEquipmentTags::Equip_Slot_OffHand, false, EDAWeaponKind::Unarmed, EDAArmourClass::Mail},
 			{TEXT("Item_Greataxe"), TEXT("Two-Handed Greataxe"), TEXT("Long-hafted cleaving axe. Shatters guard posture on heavy swings."), 1, 7.f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Axe},
 			{TEXT("Item_WarBow"), TEXT("Yew Warbow"), TEXT("Heavy draw bow firing ballistic arrows across the valley."), 1, 2.2f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Bow},
 			{TEXT("Item_SteelSword"), TEXT("Tempered Bastard Sword"), TEXT("Tier II forged blade balanced for sustained duels."), 1, 3.8f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Sword},
@@ -229,6 +229,10 @@ UDAItemDefinition* DAItemPresets::CreateItem(FName Id, UObject* Outer)
 		}
 	}
 	Def->ArmourClass = Spec->Armour;
+	if (Id == FName(TEXT("Item_IronShield")))
+	{
+		Def->MaxDurability = 180; // Outlasts the wooden one, which has the default 100.
+	}
 	Def->SpoilsAfterWorldHours = Spec->SpoilHours;
 	Def->SpoilsInto = Spec->SpoilsInto ? FName(Spec->SpoilsInto) : NAME_None;
 	if (Id == FName(TEXT("Item_SteelPlate")))

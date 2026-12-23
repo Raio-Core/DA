@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Combat/DADamageTypes.h"
 #include "AbilitySystemComponent.h"
+#include "Items/DAWeaponTypes.h"
 #include "DAAbilitySystemComponent.generated.h"
 
 class UGameplayAbility;
@@ -70,7 +71,16 @@ public:
 	 */
 	void ServerStaggerFromParry(const FDACombatTuningSettings& Tuning, AActor* Parrier);
 
-	/** Server only. Ends the stagger early and closes the riposte window: death, being downed, a fresh spawn. */
+	/**
+	 * Server only. This fighter's guard gave way: drops it, sets State.GuardBroken and the lockouts the tuning asks for.
+	 * A broken posture is the harder stun, so nothing is added to one.
+	 */
+	void ServerBreakGuard(const FDACombatTuningSettings& Tuning);
+
+	/** Server only. One step of what holding a guard up costs. The stamina timer calls it; does nothing with the guard down. */
+	void StepGuardDrain(float DeltaSeconds);
+
+	/** Server only. Ends either stagger (parried, guard broken) early and closes the riposte window: death, being downed, a fresh spawn. */
 	void ServerClearStagger();
 
 	/** Server only. True if a melee hit from Attacker is a riposte right now. */
@@ -84,6 +94,10 @@ public:
 
 	/** Multiplies how long parries stagger this fighter and leave it open to a riposte. 0 = neither happens. */
 	void SetParryStaggerScale(float NewScale) { ParryStaggerScale = FMath::Max(0.f, NewScale); }
+
+	/** Server only. What this fighter is made of; hit effects are chosen from it. */
+	void SetBodySurface(EDABodySurface NewSurface) { BodySurface = NewSurface; }
+	EDABodySurface GetBodySurface() const { return BodySurface; }
 
 	/** Server only. Fired by FDACombatHits when an execution lands; the owner's character does the dying. */
 	FDAOnExecuted OnExecuted;
@@ -101,6 +115,16 @@ protected:
 
 private:
 	void TickStaminaRegen();
+	/** Which abilities a stagger holds back, one switch per State.Lockout.* tag. */
+	struct FLockouts
+	{
+		bool bAttack = false;
+		bool bGuard = false;
+		bool bDodge = false;
+		bool bHeal = false;
+	};
+	/** Sets StateTag and the lockouts for Seconds, cutting short what they lock. One stagger at a time: the newer replaces the older. */
+	void StartStagger(const FGameplayTag& StateTag, float Seconds, const FLockouts& Lockouts);
 	void EndStagger();
 	void OnStaminaChanged(const FOnAttributeChangeData& Data);
 
@@ -117,6 +141,7 @@ private:
 	bool bApplyingStaminaRegen = false;
 
 	float ParryStaggerScale = 1.f;
+	EDABodySurface BodySurface = EDABodySurface::Flesh;
 	FTimerHandle StaggerTimer;
 	double RiposteOpenUntil = -1.0e9;
 	TWeakObjectPtr<AActor> RiposteOwner;

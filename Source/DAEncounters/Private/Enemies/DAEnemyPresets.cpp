@@ -141,6 +141,7 @@ namespace DAEnemyPresets
 			else if (Id == Skeleton)
 			{
 				Fill(Def, TEXT("Skeleton"), TEXT("Undead"), 2, 60.f, 0.f, 380.f, 3, 20);
+				Def.BodySurface = EDABodySurface::Bone;
 				Def.Attacks.Add(MakeAttack(TEXT("Slash"), EDAAttackShapeKind::Cone, 230.f, 10.f, 0.9f, 1.0f, 1.8f, 210.f, 0.f, 140.f));
 			}
 			else if (Id == Brute)

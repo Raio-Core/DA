@@ -13,6 +13,8 @@ class UDACombatTuningDataAsset;
  * Raising guard grants State.Blocking + State.Stamina.RegenBlocked until input release,
  * and opens State.Parrying for ParryWindowSeconds, unless a window already opened within ParryRetrySeconds
  * (both in Project Settings > DarkAge Combat). The guard only covers GuardArcDegrees in front.
+ * Holding it drains stamina (UDAAbilitySystemComponent::StepGuardDrain) and takes MinStaminaToGuard to raise. It breaks
+ * when stamina or the shield's durability runs out (UDAAbilitySystemComponent::ServerBreakGuard).
  */
 UCLASS()
 class DAGAMEPLAY_API UDAGA_Block : public UDAGameplayAbility

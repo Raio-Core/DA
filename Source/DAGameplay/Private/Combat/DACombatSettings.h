@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Combat/DACombatFeedback.h"
 #include "Combat/DACombatTuning.h"
 #include "Combat/DADamageTypes.h"
 #include "Engine/DeveloperSettings.h"
@@ -27,4 +28,8 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Combat", meta = (ShowOnlyInnerProperties))
 	FDACombatTuningSettings Tuning;
+
+	/** Effects, sounds, camera shake, hit stop and damage numbers. None of it changes a fight. */
+	UPROPERTY(Config, EditAnywhere, Category = "Feedback", meta = (ShowOnlyInnerProperties))
+	FDACombatFeedbackSettings Feedback;
 };

@@ -136,6 +136,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats")
 	EDAArmourClass ArmourClass = EDAArmourClass::None;
 
+	/** What flies off it when it is struck: blood, bone chips or splinters. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Display")
+	EDABodySurface BodySurface = EDABodySurface::Flesh;
+
 	/** Walking speed while chasing, in cm/s. Players run at about 600. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats", meta = (ClampMin = "50.0", Units = "cm/s"))
 	float ChaseSpeed = 450.f;

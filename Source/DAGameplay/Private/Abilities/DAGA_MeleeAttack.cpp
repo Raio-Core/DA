@@ -6,6 +6,7 @@
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
 #include "Animation/AnimMontage.h"
+#include "Combat/DACombatFeedback.h"
 #include "Combat/DACombatHit.h"
 #include "Combat/DACombatTuning.h"
 #include "Combat/DAProjectile.h"
@@ -161,6 +162,7 @@ bool UDAGA_MeleeAttack::ApplyHit(UAbilitySystemComponent& SourceASC, UAbilitySys
 	FDACombatHit Blow;
 	Blow.Damage = GetSkilledDamage();
 	Blow.DamageType = ActiveWeapon.DamageType;
+	Blow.WeaponKind = ActiveWeapon.Kind;
 	Blow.bHeavy = bHeavyAttack;
 	Blow.bMelee = !ActiveWeapon.bRanged;
 	Blow.bCanExecute = bHeavyAttack && Blow.bMelee;
@@ -222,6 +224,10 @@ void UDAGA_MeleeAttack::ServerSweepAndApplyDamage()
 			++NumDamaged;
 		}
 	}
+	if (bHeavyAttack && AlreadyHit.IsEmpty() && FDACombatFeedbackSettings::Get().bHeavyMissesHitGround)
+	{
+		FDACombatFeedback::ServerSendGroundBelow(Avatar, End, ActiveWeapon.Kind, /*bHeavy*/ true, /*bMelee*/ true);
+	}
 
 	UE_LOG(LogDAGameplay, Log, TEXT("%s %s sweep: %d hit(s), %d damaged"), *Avatar->GetName(),
 		*UEnum::GetValueAsString(ActiveWeapon.Kind), AlreadyHit.Num(), NumDamaged);
@@ -277,6 +283,7 @@ void UDAGA_MeleeAttack::ServerShootAndApplyDamage()
 			FDACombatHit Shot;
 			Shot.Damage = GetSkilledDamage();
 			Shot.DamageType = ActiveWeapon.DamageType;
+			Shot.WeaponKind = ActiveWeapon.Kind;
 			Shot.bHeavy = bHeavyAttack;
 			Shot.bMelee = false;
 			Shot.Level = GetAbilityLevel();

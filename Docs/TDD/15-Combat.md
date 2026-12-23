@@ -13,8 +13,9 @@ directly for an attack, or it will ignore guards.
 3. The guard only counts if the hit comes from inside `GuardArcDegrees` (120) in front of the defender.
 4. Inside the parry window: no damage, and a **melee** attacker loses `ParryAttackerPostureDamage`, staggers and is open to a
    riposte (below). An archer is not.
-5. Guard up: the hit does a quarter of its damage and costs the defender stamina and posture. With too little of either, the guard
-   breaks and the whole hit goes through.
+5. Guard up: the hit does a quarter of its damage (a tenth behind a shield) and costs the defender stamina, posture and shield
+   durability. If any of the three runs out the whole hit goes through: posture gives the long posture stun, stamina or the shield
+   the brief guard break (below).
 6. No guard: full damage, plus `UnguardedPostureFraction` of the posture damage.
 7. Posture already broken: damage x `PostureBrokenDamageMultiplier`.
 
@@ -85,6 +86,21 @@ abilities list the lockout tags as blocking, so the owning client refuses them t
 - **Art and sound:** `ParryStaggerMontage` and `ParryStaggerSound` in the combat settings for players, and on the enemy definition
   for enemies (whose sound falls back to the settings'). All empty for now. `OnParryStaggerChanged` is the Blueprint hook on both.
 
+## Guarding, shields and guard break
+
+- **Holding** the guard drains `GuardStaminaDrainPerSecond` (5), on top of `BlockStaminaCostPerHit` (12) for each hit. Raising it
+  takes `MinStaminaToGuard` (10). `UDAAbilitySystemComponent::StepGuardDrain`, on the server's stamina timer.
+- **A shield** is an off-hand item tagged `Item.Gear.Shield`. It absorbs `ShieldDamageMitigation` (0.9) instead of
+  `BlockDamageMitigation` (0.75), which any weapon or bare hands still get.
+- **Durability** is the worn item's own (`UDAEquipmentComponent`): `MaxDurability` on the item, 100 wood and 180 iron, 0 = never
+  breaks. Each blocked hit takes `ShieldWearPerHit` for the attacker's weapon class (unarmed 1, dagger 2, sword 4, axe 8, spear 4,
+  bow 2, staff 5, enemies and animals 4), times `HeavyShieldWearMultiplier` (2). A parry costs the shield nothing. At 0 it
+  protects no better than no shield until repaired.
+- **Guard break:** when stamina or the shield reaches 0 (by a hit, or by holding on too long unless `bHoldingToExhaustionBreaksGuard`
+  is off), the guard drops and the defender reels for `GuardBreakStaggerSeconds` (1.2) with `State.GuardBroken` and the same
+  `State.Lockout.*` tags as a parry stagger, each with its own switch. A held button does not raise the guard again: press afresh.
+- **Art and sound:** `GuardBreakMontage`, `GuardBreakSound`, both empty for now, and the Blueprint hook `OnGuardBrokenChanged`.
+
 ## Downed players
 
 At zero health a player is downed for `DownedDurationSeconds` (20), then dies. Meanwhile:
@@ -98,6 +114,31 @@ At zero health a player is downed for `DownedDurationSeconds` (20), then dies. M
 
 The server decides and times all of it in `ADACharacterBase`; the interruption rules are in `FDAReviveRules`.
 
+## Hit feedback
+
+`FDACombatHits::ServerApply` reports every hit to `FDACombatFeedback` (`Combat/DACombatFeedback.h`), so nothing that lands a hit has
+to think about effects. The server sends one small unreliable message to each player within `MaxViewDistance`, or in the fight, through
+`UDACombatFeedbackComponent` on their player state. `UDACombatFeedbackSubsystem` on their machine plays it. None of it changes a fight.
+
+| Hit | Plays |
+|---|---|
+| Clean hit | Blood (people, animals), bone chips or splinters, by `BodySurface` on the enemy definition; sparks too if metal meets mail or plate |
+| Blocked, parried | Clang and sparks for metal weapons, a thud for the rest. Enemies count as metal unless they are animals or roots |
+| Guard broken | Both of the above |
+| Arrow, heavy miss, enemy slam | Dust on the ground |
+
+- **Camera shake:** light, medium and heavy tiers, chosen per weapon for light and heavy attacks. The one struck feels it in full, the
+  attacker half, bystanders a little. A `CustomShake` asset can replace a tier.
+- **Hit stop:** 40 to 80 ms per weapon, melee only. It slows both fighters' animation on the viewer's machine and nothing else, so
+  movement prediction and the server's timing are untouched.
+- **Damage numbers:** `UDAUIDamageNumbers` in DAUI. The number is what got through armour and everything else. By default the server
+  sends it only to the attacker and the one struck. Colour, size and motion are set per damage type.
+- **Settings:** Project Settings > Game > DarkAge Combat > **Feedback**. Players have their own switches for damage numbers and shake in
+  Settings > Interface.
+- **Assets:** the defaults name packs that are not in git (A_Surface_Footstep, Realistic_Starter_VFX_Pack_Vol2, EasyBuildingSystem). A
+  missing pack leaves its slot quiet. Slots take Niagara or Cascade; the only blood owned is Cascade, which since 5.9 needs the Cascade
+  plugin (`CascadeRuntime`), now on in `DA.uproject`.
+
 ## What can interrupt what
 
 | Doing | Can start |
@@ -106,7 +147,7 @@ The server decides and times all of it in `ADACharacterBase`; the interruption r
 | Heavy swing | Nothing |
 | Guarding | Swing or dodge (both drop the guard) |
 | Dodging | Nothing |
-| Staggered by a parry | Nothing, or whatever the lockout switches leave free |
+| Staggered by a parry or a broken guard | Nothing, or whatever the lockout switches leave free |
 | Stunned, downed, dead | Nothing |
 
 A guard pressed mid-swing, mid-dodge or while staggered comes up when that ends, if still held. Raising it again within `ParryRetrySeconds` of
@@ -123,9 +164,15 @@ numbers for that class only. Code reads them with `FDACombatTuningSettings::Get(
 - No revive or execution animations yet.
 - No stagger montage or sound is assigned yet, and animals have no stagger clip in `CreatureLooks.json`: their swing just stops.
 - A riposte has no animation, sound or number of its own.
-- Any weapon can guard. Shields give no extra protection yet.
+- Nothing on screen shows a shield's durability, and nothing in the UI calls `RequestRepairSlot`.
+- Gear durability lives on the worn slot, not on the item: taking a shield off and putting it back on, or logging out, restores it.
+- The default hit effects were picked by name and never seen in the editor. The clang is a pickaxe on stone, as no pack has a sword clash;
+  blood, bone and dust have no sound.
+- Swings that hit a wall leave no mark, and dust does not depend on what the ground is made of.
+- Enemies don't guard, so only players' guards break.
+- No guard break montage or sound is assigned yet.
 - The dodge has no cooldown (GDD: 1.0 s).
 
 ## Tests
 
-`DA.Gameplay.Combat.Hit.*`, `DA.Gameplay.Combat.Parry.*`, `DA.Gameplay.Combat.Revive.*`, `DA.Gameplay.Combat.Execute`
+`DA.Gameplay.Combat.Hit.*`, `DA.Gameplay.Combat.Parry.*`, `DA.Gameplay.Combat.Block.*`, `DA.Gameplay.Combat.Revive.*`, `DA.Gameplay.Combat.Execute`, `DA.Gameplay.Combat.Feedback.*`

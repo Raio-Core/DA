@@ -94,6 +94,14 @@
 		{
 			"Name": "GameplayAbilities",
 			"Enabled": true
+		},
+		{
+			"Name": "Niagara",
+			"Enabled": true
+		},
+		{
+			"Name": "Cascade",
+			"Enabled": true
 		}
 	]
 }
