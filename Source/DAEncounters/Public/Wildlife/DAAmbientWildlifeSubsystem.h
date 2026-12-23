@@ -51,7 +51,8 @@ private:
 
 	APawn* GetLocalPawn() const;
 	bool FindGround(const FVector& Near, FVector& OutGround) const;
-	void SpawnFlock(const FVector& Around);
+	/** Lands one flock near Around. BirdCap is the cap where the player stands, the same one the caller checked. */
+	void SpawnFlock(const FVector& Around, int32 BirdCap);
 	/** The whole flock lifts off away from Threat, and lands again further off (or leaves). */
 	void Scatter(FFlock& Flock, const FVector& Threat);
 	void ClearAll();

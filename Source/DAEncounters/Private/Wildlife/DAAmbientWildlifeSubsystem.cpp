@@ -172,7 +172,8 @@ void UDAAmbientWildlifeSubsystem::Tick(float DeltaTime)
 	}
 
 	// One new flock per check at most, so they arrive over time rather than all at once.
-	if (NumBirds() + Rules.FlockSizeMin <= GetEffectiveMaxBirds(PlayerLocation) && FDACreatureLooks::Get().Birds.Num() > 0)
+	const int32 BirdCap = GetEffectiveMaxBirds(PlayerLocation);
+	if (NumBirds() + Rules.FlockSizeMin <= BirdCap && FDACreatureLooks::Get().Birds.Num() > 0)
 	{
 		if (bHasCrowAttractors)
 		{
@@ -184,12 +185,12 @@ void UDAAmbientWildlifeSubsystem::Tick(float DeltaTime)
 			const float RollDistance = Unit(Roll);
 			FDACrowAttraction::PickFlockCentre(CrowAttractors, PlayerLocation, CrowRules, Rules.SpawnDistanceMin, Rules.SpawnDistanceMax,
 				Rules.DespawnDistance * 0.8f, RollDraw, RollPick, RollAngle, RollDistance, FlockCentre);
-			SpawnFlock(FlockCentre);
+			SpawnFlock(FlockCentre, BirdCap);
 		}
 		else
 		{
 			const float Distance = FMath::Lerp(Rules.SpawnDistanceMin, FMath::Max(Rules.SpawnDistanceMin, Rules.SpawnDistanceMax), Unit(Roll));
-			SpawnFlock(PlayerLocation + Direction(Roll) * Distance);
+			SpawnFlock(PlayerLocation + Direction(Roll) * Distance, BirdCap);
 		}
 	}
 }
@@ -218,7 +219,7 @@ int32 UDAAmbientWildlifeSubsystem::GetEffectiveMaxBirds(const FVector& PlayerLoc
 	return FMath::Max(0, FMath::RoundToInt(static_cast<float>(MaxBirds) * Density));
 }
 
-void UDAAmbientWildlifeSubsystem::SpawnFlock(const FVector& Around)
+void UDAAmbientWildlifeSubsystem::SpawnFlock(const FVector& Around, int32 BirdCap)
 {
 	using namespace DAAmbientWildlifePrivate;
 	const FDAAmbientBirdRules& Rules = GetDefault<UDAWildlifeSettings>()->Birds;
@@ -232,7 +233,7 @@ void UDAAmbientWildlifeSubsystem::SpawnFlock(const FVector& Around)
 	{
 		return;
 	}
-	const int32 Room = GetEffectiveMaxBirds(Centre) - NumBirds();
+	const int32 Room = BirdCap - NumBirds();
 	const int32 Size = FMath::Min(Room, FMath::RandRange(Rules.FlockSizeMin, FMath::Max(Rules.FlockSizeMin, Rules.FlockSizeMax)));
 	// They fly in from one side and settle, rather than popping into being.
 	const FVector Arrival = Direction(Roll);
