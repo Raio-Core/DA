@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Combat/DACombatHudSettings.h"
+#include "Combat/DACombatFeedback.h"
 #include "Combat/DACombatTuning.h"
 #include "Engine/DeveloperSettings.h"
 #include "Items/DARepair.h"
@@ -31,4 +32,8 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "HUD", meta = (ShowOnlyInnerProperties))
 	FDACombatHudSettings Hud;
+
+	/** Effects, sounds, camera shake, hit stop and damage numbers. None of it changes a fight. */
+	UPROPERTY(Config, EditAnywhere, Category = "Feedback", meta = (ShowOnlyInnerProperties))
+	FDACombatFeedbackSettings Feedback;
 };

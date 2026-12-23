@@ -6,6 +6,7 @@
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
 #include "Animation/AnimMontage.h"
+#include "Combat/DACombatFeedback.h"
 #include "Combat/DACombatHit.h"
 #include "Combat/DACombatTuning.h"
 #include "Combat/DAProjectile.h"
@@ -220,6 +221,10 @@ void UDAGA_MeleeAttack::ServerSweepAndApplyDamage()
 		{
 			++NumDamaged;
 		}
+	}
+	if (bHeavyAttack && AlreadyHit.IsEmpty() && FDACombatFeedbackSettings::Get().bHeavyMissesHitGround)
+	{
+		FDACombatFeedback::ServerSendGroundBelow(Avatar, End, ActiveWeapon.Kind, /*bHeavy*/ true, /*bMelee*/ true);
 	}
 
 	UE_LOG(LogDAGameplay, Log, TEXT("%s %s sweep: %d hit(s), %d damaged"), *Avatar->GetName(),

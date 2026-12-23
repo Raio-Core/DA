@@ -37,6 +37,20 @@ enum class EDAArmourClass : uint8
 	Plate,
 };
 
+/** What a body is made of, which decides what flies off it when it is struck. */
+UENUM(BlueprintType)
+enum class EDABodySurface : uint8
+{
+	/** People. Bleeds; mail and plate throw sparks. */
+	Flesh,
+	/** Animals. Bleeds, and never sparks, however tough the coat. */
+	Hide,
+	/** The dry dead. */
+	Bone,
+	/** Roots and other growing things. */
+	Wood,
+};
+
 /** The family a weapon belongs to. Picks the animation set and the default tuning; the numbers live on the item. */
 UENUM(BlueprintType)
 enum class EDAWeaponKind : uint8

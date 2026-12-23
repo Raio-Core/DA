@@ -47,6 +47,12 @@ public:
 	/** Show the first-hour guide (tracker entry and hints from townspeople) until it is finished. */
 	UPROPERTY(Config) bool bShowGuide = true;
 
+	/** Damage numbers over hits, where the project allows them. */
+	UPROPERTY(Config) bool bShowDamageNumbers = true;
+
+	/** The camera shakes when blows land. */
+	UPROPERTY(Config) bool bCameraShake = true;
+
 	/** Hotkeys, indexed by EDAUIHotkey. Missing or invalid entries fall back to the defaults. */
 	UPROPERTY(Config) TArray<FKey> Hotkeys;
 
