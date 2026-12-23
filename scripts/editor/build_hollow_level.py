@@ -16,11 +16,15 @@ GRID = unreal.load_asset("/Game/LevelPrototyping/Materials/MI_PrototypeGrid_Gray
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 els = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 
-# Always rebuild: the level is generated, so delete the old one first (editor must be closed, file may be read-only).
+# Rebuild in place when the level already exists (delete_asset + new_level fails in UE 5.9 commandlets).
 if unreal.EditorAssetLibrary.does_asset_exist(MAP):
-    unreal.EditorAssetLibrary.delete_asset(MAP)
-if True:
+    els.load_level(MAP)
+    for _a in eas.get_all_level_actors():
+        if _a.get_class().get_name() not in ("WorldSettings", "DefaultPhysicsVolume"):
+            eas.destroy_actor(_a)
+else:
     els.new_level(MAP)
+if True:
 
     def spawn(cls, loc=(0, 0, 0), scale=(1, 1, 1), label=None):
         actor = eas.spawn_actor_from_class(cls, unreal.Vector(*loc))
