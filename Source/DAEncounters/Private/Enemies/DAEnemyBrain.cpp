@@ -21,7 +21,11 @@ FDAEnemyBrainDecision FDAEnemyBrain::Think(const FDAAggroRules& Rules, const FDA
 		break;
 
 	case EDAEnemyBrainState::Idle:
-		if (Input.bHasTarget && FlatDistance(Input.Self, Input.Target) <= Rules.AggroRadius)
+	{
+		// Shot from beyond its aggro radius (a bow reaches much further), it turns on whoever hurt it instead of
+		// standing still until it dies. The actor hands the provoker in as the target.
+		const bool bJustHurt = Input.bHasTarget && Input.Now - Input.LastHurtTime <= HurtAggroSeconds;
+		if (Input.bHasTarget && (bJustHurt || FlatDistance(Input.Self, Input.Target) <= Rules.AggroRadius))
 		{
 			State = EDAEnemyBrainState::Chasing;
 			LastEngagedTime = Input.Now;
@@ -29,15 +33,23 @@ FDAEnemyBrainDecision FDAEnemyBrain::Think(const FDAAggroRules& Rules, const FDA
 		else if (FlatDistance(Input.Self, Input.Home) > HomeArrivedRadius)
 		{
 			// Pushed away from home while idle: walk back rather than stand wherever we ended up.
-			State = EDAEnemyBrainState::Returning;
+			EnterReturning(Input.Now);
 		}
 		break;
+	}
 
 	case EDAEnemyBrainState::Returning:
 		if (FlatDistance(Input.Self, Input.Home) <= HomeArrivedRadius)
 		{
 			State = EDAEnemyBrainState::Idle;
 			Decision.bResetCompleted = true;
+		}
+		else if (Input.LastHurtTime > ReturnStartedTime)
+		{
+			// Hit on the walk home: reset now (heal, forget who hurt it) so a leashed enemy can't be shot down for free.
+			// It keeps walking home on the next think.
+			Decision.bResetCompleted = true;
+			ReturnStartedTime = Input.Now;
 		}
 		break;
 
@@ -57,7 +69,7 @@ FDAEnemyBrainDecision FDAEnemyBrain::Think(const FDAAggroRules& Rules, const FDA
 
 		if (!Input.bHasTarget || bTooFarFromHome || bGaveUp)
 		{
-			State = EDAEnemyBrainState::Returning;
+			EnterReturning(Input.Now);
 			Decision.bDropTarget = true;
 		}
 		else if (Input.StartableAttack != INDEX_NONE)
@@ -79,6 +91,12 @@ FDAEnemyBrainDecision FDAEnemyBrain::Think(const FDAAggroRules& Rules, const FDA
 
 	Decision.State = State;
 	return Decision;
+}
+
+void FDAEnemyBrain::EnterReturning(double Now)
+{
+	State = EDAEnemyBrainState::Returning;
+	ReturnStartedTime = Now;
 }
 
 void FDAEnemyBrain::NotifyAttackFinished()
