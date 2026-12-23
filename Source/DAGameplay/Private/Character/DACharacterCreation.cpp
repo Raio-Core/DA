@@ -346,7 +346,7 @@ void FDACharacterCreation::ApplyHomelandSkills(const FDACharacterCreationData& D
 			continue;
 		}
 		const int32 OldLevel = InOutSkills.GetLevel(SkillId);
-		int32 Levels = FMath::Min(Data.HomelandSkillLevels, Spec->MaxLevel - OldLevel);
+		int32 Levels = FMath::Min(Data.HomelandSkillLevels, Spec->MasteryLevel - OldLevel);
 		if (Rules.TotalPointCap > 0)
 		{
 			Levels = FMath::Min(Levels, Rules.TotalPointCap - FDASkillLogic::TotalPoints(InOutSkills, Catalog));
