@@ -94,7 +94,8 @@ One record per dead character. It is the same thing as the Order's "roll of the 
   (about 4.2 a week between them), so a bigger realm needs more singers, which is a story event and not a setting.
 - **Never for real money.** Decided by Raioix, Dec 23 2026: the game earns from its **purchase price and a subscription**, with nothing
   pay-to-win. The tradeable membership in the design document (Patron Writ) is dropped, because it turned money into coin and coin
-  pays for wards. No membership, coin or game time can be sold or traded between players, by us or through the game.
+  pays for wards. Membership can't be traded in the game, and coin is never
+  sold for real money.
 
 ---
 
