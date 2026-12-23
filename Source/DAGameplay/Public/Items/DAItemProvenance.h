@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Items/DAItemSoul.h"
 #include "Misc/Guid.h"
 #include "World/DAFableRenownAndCraftQuality.h"
 #include "DAItemProvenance.generated.h"
@@ -102,6 +103,16 @@ struct DAGAMEPLAY_API FDAItemProvenance
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
 	TArray<FDAProvenanceEvent> History;
 
+	/**
+	 * What the item keeps of how its maker plays: empty, or exactly one. A list only so that the many items without one
+	 * stay small. Nothing fills it yet, and saves don't keep it yet (Docs/TDD/18-Soul-Of-The-Maker.md).
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
+	TArray<FDAItemSoul> Soul;
+
+	/** The soul, or null. */
+	const FDAItemSoul* FindSoul() const { return Soul.IsEmpty() ? nullptr : &Soul[0]; }
+
 	/** True when this is a real mark. An item with no mark has a default-constructed one. */
 	bool IsSet() const { return InstanceId.IsValid(); }
 
@@ -111,7 +122,8 @@ struct DAGAMEPLAY_API FDAItemProvenance
 	{
 		return InstanceId == Other.InstanceId && Quality == Other.Quality && bRated == Other.bRated && CraftedAtUnixSeconds == Other.CraftedAtUnixSeconds
 			&& Origin == Other.Origin && MakerName.Equals(Other.MakerName, ESearchCase::CaseSensitive)
-			&& MakerKey.Equals(Other.MakerKey, ESearchCase::CaseSensitive) && History == Other.History;
+			&& MakerKey.Equals(Other.MakerKey, ESearchCase::CaseSensitive) && History == Other.History
+			&& Soul == Other.Soul;
 	}
 	bool operator!=(const FDAItemProvenance& Other) const { return !(*this == Other); }
 };
