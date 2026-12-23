@@ -11,6 +11,7 @@
 1. **Start the 24/7 Dedicated Server** (auto-restart watchdog, logs in `Saved/Logs/Server_*.log`, UDP port `7777`):
    - **Windows PC**: `.\scripts\host-server.ps1 -Map Lvl_SunderedReach -Port 7777`
    - **macOS**: `./scripts/host-server.sh Lvl_SunderedReach 7777`
+   - Headless login check: `.\scripts\smoke-server.ps1`. Standalone `DAServer.exe` (source-built engine): see `Docs/Dedicated-Server.md`.
    - Use `-Map Lvl_Hollow` / `Lvl_Hollow` for the combat arena.
 2. **Join & Debug from PC or Mac**:
    - **Windows Client**: `.\scripts\join-client.ps1 -Server <HOST_IP> -Port 7777`

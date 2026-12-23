@@ -58,6 +58,8 @@ bool FDAWildlifeLooksParseTest::RunTest(const FString& Parameters)
 
 	TestFalse(TEXT("Not an object"), FDACreatureLooks::ParseJson(TEXT("[1]"), Set, Error));
 	TestFalse(TEXT("A look needs a mesh"), FDACreatureLooks::ParseJson(TEXT(R"({"Creatures":[{"Id":"Animal_Fox","Looks":[{}]}]})"), Set, Error));
+	TestFalse(TEXT("A look that needs its materials must list some"), FDACreatureLooks::ParseJson(
+		TEXT(R"({"Creatures":[{"Id":"Animal_Horse","Looks":[{"Mesh":"/Game/Z.Z","bNeedsMaterials":true}]}]})"), Set, Error));
 	TestFalse(TEXT("A bird needs a fly clip"), FDACreatureLooks::ParseJson(TEXT(R"({"Birds":[{"Id":"Crow","Mesh":"/Game/A.A"}]})"), Set, Error));
 	return true;
 }
@@ -102,10 +104,53 @@ bool FDAWildlifeTablesTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Foxes in the hunting grounds"), Has(Lowland, TEXT("Animal_Fox")));
 	TestTrue(TEXT("Wolves in the uplands"), Has(Upland, TEXT("Enemy_Wolf")));
 	TestFalse(TEXT("No boar in the uplands"), Has(Upland, TEXT("Animal_Boar")));
-	for (const FDASpawnEntry& Entry : Upland->Entries)
+	const UDASpawnTable* Herds = DAEnemyPresets::CreateWildHerdsTable(nullptr);
+	TestTrue(TEXT("Horses in the wild herds"), Has(Herds, TEXT("Animal_Horse")));
+	TestFalse(TEXT("No wolves among the wild herds"), Has(Herds, TEXT("Enemy_Wolf")));
+	for (const UDASpawnTable* Table : {Upland, Herds})
 	{
-		TestNotNull(*FString::Printf(TEXT("%s is a preset"), *Entry.Enemy.PrimaryAssetName.ToString()),
-			DAEnemyPresets::FindPreset(Entry.Enemy.PrimaryAssetName));
+		for (const FDASpawnEntry& Entry : Table->Entries)
+		{
+			TestNotNull(*FString::Printf(TEXT("%s is a preset"), *Entry.Enemy.PrimaryAssetName.ToString()),
+				DAEnemyPresets::FindPreset(Entry.Enemy.PrimaryAssetName));
+		}
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWildlifeShippedLooksTest, "DA.Encounters.Wildlife.ShippedLooks", DAWildlifeTests::Flags)
+bool FDAWildlifeShippedLooksTest::RunTest(const FString& Parameters)
+{
+	// Reads the real data file but loads no pack asset, so it passes on a machine without the packs.
+	FString Json;
+	if (!TestTrue(TEXT("CreatureLooks.json is there"), FFileHelper::LoadFileToString(Json, *(FPaths::ProjectContentDir() / TEXT("DarkAge/Data/CreatureLooks.json")))))
+	{
+		return false;
+	}
+	FDACreatureLookSet Set;
+	FString Error;
+	if (!TestTrue(TEXT("It parses"), FDACreatureLooks::ParseJson(Json, Set, Error)))
+	{
+		AddError(Error);
+		return false;
+	}
+	const TArray<FDACreatureLook>* Horse = Set.Creatures.Find(TEXT("Animal_Horse"));
+	if (TestNotNull(TEXT("Wild horses have looks"), Horse))
+	{
+		for (const FDACreatureLook& Look : *Horse)
+		{
+			TestTrue(TEXT("No zebra stripes: the coat is required"), Look.bNeedsMaterials && Look.Materials.Num() > 0);
+			TestFalse(TEXT("It can walk"), Look.WalkAnim.IsNull());
+			TestFalse(TEXT("It can gallop"), Look.RunAnim.IsNull());
+		}
+	}
+	for (const TCHAR* Id : {TEXT("Stand_Horse"), TEXT("Stand_SaddledHorse"), TEXT("Stand_Pig"), TEXT("Stand_Rat")})
+	{
+		const TArray<FDACreatureLook>* Looks = Set.Creatures.Find(Id);
+		if (TestNotNull(Id, Looks))
+		{
+			TestTrue(*FString::Printf(TEXT("%s has an idle clip"), Id), Looks->Num() > 0 && (*Looks)[0].IdleAnims.Num() > 0);
+		}
 	}
 	return true;
 }
@@ -169,6 +214,10 @@ bool FDAWildlifeLooksShippedTest::RunTest(const FString& Parameters)
 	}
 	for (const TPair<FName, TArray<FDACreatureLook>>& Entry : Set.Creatures)
 	{
+		if (Entry.Key.ToString().StartsWith(TEXT("Stand_")))
+		{
+			continue; // Placed scenery (ADAStandingAnimal), not an enemy.
+		}
 		TestTrue(*FString::Printf(TEXT("%s is an enemy preset"), *Entry.Key.ToString()), Presets.Contains(Entry.Key));
 		// A clip named for an attack the enemy doesn't have never plays: a typo.
 		const UDAEnemyDefinition* Definition = DAEnemyPresets::FindPreset(Entry.Key);

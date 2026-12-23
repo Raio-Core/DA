@@ -249,6 +249,102 @@ bool FDAFarmPenTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAFarmForageTest, "DA.Simulation.Farming.ForagingStretchesFeedLessInWinter", DALivelihoodTests::Flags)
+bool FDAFarmForageTest::RunTest(const FString& Parameters)
+{
+	using namespace DAFarmingTests;
+	FWorld World;
+	FDANpcSimulation Npcs;
+	const FDAFarmRules Rules = FDAFarmRules::MakeDefaults();
+	const FDAAnimalSpec& Hen = *Rules.FindAnimal(TEXT("Chicken"));
+	auto FeedEaten = [&](EDASeason Season)
+	{
+		FDAFarmSimulation Farms;
+		Farms.AddPen(MakePen(TEXT("Coop"), TEXT("Chicken"), 1, Hen.MatureSimHours, 10.f));
+		Farms.Step(FDAFarmStepContext(World, Npcs, Rules, Season), 4.0 * Day);
+		return 10.f - Farms.FindPen(TEXT("Coop"))->Feed;
+	};
+	TestEqual(TEXT("In summer a hen finds part of its feed"), FeedEaten(EDASeason::Summer), Hen.FeedPerSimDay * 4.f * (1.f - Hen.ForageShare), 0.01f);
+	TestEqual(TEXT("In winter it finds its winter share"), FeedEaten(EDASeason::Winter), Hen.FeedPerSimDay * 4.f * (1.f - Hen.WinterForageShare), 0.01f);
+	TestTrue(TEXT("So winter takes more from the trough"), FeedEaten(EDASeason::Winter) > FeedEaten(EDASeason::Summer));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAFarmWinterFlockTest, "DA.Simulation.Farming.FlocksAreThinnedForWinter", DALivelihoodTests::Flags)
+bool FDAFarmWinterFlockTest::RunTest(const FString& Parameters)
+{
+	using namespace DAFarmingTests;
+	FWorld World;
+	const FDAFarmRules Rules = FDAFarmRules::MakeDefaults();
+	const float Grown = Rules.FindAnimal(TEXT("Chicken"))->MatureSimHours;
+	auto FlockAfter = [&](const FDAFarmRules& UseRules, EDASeason Season, int32 Hens, double Days, int32& OutSlaughtered)
+	{
+		FDANpcSimulation Npcs;
+		const FDANpcId Owner = World.Add(Npcs, TEXT("Soldier"), TEXT("Oswin Gate"));
+		FDAFarmSimulation Farms;
+		Farms.AddPen(MakePen(TEXT("Coop"), TEXT("Chicken"), Hens, Grown, 200.f, Owner));
+		TArray<FDAFarmEvent> Events;
+		Farms.Step(FDAFarmStepContext(World, Npcs, UseRules, Season), Days * Day, &Events);
+		OutSlaughtered = CountEvents(Events, EDAFarmEventType::Slaughtered, Owner);
+		return Farms.FindPen(TEXT("Coop"))->Animals.Num();
+	};
+	int32 Slaughtered = 0;
+	// MakePen's coops hold 8.
+	const int32 Kept = Rules.FlockLimit(8, EDASeason::Autumn);
+	TestTrue(TEXT("The winter flock is smaller than the pen, and more than a pair"), Kept > 2 && Kept < 8);
+	TestEqual(TEXT("Spring and summer pens may fill up"), Rules.FlockLimit(8, EDASeason::Summer), 8);
+	TestEqual(TEXT("In autumn a crowded coop is thinned to the winter flock"), FlockAfter(Rules, EDASeason::Autumn, 7, 2.0, Slaughtered), Kept);
+	TestEqual(TEXT("By slaughter, not hunger"), Slaughtered, 7 - Kept);
+	TestEqual(TEXT("The winter flock does not breed past its limit"), FlockAfter(Rules, EDASeason::Winter, Kept, 14.0, Slaughtered), Kept);
+	TestEqual(TEXT("And is left alone"), Slaughtered, 0);
+	TestEqual(TEXT("In summer nobody thins a coop with room"), FlockAfter(Rules, EDASeason::Summer, 7, 2.0, Slaughtered), 7);
+
+	FDAFarmRules Off = Rules;
+	Off.WinterFlockShare = 1.f;
+	TestEqual(TEXT("The rule can be turned off"), FlockAfter(Off, EDASeason::Autumn, 7, 2.0, Slaughtered), 7);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAFarmNeighbourFeedTest, "DA.Simulation.Farming.FieldWorkersFeedNeighboursHensFromSpare", DALivelihoodTests::Flags)
+bool FDAFarmNeighbourFeedTest::RunTest(const FString& Parameters)
+{
+	using namespace DAFarmingTests;
+	FWorld World;
+	const FDAFarmRules Rules = FDAFarmRules::MakeDefaults();
+	auto Run = [&](const TCHAR* HelperRole, int32 HelperGrain, const FDAFarmRules& UseRules, int32& OutLeft)
+	{
+		FDANpcSimulation Npcs;
+		const FDANpcId Owner = World.Add(Npcs, TEXT("Soldier"), TEXT("Oswin Gate"));
+		const FDANpcId Helper = World.Add(Npcs, HelperRole, TEXT("Wat Field"));
+		for (const FDANpcId Id : {Owner, Helper})
+		{
+			FDAInventory* Pack = Npcs.GetMutableInventory(Id);
+			for (const FDAFeedItem& Feed : UseRules.FeedItems)
+			{
+				Pack->RemoveItem(Feed.Item, Pack->CountItem(Feed.Item));
+			}
+		}
+		ClearFood(Npcs, Helper);
+		Npcs.GetMutableInventory(Helper)->AddItem(World, Grain, HelperGrain);
+		FDAFarmSimulation Farms;
+		Farms.AddPen(MakePen(TEXT("Coop"), TEXT("Chicken"), 4, UseRules.FindAnimal(TEXT("Chicken"))->MatureSimHours, 0.f, Owner));
+		TArray<FDAFarmEvent> Events;
+		Farms.Step(FDAFarmStepContext(World, Npcs, UseRules, EDASeason::Spring), Hour, &Events);
+		OutLeft = Npcs.FindNpc(Helper)->Inventory.CountItem(Grain);
+		return CountEvents(Events, EDAFarmEventType::Fed, Helper);
+	};
+	int32 Left = 0;
+	const int32 Keep = Rules.NeighbourFeedKeepsFood;
+	TestTrue(TEXT("A farmer with grain to spare feeds a soldier's hens"), Run(TEXT("Farmer"), Keep + 4, Rules, Left) > 0);
+	TestEqual(TEXT("But keeps their own food back"), Left, Keep);
+	TestEqual(TEXT("A farmer with none to spare does not"), Run(TEXT("Farmer"), Keep, Rules, Left), 0);
+	TestEqual(TEXT("Nor does someone who is not a field worker"), Run(TEXT("Smith"), Keep + 4, Rules, Left), 0);
+	FDAFarmRules Off = Rules;
+	Off.NeighbourFeedKeepsFood = -1;
+	TestEqual(TEXT("And the rule can be turned off"), Run(TEXT("Farmer"), Keep + 4, Off, Left), 0);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAFarmFoodFlowTest, "DA.Simulation.Farming.GrainFeedsHensAndEggsFeedTheFamily", DALivelihoodTests::Flags)
 bool FDAFarmFoodFlowTest::RunTest(const FString& Parameters)
 {

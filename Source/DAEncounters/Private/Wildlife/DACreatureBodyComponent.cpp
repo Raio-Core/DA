@@ -12,8 +12,6 @@
 #include "Engine/StaticMesh.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "Materials/MaterialInterface.h"
-#include "Misc/PackageName.h"
 #include "Wildlife/DACreatureLooks.h"
 #include "Wildlife/DAWildlifeSettings.h"
 
@@ -66,12 +64,12 @@ bool UDACreatureBodyComponent::ApplyLook(FName CreatureId, uint32 Seed)
 		return false;
 	}
 	bPropBody = Look->Mesh.IsNull(); // The moving roots: all props, no skeletal mesh.
-	if (!bPropBody && !FPackageName::DoesPackageExist(Look->Mesh.GetLongPackageName()))
+	if (bPropBody)
 	{
-		return false; // The pack isn't on this machine.
+		Body->SetRelativeLocationAndRotation(FVector(0.f, 0.f, Look->MeshHeight), FRotator(0.f, Look->MeshYaw, 0.f));
+		Body->SetRelativeScale3D(FVector(Look->Scale));
 	}
-	USkeletalMesh* MeshAsset = Look->Mesh.LoadSynchronous();
-	if (!MeshAsset && !bPropBody)
+	else if (!Look->Dress(*Body))
 	{
 		return false;
 	}
@@ -81,21 +79,8 @@ bool UDACreatureBodyComponent::ApplyLook(FName CreatureId, uint32 Seed)
 	{
 		Character->GetCapsuleComponent()->SetCapsuleSize(Look->CapsuleRadius, FMath::Max(Look->CapsuleRadius, Look->CapsuleHalfHeight));
 	}
-	if (MeshAsset)
-	{
-		Body->SetSkeletalMesh(MeshAsset);
-	}
-	Body->SetRelativeLocationAndRotation(FVector(0.f, 0.f, Look->MeshHeight), FRotator(0.f, Look->MeshYaw, 0.f));
-	Body->SetRelativeScale3D(FVector(Look->Scale));
 	// Movement smoothing on other machines puts the mesh back at this cached offset: without it, bodies float and face sideways there.
 	Character->CacheInitialMeshOffset(Body->GetRelativeLocation(), Body->GetRelativeRotation());
-	for (int32 Slot = 0; Slot < Look->Materials.Num(); ++Slot)
-	{
-		if (UMaterialInterface* Material = Look->Materials[Slot].LoadSynchronous())
-		{
-			Body->SetMaterial(Slot, Material);
-		}
-	}
 
 	// Heavier starts, stops and turns. The server's movement is what everyone sees, so this applies everywhere.
 	UCharacterMovementComponent* Movement = Character->GetCharacterMovement();
@@ -121,6 +106,7 @@ bool UDACreatureBodyComponent::ApplyLook(FName CreatureId, uint32 Seed)
 		bAnimate = false;
 		return true;
 	}
+	const USkeletalMesh* MeshAsset = Body->GetSkeletalMeshAsset();
 	FDALocomotionSet Set;
 	for (const TSoftObjectPtr<UAnimSequenceBase>& Idle : Look->IdleAnims)
 	{

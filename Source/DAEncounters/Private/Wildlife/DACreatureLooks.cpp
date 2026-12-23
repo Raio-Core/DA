@@ -2,12 +2,15 @@
 
 #include "Wildlife/DACreatureLooks.h"
 #include "Animation/AnimSequenceBase.h"
+#include "Animation/DALocomotionAnimInstance.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "DAEncounters.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "JsonObjectConverter.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 
 namespace DACreatureLooksPrivate
@@ -110,6 +113,61 @@ TSoftObjectPtr<UAnimSequenceBase> FDACreatureLook::FindAttackAnim(FName AttackNa
 	return TSoftObjectPtr<UAnimSequenceBase>();
 }
 
+bool FDACreatureLook::Dress(USkeletalMeshComponent& Body) const
+{
+	// A pack that was never copied in is normal: keep the placeholder without a load warning per animal.
+	if (Mesh.IsNull() || !FPackageName::DoesPackageExist(Mesh.GetLongPackageName()))
+	{
+		return false;
+	}
+	USkeletalMesh* MeshAsset = Mesh.LoadSynchronous();
+	if (!MeshAsset)
+	{
+		UE_LOG(LogDAEncounters, Warning, TEXT("%s: creature mesh %s did not load (is the pack in Content?)."), *GetNameSafe(Body.GetOwner()), *Mesh.ToString());
+		return false;
+	}
+	TArray<UMaterialInterface*> Loaded;
+	for (const TSoftObjectPtr<UMaterialInterface>& Material : Materials)
+	{
+		UMaterialInterface* Asset = Material.LoadSynchronous();
+		if (!Asset && bNeedsMaterials)
+		{
+			UE_LOG(LogDAEncounters, Warning, TEXT("%s: creature material %s did not load, and %s must not be worn without it."),
+				*GetNameSafe(Body.GetOwner()), *Material.ToString(), *Mesh.ToString());
+			return false;
+		}
+		Loaded.Add(Asset);
+	}
+	Body.SetSkeletalMesh(MeshAsset);
+	Body.SetRelativeLocationAndRotation(FVector(0.f, 0.f, MeshHeight), FRotator(0.f, MeshYaw, 0.f));
+	Body.SetRelativeScale3D(FVector(Scale));
+	for (int32 Slot = 0; Slot < Loaded.Num(); ++Slot)
+	{
+		if (Loaded[Slot])
+		{
+			Body.SetMaterial(Slot, Loaded[Slot]);
+		}
+	}
+	return true;
+}
+
+FDALocomotionSet FDACreatureLook::LoadLocomotion() const
+{
+	FDALocomotionSet Set;
+	for (const TSoftObjectPtr<UAnimSequenceBase>& Idle : IdleAnims)
+	{
+		if (UAnimSequenceBase* Clip = Idle.LoadSynchronous())
+		{
+			Set.Idles.Add(Clip);
+		}
+	}
+	Set.Walk = WalkAnim.LoadSynchronous();
+	Set.Run = RunAnim.LoadSynchronous();
+	Set.WalkSpeed = WalkAnimSpeed;
+	Set.RunSpeed = RunAnimSpeed;
+	return Set;
+}
+
 bool FDACreatureLooks::ParseJson(const FString& Json, FDACreatureLookSet& Out, FString& OutError)
 {
 	using namespace DACreatureLooksPrivate;
@@ -133,6 +191,11 @@ bool FDACreatureLooks::ParseJson(const FString& Json, FDACreatureLookSet& Out, F
 			if (In.Mesh.IsEmpty() && In.Props.IsEmpty())
 			{
 				OutError = FString::Printf(TEXT("A look for %s has no Mesh and no Props."), *Entry.Id);
+				return false;
+			}
+			if (In.bNeedsMaterials && In.Materials.IsEmpty())
+			{
+				OutError = FString::Printf(TEXT("A look for %s needs its materials but lists none."), *Entry.Id);
 				return false;
 			}
 			FDACreatureLook Look;
@@ -162,6 +225,7 @@ bool FDACreatureLooks::ParseJson(const FString& Json, FDACreatureLookSet& Out, F
 			{
 				Look.Materials.Add(Material.IsEmpty() ? TSoftObjectPtr<UMaterialInterface>() : TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(Material)));
 			}
+			Look.bNeedsMaterials = In.bNeedsMaterials;
 			Look.IdleAnims = Anims(In.IdleAnims);
 			Look.WalkAnim = Anim(In.WalkAnim);
 			Look.RunAnim = Anim(In.RunAnim);
