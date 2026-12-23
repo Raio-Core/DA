@@ -7,6 +7,9 @@
 #include "Economy/DAEconomyLedger.h"
 #include "DAEconomySubsystem.generated.h"
 
+/** Asks systems outside this module to add the coin they hold to a snapshot. Add to the supply figures only. */
+DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnGatherCoinSupply, FDAEconomySnapshot& /*Snapshot*/);
+
 /**
  * Server-only economy telemetry subsystem: tracks coin faucets, sinks, wages, and live coin supply,
  * and logs an hourly snapshot for balancing.
@@ -39,6 +42,9 @@ public:
 	/** Logs the current window snapshot, appends it to HourlyHistory, and resets the window. */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Economy")
 	FDAEconomySnapshot FlushHourlyLog();
+
+	/** Fires each time a snapshot is taken: town treasuries and market stalls add what they hold here. */
+	FDAOnGatherCoinSupply OnGatherCoinSupply;
 
 	const TArray<FDAEconomySnapshot>& GetHourlyHistory() const { return HourlyHistory; }
 	const FDAEconomyLedger& GetLedger() const { return Ledger; }

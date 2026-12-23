@@ -34,6 +34,10 @@ struct DAGAMEPLAY_API FDAEconomySnapshot
 	UPROPERTY(BlueprintReadOnly, Category = "Economy")
 	int64 MarketEscrowSupply = 0;
 
+	/** Coin in the common purses of settlements. */
+	UPROPERTY(BlueprintReadOnly, Category = "Economy")
+	int64 TownTreasurySupply = 0;
+
 	UPROPERTY(BlueprintReadOnly, Category = "Economy")
 	int64 MarketFeesCollected = 0;
 
@@ -50,7 +54,7 @@ struct DAGAMEPLAY_API FDAEconomySnapshot
 
 	int64 GetTotalCoinSupply() const
 	{
-		return PlayerWalletSupply + BankVaultSupply + GuildTreasurySupply + MarketEscrowSupply;
+		return PlayerWalletSupply + BankVaultSupply + GuildTreasurySupply + MarketEscrowSupply + TownTreasurySupply;
 	}
 
 	FString FormatSummary(int32 TopSources = 5) const;

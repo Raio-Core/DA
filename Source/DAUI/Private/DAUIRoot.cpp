@@ -24,6 +24,7 @@
 #include "DAUIMarketPanel.h"
 #include "DAUIQuestPanel.h"
 #include "DAUISettingsPanel.h"
+#include "DAUIStallPanel.h"
 #include "DAUITheme.h"
 #include "DAUIWidgets.h"
 #include "Economy/DAWalletComponent.h"
@@ -38,6 +39,7 @@ UDAUIRoot::UDAUIRoot(const FObjectInitializer& ObjectInitializer)
 		UDAUICharacterPanel::StaticClass(),
 		UDAUIQuestPanel::StaticClass(),
 		UDAUIMarketPanel::StaticClass(),
+		UDAUIStallPanel::StaticClass(),
 		UDAUIBankPanel::StaticClass(),
 		UDAUIMapPanel::StaticClass(),
 		UDAUIBountyPanel::StaticClass(),

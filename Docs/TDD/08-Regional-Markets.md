@@ -9,6 +9,8 @@ books, under the same rules. Nothing is replicated except what a player asks to 
 > Numbering: several open branches each add a `07-*.md`. This one is `08` to stay out of their way; renumber
 > freely when they merge.
 
+Town market stalls, where players sell crafted goods at a fixed price, are a separate system: see `17-Market-Stalls.md`.
+
 ## Pieces
 
 | Type | File | What it is |

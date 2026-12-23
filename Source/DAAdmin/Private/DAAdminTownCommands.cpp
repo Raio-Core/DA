@@ -8,6 +8,8 @@
 #include "DAAdminExtraViews.h"
 #include "Engine/World.h"
 #include "Settlements/DASettlement.h"
+#include "Stalls/DAEconomySettings.h"
+#include "Stalls/DAStallSubsystem.h"
 #include "Towns/DATownGrowthSubsystem.h"
 #include "Towns/DATownSubsystem.h"
 
@@ -127,6 +129,14 @@ namespace DAAdminTownsPrivate
 			Count.FindRef(EDATownPlotStage::Derelict), Count.FindRef(EDATownPlotStage::Ruined));
 	}
 
+	FString DescribeMarket(const UWorld* World, const UDATownSubsystem& TownsHere, FName Region)
+	{
+		const FString Purse = FString::Printf(TEXT("Treasury: %lld coin"), TownsHere.GetTreasury().GetCoins(Region));
+		const UDAStallSubsystem* Stalls = World ? World->GetSubsystem<UDAStallSubsystem>() : nullptr;
+		return Stalls ? FString::Printf(TEXT("%s. Market: %d of %d sellers"), *Purse, Stalls->GetMarket().NumSellers(Region),
+			GetDefault<UDAEconomySettings>()->Stalls.GetSellerRoom(Region)) : Purse;
+	}
+
 	UDATownSubsystem* Towns(const FDAAdminContext& Ctx)
 	{
 		return Ctx.World ? Ctx.World->GetSubsystem<UDATownSubsystem>() : nullptr;
@@ -163,7 +173,7 @@ namespace DAAdminBuiltins
 			}});
 
 		R.Register({TEXT("town"), {TEXT("settlement")}, TEXT("<region>"),
-			TEXT("One settlement in full: people by trade, food, fields, goods, deaths, averages and its land."),
+			TEXT("One settlement in full: people by trade, food, fields, goods, deaths, averages, its land, treasury and market."),
 			CatTowns, EDAAdminRole::Moderator, false,
 			[](FDAAdminContext& Ctx)
 			{
@@ -180,6 +190,7 @@ namespace DAAdminBuiltins
 				}
 				TArray<FString> Lines = DescribeTown(*Town, TownsHere->CountNow().FindRef(Town->Region));
 				Lines.Add(DescribeBuildings(Ctx.World, Town->Region));
+				Lines.Add(DescribeMarket(Ctx.World, *TownsHere, Town->Region));
 				return FDAAdminResult::Ok(DAAdminExtraViews::JoinCapped(Lines));
 			}});
 

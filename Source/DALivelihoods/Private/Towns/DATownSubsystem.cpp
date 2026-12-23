@@ -72,6 +72,22 @@ void UDATownSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 				Self->Ledger.RestoreSaved(MoveTemp(Saved));
 				return true;
 			});
+		Persistence->RegisterWorldSection(FDATownTreasury::SectionId, FDATownTreasury::SectionVersion,
+			[WeakThis](TArray<uint8>& OutData)
+			{
+				const UDATownSubsystem* Self = WeakThis.Get();
+				if (!Self)
+				{
+					return false;
+				}
+				Self->Treasury.Write(OutData);
+				return true;
+			},
+			[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+			{
+				UDATownSubsystem* Self = WeakThis.Get();
+				return Self && Self->Treasury.Read(SavedVersion, Data, OutError);
+			});
 	}
 
 	if (Settings->bTownLedgerEnabled)
