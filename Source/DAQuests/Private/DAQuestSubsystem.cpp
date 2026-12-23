@@ -2,6 +2,7 @@
 
 #include "DAQuestSubsystem.h"
 #include "DAQuestPremises.h"
+#include "World/DAChronicleSubsystem.h"
 #include "World/DAWorldNames.h"
 #include "DANpcArchetype.h"
 #include "DANpcSimulationSubsystem.h"
@@ -692,6 +693,10 @@ bool UDAQuestSubsystem::BuildDialogue(const ADAPlayerState* Player, FDANpcId Npc
 		const UDAEnemyDefinition* Def = DAEnemyPresets::FindDefinition(Enemy);
 		return (Def && !Def->DisplayName.IsEmpty()) ? Def->DisplayName.ToString() : Enemy.ToString();
 	};
+	if (const UDAChronicleSubsystem* Chronicle = UDAChronicleSubsystem::GetServer(GetWorld()))
+	{
+		Context.ChronicleLines = Chronicle->GetRecentStoriesForNpc(Record->HomeRegion, Record->FactionId, 2);
+	}
 	FDADialogueBuilder::Build(Context, GetDefault<UDAQuestSettings>()->Dialogue, Out);
 	Out.NpcTitle = Sim->GetNpcTitle(Npc).ToString();
 	return true;

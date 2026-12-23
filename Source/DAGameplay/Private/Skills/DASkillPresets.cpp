@@ -77,13 +77,27 @@ TArray<FDASkillSpec> DASkillPresets::MakeAll()
 		AddActivity(Spec, GatherPrefix, TEXT("Rock"), 80.f, 10.f);
 		AddActivity(Spec, GatherPrefix, TEXT("SaltDeposit"), 90.f, 20.f);
 		AddActivity(Spec, GatherPrefix, TEXT("IronVein"), 110.f, 35.f);
+		AddActivity(Spec, CheckPrefix, TEXT("Dowse"), 40.f);
 		AddEffect(Spec, EDASkillEffect::GatherYield, 1.f);
 		All.Add(Spec);
 	}
 	{
 		FDASkillSpec Spec = Make(TEXT("Skill_Herbalism"), TEXT("Herbalism"), TEXT("Finding and picking wild herbs."), EDASkillCategory::Gathering);
 		AddActivity(Spec, GatherPrefix, TEXT("HerbPatch"), 80.f, 10.f);
+		AddActivity(Spec, CheckPrefix, TEXT("Medicine"), 40.f);
 		AddEffect(Spec, EDASkillEffect::GatherYield, 1.f);
+		All.Add(Spec);
+	}
+
+	{
+		// Challenge comes from the lock itself; the level adds to the d20 rather than scaling anything.
+		FDASkillSpec Spec = Make(TEXT("Skill_Lockpicking"), TEXT("Lockpicking"), TEXT("Feeling out old locks. Trained by trying them, open or not."), EDASkillCategory::Other);
+		AddActivity(Spec, CheckPrefix, TEXT("Lockpick"), 90.f);
+		All.Add(Spec);
+	}
+	{
+		FDASkillSpec Spec = Make(TEXT("Skill_Haggling"), TEXT("Haggling"), TEXT("Talking a shopkeeper round. Trained by trying, won or lost."), EDASkillCategory::Other);
+		AddActivity(Spec, CheckPrefix, TEXT("Haggle"), 90.f);
 		All.Add(Spec);
 	}
 

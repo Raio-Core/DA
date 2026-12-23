@@ -52,7 +52,7 @@ protected:
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 private:
-	enum EGroup : int32 { GroupAccept = 1, GroupTurnIn = 2, GroupHireTask = 3, GroupDays = 4, GroupShopBuy = 5, GroupShopSell = 6 };
+	enum EGroup : int32 { GroupAccept = 1, GroupTurnIn = 2, GroupHireTask = 3, GroupDays = 4, GroupShopBuy = 5, GroupShopSell = 6, GroupHaggle = 7 };
 
 	UFUNCTION() void HandleSlotClicked(UDAUISlotButton* Button);
 	UFUNCTION() void HandleFarewell();
@@ -110,6 +110,8 @@ private:
 	/** The shop of the NPC in this window, as the server last sent it. */
 	FDAShopView ShopView;
 	bool bHaveShop = false;
+	/** Asked for a better price and not heard back yet. */
+	bool bHaggling = false;
 
 	EDAHireTask QuoteTask = EDAHireTask::Labour;
 	int64 QuotedWage = 0;

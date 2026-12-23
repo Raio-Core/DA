@@ -21,6 +21,8 @@ struct FDANpcRecord;
  *  - Every unit is priced on its own from a reference price: the good's BasePrice, or the regional market's last trade
  *    held inside the good's MinSell..MaxBuy band. Selling, the price climbs as the NPC's spare stock runs down;
  *    buying, the price falls as the NPC's stock fills up. A bulk deal costs the sum of its units.
+ *  - A won haggle takes a share off the total, but never past the reference price: haggled goods never sell below what
+ *    they are worth nor are bought above it, so two bargains can't be played against each other.
  *  - Coin and goods only move between the two sides: player coin into the NPC's purse, NPC coin (above its
  *    CoinReserve) to the player. Nothing is minted or destroyed.
  */
@@ -52,11 +54,11 @@ struct DALIVELIHOODS_API FDAShopLogic
 	/** What the NPC pays for one unit when it holds HeldBefore and wants up to BuyUpTo (HeldBefore < BuyUpTo). Never below 1. */
 	static int64 UnitBuyPrice(const FDANpcShopPolicy& Policy, int64 RefPrice, int32 HeldBefore, int32 BuyUpTo);
 
-	/** Total for the player buying Count units, or -1 if the NPC does not have that many to spare. */
-	static int64 QuotePlayerBuys(const FDANpcShopPolicy& Policy, const FDANpcTradeGood& Good, int64 RefPrice, int32 Held, int32 Count, bool bFriend);
+	/** Total for the player buying Count units, HagglePercent off, or -1 if the NPC does not have that many to spare. */
+	static int64 QuotePlayerBuys(const FDANpcShopPolicy& Policy, const FDANpcTradeGood& Good, int64 RefPrice, int32 Held, int32 Count, bool bFriend, int32 HagglePercent = 0);
 
-	/** Total the NPC pays for Count units, or -1 if it does not want that many. */
-	static int64 QuotePlayerSells(const FDANpcShopPolicy& Policy, const FDANpcTradeGood& Good, int64 RefPrice, int32 Held, int32 Count);
+	/** Total the NPC pays for Count units, HagglePercent on top, or -1 if it does not want that many. */
+	static int64 QuotePlayerSells(const FDANpcShopPolicy& Policy, const FDANpcTradeGood& Good, int64 RefPrice, int32 Held, int32 Count, int32 HagglePercent = 0);
 
 	/** Coin the NPC may spend buying from players: everything above its trade CoinReserve. */
 	static int64 SpendableCoins(const UDANpcArchetype& Archetype, const FDANpcRecord& Npc);
@@ -67,7 +69,7 @@ struct DALIVELIHOODS_API FDAShopLogic
 	 * total above it. Does not check hours, range or grudges: the caller does.
 	 */
 	static EDAShopResult PlayerBuys(const FDAItemCatalog& Catalog, const UDANpcArchetype& Archetype, FDANpcRecord& Npc,
-		FDAInventory& PlayerBag, int64& PlayerCoins, FName ItemId, int32 Count, int64 RefPrice, bool bFriend, int64 MaxTotal, int64& OutTotal);
+		FDAInventory& PlayerBag, int64& PlayerCoins, FName ItemId, int32 Count, int64 RefPrice, bool bFriend, int64 MaxTotal, int64& OutTotal, int32 HagglePercent = 0);
 
 	/**
 	 * The player sells Count of ItemId to Npc. On Ok: the items move from PlayerBag to Npc, and OutTotal coin moves from
@@ -75,12 +77,12 @@ struct DALIVELIHOODS_API FDAShopLogic
 	 * player's purse can take.
 	 */
 	static EDAShopResult PlayerSells(const FDAItemCatalog& Catalog, const UDANpcArchetype& Archetype, FDANpcRecord& Npc,
-		FDAInventory& PlayerBag, int64& PlayerCoins, int64 PlayerCoinRoom, FName ItemId, int32 Count, int64 RefPrice, int64 MinTotal, int64& OutTotal);
+		FDAInventory& PlayerBag, int64& PlayerCoins, int64 PlayerCoinRoom, FName ItemId, int32 Count, int64 RefPrice, int64 MinTotal, int64& OutTotal, int32 HagglePercent = 0);
 
 	/**
 	 * The shop's lines for one customer, in the archetype's order. PlayerBag may be null. MarketPrice gives the regional
-	 * market's last price for an item (0 if none) and may be empty.
+	 * market's last price for an item (0 if none) and may be empty. The percentages are the customer's bargain, if any.
 	 */
 	static void BuildEntries(const UDANpcArchetype& Archetype, const FDANpcRecord& Npc, const FDAInventory* PlayerBag, bool bFriend,
-		TFunctionRef<int64(FName)> MarketPrice, TArray<FDAShopEntry>& OutEntries);
+		TFunctionRef<int64(FName)> MarketPrice, TArray<FDAShopEntry>& OutEntries, int32 HaggleBuyPercent = 0, int32 HaggleSellPercent = 0);
 };
