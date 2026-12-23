@@ -25,14 +25,15 @@ namespace DAUISettingsLogic
 	/** Window modes in the order the screen cycles through them. */
 	DAUI_API const TArray<EWindowMode::Type>& WindowModes();
 
-	/** Frame limits offered, in frames per second; 0 means no limit. */
+	/** Frame limits offered unless UDAGraphicsPresets says otherwise, in frames per second; 0 means no limit. */
 	DAUI_API const TArray<float>& FrameLimits();
 
 	/** "60 fps" or "Unlimited". */
 	DAUI_API FText FrameLimitName(float Fps);
 
-	/** Index into FrameLimits() of the closest entry to Fps. Unlimited (0 or less) maps to the unlimited entry. */
-	DAUI_API int32 FrameLimitIndex(float Fps);
+	/** Index into Limits of the closest entry to Fps. Unlimited (0 or less) maps to the unlimited entry, or the last one if there is none. */
+	DAUI_API int32 FrameLimitIndex(const TArray<float>& Limits, float Fps);
+	inline int32 FrameLimitIndex(float Fps) { return FrameLimitIndex(FrameLimits(), Fps); }
 
 	/** Volume as a whole percentage, "80%". Input is clamped to 0..1. */
 	DAUI_API FText Percent(float Value01);

@@ -3,6 +3,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DAGraphicsPresets.h"
+#include "DAGraphicsSubsystem.h"
 #include "DAUIUserPrefs.h"
 #include "DAUIWidgets.h"
 #include "GenericPlatform/GenericWindow.h"
@@ -15,8 +17,8 @@ class UWidgetSwitcher;
 
 /**
  * Settings (Esc when nothing else is open): Graphics, Audio, Controls and Interface.
- * Graphics edits a draft of the engine's UGameUserSettings and applies it on Apply; Auto-detect runs the engine's
- * hardware benchmark. Audio applies at once (see DAUIAudio). Controls rebinds the screen hotkeys and, when the project
+ * Graphics edits a draft and applies it on Apply: the engine's UGameUserSettings plus the upscaler and graphics card.
+ * Presets, frame limits and Auto-detect come from UDAGraphicsPresets. Audio applies at once (see DAUIAudio). Controls rebinds the screen hotkeys and, when the project
  * turns on Enhanced Input user settings, every player-mappable action. Interface holds the HUD toggles (nameplates,
  * greetings, minimap, quest tracker) and d20 rolls. Everything is per machine; nothing reaches the server.
  */
@@ -42,10 +44,10 @@ protected:
 private:
 	enum ESection : int32 { SectionGraphics, SectionAudio, SectionControls, SectionInterface, SectionCount };
 
-	/** Every cycler row. Graphics quality rows run from RowViewDistance to RowReflections in FGraphicsDraft::Levels order. */
+	/** Every cycler row. Graphics quality rows run from RowViewDistance to RowReflections in FDAGraphicsLevels order. */
 	enum ERow : int32
 	{
-		RowQuality, RowWindowMode, RowResolution, RowResScale, RowVSync, RowFrameLimit,
+		RowQuality, RowCard, RowWindowMode, RowResolution, RowUpscaler, RowResScale, RowVSync, RowFrameLimit,
 		RowViewDistance, RowShadows, RowTextures, RowEffects, RowAntiAliasing, RowPostProcess, RowFoliage, RowShading, RowGlobalIllumination, RowReflections,
 		RowMaster, RowMusic, RowSfx, RowAmbient, RowVoice,
 		RowTracker, RowGuide, RowNameplates, RowGreetings, RowMinimap, RowDice,
@@ -61,13 +63,16 @@ private:
 
 	struct FGraphicsDraft
 	{
-		int32 Overall = 2;
+		/** What the presets set: quality levels, render scale, upscaler. */
+		FDAGraphicsChoices Choices;
+		/** Index into the presets, INDEX_NONE = Custom. */
+		int32 Preset = INDEX_NONE;
+		/** Index into Cards, INDEX_NONE = automatic. */
+		int32 Card = INDEX_NONE;
 		EWindowMode::Type WindowMode = EWindowMode::WindowedFullscreen;
 		FIntPoint Resolution = FIntPoint(1920, 1080);
-		float ResolutionScale = 100.f;
 		bool bVSync = false;
 		float FrameLimit = 0.f;
-		int32 Levels[NumLevels] = {};
 	};
 
 	/** One player-mappable Enhanced Input action, as listed on the Controls page. */
@@ -88,6 +93,8 @@ private:
 	void AddCyclerRow(UWidgetTree& Tree, UVerticalBox* Into, ERow Row, const FText& Label);
 	void AddHeading(UWidgetTree& Tree, UVerticalBox* Into, const FText& Label);
 	void ReadGraphics();
+	/** Something in Draft.Choices changed: names the preset again and lights up Apply. */
+	void ChoicesChanged();
 	void StepRow(ERow Row, int32 Step);
 	void RefreshValues();
 	FText ValueFor(ERow Row) const;
@@ -109,6 +116,7 @@ private:
 	FGraphicsDraft Draft;
 	bool bGraphicsDirty = false;
 	TArray<FIntPoint> Resolutions;
+	TArray<FDAGraphicsCard> Cards;
 	TArray<FInputRow> InputRows;
 	int32 CurrentSection = SectionGraphics;
 	ECapture Capture = ECapture::None;

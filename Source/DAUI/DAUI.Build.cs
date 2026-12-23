@@ -31,5 +31,13 @@ public class DAUI : ModuleRules
 			"DAAudio",
 			"EnhancedInput",
 		});
+
+		// Graphics card name and memory, for picking a preset.
+		PrivateDependencyModuleNames.Add("RHI");
+		if (Target.Platform.IsInGroup(UnrealPlatformGroup.Windows))
+		{
+			// Lists the graphics cards on the settings screen.
+			PublicSystemLibraries.Add("dxgi.lib");
+		}
 	}
 }

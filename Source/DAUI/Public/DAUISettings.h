@@ -9,6 +9,7 @@
 
 class UDAUITheme;
 class UDAUIPartyFrame;
+class UDAGraphicsPresets;
 class UTexture2D;
 class USoundClass;
 class USoundMix;
@@ -37,6 +38,10 @@ public:
 	/** The look of the screens. Unset or missing uses the plain built-in look. */
 	UPROPERTY(Config, EditAnywhere, Category = "Theme", meta = (AllowedClasses = "/Script/DAUI.DAUITheme"))
 	TSoftObjectPtr<UDAUITheme> Theme;
+
+	/** Graphics presets, frame limits and auto-detect rules. Unset or missing uses the built-in ones. */
+	UPROPERTY(Config, EditAnywhere, Category = "Graphics", meta = (AllowedClasses = "/Script/DAUI.DAGraphicsPresets"))
+	TSoftObjectPtr<UDAGraphicsPresets> GraphicsPresets;
 
 	/** The party frame on the HUD. Set a Blueprint subclass of DAUIPartyFrame to restyle it; unset uses the C++ one. */
 	UPROPERTY(Config, EditAnywhere, Category = "HUD")
