@@ -22,7 +22,7 @@ FPrimaryAssetId UDAEnemyDefinition::GetPrimaryAssetId() const
 FDADamageResistances UDAEnemyDefinition::GetTotalResistances() const
 {
 	const FName Names[] = {GetEnemyId(), bRootrotTouched ? DAEnemyPresets::RootrotFaction : FName(), Faction};
-	return FDADamageRules::CreatureResistances(ArmourClass, Names, Resistances, FDADamageTypeSettings::Get());
+	return FDADamageRules::CreatureResistances(ArmourClass, BodySurface, Names, Resistances, FDADamageTypeSettings::Get());
 }
 
 FString UDAEnemyDefinition::Validate() const

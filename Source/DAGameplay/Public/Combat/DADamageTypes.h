@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/DataTable.h"
 #include "GameplayTagContainer.h"
 #include "Items/DAWeaponTypes.h"
 #include "DADamageTypes.generated.h"
@@ -11,10 +12,11 @@ class FDAItemCatalog;
 
 /**
  * Percent of each damage type turned aside. 50 = half gets through, 0 = all of it, -25 = a quarter more than all of it.
- * Used for armour classes, single items, kinds of creature and single enemies; what applies to one target adds up.
+ * Used for armour classes, bodies, single items, kinds of creature and single enemies; what applies to one target adds up.
+ * A table row base only so that FDAResistanceRow gets one column a type.
  */
 USTRUCT(BlueprintType)
-struct DAGAMEPLAY_API FDADamageResistances
+struct DAGAMEPLAY_API FDADamageResistances : public FTableRowBase
 {
 	GENERATED_BODY()
 
@@ -47,14 +49,28 @@ struct DAGAMEPLAY_API FDADamageResistances
 	void Add(const FDADamageResistances& Other, float Scale = 1.f);
 };
 
-/** One damage type: how hard it hits overall, and what a weapon of this type does on the side. */
+/**
+ * A row of the armour, body and creature resistance tables. What the row's name must be depends on the table, see
+ * FDADamageTypeSettings.
+ */
 USTRUCT(BlueprintType)
-struct DAGAMEPLAY_API FDADamageTypeRow
+struct DAGAMEPLAY_API FDAResistanceRow : public FDADamageResistances
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Damage Type")
-	EDADamageType Type = EDADamageType::Slash;
+	/** For whoever tunes the table. The game ignores it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resistances")
+	FString Notes;
+};
+
+/**
+ * A row of the damage type table: how hard the type hits overall, and what a weapon of this type does on the side.
+ * The row's name is the type as the code spells it: Slash, Pierce, Blunt, Arcane, Fire, Cold, Rot.
+ */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDADamageTypeRow : public FTableRowBase
+{
+	GENERATED_BODY()
 
 	/** Multiplies all damage of this type, whoever deals it. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Damage Type", meta = (ClampMin = "0.0", ClampMax = "5.0"))
@@ -92,20 +108,6 @@ struct DAGAMEPLAY_API FDAWeaponDamageRow
 	float MinorShare = 0.f;
 };
 
-/** What one class of armour turns aside where it covers the body. */
-USTRUCT(BlueprintType)
-struct DAGAMEPLAY_API FDAArmourResistanceRow
-{
-	GENERATED_BODY()
-
-	/** None = bare skin, and any part of the body with no armour on it. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Armour")
-	EDAArmourClass Armour = EDAArmourClass::None;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Armour", meta = (ShowOnlyInnerProperties))
-	FDADamageResistances Resistances;
-};
-
 /** How much of the body gear in one slot covers. */
 USTRUCT(BlueprintType)
 struct DAGAMEPLAY_API FDAArmourCoverageRow
@@ -120,25 +122,9 @@ struct DAGAMEPLAY_API FDAArmourCoverageRow
 	float Coverage = 0.f;
 };
 
-/** What a kind of creature resists by nature, on top of its armour class (hide, mail, plate). */
-USTRUCT(BlueprintType)
-struct DAGAMEPLAY_API FDACreatureResistanceRow
-{
-	GENERATED_BODY()
-
-	/**
-	 * An enemy ID (Enemy_Skeleton) or an enemy faction (Undead, Rootrot, Wildlife). An ID's row replaces its faction's.
-	 * Anything touched by the Rootrot uses the Rootrot row unless its ID has one.
-	 */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Creature")
-	FName Creature;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Creature", meta = (ShowOnlyInnerProperties))
-	FDADamageResistances Resistances;
-};
-
 /**
- * Project Settings > Game > DarkAge Combat > Damage Types. The constructor fills in the game's starting numbers.
+ * Project Settings > Game > DarkAge Combat > Damage Types. The numbers for types, armour, bodies and creatures come from
+ * four data tables named there; the constructor fills in the starting numbers, used until the tables exist.
  * Weapons take their types when the item catalog loads and gear its resistances when it is put on, so restart play after a change.
  */
 USTRUCT(BlueprintType)
@@ -148,6 +134,7 @@ struct DAGAMEPLAY_API FDADamageTypeSettings
 
 	FDADamageTypeSettings();
 
+	/** The project's settings with its data tables read in. Game thread only; don't keep the reference. */
 	static const FDADamageTypeSettings& Get();
 
 	/** Off = the type of a blow changes nothing: no resistances, no weaknesses, no scales. */
@@ -162,6 +149,10 @@ struct DAGAMEPLAY_API FDADamageTypeSettings
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Damage Types", meta = (EditCondition = "bDamageTypesMatter"))
 	bool bEnemyAttacksHaveTypes = true;
 
+	/** Off = what a body is made of (flesh, hide, bone, wood) resists nothing. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Damage Types", meta = (EditCondition = "bDamageTypesMatter"))
+	bool bBodiesResist = true;
+
 	/** A target's total resistance to a type is kept between these. Below 100, so nothing is ever immune. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Damage Types", meta = (ClampMin = "0.0", ClampMax = "100.0"))
 	float MaxResistance = 85.f;
@@ -170,30 +161,55 @@ struct DAGAMEPLAY_API FDADamageTypeSettings
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Damage Types", meta = (ClampMin = "-100.0", ClampMax = "0.0"))
 	float MinResistance = -100.f;
 
-	/** One row for each damage type. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Damage Types", meta = (TitleProperty = "Type"))
-	TArray<FDADamageTypeRow> Types;
+	/** Damage types. Rows: Slash, Pierce, Blunt, Arcane, Fire, Cold, Rot. A row left out keeps its starting numbers. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Damage Types|Tables", meta = (RequiredAssetDataTags = "RowStructure=/Script/DAGameplay.DADamageTypeRow"))
+	TSoftObjectPtr<UDataTable> TypeTable;
+
+	/**
+	 * Armour classes. Rows: Bare (skin, and any part of the body with no armour on it), Cloth, Leather (animal hides too), Mail,
+	 * Plate. A row left out keeps its starting numbers.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Damage Types|Tables", meta = (RequiredAssetDataTags = "RowStructure=/Script/DAGameplay.DAResistanceRow"))
+	TSoftObjectPtr<UDataTable> ArmourTable;
+
+	/** What bodies are made of, under any armour. Rows: Flesh, Hide, Bone, Wood. A row left out keeps its starting numbers. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Damage Types|Tables", meta = (RequiredAssetDataTags = "RowStructure=/Script/DAGameplay.DAResistanceRow"))
+	TSoftObjectPtr<UDataTable> BodyTable;
+
+	/**
+	 * Kinds of creature, on top of their armour class and body. Rows are enemy IDs (Enemy_Skeleton) or factions (Undead, Rootrot);
+	 * an ID's row replaces its faction's. Anything touched by the Rootrot uses the Rootrot row unless its ID has one.
+	 * The table replaces the starting list as a whole, so a row can be deleted.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Damage Types|Tables", meta = (RequiredAssetDataTags = "RowStructure=/Script/DAGameplay.DAResistanceRow"))
+	TSoftObjectPtr<UDataTable> CreatureTable;
 
 	/** One row for each kind of weapon. Applies to code and world-content weapons; a weapon asset has its own types. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Damage Types", meta = (TitleProperty = "Kind"))
 	TArray<FDAWeaponDamageRow> Weapons;
 
-	/** One row for each armour class. An item can add its own resistances to its class's. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Damage Types", meta = (TitleProperty = "Armour"))
-	TArray<FDAArmourResistanceRow> ArmourResistances;
-
 	/** Which slots cover how much. A slot not listed covers nothing (shields work through the guard instead). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Damage Types", meta = (TitleProperty = "Slot"))
 	TArray<FDAArmourCoverageRow> ArmourCoverage;
 
-	/** Natural resistances by enemy ID or faction. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Damage Types", meta = (TitleProperty = "Creature"))
-	TArray<FDACreatureResistanceRow> CreatureResistances;
+	// What the tables hold, by row. Not saved with the project settings: the tables are the only place to tune them.
+	TMap<EDADamageType, FDADamageTypeRow> Types;
+	TMap<EDAArmourClass, FDADamageResistances> ArmourResistances;
+	TMap<EDABodySurface, FDADamageResistances> BodyResistances;
+	TMap<FName, FDADamageResistances> CreatureResistances;
+
+	/**
+	 * Reads the tables over what is held now. A null table changes nothing. A table of another row type and rows whose
+	 * name means nothing are logged and skipped.
+	 */
+	void ReadTables(const UDataTable* TypeRows, const UDataTable* ArmourRows, const UDataTable* BodyRows, const UDataTable* CreatureRows);
 
 	const FDADamageTypeRow* FindType(EDADamageType Type) const;
 	const FDAWeaponDamageRow* FindWeapon(EDAWeaponKind Kind) const;
 	/** A missing row resists nothing. */
 	FDADamageResistances GetArmour(EDAArmourClass Armour) const;
+	/** Nothing while bBodiesResist is off. */
+	FDADamageResistances GetBody(EDABodySurface Body) const;
 	float GetCoverage(const FGameplayTag& EquipSlot) const;
 };
 
@@ -220,9 +236,9 @@ struct DAGAMEPLAY_API FDADamageRules
 	static FDADamageResistances WornResistances(const FDAItemCatalog& Catalog, TConstArrayView<FName> ItemIds, const FDADamageTypeSettings& Settings);
 
 	/**
-	 * What an enemy resists: its armour class over the whole body, the first of Names with a row in the creature table
-	 * (most specific first), and its own.
+	 * What an enemy resists: its armour class over the whole body, what that body is made of, the first of Names with a row
+	 * in the creature table (most specific first), and its own.
 	 */
-	static FDADamageResistances CreatureResistances(EDAArmourClass Armour, TConstArrayView<FName> Names,
+	static FDADamageResistances CreatureResistances(EDAArmourClass Armour, EDABodySurface Body, TConstArrayView<FName> Names,
 		const FDADamageResistances& Own, const FDADamageTypeSettings& Settings);
 };

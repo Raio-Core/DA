@@ -28,27 +28,35 @@ damage as a minor one: a sword's point, an axe's weight. A target resists each t
 
 `damage x [(1 - minor share) x (1 - resistance to primary) + minor share x (1 - resistance to minor)]`
 
-Everything is in Project Settings > Game > **DarkAge Combat > Damage Types** (`FDADamageTypeSettings`):
+The numbers are in four data tables in `/Game/DarkAge/Combat`, one column per damage type, with a notes column:
 
-| Table | What it sets |
-|---|---|
-| Types | A damage scale for each type, and the minor type of weapons that break their kind's habit (a mace is an axe that bludgeons) |
-| Weapons | Primary type, minor type and minor share for each weapon kind |
-| Armour Resistances | What each armour class resists. `None` is bare skin |
-| Armour Coverage | How much of the body each slot decides: chest 60%, head and legs 15% each, hands and feet 5% each |
-| Creature Resistances | By enemy ID or faction. An ID's row replaces its faction's |
+| Table | Rows | What it sets |
+|---|---|---|
+| `DT_DamageTypes` | Slash, Pierce, Blunt, Arcane, Fire, Cold, Rot | A damage scale, and the minor type of weapons that break their kind's habit (a mace is an axe that bludgeons) |
+| `DT_ArmourResistances` | Bare, Cloth, Leather, Mail, Plate | What each armour class resists. `Bare` is skin; animal hides count as Leather, a bear's as Mail |
+| `DT_BodyResistances` | Flesh, Hide, Bone, Wood | What the body itself resists, under any armour (`BodySurface`, the same setting that picks hit effects) |
+| `DT_CreatureResistances` | Enemy IDs and factions | What one enemy or faction resists on top. An ID's row replaces its faction's |
 
-The switches above the tables turn off damage types, minor types, or types on enemy attacks. Total resistance stays between
-`MinResistance` (-100) and `MaxResistance` (85), so nothing is immune.
+`scripts/editor/build_damage_tables.py` makes them from `Data/Combat/*.csv` and never touches a table that exists. Until then the
+same numbers in `FDADamageTypeSettings`' constructor are used. After that the tables are what counts: change a starting number in
+the CSV and the constructor together (a test compares them). A missing row in the first three tables keeps its starting numbers;
+the creature table is used exactly as it is.
+
+Project Settings > Game > **DarkAge Combat > Damage Types** names the tables and holds the rest: the types of each weapon kind, how
+much of the body each slot covers (chest 60%, head and legs 15% each, hands and feet 5% each), the lowest and highest total
+resistance (-100 and 85, so nothing is immune), and switches for damage types, minor types, types on enemy attacks and body
+resistances.
 
 - **Worn armour** adds up piece by piece: each piece's class over the part it covers, bare skin over the rest, plus the item's own
-  `Resistances` in full. The *heaviest* piece still sets speed and dodge cost. Shields cover nothing here: the guard is their job.
-- **Creatures** add their armour class over the whole body, their row in the creature table and `Resistances` on the definition.
-  Anything `bRootrotTouched` uses the `Rootrot` row unless its ID has one.
+  `Resistances` in full, plus the wearer's body (Flesh). The *heaviest* piece still sets speed and dodge cost. Shields cover nothing
+  here: the guard is their job.
+- **Creatures** add their armour class over the whole body, what that body is made of, their row in the creature table and
+  `Resistances` on the definition. Anything `bRootrotTouched` uses the `Rootrot` row unless its ID has one.
 - **Weapon and enemy assets** carry their own types (`Weapon`, each entry in `Attacks`). The code presets' attacks get theirs by
   name from `DAEnemyDamageTypes`; whatever the Rootrot has touched also deals a quarter of its damage as rot.
 - World items may give `MinorDamageType`, `MinorDamageShare` and `Resistances` in `Items.json`.
-- Weapons take their types when the item catalog loads and gear its resistances when it is put on: restart play after a change.
+- An edited table counts from the next blow for damage scales. Weapons take their types when the item catalog loads, gear its
+  resistances when it is put on and enemies theirs when they spawn: restart play to see those.
 
 In code: `FDADamageRules` has the maths, the server keeps the result on the target (`SetDamageResistances`), and
 `UDAExecCalc_Damage` applies it. Tests: `DA.Gameplay.Combat.DamageTypes.*`, `DA.Encounters.DamageTypes.*`.

@@ -145,13 +145,13 @@ public:
 	float ChaseSpeed = 450.f;
 
 	/**
-	 * Its own resistances, on top of its armour class and its row in the creature table (by enemy ID or faction,
-	 * Project Settings > DarkAge Combat > Damage Types).
+	 * Its own resistances, on top of its armour class, its body and its row in the creature table (by enemy ID or faction,
+	 * DT_CreatureResistances).
 	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats")
 	FDADamageResistances Resistances;
 
-	/** Everything it resists: armour class, creature table and its own. */
+	/** Everything it resists: armour class, body, creature table and its own. */
 	FDADamageResistances GetTotalResistances() const;
 
 	// ---- Behaviour ----

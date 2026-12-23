@@ -2,9 +2,70 @@
 
 #include "Combat/DADamageTypes.h"
 #include "Combat/DACombatSettings.h"
+#include "Combat/DADamageTableSubsystem.h"
+#include "DAGameplay.h"
+#include "Engine/Engine.h"
 #include "Items/DAEquipmentTags.h"
 #include "Items/DAItemDefinition.h"
 #include "Items/DAItemTypes.h"
+
+namespace DADamageTypesPrivate
+{
+	TSoftObjectPtr<UDataTable> TableAt(const TCHAR* Path)
+	{
+		return TSoftObjectPtr<UDataTable>(FSoftObjectPath(Path));
+	}
+
+	template <typename RowType>
+	bool HoldsRows(const UDataTable* Table)
+	{
+		if (!Table)
+		{
+			return false;
+		}
+		if (Table->GetRowStruct() && Table->GetRowStruct()->IsChildOf(RowType::StaticStruct()))
+		{
+			return true;
+		}
+		UE_LOG(LogDAGameplay, Warning, TEXT("Damage table %s does not hold rows of type %s and is ignored."), *Table->GetPathName(), *RowType::StaticStruct()->GetName());
+		return false;
+	}
+
+	/** Reads rows named after the values of an enum. */
+	template <typename RowType, typename KeyType, typename ValueType>
+	void ReadByEnum(const UDataTable* Table, TMap<KeyType, ValueType>& Out, TFunctionRef<TOptional<KeyType>(FName)> FindKey)
+	{
+		if (!HoldsRows<RowType>(Table))
+		{
+			return;
+		}
+		Table->ForeachRow<RowType>(TEXT("Damage tables"), [Table, &Out, &FindKey](const FName& RowName, const RowType& Row)
+		{
+			if (const TOptional<KeyType> Key = FindKey(RowName))
+			{
+				Out.Add(Key.GetValue(), Row);
+			}
+			else
+			{
+				UE_LOG(LogDAGameplay, Warning, TEXT("Damage table %s: nothing is called '%s', row ignored."), *Table->GetPathName(), *RowName.ToString());
+			}
+		});
+	}
+
+	template <typename KeyType>
+	TOptional<KeyType> EnumByName(FName RowName)
+	{
+		const int64 Value = StaticEnum<KeyType>()->GetValueByNameString(RowName.ToString());
+		return Value == INDEX_NONE ? TOptional<KeyType>() : TOptional<KeyType>(static_cast<KeyType>(Value));
+	}
+
+	TOptional<EDAArmourClass> ArmourByName(FName RowName)
+	{
+		// A table row can't be called None.
+		static const FName Bare(TEXT("Bare"));
+		return RowName == Bare ? TOptional<EDAArmourClass>(EDAArmourClass::None) : EnumByName<EDAArmourClass>(RowName);
+	}
+}
 
 FDADamageResistances FDADamageResistances::Make(float InSlash, float InPierce, float InBlunt, float InArcane, float InFire, float InCold, float InRot)
 {
@@ -47,10 +108,16 @@ void FDADamageResistances::Add(const FDADamageResistances& Other, float Scale)
 
 FDADamageTypeSettings::FDADamageTypeSettings()
 {
+	// Made from Data/Combat/*.csv by scripts/editor/build_damage_tables.py. The numbers below are the same as in those files.
+	using DADamageTypesPrivate::TableAt;
+	TypeTable = TableAt(TEXT("/Game/DarkAge/Combat/DT_DamageTypes.DT_DamageTypes"));
+	ArmourTable = TableAt(TEXT("/Game/DarkAge/Combat/DT_ArmourResistances.DT_ArmourResistances"));
+	BodyTable = TableAt(TEXT("/Game/DarkAge/Combat/DT_BodyResistances.DT_BodyResistances"));
+	CreatureTable = TableAt(TEXT("/Game/DarkAge/Combat/DT_CreatureResistances.DT_CreatureResistances"));
+
 	auto AddType = [this](EDADamageType Type, EDADamageType Minor, float Share)
 	{
-		FDADamageTypeRow& Row = Types.AddDefaulted_GetRef();
-		Row.Type = Type;
+		FDADamageTypeRow& Row = Types.Add(Type);
 		Row.MinorType = Minor;
 		Row.MinorShare = Share;
 	};
@@ -80,9 +147,7 @@ FDADamageTypeSettings::FDADamageTypeSettings()
 
 	auto AddArmour = [this](EDAArmourClass Armour, const FDADamageResistances& Resistances)
 	{
-		FDAArmourResistanceRow& Row = ArmourResistances.AddDefaulted_GetRef();
-		Row.Armour = Armour;
-		Row.Resistances = Resistances;
+		ArmourResistances.Add(Armour, Resistances);
 	};
 	//                                                                Slash  Pierce  Blunt  Arcane  Fire   Cold    Rot
 	AddArmour(EDAArmourClass::None,    FDADamageResistances::Make(-15.f,   0.f,  10.f,   0.f,   0.f, -10.f,   0.f));
@@ -90,6 +155,15 @@ FDADamageTypeSettings::FDADamageTypeSettings()
 	AddArmour(EDAArmourClass::Leather, FDADamageResistances::Make(  0.f, -10.f,   0.f,   0.f,  10.f,  15.f,  10.f));
 	AddArmour(EDAArmourClass::Mail,    FDADamageResistances::Make( 30.f,   0.f, -10.f,   0.f,   5.f,  -5.f,  10.f));
 	AddArmour(EDAArmourClass::Plate,   FDADamageResistances::Make( 50.f,  30.f, -20.f,   0.f,  10.f, -15.f,  20.f));
+
+	// Flesh burns and festers (cuts and cold are bare skin's business, above). Fur is warm and catches fire. Points pass between
+	// bare bones, weight breaks them, and there is nothing on them to rot or freeze. Wood splits under an edge but has nothing
+	// vital to stab.
+	//                                                                     Slash  Pierce  Blunt  Arcane  Fire   Cold    Rot
+	BodyResistances.Add(EDABodySurface::Flesh, FDADamageResistances::Make(  0.f,   0.f,   0.f,   0.f, -10.f,   0.f, -10.f));
+	BodyResistances.Add(EDABodySurface::Hide,  FDADamageResistances::Make(  0.f,   0.f,   0.f,   0.f, -15.f,  20.f,   0.f));
+	BodyResistances.Add(EDABodySurface::Bone,  FDADamageResistances::Make( 20.f,  50.f, -25.f,   0.f,   0.f,  60.f,  75.f));
+	BodyResistances.Add(EDABodySurface::Wood,  FDADamageResistances::Make(-10.f,  25.f,  20.f,   0.f, -10.f,   0.f,  10.f));
 
 	auto AddCoverage = [this](const FGameplayTag& Slot, float Coverage)
 	{
@@ -105,36 +179,45 @@ FDADamageTypeSettings::FDADamageTypeSettings()
 
 	auto AddCreature = [this](const TCHAR* Creature, const FDADamageResistances& Resistances)
 	{
-		FDACreatureResistanceRow& Row = CreatureResistances.AddDefaulted_GetRef();
-		Row.Creature = FName(Creature);
-		Row.Resistances = Resistances;
+		CreatureResistances.Add(FName(Creature), Resistances);
 	};
-	// Factions. Fire drives the Rootrot down and edges cut roots; it has nothing to fear from rot.
+	// On top of the body. Fire drives the Rootrot down and edges cut roots; it has nothing to fear from rot.
 	//                                                                     Slash  Pierce  Blunt  Arcane  Fire   Cold    Rot
 	AddCreature(TEXT("Rootrot"),              FDADamageResistances::Make(-10.f,  15.f,   0.f,   0.f, -40.f,   0.f,  75.f));
 	AddCreature(TEXT("Undead"),               FDADamageResistances::Make(  0.f,  25.f,   0.f,   0.f, -20.f,  50.f,  50.f));
-	AddCreature(TEXT("Beasts"),               FDADamageResistances::Make(  0.f,   0.f,   0.f,   0.f, -15.f,  25.f,   0.f));
-	AddCreature(TEXT("Wildlife"),             FDADamageResistances::Make(  0.f,   0.f,   0.f,   0.f, -15.f,  20.f,   0.f));
-	// Bare bones: points pass between them, weight breaks them, and there is no flesh to rot or freeze.
-	AddCreature(TEXT("Enemy_Skeleton"),       FDADamageResistances::Make( 35.f,  50.f, -35.f,   0.f,   0.f,  60.f,  75.f));
-	AddCreature(TEXT("Enemy_Barrow_Warrior"), FDADamageResistances::Make( 20.f,  50.f, -25.f,   0.f,   0.f,  60.f,  75.f));
-	AddCreature(TEXT("Boss_BarrowWight"),     FDADamageResistances::Make( 10.f,  35.f, -10.f,   0.f, -25.f,  75.f,  60.f));
-	// All root, no beast: nothing vital to stab.
-	AddCreature(TEXT("Enemy_Rootrot_Runner"),   FDADamageResistances::Make(-20.f, 40.f,  20.f,   0.f, -50.f,   0.f,  85.f));
-	AddCreature(TEXT("Enemy_Rootrot_Rejoined"), FDADamageResistances::Make(-20.f, 40.f,  20.f,   0.f, -50.f,   0.f,  85.f));
-	AddCreature(TEXT("Boss_GraftKnot"),         FDADamageResistances::Make(-20.f, 40.f,  20.f,   0.f, -50.f,   0.f,  85.f));
+	// Their bones say the rest, so these replace the Undead row with little or nothing.
+	AddCreature(TEXT("Enemy_Skeleton"),       FDADamageResistances::Make( 15.f,   0.f, -10.f,   0.f,   0.f,   0.f,   0.f));
+	AddCreature(TEXT("Enemy_Barrow_Warrior"), FDADamageResistances::Make(  0.f,   0.f,   0.f,   0.f,   0.f,   0.f,   0.f));
+	AddCreature(TEXT("Boss_BarrowWight"),     FDADamageResistances::Make( 10.f,  35.f, -10.f,   0.f, -15.f,  75.f,  70.f));
 	// He walks out of his own fires.
-	AddCreature(TEXT("Boss_PyreWarden"),      FDADamageResistances::Make(  0.f,   0.f,   0.f,   0.f,  60.f, -20.f,   0.f));
+	AddCreature(TEXT("Boss_PyreWarden"),      FDADamageResistances::Make(  0.f,   0.f,   0.f,   0.f,  70.f, -20.f,   0.f));
 }
 
 const FDADamageTypeSettings& FDADamageTypeSettings::Get()
 {
-	return GetDefault<UDACombatSettings>()->DamageTypes;
+	UDADamageTableSubsystem* Tables = GEngine ? GEngine->GetEngineSubsystem<UDADamageTableSubsystem>() : nullptr;
+	return Tables ? Tables->GetSettings() : GetDefault<UDACombatSettings>()->DamageTypes;
+}
+
+void FDADamageTypeSettings::ReadTables(const UDataTable* TypeRows, const UDataTable* ArmourRows, const UDataTable* BodyRows, const UDataTable* CreatureRows)
+{
+	using namespace DADamageTypesPrivate;
+	ReadByEnum<FDADamageTypeRow, EDADamageType>(TypeRows, Types, &EnumByName<EDADamageType>);
+	ReadByEnum<FDAResistanceRow, EDAArmourClass>(ArmourRows, ArmourResistances, &ArmourByName);
+	ReadByEnum<FDAResistanceRow, EDABodySurface>(BodyRows, BodyResistances, &EnumByName<EDABodySurface>);
+	if (HoldsRows<FDAResistanceRow>(CreatureRows))
+	{
+		CreatureResistances.Reset();
+		CreatureRows->ForeachRow<FDAResistanceRow>(TEXT("Damage tables"), [this](const FName& RowName, const FDAResistanceRow& Row)
+		{
+			CreatureResistances.Add(RowName, Row);
+		});
+	}
 }
 
 const FDADamageTypeRow* FDADamageTypeSettings::FindType(EDADamageType Type) const
 {
-	return Types.FindByPredicate([Type](const FDADamageTypeRow& Row) { return Row.Type == Type; });
+	return Types.Find(Type);
 }
 
 const FDAWeaponDamageRow* FDADamageTypeSettings::FindWeapon(EDAWeaponKind Kind) const
@@ -144,8 +227,12 @@ const FDAWeaponDamageRow* FDADamageTypeSettings::FindWeapon(EDAWeaponKind Kind) 
 
 FDADamageResistances FDADamageTypeSettings::GetArmour(EDAArmourClass Armour) const
 {
-	const FDAArmourResistanceRow* Found = ArmourResistances.FindByPredicate([Armour](const FDAArmourResistanceRow& Row) { return Row.Armour == Armour; });
-	return Found ? Found->Resistances : FDADamageResistances();
+	return ArmourResistances.FindRef(Armour);
+}
+
+FDADamageResistances FDADamageTypeSettings::GetBody(EDABodySurface Body) const
+{
+	return bBodiesResist ? BodyResistances.FindRef(Body) : FDADamageResistances();
 }
 
 float FDADamageTypeSettings::GetCoverage(const FGameplayTag& EquipSlot) const
@@ -229,18 +316,18 @@ FDADamageResistances FDADamageRules::WornResistances(const FDAItemCatalog& Catal
 	return Out;
 }
 
-FDADamageResistances FDADamageRules::CreatureResistances(EDAArmourClass Armour, TConstArrayView<FName> Names,
+FDADamageResistances FDADamageRules::CreatureResistances(EDAArmourClass Armour, EDABodySurface Body, TConstArrayView<FName> Names,
 	const FDADamageResistances& Own, const FDADamageTypeSettings& Settings)
 {
 	FDADamageResistances Out = Settings.GetArmour(Armour);
+	Out.Add(Settings.GetBody(Body));
 	Out.Add(Own);
 	for (const FName Name : Names)
 	{
-		const FDACreatureResistanceRow* Found = Name.IsNone() ? nullptr
-			: Settings.CreatureResistances.FindByPredicate([Name](const FDACreatureResistanceRow& Row) { return Row.Creature == Name; });
+		const FDADamageResistances* Found = Name.IsNone() ? nullptr : Settings.CreatureResistances.Find(Name);
 		if (Found)
 		{
-			Out.Add(Found->Resistances);
+			Out.Add(*Found);
 			break;
 		}
 	}

@@ -541,7 +541,10 @@ void UDAEquipmentComponent::UpdateArmourTag()
 	}
 	if (UDAAbilitySystemComponent* Fighter = Cast<UDAAbilitySystemComponent>(ASC))
 	{
-		Fighter->SetDamageResistances(FDADamageRules::WornResistances(*Catalog, Worn, FDADamageTypeSettings::Get()));
+		const FDADamageTypeSettings& TypeSettings = FDADamageTypeSettings::Get();
+		FDADamageResistances Resistances = FDADamageRules::WornResistances(*Catalog, Worn, TypeSettings);
+		Resistances.Add(TypeSettings.GetBody(Fighter->GetBodySurface()));
+		Fighter->SetDamageResistances(Resistances);
 	}
 }
 

@@ -1,0 +1,7 @@
+---,Slash,Pierce,Blunt,Arcane,Fire,Cold,Rot,Notes
+Rootrot,-10,15,0,0,-40,0,75,"Everything the Rootrot has touched"
+Undead,0,25,0,0,-20,50,50,"The dead that still have flesh"
+Enemy_Skeleton,15,0,-10,0,0,0,0,"Replaces the Undead row; the Bone body has the rest"
+Enemy_Barrow_Warrior,0,0,0,0,0,0,0,"Replaces the Undead row; the Bone body has it all"
+Boss_BarrowWight,10,35,-10,0,-15,75,70,"Dead flesh and old iron, colder than the barrow"
+Boss_PyreWarden,0,0,0,0,70,-20,0,"He walks out of his own fires"

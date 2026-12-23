@@ -49,7 +49,7 @@ bool FDAEnemyResistancesTest::RunTest(const FString& Parameters)
 	auto Resist = [&Settings](const UDAEnemyDefinition& Def)
 	{
 		const FName Names[] = {Def.GetEnemyId(), Def.bRootrotTouched ? DAEnemyPresets::RootrotFaction : FName(), Def.Faction};
-		return FDADamageRules::CreatureResistances(Def.ArmourClass, Names, Def.Resistances, Settings);
+		return FDADamageRules::CreatureResistances(Def.ArmourClass, Def.BodySurface, Names, Def.Resistances, Settings);
 	};
 	for (const FName Id : DAEnemyPresets::GetAllIds())
 	{

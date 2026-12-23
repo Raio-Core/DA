@@ -11,13 +11,16 @@
 #include "Combat/DADamageTypes.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
+#include "Engine/DataTable.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "Items/DAItemDefinition.h"
 #include "Items/DAItemPresets.h"
 #include "Items/DAItemTypes.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Guid.h"
+#include "Misc/Paths.h"
 #include "UObject/Package.h"
 #include "UObject/StrongObjectPtr.h"
 
@@ -51,6 +54,30 @@ namespace DADamageTypeTests
 		TStrongObjectPtr<UPackage> Package;
 		TMap<FName, TStrongObjectPtr<UDAItemDefinition>> Items;
 	};
+
+	/** A table filled from one of the files in Data/Combat. */
+	TStrongObjectPtr<UDataTable> TableFromCsv(FAutomationTestBase& Test, const TCHAR* FileName, UScriptStruct* RowStruct)
+	{
+		TStrongObjectPtr<UDataTable> Table(NewObject<UDataTable>());
+		Table->RowStruct = RowStruct;
+		FString Csv;
+		if (Test.TestTrue(*FString::Printf(TEXT("%s can be read"), FileName), FFileHelper::LoadFileToString(Csv, *(FPaths::ProjectDir() / TEXT("Data/Combat") / FileName))))
+		{
+			for (const FString& Problem : Table->CreateTableFromCSVString(Csv))
+			{
+				Test.AddError(FString::Printf(TEXT("%s: %s"), FileName, *Problem));
+			}
+		}
+		return Table;
+	}
+
+	void ExpectSame(FAutomationTestBase& Test, const FString& What, const FDADamageResistances& Actual, const FDADamageResistances& Expected)
+	{
+		for (const EDADamageType Type : FDADamageRules::AllTypes())
+		{
+			Test.TestEqual(*FString::Printf(TEXT("%s, %s"), *What, *UEnum::GetValueAsString(Type)), Actual.Get(Type), Expected.Get(Type));
+		}
+	}
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDADamageTypeTablesTest, "DA.Gameplay.Combat.DamageTypes.StartingTablesAreComplete", DADamageTypeTests::Flags)
@@ -77,7 +104,11 @@ bool FDADamageTypeTablesTest::RunTest(const FString& Parameters)
 	for (const EDAArmourClass Armour : {EDAArmourClass::None, EDAArmourClass::Cloth, EDAArmourClass::Leather, EDAArmourClass::Mail, EDAArmourClass::Plate})
 	{
 		TestTrue(*FString::Printf(TEXT("%s has a row"), *UEnum::GetValueAsString(Armour)),
-			Settings.ArmourResistances.ContainsByPredicate([Armour](const FDAArmourResistanceRow& Row) { return Row.Armour == Armour; }));
+			Settings.ArmourResistances.Contains(Armour));
+	}
+	for (const EDABodySurface Body : {EDABodySurface::Flesh, EDABodySurface::Hide, EDABodySurface::Bone, EDABodySurface::Wood})
+	{
+		TestTrue(*FString::Printf(TEXT("%s has a row"), *UEnum::GetValueAsString(Body)), Settings.BodyResistances.Contains(Body));
 	}
 	float Coverage = 0.f;
 	for (const FDAArmourCoverageRow& Row : Settings.ArmourCoverage)
@@ -86,6 +117,52 @@ bool FDADamageTypeTablesTest::RunTest(const FString& Parameters)
 		Coverage += Row.Coverage;
 	}
 	TestEqual(TEXT("A full suit covers the whole body"), Coverage, 1.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDADamageTypeCsvTest, "DA.Gameplay.Combat.DamageTypes.TablesHoldTheStartingNumbers", DADamageTypeTests::Flags)
+bool FDADamageTypeCsvTest::RunTest(const FString& Parameters)
+{
+	using DADamageTypeTests::TableFromCsv;
+	using DADamageTypeTests::ExpectSame;
+	const TStrongObjectPtr<UDataTable> Types = TableFromCsv(*this, TEXT("DamageTypes.csv"), FDADamageTypeRow::StaticStruct());
+	const TStrongObjectPtr<UDataTable> Armour = TableFromCsv(*this, TEXT("ArmourResistances.csv"), FDAResistanceRow::StaticStruct());
+	const TStrongObjectPtr<UDataTable> Bodies = TableFromCsv(*this, TEXT("BodyResistances.csv"), FDAResistanceRow::StaticStruct());
+	const TStrongObjectPtr<UDataTable> Creatures = TableFromCsv(*this, TEXT("CreatureResistances.csv"), FDAResistanceRow::StaticStruct());
+
+	const FDADamageTypeSettings Starting;
+	FDADamageTypeSettings Read;
+	Read.Types.Reset();
+	Read.ArmourResistances.Reset();
+	Read.BodyResistances.Reset();
+	Read.CreatureResistances.Reset();
+	Read.ReadTables(Types.Get(), Armour.Get(), Bodies.Get(), Creatures.Get());
+
+	TestEqual(TEXT("Damage types"), Read.Types.Num(), Starting.Types.Num());
+	for (const TPair<EDADamageType, FDADamageTypeRow>& Pair : Starting.Types)
+	{
+		if (const FDADamageTypeRow* Row = Read.FindType(Pair.Key))
+		{
+			TestEqual(TEXT("Damage scale"), Row->DamageScale, Pair.Value.DamageScale);
+			TestTrue(TEXT("Minor type"), Row->MinorType == Pair.Value.MinorType);
+			TestEqual(TEXT("Minor share"), Row->MinorShare, Pair.Value.MinorShare);
+		}
+	}
+	TestEqual(TEXT("Armour classes"), Read.ArmourResistances.Num(), Starting.ArmourResistances.Num());
+	for (const TPair<EDAArmourClass, FDADamageResistances>& Pair : Starting.ArmourResistances)
+	{
+		ExpectSame(*this, UEnum::GetValueAsString(Pair.Key), Read.GetArmour(Pair.Key), Pair.Value);
+	}
+	TestEqual(TEXT("Bodies"), Read.BodyResistances.Num(), Starting.BodyResistances.Num());
+	for (const TPair<EDABodySurface, FDADamageResistances>& Pair : Starting.BodyResistances)
+	{
+		ExpectSame(*this, UEnum::GetValueAsString(Pair.Key), Read.GetBody(Pair.Key), Pair.Value);
+	}
+	TestEqual(TEXT("Creatures"), Read.CreatureResistances.Num(), Starting.CreatureResistances.Num());
+	for (const TPair<FName, FDADamageResistances>& Pair : Starting.CreatureResistances)
+	{
+		ExpectSame(*this, Pair.Key.ToString(), Read.CreatureResistances.FindRef(Pair.Key), Pair.Value);
+	}
 	return true;
 }
 
@@ -160,21 +237,22 @@ bool FDADamageTypeCreatureTest::RunTest(const FString& Parameters)
 	FDADamageTypeSettings Settings;
 	Settings.ArmourResistances.Reset();
 	Settings.CreatureResistances.Reset();
-	FDACreatureResistanceRow& Faction = Settings.CreatureResistances.AddDefaulted_GetRef();
-	Faction.Creature = TEXT("Undead");
-	Faction.Resistances.Cold = 40.f;
-	FDACreatureResistanceRow& Single = Settings.CreatureResistances.AddDefaulted_GetRef();
-	Single.Creature = TEXT("Enemy_Skeleton");
-	Single.Resistances.Pierce = 50.f;
+	Settings.BodyResistances.Reset();
+	Settings.CreatureResistances.Add(FName(TEXT("Undead"))).Cold = 40.f;
+	Settings.CreatureResistances.Add(FName(TEXT("Enemy_Skeleton"))).Pierce = 50.f;
+	Settings.BodyResistances.Add(EDABodySurface::Bone).Blunt = -30.f;
 
 	FDADamageResistances Own;
 	Own.Pierce = 5.f;
 	const FName Skeleton[] = {TEXT("Enemy_Skeleton"), FName(), TEXT("Undead")};
 	const FName Ghoul[] = {TEXT("Enemy_Barrow_Ghoul"), FName(), TEXT("Undead")};
-	const FDADamageResistances ById = FDADamageRules::CreatureResistances(EDAArmourClass::None, Skeleton, Own, Settings);
+	const FDADamageResistances ById = FDADamageRules::CreatureResistances(EDAArmourClass::None, EDABodySurface::Bone, Skeleton, Own, Settings);
 	TestEqual(TEXT("Its own row plus its own resistance"), ById.Pierce, 55.f);
 	TestEqual(TEXT("replaces the faction's row"), ById.Cold, 0.f);
-	TestEqual(TEXT("No row of its own: the faction's"), FDADamageRules::CreatureResistances(EDAArmourClass::None, Ghoul, Own, Settings).Cold, 40.f);
+	TestEqual(TEXT("No row of its own: the faction's"), FDADamageRules::CreatureResistances(EDAArmourClass::None, EDABodySurface::Flesh, Ghoul, Own, Settings).Cold, 40.f);
+	TestEqual(TEXT("Bones break"), ById.Blunt, -30.f);
+	Settings.bBodiesResist = false;
+	TestEqual(TEXT("Bodies switched off"), FDADamageRules::CreatureResistances(EDAArmourClass::None, EDABodySurface::Bone, Skeleton, Own, Settings).Blunt, 0.f);
 	return true;
 }
 
