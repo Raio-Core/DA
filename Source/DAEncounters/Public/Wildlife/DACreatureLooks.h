@@ -8,6 +8,8 @@
 class UAnimSequenceBase;
 class UMaterialInterface;
 class USkeletalMesh;
+class USkeletalMeshComponent;
+struct FDALocomotionSet;
 
 /**
  * One look an animal can have, as written in Content/DarkAge/Data/CreatureLooks.json. Clips are played straight from
@@ -24,6 +26,8 @@ struct DAENCOUNTERS_API FDACreatureLookJson
 	UPROPERTY() FString Mesh;
 	/** Material per slot; an empty entry keeps the mesh's own. For colour variants of one mesh. */
 	UPROPERTY() TArray<FString> Materials;
+	/** The mesh's own material would look wrong (a horse borrowing the zebra's body): with any of Materials missing, the look is not worn. */
+	UPROPERTY() bool bNeedsMaterials = false;
 	/** Played standing still; a new one is picked each time one ends (breathe, look around, graze...). */
 	UPROPERTY() TArray<FString> IdleAnims;
 	UPROPERTY() FString WalkAnim;
@@ -53,7 +57,7 @@ struct DAENCOUNTERS_API FDACreatureEntryJson
 {
 	GENERATED_BODY()
 
-	/** Enemy definition ID: Animal_Deer, Enemy_Wolf... */
+	/** Enemy definition ID (Animal_Deer, Enemy_Wolf...), or the CreatureId of an ADAStandingAnimal (Stand_Horse...). */
 	UPROPERTY() FString Id;
 	UPROPERTY() TArray<FDACreatureLookJson> Looks;
 };
@@ -93,6 +97,7 @@ struct DAENCOUNTERS_API FDACreatureLook
 	int32 Weight = 1;
 	TSoftObjectPtr<USkeletalMesh> Mesh;
 	TArray<TSoftObjectPtr<UMaterialInterface>> Materials;
+	bool bNeedsMaterials = false;
 	TArray<TSoftObjectPtr<UAnimSequenceBase>> IdleAnims;
 	TSoftObjectPtr<UAnimSequenceBase> WalkAnim;
 	TSoftObjectPtr<UAnimSequenceBase> RunAnim;
@@ -111,6 +116,12 @@ struct DAENCOUNTERS_API FDACreatureLook
 
 	/** The clip for an attack by name, else the "*" clip, else none. */
 	TSoftObjectPtr<UAnimSequenceBase> FindAttackAnim(FName AttackName) const;
+
+	/** Loads the mesh and materials and puts them on Body, placed and scaled. False (Body untouched) if they can't all be worn. */
+	bool Dress(USkeletalMeshComponent& Body) const;
+
+	/** Loads the idle, walk and run clips. Clips that don't load are left out. */
+	FDALocomotionSet LoadLocomotion() const;
 };
 
 struct DAENCOUNTERS_API FDABirdLook

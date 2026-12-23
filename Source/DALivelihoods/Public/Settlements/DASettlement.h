@@ -70,6 +70,12 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Settlement")
 	float GetRadius() const { return Radius; }
 
+	/** Houses the settlement was placed with. */
+	int32 GetFoundingBuildings() const;
+
+	FVector GetMarketLocation() const { return GetActorTransform().TransformPosition(MarketArea); }
+	float GetMarketAreaRadius() const { return MarketAreaRadius; }
+
 	/**
 	 * Server: founds the settlement now if nobody lives here and nobody ever has. Returns how many NPCs were added.
 	 * bEvenIfFounded settles an emptied town again (admin, tests); it still never adds people to a living one.
@@ -127,6 +133,13 @@ protected:
 	/** Idle people stroll anywhere within this share of Radius around the settlement centre. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (ClampMin = "0.0", ClampMax = "1.5"))
 	float WanderRadiusFraction = 0.7f;
+
+	/**
+	 * Houses already standing here in the level. A town builds beyond this number when it does well. 0 = one per founder.
+	 * They are part of the map, so they are never boarded up or lost.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement", meta = (ClampMin = "0"))
+	int32 FoundingBuildings = 0;
 
 	/** What the ground around gives. place_settlements.py copies it from Data/World/sundered_reach_land.json. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Land", meta = (ShowOnlyInnerProperties))

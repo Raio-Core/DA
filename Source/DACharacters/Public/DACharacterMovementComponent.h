@@ -6,6 +6,10 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "DACharacterMovementComponent.generated.h"
 
+class UAnimMontage;
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnVaultStarted, bool, bIsVaultOver, float, Duration);
+
 /**
  * Walking plus sprint, predicted properly: the sprint request travels in the saved move's compressed flags, so the
  * server replays exactly what the owning client did and doesn't correct a sprint it agrees with.
@@ -58,6 +62,18 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Acrobatics", meta = (ClampMin = "0.15"))
 	float BaseVaultDuration = 0.36f;
+
+	/** Optional montage played when vaulting over a thin obstacle. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Acrobatics|Animation")
+	TObjectPtr<UAnimMontage> VaultMontage;
+
+	/** Optional montage played when mantling onto a ledge. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Acrobatics|Animation")
+	TObjectPtr<UAnimMontage> MantleMontage;
+
+	/** Broadcast when vault or mantle traversal begins (for anim BP / VFX / sound). */
+	UPROPERTY(BlueprintAssignable, Category = "Acrobatics")
+	FDAOnVaultStarted OnVaultStarted;
 
 	virtual float GetMaxSpeed() const override;
 	virtual void UpdateFromCompressedFlags(uint8 Flags) override;

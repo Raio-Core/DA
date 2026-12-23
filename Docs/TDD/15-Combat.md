@@ -11,7 +11,8 @@ directly for an attack, or it will ignore guards.
 1. Dead target: nothing (`NoTarget`). Downed target: nothing, unless the hit is an execution (below).
 2. Dodge i-frames, or a partymate the party rules protect: nothing (`Avoided`).
 3. The guard only counts if the hit comes from inside `GuardArcDegrees` (120) in front of the defender.
-4. Inside the parry window: no damage, and a **melee** attacker loses `ParryAttackerPostureDamage`. An archer does not.
+4. Inside the parry window: no damage, and a **melee** attacker loses `ParryAttackerPostureDamage`, staggers and is open to a
+   riposte (below). An archer is not.
 5. Guard up: the hit does a quarter of its damage and costs the defender stamina and posture. With too little of either, the guard
    breaks and the whole hit goes through.
 6. No guard: full damage, plus `UnguardedPostureFraction` of the posture damage.
@@ -27,6 +28,24 @@ cancelled (`ADAEnemyCharacter::OnStaggered` is the Blueprint hook for the art).
 
 Enemy posture is `MaxPosture` on its definition (0 = never staggers), and `bHeavy` on an attack makes it wear guards down like a
 heavy swing.
+
+## Parry stagger and riposte
+
+A parried melee attacker reels for `ParryStaggerSeconds` (1.0). The server sets `State.Staggered` plus one `State.Lockout.*` tag
+for each thing the settings lock (attack, guard, dodge, healing: all on by default), and cuts short whatever those lock. The
+abilities list the lockout tags as blocking, so the owning client refuses them too once the tags arrive. All of it lives in
+`UDAAbilitySystemComponent::ServerStaggerFromParry`.
+
+- Only within `ParryStaggerMaxDistance` (4 m). Enemy arrows, stones and long charges go through the same path as their melee, so
+  beyond that a parry costs the attacker posture and nothing else.
+- If the parry also breaks the attacker's posture, the longer posture stun replaces the stagger.
+- For `RiposteWindowSeconds` (1.0) the parrier's next melee hit on them does `RiposteDamageMultiplier` (1.5) damage. It does not
+  stack with the broken posture bonus: the higher one counts. `bRiposteOnlyByParrier` and `bRiposteEndsOnHit` loosen that.
+- Players move at `ParryStaggerMoveSpeedMultiplier`; the HUD says they were parried. Enemies stand still.
+- **Enemies:** `ParryStaggerScale` on the definition multiplies both times (0 = shrugs parries off). `MaxPosture` 0 means it never
+  staggers from a parry either.
+- **Art and sound:** `ParryStaggerMontage` and `ParryStaggerSound` in the combat settings for players, and on the enemy definition
+  for enemies (whose sound falls back to the settings'). All empty for now. `OnParryStaggerChanged` is the Blueprint hook on both.
 
 ## Downed players
 
@@ -49,9 +68,10 @@ The server decides and times all of it in `ADACharacterBase`; the interruption r
 | Heavy swing | Nothing |
 | Guarding | Swing or dodge (both drop the guard) |
 | Dodging | Nothing |
+| Staggered by a parry | Nothing, or whatever the lockout switches leave free |
 | Stunned, downed, dead | Nothing |
 
-A guard pressed mid-swing or mid-dodge comes up when that ends, if still held. Raising it again within `ParryRetrySeconds` of
+A guard pressed mid-swing, mid-dodge or while staggered comes up when that ends, if still held. Raising it again within `ParryRetrySeconds` of
 the last parry window blocks but does not parry. While guarding, the body turns with the camera in third person too.
 
 ## Tuning
@@ -63,10 +83,11 @@ numbers for that class only. Code reads them with `FDACombatTuningSettings::Get(
 
 - A downed player's own HUD says only that they are downed. `ADACharacterBase::GetDownedState` has the seconds and revive progress.
 - No revive or execution animations yet.
-- A parry wears posture down but does not yet stagger the attacker by itself (GDD: 1.0 s stun).
+- No stagger montage or sound is assigned yet, and animals have no stagger clip in `CreatureLooks.json`: their swing just stops.
+- A riposte has no animation, sound or number of its own.
 - Any weapon can guard. Shields give no extra protection yet.
 - The dodge has no cooldown (GDD: 1.0 s).
 
 ## Tests
 
-`DA.Gameplay.Combat.Hit.*`, `DA.Gameplay.Combat.Revive.*`, `DA.Gameplay.Combat.Execute`
+`DA.Gameplay.Combat.Hit.*`, `DA.Gameplay.Combat.Parry.*`, `DA.Gameplay.Combat.Revive.*`, `DA.Gameplay.Combat.Execute`

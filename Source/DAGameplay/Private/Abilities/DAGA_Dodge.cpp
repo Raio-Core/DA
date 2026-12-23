@@ -21,6 +21,7 @@ UDAGA_Dodge::UDAGA_Dodge()
 	SetAssetTags(FGameplayTagContainer(DAGameplayTags::Ability_Dodge));
 	ActivationOwnedTags.AddTag(DAGameplayTags::State_Dodging);
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Dodging);
+	ActivationBlockedTags.AddTag(DAGameplayTags::State_Lockout_Dodge);
 	CancelAbilitiesWithTag.AddTag(DAGameplayTags::Ability_Melee_Light);
 	CancelAbilitiesWithTag.AddTag(DAGameplayTags::Ability_Block);
 	StaminaCost = 20.f;

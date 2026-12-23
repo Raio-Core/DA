@@ -30,6 +30,7 @@ UDAGA_MeleeAttack::UDAGA_MeleeAttack()
 	ActivationOwnedTags.AddTag(DAGameplayTags::State_Attacking);
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Attacking);
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Dodging);
+	ActivationBlockedTags.AddTag(DAGameplayTags::State_Lockout_Attack);
 	CancelAbilitiesWithTag.AddTag(DAGameplayTags::Ability_Block); // Swinging drops the guard.
 	StaminaCost = 10.f;
 	DamageEffect = UDAGE_Damage::StaticClass();

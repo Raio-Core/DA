@@ -3,8 +3,12 @@
 Writes Data/World/sundered_reach_sites.json. Sites sit on flat dry ground (slope and height limits below), keep their
 distance from each other, and are joined by roads (nearest-neighbour tree plus a few loops). Names are placeholders
 (the content pass renames them); the faction follows the region. Re-run with a new SEED for a different layout.
+The starting town is not planned here: start_town_layout.py fixes it, and it is added at the end.
 """
-import array, json, math, os, random
+import array, json, math, os, random, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import start_town_layout
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 R16 = os.path.join(ROOT, "Saved", "Terrain", "sundered_reach.r16")
@@ -103,5 +107,5 @@ for a in range(len(sites)):
 roads = [{"from": sites[a]["id"], "to": sites[b]["id"], "length_m": round(dist(a, b) / 100)} for a, b in edges]
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 with open(OUT, "w") as f:
-    json.dump({"seed": SEED, "sites": sites, "roads": roads}, f, indent=1)
+    json.dump(start_town_layout.add_to_plan({"seed": SEED, "sites": sites, "roads": roads}), f, indent=1)
 print("sites", len(sites), "roads", len(roads), "total road km", round(sum(r["length_m"] for r in roads) / 1000))
