@@ -37,3 +37,12 @@ const TSoftObjectPtr<UStaticMesh>* UDADungeonSettings::FindMesh(EDADungeonPiece 
 	const FDADungeonMesh* Entry = BarrowMeshes.FindByPredicate([Piece](const FDADungeonMesh& Candidate) { return Candidate.Piece == Piece; });
 	return Entry ? &Entry->Mesh : nullptr;
 }
+
+const FDADungeonLockoutRules& UDADungeonSettings::GetLockoutRules(FName DungeonId) const
+{
+	const FDADungeonLockoutOverride* Override = LockoutOverrides.FindByPredicate([DungeonId](const FDADungeonLockoutOverride& Entry)
+	{
+		return !Entry.DungeonId.IsNone() && Entry.DungeonId == DungeonId;
+	});
+	return Override ? Override->Rules : Lockout;
+}

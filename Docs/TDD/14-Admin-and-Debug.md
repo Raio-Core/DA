@@ -39,6 +39,8 @@ Press `~` and type `da help`. In the editor (PIE) and in single-player you are a
 | `da npc <faction> <role> [count] [region]` | Developer | Add living NPCs to the simulation, home where you look. Region comes from the nearest living NPC unless named. |
 | `da factions` | Moderator | Faction IDs. |
 | `da standing [faction] [value / +n / -n] [player]` | Developer | Show or set faction standing (-100 to 100). |
+| `da lockouts [player / id:netid]` | Moderator | Who is locked out of which dungeon's boss, and for how long. |
+| `da clearlockout <me / player / id:netid / all> [dungeon id]` | Game Master | Lift boss lockouts. Off switch in Project Settings > DarkAge Dungeons. |
 | `da quests [region / refresh]` | Moderator | Quest boards, one board's offers, or refill them all now. |
 | `da quest <accept / abandon> <id> [player]` | Developer | Give or drop a quest. |
 

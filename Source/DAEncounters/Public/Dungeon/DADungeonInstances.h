@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Dungeon/DADungeonGate.h"
+#include "Dungeon/DADungeonLockout.h"
 #include "Engine/TimerHandle.h"
 #include "Infamy/DAInfamyTypes.h"
 #include "Parties/DAPartyTypes.h"
@@ -11,8 +12,18 @@
 #include "UObject/SoftObjectPath.h"
 #include "DADungeonInstances.generated.h"
 
+class ADAEnemyCharacter;
 class ADAPlayerState;
 class APawn;
+
+/** Who keeps a party from the boss, and for how long. */
+struct FDADungeonLockedOut
+{
+	/** The one with the longest wait. */
+	FString Player;
+	/** Real seconds; 0 = nobody is locked out. */
+	double SecondsLeft = 0.0;
+};
 
 /**
  * The dungeons open right now, one per party and gate. Server only.
@@ -33,8 +44,12 @@ public:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 	virtual void Deinitialize() override;
 
-	/** Server: takes Player and the party members near Gate inside, opening a dungeon if the party has none there. */
-	EDADungeonEntryResult Enter(ADADungeonGate& Gate, ADAPlayerState& Player);
+	/**
+	 * Server: takes Player and the party members near Gate inside, opening a dungeon if the party has none there. A party is
+	 * locked out while any member who comes along is: Project Settings > DarkAge Dungeons says whether the boss then stays away
+	 * or the gate stays shut. OutLocked is filled when the result is LockedOut.
+	 */
+	EDADungeonEntryResult Enter(ADADungeonGate& Gate, ADAPlayerState& Player, FDADungeonLockedOut* OutLocked = nullptr);
 
 	/** Server: puts Player back where they stood when they went in. False if Exit belongs to no open dungeon. */
 	bool Leave(const ADADungeonExit& Exit, ADAPlayerState& Player, APawn& Pawn);
@@ -55,6 +70,12 @@ private:
 		FDAPartyId Party;
 		/** Set when the player went in without a party. */
 		FDAPlayerKey Solo;
+		/** The gate's, for boss lockouts. */
+		FName DungeonId;
+		/** Everyone who has gone in, whether or not they have left again. */
+		TSet<FDAPlayerKey> Entered;
+		/** Set once this party has killed the boss: whoever comes in later is locked out from the same moment. */
+		TOptional<FDADungeonBossKill> BossKill;
 		/** Where each player stood when they went in. */
 		TMap<FDAPlayerKey, FTransform> Returns;
 		FTransform FallbackReturn;
@@ -65,7 +86,12 @@ private:
 		double EmptySince = -1.0;
 	};
 
-	bool Open(ADADungeonGate& Gate, FInstance& OutInstance);
+	bool Open(ADADungeonGate& Gate, bool bBossAway, FInstance& OutInstance);
+
+	/** The boss of an open dungeon died: starts the party's lockout. */
+	UFUNCTION()
+	void HandleBossDefeated(ADAEnemyCharacter* Boss);
+
 	void Close(int32 Index);
 	void CloseEmpty();
 	int32 CountInside(const FInstance& Instance) const;

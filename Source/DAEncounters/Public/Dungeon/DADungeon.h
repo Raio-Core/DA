@@ -39,9 +39,9 @@ public:
 
 	/**
 	 * Server: spawns a dungeon of a class, usually a Blueprint, with that class's own rules, dressing and meshes. InSeed is
-	 * for classes with bAutoLayout on; a hand-built one keeps its rooms.
+	 * for classes with bAutoLayout on; a hand-built one keeps its rooms. bBossAway leaves the boss out.
 	 */
-	static ADADungeon* SpawnFromClass(UWorld& World, TSubclassOf<ADADungeon> DungeonClass, const FTransform& Transform, int32 InSeed);
+	static ADADungeon* SpawnFromClass(UWorld& World, TSubclassOf<ADADungeon> DungeonClass, const FTransform& Transform, int32 InSeed, bool bBossAway = false);
 
 	/** Server: replaces the layout and switches bAutoLayout off. A layout FDADungeonKit::Validate refuses changes nothing. */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Dungeon")

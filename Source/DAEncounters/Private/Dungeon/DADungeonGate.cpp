@@ -31,7 +31,7 @@ namespace DADungeonGatePrivate
 		Mesh.SetCollisionProfileName(UCollisionProfile::BlockAll_ProfileName);
 	}
 
-	FText Explain(EDADungeonEntryResult Result, const FDADungeonPartyRules& Rules)
+	FText Explain(EDADungeonEntryResult Result, const FDADungeonPartyRules& Rules, const FDADungeonLockedOut& Locked)
 	{
 		switch (Result)
 		{
@@ -47,6 +47,9 @@ namespace DADungeonGatePrivate
 			return LOCTEXT("AlreadyStarted", "Your party has gone in, and the gate is shut behind them.");
 		case EDADungeonEntryResult::InUse:
 			return LOCTEXT("InUse", "Another party is inside.");
+		case EDADungeonEntryResult::LockedOut:
+			return FText::Format(LOCTEXT("LockedOut", "{0} helped slay the master of this place not long ago and must wait {1}."),
+				FText::FromString(Locked.Player), DADungeonLockout::DescribeTime(Locked.SecondsLeft));
 		default:
 			return LOCTEXT("Failed", "The gate will not move.");
 		}
@@ -143,14 +146,15 @@ void ADADungeonGate::OnInteractLocal(APawn* Interactor)
 EDAInteractResult ADADungeonGate::ServerInteract(ADAPlayerState& Player, APawn& Pawn)
 {
 	UDADungeonInstanceSubsystem* Dungeons = UDADungeonInstanceSubsystem::Get(this);
-	const EDADungeonEntryResult Result = Dungeons ? Dungeons->Enter(*this, Player) : EDADungeonEntryResult::Failed;
+	FDADungeonLockedOut Locked;
+	const EDADungeonEntryResult Result = Dungeons ? Dungeons->Enter(*this, Player, &Locked) : EDADungeonEntryResult::Failed;
 	if (Result == EDADungeonEntryResult::Ok)
 	{
 		return EDAInteractResult::Ok;
 	}
 	if (UDAChatSubsystem* Chat = GetWorld()->GetSubsystem<UDAChatSubsystem>())
 	{
-		Chat->SendSystemMessage(&Player, DADungeonGatePrivate::Explain(Result, PartyRules).ToString());
+		Chat->SendSystemMessage(&Player, DADungeonGatePrivate::Explain(Result, PartyRules, Locked).ToString());
 	}
 	return EDAInteractResult::Refused;
 }

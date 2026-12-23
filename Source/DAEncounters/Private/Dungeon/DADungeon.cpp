@@ -134,7 +134,7 @@ ADADungeon* ADADungeon::SpawnGenerated(UWorld& World, const FTransform& Transfor
 	return Dungeon;
 }
 
-ADADungeon* ADADungeon::SpawnFromClass(UWorld& World, TSubclassOf<ADADungeon> DungeonClass, const FTransform& Transform, int32 InSeed)
+ADADungeon* ADADungeon::SpawnFromClass(UWorld& World, TSubclassOf<ADADungeon> DungeonClass, const FTransform& Transform, int32 InSeed, bool bBossAway)
 {
 	if (World.GetNetMode() == NM_Client)
 	{
@@ -148,6 +148,7 @@ ADADungeon* ADADungeon::SpawnFromClass(UWorld& World, TSubclassOf<ADADungeon> Du
 		{
 			Dungeon->Seed = InSeed;
 		}
+		Dungeon->Garrison->SetBossAway(bBossAway);
 		Dungeon->FinishSpawning(Transform);
 	}
 	return Dungeon;

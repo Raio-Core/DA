@@ -29,6 +29,8 @@ public class DAEncounters : ModuleRules
 			// AAIController::MoveToLocation and the nav mesh.
 			"AIModule",
 			"NavigationSystem",
+			// The world clock, for boss lockouts counted in in-game days.
+			"DASimulation",
 			// Creature looks (Content/DarkAge/Data/CreatureLooks.json) read with FJsonObjectConverter.
 			"Json",
 			"JsonUtilities",
