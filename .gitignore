@@ -228,6 +228,9 @@ Desktop.ini
 # Dark Medieval Environment Megapack (Fab): town horses, rats and props; lives only on each machine, the repo is public.
 /Content/DarkMedieval/
 
+# The to-do lists hold private planning notes; the repo is public.
+/ToDo/*.md
+
 # Python bytecode
 __pycache__/
 *.pyc
