@@ -11,6 +11,7 @@ class ADASimulationNpc;
 class APlayerController;
 class UDAQuestComponent;
 class UDAStallComponent;
+class UDAUIBuildMode;
 class UDAUIDialogueWindow;
 class UDAUIDamageNumbers;
 class UDAUINameplates;
@@ -23,6 +24,7 @@ class UDAUITheme;
  * hotkeys (I character, L quests, B market, M map, J bounties, H hirelings; rebindable in Settings) and closes it with
  * Escape, which opens Settings when nothing is open. Reading a job board opens the Job board tab. Also shows the combat HUD and the
  * interaction prompt: the actor in front of the player that implements IDAInteractable is offered with E.
+ * G turns build mode on and off (UDAUIBuildMode); Escape leaves it too.
  * Minimap keys (Project Settings > DarkAge UI - Minimap): N shows/hides it, Shift+N edits its layout, = and - zoom.
  * Names float over nearby NPC bodies, and talking to one opens the talk window when the server's answer arrives; it
  * closes with Farewell, Escape, or by walking away.
@@ -48,6 +50,10 @@ public:
 	/** Edit the minimap's place and size with the mouse, or finish (and save). */
 	void SetMinimapLayoutMode(bool bOn);
 	bool IsMinimapLayoutMode() const;
+
+	/** Turns build mode on or off, closing any window first. */
+	void ToggleBuildMode();
+	bool IsBuilding() const;
 
 	/** Hides the talk window and gives input back to the game. */
 	void CloseDialogue();
@@ -114,6 +120,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UDAUIDialogueWindow> Dialogue;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UDAUIBuildMode> BuildMode;
 
 	TWeakObjectPtr<UDAQuestComponent> BoundQuests;
 	TWeakObjectPtr<UDAStallComponent> BoundStalls;

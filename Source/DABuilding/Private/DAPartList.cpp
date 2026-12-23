@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DAPartList.h"
+#include "DAStructureParts.h"
 
 uint32 FDAPartList::Pack(const FDAStructurePart& Part)
 {
@@ -30,7 +31,7 @@ bool FDAPartList::Unpack(uint32 Packed, FDAStructurePart& OutPart)
 
 void FDAPartList::Pack(TArray<FDAStructurePart>& InOutParts, TArray<FDAPartChunk>& OutChunks)
 {
-	InOutParts.StableSort([](const FDAStructurePart& A, const FDAStructurePart& B) { return A.BuildOrder < B.BuildOrder; });
+	FDAStructureParts::SortByBuildOrder(InOutParts);
 	OutChunks.Reset();
 	for (int32 Index = 0; Index < InOutParts.Num(); ++Index)
 	{

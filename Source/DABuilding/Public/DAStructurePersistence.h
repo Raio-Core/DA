@@ -13,7 +13,7 @@
 namespace DAStructurePersistence
 {
 	inline const FName SectionId = TEXT("DAStructures");
-	constexpr uint32 SectionVersion = 1;
+	constexpr uint32 SectionVersion = 2;
 
 	/** Refuse sections claiming more than this. */
 	constexpr int32 MaxStructures = 200000;
@@ -21,5 +21,6 @@ namespace DAStructurePersistence
 
 	DABUILDING_API void Write(const FDAStructureLedger& Ledger, TArray<uint8>& OutData);
 
-	DABUILDING_API bool Read(uint32 SavedVersion, const TArray<uint8>& Data, TArray<FDAStructureRecord>& OutRecords, int64& OutNextId, FString& OutError);
+	DABUILDING_API bool Read(uint32 SavedVersion, const TArray<uint8>& Data, TArray<FDAStructureRecord>& OutRecords, int64& OutNextId, FString& OutError,
+		int64* OutUpkeepClock = nullptr);
 }

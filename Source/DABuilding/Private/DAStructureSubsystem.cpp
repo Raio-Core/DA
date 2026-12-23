@@ -58,12 +58,13 @@ void UDAStructureSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			}
 			TArray<FDAStructureRecord> Records;
 			int64 NextId = 1;
-			if (!DAStructurePersistence::Read(SavedVersion, Data, Records, NextId, OutError))
+			int64 UpkeepClock = 0;
+			if (!DAStructurePersistence::Read(SavedVersion, Data, Records, NextId, OutError, &UpkeepClock))
 			{
 				Self->bLoadRefused = true;
 				return false;
 			}
-			Self->Ledger.Restore(MoveTemp(Records), NextId);
+			Self->Ledger.Restore(MoveTemp(Records), NextId, UpkeepClock);
 			TArray<const FDAStructureRecord*> Restored;
 			Self->Ledger.GetAll(Restored);
 			for (const FDAStructureRecord* Record : Restored)
@@ -170,6 +171,29 @@ EDAStructureResult UDAStructureSubsystem::SetOwner(FDAStructureId Id, EDAStructu
 EDAStructureResult UDAStructureSubsystem::SetParts(FDAStructureId Id, const TArray<FDAStructurePart>& Parts, FString* OutReason)
 {
 	return Change(Id, [&] { return Ledger.SetParts(Id, Parts, OutReason); }, /*bNewParts*/ true);
+}
+
+EDAStructureResult UDAStructureSubsystem::AddPart(FDAStructureId Id, const FDAStructurePart& NewPart, EDAPartProblem* OutProblem)
+{
+	return Change(Id, [&] { return Ledger.AddPart(Id, NewPart, GetWorldSeconds(), OutProblem); }, /*bNewParts*/ true);
+}
+
+EDAStructureResult UDAStructureSubsystem::RemovePart(FDAStructureId Id, uint32 PackedPart, EDAPartProblem* OutProblem)
+{
+	return Change(Id, [&] { return Ledger.RemovePart(Id, PackedPart, GetWorldSeconds(), OutProblem); }, /*bNewParts*/ true);
+}
+
+EDAStructureResult UDAStructureSubsystem::SetUpkeepPaidUntil(FDAStructureId Id, int64 PaidUntil)
+{
+	return Change(Id, [&] { return Ledger.SetUpkeepPaidUntil(Id, PaidUntil); });
+}
+
+void UDAStructureSubsystem::AdvanceUpkeepClock(int64 Now, int64 MaxGap)
+{
+	if (IsReady())
+	{
+		Ledger.AdvanceUpkeepClock(Now, MaxGap);
+	}
 }
 
 EDAStructureResult UDAStructureSubsystem::ClearStructure(FDAStructureId Id)

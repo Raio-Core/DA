@@ -351,7 +351,7 @@ EDAStructureResult FDAStructureLedger::SetParts(FDAStructureId Id, const TArray<
 	{
 		return EDAStructureResult::BadStateChange;
 	}
-	if (Parts.Num() > FMath::Min(Limits.GetMaxParts(Record->View.Request.Purpose), FDAPartList::MaxPieces)
+	if (Parts.Num() > GetPieceLimit(*Record)
 		|| NumParts - Record->Parts.Num() + Parts.Num() > Limits.MaxPartsOnServer)
 	{
 		return EDAStructureResult::LimitReached;
@@ -362,7 +362,127 @@ EDAStructureResult FDAStructureLedger::SetParts(FDAStructureId Id, const TArray<
 	}
 	NumParts += Parts.Num() - Record->Parts.Num();
 	Record->Parts = Parts;
+	FDAStructureParts::SortByBuildOrder(Record->Parts);
 	return EDAStructureResult::Ok;
+}
+
+int32 FDAStructureLedger::GetPieceLimit(const FDAStructureRecord& Record) const
+{
+	return FMath::Min(Limits.GetMaxParts(Record.View.Request.Purpose), FDAPartList::MaxPieces);
+}
+
+EDAStructureResult FDAStructureLedger::AddPart(FDAStructureId Id, const FDAStructurePart& NewPart, double Now, EDAPartProblem* OutProblem)
+{
+	FDAStructureRecord* Record = nullptr;
+	if (const EDAStructureResult Result = FindForChange(Id, Record); Result != EDAStructureResult::Ok)
+	{
+		return Result;
+	}
+	FDAStructureView& View = Record->View;
+	// A staked structure with pieces is a plan someone else is raising, and a standing one without is a whole house.
+	const bool bEmptyPlot = View.State == EDAStructureState::Staked && Record->Parts.Num() == 0;
+	const bool bHasPieces = View.State == EDAStructureState::Standing && Record->Parts.Num() > 0;
+	if ((!bEmptyPlot && !bHasPieces) || View.Request.Bill.Num() > 0)
+	{
+		return EDAStructureResult::BadStateChange;
+	}
+	if (Record->Parts.Num() >= GetPieceLimit(*Record) || NumParts >= Limits.MaxPartsOnServer)
+	{
+		return EDAStructureResult::LimitReached;
+	}
+	const EDAPartProblem Problem = FDAStructureParts::CheckAdd(Record->Parts, NewPart, View.Request.PlotHalfExtent, PartRules);
+	if (OutProblem)
+	{
+		*OutProblem = Problem;
+	}
+	if (Problem != EDAPartProblem::None)
+	{
+		return EDAStructureResult::BadRequest;
+	}
+
+	if (Record->Parts.Num() > 0 && Record->Parts.Last().BuildOrder == MAX_uint16)
+	{
+		// Years of rebuilding used the numbers up. They only matter relative to each other.
+		for (int32 Index = 0; Index < Record->Parts.Num(); ++Index)
+		{
+			Record->Parts[Index].BuildOrder = static_cast<uint16>(Index);
+		}
+	}
+	const uint16 Order = Record->Parts.Num() > 0 ? static_cast<uint16>(Record->Parts.Last().BuildOrder + 1) : 0;
+	Record->Parts.Add(NewPart);
+	Record->Parts.Last().BuildOrder = Order;
+	++NumParts;
+	ApplyProgress(*Record, 1.f, Now);
+	return EDAStructureResult::Ok;
+}
+
+EDAStructureResult FDAStructureLedger::RemovePart(FDAStructureId Id, uint32 PackedPart, double Now, EDAPartProblem* OutProblem)
+{
+	FDAStructureRecord* Record = nullptr;
+	if (const EDAStructureResult Result = FindForChange(Id, Record); Result != EDAStructureResult::Ok)
+	{
+		return Result;
+	}
+	if (Record->View.State != EDAStructureState::Standing || Record->View.Request.Bill.Num() > 0)
+	{
+		return EDAStructureResult::BadStateChange;
+	}
+	const int32 Index = Record->Parts.IndexOfByPredicate([PackedPart](const FDAStructurePart& Part) { return FDAPartList::Pack(Part) == PackedPart; });
+	const EDAPartProblem Problem = FDAStructureParts::CheckRemove(Record->Parts, Index, PartRules);
+	if (OutProblem)
+	{
+		*OutProblem = Problem;
+	}
+	if (Problem != EDAPartProblem::None)
+	{
+		return EDAStructureResult::BadRequest;
+	}
+
+	// The last piece takes its place and number, so two entries change for clients instead of everything behind it. The
+	// order no longer matters once a structure stands.
+	const uint16 Order = Record->Parts[Index].BuildOrder;
+	Record->Parts.RemoveAtSwap(Index);
+	if (Record->Parts.IsValidIndex(Index))
+	{
+		Record->Parts[Index].BuildOrder = Order;
+	}
+	--NumParts;
+	if (Record->Parts.Num() == 0)
+	{
+		Record->View.Progress = 0.f;
+		Record->View.Integrity = 100.f;
+		MoveTo(*Record, EDAStructureState::Staked, Now);
+	}
+	return EDAStructureResult::Ok;
+}
+
+EDAStructureResult FDAStructureLedger::SetUpkeepPaidUntil(FDAStructureId Id, int64 PaidUntil)
+{
+	FDAStructureRecord* Record = nullptr;
+	if (const EDAStructureResult Result = FindForChange(Id, Record); Result != EDAStructureResult::Ok)
+	{
+		return Result;
+	}
+	if (PaidUntil < 0)
+	{
+		return EDAStructureResult::BadRequest;
+	}
+	Record->View.UpkeepPaidUntil = PaidUntil;
+	return EDAStructureResult::Ok;
+}
+
+void FDAStructureLedger::AdvanceUpkeepClock(int64 Now, int64 MaxGap)
+{
+	const int64 Gap = Now - UpkeepClock;
+	if (UpkeepClock > 0 && Gap > MaxGap)
+	{
+		for (TPair<FDAStructureId, FDAStructureRecord>& Pair : Records)
+		{
+			int64& PaidUntil = Pair.Value.View.UpkeepPaidUntil;
+			PaidUntil += PaidUntil > 0 ? Gap : 0;
+		}
+	}
+	UpkeepClock = Now;
 }
 
 const FDAStructureRecord* FDAStructureLedger::FindByKey(FName CallerKey) const
@@ -481,7 +601,7 @@ void FDAStructureLedger::Unindex(const FDAStructureRecord& Record)
 	NumParts -= Record.Parts.Num();
 }
 
-void FDAStructureLedger::Restore(TArray<FDAStructureRecord>&& InRecords, int64 InNextId)
+void FDAStructureLedger::Restore(TArray<FDAStructureRecord>&& InRecords, int64 InNextId, int64 InUpkeepClock)
 {
 	Records.Reset();
 	ByKey.Reset();
@@ -489,10 +609,12 @@ void FDAStructureLedger::Restore(TArray<FDAStructureRecord>&& InRecords, int64 I
 	ByTile.Reset();
 	NumParts = 0;
 	NextId = InNextId;
+	UpkeepClock = InUpkeepClock;
 	for (FDAStructureRecord& Record : InRecords)
 	{
 		Index(Record);
 		const FDAStructureId Id = Record.View.Id;
+		FDAStructureParts::SortByBuildOrder(Record.Parts);
 		Records.Add(Id, MoveTemp(Record));
 	}
 	InRecords.Reset();

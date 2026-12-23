@@ -119,6 +119,7 @@ void DAStructurePersistence::Write(const FDAStructureLedger& Ledger, TArray<uint
 
 	FDASaveWriter W;
 	W.WriteI64(Ledger.GetNextId());
+	W.WriteI64(Ledger.GetUpkeepClock());
 	W.WriteI32(Records.Num());
 	for (const FDAStructureRecord* Record : Records)
 	{
@@ -152,6 +153,7 @@ void DAStructurePersistence::Write(const FDAStructureLedger& Ledger, TArray<uint
 		WriteItems(W, View.Delivered);
 		WriteDouble(W, View.StakedAt);
 		WriteDouble(W, View.StateChangedAt);
+		W.WriteI64(View.UpkeepPaidUntil);
 		W.WriteI32(Record->Parts.Num());
 		for (const FDAStructurePart& Part : Record->Parts)
 		{
@@ -168,17 +170,22 @@ void DAStructurePersistence::Write(const FDAStructureLedger& Ledger, TArray<uint
 	OutData = MoveTemp(W.GetBuffer());
 }
 
-bool DAStructurePersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, TArray<FDAStructureRecord>& OutRecords, int64& OutNextId, FString& OutError)
+bool DAStructurePersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, TArray<FDAStructureRecord>& OutRecords, int64& OutNextId, FString& OutError,
+	int64* OutUpkeepClock)
 {
 	using namespace DAStructurePersistencePrivate;
-	if (SavedVersion != SectionVersion)
+	if (SavedVersion < 1 || SavedVersion > SectionVersion)
 	{
 		return Refuse(OutError, TEXT("structure section is from an unknown version"));
 	}
 	FDASaveReader R(Data);
+	// Version 1 had no upkeep.
+	const bool bHasUpkeep = SavedVersion >= 2;
 	int64 NextId = 0;
+	int64 UpkeepClock = 0;
 	int32 NumRecords = 0;
-	if (!R.ReadI64(NextId) || NextId < 1 || !R.ReadCount(NumRecords, MinStructureBytes) || NumRecords > MaxStructures)
+	if (!R.ReadI64(NextId) || NextId < 1 || (bHasUpkeep && !R.ReadI64(UpkeepClock)) || UpkeepClock < 0
+		|| !R.ReadCount(NumRecords, MinStructureBytes) || NumRecords > MaxStructures)
 	{
 		return Refuse(OutError, TEXT("structure section has a bad count"));
 	}
@@ -201,7 +208,7 @@ bool DAStructurePersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data
 			|| !R.ReadName(Request.Style) || !R.ReadI64(Request.Seed) || !ReadItems(R, Request.Bill) || !R.ReadBool(Request.bProtected)
 			|| !R.ReadBool(Request.bStartStanding) || !R.ReadU8(State) || !R.ReadFloat(View.Progress) || !R.ReadFloat(View.Integrity)
 			|| !ReadItems(R, View.Delivered) || !ReadDouble(R, View.StakedAt) || !ReadDouble(R, View.StateChangedAt)
-			|| !R.ReadCount(NumParts, PartBytes) || NumParts > MaxPartsPerStructure)
+			|| (bHasUpkeep && !R.ReadI64(View.UpkeepPaidUntil)) || View.UpkeepPaidUntil < 0 || !R.ReadCount(NumParts, PartBytes) || NumParts > MaxPartsPerStructure)
 		{
 			return Refuse(OutError, TEXT("structure section is too short or has a bad number"));
 		}
@@ -246,5 +253,9 @@ bool DAStructurePersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data
 	}
 	OutRecords = MoveTemp(Records);
 	OutNextId = NextId;
+	if (OutUpkeepClock)
+	{
+		*OutUpkeepClock = UpkeepClock;
+	}
 	return true;
 }

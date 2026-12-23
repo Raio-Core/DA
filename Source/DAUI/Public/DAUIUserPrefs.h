@@ -18,6 +18,7 @@ enum class EDAUIHotkey : uint8
 	Bounties,
 	Quests,
 	Hirelings,
+	Build,
 	Count UMETA(Hidden),
 };
 

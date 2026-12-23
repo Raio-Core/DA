@@ -6,6 +6,7 @@
 #include "Engine/DeveloperSettings.h"
 #include "Loop/DAUICraftingLogic.h"
 #include "DAUIWeatherSettings.h"
+#include "InputCoreTypes.h"
 #include "Zones/DAZoneRiskTypes.h"
 #include "DAUISettings.generated.h"
 
@@ -23,6 +24,35 @@ enum class EDAColorBlindMode : uint8
 	Protanopia,
 	Tritanopia,
 	HighContrast
+};
+
+/** Keys that work only in build mode. They are taken from the character while it is on. */
+USTRUCT()
+struct DAUI_API FDAUIBuildKeys
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Building")
+	FKey Place = EKeys::LeftMouseButton;
+
+	/** Takes down the piece looked at, or gives up an empty plot. */
+	UPROPERTY(EditAnywhere, Category = "Building")
+	FKey TakeDown = EKeys::X;
+
+	UPROPERTY(EditAnywhere, Category = "Building")
+	FKey NextPiece = EKeys::MouseScrollDown;
+
+	UPROPERTY(EditAnywhere, Category = "Building")
+	FKey PreviousPiece = EKeys::MouseScrollUp;
+
+	UPROPERTY(EditAnywhere, Category = "Building")
+	FKey NextMaterial = EKeys::T;
+
+	UPROPERTY(EditAnywhere, Category = "Building")
+	FKey Turn = EKeys::R;
+
+	UPROPERTY(EditAnywhere, Category = "Building")
+	FKey PayUpkeep = EKeys::P;
 };
 
 /** Project Settings > Game > DarkAge UI. Which theme to use and how the map screen maps the world onto its picture. */
@@ -125,6 +155,11 @@ public:
 	/** Item icons in market, merchant and loot rows. */
 	UPROPERTY(Config, EditAnywhere, Category = "Trading", meta = (ClampMin = "8.0", UIMax = "96.0"))
 	float TradeRowIconSize = 28.f;
+	// ---- Building ----
+
+	/** Build mode itself is a player hotkey (G by default). What may be built is in Project Settings > DarkAge Building. */
+	UPROPERTY(Config, EditAnywhere, Category = "Building", meta = (ShowOnlyInnerProperties))
+	FDAUIBuildKeys BuildKeys;
 
 	// ---- Accessibility ----
 
