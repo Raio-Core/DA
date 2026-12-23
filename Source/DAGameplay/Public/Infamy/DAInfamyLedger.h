@@ -91,6 +91,8 @@ struct DAGAMEPLAY_API FDACrimeReportResult
 	FDAPlayerKey Killer;
 	FDAPlayerKey Victim;
 	EDACrimeReportSource Source = EDACrimeReportSource::Witnessed;
+	/** Whose land it happened on. */
+	FDALawContext Law;
 	float InfamyGained = 0.f;
 	EDAInfamyTier KillerTierBefore = EDAInfamyTier::Clean;
 	EDAInfamyTier KillerTierAfter = EDAInfamyTier::Clean;
@@ -274,6 +276,12 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	 * Returns true when the player's tier or bounty state changed.
 	 */
 	bool AdvanceTime(const FDAPlayerKey& Player, float DecayingSeconds, const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season);
+
+	/**
+	 * The law forgives Player ForgivenShare (0..1) of their infamy. The automatic bounty goes when what is left is below
+	 * the clear level. Bounties other players funded stay: that coin is theirs, not the law's. Returns the infamy forgiven.
+	 */
+	float Pardon(const FDAPlayerKey& Player, float ForgivenShare, const FDAInfamyRules& Rules);
 
 	/** Checks a player-funded bounty before any coins move. */
 	EDAPostBountyResult CanPostPlayerBounty(const FDAPlayerKey& Funder, const FDAPlayerKey& Target, int64 Coins, const FDAInfamyRules& Rules) const;

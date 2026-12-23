@@ -614,8 +614,11 @@ EDAQuestResult UDAQuestSubsystem::TurnIn(ADAPlayerState* Player, int64 QuestId)
 		RefundEscrow(*Quest);
 	}
 	UE_LOG(LogDAQuests, Log, TEXT("Quest %lld completed by %s: %lld coin"), QuestId, *GetNameSafe(Player), Quest->RewardCoins);
+	const FDAQuest Completed = *Quest;
+	const FName GiverFaction = Giver ? Giver->FactionId : NAME_None;
 	Component->GetServerQuests().RemoveAll([QuestId](const FDAQuest& Q) { return Q.QuestId == QuestId; });
 	RebuildView(*Component);
+	OnQuestCompletedNative.Broadcast(*Player, Completed, GiverFaction);
 	return EDAQuestResult::Ok;
 }
 

@@ -23,6 +23,8 @@ struct FDANpcRecord;
  *    buying, the price falls as the NPC's stock fills up. A bulk deal costs the sum of its units.
  *  - A won haggle takes a share off the total, but never past the reference price: haggled goods never sell below what
  *    they are worth nor are bought above it, so two bargains can't be played against each other.
+ *  - The same percentage carries the customer's renown. Below zero it is a surcharge: they ask more and pay less, with
+ *    no bound at the reference price, since that only ever costs the customer.
  *  - Coin and goods only move between the two sides: player coin into the NPC's purse, NPC coin (above its
  *    CoinReserve) to the player. Nothing is minted or destroyed.
  */

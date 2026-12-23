@@ -879,6 +879,31 @@ bool FDAInfamyReportShareTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyPardonTest, "DA.Gameplay.Infamy.Law.PardonForgivesButKeepsPlayerBounties", DAInfamyTests::TestFlags)
+bool FDAInfamyPardonTest::RunTest(const FString& Parameters)
+{
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	const FDAPlayerKey V = DAInfamyTests::Key(TEXT("Victim"));
+	const FDAPlayerKey Funder = DAInfamyTests::Key(TEXT("Funder"));
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	FDAInfamyLedger Ledger;
+	TestEqual(TEXT("Nothing to forgive"), Ledger.Pardon(K, 1.f, R), 0.f, DAInfamyTests::Tolerance);
+
+	DAInfamyTests::StrongKillsWeak(Ledger, K, V, 0.0, R);
+	const float Before = Ledger.GetInfamy(K);
+	TestNotNull(TEXT("The law wants them"), Ledger.Board.FindSystemBounty(K));
+	Ledger.AddPlayerBounty(Funder, K, 100, 0.0, R);
+
+	TestEqual(TEXT("Half forgiven"), Ledger.Pardon(K, 0.5f, R), Before * 0.5f, DAInfamyTests::Tolerance);
+	TestNotNull(TEXT("Still over the clear level: the bounty stays"), Ledger.Board.FindSystemBounty(K));
+
+	TestEqual(TEXT("The rest forgiven"), Ledger.Pardon(K, 5.f, R), Before * 0.5f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Clean"), Ledger.GetInfamy(K), 0.f, DAInfamyTests::Tolerance);
+	TestNull(TEXT("The law's bounty is gone"), Ledger.Board.FindSystemBounty(K));
+	TestEqual(TEXT("A player's own bounty is not the law's to drop"), Ledger.Board.GetBountiesOn(K).Num(), 1);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyWhoCanReportTest, "DA.Gameplay.Infamy.Law.OnlyTheVictimsSideReports", DAInfamyTests::TestFlags)
 bool FDAInfamyWhoCanReportTest::RunTest(const FString& Parameters)
 {

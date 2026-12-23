@@ -81,8 +81,10 @@ below (category Law), and `bRequireWitnesses=False` turns the waiting off.
   region 50% (`VictimReportShare`, through `UDAInfamyComponent::RequestReportCrimes`). No screen calls that request yet.
 - **Cold trail.** After `UnreportedCrimeExpirySeconds` (2 hours) an unreported crime is dropped and never counts.
 - **Towns** always see. A kill there adds `TownFlatInfamyPerKill` (15) and is multiplied by 1.5, or by 2 on the
-  settlement's market day (`MarketDayInterval` and `MarketDayOffset` on `ADASettlement`). `OnTownCrimeNative` is the
-  hook for guards.
+  settlement's market day (`MarketDayInterval` and `MarketDayOffset` on `ADASettlement`). `OnTownCrimeNative` sets the
+  town's guards on the killer.
+- **Renown and amnesty** build on this: `OnCrimeCommittedNative` says a crime happened and whether it is known, and
+  `Pardon` forgives infamy for a paid fine. Player-funded bounties stay up. See [Renown](16-Renown.md).
 
 Self-defence, sieges and hunting outlaws still leave no crime, seen or not. Pending crimes are saved with the ledger.
 

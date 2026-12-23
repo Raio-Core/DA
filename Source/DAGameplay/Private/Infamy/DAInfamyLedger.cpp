@@ -365,12 +365,38 @@ bool FDAInfamyLedger::ReportCrime(int64 CrimeId, EDACrimeReportSource Source, do
 	OutResult.Killer = Crime.Killer;
 	OutResult.Victim = Crime.Victim;
 	OutResult.Source = Source;
+	OutResult.Law = Crime.Law;
 	OutResult.KillerTierBefore = GetTier(Crime.Killer, Rules);
 	OutResult.KillerTierAfter = OutResult.KillerTierBefore;
 	const float Gain = DAInfamyLedgerPrivate::SafeNonNegative(Crime.Infamy) * GetReportShare(Rules, Source);
 	OutResult.InfamyGained = ApplyInfamyGain(Crime.Killer, Crime.Victim, Gain, Now, Rules, Season, OutResult.KillerTierAfter,
 		OutResult.PostedOrRaisedBountyId);
 	return true;
+}
+
+float FDAInfamyLedger::Pardon(const FDAPlayerKey& Player, float ForgivenShare, const FDAInfamyRules& Rules)
+{
+	FDAInfamyRecord* Record = Records.Find(Player);
+	if (!Record || !FMath::IsFinite(ForgivenShare) || ForgivenShare <= 0.f)
+	{
+		return 0.f;
+	}
+	const float Forgiven = Record->Infamy * FMath::Min(1.f, ForgivenShare);
+	Record->Infamy = FMath::Max(0.f, Record->Infamy - Forgiven);
+	if (Record->Infamy < Rules.BountyClearInfamy)
+	{
+		Board.WithdrawSystemBounty(Player);
+	}
+	if (!Board.FindSystemBounty(Player))
+	{
+		// Climbing back past a tier posts a new bounty.
+		Record->BountyTier = FMath::Min(Record->BountyTier, Rules.GetTierFor(Record->Infamy));
+	}
+	if (Record->Infamy <= 0.f)
+	{
+		Records.Remove(Player);
+	}
+	return Forgiven;
 }
 
 bool FDAInfamyLedger::AdvanceTime(const FDAPlayerKey& Player, float DecayingSeconds, const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season)

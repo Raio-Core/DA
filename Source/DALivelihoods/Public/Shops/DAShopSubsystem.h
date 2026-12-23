@@ -71,6 +71,10 @@ private:
 	void HandlePostLogin(AGameModeBase* GameMode, APlayerController* Controller);
 	void HandleNpcTalk(ADAPlayerState& Player, FDANpcId Npc);
 
+	/** Percent off what Npc asks (and on top of what it pays): the haggle, if any, plus the customer's renown. Below 0 = a surcharge. */
+	int32 BuyPercent(const ADAPlayerState& Player, const FDANpcRecord& Npc) const;
+	int32 SellPercent(const ADAPlayerState& Player, const FDANpcRecord& Npc) const;
+
 	/** What Player has settled with Npc: a bargain, a refusal still in force, or null. */
 	const FDAHaggleDeal* FindDeal(const ADAPlayerState& Player, FDANpcId Npc) const;
 

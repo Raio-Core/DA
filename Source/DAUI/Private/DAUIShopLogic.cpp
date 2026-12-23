@@ -32,6 +32,7 @@ namespace DAUIShopLogic
 		case EDAShopResult::TooFrequent:      return LOCTEXT("SFrequent", "Slow down a moment.");
 		case EDAShopResult::HaggleLost:       return LOCTEXT("SHaggleLost", "They will not budge, and have heard enough of it for now.");
 		case EDAShopResult::HaggleTooSoon:    return LOCTEXT("SHaggleSoon", "They will not talk price with you again yet.");
+		case EDAShopResult::NotWelcome:       return LOCTEXT("SNotWelcome", "Your name is mud with their people. They will not deal with you.");
 		}
 		return FText::GetEmpty();
 	}

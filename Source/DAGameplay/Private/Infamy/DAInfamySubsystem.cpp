@@ -226,6 +226,7 @@ void UDAInfamySubsystem::Deinitialize()
 	LawLocationProvider = nullptr;
 	WitnessProvider = nullptr;
 	RumourProvider = nullptr;
+	OnCrimeCommittedNative.Clear();
 	OnCrimeReportedNative.Clear();
 	OnTownCrimeNative.Clear();
 	OnBountyClaimedNative.Clear();
@@ -423,6 +424,10 @@ void UDAInfamySubsystem::HandlePlayerDied(const FDAPlayerDeathEvent& Event)
 	{
 		UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s killed %s unseen in region %s; crime %lld (%.1f infamy) waits for a report"),
 			*Report.Killer.ToString(), *Report.Victim.ToString(), *Report.Law.Region.ToString(), Result.PendingCrimeId, Result.PendingInfamy);
+	}
+	if (Result.InfamyGained > 0.f || Result.PendingCrimeId != 0)
+	{
+		OnCrimeCommittedNative.Broadcast(Report.Killer, Report.Law, Result.PendingCrimeId == 0);
 	}
 	if (Report.Law.bInTown && Result.InfamyGained > 0.f)
 	{
@@ -650,6 +655,28 @@ bool UDAInfamySubsystem::ApplyCrimeReport(int64 CrimeId, EDACrimeReportSource So
 	}
 	RefreshNameplate(Result.Killer);
 	return true;
+}
+
+float UDAInfamySubsystem::Pardon(const APlayerState* Player, float ForgivenShare)
+{
+	const FDAPlayerKey Key = FDAPlayerKey::FromPlayerState(Player);
+	if (!IsServerWorld() || !Key.IsValid())
+	{
+		return 0.f;
+	}
+	const EDAInfamyTier TierBefore = Ledger.GetTier(Key, Rules);
+	const float Forgiven = Ledger.Pardon(Key, ForgivenShare, Rules);
+	if (Forgiven > 0.f)
+	{
+		UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s pardoned %.1f infamy (now %.1f)"), *Key.ToString(), Forgiven, Ledger.GetInfamy(Key));
+		const EDAInfamyTier TierAfter = Ledger.GetTier(Key, Rules);
+		if (TierAfter != TierBefore)
+		{
+			OnInfamyTierChangedNative.Broadcast(Key, TierBefore, TierAfter);
+		}
+		RefreshNameplate(Key);
+	}
+	return Forgiven;
 }
 
 int32 UDAInfamySubsystem::ReportCrimesAsVictim(ADAPlayerState* Reporter)

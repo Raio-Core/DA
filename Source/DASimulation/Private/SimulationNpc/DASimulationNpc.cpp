@@ -31,6 +31,7 @@
 #include "Zones/DAZoneRiskSubsystem.h"
 
 FDAOnNpcTalkNative ADASimulationNpc::OnTalkNative;
+FDAOnNpcMurderedNative ADASimulationNpc::OnMurderedNative;
 
 ADASimulationNpc::ADASimulationNpc()
 {
@@ -413,7 +414,10 @@ void ADASimulationNpc::HandleOutOfHealth(AActor* DamageInstigator, float DamageT
 	if (UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this))
 	{
 		const ADAPlayerState* Killer = UDAZoneRiskSubsystem::ResolvePlayerState(DamageInstigator);
-		Sim->KillNpcBy(NpcId, Sim->GetPlayerPerson(Killer), GetActorLocation());
+		if (Sim->KillNpcBy(NpcId, Sim->GetPlayerPerson(Killer), GetActorLocation()) && Killer)
+		{
+			OnMurderedNative.Broadcast(*Killer, NpcId, GetActorLocation());
+		}
 	}
 	BeginDeath();
 }

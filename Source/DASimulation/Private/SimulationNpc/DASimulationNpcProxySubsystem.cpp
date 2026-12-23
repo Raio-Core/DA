@@ -55,6 +55,7 @@ void UDASimulationNpcProxySubsystem::Deinitialize()
 {
 	// The world is going away and takes the actors with it.
 	ActiveProxies.Reset();
+	HeldBodies.Reset();
 	RegionPlaces.Reset();
 	LoadedClass = nullptr;
 	Super::Deinitialize();
@@ -135,6 +136,10 @@ ADASimulationNpc* UDASimulationNpcProxySubsystem::ForceSpawnProxy(FDANpcId NpcId
 	{
 		return Existing;
 	}
+	if (HeldBodies.Contains(NpcId))
+	{
+		return nullptr;
+	}
 	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
 	const FDANpcRecord* Record = Sim && Sim->IsSimulationRunning() && LoadedClass ? Sim->GetSimulation().FindNpc(NpcId) : nullptr;
 	if (!Record || !Record->IsAlive())
@@ -153,6 +158,12 @@ ADASimulationNpc* UDASimulationNpcProxySubsystem::ForceSpawnProxy(FDANpcId NpcId
 	ActiveProxies.Add(NpcId, Proxy);
 	OnNpcProxySpawned.Broadcast(NpcId);
 	return Proxy;
+}
+
+void UDASimulationNpcProxySubsystem::HoldBody(FDANpcId NpcId)
+{
+	HeldBodies.Add(NpcId);
+	DespawnProxy(NpcId);
 }
 
 void UDASimulationNpcProxySubsystem::DespawnProxy(FDANpcId NpcId)

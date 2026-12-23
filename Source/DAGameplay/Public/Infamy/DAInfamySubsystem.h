@@ -55,6 +55,11 @@ DECLARE_MULTICAST_DELEGATE_TwoParams(FDAOnBountyClaimedNative, const FDABountyCl
 DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnBountyPostedNative, const FDABounty& /*Bounty*/);
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnInfamyTierChangedNative, const FDAPlayerKey& /*Player*/, EDAInfamyTier /*OldTier*/, EDAInfamyTier /*NewTier*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnCrimeReportedNative, const FDACrimeReportResult& /*Report*/);
+/**
+ * A player kill that earned infamy just happened. bKnown says whether the law knows already; if not, the infamy waits as a
+ * pending crime and OnCrimeReportedNative fires if word ever gets out.
+ */
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnCrimeCommittedNative, const FDAPlayerKey& /*Killer*/, const FDALawContext& /*Law*/, bool /*bKnown*/);
 /** A player killed another inside a town: the hook for guards turning on the killer. */
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnTownCrimeNative, const FDAPlayerKey& /*Killer*/, const FDALawContext& /*Law*/, const FVector& /*Location*/);
 
@@ -166,6 +171,12 @@ public:
 	 */
 	int32 ReportRemainsFound(const APlayerState* Finder, const APlayerState* Victim);
 
+	/**
+	 * Server: the law forgives Player ForgivenShare (0..1) of their infamy, and their automatic bounty with it when little
+	 * enough is left. Player-funded bounties stay up. The caller has already taken whatever it cost. Returns the infamy forgiven.
+	 */
+	float Pardon(const APlayerState* Player, float ForgivenShare);
+
 	/** Kills nobody has reported yet, for admin tools. */
 	const TArray<FDAPendingCrime>& GetPendingCrimes() const { return Ledger.PendingCrimes; }
 
@@ -186,6 +197,7 @@ public:
 	FDAOnBountyClaimedNative OnBountyClaimedNative;
 	FDAOnBountyPostedNative OnBountyPostedNative;
 	FDAOnInfamyTierChangedNative OnInfamyTierChangedNative;
+	FDAOnCrimeCommittedNative OnCrimeCommittedNative;
 	FDAOnCrimeReportedNative OnCrimeReportedNative;
 	FDAOnTownCrimeNative OnTownCrimeNative;
 

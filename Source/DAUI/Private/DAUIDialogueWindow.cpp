@@ -447,6 +447,14 @@ void UDAUIDialogueWindow::RebuildShop()
 		Header->AddChildToHorizontalBox(DAUIBuild::Text(Tree, LOCTEXT("Friend", "A friend's price"), 13, DAUIBuild::AccentColor()))
 			->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
 	}
+	if (ShopView.RenownPercent != 0)
+	{
+		const bool bGood = ShopView.RenownPercent > 0;
+		Header->AddChildToHorizontalBox(DAUIBuild::Text(Tree,
+			FText::Format(bGood ? LOCTEXT("RenownGood", "Your good name: {0}% better") : LOCTEXT("RenownBad", "Your bad name: {0}% worse"),
+				FText::AsNumber(FMath::Abs(ShopView.RenownPercent))), 13, bGood ? DAUIBuild::AccentColor() : DAUIBuild::BadColor()))
+			->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
+	}
 	Header->AddChildToHorizontalBox(Tree.ConstructWidget<USpacer>())->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 	if (ShopView.BargainSecondsLeft > 0.f)
 	{

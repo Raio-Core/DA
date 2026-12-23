@@ -74,6 +74,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "NPC Proxy")
 	void DespawnProxy(FDANpcId NpcId);
 
+	/**
+	 * Something else is this NPC's body for now (a guard with weapon drawn): removes the stand-in and keeps it away until
+	 * ReleaseBody. Each hold needs its release.
+	 */
+	void HoldBody(FDANpcId NpcId);
+	void ReleaseBody(FDANpcId NpcId) { HeldBodies.Remove(NpcId); }
+
 	UFUNCTION(BlueprintCallable, Category = "NPC Proxy")
 	TArray<ADASimulationNpc*> GetActiveProxies() const;
 
@@ -94,6 +101,9 @@ private:
 	FTransform FindSpawnTransform(const FVector& Home) const;
 
 	TMap<FDANpcId, TWeakObjectPtr<ADASimulationNpc>> ActiveProxies;
+
+	/** NPCs shown by some other actor right now; they get no stand-in. */
+	TSet<FDANpcId> HeldBodies;
 
 	TMap<FName, FDANpcRegionPlaces> RegionPlaces;
 

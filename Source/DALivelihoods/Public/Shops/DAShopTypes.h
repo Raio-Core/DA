@@ -46,6 +46,8 @@ enum class EDAShopResult : uint8
 	HaggleLost,
 	/** Haggling: already settled or already refused a little while ago. */
 	HaggleTooSoon,
+	/** The customer's renown with the shopkeeper's power is too low (Project Settings > DarkAge Renown). */
+	NotWelcome,
 };
 
 /** One line of a shop as its customer sees it. Prices are for the next single unit; buying more costs more each unit. */
@@ -106,6 +108,10 @@ struct DALIVELIHOODS_API FDAShopView
 	/** They remember this customer's kindness and take a little off. */
 	UPROPERTY(BlueprintReadOnly, Category = "Shop")
 	bool bFriend = false;
+
+	/** What the customer's renown does to the prices below, in percent: above 0 is a discount, below 0 a surcharge. */
+	UPROPERTY(BlueprintReadOnly, Category = "Shop")
+	int32 RenownPercent = 0;
 
 	/** This customer has won a haggle: the prices below already count it, for this many real seconds more. 0 = no bargain. */
 	UPROPERTY(BlueprintReadOnly, Category = "Shop")

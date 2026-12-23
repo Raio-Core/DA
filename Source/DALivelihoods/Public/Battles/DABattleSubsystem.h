@@ -44,6 +44,9 @@ public:
 	/** True if Pawn's player fights for the side opposing Side in BattleId. */
 	bool IsEnemyOfSide(int64 BattleId, int32 Side, const APawn* Pawn) const;
 
+	/** True while Npc is fielded in a battle that isn't over. */
+	bool IsInAnyBattle(FDANpcId Npc) const;
+
 	UFUNCTION(BlueprintPure, Category = "DA|Battle")
 	float GetStanding(const APlayerState* Player, FName FactionId) const;
 
@@ -82,7 +85,6 @@ private:
 	const FDABattleRules& GetRules() const;
 	FActiveBattle* FindActive(int64 BattleId);
 	const FActiveBattle* FindActive(int64 BattleId) const;
-	bool IsInAnyBattle(FDANpcId Npc) const;
 	bool IsFrontBusy(FName A, FName B) const;
 	TArray<FDANpcId> FieldSoldiers(FName FactionId, int32 Max) const;
 	void StepBattle(FActiveBattle& Active, double NowReal);
