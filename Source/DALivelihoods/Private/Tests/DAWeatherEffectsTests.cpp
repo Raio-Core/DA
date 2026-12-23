@@ -23,6 +23,7 @@
 #include "Weather/DAWeatherEffectsSettings.h"
 #include "Weather/DAWeatherEffectsTags.h"
 #include "Weather/DAWeatherExposureEffect.h"
+#include "Weather/DAWeatherStatusComponent.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWeatherExposureTest, "DA.Livelihoods.WeatherEffects.ColdBuildsUpAndWearsOff", DALivelihoodTests::Flags)
 bool FDAWeatherExposureTest::RunTest(const FString& Parameters)
@@ -147,6 +148,23 @@ bool FDAWeatherLandsTest::RunTest(const FString& Parameters)
 	}
 	const FDAWeatherLand* Heart = Settings->FindLand(FVector(-133000.0, -119000.0, 0.0));
 	TestTrue(TEXT("The small land inside a big one wins"), Heart && Heart->Id == FName(TEXT("Region_RootwoodHeart")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWeatherStatusTest, "DA.Livelihoods.WeatherEffects.StatusForTheHud", DALivelihoodTests::Flags)
+bool FDAWeatherStatusTest::RunTest(const FString& Parameters)
+{
+	UDAWeatherStatusComponent* Status = NewObject<UDAWeatherStatusComponent>();
+	TestTrue(TEXT("Starts warm and dry"), Status->GetChill() == 0.f && Status->GetWetness() == 0.f && !Status->IsNearFire() && !Status->HasHotFood());
+
+	FDAWeatherExposure Exposure;
+	Exposure.Chill = 0.504f;
+	Exposure.Wetness = 3.f;
+	Status->ServerSet(Exposure, true, false);
+	TestEqual(TEXT("Chill to the nearest hundredth"), Status->GetChill(), 0.5f, 0.001f);
+	TestEqual(TEXT("Wetness clamps"), Status->GetWetness(), 1.f);
+	TestTrue(TEXT("By a fire"), Status->IsNearFire());
+	TestFalse(TEXT("No hot meal"), Status->HasHotFood());
 	return true;
 }
 

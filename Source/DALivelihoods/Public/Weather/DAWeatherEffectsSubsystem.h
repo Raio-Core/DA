@@ -92,6 +92,9 @@ private:
 	bool IsUnderRoof(const FDAExposureRules& Rules, const APawn& Pawn) const;
 	void HandleConsumed(UAbilitySystemComponent& User, const FDAConsumableStats& Stats);
 
+	/** Tells the player's own screen how cold and wet they are (UDAWeatherStatusComponent). */
+	static void UpdateStatus(APlayerState& Player, const FDAWeatherExposure& State, bool bNearFire, bool bHotFood);
+
 	static void ApplyModifiers(UAbilitySystemComponent& ASC, FPlayerExposure& Exposure, const FDAWeatherModifiers& Wanted);
 
 	TMap<TWeakObjectPtr<const APlayerState>, FPlayerExposure> Players;

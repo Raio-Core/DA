@@ -115,7 +115,14 @@ biome. A `Biomes` entry adds degrees and scales each penalty, or replaces every 
 The whole map shares the one weather the sky shows (`WeatherRegion`). When the sky follows the land you stand in,
 change `UDAWeatherEffectsSubsystem::GetLook` to match.
 
-Not done: nothing on the HUD says you are cold or wet, wind chill ignores walls, and most clothes in `Items.json` have no
+**On the HUD.** `UDAWeatherStatusComponent` on the player state carries chill, wetness, near a fire and hot meal to its owner
+only, once a second. `UDAUIWeatherWidget` draws it: cold, wet and hot signs beside the stamina bar, a meter that fills with
+the cold (Chilly, Cold, Freezing), frost on the screen edges that swells with each breath, and a chat tip the first time.
+Everything about it is in Project Settings > DarkAge UI > Weather, read every frame; players can turn the frost off in
+Settings > Interface. The hot sign means "warming up" (hot meal or fire): there is no overheating in the rules.
+`DA.UI.PreviewChill 0.8` and `DA.UI.PreviewWetness 0.5` show the look without waiting for winter (-1 = off).
+
+Not done: wind chill ignores walls, and most clothes in `Items.json` have no
 `Item.Trait.Warm` or `Item.Trait.Waterproof` tag.
 
 ## NPC names

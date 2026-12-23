@@ -19,6 +19,7 @@
 #include "Weather/DAWeatherEffectsSettings.h"
 #include "Weather/DAWeatherEffectsTags.h"
 #include "Weather/DAWeatherExposureEffect.h"
+#include "Weather/DAWeatherStatusComponent.h"
 #include "World/DAWorldEnvironment.h"
 
 UDAWeatherEffectsSubsystem* UDAWeatherEffectsSubsystem::Get(const UObject* WorldContextObject)
@@ -246,6 +247,7 @@ void UDAWeatherEffectsSubsystem::StepPlayer(ADAPlayerState& Player, UAbilitySyst
 		// Dead, between bodies or no weather: the next life starts warm and dry.
 		Exposure.State = FDAWeatherExposure();
 		ApplyModifiers(ASC, Exposure, FDAWeatherModifiers());
+		UpdateStatus(Player, Exposure.State, false, false);
 		return;
 	}
 
@@ -253,11 +255,14 @@ void UDAWeatherEffectsSubsystem::StepPlayer(ADAPlayerState& Player, UAbilitySyst
 	const bool bRoofed = bFalling && IsUnderRoof(Place.Rules.Exposure, *Pawn);
 	if (Place.Rules.bExposureEnabled)
 	{
-		FDAWeatherEffects::StepExposure(Place.Rules.Exposure, Exposure.State, MakeInput(Player, ASC, *Pawn, Place, bRoofed), DeltaSeconds);
+		const FDAExposureInput Input = MakeInput(Player, ASC, *Pawn, Place, bRoofed);
+		FDAWeatherEffects::StepExposure(Place.Rules.Exposure, Exposure.State, Input, DeltaSeconds);
+		UpdateStatus(Player, Exposure.State, Input.HeatWarmthC > 0.f, Input.bHotFood);
 	}
 	else
 	{
 		Exposure.State = FDAWeatherExposure();
+		UpdateStatus(Player, Exposure.State, false, false);
 	}
 	ApplyModifiers(ASC, Exposure, FDAWeatherEffects::Modifiers(Place.Rules, Exposure.State, bRoofed ? 0.f : Place.Look.Snow));
 }
@@ -349,6 +354,24 @@ void UDAWeatherEffectsSubsystem::HandleConsumed(UAbilitySystemComponent& User, c
 	FDAWeatherModifiers Wanted = FDAWeatherEffects::Modifiers(Rules, Exposure->State, 0.f);
 	Wanted.MoveSpeed = Exposure->Applied.MoveSpeed;
 	ApplyModifiers(User, *Exposure, Wanted);
+	const UDAWeatherStatusComponent* Status = Player->FindComponentByClass<UDAWeatherStatusComponent>();
+	UpdateStatus(*Player, Exposure->State, Status && Status->IsNearFire(), true);
+}
+
+void UDAWeatherEffectsSubsystem::UpdateStatus(APlayerState& Player, const FDAWeatherExposure& State, bool bNearFire, bool bHotFood)
+{
+	UDAWeatherStatusComponent* Status = Player.FindComponentByClass<UDAWeatherStatusComponent>();
+	if (!Status)
+	{
+		if (State.Chill <= 0.f && State.Wetness <= 0.f && !bNearFire && !bHotFood)
+		{
+			return;
+		}
+		Status = NewObject<UDAWeatherStatusComponent>(&Player, TEXT("WeatherStatusComponent"));
+		Status->SetIsReplicated(true);
+		Status->RegisterComponent();
+	}
+	Status->ServerSet(State, bNearFire, bHotFood);
 }
 
 void UDAWeatherEffectsSubsystem::ApplyModifiers(UAbilitySystemComponent& ASC, FPlayerExposure& Exposure, const FDAWeatherModifiers& Wanted)

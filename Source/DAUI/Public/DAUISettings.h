@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
 #include "Loop/DAUICraftingLogic.h"
+#include "DAUIWeatherSettings.h"
 #include "Zones/DAZoneRiskTypes.h"
 #include "DAUISettings.generated.h"
 
@@ -83,6 +84,12 @@ public:
 	/** Show what an NPC says when it greets you ("Good day to you.") under its name for a few seconds. */
 	UPROPERTY(Config, EditAnywhere, Category = "Nameplates")
 	bool bShowNpcGreetings = true;
+
+	// ---- Weather ----
+
+	/** The cold, wet and warm signs, the exposure meter, frost on the screen edges and the first chat tip. What the cold does is DarkAge Weather. */
+	UPROPERTY(Config, EditAnywhere, Category = "Weather", meta = (ShowOnlyInnerProperties))
+	FDAUIWeatherSettings Weather;
 
 	// ---- Talking ----
 
