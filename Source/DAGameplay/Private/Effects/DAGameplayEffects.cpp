@@ -4,6 +4,7 @@
 #include "Effects/DAExecCalc_Damage.h"
 #include "Effects/DAMMC_StaminaCost.h"
 #include "DAAttributeSet.h"
+#include "DAGameplayTags.h"
 
 UDAGE_Damage::UDAGE_Damage()
 {
@@ -38,6 +39,31 @@ namespace
 		Info.ModifierMagnitude = FGameplayEffectModifierMagnitude(FScalableFloat(Value));
 		Modifiers.Add(Info);
 	}
+
+	FGameplayEffectModifierMagnitude SetByCaller(const FGameplayTag& Tag)
+	{
+		FSetByCallerFloat Caller;
+		Caller.DataTag = Tag;
+		return FGameplayEffectModifierMagnitude(Caller);
+	}
+
+	void AddSetByCaller(TArray<FGameplayModifierInfo>& Modifiers, const FGameplayAttribute& Attribute, const FGameplayTag& Tag)
+	{
+		FGameplayModifierInfo Info;
+		Info.Attribute = Attribute;
+		Info.ModifierOp = EGameplayModOp::Additive;
+		Info.ModifierMagnitude = SetByCaller(Tag);
+		Modifiers.Add(Info);
+	}
+}
+
+UDAGE_FoodBuff::UDAGE_FoodBuff()
+{
+	DurationPolicy = EGameplayEffectDurationType::HasDuration;
+	DurationMagnitude = SetByCaller(DAGameplayTags::Data_Duration);
+	AddSetByCaller(Modifiers, UDAAttributeSet::GetMaxHealthAttribute(), DAGameplayTags::Data_Buff_MaxHealth);
+	AddSetByCaller(Modifiers, UDAAttributeSet::GetMaxStaminaAttribute(), DAGameplayTags::Data_Buff_MaxStamina);
+	AddSetByCaller(Modifiers, UDAAttributeSet::GetStaminaRegenRateAttribute(), DAGameplayTags::Data_Buff_StaminaRegen);
 }
 
 UDAGE_PlayerDefaultAttributes::UDAGE_PlayerDefaultAttributes()
@@ -55,6 +81,8 @@ UDAGE_PlayerDefaultAttributes::UDAGE_PlayerDefaultAttributes()
 	AddOverride(Modifiers, UDAAttributeSet::GetStaminaRegenDelayAttribute(), 1.f);
 	AddOverride(Modifiers, UDAAttributeSet::GetMaxManaAttribute(), 50.f);
 	AddOverride(Modifiers, UDAAttributeSet::GetManaAttribute(), 50.f);
+	AddOverride(Modifiers, UDAAttributeSet::GetMaxPostureAttribute(), 100.f);
+	AddOverride(Modifiers, UDAAttributeSet::GetPostureAttribute(), 100.f);
 	AddOverride(Modifiers, UDAAttributeSet::GetDamageReductionAttribute(), 0.f);
 	AddOverride(Modifiers, UDAAttributeSet::GetCritChanceAttribute(), 10.f);
 	AddOverride(Modifiers, UDAAttributeSet::GetCritDamageAttribute(), 50.f);

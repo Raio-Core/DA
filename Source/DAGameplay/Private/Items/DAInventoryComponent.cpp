@@ -1,6 +1,8 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Items/DAInventoryComponent.h"
+#include "AbilitySystemComponent.h"
+#include "AbilitySystemGlobals.h"
 #include "Crafting/DACraftingStation.h"
 #include "GameFramework/PlayerState.h"
 #include "Persistence/DAPersistenceRules.h"
@@ -8,6 +10,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "Items/DAItemCatalogSubsystem.h"
+#include "Items/DAItemDefinition.h"
 #include "Items/DARecipeDefinition.h"
 #include "Net/UnrealNetwork.h"
 #include "Skills/DASkillActivities.h"
@@ -231,6 +234,11 @@ void UDAInventoryComponent::RequestDiscardFromSlot(int32 SlotIndex, int32 Count)
 	ServerDiscardFromSlot(SlotIndex, Count);
 }
 
+void UDAInventoryComponent::RequestUseItem(int32 SlotIndex)
+{
+	ServerUseItem(SlotIndex, Inventory.IsValidSlot(SlotIndex) ? Inventory.Slots[SlotIndex].ItemId : NAME_None);
+}
+
 void UDAInventoryComponent::RequestCraft(const FPrimaryAssetId& RecipeId)
 {
 	ServerRequestCraft(RecipeId);
@@ -267,6 +275,67 @@ void UDAInventoryComponent::ServerDiscardFromSlot_Implementation(int32 SlotIndex
 	SyncReplicatedSlots();
 }
 
+void UDAInventoryComponent::ServerUseItem_Implementation(int32 SlotIndex, FName ItemId)
+{
+	EnsureServerInitialized();
+
+	const EDAInventoryResult Result = UseFromSlot(SlotIndex, ItemId);
+	if (Result != EDAInventoryResult::Success)
+	{
+		return RejectRequest(TEXT("use"), Result);
+	}
+	ClientItemUsed(ItemId);
+}
+
+EDAInventoryResult UDAInventoryComponent::UseFromSlot(int32 SlotIndex, FName ItemId)
+{
+	if (!Inventory.IsValidSlot(SlotIndex))
+	{
+		return EDAInventoryResult::InvalidSlot;
+	}
+	const FDAInventorySlot& Slot = Inventory.Slots[SlotIndex];
+	if (Slot.IsEmpty() || Slot.ItemId != ItemId)
+	{
+		return EDAInventoryResult::NotEnoughItems;
+	}
+	const FDAItemCatalog* Catalog = GetCatalog();
+	const UDAItemDefinition* Item = Catalog ? Catalog->FindItemDefinition(ItemId) : nullptr;
+	if (!Item)
+	{
+		return EDAInventoryResult::UnknownItem;
+	}
+
+	const UWorld* World = GetWorld();
+	UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(GetOwner());
+	if (!World || !ASC || !GetCraftingBody())
+	{
+		return EDAInventoryResult::CannotUseNow;
+	}
+	const FDAConsumableStats& Stats = Item->Consumable;
+	const EDAInventoryResult Check = FDAConsumables::CanUse(*ASC, Stats);
+	if (Check != EDAInventoryResult::Success)
+	{
+		return Check;
+	}
+	const double Now = World->GetTimeSeconds();
+	double& ReadyTime = ConsumableReadyTimes.FindOrAdd(Stats.Kind, 0.0);
+	if (Now < ReadyTime)
+	{
+		return EDAInventoryResult::OnCooldown;
+	}
+
+	// Take the item first: nothing may be gained from an item that could not be spent.
+	const EDAInventoryResult Taken = Inventory.RemoveFromSlot(SlotIndex, 1);
+	if (Taken != EDAInventoryResult::Success)
+	{
+		return Taken;
+	}
+	ReadyTime = Now + Stats.CooldownSeconds;
+	SyncReplicatedSlots();
+	FDAConsumables::ServerApply(*ASC, Stats);
+	return EDAInventoryResult::Success;
+}
+
 void UDAInventoryComponent::ServerRequestCraft_Implementation(const FPrimaryAssetId& RecipeId)
 {
 	if (IsCrafting())
@@ -287,6 +356,12 @@ void UDAInventoryComponent::ServerRequestCraft_Implementation(const FPrimaryAsse
 	if (!FDACraftingRules::CanCraftHere(GetCraftingBody(), *Recipe))
 	{
 		return RejectRequest(TEXT("craft"), EDAInventoryResult::MissingStation);
+	}
+
+	// Hard recipes need practice. Checked once: a level can't be lost in the seconds a craft takes.
+	if (!UDASkillComponent::MeetsRequirement(GetOwner(), Recipe->RequiredSkill, Recipe->RequiredSkillLevel))
+	{
+		return RejectRequest(TEXT("craft"), EDAInventoryResult::NotSkilled);
 	}
 
 	// Check now so the client gets an immediate answer; checked again when the timer fires.
@@ -358,6 +433,11 @@ void UDAInventoryComponent::FinishCraft()
 void UDAInventoryComponent::ClientRequestRejected_Implementation(EDAInventoryResult Reason)
 {
 	OnRequestRejected.Broadcast(Reason);
+}
+
+void UDAInventoryComponent::ClientItemUsed_Implementation(FName ItemId)
+{
+	OnItemUsed.Broadcast(ItemId);
 }
 
 void UDAInventoryComponent::ClientCraftStarted_Implementation(FName RecipeId, float Seconds)

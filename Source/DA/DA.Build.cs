@@ -18,12 +18,19 @@ public class DA : ModuleRules
 			"StateTreeModule",
 			"GameplayStateTreeModule",
 			"UMG",
+			"DASimulation",
 			"Slate",
 			"GameplayAbilities",
 			"DAGameplay"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] { });
+		PrivateDependencyModuleNames.AddRange(new string[] {
+			"DALivelihoods",
+			"DAEncounters",
+			"DASimulation",
+			"Json",
+			"JsonUtilities",
+		});
 
 		PublicIncludePaths.AddRange(new string[] {
 			"DA",

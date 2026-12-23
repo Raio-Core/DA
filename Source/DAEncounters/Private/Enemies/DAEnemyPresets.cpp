@@ -3,6 +3,7 @@
 #include "Enemies/DAEnemyPresets.h"
 #include "Boss/DABossDefinition.h"
 #include "Engine/AssetManager.h"
+#include "Enemies/DAEnemyCombatWeight.h"
 #include "Enemies/DAEnemyDefinition.h"
 #include "Enemies/DAEnemyLorePresets.h"
 #include "Enemies/DAEnemyPresetBuilders.h"
@@ -28,6 +29,7 @@ namespace DAEnemyPresets
 		const FName Boar(TEXT("Animal_Boar"));
 		const FName Bear(TEXT("Animal_Bear"));
 		const FName Fox(TEXT("Animal_Fox"));
+		const FName Horse(TEXT("Animal_Horse"));
 		const FName Soldier(TEXT("Enemy_Soldier"));
 
 		void Build(UDAEnemyDefinition& Def, FName Id)
@@ -71,7 +73,7 @@ namespace DAEnemyPresets
 			else if (Id == Fox)
 			{
 				Fill(Def, TEXT("Red Fox"), TEXT("Wildlife"), 1, 20.f, 0.f, 600.f, 0, 0);
-				Def.Attacks.Add(MakeAttack(TEXT("Bite"), EDAAttackShapeKind::Cone, 120.f, 4.f, 0.6f, 0.6f, 2.f, 110.f, 0.f, 60.f));
+				Def.Attacks.Add(MakeAttack(TEXT("Bite"), EDAAttackShapeKind::Cone, 120.f, 4.f, FDAEnemyAttack::MinWindupSeconds, 0.6f, 2.f, 110.f, 0.f, 60.f));
 				MakeAnimal(Def, EDAAnimalTemperament::Skittish, EDAArmourClass::None,
 					{Yield(TEXT("Item_Fur"), 1, 1), Yield(TEXT("Item_RawMeat"), 1, 1, 5000)});
 				Def.Animal.StartleRadius = 1200.f;
@@ -79,6 +81,21 @@ namespace DAEnemyPresets
 				Def.Animal.FleeSpeed = 900.f;
 				Def.Animal.HerdRadius = 0.f;
 				Def.Animal.GrazeRadius = 800.f;
+			}
+			else if (Id == Horse)
+			{
+				// Never chases: ChaseSpeed only sets the grazing walk (35% of it, about 1.1 m/s, the pace of the walk clip).
+				Fill(Def, TEXT("Wild Horse"), TEXT("Wildlife"), 2, 110.f, 0.f, 320.f, 0, 0);
+				Def.Attacks.Add(MakeAttack(TEXT("Kick"), EDAAttackShapeKind::Cone, 200.f, 14.f, 0.6f, 0.9f, 3.f, 190.f, 0.f, 80.f));
+				MakeAnimal(Def, EDAAnimalTemperament::Skittish, EDAArmourClass::Leather,
+					{Yield(TEXT("Item_RawMeat"), 5, 7), Yield(TEXT("Item_Hide"), 2, 3), Yield(TEXT("Item_Bone"), 2, 3), Yield(TEXT("Item_Sinew"), 1, 2)});
+				Def.Animal.StartleRadius = 2200.f;
+				Def.Animal.FleeDistance = 6000.f;
+				Def.Animal.FleeSpeed = 1200.f;
+				Def.Animal.GrazeRadius = 1200.f;
+				Def.Animal.GrazeStepSeconds = 9.f;
+				Def.Animal.HerdRadius = 3500.f;
+				Def.Animal.CarcassSeconds = 180.f;
 			}
 			else if (Id == Boar)
 			{
@@ -190,7 +207,7 @@ namespace DAEnemyPresets
 
 	TArray<FName> GetAllIds()
 	{
-		TArray<FName> Ids = { Wolf, Bandit, Skeleton, Brute, Warlord, Deer, Hare, Boar, Bear, Fox, Soldier };
+		TArray<FName> Ids = { Wolf, Bandit, Skeleton, Brute, Warlord, Deer, Hare, Boar, Bear, Fox, Horse, Soldier };
 		Ids.Append(DAEnemyLorePresets::GetIds());
 		return Ids;
 	}
@@ -204,6 +221,7 @@ namespace DAEnemyPresets
 		UClass* Class = IsBoss(Id) ? UDABossDefinition::StaticClass() : UDAEnemyDefinition::StaticClass();
 		UDAEnemyDefinition* Def = NewObject<UDAEnemyDefinition>(DAEnemyPresetBuilders::OuterForPreset(Outer, Id), Class, Id, RF_Transient);
 		Build(*Def, Id);
+		DAEnemyCombatWeight::Apply(*Def, Id);
 		return Def;
 	}
 
@@ -275,6 +293,8 @@ namespace DAEnemyPresets
 			return CreateOutlawCampTable(Faction, Outer);
 		case EDAStarterSpawnTable::BossLair:
 			return CreateBossLairTable(Boss, Outer);
+		case EDAStarterSpawnTable::WildHerds:
+			return CreateWildHerdsTable(Outer);
 		case EDAStarterSpawnTable::Wilds:
 		default:
 			return CreateWildsTable(Outer);
@@ -321,6 +341,26 @@ namespace DAEnemyPresets
 		AddEntry(Fox, 0, 2, 180.f);
 		AddEntry(Bear, 0, 1, 900.f);
 		Table->MinSpacing = 300.f;
+		return Table;
+	}
+
+	UDASpawnTable* CreateWildHerdsTable(UObject* Outer)
+	{
+		UDASpawnTable* Table = NewObject<UDASpawnTable>(DAEnemyPresetBuilders::OuterForPreset(Outer, TEXT("SpawnTable_WildHerds")), TEXT("SpawnTable_WildHerds"), RF_Transient);
+		auto AddEntry = [Table](FName Id, int32 Min, int32 Max, float Respawn)
+		{
+			FDASpawnEntry Entry;
+			Entry.Enemy = FPrimaryAssetId(UDAEnemyDefinition::AssetType, Id);
+			Entry.MinCount = Min;
+			Entry.MaxCount = Max;
+			Entry.RespawnSeconds = Respawn;
+			Table->Entries.Add(Entry);
+		};
+		AddEntry(Horse, 5, 8, 600.f);
+		AddEntry(Hare, 1, 3, 90.f);
+		AddEntry(Fox, 0, 1, 180.f);
+		// Horses are nearly three metres long.
+		Table->MinSpacing = 500.f;
 		return Table;
 	}
 }

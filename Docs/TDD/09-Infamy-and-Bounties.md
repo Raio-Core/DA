@@ -18,7 +18,7 @@ Everything runs on the server; clients see only each player's tier and whether a
 | `FDAInfamyLedger` | `Infamy/DAInfamyLedger.h` | Pure rules and state: gain, decay, posting, claims, anti-abuse |
 | `UDAInfamySubsystem` | `Infamy/DAInfamySubsystem.h` | World subsystem (server): feeds deaths and time to the ledger, moves coins, updates nameplates |
 | `UDAInfamyComponent` | `Infamy/DAInfamyComponent.h` | On `ADAPlayerState`; replicates tier and bounty flag to everyone |
-| `FDAPowerRating` | `Infamy/DAPowerRating.h` | Gear score used as the power rating on death events |
+| `FDAPowerRating` | `Infamy/DAPowerRating.h` | Gear score plus combat skill, the power rating on death events |
 
 All the rules live in `FDAInfamyLedger`, which touches no world, actor or coin, so every rule is covered by
 automation tests that run in a second (`DA.Gameplay.Infamy`).
@@ -212,10 +212,22 @@ leave the server. UI binds to `OnNameplateChanged`.
 
 ## Power rating
 
-`FDAPowerRating::GearScore` sums `EquippedEffectLevel` over the gear that grants stats, using the same rule as
-gear stats (Tether gear counts only while it stands in for an empty regular slot). It is a first rating:
-classless skill totals should be added once progression exists. Anything else can replace it with
-`UDAZoneRiskSubsystem::SetPowerRatingProvider` (set `bInstallGearScorePowerRating=False`).
+Power = gear score x `GearWeight` + combat skill, tuned by `FDAInfamyRules::PowerRating` (`FDAPowerRatingRules`)
+and read at the moment of death, before anything drops.
+
+- **Gear score** (`FDAPowerRating::GearScore`) sums `EquippedEffectLevel` over the gear that grants stats, using the
+  same rule as gear stats (Tether gear counts only while it stands in for an empty regular slot).
+- **Combat skill** (`CombatSkillFraction`, `SkillScore`): the best combat skill's progress (0 at level 1, 1 at its
+  mastery level) plus `SecondarySkillShare` (0.1) of each other combat skill's progress, capped at 1. Only the best
+  skill's own levels above mastery go past 1, in step with the damage they add and never reaching 1.2. Then
+  `SkillPowerAtMax` (15) x fraction ^ `SkillCurveExponent` (0.5). Non-combat skills never count.
+
+Why: rated by gear alone, a veteran in cheap gear scored as weak and could prey on newcomers without the gap
+penalty. The square-root curve keeps veterans close to each other (level 90 vs 60 in the same gear is about 1.12x,
+under `MinRelativeGap`) while a veteran and a newcomer stay far apart (level 80 vs 1 in ten level 1 items is 23.4
+vs 10, past `FullRelativeGap`). Zone tiers, season modifiers, self-defence and sieges are unchanged: they act on
+the gap exactly as before. `bIncludeCombatSkill=False` goes back to gear only. Anything else can replace the rating
+with `UDAZoneRiskSubsystem::SetPowerRatingProvider` (set `bInstallGearScorePowerRating=False`).
 
 ## Hooks for later
 
@@ -232,7 +244,9 @@ classless skill totals should be added once progression exists. Anything else ca
 outlaws and associates, season modifiers, the cap, tier thresholds and validation, decay and its delay,
 threshold bounties and raises, distinct-victim scaling, claims, funder and target blocks, associates, repeat
 kills, the claim cooldown, self-defence (a weaker attacker who loses gives no infamy, fights expire when quiet,
-a kill ends the fight), player bounty validation and expiry. `DA.Gameplay.Infamy.Power` covers the gear score.
+a kill ends the fight), player bounty validation and expiry. `DA.Gameplay.Infamy.Power` covers the gear score; `DA.Gameplay.Infamy.Power.Skill.*`
+(`DAPowerRatingSkillTests.cpp`) covers combat skill, diminishing returns, validation, the veteran in cheap gear,
+veterans staying peers, zones and seasons, and self-defence.
 
 `DA.Gameplay.Infamy.Payouts.*` (`DABountyPayoutTests.cpp`) run the coin flow against an in-memory bank: escrow on
 post, insufficient funds changing nothing, claims paying the hunter, the minted reward and forfeit, refunds on

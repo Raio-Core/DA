@@ -23,11 +23,11 @@ namespace DASkillPresetsPrivate
 		Activity.Challenge = Challenge;
 	}
 
-	void AddEffect(FDASkillSpec& Spec, EDASkillEffect Effect, float AtMaxLevel)
+	void AddEffect(FDASkillSpec& Spec, EDASkillEffect Effect, float AtMastery)
 	{
 		FDASkillEffectSpec& E = Spec.Effects.AddDefaulted_GetRef();
 		E.Effect = Effect;
-		E.AtMaxLevel = AtMaxLevel;
+		E.AtMastery = AtMastery;
 	}
 
 	FDASkillSpec Weapon(const TCHAR* Id, const TCHAR* Name, const TCHAR* Kind, const TCHAR* Description)
@@ -69,6 +69,8 @@ TArray<FDASkillSpec> DASkillPresets::MakeAll()
 	{
 		FDASkillSpec Spec = Make(TEXT("Skill_Woodcutting"), TEXT("Woodcutting"), TEXT("Felling trees for logs."), EDASkillCategory::Gathering);
 		AddActivity(Spec, GatherPrefix, TEXT("Tree"), 80.f, 10.f);
+		AddActivity(Spec, GatherPrefix, TEXT("BlackOak"), 150.f, 50.f);
+		AddActivity(Spec, GatherPrefix, TEXT("BarrowYew"), 240.f, 100.f);
 		AddEffect(Spec, EDASkillEffect::GatherYield, 1.f);
 		All.Add(Spec);
 	}
@@ -77,24 +79,59 @@ TArray<FDASkillSpec> DASkillPresets::MakeAll()
 		AddActivity(Spec, GatherPrefix, TEXT("Rock"), 80.f, 10.f);
 		AddActivity(Spec, GatherPrefix, TEXT("SaltDeposit"), 90.f, 20.f);
 		AddActivity(Spec, GatherPrefix, TEXT("IronVein"), 110.f, 35.f);
+		AddActivity(Spec, GatherPrefix, TEXT("DeepVein"), 160.f, 65.f);
+		AddActivity(Spec, GatherPrefix, TEXT("PaleVein"), 240.f, 100.f);
+		AddActivity(Spec, CheckPrefix, TEXT("Dowse"), 40.f);
 		AddEffect(Spec, EDASkillEffect::GatherYield, 1.f);
 		All.Add(Spec);
 	}
 	{
 		FDASkillSpec Spec = Make(TEXT("Skill_Herbalism"), TEXT("Herbalism"), TEXT("Finding and picking wild herbs."), EDASkillCategory::Gathering);
 		AddActivity(Spec, GatherPrefix, TEXT("HerbPatch"), 80.f, 10.f);
+		AddActivity(Spec, GatherPrefix, TEXT("MoonwortPatch"), 150.f, 50.f);
+		AddActivity(Spec, GatherPrefix, TEXT("MandrakePatch"), 240.f, 100.f);
+		AddActivity(Spec, CheckPrefix, TEXT("Medicine"), 40.f);
 		AddEffect(Spec, EDASkillEffect::GatherYield, 1.f);
+		All.Add(Spec);
+	}
+
+	{
+		// Challenge comes from the lock itself; the level adds to the d20 rather than scaling anything.
+		FDASkillSpec Spec = Make(TEXT("Skill_Lockpicking"), TEXT("Lockpicking"), TEXT("Feeling out old locks. Trained by trying them, open or not."), EDASkillCategory::Other);
+		AddActivity(Spec, CheckPrefix, TEXT("Lockpick"), 90.f);
+		All.Add(Spec);
+	}
+	{
+		FDASkillSpec Spec = Make(TEXT("Skill_Haggling"), TEXT("Haggling"), TEXT("Talking a shopkeeper round. Trained by trying, won or lost."), EDASkillCategory::Other);
+		AddActivity(Spec, CheckPrefix, TEXT("Haggle"), 90.f);
 		All.Add(Spec);
 	}
 
 	All.Add(Crafting(TEXT("Skill_Smithing"), TEXT("Smithing"), TEXT("Smelting iron and forging blades, tools and armour."),
 		{TEXT("Recipe_SmeltIron"), TEXT("Recipe_Dagger"), TEXT("Recipe_Sword"), TEXT("Recipe_Axe"), TEXT("Recipe_Pickaxe"),
-		 TEXT("Recipe_MailShirt"), TEXT("Recipe_PlateCuirass")}));
+		 TEXT("Recipe_MailShirt"), TEXT("Recipe_PlateCuirass"), TEXT("Recipe_IronShield"), TEXT("Recipe_Greataxe"),
+		 TEXT("Recipe_SteelSword"), TEXT("Recipe_SteelPlate"),
+		 TEXT("Recipe_FineSteel"), TEXT("Recipe_FineSteelSword"), TEXT("Recipe_PaleIngot"), TEXT("Recipe_PaleSword"), TEXT("Recipe_PalePlate")}));
 	All.Add(Crafting(TEXT("Skill_Leatherworking"), TEXT("Leatherworking"), TEXT("Tanning hides and stitching leather."),
-		{TEXT("Recipe_TanHide"), TEXT("Recipe_TanBlightedHide"), TEXT("Recipe_LeatherJerkin")}));
-	All.Add(Crafting(TEXT("Skill_Woodworking"), TEXT("Woodworking"), TEXT("Sawing planks and making bows, spears, staves and arrows."),
-		{TEXT("Recipe_SawPlanks"), TEXT("Recipe_FletchArrows"), TEXT("Recipe_Spear"), TEXT("Recipe_Bow"), TEXT("Recipe_Staff")}));
-	All.Add(Crafting(TEXT("Skill_Cooking"), TEXT("Cooking"), TEXT("Roasting and salting meat, and baking bread."),
-		{TEXT("Recipe_CookMeat"), TEXT("Recipe_SaltMeat"), TEXT("Recipe_BakeBread")}));
+		{TEXT("Recipe_TanHide"), TEXT("Recipe_TanBlightedHide"), TEXT("Recipe_LeatherJerkin"),
+		 TEXT("Recipe_OakTanHide"), TEXT("Recipe_OakTannedCoat"), TEXT("Recipe_BoilLeather"), TEXT("Recipe_BoiledHarness")}));
+	All.Add(Crafting(TEXT("Skill_Woodworking"), TEXT("Woodworking"), TEXT("Sawing planks and making bows, shields, spears, staves and arrows."),
+		{TEXT("Recipe_SawPlanks"), TEXT("Recipe_FletchArrows"), TEXT("Recipe_Spear"), TEXT("Recipe_Bow"), TEXT("Recipe_WarBow"),
+		 TEXT("Recipe_WoodShield"), TEXT("Recipe_Staff"),
+		 TEXT("Recipe_BlackOakPlanks"), TEXT("Recipe_BlackOakShield"), TEXT("Recipe_BlackOakSpear"), TEXT("Recipe_YewStaves"), TEXT("Recipe_MasterLongbow")}));
+	All.Add(Crafting(TEXT("Skill_Cooking"), TEXT("Cooking"), TEXT("Roasting and salting meat, baking bread, and preparing field remedies."),
+		{TEXT("Recipe_CookMeat"), TEXT("Recipe_SaltMeat"), TEXT("Recipe_BakeBread"), TEXT("Recipe_Bandage"), TEXT("Recipe_HealingPoultice"),
+		 TEXT("Recipe_RaisedPie"), TEXT("Recipe_MoonwortSalve"), TEXT("Recipe_FeastPlatter"), TEXT("Recipe_MandrakeDraught")}));
+	{
+		FDASkillSpec Spec = Make(TEXT("Skill_Acrobatics"), TEXT("Acrobatics"),
+			TEXT("Vaulting, mantling obstacles, and agile footwork. Higher skill speeds up vaults and increases mantle reach."),
+			EDASkillCategory::Other);
+		// How hard a vault or mantle is comes from how high it is (FDASkillLogic::ClimbChallenge).
+		AddActivity(Spec, MovementPrefix, TEXT("Vault"), 75.f);
+		AddActivity(Spec, MovementPrefix, TEXT("Mantle"), 90.f);
+		AddActivity(Spec, MovementPrefix, TEXT("Dash"), 45.f, 10.f);
+		AddEffect(Spec, EDASkillEffect::StaminaCost, -0.35f);
+		All.Add(Spec);
+	}
 	return All;
 }

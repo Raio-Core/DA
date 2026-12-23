@@ -1,0 +1,326 @@
+{
+	"Ambience": [
+		{
+			"Id": "WoodsByDay",
+			"Time": "Day",
+			"Place": "Country",
+			"WeatherHush": 0.7,
+			"Volume": 0.7,
+			"Sounds": [
+				"/Game/Medieval_Environment/Asset/Sounds/Ambiance/Wavs/S_Forest_W_animals_Ambiance_2",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Ambience/SFX_Forest_Trees_001"
+			]
+		},
+		{
+			"Id": "FieldsByDay",
+			"Time": "Day",
+			"Place": "Country",
+			"Seasons": [
+				"Summer",
+				"Autumn"
+			],
+			"WeatherHush": 0.8,
+			"Volume": 0.4,
+			"Sounds": [
+				"/Game/Audio/_Content/SFX/Amb_Stereo/wav/sfx_Ambient_Cornfield_01",
+				"/Game/Audio/_Content/SFX/Amb_Stereo/wav/sfx_Ambient_Cornfield_02"
+			]
+		},
+		{
+			"Id": "Birdsong",
+			"Time": "Day",
+			"Seasons": [
+				"Spring",
+				"Summer"
+			],
+			"WeatherHush": 1.0,
+			"Volume": 0.35,
+			"Sounds": [
+				"/Game/City_Nature_Sounds/WAV/WAV_Nature_Birds_Singing_and_talking_lovebirds"
+			]
+		},
+		{
+			"Id": "Crickets",
+			"Time": "Night",
+			"Seasons": [
+				"Summer",
+				"Autumn"
+			],
+			"WeatherHush": 1.0,
+			"Volume": 0.45,
+			"Sounds": [
+				"/Game/EasyBuildingSystem/Audio/Sounds/Ambience/SFX_CricketLongAwayNightLoop"
+			]
+		},
+		{
+			"Id": "NightCountry",
+			"Time": "Night",
+			"Place": "Country",
+			"WeatherHush": 0.6,
+			"Volume": 0.55,
+			"Sounds": [
+				"/Game/Audio/_Content/SFX/Amb_Stereo/wav/sfx_Ambient_SpookyandOwls",
+				"/Game/Audio/_Content/SFX/Amb_Stereo/wav/sfx_Ambient_DuskandWolves_01"
+			]
+		},
+		{
+			"Id": "WildsUnease",
+			"Place": "Wilds",
+			"Volume": 0.5,
+			"Sounds": [
+				"/Game/Audio/_Content/SFX/Amb_Stereo/wav/sfx_Ambient_SpookyTrees_01",
+				"/Game/Audio/_Content/SFX/Amb_Stereo/wav/sfx_Ambient_SpookyandWolves_01"
+			]
+		},
+		{
+			"Id": "TownByDay",
+			"Time": "Day",
+			"Place": "Town",
+			"WeatherHush": 0.5,
+			"Volume": 0.8,
+			"Sounds": [
+				"/Game/Audio/_Content/SFX/Amb_Stereo/wav/sfx_Ambient_BorderTown"
+			]
+		},
+		{
+			"Id": "TownByNight",
+			"Time": "Night",
+			"Place": "Town",
+			"WeatherHush": 0.4,
+			"Volume": 0.7,
+			"Sounds": [
+				"/Game/Audio/_Content/SFX/Amb_Stereo/wav/sfx_Ambient_Village_Dusk_01"
+			]
+		},
+		{
+			"Id": "Breeze",
+			"Volume": 0.2,
+			"Sounds": [
+				"/Game/EasyBuildingSystem/Audio/Sounds/Ambience/SFX_Wind_001"
+			]
+		},
+		{
+			"Id": "Wind",
+			"Weather": "Wind",
+			"Volume": 0.9,
+			"Sounds": [
+				"/Game/City_Nature_Sounds/WAV/WAV_Wind_Autumn_wind_with_leaves_rustling",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Ambience/SFX_Take_Trees_001"
+			]
+		},
+		{
+			"Id": "Rain",
+			"Weather": "Rain",
+			"Volume": 1.0,
+			"Sounds": [
+				"/Game/City_Nature_Sounds/WAV/WAV_Rain_Dropping_on_various_textures"
+			]
+		},
+		{
+			"Id": "RainOnRoofs",
+			"Weather": "Rain",
+			"Place": "Town",
+			"Volume": 0.6,
+			"Sounds": [
+				"/Game/City_Nature_Sounds/WAV/WAV_Rain_Falling_on_a_wooden_roof"
+			]
+		},
+		{
+			"Id": "StormRumble",
+			"Weather": "Lightning",
+			"Volume": 0.8,
+			"Sounds": [
+				"/Game/City_Nature_Sounds/WAV/WAV_Thunder_Lightning_Ambience_Field_recording",
+				"/Game/City_Nature_Sounds/WAV/WAV_Rain_Distant_thunder"
+			]
+		}
+	],
+	"OneShots": [
+		{
+			"Id": "Thunderclap",
+			"Weather": "Lightning",
+			"Volume": 1.0,
+			"IntervalMin": 12,
+			"IntervalMax": 45,
+			"Sounds": [
+				"/Game/City_Nature_Sounds/WAV/WAV_Thunder_Lightning_I_Without_rain_wind_background_noise",
+				"/Game/City_Nature_Sounds/WAV/WAV_Thunder_Lightning_II_Without_rain_wind_background_noise",
+				"/Game/City_Nature_Sounds/WAV/WAV_Thunder_Lightning_III_Without_rain_wind_background_noise"
+			]
+		},
+		{
+			"Id": "Crow",
+			"Time": "Day",
+			"WeatherHush": 0.6,
+			"Volume": 0.6,
+			"IntervalMin": 35,
+			"IntervalMax": 120,
+			"DistanceMin": 1500,
+			"DistanceMax": 5000,
+			"Sounds": [
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Crow_001",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Crow_002",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Crow_004",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Crow_005",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Crow_006"
+			]
+		},
+		{
+			"Id": "Songbird",
+			"Time": "Day",
+			"Seasons": [
+				"Spring",
+				"Summer",
+				"Autumn"
+			],
+			"WeatherHush": 1.0,
+			"Volume": 0.5,
+			"IntervalMin": 8,
+			"IntervalMax": 30,
+			"DistanceMin": 800,
+			"DistanceMax": 3000,
+			"Sounds": [
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Sparrow_001",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Sparrow_002",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Sparrow_003",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Sparrow_004",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Sparrow_005",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Catbird_001",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Catbird_002",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Catbird_003",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Catbird_004",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Chirping_001",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Chirping_002",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Chirping_003",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Chirping_004"
+			]
+		},
+		{
+			"Id": "DawnChorus",
+			"Time": "Twilight",
+			"Seasons": [
+				"Spring",
+				"Summer"
+			],
+			"WeatherHush": 1.0,
+			"Volume": 0.55,
+			"IntervalMin": 2,
+			"IntervalMax": 8,
+			"DistanceMin": 800,
+			"DistanceMax": 3500,
+			"Sounds": [
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Chirping_001",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Chirping_002",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Chirping_003",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Chirping_004",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Sparrow_001",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Sparrow_002",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Sparrow_003",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Sparrow_004",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Birds/SFX_Sparrow_005"
+			]
+		},
+		{
+			"Id": "Grasshopper",
+			"Time": "Day",
+			"Place": "Country",
+			"Seasons": [
+				"Summer"
+			],
+			"WeatherHush": 1.0,
+			"Volume": 0.35,
+			"IntervalMin": 6,
+			"IntervalMax": 20,
+			"DistanceMin": 300,
+			"DistanceMax": 1200,
+			"Sounds": [
+				"/Game/EasyBuildingSystem/Audio/Sounds/Grasshopper/SFX_Grasshopper_003",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Grasshopper/SFX_Grasshopper_004",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Grasshopper/SFX_Grasshopper_005",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Grasshopper/SFX_Grasshopper_006",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Grasshopper/SFX_Grasshopper_007",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Grasshopper/SFX_Grasshopper_008",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Grasshopper/SFX_Grasshopper_009",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Grasshopper/SFX_Grasshopper_010",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Grasshopper/SFX_Grasshopper_011",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Grasshopper/SFX_Grasshopper_012",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Grasshopper/SFX_Grasshopper_013",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Grasshopper/SFX_Grasshopper_014"
+			]
+		}
+	],
+	"Music": [
+		{
+			"Mood": "Explore",
+			"Tracks": [
+				"/Game/Medieval_Environment/Asset/Sounds/Music/Wavs/Full_Tracks/S_Journey",
+				"/Game/Medieval_Environment/Asset/Sounds/Music/Wavs/Full_Tracks/S_Triumphant_Prince",
+				"/Game/DarkAge/Audio/FreeDungeonsMusicPack/Content/Dungeons_Pack_Music/Wav/5_Lush_Forest",
+				"/Game/DarkAge/Audio/FreeDungeonsMusicPack/Content/Dungeons_Pack_Music/Wav/3_Ethereal_Journey"
+			]
+		},
+		{
+			"Mood": "ExploreNight",
+			"Volume": 0.85,
+			"Tracks": [
+				"/Game/DarkAge/Audio/DungeonMusicPack/Content/Dungeon_I_RPGAdventure_MusicPack/wavs/FAIRY_FOREST_DUNGEON/Fairy_Forest_Dungeon__w_tail_end_",
+				"/Game/Medieval_Environment/Asset/Sounds/Music/Wavs/Full_Tracks/S_The_End",
+				"/Game/Medieval_Environment/Asset/Sounds/Music/Wavs/Full_Tracks/S_Aftermath",
+				"/Game/DarkAge/Audio/FreeDungeonsMusicPack/Content/Dungeons_Pack_Music/Wav/2_Ice_Mystery"
+			]
+		},
+		{
+			"Mood": "Town",
+			"Tracks": [
+				"/Game/DarkAge/Audio/MedievalMusic/Content/MedievalMusic/Music/WAV_medieval1",
+				"/Game/DarkAge/Audio/MedievalMusic/Content/MedievalMusic/Music/WAV_medieval2",
+				"/Game/DarkAge/Audio/MedievalMusic/Content/MedievalMusic/Music/WAV_medieval3",
+				"/Game/DarkAge/Audio/MedievalMusic/Content/MedievalMusic/Music/WAV_medieval4",
+				"/Game/DarkAge/Audio/MedievalMusic/Content/MedievalMusic/Music/WAV_medieval5",
+				"/Game/Medieval_Environment/Asset/Sounds/Music/Wavs/Full_Tracks/S_Eldruin_Village",
+				"/Game/Medieval_Environment/Asset/Sounds/Music/Wavs/Full_Tracks/S_Home_Away_From_Home"
+			]
+		},
+		{
+			"Mood": "TownNight",
+			"Volume": 0.8,
+			"Tracks": [
+				"/Game/Medieval_Environment/Asset/Sounds/Music/Wavs/Full_Tracks/S_Home_Away_From_Home",
+				"/Game/Medieval_Environment/Asset/Sounds/Music/Wavs/Full_Tracks/S_Druid_City"
+			]
+		},
+		{
+			"Mood": "Wilds",
+			"Volume": 0.9,
+			"Tracks": [
+				"/Game/DarkAge/Audio/DungeonMusicPack/Content/Dungeon_I_RPGAdventure_MusicPack/wavs/GHOSTLY_DUNGEON/Ghostly_Dungeon__w_tail_end_",
+				"/Game/DarkAge/Audio/FreeDungeonsMusicPack/Content/Dungeons_Pack_Music/Wav/1_Depth_of_the_Jungle",
+				"/Game/DarkAge/Audio/FreeDungeonsMusicPack/Content/Dungeons_Pack_Music/Wav/4_Descent_into_the_Seabeds",
+				"/Game/Medieval_Environment/Asset/Sounds/Music/Wavs/Full_Tracks/S_Trickesters_And_Thieves"
+			]
+		},
+		{
+			"Mood": "Combat",
+			"Volume": 1.0,
+			"Tracks": [
+				"/Game/DarkAge/Audio/BattleDrumLoops/Content/WAVs/Loop_01",
+				"/Game/DarkAge/Audio/BattleDrumLoops/Content/WAVs/Loop_02",
+				"/Game/DarkAge/Audio/BattleDrumLoops/Content/WAVs/Loop_03",
+				"/Game/DarkAge/Audio/BattleDrumLoops/Content/WAVs/Loop_04",
+				"/Game/DarkAge/Audio/BattleDrumLoops/Content/WAVs/Loop_05",
+				"/Game/DarkAge/Audio/BattleDrumLoops/Content/WAVs/Loop_06",
+				"/Game/DarkAge/Audio/BattleDrumLoops/Content/WAVs/Loop_07",
+				"/Game/DarkAge/Audio/BattleDrumLoops/Content/WAVs/Loop_08",
+				"/Game/Medieval_Environment/Asset/Sounds/Music/Wavs/Loops/S_Orc_vs_Wizard_-_Loop"
+			]
+		},
+		{
+			"Mood": "Boss",
+			"Volume": 1.1,
+			"Tracks": [
+				"/Game/DarkAge/Audio/DungeonMusicPack/Content/Dungeon_I_RPGAdventure_MusicPack/wavs/FIRST_BOSS_DUNGEON/First_Boss_Dungeon__SEAMLESS_LOOP_",
+				"/Game/Medieval_Environment/Asset/Sounds/Music/Wavs/Loops/S_Final_Stand_-_Loop"
+			]
+		}
+	]
+}

@@ -29,6 +29,20 @@ Do not rename an item or recipe asset once it has shipped. If one must change, a
 The Asset Manager scans `/Game/DarkAge` for both types (see `Config/DefaultGame.ini`). Put item assets
 under `Content/DarkAge/Items/` and recipes under `Content/DarkAge/Recipes/`.
 
+## Icons
+
+`Content/DarkAge/Data/ItemIcons.json` says which texture each item shows; the catalog fills in every missing `Icon`
+when it loads (`DAItemIcons`). An icon set on an asset always wins. The order is exact item ID, then the end of the ID
+(regional goods such as `NorthernSmokedHam`), then item tag, so a new herb or ore gets a fitting picture by itself.
+A recipe shows its first output's icon, or a weapon, armour or plain recipe page if that has none.
+
+The textures are the Craft Resources Icons pack, which is purchased and not in git. Copy its
+`Content/CraftResourcesIcons` folder to `Content/CraftResourcesIcons` on each machine. Without it, items show their
+name only, as before, and the log says how many textures are missing. Use the `Tex_<group>_NN` textures; the `_b` ones have a
+painted background. The Ultimate Inventory System `T_Icon_SM_*` textures do not work as icons: their alpha is inverted.
+
+The pack has nothing for bread, eggs, pies or cheese, and gear, tools and household goods are not mapped yet.
+
 ## Authority
 
 - Only the server changes an inventory. `FDAInventory` mutations are the rules; the component calls them on the server.
@@ -39,6 +53,39 @@ under `Content/DarkAge/Items/` and recipes under `Content/DarkAge/Recipes/`.
   requests come back through `OnRequestRejected`.
 - Crafts are timed on the server by `CraftSeconds`. Inputs are only consumed when the timer fires, after a fresh check.
 - Replication is `COND_OwnerOnly`: nobody else sees a player's bags.
+
+## Using items up
+
+Status: **UNBUILT**. Select an item in the bag and press Use. `UDAItemDefinition::Consumable` says what one unit does;
+`FDAConsumables::MakePreset` fills it for code and `Items.json` items, an asset sets its own.
+
+| Item | At once | Buff |
+|------|---------|------|
+| Linen bandage | 15 health, stops bleeding | |
+| Herbal poultice | 35 health, lifts bleeding, burning, poison | |
+| Moonwort salve | 60 health, lifts bleeding, burning, poison | |
+| Bread | 25 stamina | +1.5 stamina a second, 3 min |
+| Roast meat | 25 stamina | +5 max health, 3 min |
+| Salt meat | 20 stamina | +5 max health, 2 min |
+| Raised game pie | 40 stamina | +10 max health, +1.5 stamina a second, 5 min |
+| Feast platter | 60 stamina | +15 max health, +15 max stamina, +3 stamina a second, 10 min |
+| Any other `Item.Food` up to 2 weight | 15 stamina | |
+
+Raw meat, grain, spoiled meat and bulk casks or sacks can't be eaten. All numbers are proposals.
+
+- `RequestUseItem` sends the slot and the item seen in it. The server refuses, spending nothing, if the slot changed, the
+  player is dead, downed, stunned, swinging, dodging or blocking, the item would do nothing, or one of the same kind was
+  used within its cooldown (remedies 20 s, food 10 s).
+- One meal buff at a time (`State.WellFed`): the next buffed meal replaces it, a plain snack leaves it alone. It is not saved.
+- Preset recipes carry no tags, so effects belong to the item, not the recipe that made it.
+- **Ailments**: nothing inflicts bleeding, burning or poison yet. Whatever does must be a gameplay effect that grants
+  `State.Ailment.Bleeding`, `.Burning` or `.Poisoned`; a remedy cures by removing that effect. A loose tag would not be cured.
+
+Not done: the X bandage still heals for free, the HUD doesn't show the buff or cooldown, there is no use animation or quick slot,
+and the mandrake draught has no effect.
+
+To check in PIE (dedicated server, 2 clients): get hurt and use a salve; use a second at once (refused, count unchanged);
+eat a feast platter and watch both maximums rise and fall back after 10 minutes; try to eat mid-swing and while downed.
 
 ## NPC simulation
 
@@ -51,6 +98,7 @@ The server-side NPC simulation can hold an `FDAInventory` per NPC and call the s
 `Source/DAGameplay/Private/Tests/DAInventoryTests.cpp`, under `DA.Gameplay.Inventory`. They need no world:
 definitions are transient objects served by a test catalog.
 
+- Using items up: `DAConsumableTests.cpp`, filter `DA.Gameplay.Consumables` (needs a throwaway world).
 - Editor: Window > Test Automation, filter `DA.Gameplay.Inventory`, run.
 - Command line:
   ```

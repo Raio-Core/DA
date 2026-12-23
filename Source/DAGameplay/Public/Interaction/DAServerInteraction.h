@@ -19,8 +19,10 @@ enum class EDAInteractResult : uint8
 	InvalidTarget,
 	/** The player's pawn is too far from the target (measured by the server). */
 	OutOfRange,
-	/** The player is dead or has no pawn. */
+	/** The player is dead, downed or has no pawn. */
 	NotAlive,
+	/** A skill check was made and lost. The try is spent; nothing else changed. */
+	CheckFailed,
 	/** Used up, already taken, or not ready again yet. */
 	NotAvailable,
 	/** The items would not fit in the player's inventory. */
@@ -29,6 +31,8 @@ enum class EDAInteractResult : uint8
 	MissingRequirement,
 	/** Requests are coming too fast. */
 	TooFrequent,
+	/** The player's skill is too low for this. */
+	NotSkilled,
 };
 
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))
@@ -56,7 +60,11 @@ public:
 	virtual float GetServerInteractRange() const { return 350.f; }
 };
 
+/** Fired on the server after an actor answered an interaction. One hook for every world: filter by the player's world. */
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnServerInteractedNative, ADAPlayerState& /*Player*/, AActor& /*Target*/, EDAInteractResult /*Result*/);
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnInteractResult, AActor*, Target, EDAInteractResult, Result);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnInteractNotice, const FText&, Text, bool, bBad);
 
 /**
  * A player's one channel for using world actors that change server state. Lives on ADAPlayerState.
@@ -72,6 +80,8 @@ class DAGAMEPLAY_API UDAInteractionComponent : public UActorComponent
 public:
 	UDAInteractionComponent();
 
+	static FDAOnServerInteractedNative OnServerInteractedNative;
+
 	/** The interaction component of the player controlling Interactor (local client or server), or null. */
 	static UDAInteractionComponent* FindFor(const APawn* Interactor);
 
@@ -79,11 +89,22 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Interaction")
 	void RequestInteract(AActor* Target);
 
+	/** Ask the server to hold out a dowsing rod where the player stands. The answer comes as a notice. */
+	UFUNCTION(BlueprintCallable, Category = "Interaction")
+	void RequestDowse();
+
 	/** Server: the same checks and call as a client request. For bots and tests. */
 	EDAInteractResult ServerTryInteract(AActor* Target);
 
 	UPROPERTY(BlueprintAssignable, Category = "Interaction")
 	FDAOnInteractResult OnInteractResult;
+
+	/** Server: one line for this player alone, such as the dice they just rolled. bBad colours it as a setback. */
+	void ServerNotify(const FText& Text, bool bBad = false);
+
+	/** Fires on the owning client for each line the server sent it. */
+	UPROPERTY(BlueprintAssignable, Category = "Interaction")
+	FDAOnInteractNotice OnNotice;
 
 	/** Smallest gap between two requests, in seconds. */
 	UPROPERTY(EditDefaultsOnly, Category = "Interaction", meta = (ClampMin = "0.0", Units = "s"))
@@ -93,8 +114,21 @@ private:
 	UFUNCTION(Server, Reliable)
 	void Server_Interact(AActor* Target);
 
+	UFUNCTION(Server, Reliable)
+	void Server_Dowse();
+
+	/** Rate limit, rod and liveness, then FDADowsingLogic over everything in reach. */
+	void ServerTryDowse();
+
+	/** The owner's pawn, or null when they have none or are dead or downed. */
+	APawn* GetLivingPawn() const;
+
 	UFUNCTION(Client, Unreliable)
 	void Client_InteractResult(AActor* Target, EDAInteractResult Result);
 
+	UFUNCTION(Client, Reliable)
+	void Client_Notice(const FText& Text, bool bBad);
+
 	double LastRequestTime = -1.0e9;
+	double LastDowseTime = -1.0e9;
 };

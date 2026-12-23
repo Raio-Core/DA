@@ -1,10 +1,13 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DAPlayerCharacter.h"
+#include "NavigationInvokerComponent.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
 #include "Camera/CameraComponent.h"
+#include "Character/DACharacterBodyComponent.h"
+#include "Combat/DALockOnComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -41,8 +44,13 @@ ADAPlayerCharacter::ADAPlayerCharacter(const FObjectInitializer& ObjectInitializ
 
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bTickEvenWhenPaused = false;
+
+	LockOnComponent = CreateDefaultSubobject<UDALockOnComponent>(TEXT("LockOnComponent"));
+	BodyComponent = CreateDefaultSubobject<UDACharacterBodyComponent>(TEXT("BodyComponent"));
 	
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.0f);
+	// The nav mesh is built around players only; wider than the radius villagers get bodies in.
+	CreateDefaultSubobject<UNavigationInvokerComponent>(TEXT("NavInvoker"))->SetGenerationRadii(7000.f, 9000.f);
 	// Starts in first person: body follows controller yaw, camera handles pitch.
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = true;
@@ -81,9 +89,56 @@ void ADAPlayerCharacter::BeginPlay()
 	
 }
 
+void ADAPlayerCharacter::InitAbilitySystem()
+{
+	Super::InitAbilitySystem();
+	// Runs on every machine as soon as the pawn knows its player state, which is what the look needs too.
+	if (BodyComponent)
+	{
+		BodyComponent->WatchPlayer(GetPlayerState());
+	}
+}
+
 void ADAPlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+
+	// The guard covers an arc in front of the body, so a guarding body turns with the camera in third person too.
+	// Server and owning client both have the tag (the ability runs on each); others get the rotation by replication.
+	const UDAAbilitySystemComponent* GuardASC = GetDAAbilitySystemComponent();
+	const bool bGuarding = GuardASC && GuardASC->HasMatchingGameplayTag(DAGameplayTags::State_Blocking);
+	if (bGuarding != bFacingWithGuard)
+	{
+		bFacingWithGuard = bGuarding;
+		ApplyFacing();
+	}
+
+	if (IsLocallyControlled() && LockOnComponent && Controller)
+	{
+		FVector EyeLoc = GetActorLocation();
+		FRotator EyeRot = Controller->GetControlRotation();
+		GetActorEyesViewPoint(EyeLoc, EyeRot);
+		FRotator DesiredRot;
+		if (LockOnComponent->GetLockOnAimRotation(EyeLoc, DesiredRot))
+		{
+			const FRotator Smoothed = FMath::RInterpTo(Controller->GetControlRotation(), DesiredRot, DeltaTime, LockOnComponent->TrackingInterpSpeed);
+			Controller->SetControlRotation(FRotator(FMath::ClampAngle(Smoothed.Pitch, -65.f, 65.f), Smoothed.Yaw, 0.f));
+		}
+	}
+
+	if (IsLocallyControlled())
+	{
+		const UDACharacterMovementComponent* LocalMovement = Cast<UDACharacterMovementComponent>(GetCharacterMovement());
+		const float TargetFov = (LocalMovement && LocalMovement->IsSprintingNow()) ? SprintFieldOfView : BaseFieldOfView;
+		if (FirstPersonCamera)
+		{
+			FirstPersonCamera->SetFieldOfView(FMath::FInterpTo(FirstPersonCamera->FieldOfView, TargetFov, DeltaTime, FovInterpSpeed));
+		}
+		if (ThirdPersonCamera)
+		{
+			ThirdPersonCamera->SetFieldOfView(FMath::FInterpTo(ThirdPersonCamera->FieldOfView, TargetFov, DeltaTime, FovInterpSpeed));
+		}
+	}
 
 	if (HasAuthority())
 	{
@@ -213,6 +268,62 @@ void ADAPlayerCharacter::MeleeReleased()
 	}
 }
 
+void ADAPlayerCharacter::HeavyMeleePressed()
+{
+	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+	{
+		ASC->AbilityInputPressed(DAGameplayTags::Input_Melee_Heavy);
+	}
+}
+
+void ADAPlayerCharacter::HeavyMeleeReleased()
+{
+	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+	{
+		ASC->AbilityInputReleased(DAGameplayTags::Input_Melee_Heavy);
+	}
+}
+
+void ADAPlayerCharacter::BlockPressed()
+{
+	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+	{
+		ASC->AbilityInputPressed(DAGameplayTags::Input_Block);
+	}
+}
+
+void ADAPlayerCharacter::BlockReleased()
+{
+	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+	{
+		ASC->AbilityInputReleased(DAGameplayTags::Input_Block);
+	}
+}
+
+void ADAPlayerCharacter::HealPressed()
+{
+	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+	{
+		ASC->AbilityInputPressed(DAGameplayTags::Input_Heal);
+	}
+}
+
+void ADAPlayerCharacter::HealReleased()
+{
+	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
+	{
+		ASC->AbilityInputReleased(DAGameplayTags::Input_Heal);
+	}
+}
+
+void ADAPlayerCharacter::ToggleLockOn()
+{
+	if (LockOnComponent)
+	{
+		LockOnComponent->ToggleLockOn();
+	}
+}
+
 void ADAPlayerCharacter::DodgePressed()
 {
 	if (UDAAbilitySystemComponent* ASC = GetDAAbilitySystemComponent())
@@ -311,6 +422,26 @@ void ADAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 					SprintAction = NewObject<UInputAction>(this, TEXT("IA_Sprint_Runtime"));
 				}
 				AbilityMappingContext->MapKey(SprintAction, EKeys::LeftShift);
+				if (!HeavyMeleeAction)
+				{
+					HeavyMeleeAction = NewObject<UInputAction>(this, TEXT("IA_HeavyMelee_Runtime"));
+				}
+				AbilityMappingContext->MapKey(HeavyMeleeAction, EKeys::MiddleMouseButton);
+				if (!BlockAction)
+				{
+					BlockAction = NewObject<UInputAction>(this, TEXT("IA_Block_Runtime"));
+				}
+				AbilityMappingContext->MapKey(BlockAction, EKeys::RightMouseButton);
+				if (!HealAction)
+				{
+					HealAction = NewObject<UInputAction>(this, TEXT("IA_Heal_Runtime"));
+				}
+				AbilityMappingContext->MapKey(HealAction, EKeys::X);
+				if (!LockOnAction)
+				{
+					LockOnAction = NewObject<UInputAction>(this, TEXT("IA_LockOn_Runtime"));
+				}
+				AbilityMappingContext->MapKey(LockOnAction, EKeys::Tab);
 			}
 			if (AbilityMappingContext)
 			{
@@ -341,6 +472,25 @@ void ADAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		{
 			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::SprintOn);
 			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::SprintOff);
+		}
+		if (HeavyMeleeAction)
+		{
+			EnhancedInputComponent->BindAction(HeavyMeleeAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::HeavyMeleePressed);
+			EnhancedInputComponent->BindAction(HeavyMeleeAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::HeavyMeleeReleased);
+		}
+		if (BlockAction)
+		{
+			EnhancedInputComponent->BindAction(BlockAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::BlockPressed);
+			EnhancedInputComponent->BindAction(BlockAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::BlockReleased);
+		}
+		if (HealAction)
+		{
+			EnhancedInputComponent->BindAction(HealAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::HealPressed);
+			EnhancedInputComponent->BindAction(HealAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::HealReleased);
+		}
+		if (LockOnAction)
+		{
+			EnhancedInputComponent->BindAction(LockOnAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::ToggleLockOn);
 		}
 
 		/* Reminder for future implementation
@@ -380,6 +530,13 @@ void ADAPlayerCharacter::Look(const FInputActionValue& Value)
 
 void ADAPlayerCharacter::PlayerJump()
 {
+	if (UDACharacterMovementComponent* Move = Cast<UDACharacterMovementComponent>(GetCharacterMovement()))
+	{
+		if (Move->TryVaultOrMantle())
+		{
+			return;
+		}
+	}
 	if (CanCharacterJump())
 	{
 		Jump();
@@ -412,14 +569,20 @@ void ADAPlayerCharacter::ApplyPerspective()
 {
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationRoll = false;
-	bUseControllerRotationYaw = bInFirstPerson;
-	GetCharacterMovement()->bOrientRotationToMovement = !bInFirstPerson;
+	ApplyFacing();
 
 	if (IsLocallyControlled())
 	{
 		FirstPersonCamera->SetActive(bInFirstPerson);
 		ThirdPersonCamera->SetActive(!bInFirstPerson);
 	}
+}
+
+void ADAPlayerCharacter::ApplyFacing()
+{
+	const bool bFaceCamera = bInFirstPerson || bFacingWithGuard;
+	bUseControllerRotationYaw = bFaceCamera;
+	GetCharacterMovement()->bOrientRotationToMovement = !bFaceCamera;
 }
 
 void ADAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const

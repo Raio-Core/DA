@@ -50,7 +50,7 @@ namespace DAItemDataImport
 	/** Parses an Items.json array. Rows with no Id are dropped. False and OutError if it is not a JSON array of items. */
 	DAGAMEPLAY_API bool ParseItemsJson(const FString& Json, TArray<FDAItemDataRow>& OutRows, FString& OutError);
 
-	/** Reads the project's Items.json; empty (with a log line) if missing or bad. */
+	/** Reads the project's Items.json and ItemsExploration.json; empty (with a log line) if missing or bad. */
 	DAGAMEPLAY_API TArray<FDAItemDataRow> LoadProjectItems();
 
 	/** The weapon stats a row describes: the kind's preset, scaled and clamped to stay valid. */

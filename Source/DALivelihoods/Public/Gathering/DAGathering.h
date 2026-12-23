@@ -24,6 +24,18 @@ enum class EDAGatherNodeKind : uint8
 	/** Rock salt, for keeping meat. Needs a pickaxe. */
 	SaltDeposit,
 	Custom,
+	/** Black oak logs. Needs an axe and a seasoned woodcutter. */
+	BlackOak,
+	/** Barrow yew logs. Needs an axe and a master woodcutter. */
+	BarrowYew,
+	/** Deep iron ore. Needs a pickaxe and a seasoned miner. */
+	DeepVein,
+	/** Pale ore. Needs a pickaxe and a master miner. */
+	PaleVein,
+	/** Moonwort. Bare hands and a seasoned eye. */
+	MoonwortPatch,
+	/** Mandrake root. Bare hands and a master herbalist. */
+	MandrakePatch,
 };
 
 /** How a gathering node works: what it gives, what it needs, how often. */
@@ -42,6 +54,13 @@ struct DALIVELIHOODS_API FDAGatherNodeRules
 	/** A tool tag (Item.Tool.*) the wielded main-hand item must carry. Empty = bare hands will do. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gathering", meta = (Categories = "Item.Tool"))
 	FGameplayTag RequiredTool;
+
+	/** A skill (for example Skill_Mining) the player needs at RequiredSkillLevel to work this node. None = anyone. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gathering")
+	FName RequiredSkill;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gathering", meta = (ClampMin = "0", UIMax = "100"))
+	int32 RequiredSkillLevel = 0;
 
 	/** Rolled once per use. Coin is ignored: nature does not pay. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gathering")
@@ -78,6 +97,7 @@ enum class EDAGatherCheck : uint8
 	Ok,
 	Depleted,
 	MissingTool,
+	NotSkilled,
 	TooSoon,
 };
 
@@ -93,8 +113,8 @@ struct DALIVELIHOODS_API FDAGatherLogic
 	/** Grows a spent node back once its time has come. */
 	static void Refresh(FDAGatherNodeState& State, const FDAGatherNodeRules& Rules, double NowHours);
 
-	/** Whether a use may happen: node not spent, tool in hand, and the player's cooldown over. Changes nothing. */
-	static EDAGatherCheck Check(const FDAGatherNodeState& State, const FDAGatherNodeRules& Rules, bool bHasTool, double SecondsSinceLastUse);
+	/** Whether a use may happen: node not spent, tool in hand, skilled enough, and the player's cooldown over. Changes nothing. */
+	static EDAGatherCheck Check(const FDAGatherNodeState& State, const FDAGatherNodeRules& Rules, bool bHasTool, double SecondsSinceLastUse, bool bSkilled = true);
 
 	/** Spends one charge; a node that runs out starts regrowing from NowHours. */
 	static void Consume(FDAGatherNodeState& State, const FDAGatherNodeRules& Rules, double NowHours);

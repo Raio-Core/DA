@@ -43,6 +43,7 @@ void ADAWorldEnvironment::BeginPlay()
 		ReadServerTime(0.f, ServerWorldSeconds, ServerTimeRatio);
 		LastRawSeconds = ServerWorldSeconds;
 		ServerSkyDayFraction = FDAWorldTime::Compute(Settings->Time, ServerWorldSeconds).WorldHour / 24.0;
+		SyncNpcClock();
 		PublishTimeSync();
 		for (const FDARegionClimate& Entry : Settings->RegionClimates)
 		{
@@ -103,6 +104,7 @@ void ADAWorldEnvironment::Tick(float DeltaSeconds)
 
 	// Never run backwards: a hitch that drops sim time must not rewind the sky.
 	ServerWorldSeconds = FMath::Max(ServerWorldSeconds, Now + WorldOffsetSeconds);
+	SyncNpcClock();
 
 	// The sun and moon turn on real time, not world time, so the sky's pace does not depend on the 4:1 ratio.
 	const float SkyDayRealSeconds = GetConfiguredSkyDayRealSeconds();
@@ -239,6 +241,20 @@ void ADAWorldEnvironment::RegisterWithPersistence()
 		});
 }
 
+void ADAWorldEnvironment::SyncNpcClock()
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	// World seconds = simulation seconds + WorldOffsetSeconds (admin skips and restored saves move only the offset).
+	UDANpcSimulationSubsystem* Simulation = UDANpcSimulationSubsystem::Get(this);
+	if (Simulation && !FMath::IsNearlyEqual(WorldOffsetSeconds, Simulation->GetWorldClockOffset(), 0.5))
+	{
+		Simulation->SetWorldClockOffset(WorldOffsetSeconds);
+	}
+}
+
 void ADAWorldEnvironment::RestoreClock(const FDAWorldClockSave& Saved)
 {
 	if (!HasAuthority())
@@ -254,7 +270,10 @@ void ADAWorldEnvironment::RestoreClock(const FDAWorldClockSave& Saved)
 	WorldOffsetSeconds = Saved.WorldSeconds - RawNow;
 	LastRawSeconds = RawNow;
 	ServerWorldSeconds = Saved.WorldSeconds;
-	ServerSkyDayFraction = Saved.SkyDayFraction;
+	ServerSkyDayFraction = GetConfiguredSkyDayRealSeconds() > 0.f
+		? Saved.SkyDayFraction
+		: FDAWorldTime::Compute(GetDefault<UDAWorldEnvironmentSettings>()->Time, ServerWorldSeconds).WorldHour / 24.0;
+	SyncNpcClock();
 	RestartWeather();
 	PublishTimeSync();
 	ForceNetUpdate();
@@ -397,6 +416,7 @@ bool ADAWorldEnvironment::AdminAdvanceWorldTime(double WorldSeconds)
 	// Same offset the restore path uses, so the simulation's raw clock is untouched and the sky never runs backwards.
 	WorldOffsetSeconds += WorldSeconds;
 	ServerWorldSeconds += WorldSeconds;
+	SyncNpcClock();
 	if (GetConfiguredSkyDayRealSeconds() <= 0.f)
 	{
 		ServerSkyDayFraction = FDAWorldTime::Compute(GetDefault<UDAWorldEnvironmentSettings>()->Time, ServerWorldSeconds).WorldHour / 24.0;

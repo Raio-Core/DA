@@ -15,9 +15,19 @@
 #include "DAUIMinimap.h"
 #include "DAUIMinimapSettings.h"
 #include "DAUIRoot.h"
+#include "DAUIUserPrefs.h"
+#include "DAUISettingsPanel.h"
+#include "DAUIQuestPanel.h"
+#include "DAUIMarketPanel.h"
+#include "DAUIMapPanel.h"
+#include "DAUIJobBoardPanel.h"
+#include "DAUIHirePanel.h"
+#include "DAUICharacterPanel.h"
+#include "DAUIBountyPanel.h"
 #include "DAUISettings.h"
 #include "DAUITheme.h"
 #include "DAUIWidgets.h"
+#include "Guide/DAUIGuideSubsystem.h"
 #include "Misc/PackageName.h"
 #include "Interaction/DAInteractable.h"
 #include "GameFramework/Pawn.h"
@@ -66,6 +76,7 @@ void UDAUISubsystem::Deinitialize()
 	if (UDAQuestComponent* Quests = BoundQuests.Get())
 	{
 		Quests->OnDialogueReceived.RemoveDynamic(this, &UDAUISubsystem::HandleDialogue);
+		Quests->OnBoardReceived.RemoveDynamic(this, &UDAUISubsystem::HandleBoard);
 	}
 	BoundQuests = nullptr;
 	Super::Deinitialize();
@@ -109,6 +120,7 @@ void UDAUISubsystem::Tick(float DeltaTime)
 		if (UDAQuestComponent* Quests = BoundQuests.Get())
 		{
 			Quests->OnDialogueReceived.RemoveDynamic(this, &UDAUISubsystem::HandleDialogue);
+			Quests->OnBoardReceived.RemoveDynamic(this, &UDAUISubsystem::HandleBoard);
 		}
 		BoundQuests = nullptr;
 		BoundController = nullptr;
@@ -121,6 +133,11 @@ void UDAUISubsystem::Tick(float DeltaTime)
 	if (Root && BoundController.Get() == PC && PC->InputComponent && !bKeysBound)
 	{
 		BindKeys(PC);
+	}
+
+	if (Root && BoundController.Get() == PC)
+	{
+		PollHotkeys(PC);
 	}
 
 	if (Hud && Hud->GetMinimap())
@@ -181,7 +198,7 @@ void UDAUISubsystem::UpdateInteraction()
 	InteractTarget = Found;
 	if (Hud)
 	{
-		Hud->SetInteractionPrompt(Found ? FText::Format(NSLOCTEXT("DAUI", "InteractPrompt", "[E] {0}"), Prompt) : FText::GetEmpty());
+		Hud->SetInteractionPrompt(UDAUIUserPrefs::Get().GetHotkey(EDAUIHotkey::Interact).GetDisplayName(), Found ? Prompt : FText::GetEmpty());
 	}
 }
 
@@ -215,6 +232,8 @@ void UDAUISubsystem::TryCreate()
 		Theme = Settings->Theme.LoadSynchronous();
 	}
 	DAUIBuild::SetTheme(Theme);
+	// Saved volumes apply from the first frame, not only once Settings is opened.
+	DAUIAudio::Apply(this);
 
 	Root = CreateWidget<UDAUIRoot>(PC, Class);
 	if (!Root)
@@ -246,12 +265,8 @@ void UDAUISubsystem::BindKeys(APlayerController* PC)
 {
 	bKeysBound = true;
 	// Raw key bindings sit next to the Enhanced Input mapping contexts and do not change them.
-	PC->InputComponent->BindKey(EKeys::I, IE_Pressed, this, &UDAUISubsystem::ToggleCharacter);
-	PC->InputComponent->BindKey(EKeys::B, IE_Pressed, this, &UDAUISubsystem::ToggleMarket);
-	PC->InputComponent->BindKey(EKeys::M, IE_Pressed, this, &UDAUISubsystem::ToggleMap);
-	PC->InputComponent->BindKey(EKeys::J, IE_Pressed, this, &UDAUISubsystem::ToggleBounties);
-	PC->InputComponent->BindKey(EKeys::E, IE_Pressed, this, &UDAUISubsystem::Interact);
-	PC->InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &UDAUISubsystem::CloseWindow);
+	// Screen keys and interact are polled from the player's own bindings in PollHotkeys; only Escape is fixed.
+	PC->InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &UDAUISubsystem::HandleEscape);
 
 	const UDAUIMinimapSettings* Minimap = GetDefault<UDAUIMinimapSettings>();
 	if (Minimap->bEnabled)
@@ -352,6 +367,97 @@ void UDAUISubsystem::SetMinimapLayoutMode(bool bOn)
 	}
 }
 
+void UDAUISubsystem::PollHotkeys(APlayerController* PC)
+{
+	if (bKeyCapture || IsMinimapLayoutMode())
+	{
+		return;
+	}
+	const UDAUIUserPrefs& Prefs = UDAUIUserPrefs::Get();
+	auto Pressed = [PC, &Prefs](EDAUIHotkey Which)
+	{
+		const FKey Key = Prefs.GetHotkey(Which);
+		return Key.IsValid() && PC->WasInputKeyJustPressed(Key);
+	};
+	if (Pressed(EDAUIHotkey::Interact))
+	{
+		Interact();
+		return;
+	}
+	const TPair<EDAUIHotkey, UClass*> Screens[] = {
+		{ EDAUIHotkey::Character, UDAUICharacterPanel::StaticClass() },
+		{ EDAUIHotkey::Quests, UDAUIQuestPanel::StaticClass() },
+		{ EDAUIHotkey::Market, UDAUIMarketPanel::StaticClass() },
+		{ EDAUIHotkey::Map, UDAUIMapPanel::StaticClass() },
+		{ EDAUIHotkey::Bounties, UDAUIBountyPanel::StaticClass() },
+		{ EDAUIHotkey::Hirelings, UDAUIHirePanel::StaticClass() },
+	};
+	for (const TPair<EDAUIHotkey, UClass*>& Screen : Screens)
+	{
+		if (Pressed(Screen.Key))
+		{
+			TogglePanel(Screen.Value);
+			return;
+		}
+	}
+}
+
+void UDAUISubsystem::HandleEscape()
+{
+	if (bKeyCapture)
+	{
+		return; // the settings screen takes this Escape as "cancel"
+	}
+	if (IsMinimapLayoutMode())
+	{
+		SetMinimapLayoutMode(false);
+		return;
+	}
+	if (bDialogueOpen || bOpen)
+	{
+		CloseWindow();
+		return;
+	}
+	OpenPanel(UDAUISettingsPanel::StaticClass());
+}
+
+void UDAUISubsystem::TogglePanel(const UClass* PanelClass)
+{
+	const int32 Index = Root ? Root->FindTabByClass(PanelClass) : INDEX_NONE;
+	if (Index != INDEX_NONE)
+	{
+		if (bDialogueOpen)
+		{
+			CloseDialogue();
+		}
+		ToggleTab(Index);
+	}
+}
+
+void UDAUISubsystem::OpenPanel(const UClass* PanelClass)
+{
+	const int32 Index = Root ? Root->FindTabByClass(PanelClass) : INDEX_NONE;
+	if (Index != INDEX_NONE)
+	{
+		if (bDialogueOpen)
+		{
+			CloseDialogue();
+		}
+		OpenTab(Index);
+	}
+}
+
+void UDAUISubsystem::HandleBoard(FName Region, const TArray<FDAQuestView>& Offers)
+{
+	UDAUIJobBoardPanel* Board = Root ? Root->FindPanel<UDAUIJobBoardPanel>() : nullptr;
+	if (!Board)
+	{
+		return;
+	}
+	OpenPanel(UDAUIJobBoardPanel::StaticClass());
+	Board->ReceiveBoard(Region, Offers);
+}
+
 void UDAUISubsystem::ToggleTab(int32 Index)
 {
 	if (!Root)
@@ -379,6 +485,7 @@ void UDAUISubsystem::OpenTab(int32 Index)
 	if (!bOpen)
 	{
 		bOpen = true;
+		Root->PlayOpen();
 		FInputModeGameAndUI Mode;
 		Mode.SetHideCursorDuringCapture(false);
 		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
@@ -415,6 +522,7 @@ void UDAUISubsystem::BindQuests(APlayerController* PC)
 	if (Quests)
 	{
 		Quests->OnDialogueReceived.AddUniqueDynamic(this, &UDAUISubsystem::HandleDialogue);
+		Quests->OnBoardReceived.AddUniqueDynamic(this, &UDAUISubsystem::HandleBoard);
 		BoundQuests = Quests;
 	}
 }
@@ -473,7 +581,12 @@ void UDAUISubsystem::HandleDialogue(const FDADialogueResult& Result)
 	}
 	SetMinimapLayoutMode(false);
 	Dialogue->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-	Dialogue->ShowDialogue(Result);
+	FDADialogueResult Shown = Result;
+	if (UDAUIGuideSubsystem* Guide = GetWorld()->GetSubsystem<UDAUIGuideSubsystem>())
+	{
+		Guide->AddDialogueHint(Shown, DialogueNpc.Get());
+	}
+	Dialogue->ShowDialogue(Shown);
 	bDialogueOpen = true;
 	if (Hud)
 	{

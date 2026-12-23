@@ -59,6 +59,22 @@ uint64 ADAEnemySpawnRegion::MakeSeed(int32 SlotIndex, int32 Spawns) const
 	return Base ^ (static_cast<uint64>(SlotIndex + 1) * 0x9E3779B97F4A7C15ull) ^ (static_cast<uint64>(Spawns) * 0xBF58476D1CE4E5B9ull);
 }
 
+TArray<FName> ADAEnemySpawnRegion::GetEnemyIds() const
+{
+	TArray<FName> Ids;
+	if (Table)
+	{
+		for (const FDASpawnEntry& Entry : Table->Entries)
+		{
+			if (Entry.MaxCount > 0)
+			{
+				Ids.AddUnique(Entry.GetEnemyId());
+			}
+		}
+	}
+	return Ids;
+}
+
 void ADAEnemySpawnRegion::PopulateRegion()
 {
 	Table = SpawnTable.IsNull() ? nullptr : SpawnTable.LoadSynchronous();

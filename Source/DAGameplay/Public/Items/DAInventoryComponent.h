@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "Net/Serialization/FastArraySerializer.h"
+#include "Items/DAConsumable.h"
 #include "Items/DAInventory.h"
 #include "DAInventoryComponent.generated.h"
 
@@ -59,6 +60,7 @@ struct TStructOpsTypeTraits<FDAInventoryList> : public TStructOpsTypeTraitsBase2
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnInventorySlotChanged, int32, SlotIndex);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnInventoryRequestRejected, EDAInventoryResult, Reason);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnItemUsed, FName, ItemId);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnCraftStarted, FName, RecipeId, float, Seconds);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnCraftFinished, FName, RecipeId, EDAInventoryResult, Result);
 
@@ -129,6 +131,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Inventory|Requests")
 	void RequestDiscardFromSlot(int32 SlotIndex, int32 Count);
 
+	/** Eats or applies one of the item in a slot (see UDAItemDefinition::Consumable). Nothing is spent if it would do nothing. */
+	UFUNCTION(BlueprintCallable, Category = "Inventory|Requests")
+	void RequestUseItem(int32 SlotIndex);
+
 	/** Starts a timed craft. The server consumes inputs and produces outputs when the time is up. */
 	UFUNCTION(BlueprintCallable, Category = "Inventory|Requests")
 	void RequestCraft(const FPrimaryAssetId& RecipeId);
@@ -142,6 +148,10 @@ public:
 	/** The server turned down one of this client's requests. Fires on the owning client. */
 	UPROPERTY(BlueprintAssignable, Category = "Inventory")
 	FDAOnInventoryRequestRejected OnRequestRejected;
+
+	/** One of this item was used up. Fires on the owning client. */
+	UPROPERTY(BlueprintAssignable, Category = "Inventory")
+	FDAOnItemUsed OnItemUsed;
 
 	/** Fires on the server and the owning client. */
 	UPROPERTY(BlueprintAssignable, Category = "Inventory")
@@ -180,12 +190,19 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerDiscardFromSlot(int32 SlotIndex, int32 Count);
 
+	/** ItemId is what the client saw in the slot, so a slot that changed on the way is refused, not eaten. */
+	UFUNCTION(Server, Reliable)
+	void ServerUseItem(int32 SlotIndex, FName ItemId);
+
 	UFUNCTION(Server, Reliable)
 	void ServerRequestCraft(const FPrimaryAssetId& RecipeId);
 
 	/** Unreliable so a client spamming bad requests cannot fill its own reliable buffer from our side. */
 	UFUNCTION(Client, Unreliable)
 	void ClientRequestRejected(EDAInventoryResult Reason);
+
+	UFUNCTION(Client, Unreliable)
+	void ClientItemUsed(FName ItemId);
 
 	UFUNCTION(Client, Reliable)
 	void ClientCraftStarted(FName RecipeId, float Seconds);
@@ -204,6 +221,9 @@ private:
 
 	/** Server: the craft timer fired. Re-checks everything (station included), then crafts. */
 	void FinishCraft();
+
+	/** Server: checks and uses one of ItemId from a slot. Anything but Success changed nothing. */
+	EDAInventoryResult UseFromSlot(int32 SlotIndex, FName ItemId);
 
 	/** The body whose position decides station recipes: the owning player state's pawn, or null. */
 	const AActor* GetCraftingBody() const;
@@ -225,5 +245,9 @@ private:
 	/** The recipe being crafted, or None. Set on the server, mirrored to the owning client by RPC. */
 	FName ActiveRecipeId;
 	FTimerHandle CraftTimerHandle;
+
+	/** Server: world time at which each kind of consumable may be used again. */
+	TMap<EDAConsumableKind, double> ConsumableReadyTimes;
+
 	bool bServerInitialized = false;
 };

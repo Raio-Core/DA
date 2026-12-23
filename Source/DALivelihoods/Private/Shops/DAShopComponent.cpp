@@ -38,6 +38,27 @@ void UDAShopComponent::RequestSell(FDANpcId Npc, FName ItemId, int32 Count, int6
 	Server_Sell(Npc, ItemId, Count, MinTotal);
 }
 
+void UDAShopComponent::RequestHaggle(FDANpcId Npc)
+{
+	Server_Haggle(Npc);
+}
+
+void UDAShopComponent::Server_Haggle_Implementation(FDANpcId Npc)
+{
+	ADAPlayerState* Player = Cast<ADAPlayerState>(GetOwner());
+	UDAShopSubsystem* Shops = UDAShopSubsystem::Get(this);
+	if (!Player || !Shops)
+	{
+		return;
+	}
+	const EDAShopResult Result = PassRateLimit() ? Shops->Haggle(*Player, Npc) : EDAShopResult::TooFrequent;
+	SendResult(Npc, NAME_None, Result, 0);
+	if (Result == EDAShopResult::Ok)
+	{
+		Shops->SendFreshView(*Player, Npc);
+	}
+}
+
 void UDAShopComponent::Server_Shop_Implementation(FDANpcId Npc)
 {
 	ADAPlayerState* Player = Cast<ADAPlayerState>(GetOwner());

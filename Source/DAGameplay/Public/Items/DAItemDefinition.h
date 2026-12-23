@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "GameplayTagContainer.h"
+#include "Items/DAConsumable.h"
 #include "Items/DAWeaponTypes.h"
 #include "DAItemDefinition.generated.h"
 
@@ -80,6 +81,12 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Item")
 	bool IsPerishable() const { return SpoilsAfterWorldHours > 0.f; }
 
+	// ---- Using it up ----
+
+	/** What eating or applying one unit does. Kind None = it cannot be used. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Consumable")
+	FDAConsumableStats Consumable;
+
 	// ---- Equipment ----
 
 	/** What kind of gear this is (Equip.Slot.Head, Equip.Slot.MainHand, ...). Empty means it cannot be worn. */
@@ -113,4 +120,8 @@ public:
 	/** Worn, this item counts as armour of this class. The wearer's heaviest piece decides how blows land on them. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Armour")
 	EDAArmourClass ArmourClass = EDAArmourClass::None;
+
+	/** Maximum durability when worn (0 = indestructible). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Equipment", meta = (ClampMin = "0", UIMin = "0"))
+	int32 MaxDurability = 100;
 };

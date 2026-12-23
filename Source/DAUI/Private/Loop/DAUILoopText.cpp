@@ -86,6 +86,7 @@ FText DAUILoopText::InteractResult(EDAInteractResult Result)
 	switch (Result)
 	{
 	case EDAInteractResult::Ok:
+	case EDAInteractResult::CheckFailed: // The dice line (UDAInteractionComponent::OnNotice) already said so.
 	case EDAInteractResult::TooFrequent:        return FText::GetEmpty();
 	case EDAInteractResult::InvalidTarget:      return LOCTEXT("IInvalid", "That cannot be used.");
 	case EDAInteractResult::OutOfRange:         return LOCTEXT("IRange", "Move closer.");
@@ -93,6 +94,7 @@ FText DAUILoopText::InteractResult(EDAInteractResult Result)
 	case EDAInteractResult::NotAvailable:       return LOCTEXT("ISpent", "Nothing left here for now.");
 	case EDAInteractResult::NoRoom:             return LOCTEXT("IRoom", "Your bags are full.");
 	case EDAInteractResult::MissingRequirement: return LOCTEXT("ITool", "You need the right tool in hand (wear it from your bag, I).");
+	case EDAInteractResult::NotSkilled:         return LOCTEXT("ISkill", "This is beyond your skill. Practise on easier work first.");
 	default:                                    return LOCTEXT("IUnknown", "That did not work.");
 	}
 }
