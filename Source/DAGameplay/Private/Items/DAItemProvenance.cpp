@@ -47,33 +47,6 @@ bool FDAItemProvenanceRules::CanCarryProvenance(const UDAItemDefinition& Definit
 	return Definition.MaxStack <= 1;
 }
 
-EDACraftQuality FDAItemProvenanceRules::QualityFromSkillFraction(float Fraction)
-{
-	// NaN would clamp to the top, so it is caught first and lands on Crude, the safe end.
-	if (FMath::IsNaN(Fraction))
-	{
-		return EDACraftQuality::Crude;
-	}
-	const float F = FMath::Clamp(Fraction, 0.f, 1.f);
-	if (F < 0.15f)
-	{
-		return EDACraftQuality::Crude;
-	}
-	if (F < 0.40f)
-	{
-		return EDACraftQuality::Standard;
-	}
-	if (F < 0.70f)
-	{
-		return EDACraftQuality::Fine;
-	}
-	if (F < 0.90f)
-	{
-		return EDACraftQuality::Superior;
-	}
-	return EDACraftQuality::Masterwork;
-}
-
 FString FDAItemProvenanceRules::CleanName(const FString& Name)
 {
 	FString Out;
@@ -102,9 +75,9 @@ void FDAItemProvenanceRules::Sanitize(FDAItemProvenance& Provenance)
 	{
 		Provenance.MakerKey.Reset();
 	}
-	if (static_cast<uint8>(Provenance.Quality) > static_cast<uint8>(EDACraftQuality::Masterwork))
+	if (static_cast<uint8>(Provenance.Quality) > static_cast<uint8>(EDACraftQualityTier::Masterwork))
 	{
-		Provenance.Quality = EDACraftQuality::None;
+		Provenance.Quality = EDACraftQualityTier::Standard;
 	}
 	Provenance.History.RemoveAll([](const FDAProvenanceEvent& Event)
 	{
@@ -121,13 +94,13 @@ void FDAItemProvenanceRules::Sanitize(FDAItemProvenance& Provenance)
 	}
 }
 
-FDAItemProvenance FDAItemProvenanceRules::MakeCraftStamp(const FString& MakerName, const FString& MakerKey, FName Origin, EDACraftQuality Quality, int64 NowUnixSeconds)
+FDAItemProvenance FDAItemProvenanceRules::MakeCraftStamp(const FString& MakerName, const FString& MakerKey, FName Origin, EDACraftQualityTier Quality, int64 NowUnixSeconds)
 {
 	FDAItemProvenance Stamp;
 	Stamp.MakerName = MakerName;
 	Stamp.MakerKey = MakerKey;
 	Stamp.Origin = Origin;
-	Stamp.Quality = Quality == EDACraftQuality::None ? EDACraftQuality::Standard : Quality;
+	Stamp.Quality = Quality;
 	Stamp.CraftedAtUnixSeconds = FMath::Max<int64>(0, NowUnixSeconds);
 	Stamp.InstanceId = FGuid::NewGuid();
 	Sanitize(Stamp);
@@ -167,15 +140,14 @@ void FDAItemProvenanceRules::RecordEvent(FDAItemProvenance& Provenance, const FD
 
 // ---- Text ----
 
-FText FDAItemProvenanceText::QualityName(EDACraftQuality Quality)
+FText FDAItemProvenanceText::QualityName(EDACraftQualityTier Quality)
 {
 	switch (Quality)
 	{
-	case EDACraftQuality::Crude:      return LOCTEXT("QualityCrude", "Crude");
-	case EDACraftQuality::Standard:   return LOCTEXT("QualityStandard", "Sound");
-	case EDACraftQuality::Fine:       return LOCTEXT("QualityFine", "Fine");
-	case EDACraftQuality::Superior:   return LOCTEXT("QualitySuperior", "Superior");
-	case EDACraftQuality::Masterwork: return LOCTEXT("QualityMasterwork", "Masterwork");
+	case EDACraftQualityTier::Crude:      return LOCTEXT("QualityCrude", "Crude");
+	case EDACraftQualityTier::Standard:   return LOCTEXT("QualityStandard", "Sound");
+	case EDACraftQualityTier::Fine:       return LOCTEXT("QualityFine", "Fine");
+	case EDACraftQualityTier::Masterwork: return LOCTEXT("QualityMasterwork", "Masterwork");
 	default:                          return FText::GetEmpty();
 	}
 }

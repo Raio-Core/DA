@@ -4,25 +4,10 @@
 
 #include "CoreMinimal.h"
 #include "Misc/Guid.h"
+#include "World/DAFableRenownAndCraftQuality.h"
 #include "DAItemProvenance.generated.h"
 
 class UDAItemDefinition;
-
-/**
- * How well a piece of gear was made. Set once, by the server, when the item is crafted, from the maker's skill.
- * Shown to players; does not change stats yet (see Docs/TDD/15-Gear-Provenance.md).
- */
-UENUM(BlueprintType)
-enum class EDACraftQuality : uint8
-{
-	/** No record: the item was not crafted by anyone (loot table, admin, starter kit) or predates maker's marks. */
-	None,
-	Crude,
-	Standard,
-	Fine,
-	Superior,
-	Masterwork,
-};
 
 /** Something notable that happened to one marked item. Written by server systems only, never from client text. */
 UENUM(BlueprintType)
@@ -88,16 +73,18 @@ struct DAGAMEPLAY_API FDAItemProvenance
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
 	FString MakerName;
 
-	/** Stable key of the maker (the player's trader key, "npc:..." for NPCs). Empty for a session-only player. Never shown. */
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
+	/** Stable key of the maker (the player's trader key, "npc:..." for NPCs). Empty for a session-only player.
+	 * Server only: it identifies an account, so it is saved but never sent to clients. */
+	UPROPERTY(NotReplicated, VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
 	FString MakerKey;
 
 	/** Market region or settlement ID where it was made, or None. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
 	FName Origin;
 
+	/** From the d20 craft roll (FDAFableRenownAndCraftLogic::RollCraftQuality). Means nothing while IsSet() is false. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
-	EDACraftQuality Quality = EDACraftQuality::None;
+	EDACraftQualityTier Quality = EDACraftQualityTier::Standard;
 
 	/** UTC Unix seconds on the server clock when it was made. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
@@ -140,14 +127,11 @@ struct DAGAMEPLAY_API FDAItemProvenanceRules
 	/** Only items that never stack carry a mark: a stack of 20 arrows has no single maker. */
 	static bool CanCarryProvenance(const UDAItemDefinition& Definition);
 
-	/** Quality from how far the maker's best matching skill is through its levels (0..1). Out-of-range values clamp. */
-	static EDACraftQuality QualityFromSkillFraction(float Fraction);
-
 	/**
 	 * A new mark for an item just crafted. InstanceId is new (FGuid::NewGuid). Names and key go through Sanitize.
-	 * Quality None is raised to Standard: a crafted item always has a quality.
+	 * Quality is the tier the craft roll gave.
 	 */
-	static FDAItemProvenance MakeCraftStamp(const FString& MakerName, const FString& MakerKey, FName Origin, EDACraftQuality Quality, int64 NowUnixSeconds);
+	static FDAItemProvenance MakeCraftStamp(const FString& MakerName, const FString& MakerKey, FName Origin, EDACraftQualityTier Quality, int64 NowUnixSeconds);
 
 	/** The mark for the Index-th copy when one craft makes several items: same maker, a distinct InstanceId. Index 0 is Stamp itself. */
 	static FDAItemProvenance ForCopy(const FDAItemProvenance& Stamp, int32 Index);
@@ -165,7 +149,7 @@ struct DAGAMEPLAY_API FDAItemProvenanceRules
 /** Player-facing text for a mark, for tooltips and the character screen. */
 struct DAGAMEPLAY_API FDAItemProvenanceText
 {
-	static FText QualityName(EDACraftQuality Quality);
+	static FText QualityName(EDACraftQualityTier Quality);
 
 	/** "Fine work by Edda of Coldford" (no line for an unset mark). */
 	static FText MakerLine(const FDAItemProvenance& Provenance);
