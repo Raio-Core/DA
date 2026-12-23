@@ -92,8 +92,9 @@ One record per dead character. It is the same thing as the Order's "roll of the 
 - **Wards must scale too.** Four a week is right for about 2,000 weekly players and far too many for 20. Let the allowance build
   up at *weekly players ÷ 500*, never slower than one every 4 weeks. Above about 2,100 weekly players the five makers can't keep up
   (about 4.2 a week between them), so a bigger realm needs more singers, which is a story event and not a setting.
-- **Never for real money.** The design document's tradeable membership (Patron Writ) turns money into coin, and coin pays for wards.
-  That is buying lives. Either the Writ is dropped, or it can't ship while wards can be bought with coin.
+- **Never for real money.** Decided by Raioix, Dec 23 2026: the game earns from its **purchase price and a subscription**, with nothing
+  pay-to-win. The tradeable membership in the design document (Patron Writ) is dropped, because it turned money into coin and coin
+  pays for wards. No membership, coin or game time can be sold or traded between players, by us or through the game.
 
 ---
 
@@ -402,7 +403,8 @@ A world that never wipes never gets a second chance at its economy. Coin has to 
 Asked for: enjoyment, enticement and devotion. These would buy a few weeks of numbers and cost the years:
 
 - No login streaks, daily chores or rewards that expire because someone had a life. The world moves on; the player isn't fined.
-- No selling lives, wards, skill or protection, directly or through a tradeable token. No loot boxes.
+- No pay-to-win. Income is the purchase price and the subscription (decided). Lives, wards, coin, goods, skill and protection are never
+  sold, directly or through anything tradeable. No loot boxes.
 - No messages built on guilt or fear of losing something. News only, and off with one switch.
 - No hiding the risk. The HUD says when a death can be final, before the border, every time.
 - A long session gets a quiet "the inn is open", not another reward.
@@ -442,9 +444,10 @@ Asked for: enjoyment, enticement and devotion. These would buy a few weeks of nu
 
 ## Decisions for Raioix
 
+Settled: the heir keeps the estate ([#191]); purchase price and subscription only, no tradeable membership. Still open:
+
 1. **Wilds rule for the first playtest:** last life (suggested) or every death final?
-2. **Patron Writ:** drop it (suggested), or keep it and make wards impossible to buy with coin?
-3. **Era V:** a new shore beside the Reach (suggested), or the design document's fresh map?
+2. **Era V:** a new shore beside the Reach (suggested), or the design document's fresh map?
 
 ## Tests
 
