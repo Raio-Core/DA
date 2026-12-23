@@ -136,6 +136,9 @@ struct DAQUESTS_API FDADialogueContext
 	/** Quests this NPC is offering. */
 	TArray<FDAQuest> Offers;
 
+	/** Recent Living Chronicle lines relevant to this NPC's region/faction, spoken when personal memories leave room. */
+	TArray<FString> ChronicleLines;
+
 	/** Display names. Optional: players default to "a traveller", items and enemies to their IDs. */
 	TFunction<FString(const FDAPersonRef&)> PlayerName;
 	TFunction<FString(FName)> ItemName;

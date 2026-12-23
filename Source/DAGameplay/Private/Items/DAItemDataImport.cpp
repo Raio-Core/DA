@@ -29,18 +29,25 @@ bool DAItemDataImport::ParseItemsJson(const FString& Json, TArray<FDAItemDataRow
 
 TArray<FDAItemDataRow> DAItemDataImport::LoadProjectItems()
 {
+	// Items.json comes from the world-content converter; ItemsExploration.json is written by hand (finds and keepsakes).
 	TArray<FDAItemDataRow> Rows;
-	const FString Path = FPaths::ProjectContentDir() / TEXT("DarkAge/Data/Items.json");
-	FString Json;
-	if (!FFileHelper::LoadFileToString(Json, *Path))
+	for (const TCHAR* FileName : {TEXT("Items.json"), TEXT("ItemsExploration.json")})
 	{
-		UE_LOG(LogDAGameplay, Log, TEXT("Item catalog: no world-content items at %s."), *Path);
-		return Rows;
-	}
-	FString Error;
-	if (!ParseItemsJson(Json, Rows, Error))
-	{
-		UE_LOG(LogDAGameplay, Error, TEXT("Item catalog: %s: %s"), *Path, *Error);
+		const FString Path = FPaths::ProjectContentDir() / TEXT("DarkAge/Data") / FileName;
+		FString Json;
+		if (!FFileHelper::LoadFileToString(Json, *Path))
+		{
+			UE_LOG(LogDAGameplay, Log, TEXT("Item catalog: no world-content items at %s."), *Path);
+			continue;
+		}
+		TArray<FDAItemDataRow> FileRows;
+		FString Error;
+		if (!ParseItemsJson(Json, FileRows, Error))
+		{
+			UE_LOG(LogDAGameplay, Error, TEXT("Item catalog: %s: %s"), *Path, *Error);
+			continue;
+		}
+		Rows.Append(MoveTemp(FileRows));
 	}
 	return Rows;
 }

@@ -19,6 +19,8 @@ UDAAttributeSet::UDAAttributeSet()
 	InitStaminaRegenDelay(1.f);
 	InitMana(50.f);
 	InitMaxMana(50.f);
+	InitPosture(100.f);
+	InitMaxPosture(100.f);
 }
 
 void UDAAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -39,6 +41,8 @@ void UDAAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, DamageReduction, COND_OwnerOnly, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, CritChance, COND_OwnerOnly, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, CritDamage, COND_OwnerOnly, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, Posture, COND_None, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, MaxPosture, COND_None, REPNOTIFY_Always);
 }
 
 void UDAAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, float& NewValue)
@@ -60,6 +64,14 @@ void UDAAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, fl
 	else if (Attribute == GetManaAttribute())
 	{
 		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxMana());
+	}
+	else if (Attribute == GetPostureAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.f, GetMaxPosture());
+	}
+	else if (Attribute == GetMaxPostureAttribute())
+	{
+		NewValue = DAVitalRules::ClampMax(NewValue, 1.f);
 	}
 	else if (Attribute == GetMaxHealthAttribute())
 	{
@@ -87,6 +99,17 @@ void UDAAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute, f
 {
 	Super::PostAttributeChange(Attribute, OldValue, NewValue);
 
+	// Alive or steady again, however it happened (a revive and a posture reset set the value directly, not through an
+	// effect), so the next time it reaches zero counts.
+	if (Attribute == GetHealthAttribute() && NewValue > 0.f)
+	{
+		bOutOfHealth = false;
+	}
+	else if (Attribute == GetPostureAttribute() && NewValue > 0.f)
+	{
+		bPostureBroken = false;
+	}
+
 	// A max value dropping (gear taken off, a debuff) pulls its current value down with it.
 	// Raising a max never refills the current value.
 	if (Attribute == GetMaxHealthAttribute())
@@ -104,6 +127,10 @@ void UDAAttributeSet::PostAttributeChange(const FGameplayAttribute& Attribute, f
 	else if (Attribute == GetMaxManaAttribute())
 	{
 		ClampCurrentToMax(GetManaAttribute(), NewValue);
+	}
+	else if (Attribute == GetMaxPostureAttribute())
+	{
+		ClampCurrentToMax(GetPostureAttribute(), NewValue);
 	}
 }
 
@@ -138,6 +165,10 @@ void UDAAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallback
 	{
 		HandleIncomingDamage(Data);
 	}
+	else if (Attribute == GetIncomingPostureDamageAttribute())
+	{
+		HandleIncomingPostureDamage(Data);
+	}
 	else if (Attribute == GetHealthAttribute())
 	{
 		SetHealth(FMath::Clamp(GetHealth(), 0.f, GetMaxHealth()));
@@ -150,10 +181,18 @@ void UDAAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallback
 	{
 		SetMana(FMath::Clamp(GetMana(), 0.f, GetMaxMana()));
 	}
+	else if (Attribute == GetPostureAttribute())
+	{
+		SetPosture(FMath::Clamp(GetPosture(), 0.f, GetMaxPosture()));
+	}
 
 	if (GetHealth() > 0.f)
 	{
 		bOutOfHealth = false;
+	}
+	if (GetPosture() > 0.f)
+	{
+		bPostureBroken = false;
 	}
 }
 
@@ -165,8 +204,7 @@ void UDAAttributeSet::HandleIncomingDamage(const FGameplayEffectModCallbackData&
 	{
 		return;
 	}
-	// Dodge i-frames. UDAExecCalc_Damage already zeroes damage here; this also covers any
-	// future effect that writes IncomingDamage directly.
+	// Dodge i-frames. Parries and blocks are settled in FDACombatHits::ServerApply, which knows where the hit came from.
 	if (Data.Target.HasMatchingGameplayTag(DAGameplayTags::State_Invulnerable))
 	{
 		UE_LOG(LogDAGameplay, Verbose, TEXT("%s avoided %.1f damage (invulnerable)"), *GetNameSafe(GetOwningActor()), Damage);
@@ -192,6 +230,24 @@ void UDAAttributeSet::HandleIncomingDamage(const FGameplayEffectModCallbackData&
 	{
 		bOutOfHealth = true;
 		OnOutOfHealth.Broadcast(Instigator, Damage);
+	}
+}
+
+void UDAAttributeSet::HandleIncomingPostureDamage(const FGameplayEffectModCallbackData& Data)
+{
+	const float PostureDmg = GetIncomingPostureDamage();
+	SetIncomingPostureDamage(0.f);
+	if (PostureDmg <= 0.f)
+	{
+		return;
+	}
+
+	SetPosture(FMath::Clamp(GetPosture() - PostureDmg, 0.f, GetMaxPosture()));
+	AActor* Instigator = Data.EffectSpec.GetContext().GetOriginalInstigator();
+	if (GetPosture() <= 0.f && !bPostureBroken)
+	{
+		bPostureBroken = true;
+		OnPostureBroken.Broadcast(Instigator);
 	}
 }
 
@@ -225,3 +281,5 @@ void UDAAttributeSet::OnRep_MaxMana(const FGameplayAttributeData& OldValue) cons
 void UDAAttributeSet::OnRep_DamageReduction(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, DamageReduction, OldValue); }
 void UDAAttributeSet::OnRep_CritChance(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, CritChance, OldValue); }
 void UDAAttributeSet::OnRep_CritDamage(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, CritDamage, OldValue); }
+void UDAAttributeSet::OnRep_Posture(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, Posture, OldValue); }
+void UDAAttributeSet::OnRep_MaxPosture(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, MaxPosture, OldValue); }
