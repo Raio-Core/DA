@@ -122,7 +122,7 @@ bool FDATerritoryDailyWindowTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Weekly waits a week"), FDATerritoryMap::NextWindowStart(Opens + 1, 122, EDASiegeWindowCycle::Weekly), Opens + 7 * Day);
 
 	FWorld W;
-	TestEqual(TEXT("The window is three hours"), W.Rules.WindowDurationSeconds, 3 * Hour);
+	TestEqual(TEXT("The window is one hour"), W.Rules.WindowDurationSeconds, Hour);
 	const int64 Id = W.StartSiege();
 	const FDASiege* Siege = W.Map.FindSiege(Id);
 	if (!TestNotNull(TEXT("Declared"), Siege))
@@ -130,7 +130,7 @@ bool FDATerritoryDailyWindowTest::RunTest(const FString& Parameters)
 		return false;
 	}
 	TestEqual(TEXT("First window with a day's notice"), Siege->StartsAt, Opens + Day);
-	TestEqual(TEXT("Over three hours later"), Siege->EndsAt, Opens + Day + 3 * Hour);
+	TestEqual(TEXT("Over an hour later"), Siege->EndsAt, Opens + Day + Hour);
 
 	FString Error;
 	FDATerritoryRules Long;

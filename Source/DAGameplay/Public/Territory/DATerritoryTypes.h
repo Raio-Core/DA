@@ -129,7 +129,7 @@ struct DAGAMEPLAY_API FDATerritoryRules
 	EDASiegeWindowCycle WindowCycle = EDASiegeWindowCycle::Daily;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Windows", meta = (ClampMin = "600", UIMin = "600", Units = "s"))
-	int64 WindowDurationSeconds = 3 * 3600;
+	int64 WindowDurationSeconds = 3600;
 
 	/** How often an owner may move their window. A move never changes a siege already scheduled. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Windows", meta = (ClampMin = "0", UIMin = "0", Units = "s"))

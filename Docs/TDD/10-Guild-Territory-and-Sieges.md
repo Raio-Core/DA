@@ -4,7 +4,7 @@
 
 Players form **guilds** with ranks and a shared treasury. A guild that has built a **Keep** in a contested region can
 **claim** that region, pays upkeep to hold it, and takes a share of its towns' purses. It picks the hour of a daily,
-three-hour **siege window**. Another guild can **declare a siege**, which starts at the first window at least a day away.
+one-hour **siege window**. Another guild can **declare a siege**, which starts at the first window at least a day away.
 During the window the attackers must break the Keep to win the region; otherwise the defenders keep it.
 "Region" and "territory" are the same thing here.
 Everything runs on the server. Clients send requests and see results; they never decide anything.
@@ -128,7 +128,7 @@ never collects at once, and hours the server was off are not made up.
 
 ## Siege windows
 
-Each region has a three-hour window every day. It is given as an **hour of the week in UTC** (Monday 00:00 is 0, Sunday
+Each region has a one-hour window every day (length: "Window Duration Seconds"). It is given as an **hour of the week in UTC** (Monday 00:00 is 0, Sunday
 23:00 is 167), of which a daily window uses only the hour of the day. New claims start with the definition's default (122,
 so 02:00 UTC, evening in North America). The owner can move it once a week; a move never changes a siege already
 scheduled. "Window Cycle" makes the windows weekly instead. An open window alone starts nothing: a siege must be declared.
