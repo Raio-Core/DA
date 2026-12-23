@@ -246,7 +246,6 @@ private:
 
 	/** Server: checks and uses one of ItemId from a slot. Anything but Success changed nothing. */
 	EDAInventoryResult UseFromSlot(int32 SlotIndex, FName ItemId);
->>>>>>> feature/usable-consumables
 
 	/** The body whose position decides station recipes: the owning player state's pawn, or null. */
 	const AActor* GetCraftingBody() const;

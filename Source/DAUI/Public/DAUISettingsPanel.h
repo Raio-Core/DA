@@ -49,8 +49,7 @@ private:
 		RowViewDistance, RowShadows, RowTextures, RowEffects, RowAntiAliasing, RowPostProcess, RowFoliage, RowShading, RowGlobalIllumination, RowReflections,
 		RowMaster, RowMusic, RowSfx, RowAmbient, RowVoice,
 		RowTracker, RowGuide, RowNameplates, RowGreetings, RowMinimap, RowDamageNumbers, RowCameraShake, RowDice,
-		RowSubtitles, RowColorBlind, RowTextScale,
-		RowTracker, RowGuide, RowNameplates, RowGreetings, RowMinimap, RowDice,
+		RowSubtitles, RowFrost, RowColorBlind, RowTextScale,
 		RowSubtitles, RowFrost, RowColorBlind, RowTextScale,
 		RowCount
 	};

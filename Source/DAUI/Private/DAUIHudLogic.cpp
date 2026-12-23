@@ -34,7 +34,6 @@ namespace DAUIHudLogic
 	}
 
 	EDodgeState ResolveDodgeState(bool bInvulnerable, bool bDodging, float CooldownRemaining)
->>>>>>> feature/makers-marks
 	{
 		if (bInvulnerable)
 		{
