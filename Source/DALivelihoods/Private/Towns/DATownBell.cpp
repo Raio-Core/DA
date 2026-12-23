@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Towns/DATownBell.h"
+#include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DALivelihoods.h"
 #include "DANpcSimulationSubsystem.h"
@@ -17,7 +18,6 @@
 #include "Interaction/DAServerInteraction.h"
 #include "Misc/PackageName.h"
 #include "Net/UnrealNetwork.h"
-#include "Particles/ParticleSystemComponent.h"
 #include "Settlements/DASettlement.h"
 #include "SimulationNpc/DASimulationNpcProxySubsystem.h"
 #include "Sound/SoundBase.h"
@@ -405,8 +405,8 @@ void ADATownBell::SetIncense(bool bBurning)
 	{
 		if (const AActor* Actor = Effect.Get())
 		{
-			// The shared base of Cascade and Niagara components.
-			Actor->ForEachComponent<UFXSystemComponent>(false, [bBurning](UFXSystemComponent* Component)
+			// Cascade and Niagara both start and stop through these, so neither one's headers are needed.
+			Actor->ForEachComponent<USceneComponent>(false, [bBurning](USceneComponent* Component)
 			{
 				if (bBurning)
 				{
