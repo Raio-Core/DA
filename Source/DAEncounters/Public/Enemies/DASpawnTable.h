@@ -26,6 +26,8 @@ enum class EDAStarterSpawnTable : uint8
 	OutlawCamp,
 	/** One boss and the followers that fit it. The region's StarterBoss names the boss (Boss_GraftKnot, ...). */
 	BossLair,
+	/** Open grassland: a herd of wild horses, with hares and foxes about. */
+	WildHerds,
 };
 
 /** One kind of enemy a region keeps alive. */

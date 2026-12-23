@@ -96,6 +96,10 @@ Desktop.ini
 /Content/EasyBuildingSystem/
 # Medieval Fantasy Kitchen Accessories (Fab): cook and market props; lives only on each machine.
 /Content/Medieval_Kitchen_Accesories_01/
+# African Animals Pack (Fab): the body and clips of the wild horses; lives only on each machine, the repo is public.
+/Content/AfricanAnimalsPack/
+# Dark Medieval Environment Megapack (Fab): town horses, rats and props; lives only on each machine, the repo is public.
+/Content/DarkMedieval/
 
 # Python bytecode
 __pycache__/
