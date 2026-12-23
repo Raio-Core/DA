@@ -40,6 +40,29 @@ bool FDAPerformanceSleepTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAPerformanceTownAnimalSleepTest, "DA.Gameplay.Performance.TownAnimalSleep", DAPerformanceTests::Flags)
+bool FDAPerformanceTownAnimalSleepTest::RunTest(const FString& Parameters)
+{
+	FDATownAnimalPerformance Rules;
+	Rules.SleepDistance = 10000.f;
+	Rules.WakeDistance = 9500.f;
+	const auto Far = [&Rules](bool bAsleep, double Distance) { return FDAPerformanceRules::FarEnoughToSleep(Rules, bAsleep, Distance * Distance); };
+
+	TestFalse(TEXT("Awake near a player"), Far(false, 2000.0));
+	TestFalse(TEXT("Awake stays awake between the two distances"), Far(false, 9800.0));
+	TestTrue(TEXT("Asleep stays asleep between the two distances"), Far(true, 9800.0));
+	TestTrue(TEXT("Past 100 m it falls asleep"), Far(false, 10100.0));
+	TestFalse(TEXT("A player inside the wake distance wakes it"), Far(true, 9400.0));
+	TestTrue(TEXT("Nobody online: everything sleeps"), FDAPerformanceRules::FarEnoughToSleep(Rules, false, TNumericLimits<double>::Max()));
+
+	Rules.bSleepWhenFar = false;
+	TestFalse(TEXT("Switched off, nothing sleeps"), Far(true, 90000.0));
+
+	const FDATownAnimalPerformance Defaults;
+	TestTrue(TEXT("Defaults: sleep is farther than wake"), Defaults.SleepDistance > Defaults.WakeDistance);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAPerformanceSunTest, "DA.Gameplay.Performance.SunSteps", DAPerformanceTests::Flags)
 bool FDAPerformanceSunTest::RunTest(const FString& Parameters)
 {

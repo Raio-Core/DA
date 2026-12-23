@@ -15,6 +15,13 @@ namespace DAPerformancePrivate
 		TEXT("da.Perf.Enabled"), true,
 		TEXT("0 turns off everything in Project Settings > DarkAge Performance, to compare frame times with and without it."),
 		FConsoleVariableDelegate::CreateStatic(&HandleEnabledChanged));
+
+	static bool IsBeyond(float SleepDistance, float WakeDistance, bool bAsleep, double NearestPlayerSq)
+	{
+		// Two distances, so one standing on the line does not wake and sleep over and over.
+		const double Distance = bAsleep ? WakeDistance : FMath::Max(SleepDistance, WakeDistance);
+		return NearestPlayerSq > FMath::Square(Distance);
+	}
 }
 
 bool FDAPerformanceRules::IsEnabled()
@@ -30,13 +37,12 @@ FSimpleMulticastDelegate& FDAPerformanceRules::OnEnabledChanged()
 
 bool FDAPerformanceRules::FarEnoughToSleep(const FDAEnemyPerformance& Rules, bool bAsleep, double NearestPlayerSq)
 {
-	if (!Rules.bSleepWhenFar)
-	{
-		return false;
-	}
-	// Two distances, so one standing on the line does not wake and sleep over and over.
-	const double Distance = bAsleep ? Rules.WakeDistance : FMath::Max(Rules.SleepDistance, Rules.WakeDistance);
-	return NearestPlayerSq > FMath::Square(Distance);
+	return Rules.bSleepWhenFar && DAPerformancePrivate::IsBeyond(Rules.SleepDistance, Rules.WakeDistance, bAsleep, NearestPlayerSq);
+}
+
+bool FDAPerformanceRules::FarEnoughToSleep(const FDATownAnimalPerformance& Rules, bool bAsleep, double NearestPlayerSq)
+{
+	return Rules.bSleepWhenFar && DAPerformancePrivate::IsBeyond(Rules.SleepDistance, Rules.WakeDistance, bAsleep, NearestPlayerSq);
 }
 
 bool FDAPerformanceRules::ShouldTurnSun(const FRotator& Current, const FRotator& Target, float StepDegrees)

@@ -34,6 +34,7 @@
 #include "Sound/SoundBase.h"
 #include "TimerManager.h"
 #include "Wildlife/DACreatureBodyComponent.h"
+#include "Wildlife/DAStandingAnimal.h"
 #include "Zones/DAZoneRiskSubsystem.h"
 
 #if !UE_BUILD_SHIPPING
@@ -45,7 +46,7 @@ FDAEnemyKilledNative ADAEnemyCharacter::OnEnemyKilledNative;
 #if !UE_BUILD_SHIPPING
 static FAutoConsoleCommandWithWorld CmdDAPerfReport(
 	TEXT("da.Perf.Report"),
-	TEXT("Logs how many enemies and wild animals are awake and asleep. Run it on the server."),
+	TEXT("Logs how many enemies, wild animals and town animals are awake and asleep. Run it on the server; town animals also sleep on each client."),
 	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
 	{
 		int32 Awake = 0;
@@ -56,6 +57,14 @@ static FAutoConsoleCommandWithWorld CmdDAPerfReport(
 		}
 		UE_LOG(LogDAEncounters, Display, TEXT("Enemies and animals: %d awake, %d asleep (da.Perf.Enabled %d)"),
 			Awake, Asleep, FDAPerformanceRules::IsEnabled() ? 1 : 0);
+
+		int32 TownAwake = 0;
+		int32 TownAsleep = 0;
+		for (TActorIterator<ADAStandingAnimal> It(World); It; ++It)
+		{
+			++(It->IsAsleep() ? TownAsleep : TownAwake);
+		}
+		UE_LOG(LogDAEncounters, Display, TEXT("Town animals: %d awake, %d asleep"), TownAwake, TownAsleep);
 	}));
 #endif
 

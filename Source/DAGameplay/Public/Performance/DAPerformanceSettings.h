@@ -45,6 +45,36 @@ struct DAGAMEPLAY_API FDAEnemyPerformance
 	float NetCullDistance = 12000.f;
 };
 
+/**
+ * Horses at the rail, pigs and rats in settlements (ADAStandingAnimal). Far from every player they stop animating and
+ * blocking people, and carry on from the same pose when someone comes back. Each machine decides for itself.
+ */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDATownAnimalPerformance
+{
+	GENERATED_BODY()
+
+	/** Put town animals to sleep when no player is near. Off = all of them run all the time, across the whole map. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Town Animals")
+	bool bSleepWhenFar = true;
+
+	/** Fall asleep when every player is farther than this. Keep it above Wake Distance, or they flicker between the two. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Town Animals", meta = (EditCondition = "bSleepWhenFar", ClampMin = "1000.0", Units = "cm"))
+	float SleepDistance = 10000.f;
+
+	/** Wake when a player is nearer than this. Keep it above the animals' Draw Distance (DarkAge Wildlife), or they stand frozen in view. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Town Animals", meta = (EditCondition = "bSleepWhenFar", ClampMin = "1000.0", Units = "cm"))
+	float WakeDistance = 9500.f;
+
+	/** Seconds between an animal's checks for players. Read when the level starts. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Town Animals", meta = (EditCondition = "bSleepWhenFar", ClampMin = "0.1", UIMax = "5.0", Units = "s"))
+	float CheckSeconds = 1.f;
+
+	/** Sleepers stop blocking people too. Off = they stay solid. Paths still lead around them either way. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Town Animals", meta = (EditCondition = "bSleepWhenFar"))
+	bool bSleepCollision = true;
+};
+
 /** Instanced scenery (ADAInstancedScatter): trees, houses, rocks, props and grass. Applied when a level starts; never saved into the map. */
 USTRUCT(BlueprintType)
 struct DAGAMEPLAY_API FDASceneryPerformance
@@ -145,6 +175,9 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Enemies and Animals", meta = (ShowOnlyInnerProperties))
 	FDAEnemyPerformance Enemies;
 
+	UPROPERTY(Config, EditAnywhere, Category = "Town Animals", meta = (ShowOnlyInnerProperties))
+	FDATownAnimalPerformance TownAnimals;
+
 	UPROPERTY(Config, EditAnywhere, Category = "Scenery", meta = (ShowOnlyInnerProperties))
 	FDASceneryPerformance Scenery;
 
@@ -166,6 +199,7 @@ struct DAGAMEPLAY_API FDAPerformanceRules
 
 	/** Whether distance allows sleep. NearestPlayerSq = the largest double when there is no player at all. */
 	static bool FarEnoughToSleep(const FDAEnemyPerformance& Rules, bool bAsleep, double NearestPlayerSq);
+	static bool FarEnoughToSleep(const FDATownAnimalPerformance& Rules, bool bAsleep, double NearestPlayerSq);
 
 	/** Whether the light should be turned from Current to Target now. */
 	static bool ShouldTurnSun(const FRotator& Current, const FRotator& Target, float StepDegrees);

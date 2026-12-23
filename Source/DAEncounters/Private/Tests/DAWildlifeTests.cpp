@@ -13,7 +13,9 @@
 #include "Enemies/DASpawnTable.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Performance/DAPerformanceSettings.h"
 #include "Wildlife/DACreatureLooks.h"
+#include "Wildlife/DAWildlifeSettings.h"
 
 namespace DAWildlifeTests
 {
@@ -89,6 +91,14 @@ bool FDAWildlifeLooksPickTest::RunTest(const FString& Parameters)
 		FDACreatureLooks::Pick(Set, TEXT("Animal_Deer"), 7)->Mesh.ToString());
 	TestNull(TEXT("No entry, no look"), FDACreatureLooks::Pick(Set, TEXT("Animal_Hare"), 1));
 	TestNotNull(TEXT("A bird"), FDACreatureLooks::PickBird(Set, 3));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWildlifeTownAnimalSleepTest, "DA.Encounters.Wildlife.TownAnimalsWakeBeforeSeen", DAWildlifeTests::Flags)
+bool FDAWildlifeTownAnimalSleepTest::RunTest(const FString& Parameters)
+{
+	// The defaults, not this machine's settings.
+	TestTrue(TEXT("Town animals wake before they are drawn"), FDATownAnimalPerformance().WakeDistance > FDACreaturePerformance().DrawDistance);
 	return true;
 }
 
