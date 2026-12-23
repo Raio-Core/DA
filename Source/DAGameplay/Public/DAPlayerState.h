@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerState.h"
 #include "AbilitySystemInterface.h"
+#include "Combat/DADeathSummary.h"
 #include "DAPlayerState.generated.h"
 
 class UDAAbilitySystemComponent;
@@ -21,6 +22,8 @@ class UDAInteractionComponent;
 class UDAShopperComponent;
 class UDAChatComponent;
 class UDASkillComponent;
+class UDABankComponent;
+class UDACharacterComponent;
 
 /**
  * Owns the player's Ability System Component so abilities, effects and attributes survive pawn death and respawn.
@@ -32,6 +35,7 @@ class UDASkillComponent;
  * and the party view (party id seen by everyone, members and invites owner only).
  * Also sends and receives the player's chat (ignore list owner only).
  * Also owns the player's use-based skills (owner only).
+ * Also carries the created character: name, homeland and look (seen by everyone).
  */
 UCLASS()
 class DAGAMEPLAY_API ADAPlayerState : public APlayerState, public IAbilitySystemInterface
@@ -83,6 +87,26 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Skills")
 	UDASkillComponent* GetSkillComponent() const { return SkillComponent; }
 
+	UFUNCTION(BlueprintPure, Category = "Bank")
+	UDABankComponent* GetBankComponent() const { return BankComponent; }
+
+	UFUNCTION(BlueprintPure, Category = "Character")
+	UDACharacterComponent* GetCharacterComponent() const { return CharacterComponent; }
+
+	UFUNCTION(BlueprintPure, Category = "Death")
+	const FDADeathSummary& GetLastDeathSummary() const { return LastDeathSummary; }
+
+	UFUNCTION(BlueprintPure, Category = "Death")
+	EDARespawnTarget GetPreferredRespawn() const { return LastDeathSummary.PreferredRespawn; }
+
+	UFUNCTION(Server, Reliable, BlueprintCallable, Category = "Death")
+	void RequestSetPreferredRespawn(EDARespawnTarget Target);
+
+	void SetLastDeathSummary(const FDADeathSummary& InSummary);
+
+	DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnDeathSummaryUpdated, const FDADeathSummary&);
+	FDAOnDeathSummaryUpdated OnDeathSummaryUpdated;
+
 private:
 	UPROPERTY(VisibleAnywhere, Category = "Abilities")
 	TObjectPtr<UDAAbilitySystemComponent> AbilitySystemComponent;
@@ -99,6 +123,9 @@ private:
 	TObjectPtr<UDAEquipmentComponent> EquipmentComponent;
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Coin", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDAWalletComponent> WalletComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Bank", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDABankComponent> BankComponent;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Market", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDAMarketComponent> MarketComponent;
@@ -134,4 +161,16 @@ private:
 	/** Classless, use-based skills; changed only by the server from uses it saw happen. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Skills", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDASkillComponent> SkillComponent;
+
+	/** Name, homeland and look; set only by the server's character subsystem. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDACharacterComponent> CharacterComponent;
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	UFUNCTION()
+	void OnRep_LastDeathSummary();
+
+	UPROPERTY(ReplicatedUsing = OnRep_LastDeathSummary)
+	FDADeathSummary LastDeathSummary;
 };

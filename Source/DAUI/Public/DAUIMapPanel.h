@@ -11,7 +11,7 @@ class UTextBlock;
 
 /**
  * A basic map: a picture (Project Settings > Game > DarkAge UI) with your own position and facing, the market
- * regions and the zone risk areas (safe, borderland, wilds). Other players are deliberately not shown.
+ * regions, the zone risk areas (safe, borderland, wilds) and the places you have discovered. Other players are deliberately not shown.
  * Read-only; it only looks at level actors the client already has.
  */
 UCLASS()

@@ -4,11 +4,24 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
+#include "Zones/DAZoneRiskTypes.h"
 #include "DAUISettings.generated.h"
 
 class UDAUITheme;
 class UDAUIPartyFrame;
 class UTexture2D;
+class USoundClass;
+class USoundMix;
+
+UENUM(BlueprintType)
+enum class EDAColorBlindMode : uint8
+{
+	Default,
+	Deuteranopia,
+	Protanopia,
+	Tritanopia,
+	HighContrast
+};
 
 /** Project Settings > Game > DarkAge UI. Which theme to use and how the map screen maps the world onto its picture. */
 UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "DarkAge UI"))
@@ -76,7 +89,43 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Talking", meta = (ClampMin = "100.0", Units = "cm"))
 	float TalkWalkAwayDistance = 600.f;
 
+	// ---- Accessibility ----
+
+	/** Show subtitles for NPC barks and greetings. */
+	UPROPERTY(Config, EditAnywhere, Category = "Accessibility")
+	bool bShowBarkSubtitles = true;
+
+	/** Colour-blind friendly palette for zone risk areas and enemy markers. */
+	UPROPERTY(Config, EditAnywhere, Category = "Accessibility")
+	EDAColorBlindMode ColorBlindMode = EDAColorBlindMode::Default;
+
+	/** Scale factor applied to HUD/UI text sizes (1.0 = normal, 1.15 = large, 1.30 = extra large). */
+	UPROPERTY(Config, EditAnywhere, Category = "Accessibility", meta = (ClampMin = "0.85", ClampMax = "1.50"))
+	float UiTextScale = 1.0f;
+
+	static FLinearColor GetZoneRiskColor(EDAZoneRiskTier Tier, EDAColorBlindMode Mode);
+	static FLinearColor GetEnemyMarkerColor(EDAColorBlindMode Mode);
+
 	/** World X/Y (cm) at the top-right corner of the map picture. X is north (up), Y is east (right). */
 	UPROPERTY(Config, EditAnywhere, Category = "Map")
 	FVector2D WorldMax = FVector2D(100000.0, 100000.0);
+
+	/**
+	 * Sound mix the settings screen pushes to set volumes. With no mix, only Master works (it scales the whole game).
+	 * Each class below is optional; a volume whose class is unset still saves its value but changes nothing.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Audio")
+	TSoftObjectPtr<USoundMix> VolumeMix;
+
+	/** If set, Master uses this class through the mix instead of scaling the whole game. */
+	UPROPERTY(Config, EditAnywhere, Category = "Audio")
+	TSoftObjectPtr<USoundClass> MasterClass;
+	UPROPERTY(Config, EditAnywhere, Category = "Audio")
+	TSoftObjectPtr<USoundClass> MusicClass;
+	UPROPERTY(Config, EditAnywhere, Category = "Audio")
+	TSoftObjectPtr<USoundClass> EffectsClass;
+	UPROPERTY(Config, EditAnywhere, Category = "Audio")
+	TSoftObjectPtr<USoundClass> AmbientClass;
+	UPROPERTY(Config, EditAnywhere, Category = "Audio")
+	TSoftObjectPtr<USoundClass> VoiceClass;
 };

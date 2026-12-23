@@ -15,6 +15,7 @@
  *     Trained by each successful gather; up to double the yield on average at the top.
  *   Crafting: Smithing, Leatherworking, Woodworking, Cooking, each trained by its preset recipes.
  *     Up to 40% faster crafts at the top.
+ *   Checks: Lockpicking, trained by trying locks. Adds to the d20 (FDAWorldDiceRules), so it has no effect of its own.
  */
 namespace DASkillPresets
 {
@@ -24,4 +25,6 @@ namespace DASkillPresets
 	inline const TCHAR* const WeaponPrefix = TEXT("Weapon");
 	inline const TCHAR* const GatherPrefix = TEXT("Gather");
 	inline const TCHAR* const RecipePrefix = TEXT("Recipe");
+	inline const TCHAR* const MovementPrefix = TEXT("Movement");
+	inline const TCHAR* const CheckPrefix = TEXT("Check");
 }

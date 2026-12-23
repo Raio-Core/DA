@@ -15,6 +15,11 @@ namespace DAAdminBuiltins
 	void RegisterInspect(FDAAdminRegistry& Registry);
 	void RegisterBuild(FDAAdminRegistry& Registry);
 	void RegisterModeration(FDAAdminRegistry& Registry);
+	void RegisterExtraViews(FDAAdminRegistry& Registry);
+	void RegisterExtraRules(FDAAdminRegistry& Registry);
+	void RegisterPrefabs(FDAAdminRegistry& Registry);
+	void RegisterExploration(FDAAdminRegistry& Registry);
+	void RegisterTowns(FDAAdminRegistry& Registry);
 }
 
 class FDAAdminModule : public IModuleInterface
@@ -29,6 +34,11 @@ public:
 		DAAdminBuiltins::RegisterInspect(FDAAdminRegistry::Get());
 		DAAdminBuiltins::RegisterBuild(FDAAdminRegistry::Get());
 		DAAdminBuiltins::RegisterModeration(FDAAdminRegistry::Get());
+		DAAdminBuiltins::RegisterExtraViews(FDAAdminRegistry::Get());
+		DAAdminBuiltins::RegisterExtraRules(FDAAdminRegistry::Get());
+		DAAdminBuiltins::RegisterPrefabs(FDAAdminRegistry::Get());
+		DAAdminBuiltins::RegisterExploration(FDAAdminRegistry::Get());
+		DAAdminBuiltins::RegisterTowns(FDAAdminRegistry::Get());
 	}
 
 	virtual void ShutdownModule() override

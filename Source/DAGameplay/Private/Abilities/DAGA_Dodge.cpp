@@ -6,11 +6,14 @@
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
 #include "Animation/AnimMontage.h"
+#include "Combat/DACombatTuning.h"
+#include "DAAbilitySystemComponent.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/RootMotionSource.h"
+#include "Items/DAWeaponTypes.h"
 
 UDAGA_Dodge::UDAGA_Dodge()
 {
@@ -18,7 +21,9 @@ UDAGA_Dodge::UDAGA_Dodge()
 	SetAssetTags(FGameplayTagContainer(DAGameplayTags::Ability_Dodge));
 	ActivationOwnedTags.AddTag(DAGameplayTags::State_Dodging);
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Dodging);
+	ActivationBlockedTags.AddTag(DAGameplayTags::State_Lockout_Dodge);
 	CancelAbilitiesWithTag.AddTag(DAGameplayTags::Ability_Melee_Light);
+	CancelAbilitiesWithTag.AddTag(DAGameplayTags::Ability_Block);
 	StaminaCost = 20.f;
 }
 
@@ -51,6 +56,16 @@ bool UDAGA_Dodge::CanActivateAbility(const FGameplayAbilitySpecHandle Handle, co
 void UDAGA_Dodge::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 	const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData)
 {
+	const UDAGA_Dodge* Defaults = GetClass()->GetDefaultObject<UDAGA_Dodge>();
+	float ScaledCost = Defaults ? Defaults->GetStaminaCost() : StaminaCost;
+	if (const UAbilitySystemComponent* ASC = ActorInfo ? ActorInfo->AbilitySystemComponent.Get() : nullptr)
+	{
+		FGameplayTagContainer OwnedTags;
+		ASC->GetOwnedGameplayTags(OwnedTags);
+		ScaledCost *= FDACombatRules::GetArmourDodgeStaminaMultiplier(FDAWeaponRules::ArmourFromTags(OwnedTags));
+	}
+	StaminaCost = ScaledCost;
+
 	// Commit pays the stamina cost; with too little Stamina the dodge does nothing.
 	if (!CommitAbility(Handle, ActorInfo, ActivationInfo))
 	{
@@ -124,6 +139,10 @@ void UDAGA_Dodge::OnInvulnerabilityEnd()
 void UDAGA_Dodge::OnDodgeFinished()
 {
 	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
+	if (UDAAbilitySystemComponent* ASC = IsLocallyControlled() ? Cast<UDAAbilitySystemComponent>(GetAbilitySystemComponentFromActorInfo()) : nullptr)
+	{
+		ASC->RetryRefusedInput(DAGameplayTags::Input_Block);
+	}
 }
 
 void UDAGA_Dodge::SetInvulnerable(bool bInvulnerable)

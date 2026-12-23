@@ -1,18 +1,43 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DADialogue.h"
+#include "DAQuestPremises.h"
 #include "World/DAWorldNames.h"
 #include "DANpcSimulation.h"
 #include "DASimRandom.h"
 
 FDADialogueTemplates::FDADialogueTemplates()
 {
-	GreetingDay = { TEXT("Well met."), TEXT("Good day to you."), TEXT("Mind the road, traveller.") };
-	GreetingNight = { TEXT("Late to be out."), TEXT("Keep your voice down, it's night."), TEXT("You'd best find a fire.") };
+	GreetingDay = {
+		TEXT("Well met."),
+		TEXT("Good day to you."),
+		TEXT("Mind the road, traveller."),
+		TEXT("Keep your boots dry and your blade near."),
+		TEXT("Salt and iron hold this parish together.")
+	};
+	GreetingNight = {
+		TEXT("Late to be out."),
+		TEXT("Keep your voice down, it's night."),
+		TEXT("You'd best find a fire."),
+		TEXT("Do not stray past the lantern posts after dark."),
+		TEXT("The fog settles low in the hollows tonight.")
+	};
 
-	Hungry = { TEXT("I haven't eaten since yesterday."), TEXT("My belly has been empty a while now.") };
-	Tired = { TEXT("I'm worn to the bone."), TEXT("I could sleep standing up.") };
-	Afraid = { TEXT("I don't sleep easy these days."), TEXT("Something's wrong out there. I can feel it.") };
+	Hungry = {
+		TEXT("I haven't eaten since yesterday."),
+		TEXT("My belly has been empty a while now."),
+		TEXT("Winter stores are thin and bread is dear.")
+	};
+	Tired = {
+		TEXT("I'm worn to the bone."),
+		TEXT("I could sleep standing up."),
+		TEXT("Been hauling timber and stone since dawn.")
+	};
+	Afraid = {
+		TEXT("I don't sleep easy these days."),
+		TEXT("Something's wrong out there. I can feel it."),
+		TEXT("Wolves have been bold near the fold, and worse in the barrows.")
+	};
 
 	IntroWitnessed = { TEXT("I saw it myself. "), TEXT("I was there. ") };
 	IntroInvolved = { TEXT("It happened to me. "), TEXT("I will not forget it. ") };
@@ -36,8 +61,16 @@ FDADialogueTemplates::FDADialogueTemplates()
 	AccuseRobbed = { TEXT("You robbed {Target}. Don't think we've forgotten."), TEXT("So you're the thief who robbed {Target}.") };
 	ThanksHelped = { TEXT("You helped {Target}. I won't forget that."), TEXT("They say you helped {Target}. Thank you.") };
 
-	AskDeliver = { TEXT("Could you bring me {Count} {Item}? I'll pay {Reward} coin."), TEXT("I need {Count} {Item}, and soon. {Reward} coin for your trouble.") };
-	AskHunt = { TEXT("It's not safe around {Region}. Put down {Count} of the {Enemies} and I'll pay {Reward} coin."), TEXT("Clear out {Count} of the {Enemies} near {Region}: {Reward} coin.") };
+	AskDeliver = {
+		TEXT("Could you bring me {Count} {Item}? I'll pay {Reward} coin."),
+		TEXT("I need {Count} {Item}, and soon. {Reward} coin for your trouble."),
+		TEXT("My shelves are bare of {Item}. Fetch {Count} and {Reward} coin is yours.")
+	};
+	AskHunt = {
+		TEXT("It's not safe around {Region}. Put down {Count} of the {Enemies} and I'll pay {Reward} coin."),
+		TEXT("Clear out {Count} of the {Enemies} near {Region}: {Reward} coin."),
+		TEXT("The roads around {Region} won't stay open with {Enemies} prowling. Cull {Count} for {Reward} coin.")
+	};
 }
 
 FString FDADialogueBuilder::Render(const FString& Template, const TMap<FString, FString>& Tokens)
@@ -274,6 +307,27 @@ void FDADialogueBuilder::Build(const FDADialogueContext& Context, const FDADialo
 	for (int32 Index = 0; Index < Ranked.Num() && Index < Context.MaxMemoryLines; ++Index)
 	{
 		AddLine(EDADialogueTopic::Memory, SayMemory(Context, T, *Npc, *Ranked[Index], Random), Ranked[Index]->Fact.FactId);
+	}
+	if (Ranked.Num() < Context.MaxMemoryLines && Context.MaxMemoryLines > 0)
+	{
+		if (!Context.ChronicleLines.IsEmpty())
+		{
+			AddLine(EDADialogueTopic::Memory, Pick(Context.ChronicleLines, Random));
+		}
+		else
+		{
+			const FString WorldRumour = FDAQuestPremiseCatalog::Get().PickRumourForFaction(Npc->FactionId, GetTypeHash(Npc->Id));
+			if (!WorldRumour.IsEmpty())
+			{
+				AddLine(EDADialogueTopic::Memory, WorldRumour);
+			}
+		}
+		if (Ranked.Num() + 1 < Context.MaxMemoryLines && !Npc->HomeRegion.IsNone() && !Npc->FactionId.IsNone())
+		{
+			const FString RegionLabel = RegionText(Npc->HomeRegion);
+			const FString FactionLabel = FDAWorldNames::Get().FactionName(Npc->FactionId);
+			AddLine(EDADialogueTopic::Memory, FString::Printf(TEXT("In %s, folk still look to %s when trouble rises on the road."), *RegionLabel, *FactionLabel));
+		}
 	}
 
 	// 5. Anything they want done.

@@ -6,6 +6,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Misc/PackageName.h"
 #include "Wildlife/DAAmbientBird.h"
 #include "Wildlife/DACreatureLooks.h"
 #include "Wildlife/DAWildlifeSettings.h"
@@ -187,7 +188,7 @@ void UDAAmbientWildlifeSubsystem::SpawnFlock(const FVector& Around)
 		return;
 	}
 	const FDABirdLook* Look = FDACreatureLooks::PickBird(FDACreatureLooks::Get(), Next(Roll));
-	if (!Look)
+	if (!Look || Look->Mesh.IsNull() || !FPackageName::DoesPackageExist(Look->Mesh.GetLongPackageName()))
 	{
 		return;
 	}
