@@ -21,6 +21,13 @@ float FDAWorldDiceRules::ChallengeForDC(int32 DifficultyClass) const
 	return FMath::Max(1.f, (DifficultyClass - 11) * FMath::Max(1.f, SkillLevelsPerPoint));
 }
 
+int32 FDAWorldDiceRules::HagglePercent(bool bBuyingFromMerchant, bool bCritical) const
+{
+	const int32 Percent = bBuyingFromMerchant ? (bCritical ? HaggleBuyCriticalPercent : HaggleBuyPercent)
+		: (bCritical ? HaggleSellCriticalPercent : HaggleSellPercent);
+	return FMath::Clamp(Percent, 0, 50);
+}
+
 int32 FDASkillChecks::ModifierFor(const ADAPlayerState& Player, FName SkillId)
 {
 	const UDASkillComponent* Skills = Player.GetSkillComponent();
@@ -68,6 +75,20 @@ FDALockpickResult FDADndWorldLogic::TryPickLock(int32 SkillModifier, int32 LockD
 	return Out;
 }
 
+int64 FDADndWorldLogic::HagglePrice(int64 Price, int64 BoundPrice, bool bBuyingFromMerchant, int32 Percent)
+{
+	const int64 Base = FMath::Max<int64>(1, Price);
+	const int64 Pct = FMath::Clamp(Percent, 0, 100);
+	// Split so that even a price near the purse cap can't overflow.
+	const int64 Whole = Base / 100 * Pct;
+	const int64 Change = Whole + (Base % 100 * Pct + 99) / 100;
+	if (bBuyingFromMerchant)
+	{
+		return FMath::Min(Base, FMath::Max3<int64>(1, BoundPrice, Base - Change));
+	}
+	return FMath::Max(Base, FMath::Min(BoundPrice, Base + Change));
+}
+
 FDAHaggleResult FDADndWorldLogic::TryHagglePrice(int64 BasePrice, int64 BoundPrice, bool bBuyingFromMerchant,
 	int32 SkillModifier, int32 HaggleDC, EDADiceRollMode Mode, FRandomStream* OptionalStream)
 {
@@ -87,20 +108,8 @@ FDAHaggleResult FDADndWorldLogic::TryHagglePrice(int64 BasePrice, int64 BoundPri
 		return Out;
 	}
 
-	if (bBuyingFromMerchant)
-	{
-		const double Discount = Out.Roll.bCriticalSuccess ? 0.15 : 0.08;
-		const int64 Discounted = FMath::Max<int64>(1, FMath::RoundToInt64(static_cast<double>(Out.AdjustedPrice) * (1.0 - Discount)));
-		const int64 Floor = FMath::Max<int64>(1, BoundPrice);
-		Out.AdjustedPrice = FMath::Max(Floor, Discounted);
-	}
-	else
-	{
-		const double Bonus = Out.Roll.bCriticalSuccess ? 0.12 : 0.06;
-		const int64 Boosted = FMath::Max<int64>(1, FMath::RoundToInt64(static_cast<double>(Out.AdjustedPrice) * (1.0 + Bonus)));
-		const int64 Ceiling = FMath::Max<int64>(Out.AdjustedPrice, BoundPrice);
-		Out.AdjustedPrice = FMath::Min(Ceiling, Boosted);
-	}
+	Out.AdjustedPrice = HagglePrice(Out.AdjustedPrice, BoundPrice, bBuyingFromMerchant,
+		FDAWorldDiceRules::Get().HagglePercent(bBuyingFromMerchant, Out.Roll.bCriticalSuccess));
 	return Out;
 }
 

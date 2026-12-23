@@ -56,6 +56,14 @@ every number above.
 - Settings (Project Settings → DarkAge Livelihoods → Shops): `bShopsEnabled`, `ShopRangeCm`, `bShopPricesFollowMarket`,
   `ShopRequestInterval`, `ShopLedgerLogMinutes` (coin in and out of NPC purses, logged).
 - Shops keep no state of their own: stock and coin are the NPC's simulation record, saved with the world.
+- Haggling (`UDAShopComponent::RequestHaggle`, a button in the Trade section): one d20 on the Haggling skill, with
+  advantage when the NPC remembers a kindness. Won, that NPC's prices are better for that player for `BargainSeconds`;
+  lost, they won't hear it again for `HaggleRetrySeconds`, or `HaggleInsultSeconds` after a natural 1. `FDAHaggleBook`
+  keys this by the player's lasting person number, so logging out clears nothing (a server restart does). A haggled
+  price never passes the reference price, so bargains can't be played against each other.
+- `ADATavernDiceTable` (place it in a tavern): 2d6 against the nearest NPC of `HostRole`, else any neighbour, who can
+  cover the stake above their `CoinReserve`. The coin moves between the two purses. `OnDiceRoundPlayed` fires on every
+  machine for dice and sound. No map has a table placed yet.
 
 ## Living Chronicle (unbuilt)
 

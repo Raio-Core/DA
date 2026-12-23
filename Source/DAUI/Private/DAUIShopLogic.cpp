@@ -30,6 +30,8 @@ namespace DAUIShopLogic
 		case EDAShopResult::BadCount:         return LOCTEXT("SCount", "That is not a number they will deal in.");
 		case EDAShopResult::PriceChanged:     return LOCTEXT("SPrice", "The price has changed. Look again before you trade.");
 		case EDAShopResult::TooFrequent:      return LOCTEXT("SFrequent", "Slow down a moment.");
+		case EDAShopResult::HaggleLost:       return LOCTEXT("SHaggleLost", "They will not budge, and have heard enough of it for now.");
+		case EDAShopResult::HaggleTooSoon:    return LOCTEXT("SHaggleSoon", "They will not talk price with you again yet.");
 		}
 		return FText::GetEmpty();
 	}

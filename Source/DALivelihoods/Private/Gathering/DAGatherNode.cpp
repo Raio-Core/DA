@@ -72,6 +72,11 @@ const FDAGatherNodeRules& ADAGatherNode::GetRules() const
 	return CachedRules.GetValue();
 }
 
+bool ADAGatherNode::CanBeDowsed() const
+{
+	return bCanBeDowsed && ReplicatedCharges > 0 && (Kind == EDAGatherNodeKind::IronVein || Kind == EDAGatherNodeKind::SaltDeposit);
+}
+
 void ADAGatherNode::BeginPlay()
 {
 	Super::BeginPlay();

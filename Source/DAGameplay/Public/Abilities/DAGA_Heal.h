@@ -38,7 +38,13 @@ protected:
 private:
 	void OnHealTick();
 
+	/** Server: what this bandage will heal in all, by the player's d20 on Herbalism (FDAWorldDiceRules, Bandaging). */
+	float RollTotalHeal(float BaseHeal);
+
 	FTimerHandle HealTickTimer;
 	float RemainingDuration = 0.f;
 	float LastObservedHealth = 0.f;
+	/** The last roll's healing, kept for BandageRollSeconds so stopping early can't buy a new roll. */
+	float TotalHeal = 0.f;
+	double LastRollTime = -1.0e9;
 };
