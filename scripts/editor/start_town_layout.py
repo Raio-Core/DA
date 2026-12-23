@@ -8,7 +8,7 @@ the picture, and new players, who start on the overlook, see the picture's view.
 Local frame, in metres: r = to the right of the overlook, d = away from it (the way the picture looks). Heights are metres
 above the landscape's zero. to_world() gives Unreal centimetres. Change SCALE to make the town bigger or smaller.
 """
-import array, math, random
+import array, json, math, os, random
 
 # ---------------------------------------------------------------- knobs
 SCALE = 1.6                         # town size compared with the picture (1.0 = as drawn)
@@ -429,65 +429,80 @@ class Ground:
 
 
 # ---------------------------------------------------------------- art
-CASTLE = "/Game/Medieval_Environment/Asset/Meshes/"                                 # "Medieval Castle" pack
-KIT = "/Game/Medieval_Environment/Medieval_Houses_Vol2/Meshes/"                     # "Medieval Houses Modular Vol 2"
+KIT = "/Game/Medieval_Environment/Medieval_Houses_Vol2/Meshes/SM_MH_02_"             # "Medieval Houses Modular Vol 2"
 LANDSCAPE = "/Game/Medieval_Environment/Real_Landscape/Default/Meshes/"
 DARK, SCANS, VILLAGE = "/Game/DarkMedieval/Meshes/", "/Game/Megascans/", "/Game/MedievalVillage/Meshes/"
+DUNGEON, MILLS = "/Game/Dungeon_Modular_V1/Meshes/", "/Game/Windmills/Meshes/"
 GROUND_MATERIAL = "/Game/DarkAge/World/M_SR_Ground"
 
-# key: mesh, its size in metres (x, y, z; used for the checks and the preview, the build measures the real mesh), group, and
-# front = yaw of the side with the door, seen from the mesh's own +x. Swap art here; tune front once in the editor.
+# Houses, plots, tower, lights and effects are data: designers edit this file, not the code. See Docs/TDD/16-Starting-Town.md.
+BUILDINGS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "Data", "World", "start_town_buildings.json")
+with open(BUILDINGS_FILE, encoding="utf-8") as _f:
+    BUILDINGS = json.load(_f)
+DESIGNS, HOUSES, PLOTS = BUILDINGS["designs"], BUILDINGS["houses"], BUILDINGS["plots"]
+TOWER_SIZE, TOWER_HEIGHT, TOWER_GALLERY, TOWER_ROOF = (BUILDINGS["tower"][k] for k in ("size", "height", "gallery", "roof"))
+STOREY, CELL = 3.0, 3.0             # the kit's own module, metres
+
+# key: mesh, its size in metres (x, y, z; used for the checks, the build measures the real mesh), group. Every mesh here must
+# be one the PC has. Kit walls: +x along the wall, +y is the outside. Roof panels: +y is the low side. A gable_l rises along +x.
 ASSETS = {
-    "tower":      (CASTLE + "sm_village_tower_A", (8.19, 8.61, 14.47), "houses", 0),
-    "house_a":    (CASTLE + "sm_house_A", (5.76, 4.67, 5.61), "houses", 0),
-    "house_b":    (CASTLE + "sm_house_B", (6.63, 10.27, 9.01), "houses", 0),
-    "house_c":    (CASTLE + "sm_house_C", (10.59, 9.29, 10.57), "houses", 0),
-    "house_d":    (KIT + "Merged/SM_MH_02_House_02", (10.25, 7.15, 6.30), "houses", 90),
-    "house_e":    (KIT + "Merged/SM_MH_02_House_03", (16.40, 13.52, 6.70), "houses", 90),
-    "stall_a":    (CASTLE + "sm_wood_market_A", (1.77, 2.68, 2.80), "props", 0),
-    "stall_b":    (CASTLE + "sm_wood_market_B", (2.77, 2.68, 2.88), "props", 0),
-    "hay":        (CASTLE + "sm_hay_A", (0.83, 1.40, 0.76), "props", 0),
-    "hens":       (CASTLE + "sm_hen_house_A", (2.14, 1.23, 1.09), "props", 0),
-    "log":        (KIT + "SM_MH_02_Wood_Pillar_01", (0.5, 0.5, 3.0), "wall", 0),
-    "tip":        ("/Engine/BasicShapes/Cone", (1.0, 1.0, 1.0), "wall_tips", 0),
-    "footing":    (SCANS + "3D_Assets/StoneWall/SM_StoneWall", (4.32, 0.64, 1.38), "wall", 0),
-    "stone":      (KIT + "SM_MH_02_Stone_Foundation_01", (3.0, 3.28, 3.0), "wall", 0),
-    "beam":       (KIT + "SM_MH_02_Wood_Beam_01", (3.0, 0.40, 0.38), "wall", 0),
-    "post":       (KIT + "SM_MH_02_Wood_Pillar_03", (0.2, 0.2, 3.0), "wall", 0),
-    "roof":       (KIT + "SM_MH_02_Slate_Roof_Top_01", (3.0, 3.0, 1.8), "wall", 0),
-    "deck":       (KIT + "SM_MH_02_Wood_Bridge_Floor_01", (3.53, 3.01, 0.30), "wall", 0),
-    "rail":       (KIT + "SM_MH_02_Wood_GuardRail_01", (2.98, 0.19, 1.03), "wall", 0),
-    "torch":      (VILLAGE + "Props/SM_Torch_01", (0.27, 0.16, 0.68), "props", 0),
-    "lamp":       (DARK + "SM_DM_StreetLamp_01", (1.61, 0.29, 3.46), "props", 0),
-    "well":       (DARK + "SM_Old_Well_01", (1.40, 1.18, 2.10), "props", 0),
-    "barrel":     (DARK + "SM_DM_Barrel_01", (0.7, 0.7, 1.0), "props", 0),
-    "crate":      (DARK + "SM_Crate_01", (0.9, 0.9, 0.9), "props", 0),
-    "cart":       (DARK + "SM_WoodCart01", (3.0, 1.6, 1.4), "props", 0),
-    "bench":      (DARK + "SM_BENCH", (1.8, 0.5, 0.5), "props", 0),
-    "fence":      (DARK + "SM_Fence_AA", (2.19, 0.11, 1.11), "fences", 0),
-    "furrow":     ("/Engine/BasicShapes/Sphere", (1.0, 1.0, 1.0), "fields", 0),
-    "boulder":    (SCANS + "3D_Assets/IcelandicBoulder/SM_IcelandicBoulder", (1.87, 2.69, 1.59), "rocks", 0),
-    "stones":     (SCANS + "3D_Assets/MossyRock/SM_MossyRock", (1.0, 1.0, 0.6), "rocks", 0),
-    "pine":       (VILLAGE + "Scatter/SM_Pine_01", (7.90, 7.92, 13.55), "trees", 0),
-    "oak":        (LANDSCAPE + "Trees/SM_White_Oak_01", (9.0, 9.0, 11.0), "trees", 0),
-    "bush":       (DARK + "SM_Tall_Bush_01", (2.0, 2.0, 1.6), "shrubs", 0),
-    "bush2":      (DARK + "SM_Tall_Bush_03", (2.0, 2.0, 1.6), "shrubs", 0),
-    "fern":       (LANDSCAPE + "Plants/SM_Fern_01", (1.0, 1.0, 0.6), "shrubs", 0),
-    "grass":      (LANDSCAPE + "Plants/SM_Grass_01", (0.8, 0.8, 0.5), "grass", 0),
-    "grass_long": (LANDSCAPE + "Plants/SM_Grass_Long_01", (0.8, 0.8, 0.9), "grass", 0),
+    "wall_stone":   (KIT + "Stone_Wall_01", (3.0, 0.46, 3.0), "houses"),
+    "door_stone":   (KIT + "Stone_Wall_Door_01", (3.0, 0.46, 3.0), "houses"),
+    "window_stone": (KIT + "Stone_Wall_Window_01", (3.0, 0.46, 3.0), "houses"),
+    "wall_wood":    (KIT + "Wood_Wall_01", (3.0, 0.17, 3.0), "houses"),
+    "door_wood":    (KIT + "Wood_Wall_Door_01", (3.0, 0.20, 3.0), "houses"),
+    "window_wood":  (KIT + "Wood_Wall_Window_01", (3.0, 0.21, 3.0), "houses"),
+    "gable_l":      (KIT + "Wood_Wall_Roof_L_01", (3.0, 0.16, 3.0), "houses"),
+    "gable_r":      (KIT + "Wood_Wall_Roof_R_01", (3.0, 0.16, 3.0), "houses"),
+    "floor_stone":  (KIT + "Stone_Floor_02", (3.0, 3.0, 0.1), "houses"),
+    "floor_wood":   (KIT + "Wood_Floor_03", (3.0, 3.0, 0.25), "houses"),
+    "roof_thatch":  (KIT + "Thatch_Roof_01", (3.0, 3.0, 3.4), "houses"),
+    "roof_slate":   (KIT + "Slate_Roof_01", (3.0, 3.0, 3.3), "houses"),
+    "roof_corner":  (KIT + "Thatch_Roof_Corner_01", (3.0, 3.0, 3.4), "houses"),        # low corner at +x +y
+    "chimney":      (KIT + "Stone_Wall_01", (3.0, 0.46, 3.0), "houses"),
+    "trim_post":    (KIT + "Wood_Pillar_04", (0.24, 0.21, 3.0), "trim"),
+    "trim_beam":    (KIT + "Wood_Beam_06", (3.0, 0.2, 0.2), "trim"),
+    "stake":        (KIT + "Wood_Pillar_04", (0.24, 0.21, 3.0), "plots"),
+    "timber":       (KIT + "Wood_Beam_06", (3.0, 0.2, 0.2), "plots"),
+    "log":          (KIT + "Wood_Pillar_02", (0.24, 0.24, 3.02), "wall"),
+    "tip":          ("/Engine/BasicShapes/Cone", (1.0, 1.0, 1.0), "wall_tips"),
+    "footing":      (KIT + "Stone_Wall_01", (3.0, 0.46, 3.0), "wall"),
+    "masonry":      (KIT + "Stone_Wall_01", (3.0, 0.46, 3.0), "wall"),
+    "cap":          (KIT + "Stone_Floor_01", (3.0, 3.0, 0.1), "wall"),
+    "beam":         (KIT + "Wood_Beam_01", (3.0, 0.40, 0.38), "wall"),
+    "post":         (KIT + "Wood_Pillar_02", (0.24, 0.24, 3.02), "wall"),
+    "gate_leaf":    (KIT + "Wood_Wall_01", (3.0, 0.17, 3.0), "wall"),
+    "gate_roof":    (KIT + "Slate_Roof_01", (3.0, 3.0, 3.3), "wall"),
+    "deck":         (KIT + "Wood_Floor_03", (3.0, 3.0, 0.25), "wall"),
+    "rail":         (KIT + "Wood_GuardRail_03", (3.06, 0.17, 1.16), "wall"),
+    "awning":       (KIT + "Thatch_Roof_01", (3.0, 3.0, 3.4), "props"),
+    "table":        (DARK + "SM_Table01", (3.05, 1.33, 0.82), "props"),
+    "hay":          (MILLS + "SM_Haystack_01", (0.48, 1.0, 0.30), "props"),
+    "torch":        (DUNGEON + "SM_Torch_Sconce_01", (0.22, 0.44, 0.86), "props"),
+    "brazier":      (DUNGEON + "SM_StandingBrazier_01", (0.54, 0.54, 1.36), "props"),
+    "lamp":         (DARK + "SM_DM_StreetLamp_01", (1.61, 0.29, 3.46), "props"),
+    "well":         (DARK + "SM_Old_Well_01", (1.40, 1.18, 2.10), "props"),
+    "barrel":       (DARK + "SM_Wood_Barrel_01", (0.70, 0.70, 0.90), "props"),
+    "crate":        (DARK + "SM_Crate_01", (0.73, 0.73, 0.73), "props"),
+    "cart":         (DARK + "SM_WoodCart01", (1.19, 2.42, 1.03), "props"),
+    "bench":        (DARK + "SM_BENCH", (2.01, 0.54, 0.48), "props"),
+    "fence":        (DARK + "SM_Fence_AA", (2.19, 0.11, 1.11), "fences"),
+    "furrow":       ("/Engine/BasicShapes/Sphere", (1.0, 1.0, 1.0), "fields"),
+    "boulder":      (SCANS + "3D_Assets/IcelandicBoulder/SM_IcelandicBoulder", (1.87, 2.69, 1.59), "rocks"),
+    "stones":       (SCANS + "3D_Assets/MossyRock/SM_MossyRock", (1.0, 1.0, 0.6), "rocks"),
+    "pine":         (VILLAGE + "Scatter/SM_Pine_01", (7.90, 7.92, 13.55), "trees"),
+    "oak":          (LANDSCAPE + "Trees/SM_White_Oak_01", (9.0, 9.0, 11.0), "trees"),
+    "bush":         (DARK + "SM_Tall_Bush_01", (2.0, 2.0, 1.6), "shrubs"),
+    "bush2":        (DARK + "SM_Tall_Bush_03", (2.0, 2.0, 1.6), "shrubs"),
+    "fern":         (LANDSCAPE + "Plants/SM_Fern_01", (1.0, 1.0, 0.6), "shrubs"),
+    "grass":        (LANDSCAPE + "Plants/SM_Grass_01", (0.8, 0.8, 0.5), "grass"),
+    "grass_long":   (LANDSCAPE + "Plants/SM_Grass_Long_01", (0.8, 0.8, 0.9), "grass"),
 }
 # group: (collision, draw distance in cm; 0 = always)
-GROUPS = {"houses": (True, 0), "wall": (True, 0), "wall_tips": (False, 60000), "props": (True, 40000), "fences": (True, 60000), "fields": (False, 60000),
+GROUPS = {"houses": (True, 0), "trim": (False, 60000), "plots": (False, 30000), "wall": (True, 0), "wall_tips": (False, 60000), "props": (True, 40000), "fences": (True, 60000), "fields": (False, 60000),
           "rocks": (True, 150000), "trees": (True, 250000), "shrubs": (False, 50000), "grass": (False, 20000)}
 
-# house, spot (r, d), scale; each turns its door to the square. The first eight are the picture's.
-HOUSES = [("house_a", (17, 250), 1.35), ("house_c", (37, 282), 1.3), ("house_c", (62, 352), 1.3), ("house_b", (66, 240), 1.3), ("house_c", (106, 378), 1.4),
-          ("house_c", (105, 279), 1.35), ("house_a", (46, 206), 1.35), ("house_a", (88, 336), 1.3),
-          ("house_b", (24, 222), 1.15), ("house_a", (77, 216), 1.3), ("house_b", (93, 243), 1.2), ("house_e", (32, 343), 1.0), ("house_b", (41, 372), 1.15),
-          ("house_d", (117, 312), 1.15), ("house_b", (78, 385), 1.2), ("house_d", (125, 344), 1.15), ("house_a", (46, 236), 1.2), ("house_a", (106, 257), 1.2),
-          ("house_b", (17, 283), 1.0), ("house_a", (54, 384), 1.2), ("house_a", (57, 219), 1.2), ("house_b", (92, 360), 1.05), ("house_a", (22, 311), 1.25)]
-CHIMNEYS = [1, 4, 5, 3, 11]                         # houses with smoke, as in the picture
-STALLS = [("stall_a", 200), ("stall_b", 222), ("stall_a", 244), ("stall_b", 20), ("stall_a", 42)]       # around the square, by angle
+STALLS = [200, 222, 244, 20, 42]                    # market stalls around the square, by angle
 
 # Ploughed fields and fence lines, in picture pixels.
 FIELDS = [_P((245, 502), (372, 487), (418, 512), (262, 532)), _P((474, 384), (556, 362), (606, 370), (520, 396)), _P((975, 585), (1085, 574), (1105, 608), (985, 620))]
@@ -524,6 +539,22 @@ def yaw_to(a, b):
     return math.degrees(math.atan2(b[0] - a[0], b[1] - a[1]))
 
 
+def covers(item, r, d, pad=0.0):
+    """True inside an item's footprint, grown by pad metres."""
+    (ar, ad), (tr, td), (x, y, _) = along(item.yaw), along(item.yaw + 90), item.extent()
+    r, d = r - item.r, d - item.d
+    return abs(r * ar + d * ad) < x / 2 + pad and abs(r * tr + d * td) < y / 2 + pad
+
+
+def plot_yaw(plot):
+    """A plot's front looks at the square unless it has its own yaw."""
+    return plot.get("yaw", yaw_to(plot["at"], SQUARE))
+
+
+def in_plot(r, d, pad=0.0):
+    return any(covers(Placed("stake", *p["at"], 0.0, plot_yaw(p), size=(*p["size"], 1.0)), r, d, pad) for p in PLOTS)
+
+
 def packed(r, d):
     """True on the trodden earth inside the walls; a strip of grass is left along the palisade."""
     return inside(WALL, r, d) and nearest(WALL, r, d, closed=True)[0] > 4.0 + 5.0 * noise(r, d, 14.0, 31)
@@ -557,14 +588,16 @@ class Town:
 
     def __init__(self, ground):
         self.g, self.rng = ground, random.Random(SEED)
-        self.items, self.lights, self.smoke = [], [], []
-        self._wall()
+        self.items, self.lights, self.flames, self.smoke, self.piers, self.doors = [], [], [], [], [], []
+        self._tower()
         for name, gate, far in GATES:
             self._gate(gate, far)
+        self._wall()                                             # last, so it can meet the tower and the piers
         for name, a, b in BRIDGES:
             self._bridge(a, b, name != "right")
         self._houses()
         self._square()
+        self._plots()
         self._fields()
         self._rocks()
         self._trees()
@@ -578,9 +611,66 @@ class Town:
         return item
 
     # -------------------------------------------------------- buildings
+    def _face(self, key, spot, normal, along_wall, z, size):
+        """A kit wall, roof or gable panel: its outside (or low side) looks along `normal`, its middle is `along_wall` m along its own +x."""
+        ar, ad = along(normal - 90)
+        return self.put(key, spot[0] + ar * along_wall, spot[1] + ad * along_wall, normal - 90, size=size, z=z)
+
+    def _block(self, spot, yaw, size, z, high, key="masonry", door=None, windows=(), lid=True):
+        """A square of stone walls. door = the side (0 front, 1 right, 2 back, 3 left) whose first ground cell is a doorway;
+        windows = the storeys with a window in every side."""
+        levels = max(1, round(high / STOREY))
+        for side in range(4):
+            normal, (reach, run) = yaw + 90 * side, (size if side % 2 == 0 else size[::-1])
+            (nr, nd), cells = along(normal), max(1, round(run / CELL))
+            middle = (spot[0] + nr * (reach / 2 - 0.23), spot[1] + nd * (reach / 2 - 0.23))
+            for level in range(levels):
+                for i in range(cells):
+                    piece = "door_stone" if door == side and level == 0 and i == 0 else "window_stone" if level in windows and i == 0 else key
+                    self._face(piece, middle, normal, (i + 0.5) * run / cells - run / 2, z + level * high / levels, (run / cells, 0.46, high / levels))
+        if lid:
+            self.put("cap", *spot, yaw=yaw, size=(size[0], size[1], 0.12), z=z + high - 0.06)
+
+    def _solid(self, spot, yaw, size, z=0.0):
+        """The outline of something built from many pieces, for the checks."""
+        return Placed("wall_stone", spot[0], spot[1], z, yaw, size=size)
+
+    def _tower(self):
+        """Stone watchtower with an open timber gallery and a hipped roof; its door looks at the square."""
+        yaw, half = yaw_to(TOWER, SQUARE), TOWER_SIZE / 2
+        (fr, fd), (sr, sd) = along(yaw), along(yaw + 90)
+        at = lambda f, s: (TOWER[0] + fr * f + sr * s, TOWER[1] + fd * f + sd * s)
+        rim = [self.g.height(*at(f * half, s * half)) for f in (-1, 0, 1) for s in (-1, 0, 1)]
+        z = max(rim) + 0.05
+        self.tower = self._solid(TOWER, yaw, (TOWER_SIZE, TOWER_SIZE, TOWER_HEIGHT), z)
+        self._block(TOWER, yaw, (TOWER_SIZE + 0.4, TOWER_SIZE + 0.4), min(rim) - 0.5, z - min(rim) + 0.5)
+        self._block(TOWER, yaw, (TOWER_SIZE, TOWER_SIZE), z, TOWER_HEIGHT, "wall_stone", door=0, windows=(2,), lid=False)
+        top, reach = z + TOWER_HEIGHT, half + 0.8
+        for f in (-0.5, 0.5):
+            for s in (-0.5, 0.5):
+                self.put("floor_wood", *at(f * reach, s * reach), yaw=yaw, size=(reach, reach, 0.3), z=top - 0.1)
+        for side in range(4):
+            normal = yaw + 90 * side
+            (nr, nd), (tr, td) = along(normal), along(normal - 90)
+            edge = (TOWER[0] + nr * (reach - 0.2), TOWER[1] + nd * (reach - 0.2))
+            for t in (-0.5, 0.5):
+                self._face("rail", edge, normal, t * (reach - 0.2), top + 0.2, (reach - 0.2, 0.17, 1.1))
+            for t in (-1, 0):                                    # each corner once
+                self.put("post", edge[0] + tr * t * (reach - 0.2), edge[1] + td * t * (reach - 0.2), normal, size=(0.3, 0.3, TOWER_GALLERY + 0.3), z=top)
+            self._face("beam", edge, normal, 0.0, top + TOWER_GALLERY, (2 * reach, 0.3, 0.3))
+        wide = reach + 0.7
+        for side, (f, s) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+            self.put("roof_corner", *at(f * wide / 2, s * wide / 2), yaw=yaw + 90 * side, size=(wide, wide, TOWER_ROOF * 1.13), z=top + TOWER_GALLERY - 0.1)
+        self.put("brazier", *TOWER, yaw=yaw, z=top + 0.2)
+        self._fire(*TOWER, top + 1.6, "brazier")
+
+    def _fire(self, r, d, z, kind):
+        """A light, with a flame effect if that kind of light has one."""
+        self.lights.append((r, d, z + 0.3, kind))
+        if BUILDINGS["lights"][kind].get("flame"):
+            self.flames.append((r, d, z, kind))
+
     def _wall(self):
-        tower_yaw = yaw_to(TOWER, SQUARE)
-        self.put("tower", *TOWER, yaw=tower_yaw, scale=1.25, lift=-0.4)
         rng, walked, length = self.rng, 0.0, 0.0
         spots = []
         for i, a in enumerate(WALL):
@@ -592,8 +682,10 @@ class Town:
                 walked += LOG * 0.94
             length += step
         self.logs, last = [], -9.0
+        solids = [self.tower] + self.piers
         for r, d, yaw, at in spots:
-            if math.dist((r, d), TOWER) < 4.6 or min(math.dist((r, d), g) for _, g, _ in GATES) < GATE_WIDTH / 2 + 1.7:
+            # The wall runs a little way into the tower and the gate piers, so nothing stays open beside them.
+            if any(covers(s, r, d, -0.35) for s in solids) or any(math.dist((r, d), g) < GATE_WIDTH / 2 for _, g, _ in GATES):
                 continue
             tall = WALL_HEIGHT + rng.uniform(-0.28, 0.28)
             thick = LOG * rng.uniform(0.94, 1.1)
@@ -601,7 +693,7 @@ class Town:
             self.put("log", r, d, yaw + rng.uniform(-9, 9), size=(thick, thick, tall + 0.6), z=z - 0.6)
             self.put("tip", r, d, 0, size=(thick * 1.05, thick * 1.05, 0.5), z=z + tall - 0.02)
             self.logs.append((r, d))
-            if at - last > 3.7:                                  # inner rails and stone footing
+            if at - last > 3.7 and min(math.dist((r, d), g) for _, g, _ in GATES) > GATE_WIDTH / 2 + 4.2:       # inner rails and stone footing
                 last = at
                 nr, nd = along(yaw + 90)
                 if inside(WALL, r + nr, d + nd):
@@ -611,26 +703,50 @@ class Town:
                 self.put("footing", r + nr * 0.42, d + nd * 0.42, yaw, size=(4.3, 0.7, 1.35), z=z - 0.45)
 
     def _gate(self, gate, far):
-        """Stone piers, a beam across and a shingle roof, facing its bridge."""
+        """Stone piers, open doors, a beam across and a shingle roof, facing its bridge; braziers inside, lamps where the bridge lands."""
         out = yaw_to(gate, far)
         (nr, nd), (tr, td) = along(out), along(out + 90)
         z = min(self.g.height(gate[0] + tr * t, gate[1] + td * t) for t in (-5, 0, 5)) - 0.3
         at = lambda t, n: (gate[0] + tr * t + nr * n, gate[1] + td * t + nd * n)
         for side in (-1, 1):
             t = side * (GATE_WIDTH / 2 + 1.15)
-            self.put("stone", *at(t, 0), yaw=out, size=(3.8, 2.3, 4.3), z=z)
+            self._block(at(t, 0), out, (3.8, 2.3), z, 4.3)
+            self.piers.append(self._solid(at(t, 0), out, (3.8, 2.3, 4.3), z))
             for n in (-1.6, 1.6):
                 self.put("post", *at(side * (GATE_WIDTH / 2 + 0.15), n), yaw=out, size=(0.35, 0.35, 5.9), z=z)
                 self.put("post", *at(side * (GATE_WIDTH / 2 + 2.0), n), yaw=out, size=(0.3, 0.3, 1.7), z=z + 4.2)
-            for n in (-2.05, 2.05):
+            for n in (-2.0, 2.0):
                 spot = at(t, n)
-                self.put("torch", *spot, yaw=out if n > 0 else out + 180, scale=1.2, z=z + 2.5)
-                self.lights.append((*at(t, n * 1.25), z + 3.3))
+                self.put("torch", *spot, yaw=out if n > 0 else out + 180, scale=1.1, z=z + 2.4)
+                self._fire(*at(t, n * 1.1), z + 3.2, "torch")
+            self.put("gate_leaf", *at(side * (GATE_WIDTH / 2 - 0.12), -3.4), yaw=out, size=(2.9, 0.18, 3.9), z=z + 0.35)     # swung open, inwards
+            self._brazier(*at(side * (GATE_WIDTH / 2 + 2.6), -5.5))
+            (lr, ld), land = along(yaw_to(gate, far) + 90), (far[0] + nr * 1.5, far[1] + nd * 1.5)
+            self._lamp(land[0] + lr * side * (BRIDGE_WIDTH / 2 + 1.0), land[1] + ld * side * (BRIDGE_WIDTH / 2 + 1.0), out - 90 * side)
         for n in (-1.6, 1.6):
             for high in (4.75, 5.7):
                 self.put("beam", *at(0, n), yaw=out + 90, size=(GATE_WIDTH + 4.6, 0.36, 0.36), z=z + high)
-        for t in (-4.5, -1.5, 1.5, 4.5):
-            self.put("roof", *at(t, 0), yaw=out + 90, size=(3.02, 5.6, 2.5), z=z + 5.95)
+        self._roof(gate, out, GATE_WIDTH + 4.6, 4.0, 0.8, z + 5.9, "gate_roof", "beam", 0.75)
+
+    def _brazier(self, r, d):
+        self._fire(r, d, self.put("brazier", r, d).z + 1.4, "brazier")
+
+    def _lamp(self, r, d, yaw):
+        self.put("lamp", r, d, yaw)
+        self.lights.append((r, d, self.g.height(r, d) + 3.2, "lantern"))
+
+    def _roof(self, spot, yaw, length, depth, over, eaves, panel, pole, pitch):
+        """Two slopes, front and back, with a ridge pole. The roof hangs `over` metres past the walls. Returns the ridge's height."""
+        run, count = depth / 2 + over, max(1, round(length / CELL))
+        tall, wide = run * pitch * ASSETS[panel][1][2] / 3.0, (length + 2 * over) / count
+        for normal in (yaw, yaw + 180):
+            nr, nd = along(normal)
+            for i in range(count):
+                self._face(panel, (spot[0] + nr * run / 2, spot[1] + nd * run / 2), normal, (i + 0.5 - count / 2) * wide,
+                           eaves - over * pitch - (tall - run * pitch) / 2, (wide, run, tall))
+        ridge = eaves + depth / 2 * pitch
+        self._face(pole, spot, yaw, 0.0, ridge + 0.05, (length + 2 * over + 0.3, 0.26, 0.26))
+        return ridge
 
     def _bridge(self, a, b, from_gate):
         """Timber deck on posts with rails, from a to b."""
@@ -654,32 +770,111 @@ class Town:
             self.put("beam", a[0] + ar * (begin + length) / 2 + tr * side * 2.2, a[1] + ad * (begin + length) / 2 + td * side * 2.2, yaw,
                      size=(length - begin, 0.4, 0.4), z=top - 0.68)
 
+    def _house(self, plan):
+        """One house from the kit's panels, door towards the square (plus the plan's `turn`), on a stone base that reaches down to the lowest ground."""
+        design, spot = DESIGNS[plan["design"]], tuple(plan["at"])
+        yaw = yaw_to(spot, SQUARE) + plan.get("turn", 0.0)
+        long, deep = design["cells"][0] * CELL, design["cells"][1] * CELL
+        (fr, fd), (sr, sd) = along(yaw), along(yaw + 90)
+        at = lambda f, s: (spot[0] + fr * f + sr * s, spot[1] + fd * f + sd * s)
+        under = [self.g.height(*at(f * (deep / 2 + 0.3), s * (long / 2 + 0.3))) for f in (-1, -0.5, 0, 0.5, 1) for s in (-1, -0.5, 0, 0.5, 1)]
+        base, low = max(under) + 0.12, min(under)
+        half = {0: deep / 2, 1: long / 2, 2: deep / 2, 3: long / 2}
+        door = design["door"]
+        for side in range(4):                                    # stone base
+            normal, run, cells = yaw + 90 * side, 2 * half[(side + 1) % 4] + 0.7, design["cells"][side % 2]
+            nr, nd = along(normal)
+            for i in range(cells):
+                self._face("wall_stone", (spot[0] + nr * (half[side] + 0.06), spot[1] + nd * (half[side] + 0.06)), normal, (i + 0.5 - cells / 2) * run / cells,
+                           low - 0.5, (run / cells, 0.62, base - low + 0.49))
+        for a in range(design["cells"][1]):
+            for b in range(design["cells"][0]):
+                f, s = (a + 0.5) * CELL - deep / 2, (b + 0.5) * CELL - long / 2
+                self.put("floor_stone", *at(f, s), yaw=yaw, size=(CELL, CELL, 0.1), z=base - 0.1)
+                for level in range(1, len(design["storeys"])):
+                    self.put("floor_wood", *at(f, s), yaw=yaw, size=(CELL, CELL, 0.25), z=base + level * STOREY - 0.2)
+        out = 0.0
+        for level, look in enumerate(design["storeys"]):
+            z, thick = base + level * STOREY, ASSETS["wall_" + look][1][1]
+            out = design.get("jetty", 0.0) if level else 0.0      # upper floors lean out over the street
+            for side in range(4):
+                normal, reach, run, cells = yaw + 90 * side, half[side] + out, 2 * (half[(side + 1) % 4] + out), design["cells"][side % 2]
+                (nr, nd), (tr, td) = along(normal), along(normal - 90)
+                line = (spot[0] + nr * reach, spot[1] + nd * reach)
+                for i in range(cells):
+                    piece = "door_" if side == 0 and level == 0 and i == door else "window_" if [side, level, i] in design["windows"] else "wall_"
+                    self._face(piece + look, line, normal, (i + 0.5 - cells / 2) * run / cells, z, (run / cells, thick, STOREY))
+                for i in range(cells + 1 if look == "wood" else 1):     # timber frame; each corner once
+                    if i < cells:
+                        t, big = (i - cells / 2) * run / cells, 0.5 if look == "stone" else 0.26
+                        self.put("trim_post", line[0] + nr * 0.04 + tr * t, line[1] + nd * 0.04 + td * t, normal, size=(big, big, STOREY), z=z)
+                self._face("trim_beam", (line[0] + nr * 0.06, line[1] + nd * 0.06), normal, 0.0, z + STOREY - 0.42, (run + 0.3, 0.28, 0.28))
+        eaves, pitch, over = base + len(design["storeys"]) * STOREY, design["pitch"], design["overhang"]
+        ridge = self._roof(spot, yaw, long + 2 * out, deep + 2 * out, over, eaves, "roof_" + design["roof"], "trim_beam", pitch)
+        for normal in (yaw + 90, yaw - 90):                       # gable ends
+            (nr, nd), wide = along(normal), deep / 2 + out
+            line = (spot[0] + nr * (long / 2 + out), spot[1] + nd * (long / 2 + out))
+            self._face("gable_l", line, normal, -wide / 2, eaves, (wide, 0.16, ridge - eaves))
+            self._face("gable_r", line, normal, wide / 2, eaves, (wide, 0.16, ridge - eaves))
+        if design.get("chimney"):
+            f, s, top = -deep / 4, long / 2 + out + 0.45, ridge + 0.9
+            for i in range(2):
+                tall = (top - low + 0.5) / 2
+                self.put("chimney", *at(f, s), yaw=yaw + 90, size=(0.9, 1.3 - 0.3 * i, tall), z=low - 0.5 + i * tall)
+            if plan.get("smoke"):
+                self.smoke.append((*at(f, s), top))
+        # by the door: a lantern on one side, a few things along the front
+        beside = long / 2 - (door + 0.5) * CELL                   # cells count along the front wall's own +x, which runs to the left
+        side = -1.05 if beside > 0 else 1.05
+        self.put("torch", *at(deep / 2 + 0.3, beside + side), yaw=yaw, z=base + 1.7)
+        self._fire(*at(deep / 2 + 0.6, beside + side), base + 2.4, "door")
+        self.doors.append((at(deep / 2, beside), at(deep / 2 + 1.2, beside), base))
+        clutter = random.Random("%s %s" % spot)
+        for key, s in ((clutter.choice(("barrel", "crate", "hay")), long / 2 - 0.5), (clutter.choice(("barrel", "crate")), 0.6 - long / 2)):
+            if abs(s - beside) > 1.3:
+                self.put(key, *at(deep / 2 + out + 1.2, s), yaw=clutter.uniform(0, 360))
+        return self._solid(spot, yaw, (deep + 2 * out + 0.6, long + 2 * out + 0.6 + (1.2 if design.get("chimney") else 0.0), ridge - base), base)
+
     def _houses(self):
-        self.homes = []
-        for i, (key, spot, scale) in enumerate(HOUSES):
-            yaw = yaw_to(spot, SQUARE) - ASSETS[key][3] + self.rng.uniform(-10, 10)
-            item = self.put(key, *spot, yaw=yaw, scale=scale, lift=-0.15)
-            self.homes.append(item)
-            if i in CHIMNEYS:
-                self.smoke.append((*spot, item.z + item.extent()[2] * 0.97))
-            (fr, fd), (sr, sd), ext = along(yaw_to(spot, SQUARE)), along(yaw_to(spot, SQUARE) + 90), max(item.extent()[:2]) / 2
-            for key2, side in ((self.rng.choice(("barrel", "crate", "hay")), 0.55), (self.rng.choice(("bench", "barrel", "crate")), -0.6)):
-                self.put(key2, spot[0] + fr * (ext * 1.18 + 0.9) + sr * ext * side, spot[1] + fd * (ext * 1.18 + 0.9) + sd * ext * side, self.rng.uniform(0, 360))
-        for key, r, d, yaw in (("hens", 98, 260, 40), ("hay", 101, 263, 10), ("hay", 30, 243, 70), ("cart", 36, 220, 160), ("cart", 92, 318, 25), ("hay", 72, 372, 20), ("hens", 48, 362, 80)):
+        self.homes = [self._house(plan) for plan in HOUSES]
+        for key, r, d, yaw in (("crate", 98, 262, 40), ("hay", 99, 263, 10), ("hay", 30, 246, 70), ("cart", 36, 220, 160), ("cart", 92, 318, 25), ("hay", 72, 374, 20), ("barrel", 48, 362, 80)):
             self.put(key, r, d, yaw, 1.2)
 
     def _square(self):
-        for key, angle in STALLS:
-            (ar, ad), away = along(angle), SQUARE_CLEAR + 2.6
-            self.put(key, SQUARE[0] + ar * away, SQUARE[1] + ad * away, angle + 180, 1.1)
+        for angle in STALLS:
+            (ar, ad), (tr, td), away = along(angle), along(angle + 90), SQUARE_CLEAR + 2.6
+            r, d, yaw = SQUARE[0] + ar * away, SQUARE[1] + ad * away, angle + 180
+            z = self.g.height(r, d)
+            self.put("table", r - ar * 0.4, d - ad * 0.4, yaw + 90, size=(2.6, 0.9, 0.85))
+            for t in (-1.35, 1.35):
+                for n, tall in ((-1.0, 2.2), (1.0, 2.9)):
+                    self.put("trim_post", r + ar * n + tr * t, d + ad * n + td * t, yaw, size=(0.14, 0.14, tall + 0.2), z=z - 0.2)
+            self._face("awning", (r, d), yaw, 0.0, z + 2.0, (3.2, 2.7, 1.05))
+            self.put("crate", r + ar * 0.9 + tr * 0.8, d + ad * 0.9 + td * 0.8, angle + 12)
         for angle in (70, 160, 270, 340):
             (ar, ad), away = along(angle), SQUARE_CLEAR + 1.0
             r, d = SQUARE[0] + ar * away, SQUARE[1] + ad * away
-            if in_garden(r, d, 80.0):
-                continue
-            self.put("lamp", r, d, angle + 180)
-            self.lights.append((r, d, self.g.height(r, d) + 3.2))
+            if not in_garden(r, d, 80.0):
+                self._lamp(r, d, angle + 180)
+        for r, d in BUILDINGS["braziers"]:
+            self._brazier(r, d)
         self.put("well", SQUARE[0] + 22, SQUARE[1] + 8, 30, 1.15)
+
+    def _plots(self):
+        """Staked building ground: corner and middle stakes, with a pile of timber on the ones kept for the town."""
+        self.plots = []
+        for plot in PLOTS:
+            spot, yaw, (x, y) = tuple(plot["at"]), plot_yaw(plot), plot["size"]
+            (fr, fd), (sr, sd) = along(yaw), along(yaw + 90)
+            for f in (-1, 0, 1):
+                for s in (-1, 0, 1):
+                    if f or s:
+                        self.put("stake", spot[0] + fr * f * x / 2 + sr * s * y / 2, spot[1] + fd * f * x / 2 + sd * s * y / 2, yaw,
+                                 size=(0.14, 0.14, 1.5 if f and s else 0.9), lift=-0.4)
+            if plot["for"] == "npc":
+                for i, (s, high) in enumerate(((-0.3, 0), (0, 0), (0.3, 0), (-0.15, 0.22), (0.15, 0.22))):
+                    self.put("timber", spot[0] + sr * (y / 2 - 1.5 + s), spot[1] + sd * (y / 2 - 1.5 + s), yaw + 2 * i - 4, size=(3.2, 0.24, 0.24), lift=high)
+            self.plots.append(self._solid(spot, yaw, (x, y, 1.0), self.g.height(*spot)))
 
     # -------------------------------------------------------- country
     def _fence(self, line):
@@ -728,7 +923,7 @@ class Town:
 
     def open_ground(self, r, d, road=2.5, water=4.0):
         """True where plants may stand: off roads, water, bridges, fields, the town and the player starts."""
-        return (road_gap(r, d) > road and Terrain._water(r, d) > water and bridge_gap(r, d) > 2.0 and not in_field(r, d)
+        return (road_gap(r, d) > road and Terrain._water(r, d) > water and bridge_gap(r, d) > 2.0 and not in_field(r, d) and not in_plot(r, d, 1.0)
                 and nearest(WALL, r, d, closed=True)[0] > 4.0 and not inside(WALL, r, d) and not (abs(r) < 19 and -36 < d < 5))
 
     def _trees(self):

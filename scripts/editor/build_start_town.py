@@ -6,7 +6,8 @@ Needs, in this order: stamp_start_town.py (plain Python), import_terrain.py, pla
 the editor closed and this script copied to a path WITHOUT spaces:
   UnrealEditor.exe DA.uproject -ExecCmds="py C:/path/without/spaces/build_start_town.py"
 Needs the packs listed in Docs/TDD/16-Starting-Town.md (local only, never in git). A missing mesh is logged as "ST missing" and
-left out; the rest is still built. To move or swap things, edit start_town_layout.py, not this file.
+left out; the rest is still built. Houses, plots, lights and effects are in Data/World/start_town_buildings.json; the rest of the
+layout is in start_town_layout.py. Edit those, not this file.
 """
 import importlib, math, sys
 import unreal
@@ -22,7 +23,6 @@ WATER_MESH = "/Game/WaterMaterials/Meshes/SM_Water_Plane"
 WATER_MATERIALS = ["/Game/WaterMaterials/Materials/M_River_Cheaper", "/Game/WaterMaterials/Materials/M_River", "/Game/WaterMaterials/Materials/M_Lake_Cheaper"]
 WATER_TILE = 1500.0                     # cm; matches the layout's 15 m tiles
 FIRE = unreal.Color(r=255, g=150, b=66, a=255)
-SMOKE_WORDS = ("chimney", "smoke")      # the first particle system in /Game named like this is used for the chimneys
 
 els = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
@@ -80,7 +80,7 @@ def build_meshes(place):
             actor.add_instances(mesh, [m for m in materials.get(key, []) if m], [transform(i, bounds, by_pivot) for i in items], collision, float(cull))
             total += len(items)
             size, planned = [2.0 * v / 100.0 for v in bounds[1]], town.ASSETS[key][1]
-            if not items[0].size and max(abs(a - b) for a, b in zip(size, planned)) > 0.3 * max(planned):
+            if group not in ("trees", "shrubs", "grass") and not key == "tip" and max(abs(a - b) for a, b in zip(size, planned)) > 0.3 * max(planned):
                 unreal.log_warning("ST size of %s is %.1f x %.1f x %.1f m, the layout expects %.1f x %.1f x %.1f" % ((key,) + tuple(size) + tuple(planned)))
     return total
 
@@ -103,31 +103,49 @@ def build_water(place):
 
 
 def build_lights(place):
-    for r, d, z in place.lights:
+    for r, d, z, kind in place.lights:
         x, y = town.to_world(r, d)
-        lamp = spawn(unreal.PointLight, x, y, z * 100.0, "lantern")
+        look = town.BUILDINGS["lights"][kind]
+        lamp = spawn(unreal.PointLight, x, y, z * 100.0, "light_" + kind)
         lamp.set_editor_property("tags", ["DA.Lantern"])            # the mood director lights these from dusk to dawn
         c = lamp.point_light_component
         c.set_mobility(unreal.ComponentMobility.MOVABLE)
-        for name, value in (("intensity", 0.0), ("attenuation_radius", 1200.0), ("light_color", FIRE), ("cast_shadows", False), ("max_draw_distance", 30000.0)):
+        for name, value in (("intensity", 0.0), ("attenuation_radius", float(look["radius"])), ("light_color", FIRE), ("cast_shadows", False),
+                            ("max_draw_distance", float(look["draw_distance"])), ("max_distance_fade_range", 0.2 * look["draw_distance"])):
             c.set_editor_property(name, value)
 
 
-def build_smoke(place):
-    registry = unreal.AssetRegistryHelpers.get_asset_registry()
-    found = [a for a in registry.get_assets_by_path("/Game", recursive=True) if str(a.asset_class_path.asset_name) in ("NiagaraSystem", "ParticleSystem")]
-    for word in SMOKE_WORDS:
-        pick = next((a for a in found if word in str(a.asset_name).lower()), None)
-        if pick:
-            asset = pick.get_asset()
-            unreal.log_warning("ST chimney smoke uses %s" % pick.package_name)
-            for r, d, z in place.smoke:
-                x, y = town.to_world(r, d)
-                actor = eas.spawn_actor_from_object(asset, unreal.Vector(x, y, z * 100.0), unreal.Rotator(0, 0, 0))
-                if actor:
-                    actor.set_actor_label("ST_smoke")
-            return
-    unreal.log_warning("ST no smoke effect found; the chimneys do not smoke")
+def build_effect(paths, spots, label, scale=1.0):
+    """Puts the first effect of `paths` that is on this machine at every spot; it is not drawn from far away."""
+    path = next((p for p in paths if unreal.EditorAssetLibrary.does_asset_exist(p)), None)
+    if path is None:
+        unreal.log_warning("ST no %s effect: none of %s is here" % (label, ", ".join(paths)))
+        return
+    asset = unreal.load_asset(path)
+    unreal.log_warning("ST %s uses %s (%d)" % (label, path, len(spots)))
+    for r, d, z in spots:
+        x, y = town.to_world(r, d)
+        actor = eas.spawn_actor_from_object(asset, unreal.Vector(x, y, z * 100.0), unreal.Rotator(0, 0, 0))
+        if actor:
+            actor.set_actor_label("ST_" + label)
+            actor.set_actor_scale3d(unreal.Vector(scale, scale, scale))
+            for c in actor.get_components_by_class(unreal.PrimitiveComponent):
+                c.set_editor_property("ld_max_draw_distance", float(town.BUILDINGS["effect_draw_distance"]))
+
+
+def build_effects(place):
+    for kind, look in town.BUILDINGS["lights"].items():
+        if look.get("flame"):
+            build_effect(look["flame"], [(r, d, z) for r, d, z, k in place.flames if k == kind], "flame_" + kind, look.get("flame_scale", 1.0))
+    build_effect(town.BUILDINGS["chimney_smoke"], place.smoke, "smoke")
+
+
+def build_plots(place):
+    """A target point in the middle of every staked plot, tagged so later building work can find it: what it is for, its id and its size in cm."""
+    for plot, spot in zip(town.PLOTS, place.plots):
+        x, y = town.to_world(spot.r, spot.d)
+        marker = spawn(unreal.TargetPoint, x, y, spot.z * 100.0, "plot_" + plot["id"], town.YAW + spot.yaw)
+        marker.set_editor_property("tags", ["DA.Plot", "DA.Plot." + plot["for"], "Id=" + plot["id"], "Size=%dx%d" % tuple(round(100 * v) for v in plot["size"])])
 
 
 def build_starts(place):
@@ -178,11 +196,12 @@ def main():
     total = build_meshes(place)
     build_water(place)
     build_lights(place)
-    build_smoke(place)
+    build_effects(place)
+    build_plots(place)
     build_starts(place)
     build_nav()
-    unreal.log_warning("ST placed %d meshes, %d water tiles, %d lights, %d player starts; %d assets missing"
-                       % (total, len(place.water), len(place.lights), len(place.starts), len(missing)))
+    unreal.log_warning("ST placed %d of %d meshes, %d houses, %d plots, %d water tiles, %d lights, %d player starts; %d assets missing"
+                       % (total, len(place.items), len(place.homes), len(place.plots), len(place.water), len(place.lights), len(place.starts), len(missing)))
     unreal.log_warning("ST save=%s" % els.save_current_level())
 
 
