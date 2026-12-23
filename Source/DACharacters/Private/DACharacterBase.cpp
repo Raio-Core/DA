@@ -221,6 +221,9 @@ void ADACharacterBase::Die(AActor* DamageInstigator)
 	ASC->CancelAllAbilities();
 	ASC->ServerClearStagger();
 
+	// TODO(Permadeath): UDADeathWardSubsystem::TryConsumeWard goes here, before the drops. After NoWard or Failed the character is
+	// gone for good, and ServerRespawn below must not run.
+
 	// Zone-tier death drops (server only) and the player-death event. Tether gear never drops.
 	if (ADAPlayerState* PS = GetPlayerState<ADAPlayerState>())
 	{

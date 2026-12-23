@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Misc/Guid.h"
+#include "Permadeath/DADeathWard.h"
 #include "World/DAFableRenownAndCraftQuality.h"
 #include "DAItemProvenance.generated.h"
 
@@ -94,6 +95,16 @@ struct DAGAMEPLAY_API FDAItemProvenance
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
 	int64 CraftedAtUnixSeconds = 0;
 
+	/**
+	 * What makes the item a deathward: empty, or exactly one. A list only so that the many items without one stay small.
+	 * Nothing fills it yet, and saves don't keep it yet (Docs/TDD/20-Permadeath-And-Wards.md).
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
+	TArray<FDADeathWard> DeathWard;
+
+	/** The deathward, or null. */
+	const FDADeathWard* FindDeathWard() const { return DeathWard.IsEmpty() ? nullptr : &DeathWard[0]; }
+
 	/** Unique per item, so "that is the axe stolen from me" can be checked, and a duplicated item can be spotted. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Provenance")
 	FGuid InstanceId;
@@ -109,7 +120,7 @@ struct DAGAMEPLAY_API FDAItemProvenance
 
 	bool operator==(const FDAItemProvenance& Other) const
 	{
-		return InstanceId == Other.InstanceId && Quality == Other.Quality && bRated == Other.bRated && CraftedAtUnixSeconds == Other.CraftedAtUnixSeconds
+		return InstanceId == Other.InstanceId && DeathWard == Other.DeathWard && Quality == Other.Quality && bRated == Other.bRated && CraftedAtUnixSeconds == Other.CraftedAtUnixSeconds
 			&& Origin == Other.Origin && MakerName.Equals(Other.MakerName, ESearchCase::CaseSensitive)
 			&& MakerKey.Equals(Other.MakerKey, ESearchCase::CaseSensitive) && History == Other.History;
 	}

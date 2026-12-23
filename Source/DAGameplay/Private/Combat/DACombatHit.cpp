@@ -48,6 +48,8 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 		{
 			return EDACombatHitOutcome::NoTarget;
 		}
+		// TODO(Permadeath): the one hit that kills outright; any other only downs a player. The ward is asked in
+		// ADACharacterBase::Die, which this leads to, because bleeding out and falls end there without passing through here.
 		Victim->OnExecuted.Broadcast(Attacker);
 		return EDACombatHitOutcome::Executed;
 	}
