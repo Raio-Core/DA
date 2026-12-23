@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Combat/DADodgeTurn.h"
 #include "DACharacterBase.h"
 #include "DAPlayerCharacter.generated.h"
 
@@ -15,7 +16,7 @@ class UInputAction;
 struct FInputActionValue;
 
 UCLASS()
-class DACHARACTERS_API ADAPlayerCharacter : public ADACharacterBase
+class DACHARACTERS_API ADAPlayerCharacter : public ADACharacterBase, public IDADodgeTurner
 {
 	GENERATED_BODY()
 	
@@ -170,6 +171,13 @@ public:
 	/** Interpolation speed for sprint FOV transitions. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "1.0"))
 	float FovInterpSpeed = 8.f;
+
+	/** The body follows the view here in first person or with the guard up; a dodge that turns the body goes first. */
+	virtual void FaceRotation(FRotator NewControlRotation, float DeltaTime = 0.f) override;
+
+	// IDADodgeTurner
+	virtual void BeginDodgeTurn(const FVector& Direction, const FDACombatTuningSettings& Tuning) override;
+	virtual void EndDodgeTurn(bool bCutShort) override;
 
 	virtual bool CanJumpInternal_Implementation() const override;
 	virtual void OnJumped_Implementation() override;

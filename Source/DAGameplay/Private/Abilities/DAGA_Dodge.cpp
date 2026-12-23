@@ -7,6 +7,7 @@
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
 #include "Animation/AnimMontage.h"
 #include "Combat/DACombatTuning.h"
+#include "Combat/DADodgeTurn.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
 #include "DAGameplay.h"
@@ -145,6 +146,12 @@ void UDAGA_Dodge::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const
 		DashTask->ReadyForActivation();
 	}
 
+	if (IDADodgeTurner* Turner = Tuning.DodgeFacing != EDADodgeFacing::NoTurn ? Cast<IDADodgeTurner>(ActorInfo->AvatarActor.Get()) : nullptr)
+	{
+		Turner->BeginDodgeTurn(Direction, Tuning);
+		bTurnedIntoRoll = true;
+	}
+
 	if (UAnimMontage* DodgeMontage = Tuning.DodgeMontage.LoadSynchronous())
 	{
 		const float Length = DodgeMontage->GetPlayLength();
@@ -238,5 +245,13 @@ void UDAGA_Dodge::EndAbility(const FGameplayAbilitySpecHandle Handle, const FGam
 {
 	// Cancelled, interrupted or finished: the i-frames never outlive the dodge.
 	SetInvulnerable(false);
+	if (bTurnedIntoRoll)
+	{
+		bTurnedIntoRoll = false;
+		if (IDADodgeTurner* Turner = ActorInfo ? Cast<IDADodgeTurner>(ActorInfo->AvatarActor.Get()) : nullptr)
+		{
+			Turner->EndDodgeTurn(bWasCancelled);
+		}
+	}
 	Super::EndAbility(Handle, ActorInfo, ActivationInfo, bReplicateEndAbility, bWasCancelled);
 }

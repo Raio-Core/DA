@@ -15,6 +15,7 @@ struct FDADodgePlan;
  * Movement uses a GAS root motion source, so the character movement component predicts it on the
  * owning client and corrects it from the server. I-frames are the State.Invulnerable tag; only the
  * server's copy decides damage (see UDAExecCalc_Damage).
+ * The body turns to face the roll if the avatar is an IDADodgeTurner and the tuning asks for it.
  * Cancels an in-progress light melee swing (dodge-cancel) by default.
  */
 UCLASS()
@@ -82,6 +83,7 @@ private:
 	FDADodgePlan MakePlan(const FGameplayAbilityActorInfo* ActorInfo) const;
 
 	bool bInvulnerableApplied = false;
+	bool bTurnedIntoRoll = false;
 
 	double LastDodgeTime = -1.0e9;
 	float LastCooldownSeconds = 0.f;

@@ -7,6 +7,7 @@
 #include "InputActionValue.h"
 #include "Camera/CameraComponent.h"
 #include "Character/DACharacterBodyComponent.h"
+#include "Combat/DACombatTuning.h"
 #include "Combat/DALockOnComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -569,6 +570,10 @@ void ADAPlayerCharacter::ApplyPerspective()
 {
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationRoll = false;
+	if (UDACharacterMovementComponent* Movement = Cast<UDACharacterMovementComponent>(GetCharacterMovement()))
+	{
+		Movement->StopDodgeTurn(); // The new camera may not want one.
+	}
 	ApplyFacing();
 
 	if (IsLocallyControlled())
@@ -583,6 +588,46 @@ void ADAPlayerCharacter::ApplyFacing()
 	const bool bFaceCamera = bInFirstPerson || bFacingWithGuard;
 	bUseControllerRotationYaw = bFaceCamera;
 	GetCharacterMovement()->bOrientRotationToMovement = !bFaceCamera;
+	if (UDACharacterMovementComponent* Movement = bFacingWithGuard ? Cast<UDACharacterMovementComponent>(GetCharacterMovement()) : nullptr)
+	{
+		Movement->StopDodgeTurn(); // A guard raised right after the roll covers the front at once.
+	}
+}
+
+void ADAPlayerCharacter::FaceRotation(FRotator NewControlRotation, float DeltaTime)
+{
+	const UDACharacterMovementComponent* Movement = Cast<UDACharacterMovementComponent>(GetCharacterMovement());
+	if (!Movement || !Movement->IsDodgeTurning())
+	{
+		Super::FaceRotation(NewControlRotation, DeltaTime);
+	}
+}
+
+void ADAPlayerCharacter::BeginDodgeTurn(const FVector& Direction, const FDACombatTuningSettings& Tuning)
+{
+	if (bInFirstPerson && !Tuning.bDodgeTurnsInFirstPerson)
+	{
+		return;
+	}
+	if (UDACharacterMovementComponent* Movement = Cast<UDACharacterMovementComponent>(GetCharacterMovement()))
+	{
+		Movement->BeginDodgeTurn(static_cast<float>(Direction.Rotation().Yaw), Tuning.DodgeTurnSeconds, Tuning.DodgeFacing);
+	}
+}
+
+void ADAPlayerCharacter::EndDodgeTurn(bool bCutShort)
+{
+	if (UDACharacterMovementComponent* Movement = Cast<UDACharacterMovementComponent>(GetCharacterMovement()))
+	{
+		if (bCutShort)
+		{
+			Movement->StopDodgeTurn();
+		}
+		else
+		{
+			Movement->EndDodgeTurn();
+		}
+	}
 }
 
 void ADAPlayerCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const

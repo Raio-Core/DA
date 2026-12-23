@@ -3,6 +3,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Combat/DADodgeTurn.h"
+#include "Combat/DADodgeTuning.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "DACharacterMovementComponent.generated.h"
 
@@ -75,6 +77,16 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Acrobatics")
 	FDAOnVaultStarted OnVaultStarted;
 
+	/** Turns the body towards RollYaw over Seconds and keeps it there, whatever else would turn it. */
+	void BeginDodgeTurn(float RollYaw, float Seconds, EDADodgeFacing AfterRoll);
+	/** The roll is over: let go, or turn back to the view or to where the body faced before. */
+	void EndDodgeTurn();
+	/** Lets go of the body at once. */
+	void StopDodgeTurn() { DodgeTurn.Stop(); }
+	/** While true, neither the view nor movement turns the body. */
+	bool IsDodgeTurning() const { return DodgeTurn.IsActive(); }
+
+	virtual void PhysicsRotation(float DeltaTime) override;
 	virtual float GetMaxSpeed() const override;
 	virtual void UpdateFromCompressedFlags(uint8 Flags) override;
 	virtual void UpdateCharacterStateBeforeMovement(float DeltaSeconds) override;
@@ -82,6 +94,9 @@ public:
 
 private:
 	float ReadStamina() const;
+
+	FDADodgeTurn DodgeTurn;
+	EDADodgeFacing FacingAfterDodge = EDADodgeFacing::HoldRollDirection;
 
 	bool bWantsToSprint = false;
 	bool bSprintActive = false;
