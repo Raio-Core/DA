@@ -50,7 +50,6 @@ private:
 		RowMaster, RowMusic, RowSfx, RowAmbient, RowVoice,
 		RowTracker, RowGuide, RowNameplates, RowGreetings, RowMinimap, RowDamageNumbers, RowCameraShake, RowDice,
 		RowSubtitles, RowFrost, RowColorBlind, RowTextScale,
-		RowSubtitles, RowFrost, RowColorBlind, RowTextScale,
 		RowCount
 	};
 	static constexpr int32 FirstLevelRow = RowViewDistance;
