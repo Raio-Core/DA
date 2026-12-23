@@ -116,9 +116,10 @@ Which effects belong to which ward is set per tradition (`SideEffects`) and copi
 
 ## After the last death
 
-This needs Raioix's decision before any of it is built. Proposal: the player makes an **heir**, who keeps the family name, the
-house and plots, the bank and stalls, and guild membership. Gone are skills, renown, and all that was worn or carried. The
-heir bears the faint scar from the lore. The dead character stays on the roll of the dead, readable at any house of the Order.
+Decided by Raioix, Dec 23 2026: the player makes an **heir**, who keeps the family name, the
+house and plots, the bank and stalls, and guild membership. Gone are skills, renown, and all that was worn or carried.
+
+Proposed on top of that: the heir bears the faint scar from the lore, and the dead character stays on the roll of the dead, readable at any house of the Order.
 
 ## Data
 
