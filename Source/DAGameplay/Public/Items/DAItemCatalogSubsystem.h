@@ -60,6 +60,9 @@ private:
 	/** Adds DAItemPresets, then world-content items (Items.json, ItemsExploration.json), for every ID no asset claimed. */
 	void AddCodePresets();
 
+	/** Fills in missing icons from ItemIcons.json. Skipped on dedicated servers, which never draw them. */
+	void ApplyIcons();
+
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UDAItemDefinition>> Items;
 

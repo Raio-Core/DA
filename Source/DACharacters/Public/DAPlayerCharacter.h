@@ -8,6 +8,7 @@
 
 class USpringArmComponent;
 class UCameraComponent;
+class UDACharacterBodyComponent;
 class UDALockOnComponent;
 class UInputMappingContext;
 class UInputAction;
@@ -78,6 +79,10 @@ private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDALockOnComponent> LockOnComponent;
 
+	/** Shows the player's created character: body, height and clothes. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDACharacterBodyComponent> BodyComponent;
+
 	/** Dodge. If unset (and AbilityMappingContext is unset), a runtime action is mapped to Left Alt. */
 	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputAction> DodgeAction;
@@ -95,6 +100,7 @@ private:
 protected:
 
 	virtual void BeginPlay() override;
+	virtual void InitAbilitySystem() override;
 	
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);

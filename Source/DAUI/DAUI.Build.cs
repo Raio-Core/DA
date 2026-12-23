@@ -27,6 +27,8 @@ public class DAUI : ModuleRules
 			"DAQuests",
 			"DALivelihoods",
 			"DAExploration",
+			// The volume sliders set DAAudio's volumes.
+			"DAAudio",
 			"EnhancedInput",
 		});
 	}

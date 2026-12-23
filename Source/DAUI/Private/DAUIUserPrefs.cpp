@@ -6,6 +6,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
 #include "Misc/PackageName.h"
+#include "DAAudioVolumes.h"
 #include "Sound/SoundClass.h"
 #include "Sound/SoundMix.h"
 
@@ -121,6 +122,11 @@ namespace DAUIAudio
 
 		// Without a master class there is still a master volume: the engine's own multiplier for every sound.
 		FApp::SetVolumeMultiplier(Master ? 1.f : FMath::Clamp(Prefs.MasterVolume, 0.f, 1.f));
+		// Ambience and music from DAAudio need no sound assets: their volumes apply at once.
+		FDAAudioVolumes::Set(EDAAudioCategory::Music, Prefs.MusicVolume);
+		FDAAudioVolumes::Set(EDAAudioCategory::Ambience, Prefs.AmbientVolume);
+		FDAAudioVolumes::Set(EDAAudioCategory::Effects, Prefs.EffectsVolume);
+		FDAAudioVolumes::Set(EDAAudioCategory::Voice, Prefs.VoiceVolume);
 		if (!Mix || !WorldContext)
 		{
 			return;

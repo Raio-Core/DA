@@ -1,0 +1,290 @@
+{
+  "_comment": "Everything character creation offers. IDs are saved with characters, so rename Names freely but keep Ids. {Set} becomes the chosen body's ClothesSet. Bodies are tried in order (the face option's family first) and the first one that is installed and shares, or is compatible with, the player animations' skeleton is used. The first option of a slot is its default. See Docs/TDD/14-Character-Creation.md.",
+  "HomelandSkillLevels": 5,
+  "MinHeightPercent": 94,
+  "MaxHeightPercent": 106,
+  "ReservedNames": [
+    "Admin",
+    "Administrator",
+    "Moderator",
+    "Game Master",
+    "System",
+    "Server",
+    "Support",
+    "DarkAge",
+    "Raioix",
+    "Raiocore"
+  ],
+  "Homelands": [
+    {
+      "Id": "Homeland_Heartvale",
+      "Name": "Heartvale",
+      "Description": "Farmland and old market roads at the middle of the Reach. Its children learn to hold a sword in the village levy and a ladle at home.",
+      "Skills": [
+        "Skill_Swords",
+        "Skill_Cooking"
+      ]
+    },
+    {
+      "Id": "Homeland_Saltmarch",
+      "Name": "Saltmarch",
+      "Description": "Tidal flats, stilt houses and boatyards. People there grow up with an axe in hand and salt in their hair.",
+      "Skills": [
+        "Skill_Axes",
+        "Skill_Woodworking"
+      ]
+    },
+    {
+      "Id": "Homeland_Thornwold",
+      "Name": "Thornwold",
+      "Description": "Deep forest where the paths move. Its folk know which plants heal, which kill and which trees to leave standing.",
+      "Skills": [
+        "Skill_Herbalism",
+        "Skill_Woodcutting"
+      ]
+    },
+    {
+      "Id": "Homeland_AshenSteppe",
+      "Name": "Ashen Steppe",
+      "Description": "Grey grass to the horizon and herds that never stop moving. A steppe child can shoot before they can sew, and can sew soon after.",
+      "Skills": [
+        "Skill_Archery",
+        "Skill_Leatherworking"
+      ]
+    },
+    {
+      "Id": "Homeland_HollowCrowns",
+      "Name": "Hollow Crowns",
+      "Description": "Bare peaks over older halls. Every family there has someone at the rock face and someone at the forge.",
+      "Skills": [
+        "Skill_Mining",
+        "Skill_Smithing"
+      ]
+    }
+  ],
+  "Bodies": [
+    {
+      "Family": "CC",
+      "Sex": "Female",
+      "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Female/SK_CC_Female.SK_CC_Female",
+      "ClothesSet": "Characters_CC/CC_Female"
+    },
+    {
+      "Family": "ROG",
+      "Sex": "Female",
+      "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/ROG_CC_CodeSpartan/ROG_Female/SK_ROG_Female.SK_ROG_Female",
+      "ClothesSet": "Characters_ROG_CodeSpartan/ROG_Female"
+    },
+    {
+      "Family": "CCMH",
+      "Sex": "Female",
+      "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CCMH/CCMH_Female/Meshes/SK_CCMH_Body_Female.SK_CCMH_Body_Female",
+      "ClothesSet": "Characters_CCMH/CCMH_Female",
+      "Parts": [
+        "/Game/ROG_Modular_Assets/Common/Characters/CCMH/CCMH_Female/Meshes/SK_CCMH_Head_Female.SK_CCMH_Head_Female"
+      ]
+    },
+    {
+      "Family": "Mannequin",
+      "Sex": "Female",
+      "Mesh": "/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple",
+      "ClothesSet": "Characters_UE5_Mannequins/Quinn"
+    },
+    {
+      "Family": "CC",
+      "Sex": "Male",
+      "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CC_mlindborg/CC_Male/SK_CC_Male.SK_CC_Male",
+      "ClothesSet": "Characters_CC/CC_Male"
+    },
+    {
+      "Family": "ROG",
+      "Sex": "Male",
+      "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/ROG_CC_CodeSpartan/ROG_Male/SK_ROG_Male.SK_ROG_Male",
+      "ClothesSet": "Characters_ROG_CodeSpartan/ROG_Male",
+      "Rename": {
+        "SK_Boots_08_Type5_Light_T6_m1": "SK_Boots_08_Type5_Light_T6_m2_set_Forester"
+      }
+    },
+    {
+      "Family": "CCMH",
+      "Sex": "Male",
+      "Mesh": "/Game/ROG_Modular_Assets/Common/Characters/CCMH/CCMH_Male/Meshes/SK_CCMH_Body_Male.SK_CCMH_Body_Male",
+      "ClothesSet": "Characters_CCMH/CCMH_Male",
+      "Parts": [
+        "/Game/ROG_Modular_Assets/Common/Characters/CCMH/CCMH_Male/Meshes/SK_CCMH_Head_Male.SK_CCMH_Head_Male"
+      ]
+    },
+    {
+      "Family": "Mannequin",
+      "Sex": "Male",
+      "Mesh": "/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple",
+      "ClothesSet": "Characters_UE5_Mannequins/Manny"
+    }
+  ],
+  "BaseClothes": [
+    "/Game/ROG_Modular_Assets/Armor/{Set}/Pants/SK_Pants_04_Light_T2.SK_Pants_04_Light_T2",
+    "/Game/ROG_Modular_Assets/Armor/{Set}/Boots/SK_Boots_08_Type5_Light_T6_m1.SK_Boots_08_Type5_Light_T6_m1"
+  ],
+  "Slots": [
+    {
+      "Id": "Face",
+      "Name": "Face",
+      "Options": [
+        {
+          "Id": "Face_1",
+          "Name": "First face",
+          "BodyFamily": "CC"
+        },
+        {
+          "Id": "Face_2",
+          "Name": "Second face",
+          "BodyFamily": "ROG"
+        },
+        {
+          "Id": "Face_3",
+          "Name": "Third face",
+          "BodyFamily": "CCMH"
+        }
+      ]
+    },
+    {
+      "Id": "Top",
+      "Name": "Clothes",
+      "Options": [
+        {
+          "Id": "Top_Shirt",
+          "Name": "Plain shirt",
+          "Meshes": [
+            "/Game/ROG_Modular_Assets/Armor/{Set}/Shirts/SK_Shirt_Slim.SK_Shirt_Slim"
+          ]
+        },
+        {
+          "Id": "Top_Robe1",
+          "Name": "First robe",
+          "Meshes": [
+            "/Game/ROG_Modular_Assets/Accessories_Robes/{Set}/Robes/SK_Chest_90_Type5_Robe_T1_m1.SK_Chest_90_Type5_Robe_T1_m1"
+          ]
+        },
+        {
+          "Id": "Top_Robe2",
+          "Name": "Second robe",
+          "Meshes": [
+            "/Game/ROG_Modular_Assets/Accessories_Robes/{Set}/Robes/SK_Chest_90_Type5_Robe_T1_m2.SK_Chest_90_Type5_Robe_T1_m2"
+          ]
+        },
+        {
+          "Id": "Top_Robe3",
+          "Name": "Third robe",
+          "Meshes": [
+            "/Game/ROG_Modular_Assets/Accessories_Robes/{Set}/Robes/SK_Chest_90_Type5_Robe_T1_m3.SK_Chest_90_Type5_Robe_T1_m3"
+          ]
+        },
+        {
+          "Id": "Top_Robe4",
+          "Name": "Fourth robe",
+          "Meshes": [
+            "/Game/ROG_Modular_Assets/Accessories_Robes/{Set}/Robes/SK_Chest_90_Type5_Robe_T1_m4.SK_Chest_90_Type5_Robe_T1_m4"
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "Hands",
+      "Name": "Hands",
+      "Options": [
+        {
+          "Id": "Hands_Bare",
+          "Name": "Bare hands"
+        },
+        {
+          "Id": "Hands_Wraps",
+          "Name": "Cloth wraps",
+          "Meshes": [
+            "/Game/ROG_Modular_Assets/Accessories_Robes/{Set}/Gloves/SK_Gloves_19_Type2_Wraps.SK_Gloves_19_Type2_Wraps"
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "Cloak",
+      "Name": "Cloak",
+      "Options": [
+        {
+          "Id": "Cloak_None",
+          "Name": "No cloak"
+        },
+        {
+          "Id": "Cloak_DarkGrey",
+          "Name": "Dark grey cloak",
+          "Meshes": [
+            "/Game/ROG_Modular_Assets/Accessories_Robes/{Set}/Cloaks/SK_Cloak_01_Type1_Dark_Grey.SK_Cloak_01_Type1_Dark_Grey"
+          ]
+        },
+        {
+          "Id": "Cloak_Black",
+          "Name": "Black cloak",
+          "Meshes": [
+            "/Game/ROG_Modular_Assets/Accessories_Robes/{Set}/Cloaks/SK_Cloak_01_Type1_Black.SK_Cloak_01_Type1_Black"
+          ]
+        },
+        {
+          "Id": "Cloak_Yellow",
+          "Name": "Yellow cloak",
+          "Meshes": [
+            "/Game/ROG_Modular_Assets/Accessories_Robes/{Set}/Cloaks/SK_Cloak_01_Type1_Yellow.SK_Cloak_01_Type1_Yellow"
+          ]
+        },
+        {
+          "Id": "Cloak_Heartvale",
+          "Name": "Heartvale red cloak",
+          "Homelands": [
+            "Homeland_Heartvale"
+          ],
+          "Meshes": [
+            "/Game/ROG_Modular_Assets/Accessories_Robes/{Set}/Cloaks/SK_Cloak_01_Type1_Red.SK_Cloak_01_Type1_Red"
+          ]
+        },
+        {
+          "Id": "Cloak_Saltmarch",
+          "Name": "Saltmarch striped cloak",
+          "Homelands": [
+            "Homeland_Saltmarch"
+          ],
+          "Meshes": [
+            "/Game/ROG_Modular_Assets/Accessories_Robes/{Set}/Cloaks/SK_Cloak_02_Type1_Stripes_01.SK_Cloak_02_Type1_Stripes_01"
+          ]
+        },
+        {
+          "Id": "Cloak_Thornwold",
+          "Name": "Thornwold forest cloak",
+          "Homelands": [
+            "Homeland_Thornwold"
+          ],
+          "Meshes": [
+            "/Game/ROG_Modular_Assets/Accessories_Robes/{Set}/Cloaks/SK_Cloak_04_Type2.SK_Cloak_04_Type2"
+          ]
+        },
+        {
+          "Id": "Cloak_Steppe",
+          "Name": "Steppe wolf cloak",
+          "Homelands": [
+            "Homeland_AshenSteppe"
+          ],
+          "Meshes": [
+            "/Game/ROG_Modular_Assets/Accessories_Robes/{Set}/Cloaks/SK_Cloak_06_Type2_Wolf.SK_Cloak_06_Type2_Wolf"
+          ]
+        },
+        {
+          "Id": "Cloak_Crowns",
+          "Name": "Hollow Crowns fur cloak",
+          "Homelands": [
+            "Homeland_HollowCrowns"
+          ],
+          "Meshes": [
+            "/Game/ROG_Modular_Assets/Accessories_Robes/{Set}/Cloaks/SK_Cloak_06_Type2_Mammoth_Brown.SK_Cloak_06_Type2_Mammoth_Brown"
+          ]
+        }
+      ]
+    }
+  ]
+}

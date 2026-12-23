@@ -6,6 +6,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
 #include "Camera/CameraComponent.h"
+#include "Character/DACharacterBodyComponent.h"
 #include "Combat/DALockOnComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -45,6 +46,7 @@ ADAPlayerCharacter::ADAPlayerCharacter(const FObjectInitializer& ObjectInitializ
 	PrimaryActorTick.bTickEvenWhenPaused = false;
 
 	LockOnComponent = CreateDefaultSubobject<UDALockOnComponent>(TEXT("LockOnComponent"));
+	BodyComponent = CreateDefaultSubobject<UDACharacterBodyComponent>(TEXT("BodyComponent"));
 	
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.0f);
 	// The nav mesh is built around players only; wider than the radius villagers get bodies in.
@@ -85,6 +87,16 @@ void ADAPlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	
+}
+
+void ADAPlayerCharacter::InitAbilitySystem()
+{
+	Super::InitAbilitySystem();
+	// Runs on every machine as soon as the pawn knows its player state, which is what the look needs too.
+	if (BodyComponent)
+	{
+		BodyComponent->WatchPlayer(GetPlayerState());
+	}
 }
 
 void ADAPlayerCharacter::Tick(float DeltaTime)
