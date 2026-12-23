@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
+#include "Towns/DANpcBuilders.h"
 #include "Towns/DATownPlots.h"
 #include "Towns/DATownTypes.h"
 #include "DATownSettings.generated.h"
@@ -42,4 +43,8 @@ public:
 	/** Most the ground may rise or fall across a plot. Keep it under the house's footing depth (DarkAge Building). */
 	UPROPERTY(Config, EditAnywhere, Category = "Growth", meta = (ClampMin = "0.0", Units = "cm"))
 	float MaxPlotSlope = 140.f;
+
+	/** What NPCs build, who for and with what. Each DA Settlement can switch building off, or limit it, for itself. */
+	UPROPERTY(Config, EditAnywhere, Category = "NPC building", meta = (ShowOnlyInnerProperties))
+	FDANpcBuildRules NpcBuilding;
 };

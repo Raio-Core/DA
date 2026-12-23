@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DANpcTypes.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Towns/DATownPlots.h"
 #include "Towns/DATownTypes.h"
@@ -10,10 +11,16 @@
 
 class ADASettlement;
 class FDATownLedger;
+class UDAStructureSubsystem;
+struct FDANpcBuildOwner;
+struct FDAStructureId;
 
 /**
  * Turns what FDATownPlotPlanner decides after each daily count into structure requests (UDAStructureSubsystem), which keeps,
  * saves and shows the buildings. This class remembers nothing itself: every plot is looked up by its key.
+ *
+ * What goes up on a plot, for whom and from which materials is FDANpcBuilders' (DarkAge Towns > NPC building): a resident
+ * claims the plot, a template is drawn up piece by piece, and each day's pieces are paid for from the town's store.
  *
  * Towns only add to the houses placed in the level, on ground that is free of them, of fields and of roads. Server only.
  */
@@ -39,6 +46,23 @@ public:
 
 private:
 	void HandleTownsCounted(const FDATownLedger& Ledger);
+
+	/** RunDays, with the number of NPC buildings under way in the world carried from one town to the next. */
+	int32 RunTown(const ADASettlement& Settlement, const FDATownState& Town, int32 Days, int32& SitesInWorld);
+	/** NPC buildings staked or going up, in every town. */
+	int32 CountSitesInWorld() const;
+
+	/** Stakes a plot for Owner. False if nothing was staked: bOutWaiting says it was only for want of materials. */
+	bool StakePlot(const ADASettlement& Settlement, const FDATownState& Town, FName PlotKey, const FTransform& Ground, const FDANpcBuildOwner& Owner,
+		TMap<FName, int32> Store, FDAStructureId& OutId, bool& bOutWaiting);
+	/** Raises a building towards Progress, paying from Store if it has a bill. False if nothing could be done; see StakePlot. */
+	bool RaiseBuilding(FDAStructureId Id, float Progress, TMap<FName, int32>& Store, bool& bOutWaiting);
+
+	/** Who owns the houses the town's people have claimed. Houses of the dead pass to their heirs, or to the town. */
+	TSet<FDANpcId> SettleOwners(FName TownRegion);
+	/** The resident who claims the next plot; no NPC = the town. */
+	FDANpcBuildOwner FindClaimant(FName TownRegion, const TSet<FDANpcId>& Taken) const;
+	void SetPlotOwner(FDAStructureId Id, FName TownRegion, FDANpcId Npc);
 	void LoadRoads();
 	void KeepFieldsClear(const ADASettlement& Settlement) const;
 

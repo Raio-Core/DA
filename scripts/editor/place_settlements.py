@@ -57,6 +57,8 @@ def put_settlement(s):
         roles.append(r)
     actor.set_editor_property("roles", roles)
     put_land(actor, LAND.get(s["id"]))
+    for name, value in kept_switches.get("Region_" + s["id"], {}).items():
+        actor.set_editor_property(name, value)
     return actor
 
 
@@ -88,8 +90,13 @@ def ground(x, y):
 els = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 els.load_level(MAP)
+kept_switches = {}   # building switches set by hand on a settlement, kept when it is placed again
 for a in eas.get_all_level_actors():
     if a.get_actor_label().startswith("SR_"):
+        if isinstance(a, unreal.DASettlement):
+            kept_switches[str(a.get_editor_property("region"))] = {
+                "npcs_build": a.get_editor_property("npcs_build"), "max_builds": a.get_editor_property("max_builds"),
+                "build_templates": [str(n) for n in a.get_editor_property("build_templates")]}
         eas.destroy_actor(a)
 
 

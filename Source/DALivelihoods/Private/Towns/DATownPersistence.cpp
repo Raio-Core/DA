@@ -47,6 +47,16 @@ void DATownPersistence::Write(const TArray<FDATownState>& Towns, TArray<uint8>& 
 		WriteExact(W, Town.Averages.IdleShare);
 		WriteExact(W, Town.Averages.KilledShare);
 		W.WriteU8(static_cast<uint8>(Town.Mood));
+
+		TArray<FName> Items;
+		Town.Store.GetKeys(Items);
+		Items.Sort([](const FName& A, const FName& B) { return A.LexicalLess(B); });
+		W.WriteI32(Items.Num());
+		for (const FName Item : Items)
+		{
+			W.WriteName(Item);
+			W.WriteI32(Town.Store.FindRef(Item));
+		}
 	}
 	OutData = W.GetBuffer();
 }
@@ -54,15 +64,16 @@ void DATownPersistence::Write(const TArray<FDATownState>& Towns, TArray<uint8>& 
 bool DATownPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, TArray<FDATownState>& OutTowns, FString& OutError)
 {
 	using namespace DATownPersistencePrivate;
-	if (SavedVersion != SectionVersion)
+	if (SavedVersion < 1 || SavedVersion > SectionVersion)
 	{
 		OutError = TEXT("town section is from an unknown version");
 		return false;
 	}
 	FDASaveReader R(Data);
 	int32 Count = 0;
-	// Two names (4-byte lengths), a bool, two I32, two I64, six doubles and the mood.
-	if (!R.ReadCount(Count, 4 + 4 + 1 + 4 + 4 + 8 + 8 + 8 * 6 + 1) || Count > MaxTowns)
+	const bool bHasStore = SavedVersion >= 2;
+	// Two names (4-byte lengths), a bool, two I32, two I64, six doubles and the mood; then the number of items in store.
+	if (!R.ReadCount(Count, 4 + 4 + 1 + 4 + 4 + 8 + 8 + 8 * 6 + 1 + (bHasStore ? 4 : 0)) || Count > MaxTowns)
 	{
 		OutError = TEXT("town section has a bad count");
 		return false;
@@ -87,6 +98,23 @@ bool DATownPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, TAr
 		{
 			OutError = TEXT("town section has a bad town");
 			return false;
+		}
+		int32 NumItems = 0;
+		if (bHasStore && (!R.ReadCount(NumItems, 4 + 4) || NumItems > MaxStoreItems))
+		{
+			OutError = TEXT("town section has a bad store");
+			return false;
+		}
+		for (int32 ItemIndex = 0; ItemIndex < NumItems; ++ItemIndex)
+		{
+			FName Item;
+			int32 Held = 0;
+			if (!R.ReadName(Item) || !R.ReadI32(Held) || Item.IsNone() || Held <= 0 || Town.Store.Contains(Item))
+			{
+				OutError = TEXT("town section has a bad store");
+				return false;
+			}
+			Town.Store.Add(Item, Held);
 		}
 		Regions.Add(Town.Region);
 		Town.Mood = static_cast<EDATownMood>(SavedMood);
