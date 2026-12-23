@@ -69,8 +69,8 @@ public:
 	virtual TArray<FDAMerchantLine> GetTraderLines() const override { return ReplicatedLines; }
 	virtual int64 GetTraderCoins() const override { return ReplicatedCoins; }
 	virtual int32 GetTraderMaxUnitsPerTrade() const override { return PurseRules.MaxUnitsPerTrade; }
-	virtual EDAMerchantResult ServerPlayerBuys(ADAPlayerState& Player, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, int64& OutTotal) override;
-	virtual EDAMerchantResult ServerPlayerSells(ADAPlayerState& Player, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, int64& OutTotal) override;
+	virtual EDAMerchantResult ServerPlayerBuys(ADAPlayerState& Player, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, const FGuid& Copy, int64& OutTotal) override;
+	virtual EDAMerchantResult ServerPlayerSells(ADAPlayerState& Player, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, const FGuid& Copy, int64& OutTotal) override;
 	virtual float GetServerTradeRange() const override { return ServerTradeRange; }
 
 protected:
@@ -113,7 +113,7 @@ private:
 	void AdvanceServerTime();
 
 	/** Both trade directions, all or nothing over the player's bag and purse. */
-	EDAMerchantResult ServerTrade(ADAPlayerState& Player, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, bool bPlayerBuys, int64& OutTotal);
+	EDAMerchantResult ServerTrade(ADAPlayerState& Player, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, bool bPlayerBuys, const FGuid& Copy, int64& OutTotal);
 
 	UPROPERTY(ReplicatedUsing = OnRep_Shop)
 	TArray<FDAMerchantLine> ReplicatedLines;

@@ -172,17 +172,17 @@ void ADAMerchant::OnInteractLocal(APawn* Interactor)
 	FDALoopClientEvents::OnOpenMerchant().Broadcast(this, Interactor);
 }
 
-EDAMerchantResult ADAMerchant::ServerPlayerBuys(ADAPlayerState& Player, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, int64& OutTotal)
+EDAMerchantResult ADAMerchant::ServerPlayerBuys(ADAPlayerState& Player, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, const FGuid& Copy, int64& OutTotal)
 {
-	return ServerTrade(Player, LineIndex, Count, ExpectedUnitPrice, true, OutTotal);
+	return ServerTrade(Player, LineIndex, Count, ExpectedUnitPrice, true, Copy, OutTotal);
 }
 
-EDAMerchantResult ADAMerchant::ServerPlayerSells(ADAPlayerState& Player, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, int64& OutTotal)
+EDAMerchantResult ADAMerchant::ServerPlayerSells(ADAPlayerState& Player, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, const FGuid& Copy, int64& OutTotal)
 {
-	return ServerTrade(Player, LineIndex, Count, ExpectedUnitPrice, false, OutTotal);
+	return ServerTrade(Player, LineIndex, Count, ExpectedUnitPrice, false, Copy, OutTotal);
 }
 
-EDAMerchantResult ADAMerchant::ServerTrade(ADAPlayerState& Player, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, bool bPlayerBuys, int64& OutTotal)
+EDAMerchantResult ADAMerchant::ServerTrade(ADAPlayerState& Player, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, bool bPlayerBuys, const FGuid& Copy, int64& OutTotal)
 {
 	OutTotal = 0;
 	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
@@ -199,8 +199,8 @@ EDAMerchantResult ADAMerchant::ServerTrade(ADAPlayerState& Player, int32 LineInd
 	const int64 CoinsBefore = Wallet->GetCoins();
 	int64 Coins = CoinsBefore;
 	const EDAMerchantResult Result = bPlayerBuys
-		? FDAMerchantLogic::PlayerBuys(*Catalog, PurseRules, Merchant, LineIndex, Count, ExpectedUnitPrice, Bag, Coins, OutTotal)
-		: FDAMerchantLogic::PlayerSells(*Catalog, PurseRules, Merchant, LineIndex, Count, ExpectedUnitPrice, Bag, Coins, Wallet->GetPurse().GetRoom(), OutTotal);
+		? FDAMerchantLogic::PlayerBuys(*Catalog, PurseRules, Merchant, LineIndex, Count, ExpectedUnitPrice, Bag, Coins, OutTotal, Copy)
+		: FDAMerchantLogic::PlayerSells(*Catalog, PurseRules, Merchant, LineIndex, Count, ExpectedUnitPrice, Bag, Coins, Wallet->GetPurse().GetRoom(), OutTotal, Copy);
 	if (Result != EDAMerchantResult::Ok)
 	{
 		OutTotal = 0;

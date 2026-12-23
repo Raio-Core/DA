@@ -79,10 +79,16 @@ struct DAGAMEPLAY_API FDAInventory
 	bool IsValidSlot(int32 SlotIndex) const { return Slots.IsValidIndex(SlotIndex); }
 
 	/** Total of ItemId across all slots. */
-	int32 CountItem(FName ItemId) const { return CountMatching(ItemId, false); }
+	int32 CountItem(FName ItemId) const { return CountMatching(ItemId, EFilter::Any); }
 
-	/** Total of ItemId that is as new. Traders deal only in these: they keep goods by ID, which would forget the wear. */
-	int32 CountUnwornItem(FName ItemId) const { return CountMatching(ItemId, true); }
+	/** Total of ItemId that is as new. For anything that keeps goods by ID, which would forget the wear. */
+	int32 CountUnwornItem(FName ItemId) const { return CountMatching(ItemId, EFilter::Unworn); }
+
+	/** Total of ItemId that is as new and has no maker's mark: units no different from any other, which traders keep by count. */
+	int32 CountPlainItem(FName ItemId) const { return CountMatching(ItemId, EFilter::Plain); }
+
+	/** The slot of the marked item whose mark has this InstanceId, or INDEX_NONE. An invalid ID matches nothing. */
+	int32 FindMarkedCopy(FName ItemId, const FGuid& InstanceId) const;
 
 	/** Sum of item weights. Items the catalog no longer knows weigh nothing. */
 	float GetTotalWeight(const FDAItemCatalog& Catalog) const;
@@ -106,10 +112,16 @@ struct DAGAMEPLAY_API FDAInventory
 	 * Unmarked copies go first, then marked ones from crude to masterwork, so spending "a sword" (a recipe input, a sale)
 	 * never takes the masterwork while a lesser one is there.
 	 */
-	EDAInventoryResult RemoveItem(FName ItemId, int32 Count) { return RemoveMatching(ItemId, Count, false); }
+	EDAInventoryResult RemoveItem(FName ItemId, int32 Count) { return RemoveMatching(ItemId, Count, EFilter::Any); }
 
-	/** RemoveItem that only takes items that are as new. For anything that keeps the item by ID and count alone. */
-	EDAInventoryResult RemoveUnwornItem(FName ItemId, int32 Count) { return RemoveMatching(ItemId, Count, true); }
+	/**
+	 * RemoveItem that only takes items that are as new. For anything that keeps the item by ID and count alone. The marks
+	 * of any marked copies taken are added to OutMarks, for a caller that hands them on.
+	 */
+	EDAInventoryResult RemoveUnwornItem(FName ItemId, int32 Count, TArray<FDAItemProvenance>* OutMarks = nullptr) { return RemoveMatching(ItemId, Count, EFilter::Unworn, OutMarks); }
+
+	/** RemoveItem that only takes what CountPlainItem counts. Marked copies are one of a kind: traders take those one at a time, mark and all. */
+	EDAInventoryResult RemovePlainItem(FName ItemId, int32 Count) { return RemoveMatching(ItemId, Count, EFilter::Plain); }
 
 	/** Moves Count of ItemId from one inventory to another, last slots first, each keeping its wear and maker's mark. All or nothing across both. */
 	static EDAInventoryResult Transfer(const FDAItemCatalog& Catalog, FDAInventory& From, FDAInventory& To, FName ItemId, int32 Count);
@@ -150,7 +162,18 @@ struct DAGAMEPLAY_API FDAInventory
 	bool RecordProvenanceEvent(int32 SlotIndex, const FDAProvenanceEvent& Event);
 
 private:
-	int32 CountMatching(FName ItemId, bool bUnwornOnly) const;
-	EDAInventoryResult RemoveMatching(FName ItemId, int32 Count, bool bUnwornOnly);
+	/** Which copies of an item count. */
+	enum class EFilter : uint8
+	{
+		Any,
+		/** As new. */
+		Unworn,
+		/** As new and unmarked. */
+		Plain,
+	};
+
+	static bool Matches(const FDAInventorySlot& Slot, FName ItemId, EFilter Filter);
+	int32 CountMatching(FName ItemId, EFilter Filter) const;
+	EDAInventoryResult RemoveMatching(FName ItemId, int32 Count, EFilter Filter, TArray<FDAItemProvenance>* OutMarks = nullptr);
 	static bool IsValidRequestCount(int32 Count) { return Count > 0 && Count <= MaxRequestCount; }
 };

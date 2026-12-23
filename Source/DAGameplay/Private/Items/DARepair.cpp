@@ -3,8 +3,10 @@
 #include "Items/DARepair.h"
 #include "Combat/DACombatSettings.h"
 #include "Crafting/DACraftingTags.h"
+#include "Crafting/DAQualityEffects.h"
 #include "Items/DADurability.h"
 #include "Items/DAItemDefinition.h"
+#include "Items/DAItemProvenance.h"
 #include "Items/DARecipeDefinition.h"
 
 FDARepairTuning::FDARepairTuning()
@@ -24,7 +26,8 @@ float FDARepairRules::SkillMultiplier(int32 SkillLevel, int32 MasteryLevel, floa
 	return FMath::Max(0.f, FMath::Lerp(Untrained, AtMastery, Alpha));
 }
 
-EDARepairResult FDARepairRules::Quote(const FDAItemCatalog& Catalog, FName ItemId, int32 Wear, int32 SkillLevel, const FDARepairTuning& Tuning, FDARepairQuote& Out)
+EDARepairResult FDARepairRules::Quote(const FDAItemCatalog& Catalog, FName ItemId, int32 Wear, int32 SkillLevel, const FDARepairTuning& Tuning, FDARepairQuote& Out,
+	const FDAItemProvenance* Mark)
 {
 	Out = FDARepairQuote();
 	if (!Tuning.bEnabled)
@@ -32,7 +35,8 @@ EDARepairResult FDARepairRules::Quote(const FDAItemCatalog& Catalog, FName ItemI
 		return EDARepairResult::Disabled;
 	}
 	const UDAItemDefinition* Def = ItemId.IsNone() ? nullptr : Catalog.FindItemDefinition(ItemId);
-	if (!Def || Def->MaxDurability <= 0 || Wear <= 0)
+	const int32 MaxDurability = !Def ? 0 : Mark ? FDAQualityEffects::Get().MaxDurability(Def->MaxDurability, *Mark) : Def->MaxDurability;
+	if (MaxDurability <= 0 || Wear <= 0)
 	{
 		return EDARepairResult::NothingToRepair;
 	}
@@ -80,8 +84,8 @@ EDARepairResult FDARepairRules::Quote(const FDAItemCatalog& Catalog, FName ItemI
 		return EDARepairResult::NotRepairable;
 	}
 
-	Out.Points = Def->MaxDurability - FDADurabilityRules::Remaining(Wear, Def->MaxDurability);
-	const float Lost = static_cast<float>(Out.Points) / static_cast<float>(Def->MaxDurability);
+	Out.Points = MaxDurability - FDADurabilityRules::Remaining(Wear, MaxDurability);
+	const float Lost = static_cast<float>(Out.Points) / static_cast<float>(MaxDurability);
 	const float MaterialScale = Lost * SkillMultiplier(SkillLevel, Tuning.MasteryLevel, Tuning.MaterialsUntrained, Tuning.MaterialsAtMastery);
 	int32 MainMaterial = INDEX_NONE;
 	for (int32 Index = 0; Index < FullCost.Num(); ++Index)

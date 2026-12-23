@@ -13,6 +13,7 @@
 #include "Components/UniformGridPanel.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
+#include "Crafting/DAQualityEffects.h"
 #include "DAPlayerState.h"
 #include "DAUICharacterLogic.h"
 #include "DAUIFormat.h"
@@ -318,6 +319,7 @@ void UDAUICharacterPanel::RefreshDetails()
 	int32 Count = 0;
 	int32 Wear = 0;
 	FText Mark;
+	FDAItemProvenance Provenance;
 	if (SelectedGroup == BagGroup)
 	{
 		const UDAInventoryComponent* Inventory = GetInventory();
@@ -327,7 +329,7 @@ void UDAUICharacterPanel::RefreshDetails()
 			ItemId = (*Slots)[SelectedIndex].ItemId;
 			Count = (*Slots)[SelectedIndex].Count;
 			Wear = (*Slots)[SelectedIndex].Wear;
-			Mark = DAUILoopText::MakersMark((*Slots)[SelectedIndex].Provenance);
+			Provenance = (*Slots)[SelectedIndex].Provenance;
 		}
 	}
 	else if (SelectedGroup == GearGroup)
@@ -337,9 +339,10 @@ void UDAUICharacterPanel::RefreshDetails()
 			ItemId = Equipment->GetEquippedItem(SelectedIndex);
 			Count = ItemId.IsNone() ? 0 : 1;
 			Wear = Equipment->GetEquipment().GetWear(SelectedIndex);
-			Mark = DAUILoopText::MakersMark(Equipment->GetEquipment().GetProvenance(SelectedIndex));
+			Provenance = Equipment->GetEquipment().GetProvenance(SelectedIndex);
 		}
 	}
+	Mark = DAUILoopText::MakersMark(Provenance);
 	if (ItemId.IsNone())
 	{
 		// Selected slot emptied underneath us (a drop, a trade): forget it.
@@ -363,10 +366,11 @@ void UDAUICharacterPanel::RefreshDetails()
 				Description = Def->Description;
 				Weight = Def->Weight;
 				bTetherOk = Def->bTetherEligible;
-				if (Def->IsEquippable() && Def->MaxDurability > 0)
+				const int32 MaxDurability = FDAQualityEffects::Get().MaxDurability(Def->MaxDurability, Provenance);
+				if (Def->IsEquippable() && MaxDurability > 0)
 				{
 					Durability = FText::Format(LOCTEXT("Durability", "  - durability {0} / {1}"),
-						FText::AsNumber(FDADurabilityRules::Remaining(Wear, Def->MaxDurability)), FText::AsNumber(Def->MaxDurability));
+						FText::AsNumber(FDADurabilityRules::Remaining(Wear, MaxDurability)), FText::AsNumber(MaxDurability));
 				}
 			}
 		}

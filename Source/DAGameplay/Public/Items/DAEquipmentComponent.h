@@ -80,6 +80,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Equipment")
 	FName GetWieldedWeaponItem() const;
 
+	/** The slot GetWieldedWeaponItem comes from. INDEX_NONE = fighting unarmed. */
+	UFUNCTION(BlueprintPure, Category = "Equipment")
+	int32 GetWieldedWeaponSlot() const;
+
+	/** How well the worn armour holds for its quality (FDAEquipment::GetArmourResistance). Damage is divided by it; 1 = as the items say. */
+	UFUNCTION(BlueprintPure, Category = "Equipment")
+	float GetArmourResistance() const;
+
 	/**
 	 * The slot holding the shield a raised guard uses: the first off-hand item tagged Item.Gear.Shield among the slots
 	 * that grant stats. INDEX_NONE = no shield. A broken shield still counts here; ask GetSlotDurability.
@@ -101,6 +109,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Equipment|Durability")
 	int32 GetSlotDurability(int32 EquipSlot) const;
 
+	/** Durability of the worn item when as new. Its quality counts (FDAQualityEffects::Durability). 0 = never wears. */
 	UFUNCTION(BlueprintPure, Category = "Equipment|Durability")
 	int32 GetSlotMaxDurability(int32 EquipSlot) const;
 

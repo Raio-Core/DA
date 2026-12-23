@@ -214,9 +214,9 @@ full, and about 0.5 ms per belief query. Profile it in the real server build. If
 Memories and family links live on the records. When world saving lands, also save the social system's
 `NextFactId` (or fact IDs could repeat), `PendingGossipSeconds`, `GossipTicks` and `LastSpeakerId`.
 
-The `DANpcSim` world section is version 2. Version 1 has the same bytes but was written before archetypes gave NPCs
+The `DANpcSim` world section is version 3, which adds the maker's marks on what NPCs carry. Version 1 has the bytes of version 2 but was written before archetypes gave NPCs
 their `StartingItems` at spawn; loading one tops every living NPC up to its archetype's starting items once
-(`FDANpcSimulation::TopUpStartingItems`), and the next save is version 2. Test: `DA.Simulation.Persistence.OldSavesGetStartingItems`.
+(`FDANpcSimulation::TopUpStartingItems`), and the next save is the current version. Test: `DA.Simulation.Persistence.OldSavesGetStartingItems`.
 
 ## Authority
 

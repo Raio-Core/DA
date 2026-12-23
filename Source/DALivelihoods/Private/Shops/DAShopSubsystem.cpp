@@ -238,6 +238,11 @@ EDAShopResult UDAShopSubsystem::BuildView(ADAPlayerState& Player, FDANpcId NpcId
 			Entry.SellPrice = 0;
 			Entry.Wanted = 0;
 			Entry.BuyPrice = 0;
+			Entry.CopiesForSale.Reset();
+			for (FDAShopCopy& Copy : Entry.PlayerCopies)
+			{
+				Copy.Price = 0;
+			}
 		}
 		OutView.ShopCoins = 0;
 	}
@@ -301,7 +306,7 @@ void UDAShopSubsystem::SendFreshView(ADAPlayerState& Player, FDANpcId Npc) const
 	}
 }
 
-EDAShopResult UDAShopSubsystem::Buy(ADAPlayerState& Player, FDANpcId NpcId, FName ItemId, int32 Count, int64 MaxTotal, int64& OutTotal)
+EDAShopResult UDAShopSubsystem::Buy(ADAPlayerState& Player, FDANpcId NpcId, FName ItemId, int32 Count, int64 MaxTotal, const FGuid& Copy, int64& OutTotal)
 {
 	OutTotal = 0;
 	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
@@ -335,7 +340,7 @@ EDAShopResult UDAShopSubsystem::Buy(ADAPlayerState& Player, FDANpcId NpcId, FNam
 	int64 Coins = Wallet->GetCoins();
 	int64 Total = 0;
 	const EDAShopResult Result = FDAShopLogic::PlayerBuys(*Catalog, *Archetype, NpcCopy, BagCopy, Coins, ItemId, Count, Ref, bFriend, MaxTotal, Total,
-		Deal ? Deal->BuyPercent : 0);
+		Deal ? Deal->BuyPercent : 0, Copy);
 	if (Result != EDAShopResult::Ok)
 	{
 		return Result;
@@ -360,7 +365,7 @@ EDAShopResult UDAShopSubsystem::Buy(ADAPlayerState& Player, FDANpcId NpcId, FNam
 	return EDAShopResult::Ok;
 }
 
-EDAShopResult UDAShopSubsystem::Sell(ADAPlayerState& Player, FDANpcId NpcId, FName ItemId, int32 Count, int64 MinTotal, int64& OutTotal)
+EDAShopResult UDAShopSubsystem::Sell(ADAPlayerState& Player, FDANpcId NpcId, FName ItemId, int32 Count, int64 MinTotal, const FGuid& Copy, int64& OutTotal)
 {
 	OutTotal = 0;
 	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
@@ -393,7 +398,7 @@ EDAShopResult UDAShopSubsystem::Sell(ADAPlayerState& Player, FDANpcId NpcId, FNa
 	int64 Coins = Wallet->GetCoins();
 	int64 Total = 0;
 	const EDAShopResult Result = FDAShopLogic::PlayerSells(*Catalog, *Archetype, NpcCopy, BagCopy, Coins, Wallet->GetPurse().GetRoom(),
-		ItemId, Count, Ref, MinTotal, Total, Deal ? Deal->SellPercent : 0);
+		ItemId, Count, Ref, MinTotal, Total, Deal ? Deal->SellPercent : 0, Copy);
 	if (Result != EDAShopResult::Ok)
 	{
 		return Result;

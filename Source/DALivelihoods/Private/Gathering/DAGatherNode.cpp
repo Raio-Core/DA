@@ -2,6 +2,7 @@
 
 #include "Gathering/DAGatherNode.h"
 #include "Components/StaticMeshComponent.h"
+#include "Crafting/DAQualityEffects.h"
 #include "DALivelihoodTime.h"
 #include "DALivelihoods.h"
 #include "DAPlayerState.h"
@@ -159,12 +160,16 @@ EDAInteractResult ADAGatherNode::ServerInteract(ADAPlayerState& Player, APawn& P
 	const double NowSeconds = GetWorld()->GetTimeSeconds();
 	const double* LastUse = LastUseByPlayer.Find(&Player);
 	const double SinceLast = LastUse ? NowSeconds - *LastUse : TNumericLimits<double>::Max();
-	const FName Wielded = Equipment ? Equipment->GetWieldedWeaponItem() : NAME_None;
+	const int32 ToolSlot = Equipment ? Equipment->GetWieldedWeaponSlot() : INDEX_NONE;
+	const FName Wielded = Equipment ? Equipment->GetEquipment().GetItem(ToolSlot) : NAME_None;
 	const bool bHasTool = FDAGatherLogic::HasTool(*Catalog, Wielded, Rules.RequiredTool);
 
 	const bool bSkilled = UDASkillComponent::MeetsRequirement(&Player, Rules.RequiredSkill, Rules.RequiredSkillLevel);
 
-	switch (FDAGatherLogic::Check(State, Rules, bHasTool, SinceLast, bSkilled))
+	const FDAQualityEffects& Quality = FDAQualityEffects::Get();
+	const float ToolSpeed = Equipment ? Quality.Multiplier(Quality.GatherSpeed, Equipment->GetEquipment().GetProvenance(ToolSlot)) : 1.f;
+
+	switch (FDAGatherLogic::Check(State, Rules, bHasTool, SinceLast, bSkilled, ToolSpeed))
 	{
 	case EDAGatherCheck::Depleted: return EDAInteractResult::NotAvailable;
 	case EDAGatherCheck::MissingTool: return EDAInteractResult::MissingRequirement;

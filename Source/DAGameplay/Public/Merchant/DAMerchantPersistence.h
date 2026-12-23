@@ -8,12 +8,13 @@
 /**
  * Merchants in the world checkpoint (section "DAMerchants"), next to the players they trade with, so a crash never
  * leaves coin in both a player's purse and a merchant's. Keyed by the merchant's stable level path.
- * Only stock, restock progress and the purse are saved; prices and limits always come from the level.
+ * Only stock (with its maker's marks), restock progress and the purse are saved; prices and limits always come from the level.
  */
 namespace DAMerchantPersistence
 {
 	inline const FName SectionId = TEXT("DAMerchants");
-	constexpr uint32 SectionVersion = 1;
+	/** 1: stock counts. 2: the maker's marks of crafted copies on the shelf, after each line's progress. Both can be read. */
+	constexpr uint32 SectionVersion = 2;
 
 	DAGAMEPLAY_API void Write(const TMap<FString, FDAMerchantState>& Merchants, TArray<uint8>& OutData);
 

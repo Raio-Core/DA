@@ -89,6 +89,17 @@ private:
 	/** The count each merchant button would send, by row index and action. */
 	TMap<int32, int32> RowCounts;
 
+	/** One marked copy offered for buying or selling, at the price drawn beside it. */
+	struct FCopyOffer
+	{
+		int32 LineIndex = INDEX_NONE;
+		FGuid Copy;
+		int64 Price = 0;
+	};
+
+	/** What the buttons on the marked copies' rows stand for, by button index. */
+	TArray<FCopyOffer> CopyOffers;
+
 	EDAUILoopMode Mode = EDAUILoopMode::None;
 	TWeakObjectPtr<AActor> Target;
 	FString LastSignature;

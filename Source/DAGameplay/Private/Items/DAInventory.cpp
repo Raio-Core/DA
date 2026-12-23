@@ -24,7 +24,22 @@ void FDAInventory::Initialize(int32 NumSlots, float InMaxWeight)
 	MaxWeight = FMath::Max(0.f, InMaxWeight);
 }
 
-int32 FDAInventory::CountMatching(FName ItemId, bool bUnwornOnly) const
+bool FDAInventory::Matches(const FDAInventorySlot& Slot, FName ItemId, EFilter Filter)
+{
+	return !Slot.IsEmpty() && Slot.ItemId == ItemId
+		&& (Filter == EFilter::Any || Slot.Wear <= 0)
+		&& (Filter != EFilter::Plain || !Slot.HasProvenance());
+}
+
+int32 FDAInventory::FindMarkedCopy(FName ItemId, const FGuid& InstanceId) const
+{
+	return !InstanceId.IsValid() ? INDEX_NONE : Slots.IndexOfByPredicate([ItemId, &InstanceId](const FDAInventorySlot& Slot)
+	{
+		return Matches(Slot, ItemId, EFilter::Any) && Slot.Provenance.InstanceId == InstanceId;
+	});
+}
+
+int32 FDAInventory::CountMatching(FName ItemId, EFilter Filter) const
 {
 	if (ItemId.IsNone())
 	{
@@ -33,7 +48,7 @@ int32 FDAInventory::CountMatching(FName ItemId, bool bUnwornOnly) const
 	int64 Total = 0;
 	for (const FDAInventorySlot& Slot : Slots)
 	{
-		if (!Slot.IsEmpty() && Slot.ItemId == ItemId && (!bUnwornOnly || Slot.Wear <= 0))
+		if (Matches(Slot, ItemId, Filter))
 		{
 			Total += Slot.Count;
 		}
@@ -175,13 +190,13 @@ EDAInventoryResult FDAInventory::AddItem(const FDAItemCatalog& Catalog, FName It
 	return EDAInventoryResult::Success;
 }
 
-EDAInventoryResult FDAInventory::RemoveMatching(FName ItemId, int32 Count, bool bUnwornOnly)
+EDAInventoryResult FDAInventory::RemoveMatching(FName ItemId, int32 Count, EFilter Filter, TArray<FDAItemProvenance>* OutMarks)
 {
 	if (!IsValidRequestCount(Count))
 	{
 		return EDAInventoryResult::InvalidCount;
 	}
-	if (ItemId.IsNone() || CountMatching(ItemId, bUnwornOnly) < Count)
+	if (ItemId.IsNone() || CountMatching(ItemId, Filter) < Count)
 	{
 		return EDAInventoryResult::NotEnoughItems;
 	}
@@ -192,9 +207,13 @@ EDAInventoryResult FDAInventory::RemoveMatching(FName ItemId, int32 Count, bool 
 		for (int32 Index = Slots.Num() - 1; Index >= 0 && Remaining > 0; --Index)
 		{
 			FDAInventorySlot& Slot = Slots[Index];
-			if (Slot.IsEmpty() || Slot.ItemId != ItemId || DAInventoryPrivate::SpendRank(Slot) != Rank || (bUnwornOnly && Slot.Wear > 0))
+			if (!Matches(Slot, ItemId, Filter) || DAInventoryPrivate::SpendRank(Slot) != Rank)
 			{
 				continue;
+			}
+			if (OutMarks && Slot.HasProvenance())
+			{
+				OutMarks->Add(Slot.Provenance);
 			}
 			const int32 Taken = FMath::Min(Remaining, Slot.Count);
 			Slot.Count -= Taken;

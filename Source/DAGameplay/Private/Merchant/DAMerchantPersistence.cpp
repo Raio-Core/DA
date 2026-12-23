@@ -2,6 +2,7 @@
 
 #include "Merchant/DAMerchantPersistence.h"
 #include "Economy/DACoinPurse.h"
+#include "Items/DAItemProvenancePersistence.h"
 #include "Persistence/DASaveCodec.h"
 
 
@@ -26,6 +27,11 @@ void DAMerchantPersistence::Write(const TMap<FString, FDAMerchantState>& Merchan
 			Writer.WriteName(Line.ItemId);
 			Writer.WriteI32(Line.Stock);
 			Writer.WriteFloat(static_cast<float>(Line.RestockProgress));
+			Writer.WriteU32(static_cast<uint32>(Line.Marks.Num()));
+			for (const FDAItemProvenance& Mark : Line.Marks)
+			{
+				DAItemProvenancePersistence::Write(Writer, Mark);
+			}
 		}
 	}
 	OutData = MoveTemp(Writer.GetBuffer());
@@ -34,9 +40,9 @@ void DAMerchantPersistence::Write(const TMap<FString, FDAMerchantState>& Merchan
 bool DAMerchantPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, TMap<FString, FDAMerchantState>& OutMerchants, FString& OutError)
 {
 	OutMerchants.Reset();
-	if (SavedVersion != SectionVersion)
+	if (SavedVersion < 1 || SavedVersion > SectionVersion)
 	{
-		OutError = FString::Printf(TEXT("merchant section version %u is not known (expected %u)"), SavedVersion, SectionVersion);
+		OutError = FString::Printf(TEXT("merchant section version %u is not known (newest known is %u)"), SavedVersion, SectionVersion);
 		return false;
 	}
 
@@ -58,8 +64,8 @@ bool DAMerchantPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data,
 		Reader.ReadString(Key);
 		Reader.ReadI64(State.Coins);
 		Reader.ReadFloat(IncomeProgress);
-		// Smallest line: empty name (4) + stock (4) + progress (4).
-		if (!Reader.ReadCount(NumLines, 12))
+		// Smallest line: empty name (4) + stock (4) + progress (4), and from version 2 the mark count (4).
+		if (!Reader.ReadCount(NumLines, SavedVersion >= 2 ? 16 : 12))
 		{
 			OutError = TEXT("merchant section: bad line count");
 			return false;
@@ -72,6 +78,20 @@ bool DAMerchantPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data,
 			Reader.ReadI32(Line.Stock);
 			Reader.ReadFloat(RestockProgress);
 			Line.RestockProgress = RestockProgress;
+			int32 NumMarks = 0;
+			if (SavedVersion >= 2 && !Reader.ReadCount(NumMarks, DAItemProvenancePersistence::MinBytes))
+			{
+				OutError = TEXT("merchant section: bad mark count");
+				return false;
+			}
+			for (int32 MarkIndex = 0; MarkIndex < NumMarks; ++MarkIndex)
+			{
+				if (!DAItemProvenancePersistence::Read(Reader, Line.Marks.AddDefaulted_GetRef()))
+				{
+					OutError = TEXT("merchant section: a damaged maker's mark");
+					return false;
+				}
+			}
 			State.Lines.Add(MoveTemp(Line));
 		}
 		if (Reader.HasFailed())
@@ -80,7 +100,7 @@ bool DAMerchantPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data,
 			return false;
 		}
 		if (Key.IsEmpty() || State.Coins < 0 || State.Coins > FDACoinPurse::MaxCoins
-			|| State.Lines.ContainsByPredicate([](const FDAMerchantLine& Line) { return Line.ItemId.IsNone() || Line.Stock < 0; }))
+			|| State.Lines.ContainsByPredicate([](const FDAMerchantLine& Line) { return Line.ItemId.IsNone() || Line.Stock < 0 || Line.Marks.Num() > Line.Stock; }))
 		{
 			OutError = FString::Printf(TEXT("merchant section: record %d has impossible values"), MerchantIndex);
 			return false;

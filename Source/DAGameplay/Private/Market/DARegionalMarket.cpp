@@ -22,6 +22,16 @@ namespace DARegionalMarketPrivate
 	{
 		return IncomingSide == EDAMarketSide::Buy ? RestingPrice <= IncomingLimit : RestingPrice >= IncomingLimit;
 	}
+
+	/** Takes out of Marks those that go with Count of the Held items they belong to. Plain items go first. */
+	TArray<FDAItemProvenance> TakeMarks(TArray<FDAItemProvenance>& Marks, int32 Held, int32 Count)
+	{
+		const int32 NumPlain = FMath::Max(0, Held - Marks.Num());
+		const int32 NumTaken = FMath::Clamp(Count - NumPlain, 0, Marks.Num());
+		TArray<FDAItemProvenance> Taken(Marks.GetData(), NumTaken);
+		Marks.RemoveAt(0, NumTaken);
+		return Taken;
+	}
 }
 
 void FDARegionalMarket::Initialize(FName InRegionId, const FDAMarketTuning& InTuning)
@@ -147,7 +157,7 @@ EDAMarketResult FDARegionalMarket::PlanMatches(const FDATraderId& Trader, const 
 	return EDAMarketResult::Success;
 }
 
-EDAMarketResult FDARegionalMarket::TakeEscrow(FDAMarketAccount& Account, const FDAMarketOrderRequest& Request, int64 Fee)
+EDAMarketResult FDARegionalMarket::TakeEscrow(FDAMarketAccount& Account, const FDAMarketOrderRequest& Request, int64 Fee, TArray<FDAItemProvenance>& OutMarks)
 {
 	const int64 CoinNeeded = (Request.Side == EDAMarketSide::Buy ? Request.UnitPrice * Request.Quantity : 0) + Fee;
 
@@ -168,7 +178,7 @@ EDAMarketResult FDARegionalMarket::TakeEscrow(FDAMarketAccount& Account, const F
 	}
 	if (Request.Side == EDAMarketSide::Sell)
 	{
-		const EDAInventoryResult ItemResult = Account.RemoveItem(Request.ItemId, Request.Quantity);
+		const EDAInventoryResult ItemResult = Account.RemoveItem(Request.ItemId, Request.Quantity, OutMarks);
 		if (ItemResult != EDAInventoryResult::Success)
 		{
 			if (CoinNeeded > 0)
@@ -212,7 +222,9 @@ FDAMarketPlaceResult FDARegionalMarket::PlaceOrder(const FDAItemCatalog& Catalog
 	const int64 Fee = ComputeListingFee(Request.UnitPrice * Resting);
 
 	// 2. Take escrow and fee. The only step that touches the account, and it is all or nothing.
-	Out.Result = TakeEscrow(Account, Request, Fee);
+	TArray<FDAItemProvenance> EscrowedMarks;
+	int32 EscrowedItems = Request.Side == EDAMarketSide::Sell ? Request.Quantity : 0;
+	Out.Result = TakeEscrow(Account, Request, Fee, EscrowedMarks);
 	if (Out.Result != EDAMarketResult::Success)
 	{
 		return Out;
@@ -232,7 +244,14 @@ FDAMarketPlaceResult FDARegionalMarket::PlaceOrder(const FDAItemCatalog& Catalog
 		const int64 SaleValue = Planned.UnitPrice * Planned.Quantity;
 		const int64 Tax = ComputeSalesTax(SaleValue);
 
-		ClaimsFor(Buyer).AddItem(Request.ItemId, Planned.Quantity);
+		const TArray<FDAItemProvenance> SoldMarks = bIncomingBuy
+			? DARegionalMarketPrivate::TakeMarks(RestingOrder->Marks, RestingOrder->Remaining, Planned.Quantity)
+			: DARegionalMarketPrivate::TakeMarks(EscrowedMarks, EscrowedItems, Planned.Quantity);
+		if (!bIncomingBuy)
+		{
+			EscrowedItems -= Planned.Quantity;
+		}
+		ClaimsFor(Buyer).AddItem(Request.ItemId, Planned.Quantity, SoldMarks);
 		ClaimsFor(Seller).AddCoins(SaleValue - Tax);
 		SalesTaxCollected += Tax;
 
@@ -279,6 +298,7 @@ FDAMarketPlaceResult FDARegionalMarket::PlaceOrder(const FDAItemCatalog& Catalog
 		Order.Quantity = Resting;
 		Order.Remaining = Resting;
 		Order.Sequence = NextSequence++;
+		Order.Marks = MoveTemp(EscrowedMarks);
 
 		Orders.Add(Order.OrderId, Order);
 		InsertIntoBook(Order);
@@ -323,7 +343,7 @@ EDAMarketResult FDARegionalMarket::CancelOrder(const FDATraderId& Trader, int64 
 	}
 	else
 	{
-		OwnerClaims.AddItem(Order->ItemId, Order->Remaining);
+		OwnerClaims.AddItem(Order->ItemId, Order->Remaining, Order->Marks);
 	}
 	RemoveOrder(OrderId);
 	return EDAMarketResult::Success;
@@ -348,13 +368,19 @@ FDAMarketCollectResult FDARegionalMarket::Collect(FDAMarketAccount& Account)
 		Out.CoinsCollected = CoinsToMove;
 	}
 
-	// Items: for each, the largest count that fits (fitting is monotonic, so binary search).
+	// Items: marked copies one by one, then the largest count of plain ones that fits (fitting is monotonic, so binary search).
 	for (FDAMarketClaimItem& Claim : TraderClaims->Items)
 	{
 		int64 Moved = 0;
-		while (Claim.Count > 0)
+		while (!Claim.Marks.IsEmpty() && Claim.Count > 0 && Account.AddMarkedItem(Claim.ItemId, Claim.Marks[0]) == EDAInventoryResult::Success)
 		{
-			const int32 Try = static_cast<int32>(FMath::Min<int64>(Claim.Count, HardMaxQuantity));
+			Claim.Marks.RemoveAt(0);
+			--Claim.Count;
+			++Moved;
+		}
+		while (Claim.Count > Claim.Marks.Num())
+		{
+			const int32 Try = static_cast<int32>(FMath::Min<int64>(Claim.Count - Claim.Marks.Num(), HardMaxQuantity));
 			int32 Fits = 0;
 			if (Account.CanAddItem(Claim.ItemId, Try) == EDAInventoryResult::Success)
 			{
@@ -638,6 +664,10 @@ bool FDARegionalMarket::CheckInvariants(FString* OutError) const
 				{
 					return Fail(FString::Printf(TEXT("Order %lld has a bad remaining quantity"), Order->OrderId));
 				}
+				if (Order->Marks.Num() > (bBid ? 0 : Order->Remaining))
+				{
+					return Fail(FString::Printf(TEXT("Order %lld holds more maker's marks than items"), Order->OrderId));
+				}
 				if (Index > 0)
 				{
 					const FDAMarketOrder* Previous = Orders.Find(Side[Index - 1]);
@@ -682,6 +712,13 @@ bool FDARegionalMarket::CheckInvariants(FString* OutError) const
 	if (Indexed != Orders.Num())
 	{
 		return Fail(TEXT("Trader index does not cover every order"));
+	}
+	for (const TPair<FDATraderId, FDAMarketClaims>& Pair : Claims)
+	{
+		if (Pair.Value.Items.ContainsByPredicate([](const FDAMarketClaimItem& Item) { return Item.Marks.Num() > Item.Count; }))
+		{
+			return Fail(FString::Printf(TEXT("Claims of %s hold more maker's marks than items"), *Pair.Key.ToString()));
+		}
 	}
 	return true;
 }

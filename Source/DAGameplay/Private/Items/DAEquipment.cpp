@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Items/DAEquipment.h"
+#include "Crafting/DAQualityEffects.h"
 #include "Items/DAEquipmentTags.h"
 #include "Items/DAInventory.h"
 #include "Items/DAItemDefinition.h"
@@ -341,6 +342,39 @@ void FDAEquipment::GetUnprotectedOccupiedSlots(const FDAEquipmentLayout& Layout,
 			OutSlotIndices.Add(Index);
 		}
 	}
+}
+
+float FDAEquipment::GetArmourResistance(const FDAItemCatalog& Catalog, const FDAEquipmentLayout& Layout, const FDAQualityEffects& Effects) const
+{
+	if (!Effects.bEnabled || !MatchesLayout(Layout))
+	{
+		return 1.f;
+	}
+	FGameplayTagContainer BodySlots;
+	BodySlots.AddTag(DAEquipmentTags::Equip_Slot_Head);
+	BodySlots.AddTag(DAEquipmentTags::Equip_Slot_Chest);
+	BodySlots.AddTag(DAEquipmentTags::Equip_Slot_Hands);
+	BodySlots.AddTag(DAEquipmentTags::Equip_Slot_Legs);
+	BodySlots.AddTag(DAEquipmentTags::Equip_Slot_Feet);
+
+	TArray<bool> Active;
+	GetStatActiveSlots(Catalog, Layout, Active);
+	int32 NumBodySlots = 0;
+	float Total = 0.f;
+	for (int32 Index = 0; Index < Items.Num(); ++Index)
+	{
+		if (!Layout.Slots[Index].bTether && Layout.Slots[Index].AcceptedItemSlots.HasAny(BodySlots))
+		{
+			++NumBodySlots;
+			Total += 1.f;
+		}
+		const UDAItemDefinition* Def = Active[Index] ? Catalog.FindItemDefinition(Items[Index]) : nullptr;
+		if (Def && Def->ArmourClass != EDAArmourClass::None && Def->EquipSlot.MatchesAny(BodySlots))
+		{
+			Total += Effects.Multiplier(Effects.ArmourResistance, GetProvenance(Index)) - 1.f;
+		}
+	}
+	return NumBodySlots > 0 ? FMath::Max(FDAQualityCurve::MinMultiplier, Total / static_cast<float>(NumBodySlots)) : 1.f;
 }
 
 void FDAEquipment::GetStatActiveSlots(const FDAItemCatalog& Catalog, const FDAEquipmentLayout& Layout, TArray<bool>& OutActive) const

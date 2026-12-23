@@ -4,6 +4,7 @@
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "Crafting/DACraftingStation.h"
+#include "Crafting/DAQualityEffects.h"
 #include "DAGameplay.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
@@ -492,10 +493,21 @@ void UDAEquipmentComponent::OnRep_AppearanceItems(const TArray<FName>& OldAppear
 
 FName UDAEquipmentComponent::GetWieldedWeaponItem() const
 {
+	return Equipment.GetItem(GetWieldedWeaponSlot());
+}
+
+float UDAEquipmentComponent::GetArmourResistance() const
+{
+	const FDAItemCatalog* Catalog = GetCatalog();
+	return Catalog ? Equipment.GetArmourResistance(*Catalog, GetLayout(), FDAQualityEffects::Get()) : 1.f;
+}
+
+int32 UDAEquipmentComponent::GetWieldedWeaponSlot() const
+{
 	const FDAItemCatalog* Catalog = GetCatalog();
 	if (!Catalog || Equipment.NumSlots() == 0)
 	{
-		return NAME_None;
+		return INDEX_NONE;
 	}
 	TArray<bool> Active;
 	Equipment.GetStatActiveSlots(*Catalog, GetLayout(), Active);
@@ -509,10 +521,10 @@ FName UDAEquipmentComponent::GetWieldedWeaponItem() const
 		const UDAItemDefinition* Def = ItemId.IsNone() ? nullptr : Catalog->FindItemDefinition(ItemId);
 		if (Def && Def->bIsWeapon && Def->EquipSlot.MatchesTag(DAEquipmentTags::Equip_Slot_MainHand))
 		{
-			return ItemId;
+			return Index;
 		}
 	}
-	return NAME_None;
+	return INDEX_NONE;
 }
 
 int32 UDAEquipmentComponent::GetShieldSlot() const
@@ -573,7 +585,7 @@ int32 UDAEquipmentComponent::GetSlotMaxDurability(int32 EquipSlot) const
 	}
 	const FDAItemCatalog* Catalog = GetCatalog();
 	const UDAItemDefinition* Def = Catalog ? Catalog->FindItemDefinition(ItemId) : nullptr;
-	return Def ? Def->MaxDurability : 100;
+	return Def ? FDAQualityEffects::Get().MaxDurability(Def->MaxDurability, Equipment.GetProvenance(EquipSlot)) : 100;
 }
 
 EDADurabilityCondition UDAEquipmentComponent::GetSlotCondition(int32 EquipSlot) const
@@ -631,7 +643,8 @@ EDARepairResult UDAEquipmentComponent::CheckRepairIgnoringBusy(int32 EquipSlot, 
 	const FDARepairTuning& Tuning = FDARepairTuning::Get();
 	const UDASkillComponent* Skills = Tuning.RepairSkill.IsNone() ? nullptr : UDASkillComponent::FindFor(GetOwner());
 	const int32 SkillLevel = Skills ? Skills->GetSkillLevel(Tuning.RepairSkill) : 0;
-	const EDARepairResult Quoted = FDARepairRules::Quote(*Catalog, Equipment.GetItem(EquipSlot), Equipment.GetWear(EquipSlot), SkillLevel, Tuning, OutQuote);
+	const EDARepairResult Quoted = FDARepairRules::Quote(*Catalog, Equipment.GetItem(EquipSlot), Equipment.GetWear(EquipSlot), SkillLevel, Tuning, OutQuote,
+		&Equipment.GetProvenance(EquipSlot));
 	if (Quoted != EDARepairResult::Success)
 	{
 		return Quoted;
