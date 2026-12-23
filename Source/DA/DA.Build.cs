@@ -23,7 +23,6 @@ public class DA : ModuleRules
 			"GameplayAbilities",
 			"DAGameplay",
 			// Public: UDASkySettings derives from UDeveloperSettings.
->>>>>>> feature/sun-mood-over-weather
 			"DeveloperSettings"
 		});
 
