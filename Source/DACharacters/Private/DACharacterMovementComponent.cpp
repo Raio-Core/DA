@@ -57,6 +57,10 @@ float UDACharacterMovementComponent::GetMaxSpeed() const
 			FGameplayTagContainer OwnedTags;
 			ASC->GetOwnedGameplayTags(OwnedTags);
 			Speed *= FDACombatRules::GetArmourMoveSpeedMultiplier(FDAWeaponRules::ArmourFromTags(OwnedTags));
+			if (const UDAAttributeSet* Attributes = ASC->GetSet<UDAAttributeSet>())
+			{
+				Speed *= Attributes->GetMoveSpeedScale();
+			}
 			const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get();
 			if (OwnedTags.HasTagExact(DAGameplayTags::State_Downed))
 			{

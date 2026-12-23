@@ -38,6 +38,7 @@ namespace DAGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Healing, "State.Healing", "Character is applying a bandage or remedy over time");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Stamina_RegenBlocked, "State.Stamina.RegenBlocked", "Stamina does not regenerate while present (blocking, sprinting)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_WellFed, "State.WellFed", "A meal's buff is active");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Status_Weather_HotFood, "Status.Weather.HotFood", "A hot meal is keeping the player warm");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Ailment, "State.Ailment", "Parent of ailments a remedy can lift");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Ailment_Bleeding, "State.Ailment.Bleeding", "Losing blood");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Ailment_Burning, "State.Ailment.Burning", "On fire or badly burned");

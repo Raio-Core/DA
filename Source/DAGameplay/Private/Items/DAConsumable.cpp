@@ -7,6 +7,8 @@
 #include "Effects/DAGameplayEffects.h"
 #include "Items/DAItemTags.h"
 
+FDAOnConsumedNative FDAConsumables::OnConsumedNative;
+
 namespace DAConsumablePrivate
 {
 	constexpr float RemedyCooldown = 20.f;
@@ -41,6 +43,13 @@ namespace DAConsumablePrivate
 		return Stats;
 	}
 
+	/** The same meal, served hot. */
+	FDAConsumableStats Hot(FDAConsumableStats Stats, float WarmSeconds)
+	{
+		Stats.WarmSeconds = WarmSeconds;
+		return Stats;
+	}
+
 	/** First-pass tuning. Meat gives health, bread gives wind, and the better the cooking the longer it lasts. */
 	const TMap<FName, FDAConsumableStats>& Presets()
 	{
@@ -51,10 +60,10 @@ namespace DAConsumablePrivate
 			{FName(TEXT("Item_MoonwortSalve")), Remedy(60.f, {State_Ailment_Bleeding, State_Ailment_Burning, State_Ailment_Poisoned})},
 
 			{FName(TEXT("Item_Bread")), Food(25.f, 180.f, 0.f, 1.5f)},
-			{FName(TEXT("Item_CookedMeat")), Food(25.f, 180.f, 5.f)},
+			{FName(TEXT("Item_CookedMeat")), Hot(Food(25.f, 180.f, 5.f), 300.f)},
 			{FName(TEXT("Item_SaltedMeat")), Food(20.f, 120.f, 5.f)},
-			{FName(TEXT("Item_RaisedPie")), Food(40.f, 300.f, 10.f, 1.5f)},
-			{FName(TEXT("Item_FeastPlatter")), Food(60.f, 600.f, 15.f, 3.f, 15.f)},
+			{FName(TEXT("Item_RaisedPie")), Hot(Food(40.f, 300.f, 10.f, 1.5f), 480.f)},
+			{FName(TEXT("Item_FeastPlatter")), Hot(Food(60.f, 600.f, 15.f, 3.f, 15.f), 900.f)},
 
 			// Tagged as food for the economy, but needs a hearth first.
 			{FName(TEXT("Item_RawMeat")), FDAConsumableStats()},
@@ -111,7 +120,7 @@ EDAInventoryResult FDAConsumables::CanUse(const UAbilitySystemComponent& ASC, co
 			return EDAInventoryResult::CannotUseNow;
 		}
 	}
-	const bool bHelps = Stats.HasBuff()
+	const bool bHelps = Stats.HasBuff() || Stats.WarmSeconds > 0.f
 		|| DAConsumablePrivate::WouldRestore(ASC, UDAAttributeSet::GetHealthAttribute(), UDAAttributeSet::GetMaxHealthAttribute(), Stats.Heal)
 		|| DAConsumablePrivate::WouldRestore(ASC, UDAAttributeSet::GetStaminaAttribute(), UDAAttributeSet::GetMaxStaminaAttribute(), Stats.Stamina)
 		|| ASC.HasAnyMatchingGameplayTags(Stats.Cures);
@@ -148,6 +157,20 @@ void FDAConsumables::ServerApply(UAbilitySystemComponent& ASC, const FDAConsumab
 		}
 	}
 
+	// Its own effect, so bread after a hot pie replaces the pie's buff but not its warmth.
+	if (Stats.WarmSeconds > 0.f)
+	{
+		ASC.RemoveActiveEffectsWithGrantedTags(FGameplayTagContainer(Status_Weather_HotFood));
+		const FGameplayEffectSpecHandle Spec = ASC.MakeOutgoingSpec(UDAGE_HotMeal::StaticClass(), 1.f, ASC.MakeEffectContext());
+		if (Spec.IsValid())
+		{
+			Spec.Data->DynamicGrantedTags.AddTag(Status_Weather_HotFood);
+			Spec.Data->SetSetByCallerMagnitude(Data_Duration, Stats.WarmSeconds);
+			ASC.ApplyGameplayEffectSpecToSelf(*Spec.Data.Get());
+		}
+	}
+
 	DAConsumablePrivate::Restore(ASC, UDAAttributeSet::GetHealthAttribute(), UDAAttributeSet::GetMaxHealthAttribute(), Stats.Heal);
 	DAConsumablePrivate::Restore(ASC, UDAAttributeSet::GetStaminaAttribute(), UDAAttributeSet::GetMaxStaminaAttribute(), Stats.Stamina);
+	OnConsumedNative.Broadcast(ASC, Stats);
 }

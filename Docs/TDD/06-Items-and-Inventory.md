@@ -104,6 +104,7 @@ Raw meat, grain, spoiled meat and bulk casks or sacks can't be eaten. All number
   player is dead, downed, stunned, swinging, dodging or blocking, the item would do nothing, or one of the same kind was
   used within its cooldown (remedies 20 s, food 10 s).
 - One meal buff at a time (`State.WellFed`): the next buffed meal replaces it, a plain snack leaves it alone. It is not saved.
+- Hot food (`WarmSeconds`: roast meat, raised pie, feast platter) also drives out the cold and keeps the eater warm for that long (`Status.Weather.HotFood`), whatever they eat after it. See `11-World-Time-and-Weather.md`.
 - Preset recipes carry no tags, so effects belong to the item, not the recipe that made it.
 - **Ailments**: nothing inflicts bleeding, burning or poison yet. Whatever does must be a gameplay effect that grants
   `State.Ailment.Bleeding`, `.Burning` or `.Poisoned`; a remedy cures by removing that effect. A loose tag would not be cured.

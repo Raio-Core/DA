@@ -15,10 +15,17 @@
 #include "GameFramework/PlayerController.h"
 #include "SimulationNpc/DANpcAttentionComponent.h"
 #include "SimulationNpc/DASimulationNpc.h"
+#include "Weather/DAEnvironmentSenses.h"
 
 namespace DAUINameplatesPrivate
 {
 	constexpr float ScanInterval = 0.25f;
+
+	/** How far names carry from Pawn, shorter in fog, rain and snow. */
+	float GetRange(const APawn& Pawn)
+	{
+		return GetDefault<UDAUISettings>()->NameplateRange * UDAEnvironmentSensesSubsystem::GetSenses(&Pawn, Pawn.GetActorLocation()).Sight;
+	}
 }
 
 TSharedRef<SWidget> UDAUINameplates::RebuildWidget()
@@ -64,7 +71,7 @@ void UDAUINameplates::Rescan()
 	FRotator ViewRotation;
 	PC->GetPlayerViewPoint(ViewLocation, ViewRotation);
 	const FVector Forward = ViewRotation.Vector();
-	const double RangeSquared = FMath::Square(static_cast<double>(Settings->NameplateRange));
+	const double RangeSquared = FMath::Square(static_cast<double>(DAUINameplatesPrivate::GetRange(*Pawn)));
 
 	TArray<TPair<double, ADASimulationNpc*>> Candidates;
 	for (TActorIterator<ADASimulationNpc> It(World); It; ++It)
@@ -119,6 +126,7 @@ void UDAUINameplates::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	APlayerController* PC = GetOwningPlayer();
 	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
 	EnsurePool(Shown.Num());
+	const float Range = Pawn && !Shown.IsEmpty() ? DAUINameplatesPrivate::GetRange(*Pawn) : Settings->NameplateRange;
 
 	// Every frame: move each name to its body, so names keep up with walking NPCs and the turning camera.
 	int32 Used = 0;
@@ -136,7 +144,7 @@ void UDAUINameplates::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 			continue;
 		}
 		const float Distance = FVector::Dist(Pawn->GetActorLocation(), Npc->GetActorLocation());
-		const float FadeStart = Settings->NameplateRange - Settings->NameplateFadeDistance;
+		const float FadeStart = Range - Settings->NameplateFadeDistance;
 		const float Alpha = Settings->NameplateFadeDistance > 0.f
 			? FMath::Clamp(1.f - (Distance - FadeStart) / Settings->NameplateFadeDistance, 0.f, 1.f)
 			: 1.f;

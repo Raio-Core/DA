@@ -56,6 +56,10 @@ struct DAGAMEPLAY_API FDAConsumableStats
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Consumable|Buff", meta = (ClampMin = "0.0"))
 	float BuffStaminaRegen = 0.f;
 
+	/** A hot meal: drives out the cold at once and keeps the eater warm this long. 0 = not hot. How warm: Project Settings > DarkAge Weather. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Consumable|Warmth", meta = (ClampMin = "0.0", Units = "s"))
+	float WarmSeconds = 0.f;
+
 	/** Seconds before another item of the same Kind can be used. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Consumable", meta = (ClampMin = "0.0", Units = "s"))
 	float CooldownSeconds = 0.f;
@@ -63,6 +67,8 @@ struct DAGAMEPLAY_API FDAConsumableStats
 	bool IsUsable() const { return Kind != EDAConsumableKind::None; }
 	bool HasBuff() const { return BuffSeconds > 0.f && (BuffMaxHealth > 0.f || BuffMaxStamina > 0.f || BuffStaminaRegen > 0.f); }
 };
+
+DECLARE_MULTICAST_DELEGATE_TwoParams(FDAOnConsumedNative, UAbilitySystemComponent& /*User*/, const FDAConsumableStats& /*Stats*/);
 
 /** The rules for using an item up. UDAInventoryComponent takes the item; these decide whether it may and what it does. */
 struct DAGAMEPLAY_API FDAConsumables
@@ -78,4 +84,7 @@ struct DAGAMEPLAY_API FDAConsumables
 
 	/** Server: heals, cures, feeds and buffs. Call CanUse first. */
 	static void ServerApply(UAbilitySystemComponent& ASC, const FDAConsumableStats& Stats);
+
+	/** Server: something was just used up, after its effects went on. Shared by every world in the process, so check the user's. */
+	static FDAOnConsumedNative OnConsumedNative;
 };

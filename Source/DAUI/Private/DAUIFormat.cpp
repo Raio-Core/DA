@@ -192,6 +192,10 @@ namespace DAUIFormat
 			if (Stats.BuffStaminaRegen > 0.f) { Bonuses.Add(FText::Format(LOCTEXT("BuffRegen", "+{0} stamina a second"), FText::AsNumber(Stats.BuffStaminaRegen))); }
 			Parts.Add(FText::Format(LOCTEXT("UseBuff", "{0} for {1} min."), FText::Join(LOCTEXT("BuffSeparator", ", "), Bonuses), FText::AsNumber(Stats.BuffSeconds / 60.f)));
 		}
+		if (Stats.WarmSeconds > 0.f)
+		{
+			Parts.Add(FText::Format(LOCTEXT("UseWarm", "Drives out the cold and keeps you warm for {0} min."), FText::AsNumber(Stats.WarmSeconds / 60.f)));
+		}
 		return FText::Join(LOCTEXT("UseSeparator", " "), Parts);
 	}
 

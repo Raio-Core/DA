@@ -101,6 +101,11 @@ public:
 	FGameplayAttributeData MaxPosture;
 	DA_ATTRIBUTE_ACCESSORS(UDAAttributeSet, MaxPosture)
 
+	/** Multiplies walking and sprinting speed, 1 = normal. An attribute so the owning client predicts with the server's number. */
+	UPROPERTY(BlueprintReadOnly, Category = "Movement", ReplicatedUsing = OnRep_MoveSpeedScale)
+	FGameplayAttributeData MoveSpeedScale;
+	DA_ATTRIBUTE_ACCESSORS(UDAAttributeSet, MoveSpeedScale)
+
 	/** Percent (0-100) of incoming damage removed. */
 	UPROPERTY(BlueprintReadOnly, Category = "Combat", ReplicatedUsing = OnRep_DamageReduction)
 	FGameplayAttributeData DamageReduction;
@@ -143,6 +148,7 @@ protected:
 	UFUNCTION() void OnRep_StaminaRegenDelay(const FGameplayAttributeData& OldValue) const;
 	UFUNCTION() void OnRep_Mana(const FGameplayAttributeData& OldValue) const;
 	UFUNCTION() void OnRep_MaxMana(const FGameplayAttributeData& OldValue) const;
+	UFUNCTION() void OnRep_MoveSpeedScale(const FGameplayAttributeData& OldValue) const;
 	UFUNCTION() void OnRep_DamageReduction(const FGameplayAttributeData& OldValue) const;
 	UFUNCTION() void OnRep_CritChance(const FGameplayAttributeData& OldValue) const;
 	UFUNCTION() void OnRep_CritDamage(const FGameplayAttributeData& OldValue) const;
