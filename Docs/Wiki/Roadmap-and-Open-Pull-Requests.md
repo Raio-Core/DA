@@ -142,6 +142,17 @@ The repository page shows the last commit on the default branch, `master`. Work 
 | [#195](https://github.com/Raio-Core/DA/pull/195) | Long-tail progression and persistence: study, heirs and what the world keeps (docs only, unbuilt) | Draft | `docs/long-tail-progression` | master directly |
 | [#199](https://github.com/Raio-Core/DA/pull/199) | Death as currency: Shade, Scars, novice shield and the loop of loops (docs only, unbuilt) | Draft | `docs/death-as-currency` | master directly |
 
+### Opened after this snapshot
+
+| PR | What it does | State | Branch | Merges after |
+|---|---|---|---|---|
+| [#200](https://github.com/Raio-Core/DA/pull/200) | Save chat ignore lists and make admin mutes stop chat (unbuilt) | Draft | `fix/chat-saves-ignores-and-mutes` | master directly |
+| [#202](https://github.com/Raio-Core/DA/pull/202) | Enemies turn on archers and reset when hit while leashing (unbuilt) | Draft | `fix/enemy-aggro-and-leash` | master directly |
+| [#203](https://github.com/Raio-Core/DA/pull/203) | UI polish: cursor stays for open windows, real region names, party chat commands (unbuilt) | Draft | `fix/ui-cursor-and-names` | master directly |
+| [#204](https://github.com/Raio-Core/DA/pull/204) | 10-second death replay: arrows and damage sums for the last fight (unbuilt) | Draft | `feature/death-replay` | #147 then #175 |
+| [#205](https://github.com/Raio-Core/DA/pull/205) | Admin tools: no empty-name matches, clear overlays on demotion (unbuilt) | Draft | `fix/admin-tool-safety` | master directly |
+| [#206](https://github.com/Raio-Core/DA/pull/206) | Server edge cases: hiring range, market seams, farm saves, level gates, lock-on (unbuilt) | Draft | `fix/server-edge-cases` | master directly |
+
 ## Gaps on master that open work covers
 
 These are known gaps in `master` (found while writing this wiki) and the open pull requests that address them.
@@ -161,12 +172,12 @@ These are known gaps in `master` (found while writing this wiki) and the open pu
 | Sky weather driver and mood director both set the sun and fog | [#169](https://github.com/Raio-Core/DA/pull/169) |
 | Escort quests are not on master | [#72](https://github.com/Raio-Core/DA/pull/72), [#172](https://github.com/Raio-Core/DA/pull/172) |
 | Players can't build | [#141](https://github.com/Raio-Core/DA/pull/141), then [#180](https://github.com/Raio-Core/DA/pull/180) guild keeps |
+| `da mute` is saved by the admin suite but chat never checks it; chat ignore lists are not saved | [#200](https://github.com/Raio-Core/DA/pull/200) |
+| No in-game way to send a party invite | [#203](https://github.com/Raio-Core/DA/pull/203) adds `/invite`, `/accept`, `/decline` and `/leaveparty` |
 | Infamy comes from any kill, not from witnesses | [#68](https://github.com/Raio-Core/DA/pull/68), then [#181](https://github.com/Raio-Core/DA/pull/181), [#187](https://github.com/Raio-Core/DA/pull/187) |
 
 Gaps with no open work yet (each is described on its system page):
 
-- `da mute` is saved by the admin suite but chat never checks it ([Parties and Chat](Parties-and-Chat), [Admin Suite and Debugging](Admin-Suite-and-Debugging)).
-- There is no in-game way to send a party invite ([Parties and Chat](Parties-and-Chat)).
 - Preset bosses spawn as plain enemies without phases, and the site file has no `ruin` sites, so the four lore bosses never spawn in the Sundered Reach ([Enemies, Bosses and Spawns](Enemies-Bosses-and-Spawns)).
 - No market region assets or volumes exist in content, so regional markets can't open, and NPC trading is off by default ([Regional Markets and Coin](Regional-Markets-and-Coin)).
 - No territory or siege objective actors are placed, so sieges can't happen on the current map ([Guild Territory and Sieges](Guild-Territory-and-Sieges)).
