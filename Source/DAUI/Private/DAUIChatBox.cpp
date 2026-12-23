@@ -165,6 +165,13 @@ void UDAUIChatBox::BindChat(UDAChatComponent* Chat)
 	BoundChat = Chat;
 	Chat->OnChatMessage.AddDynamic(this, &UDAUIChatBox::HandleMessage);
 	Chat->OnChatResult.AddDynamic(this, &UDAUIChatBox::HandleResult);
+	// Guild refusals have no window of their own yet, so the chat box says why an action was refused.
+	const ADAPlayerState* State = GetOwningPlayerState<ADAPlayerState>();
+	if (UDAGuildComponent* Guild = State ? State->GetGuildComponent() : nullptr)
+	{
+		Guild->OnGuildResult.AddUniqueDynamic(this, &UDAUIChatBox::HandleGuildResult);
+		BoundGuild = Guild;
+	}
 	RebuildLines();
 }
 
@@ -176,6 +183,11 @@ void UDAUIChatBox::UnbindChat()
 		Chat->OnChatResult.RemoveDynamic(this, &UDAUIChatBox::HandleResult);
 	}
 	BoundChat = nullptr;
+	if (UDAGuildComponent* Guild = BoundGuild.Get())
+	{
+		Guild->OnGuildResult.RemoveDynamic(this, &UDAUIChatBox::HandleGuildResult);
+	}
+	BoundGuild = nullptr;
 }
 
 void UDAUIChatBox::OpenInput(const FString& Prefill)
@@ -381,6 +393,53 @@ void UDAUIChatBox::HandleResult(EDAChatChannel Channel, EDAChatResult Result)
 	if (Result != EDAChatResult::Ok)
 	{
 		Notice(DAChatCommands::DescribeResult(Result).ToString());
+	}
+}
+
+namespace DAUIChatGuildText
+{
+	FText Describe(EDAGuildResult Result)
+	{
+		switch (Result)
+		{
+		case EDAGuildResult::Ok: return FText::GetEmpty();
+		case EDAGuildResult::InvalidPlayer: return LOCTEXT("GuildInvalidPlayer", "That player can't be found.");
+		case EDAGuildResult::AlreadyInGuild: return LOCTEXT("GuildAlreadyIn", "Leave your guild first.");
+		case EDAGuildResult::NotInGuild: return LOCTEXT("GuildNotIn", "You aren't in a guild.");
+		case EDAGuildResult::NoSuchGuild: return LOCTEXT("GuildNoSuch", "That guild no longer exists.");
+		case EDAGuildResult::NameInvalid: return LOCTEXT("GuildNameInvalid", "That guild name can't be used. Try another.");
+		case EDAGuildResult::NameTaken: return LOCTEXT("GuildNameTaken", "Another guild already has that name.");
+		case EDAGuildResult::TagInvalid: return LOCTEXT("GuildTagInvalid", "That guild tag can't be used. Try a short one in letters.");
+		case EDAGuildResult::TagTaken: return LOCTEXT("GuildTagTaken", "Another guild already has that tag.");
+		case EDAGuildResult::RankTooLow: return LOCTEXT("GuildRankTooLow", "Your guild rank is too low for that.");
+		case EDAGuildResult::TargetNotInGuild: return LOCTEXT("GuildTargetNotIn", "They aren't in your guild.");
+		case EDAGuildResult::TargetOutranks: return LOCTEXT("GuildTargetOutranks", "They rank too high for you to do that.");
+		case EDAGuildResult::GuildFull: return LOCTEXT("GuildFull", "The guild is full.");
+		case EDAGuildResult::NoInvite: return LOCTEXT("GuildNoInvite", "You have no invite from that guild.");
+		case EDAGuildResult::InviteExpired: return LOCTEXT("GuildInviteExpired", "That guild invite has run out.");
+		case EDAGuildResult::AlreadyInvited: return LOCTEXT("GuildAlreadyInvited", "They already have an invite from your guild.");
+		case EDAGuildResult::TooManyInvites: return LOCTEXT("GuildTooManyInvites", "They have too many guild invites waiting.");
+		case EDAGuildResult::JoinCooldown: return LOCTEXT("GuildJoinCooldown", "You left a guild recently. Wait a while before joining another.");
+		case EDAGuildResult::LeaderMustTransfer: return LOCTEXT("GuildLeaderMustTransfer", "Hand the leadership to someone else before you leave.");
+		case EDAGuildResult::InvalidRank: return LOCTEXT("GuildInvalidRank", "That rank can't be given.");
+		case EDAGuildResult::InvalidAmount: return LOCTEXT("GuildInvalidAmount", "That amount can't be moved.");
+		case EDAGuildResult::NotEnoughTreasury: return LOCTEXT("GuildNotEnoughTreasury", "The guild treasury doesn't hold that much.");
+		case EDAGuildResult::NoCoinBank: return LOCTEXT("GuildNoCoinBank", "The guild treasury is closed on this server.");
+		case EDAGuildResult::CoinTransferFailed: return LOCTEXT("GuildCoinTransferFailed", "The coin couldn't be moved. Nothing changed.");
+		case EDAGuildResult::SiegeLocked: return LOCTEXT("GuildSiegeLocked", "Not while your guild is in a siege.");
+		case EDAGuildResult::RateLimited: return LOCTEXT("GuildRateLimited", "Slow down a moment.");
+		case EDAGuildResult::SaveNotReady: return LOCTEXT("GuildSaveNotReady", "Your character isn't saved yet, so no coin can move. Try again shortly.");
+		case EDAGuildResult::TreasuryNotEmpty: return LOCTEXT("GuildTreasuryNotEmpty", "The guild treasury still holds coin. Withdraw it before the guild can disband.");
+		default: return LOCTEXT("GuildRefused", "The server refused that guild action.");
+		}
+	}
+}
+
+void UDAUIChatBox::HandleGuildResult(EDAGuildAction Action, EDAGuildResult Result)
+{
+	if (Result != EDAGuildResult::Ok)
+	{
+		Notice(DAUIChatGuildText::Describe(Result).ToString());
 	}
 }
 

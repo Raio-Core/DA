@@ -67,8 +67,8 @@ struct DAGAMEPLAY_API FDAGuildRoster
 	EDAGuildResult DeclineInvite(const FDAPlayerKey& Invitee, const FDAGuildId& Guild);
 
 	/**
-	 * Player leaves. A leader can leave only as the last member (which disbands the guild, unless siege locked);
-	 * otherwise they must hand over first. Starts the join cooldown.
+	 * Player leaves. A leader can leave only as the last member (which disbands the guild, unless siege locked or the
+	 * treasury still holds coin); otherwise they must hand over first. Starts the join cooldown.
 	 */
 	EDAGuildResult Leave(const FDAPlayerKey& Player, int64 Now, const FDAGuildRules& Rules, FDAGuildId* OutDisbanded = nullptr);
 
@@ -84,7 +84,10 @@ struct DAGAMEPLAY_API FDAGuildRoster
 	/** The leader hands leadership to another member and becomes an Officer. */
 	EDAGuildResult TransferLeadership(const FDAPlayerKey& Leader, const FDAPlayerKey& NewLeader);
 
-	/** The leader disbands the guild. Refused while siege locked. Every member gets the join cooldown. */
+	/**
+	 * The leader disbands the guild. Refused while siege locked, and while the treasury holds coin (TreasuryNotEmpty:
+	 * withdraw it first, so coin never disappears with a guild). Every member gets the join cooldown.
+	 */
 	EDAGuildResult Disband(const FDAPlayerKey& Leader, int64 Now, const FDAGuildRules& Rules, FDAGuildId* OutDisbanded = nullptr);
 
 	/** Coins arrive in the treasury (already taken from a player through the coin bank, or an admin grant). */

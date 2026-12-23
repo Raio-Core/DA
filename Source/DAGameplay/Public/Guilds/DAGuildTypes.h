@@ -73,6 +73,8 @@ enum class EDAGuildResult : uint8
 	ServerError,
 	/** The player's own save isn't loaded or isn't kept (load failed, second login, session-only ID): no coin moves. */
 	SaveNotReady,
+	/** The guild still holds coin: the leader withdraws it before the guild can disband, so no coin vanishes. */
+	TreasuryNotEmpty,
 };
 
 /** Every tunable number for guilds, as plain data so the rules are testable without a world. Placeholders until playtests. */
