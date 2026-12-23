@@ -3,6 +3,9 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Curves/CurveFloat.h"
+#include "Engine/DataAsset.h"
+#include "Engine/DataTable.h"
 #include "Engine/HitResult.h"
 #include "Engine/NetSerialization.h"
 #include "Items/DAWeaponTypes.h"
@@ -129,7 +132,14 @@ struct DAGAMEPLAY_API FDAShakeTierSettings
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Shake", meta = (ClampMin = "0.1", UIMax = "40.0", Units = "Hz"))
 	float Frequency = 18.f;
 
-	/** A camera shake asset to play instead of the numbers above. */
+	/**
+	 * Strength over the shake's life: 0 to 1 across is start to end, 1 up is the full turn and movement above.
+	 * No keys = strong at once, then a smooth fade.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Shake")
+	FRuntimeFloatCurve StrengthOverTime;
+
+	/** A camera shake asset to play instead of the values above. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Shake")
 	TSoftClassPtr<UCameraShakeBase> CustomShake;
 };
@@ -141,8 +151,8 @@ struct DAGAMEPLAY_API FDAWeaponFeedback
 	GENERATED_BODY()
 
 	FDAWeaponFeedback() = default;
-	FDAWeaponFeedback(EDAShakeTier InLight, EDAShakeTier InHeavy, float InLightStop, float InHeavyStop, bool bInMetal)
-		: LightShake(InLight), HeavyShake(InHeavy), LightHitStop(InLightStop), HeavyHitStop(InHeavyStop), bMetal(bInMetal)
+	FDAWeaponFeedback(EDAShakeTier InLight, EDAShakeTier InHeavy, float InLightWeight, float InHeavyWeight, bool bInMetal)
+		: LightShake(InLight), HeavyShake(InHeavy), LightWeight(InLightWeight), HeavyWeight(InHeavyWeight), bMetal(bInMetal)
 	{
 	}
 
@@ -154,12 +164,16 @@ struct DAGAMEPLAY_API FDAWeaponFeedback
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
 	EDAShakeTier HeavyShake = EDAShakeTier::Medium;
 
-	/** Seconds the fighters freeze when a light attack lands. 0 = no hit stop. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon", meta = (ClampMin = "0.0", ClampMax = "0.5", Units = "s"))
-	float LightHitStop = 0.05f;
+	/** Off = blows of this weapon never freeze anyone. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
+	bool bHitStop = true;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon", meta = (ClampMin = "0.0", ClampMax = "0.5", Units = "s"))
-	float HeavyHitStop = 0.07f;
+	/** How weighty a light attack is, for hit stop: 0 = the lightest blow there is, 1 = the heaviest. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon", meta = (EditCondition = "bHitStop", ClampMin = "0.0", ClampMax = "1.0"))
+	float LightWeight = 0.3f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon", meta = (EditCondition = "bHitStop", ClampMin = "0.0", ClampMax = "1.0"))
+	float HeavyWeight = 0.65f;
 
 	/** Rings and sparks on a guard or on mail and plate. Off = it thuds. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weapon")
@@ -188,8 +202,25 @@ struct DAGAMEPLAY_API FDADamageNumberStyle
 	EDADamageNumberMotion Motion = EDADamageNumberMotion::Rise;
 };
 
+/** A row of the damage number table. The row's name is the damage type as the code spells it (Slash, Pierce...), or Other. */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDADamageNumberRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Damage Number")
+	FLinearColor Colour = FLinearColor(0.9f, 0.9f, 0.9f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Damage Number", meta = (ClampMin = "0.1", UIMax = "3.0"))
+	float SizeScale = 1.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Damage Number")
+	EDADamageNumberMotion Motion = EDADamageNumberMotion::Rise;
+};
+
 /**
- * What players see, hear and feel when a blow lands: Project Settings > Game > DarkAge Combat > Feedback.
+ * What players see, hear and feel when a blow lands. Edited on a UDACombatFeedbackDataAsset, or in Project Settings >
+ * Game > DarkAge Combat > Feedback while there is no asset.
  * None of it changes a fight. Read it through Get().
  */
 USTRUCT(BlueprintType)
@@ -199,6 +230,7 @@ struct DAGAMEPLAY_API FDACombatFeedbackSettings
 
 	FDACombatFeedbackSettings();
 
+	/** The values of the feedback asset named in Project Settings, or the project settings' own if there is none. Game thread only. */
 	static const FDACombatFeedbackSettings& Get();
 
 	/** Off = the server sends no feedback at all: no effects, shake, hit stop or numbers. */
@@ -283,7 +315,7 @@ struct DAGAMEPLAY_API FDACombatFeedbackSettings
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Sound", meta = (ClampMin = "0.0", ClampMax = "0.5"))
 	float PitchVariation = 0.08f;
 
-	// ---- Per weapon: shake tier, hit stop, metal ----
+	// ---- Per weapon: shake tier, weight, metal ----
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Weapons")
 	FDAWeaponFeedback Unarmed;
@@ -358,7 +390,27 @@ struct DAGAMEPLAY_API FDACombatFeedbackSettings
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Hit Stop")
 	bool bHitStop = true;
 
-	/** Multiplies every weapon's hit stop. */
+	/** Freeze of the lightest blow that lands. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Hit Stop", meta = (EditCondition = "bHitStop", ClampMin = "0.0", ClampMax = "0.5", Units = "s"))
+	float LightestHitStop = 0.06f;
+
+	/** Freeze of the heaviest. Blows in between are placed by their weight. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Hit Stop", meta = (EditCondition = "bHitStop", ClampMin = "0.0", ClampMax = "0.5", Units = "s"))
+	float HeaviestHitStop = 0.12f;
+
+	/** Freeze of a critical hit, whatever its weight. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Hit Stop", meta = (EditCondition = "bHitStop", ClampMin = "0.0", ClampMax = "0.5", Units = "s"))
+	float CriticalHitStop = 0.18f;
+
+	/** How much of a blow's weight is the damage it did; the rest is the weapon's own weight. 0 = weapon only, 1 = damage only. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Hit Stop", meta = (EditCondition = "bHitStop", ClampMin = "0.0", ClampMax = "1.0"))
+	float DamageShareOfWeight = 0.5f;
+
+	/** Damage worth this share of the target's full health weighs the most. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Hit Stop", meta = (EditCondition = "bHitStop", ClampMin = "0.01", ClampMax = "1.0"))
+	float HeaviestDamageHealthShare = 0.25f;
+
+	/** Multiplies every hit stop. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Hit Stop", meta = (EditCondition = "bHitStop", ClampMin = "0.0", UIMax = "3.0"))
 	float HitStopScale = 1.f;
 
@@ -368,7 +420,7 @@ struct DAGAMEPLAY_API FDACombatFeedbackSettings
 
 	/** Longest a fighter stays frozen when several blows land together. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Hit Stop", meta = (EditCondition = "bHitStop", ClampMin = "0.0", ClampMax = "1.0", Units = "s"))
-	float MaxHitStop = 0.12f;
+	float MaxHitStop = 0.18f;
 
 	/** Animation speed while frozen. 0 = a dead stop. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Hit Stop", meta = (EditCondition = "bHitStop", ClampMin = "0.0", ClampMax = "1.0"))
@@ -402,6 +454,10 @@ struct DAGAMEPLAY_API FDACombatFeedbackSettings
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Damage Numbers", meta = (EditCondition = "bDamageNumbers", ClampMin = "1", UIMax = "100"))
 	int32 MaxNumbers = 30;
 
+	/** Colour, size and motion per damage type, one row each. A type with no row, or no table at all, uses the styles below. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Damage Numbers", meta = (EditCondition = "bDamageNumbers", RequiredAssetDataTags = "RowStructure=/Script/DAGameplay.DADamageNumberRow"))
+	TSoftObjectPtr<UDataTable> DamageNumberTable;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Damage Numbers", meta = (EditCondition = "bDamageNumbers"))
 	FDADamageNumberStyle SlashNumber = FDADamageNumberStyle(FLinearColor(1.f, 0.9f, 0.75f), EDADamageNumberMotion::Arc);
 
@@ -425,21 +481,41 @@ struct DAGAMEPLAY_API FDACombatFeedbackSettings
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Damage Numbers", meta = (EditCondition = "bDamageNumbers && bRecolourDamageTaken"))
 	FLinearColor TakenColour = FLinearColor(1.f, 0.18f, 0.12f);
 
-	/** Critical hits the player deals are shown in CriticalColour, whatever their type. */
+	/** Critical hits the player deals are shown in CriticalColour, whatever their type. Off = they keep their type's colour and stand out by size. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Damage Numbers", meta = (EditCondition = "bDamageNumbers"))
-	bool bRecolourCriticals = true;
+	bool bRecolourCriticals = false;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Damage Numbers", meta = (EditCondition = "bDamageNumbers && bRecolourCriticals"))
 	FLinearColor CriticalColour = FLinearColor(1.f, 0.55f, 0.05f);
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Damage Numbers", meta = (EditCondition = "bDamageNumbers", ClampMin = "0.1", UIMax = "3.0"))
-	float CriticalSizeScale = 1.5f;
+	/** How fast a critical's number grows with its damage multiplier. 1 = a x1.5 critical is 1.5 times as big; 0 = always the least size. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Damage Numbers", meta = (EditCondition = "bDamageNumbers", ClampMin = "0.0", UIMax = "3.0"))
+	float CriticalSizeGrowth = 1.f;
+
+	/** Least and most a critical's number is enlarged. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Damage Numbers", meta = (EditCondition = "bDamageNumbers", ClampMin = "0.1", UIMax = "5.0"))
+	float MinCriticalSizeScale = 1.25f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Damage Numbers", meta = (EditCondition = "bDamageNumbers", ClampMin = "0.1", UIMax = "5.0"))
+	float MaxCriticalSizeScale = 2.5f;
 
 	const FDAFeedbackEffect& GetEffect(EDAFeedbackEffect Which) const;
 	/** Null for None. */
 	const FDAShakeTierSettings* GetShake(EDAShakeTier Tier) const;
 	const FDAWeaponFeedback& GetWeapon(const TOptional<EDAWeaponKind>& Kind) const;
-	const FDADamageNumberStyle& GetNumberStyle(const TOptional<EDADamageType>& Type) const;
+	/** From DamageNumberTable if it is loaded and has the type's row, otherwise from the styles above. */
+	FDADamageNumberStyle GetNumberStyle(const TOptional<EDADamageType>& Type) const;
+};
+
+/** Hit feedback as an asset, so it can be tuned in the editor and swapped whole. Named in Project Settings > DarkAge Combat. */
+UCLASS(BlueprintType)
+class DAGAMEPLAY_API UDACombatFeedbackDataAsset : public UDataAsset
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Feedback", meta = (ShowOnlyInnerProperties))
+	FDACombatFeedbackSettings Settings;
 };
 
 /** One hit as the server describes it to a player near enough to see it. */
@@ -492,6 +568,14 @@ struct DAGAMEPLAY_API FDAHitFeedback
 	UPROPERTY(BlueprintReadOnly, Category = "Hit Feedback")
 	bool bCritical = false;
 
+	/** What the critical multiplied the damage by, before armour. 1 if it wasn't one. */
+	UPROPERTY(BlueprintReadOnly, Category = "Hit Feedback")
+	float CriticalMultiplier = 1.f;
+
+	/** Damage dealt as a percentage of the target's full health, up to 100. Sent only to players who see this hit's hit stop. */
+	UPROPERTY(BlueprintReadOnly, Category = "Hit Feedback")
+	uint8 HealthPercent = 0;
+
 	/** The weapon rings on a guard. */
 	UPROPERTY(BlueprintReadOnly, Category = "Hit Feedback")
 	bool bMetal = false;
@@ -523,14 +607,23 @@ struct DAGAMEPLAY_API FDACombatFeedbackRules
 	/** Share of the shake one player feels. Distance: from them to the hit. */
 	static float ShakeScale(const FDAHitFeedback& Hit, bool bIsTarget, bool bIsAttacker, float Distance, const FDACombatFeedbackSettings& Settings);
 
-	/** Offset of a decaying shake at Elapsed seconds, from -1 to 1 on each axis. Zero once Duration is over. */
-	static FVector ShakeOffset(float Elapsed, float Duration, float Frequency);
+	/** How strong a shake still is at Elapsed seconds: its StrengthOverTime. 0 once its Duration is over. */
+	static float ShakeStrength(float Elapsed, const FDAShakeTierSettings& Tier);
+
+	/** Offset of a shake at Elapsed seconds, from -1 to 1 on each axis times ShakeStrength. */
+	static FVector ShakeOffset(float Elapsed, const FDAShakeTierSettings& Tier);
+
+	/** How weighty a blow was, 0 to 1: part the weapon, part the damage done. */
+	static float BlowWeight(const FDAHitFeedback& Hit, const FDACombatFeedbackSettings& Settings);
 
 	/** Seconds both fighters freeze. 0 for anything but a melee blow that met someone. */
 	static float HitStopSeconds(const FDAHitFeedback& Hit, const FDACombatFeedbackSettings& Settings);
 
 	/** When a fighter frozen since Start, until End, thaws after another blow at Now. Never later than MaxHitStop after Start. */
 	static double ExtendHitStop(double Start, double End, double Now, float Seconds, float MaxSeconds);
+
+	/** How much a critical that multiplied its damage by Multiplier enlarges the number. */
+	static float CriticalSize(float Multiplier, const FDACombatFeedbackSettings& Settings);
 
 	/** bTaken: the player looking at it is the one who was hit. */
 	static FDADamageNumberStyle NumberStyle(const FDAHitFeedback& Hit, bool bTaken, const FDACombatFeedbackSettings& Settings);
@@ -551,7 +644,7 @@ struct DAGAMEPLAY_API FDACombatFeedback
 {
 	/** Called by FDACombatHits::ServerApply for every hit; don't call it for a hit that went through there. */
 	static void ServerSendHit(const UAbilitySystemComponent& SourceASC, const UAbilitySystemComponent& TargetASC,
-		const FDACombatHit& Hit, EDACombatHitOutcome Outcome, float Damage, bool bCritical);
+		const FDACombatHit& Hit, EDACombatHitOutcome Outcome, float Damage, bool bCritical, float CriticalMultiplier);
 
 	/** A blow met the world at Location instead of a body. Weapon unset = no weapon class. */
 	static void ServerSendGround(AActor* Attacker, const FVector& Location, const FVector& Normal,

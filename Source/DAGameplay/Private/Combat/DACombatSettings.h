@@ -24,7 +24,12 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Combat", meta = (ShowOnlyInnerProperties))
 	FDACombatTuningSettings Tuning;
 
-	/** Effects, sounds, camera shake, hit stop and damage numbers. None of it changes a fight. */
+	/** Hit feedback values as an asset. If it exists it replaces every value under Feedback below. */
+	UPROPERTY(Config, EditAnywhere, Category = "Feedback")
+	TSoftObjectPtr<UDACombatFeedbackDataAsset> FeedbackAsset =
+		TSoftObjectPtr<UDACombatFeedbackDataAsset>(FSoftObjectPath(TEXT("/Game/DarkAge/Combat/DA_CombatFeedback.DA_CombatFeedback")));
+
+	/** Effects, sounds, camera shake, hit stop and damage numbers, used while FeedbackAsset is empty or missing. None of it changes a fight. */
 	UPROPERTY(Config, EditAnywhere, Category = "Feedback", meta = (ShowOnlyInnerProperties))
 	FDACombatFeedbackSettings Feedback;
 };

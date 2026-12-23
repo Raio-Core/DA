@@ -78,6 +78,7 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 	float DamageReduction = 0.f;
 	ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(DamageStatics().DamageReductionDef, EvalParams, DamageReduction);
 
+	float CriticalMultiplier = 1.f;
 	bool bCritical = FMath::FRandRange(0.f, 100.f) < FMath::Clamp(CritChance, 0.f, 100.f);
 	if (UDADiceSubsystem* Dice = UDADiceSubsystem::Get(ExecutionParams.GetTargetAbilitySystemComponent()
 		? ExecutionParams.GetTargetAbilitySystemComponent()->GetAvatarActor() : nullptr))
@@ -90,7 +91,7 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 			if (AttackRoll.bCriticalSuccess)
 			{
 				bCritical = true;
-				Damage *= 1.25f;
+				CriticalMultiplier = 1.25f;
 			}
 			else if (AttackRoll.bCriticalFailure)
 			{
@@ -106,11 +107,13 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 	}
 	if (bCritical)
 	{
-		Damage *= 1.f + FMath::Max(CritDamage, 0.f) / 100.f;
+		CriticalMultiplier *= 1.f + FMath::Max(CritDamage, 0.f) / 100.f;
+		Damage *= CriticalMultiplier;
 	}
 	if (FDAGameplayEffectContext* Context = FDAGameplayEffectContext::Get(Spec.GetContext()))
 	{
 		Context->SetIsCriticalHit(bCritical);
+		Context->SetCriticalMultiplier(CriticalMultiplier);
 	}
 
 	// Weapon against armour: the blow's damage type (a dynamic asset tag on the spec) against the target's heaviest

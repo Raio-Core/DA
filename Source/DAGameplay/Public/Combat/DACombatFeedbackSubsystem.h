@@ -3,31 +3,14 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Camera/CameraModifier.h"
 #include "Combat/DACombatFeedback.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DACombatFeedbackSubsystem.generated.h"
 
 class APlayerController;
+class UCameraShakeBase;
 class USkeletalMeshComponent;
 struct FStreamableHandle;
-
-/** The player's hit shake. One at a time: a new blow takes over only if it is stronger than what is left of the last. */
-UCLASS()
-class DAGAMEPLAY_API UDAHitShakeModifier : public UCameraModifier
-{
-	GENERATED_BODY()
-
-public:
-	void Shake(const FDAShakeTierSettings& Tier, float Scale);
-
-	virtual bool ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutPOV) override;
-
-private:
-	FDAShakeTierSettings Active;
-	float ActiveScale = 0.f;
-	float Elapsed = 0.f;
-};
 
 /** Plays hits on this machine: effects, sound, camera shake and hit stop. Never exists on a dedicated server. */
 UCLASS()
@@ -72,4 +55,10 @@ private:
 	TArray<TSharedPtr<FStreamableHandle>> Loads;
 	TArray<FFrozenBody> Frozen;
 	float PlayerShakeScale = 1.f;
+
+	/** The hit shake under way. One at a time: a new blow takes over only if it is stronger than what is left of the last. */
+	TWeakObjectPtr<UCameraShakeBase> Shake;
+	EDAShakeTier ShakeTier = EDAShakeTier::None;
+	float ShakeScale = 0.f;
+	double ShakeStart = 0.0;
 };
