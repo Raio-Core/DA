@@ -73,6 +73,17 @@ check("doors reachable", not doors, doors or "%d doors, highest step %.2f m" % (
 buried = [(n, round(min(h.z - ground.height(*c) for c in corners(h)), 2)) for n, h in enumerate(place.homes) if min(h.z - ground.height(*c) for c in corners(h)) < 0.0]
 check("no ground through a floor", not buried, buried or "every floor is above the ground under it")
 
+# Bell
+spot, plan = place.bell, town.BUILDINGS["bell"]
+hang = spot.z - ground.height(spot.r, spot.d) - plan["mesh_height"]
+near = min(town.nearest(s, spot.r, spot.d, closed=True)[0] for s in shapes)
+check("bell clear of the ground", 0.9 <= hang <= 2.6, "%.1f m under it" % hang)
+check("room to gather at the bell", near >= plan["gather_to"] and not town.in_garden(spot.r, spot.d, 100.0 * plan["gather_from"]), "nearest house %.1f m away, people stand up to %.0f m out" % (near, plan["gather_to"]))
+kit = [(0, 0), (0, -350), (400, 0), (-400, 0), (0, 400), (250, 250), (-250, -250), (-250, 250), (220, 220)]     # SpawnSettlementKit and the job board, cm from the square
+(cx, cy), (bx, by) = town.to_world(*town.SQUARE), town.to_world(spot.r, spot.d)
+free = min(math.hypot(cx + x - bx, cy + y - by) / 100.0 for x, y in kit) - plan["frame_width"] / 2 - plan["incense_gap"]
+check("bell clear of the square's stations", free >= 2.0, "%.1f m between them" % free)
+
 # Plots
 grounds = [corners(p) for p in place.plots]
 crossed = [(town.PLOTS[a]["id"], what) for a, p in enumerate(grounds) for what, others in (("house", shapes), ("plot", grounds[:a])) for o in others if apart(p, o) < 1.5]
