@@ -311,7 +311,7 @@ bool FDAHaggleBookTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAShopMarkedCopyTest, "DA.Livelihoods.Shop.MarkedCopiesKeepTheirMark", DALivelihoodTests::Flags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAShopMarkedCopyTest, "DA.Livelihoods.Shop.MarkedCopiesKeepTheirQuality", DALivelihoodTests::Flags)
 bool FDAShopMarkedCopyTest::RunTest(const FString& Parameters)
 {
 	const FName Axe(TEXT("Item_Axe"));
@@ -349,11 +349,13 @@ bool FDAShopMarkedCopyTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
+	const FDAItemProvenance SoldOn = FDAItemProvenanceRules::SoldOnByTrader(Marked.Provenance);
+	TestTrue(TEXT("Listed under the mark the buyer gets"), Entries[0].CopiesForSale[0].Mark.MakerName == SoldOn.MakerName && Entries[0].CopiesForSale[0].Mark.InstanceId == Copy);
 	const int64 Asks = Entries[0].CopiesForSale[0].Price;
 	TestTrue(TEXT("They ask more than they paid"), Asks > Pays);
 	TestTrue(TEXT("Bought back"), FDAShopLogic::PlayerBuys(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, Axe, 1, 40, false, Asks, Total, 0, Copy) == EDAShopResult::Ok);
 	const int32 Held = F.PlayerBag.FindMarkedCopy(Axe, Copy);
-	TestTrue(TEXT("Mark and all"), Held != INDEX_NONE && F.PlayerBag.Slots[Held].Provenance == Marked.Provenance);
+	TestTrue(TEXT("The same axe, under the mark a trader leaves"), Held != INDEX_NONE && F.PlayerBag.Slots[Held].Provenance == SoldOn);
 	TestEqual(TEXT("Coin only changed hands"), F.TotalCoins(), Before);
 	return true;
 }

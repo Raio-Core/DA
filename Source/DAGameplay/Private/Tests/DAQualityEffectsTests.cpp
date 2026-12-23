@@ -8,6 +8,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Crafting/DACraftingSettings.h"
 #include "Crafting/DAQualityEffects.h"
 #include "Economy/DACoinPurse.h"
 #include "Items/DAEquipment.h"
@@ -127,6 +128,47 @@ bool FDAQualityMultiplierTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAQualityTraderMarkTest, "DA.Gameplay.Items.QualityEffects.TradersStripTheMaker", QualityTestFlags)
+bool FDAQualityTraderMarkTest::RunTest(const FString& Parameters)
+{
+	FDAItemProvenance Mark = MakeMark(EDACraftQualityTier::Fine);
+	FDAProvenanceEvent& Taken = Mark.History.AddDefaulted_GetRef();
+	Taken.Kind = EDAProvenanceEventKind::TakenFromFallen;
+	Taken.ActorName = TEXT("Wulf");
+
+	FDAMakersMarkRules Rules;
+	Rules.bTradersStripMarks = true;
+	const FDAItemProvenance Stripped = FDAItemProvenanceRules::SoldOnByTrader(Mark, Rules);
+	TestTrue(TEXT("Maker, account, place, date and history are gone"), Stripped.MakerName.IsEmpty() && Stripped.MakerKey.IsEmpty()
+		&& Stripped.Origin.IsNone() && Stripped.CraftedAtUnixSeconds == 0 && Stripped.History.IsEmpty());
+	TestTrue(TEXT("Still the same item"), Stripped.IsSet() && Stripped.InstanceId == Mark.InstanceId);
+	TestTrue(TEXT("Still of its quality"), Stripped.bRated && Stripped.Quality == EDACraftQualityTier::Fine);
+	const FDAQualityEffects Effects;
+	TestEqual(TEXT("Worth the same"), Effects.PriceToAsk(100, Stripped), Effects.PriceToAsk(100, Mark));
+	TestFalse(TEXT("An unmarked item stays unmarked"), FDAItemProvenanceRules::SoldOnByTrader(FDAItemProvenance(), Rules).IsSet());
+
+	Rules.bTradersStripMarks = false;
+	TestTrue(TEXT("Switched off, the whole mark stays"), FDAItemProvenanceRules::SoldOnByTrader(Mark, Rules) == Mark);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAQualityTableTest, "DA.Gameplay.Items.QualityEffects.TableReplacesTheSettings", QualityTestFlags)
+bool FDAQualityTableTest::RunTest(const FString& Parameters)
+{
+	const TStrongObjectPtr<UDACraftingSettings> Settings(NewObject<UDACraftingSettings>(GetTransientPackage(), NAME_None, RF_Transient));
+	Settings->QualityTable.Reset();
+	Settings->QualityEffects.Price.Fine = 1.5f;
+	TestEqual(TEXT("No table: the values in the settings"), Settings->ResolveQualityEffects().Price.Fine, 1.5f);
+
+	const TStrongObjectPtr<UDAQualityEffectsTable> Table(NewObject<UDAQualityEffectsTable>(GetTransientPackage(), NAME_None, RF_Transient));
+	Table->Effects.Price.Fine = 3.f;
+	Settings->QualityTable = Table.Get();
+	TestEqual(TEXT("The table's values"), Settings->ResolveQualityEffects().Price.Fine, 3.f);
+	Table->Effects.Price.Fine = 4.f;
+	TestEqual(TEXT("An edit counts at once"), Settings->ResolveQualityEffects().Price.Fine, 4.f);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAQualityArmourTest, "DA.Gameplay.Items.QualityEffects.ArmourIsAveragedOverTheBody", QualityTestFlags)
 bool FDAQualityArmourTest::RunTest(const FString& Parameters)
 {
@@ -176,7 +218,7 @@ bool FDAQualityRepairTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAQualityMerchantTest, "DA.Gameplay.Items.QualityEffects.MerchantKeepsTheMark", QualityTestFlags)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAQualityMerchantTest, "DA.Gameplay.Items.QualityEffects.MerchantKeepsTheCopy", QualityTestFlags)
 bool FDAQualityMerchantTest::RunTest(const FString& Parameters)
 {
 	const FQualityCatalog Catalog;
@@ -243,7 +285,8 @@ bool FDAQualityMerchantTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Nothing paid"), Coins, BeforePlain);
 	TestEqual(TEXT("Buys"), FDAMerchantLogic::PlayerBuys(Catalog, Rules, Reopened, 0, 1, Asks, Bag, Coins, Total, Mark.InstanceId), EDAMerchantResult::Ok);
 	const int32 Held = Bag.FindMarkedCopy(Sword, Mark.InstanceId);
-	TestTrue(TEXT("The very same item"), Held != INDEX_NONE && Bag.Slots[Held].Provenance == Mark);
+	TestTrue(TEXT("The very same item, under the mark a trader leaves"), Held != INDEX_NONE && Bag.Slots[Held].Provenance == FDAItemProvenanceRules::SoldOnByTrader(Mark));
+	TestEqual(TEXT("Its quality still counts"), Effects.PriceToPay(20, FDAItemProvenanceRules::SoldOnByTrader(Mark)), Pays);
 	TestTrue(TEXT("Selling and buying back costs coin"), Coins < 1000);
 	TestEqual(TEXT("It can't be bought twice"), FDAMerchantLogic::PlayerBuys(Catalog, Rules, Reopened, 0, 1, Asks, Bag, Coins, Total, Mark.InstanceId), EDAMerchantResult::OutOfStock);
 

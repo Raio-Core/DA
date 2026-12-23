@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/DataAsset.h"
 #include "World/DAFableRenownAndCraftQuality.h"
 #include "DAQualityEffects.generated.h"
 
@@ -39,7 +40,8 @@ struct DAGAMEPLAY_API FDAQualityCurve
 };
 
 /**
- * What the quality of crafted gear changes. Edited in Project Settings > DarkAge Crafting > Quality Effects.
+ * What the quality of crafted gear changes. Edited in a UDAQualityEffectsTable picked in Project Settings > DarkAge Crafting >
+ * Quality Table, or in Quality Effects there while no table is picked.
  *
  * An item with no maker's mark, or one made with quality rolls switched off, counts as 1 everywhere: it is exactly what
  * its item definition says. Nothing is stored on the item but its tier, so a change here applies to gear already made.
@@ -50,7 +52,7 @@ struct DAGAMEPLAY_API FDAQualityEffects
 {
 	GENERATED_BODY()
 
-	/** The values in Project Settings. */
+	/** The values in use: the Quality Table's, or the ones in Project Settings without one. Game thread only. */
 	static const FDAQualityEffects& Get();
 
 	/** Off = quality is only a word on the tooltip. */
@@ -88,4 +90,19 @@ struct DAGAMEPLAY_API FDAQualityEffects
 
 	/** What a trader asks for this copy: rounded up. 0 (not sold) stays 0. */
 	int64 PriceToAsk(int64 BasePrice, const FDAItemProvenance& Mark) const;
+};
+
+/**
+ * The quality multipliers as an asset: one row per stat, one column per tier. Make one with Miscellaneous > Data Asset
+ * anywhere under Content/DarkAge (it is always cooked from there) and pick it in Project Settings > DarkAge Crafting >
+ * Quality Table. Edits apply at once, in a running game too.
+ */
+UCLASS(BlueprintType, meta = (DisplayName = "DarkAge Quality Effects Table"))
+class DAGAMEPLAY_API UDAQualityEffectsTable : public UPrimaryDataAsset
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Quality Effects", meta = (ShowOnlyInnerProperties))
+	FDAQualityEffects Effects;
 };

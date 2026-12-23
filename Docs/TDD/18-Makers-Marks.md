@@ -32,13 +32,20 @@ makes an unmarked item.
 |---|---|---|
 | Mark Crafted Gear | on | Off: new gear has no mark, and so no quality. Existing marks stay. |
 | Record Plunder | on | Adds the line for gear taken from remains. |
+| Traders Strip Marks | on | Gear a merchant or NPC shop sells on loses its maker, place, date and history. Its quality stays. |
 | History Lines | 4 | How many lines an item keeps, 0 to 16. The oldest falls off. |
 | Settlement Reach | 1.25 | How far out still counts as "made in" a settlement, times its radius. 0 never names a place. |
 
 ## What quality does
 
-**Project Settings > Game > DarkAge Crafting > Quality Effects** (`FDAQualityEffects`). One multiplier per tier and stat. The
-tiers are the four the craft roll gives (Standard reads "Sound" to players). The numbers are proposals.
+One multiplier per tier and stat (`FDAQualityEffects`), from the first of these that is there:
+
+1. A **Quality Effects Table** asset (`UDAQualityEffectsTable`), picked in **Project Settings > Game > DarkAge Crafting > Quality
+   Table**. To make one: Content Browser > Miscellaneous > Data Asset, under `Content/DarkAge` so that it is always cooked. It
+   starts with the numbers below, and edits apply at once.
+2. **Quality Effects** on the same settings page.
+
+The tiers are the four the craft roll gives (Standard reads "Sound" to players). The numbers are proposals.
 
 | Setting | Crude | Sound | Fine | Masterwork | |
 |---|---|---|---|---|---|
@@ -53,8 +60,10 @@ kept on the item, so a change applies to gear already made. Server and clients m
 
 ## Trading
 
-- **Merchants and NPC shops** sell plain goods by count, and each marked copy on its own row with its mark and its price. A
+- **Merchants and NPC shops** sell plain goods by count, and each marked copy on its own row with its price. A
   request names the copy by `InstanceId` (`Copy`); without one, the server never touches a marked item.
+- What they sell on reads "by an unknown hand", even to its maker buying it back (`FDAItemProvenanceRules::SoldOnByTrader`). The
+  shelf keeps the whole mark until then, so switching Traders Strip Marks off brings it back for goods not yet sold.
 - A merchant's restocking counts plain goods only. What NPCs keep back or still want counts both.
 - **Regional markets** price every unit of an item alike, so quality doesn't change the price there. The mark is held with the
   order (`FDAMarketOrder::Marks`) and the claim, and comes out with the item. Plain units are sold first.
@@ -76,7 +85,7 @@ panel's details include the mark, and loot rows spell it out.
 
 ## Tests
 
-`DA.Gameplay.Items.MakersMark`, `DA.Gameplay.Items.QualityEffects`, `DA.Livelihoods.Shop.MarkedCopiesKeepTheirMark`,
+`DA.Gameplay.Items.MakersMark`, `DA.Gameplay.Items.QualityEffects`, `DA.Livelihoods.Shop.MarkedCopiesKeepTheirQuality`,
 `DA.Simulation.Persistence.MakersMarks`. The damage calculation, the swing, the stamping in `FinishCraft`, the settlement
 lookup and the tooltips need a running world, so they are not covered.
 
@@ -84,7 +93,7 @@ lookup and the tooltips need a running world, so they are not covered.
 
 1. Craft a sword at a forge in a settlement. The tier in the feed is the one on the sword, and the place is right.
 2. Equip it, bank it, log out and in, restart the server: the mark is unchanged.
-3. Sell it to a merchant and to an NPC shop: it has its own row, a price for its tier, and buying it back returns the same mark.
+3. Sell it to a merchant and to an NPC shop: it has its own row, a price for its tier, and buying it back returns the same tier with no maker.
 4. Hit the same target with a crude and a masterwork sword, then wear crude and masterwork armour: the damage differs.
 5. Die with it in a Full zone. Another player who loots it sees the new line; looting your own remains adds none.
 

@@ -41,13 +41,20 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Quality", meta = (ShowOnlyInnerProperties))
 	FDACraftQualityRules Quality;
 
-	/** What each quality tier does to damage, armour, durability, gathering and prices. */
+	/** The asset holding the multipliers of each quality tier. Set, it replaces everything under Quality Effects. */
+	UPROPERTY(Config, EditAnywhere, Category = "Quality Effects")
+	TSoftObjectPtr<UDAQualityEffectsTable> QualityTable;
+
+	/** What each quality tier does to damage, armour, durability, gathering and prices. Used while no Quality Table is picked. */
 	UPROPERTY(Config, EditAnywhere, Category = "Quality Effects", meta = (ShowOnlyInnerProperties))
 	FDAQualityEffects QualityEffects;
 
 	/** The maker, place and quality kept on crafted gear. */
 	UPROPERTY(Config, EditAnywhere, Category = "Maker's Marks", meta = (ShowOnlyInnerProperties))
 	FDAMakersMarkRules MakersMarks;
+
+	/** The Quality Table's values, or QualityEffects when none is picked or it can't be loaded. */
+	const FDAQualityEffects& ResolveQualityEffects() const;
 
 	static const UDACraftingSettings& Get() { return *GetDefault<UDACraftingSettings>(); }
 };

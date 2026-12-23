@@ -25,7 +25,8 @@ struct FDANpcRecord;
  *  - A won haggle takes a share off the total, but never past the reference price: haggled goods never sell below what
  *    they are worth nor are bought above it, so two bargains can't be played against each other.
  *  - A crafted copy with a maker's mark trades one at a time, named by its mark's InstanceId (the Copy argument), at the
- *    next unit's price for its quality (FDAQualityEffects::Price), and keeps its mark in the NPC's bag. It counts towards
+ *    next unit's price for its quality (FDAQualityEffects::Price), and keeps its mark in the NPC's bag until it is sold on
+ *    (FDAItemProvenanceRules::SoldOnByTrader). It counts towards
  *    what the NPC holds like any other. A request without a Copy never takes a marked one, from either side.
  *  - Coin and goods only move between the two sides: player coin into the NPC's purse, NPC coin (above its
  *    CoinReserve) to the player. Nothing is minted or destroyed.

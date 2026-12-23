@@ -481,7 +481,7 @@ void UDAUILoopWindow::DrawMerchant()
 			for (const FDAItemProvenance& Mark : Line.Marks)
 			{
 				const int64 Price = Quality.PriceToAsk(Line.SellPrice, Mark);
-				AddCopyRow(Mark, BuyCopy, Price, PlayerCoins >= Price);
+				AddCopyRow(FDAItemProvenanceRules::SoldOnByTrader(Mark), BuyCopy, Price, PlayerCoins >= Price);
 			}
 		}
 		if (Line.BuyPrice > 0)

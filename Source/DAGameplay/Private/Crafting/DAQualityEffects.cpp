@@ -33,7 +33,7 @@ float FDAQualityCurve::For(EDACraftQualityTier Tier) const
 
 const FDAQualityEffects& FDAQualityEffects::Get()
 {
-	return UDACraftingSettings::Get().QualityEffects;
+	return UDACraftingSettings::Get().ResolveQualityEffects();
 }
 
 float FDAQualityEffects::Multiplier(const FDAQualityCurve& Curve, const FDAItemProvenance& Mark) const

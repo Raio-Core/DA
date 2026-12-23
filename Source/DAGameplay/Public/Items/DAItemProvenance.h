@@ -130,6 +130,13 @@ struct DAGAMEPLAY_API FDAMakersMarkRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Maker's Marks")
 	bool bRecordPlunder = true;
 
+	/**
+	 * On = what a merchant or NPC shop sells on has lost its maker, place, date and history: it keeps its quality, and reads
+	 * "by an unknown hand". Players trading between themselves, regional markets included, keep the whole mark.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Maker's Marks")
+	bool bTradersStripMarks = true;
+
 	/** Lines of history an item keeps. The oldest falls off. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Maker's Marks", meta = (ClampMin = "0", ClampMax = "16"))
 	int32 HistoryLines = 4;
@@ -165,6 +172,12 @@ struct DAGAMEPLAY_API FDAItemProvenanceRules
 
 	/** The mark for the Index-th copy when one craft makes several items: same maker, a distinct InstanceId. Index 0 is Stamp itself. */
 	static FDAItemProvenance ForCopy(const FDAItemProvenance& Stamp, int32 Index);
+
+	/**
+	 * The mark a trader's customer gets, by FDAMakersMarkRules::bTradersStripMarks. InstanceId, Quality and bRated always stay:
+	 * they are the item itself and what its stats and price come from. Anything listing a trader's goods must show this one.
+	 */
+	static FDAItemProvenance SoldOnByTrader(const FDAItemProvenance& Mark, const FDAMakersMarkRules& Rules = FDAMakersMarkRules::Get());
 
 	/** Adds Event to the end of History, dropping the oldest past FDAMakersMarkRules::HistoryLines. Does nothing to an unset mark or an unset event. */
 	static void RecordEvent(FDAItemProvenance& Provenance, const FDAProvenanceEvent& Event);
