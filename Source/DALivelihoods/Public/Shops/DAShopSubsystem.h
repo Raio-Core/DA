@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Shops/DAHaggleBook.h"
 #include "Shops/DAShopTypes.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DAShopSubsystem.generated.h"
@@ -42,6 +43,9 @@ public:
 	EDAShopResult Buy(ADAPlayerState& Player, FDANpcId Npc, FName ItemId, int32 Count, int64 MaxTotal, int64& OutTotal);
 	EDAShopResult Sell(ADAPlayerState& Player, FDANpcId Npc, FName ItemId, int32 Count, int64 MinTotal, int64& OutTotal);
 
+	/** Player's one d20 to better Npc's prices. Ok = won; HaggleLost and HaggleTooSoon say why not. The roll goes to the player as a notice. */
+	EDAShopResult Haggle(ADAPlayerState& Player, FDANpcId Npc);
+
 	/** Sends Player a fresh view of Npc's shop if they may still see it. */
 	void SendFreshView(ADAPlayerState& Player, FDANpcId Npc) const;
 
@@ -67,6 +71,10 @@ private:
 	void HandlePostLogin(AGameModeBase* GameMode, APlayerController* Controller);
 	void HandleNpcTalk(ADAPlayerState& Player, FDANpcId Npc);
 
+	/** What Player has settled with Npc: a bargain, a refusal still in force, or null. */
+	const FDAHaggleDeal* FindDeal(const ADAPlayerState& Player, FDANpcId Npc) const;
+
+	FDAHaggleBook HaggleBook;
 	FDAShopLedger Ledger;
 	FTimerHandle LedgerTimer;
 	FDelegateHandle PostLoginHandle;
