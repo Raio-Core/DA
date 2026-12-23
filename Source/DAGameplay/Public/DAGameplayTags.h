@@ -48,6 +48,8 @@ namespace DAGameplayTags
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Healing);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Stamina_RegenBlocked);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_WellFed);
+	/** A hot meal is keeping the player warm (FDAConsumableStats::WarmSeconds). */
+	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Status_Weather_HotFood);
 
 	// Ailments. Whatever inflicts one must be a gameplay effect that grants the tag: remedies cure by removing that effect.
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(State_Ailment);

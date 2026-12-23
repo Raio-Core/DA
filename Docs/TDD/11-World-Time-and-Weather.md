@@ -64,6 +64,41 @@ fires on the server and on clients when a region's state changes.
 
 `UDAWorldEnvironmentSubsystem` spawns the actor on the server if the level has none.
 
+## What weather does to players
+
+Numbers and switches: Project Settings > Game > DarkAge Weather (`UDAWeatherEffectsSettings`). Rules: `FDAWeatherEffects`
+(`DALivelihoods/Weather`), plain functions. `UDAWeatherEffectsSubsystem` runs them.
+
+**Exposure.** Once a second the server moves each player's chill and wetness (0..1). The air temperature comes from season,
+weather, night and biome; wetness, clothes, fires and hot food change how it feels. Chill creeps towards what the cold calls for
+(a minute from none to full) and wears off when warm. A roof within 20 m overhead keeps rain and snow off. Dying clears it. It is
+not saved: logging in starts warm and dry.
+
+| Weather | Effect at the defaults |
+|---------|------------------------|
+| Cold | up to -50% stamina regen (-70% soaked, floor 35%) and -30% max stamina |
+| Rain | arrows up to 15% slower and up to 1.5 degrees off the aim; gale 10% and 0.75 degrees more. Scaled by 4600 / `ProjectileSpeed` |
+| Snow | up to -25% move speed |
+| Fog, rain, snow, wind | shorter enemy notice range, nameplates and NPC glances |
+| Heat and frost | food players carry spoils faster or slower (NPC stock does not, to leave the farm-year balance alone) |
+
+The three body effects are one endless effect, `UDAGE_WeatherExposure`, in steps of 5%. Move speed goes through the replicated
+`MoveSpeedScale` attribute, which `UDACharacterMovementComponent::GetMaxSpeed` reads on both sides. Arrow drift is rolled on the
+server. Bows, enemies, nameplates and glances ask `UDAEnvironmentSensesSubsystem` and know nothing about weather.
+
+**Hot food.** `WarmSeconds` on an item's consumable data makes it hot (roast meat, raised pie and feast platter are). Eating it
+removes the chill at once and grants `Status.Weather.HotFood`, 6 degrees warmer, for that long.
+
+**Biomes.** `Lands` are ovals copied from `Data/World/sundered_reach_lands.json` (a test fails if they drift apart); each names a
+biome. A `Biomes` entry adds degrees and scales each penalty, or replaces every rule with `bUseOwnRules`. Lands count only in
+`LandLevels`; elsewhere `DefaultBiome` applies.
+
+The whole map shares the one weather the sky shows (`WeatherRegion`). When the sky follows the land you stand in,
+change `UDAWeatherEffectsSubsystem::GetLook` to match.
+
+Not done: nothing on the HUD says you are cold or wet, wind chill ignores walls, and most clothes in `Items.json` have no
+`Item.Trait.Warm` or `Item.Trait.Waterproof` tag.
+
 ## NPC names
 
 `FDANpcNaming` gives every NPC a given name, family name, sex, faction and standing when `FDANpcSimulation::AddNpc` creates it.

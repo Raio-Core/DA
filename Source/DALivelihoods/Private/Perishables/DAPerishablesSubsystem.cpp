@@ -9,12 +9,14 @@
 #include "DAPlayerState.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/Pawn.h"
 #include "Items/DAInventory.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
 #include "Persistence/DAPersistenceSubsystem.h"
 #include "TimerManager.h"
+#include "Weather/DAWeatherEffectsSubsystem.h"
 
 UDAPerishablesSubsystem* UDAPerishablesSubsystem::Get(const UObject* WorldContextObject)
 {
@@ -131,6 +133,9 @@ void UDAPerishablesSubsystem::RunPass()
 		return;
 	}
 	const double Now = GetWorldHours();
+	const double ElapsedHours = LastPassHours.IsSet() ? Now - LastPassHours.GetValue() : 0.0;
+	LastPassHours = Now;
+	const UDAWeatherEffectsSubsystem* WeatherEffects = UDAWeatherEffectsSubsystem::Get(this);
 
 	// Players.
 	TSet<const APlayerState*> Seen;
@@ -146,7 +151,12 @@ void UDAPerishablesSubsystem::RunPass()
 			}
 			Seen.Add(Player);
 			FDAInventory Copy = Inventory->GetInventory();
-			const FDASpoilResult Result = FDAPerishables::Process(*Catalog, Copy, PlayerLedgers.FindOrAdd(Player), Now);
+			FDAPerishableLedger& Ledger = PlayerLedgers.FindOrAdd(Player);
+			if (const APawn* Pawn = Player->GetPawn(); Pawn && WeatherEffects)
+			{
+				WeatherEffects->AgeFood(Ledger, Pawn->GetActorLocation(), ElapsedHours, Now);
+			}
+			const FDASpoilResult Result = FDAPerishables::Process(*Catalog, Copy, Ledger, Now);
 			if (Result.bChanged && Inventory->CommitServerInventory(Copy) != EDAInventoryResult::Success)
 			{
 				// The commit refuses only a different layout; leave the inventory alone and retry next pass.

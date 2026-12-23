@@ -29,7 +29,7 @@ struct DALIVELIHOODS_API FDASeasonTemperatures
 	float Get(EDASeason Season) const;
 };
 
-/** A region that runs warmer or colder than the rest (uplands, marsh, coast). Region names are the market region names. */
+/** A region that runs warmer or colder than the rest (uplands, marsh, coast). Names are the land IDs in Project Settings > DarkAge Weather. */
 USTRUCT(BlueprintType)
 struct DALIVELIHOODS_API FDARegionTemperature
 {
@@ -170,6 +170,18 @@ struct DALIVELIHOODS_API FDAExposureRules
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Warmth", meta = (ClampMin = "0.0"))
 	float MaxClothingWarmthC = 14.f;
 
+	/** Chill a hot meal drives out the moment it is eaten (1 = cures any cold). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Warmth", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float HotFoodChillCure = 1.f;
+
+	/** Under a roof (or a thick tree) no rain or snow lands on a player. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Shelter")
+	bool bRoofShelters = true;
+
+	/** How high above a player's head a roof still counts. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Shelter", meta = (ClampMin = "0.0", Units = "cm", EditCondition = "bRoofShelters"))
+	float RoofHeight = 2000.f;
+
 	/** Degrees warmer a player feels while a hot meal is in them (Status.Weather.HotFood tag on their ability system). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Warmth")
 	float HotFoodWarmthC = 6.f;
@@ -185,6 +197,14 @@ struct DALIVELIHOODS_API FDAExposureRules
 	/** Stamina regen never drops below this share of normal, however cold and wet. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stamina", meta = (ClampMin = "0.05", ClampMax = "1.0"))
 	float MinRegenMultiplier = 0.35f;
+
+	/** Max stamina lost at full chill (0.3 = 100 becomes 70). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stamina", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float ChillMaxStaminaPenalty = 0.3f;
+
+	/** Max stamina never drops below this share of normal from cold. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Stamina", meta = (ClampMin = "0.05", ClampMax = "1.0"))
+	float MinMaxStaminaMultiplier = 0.5f;
 
 	/** Clothing rules. Defaults: wool robe and fur-lined gear warm, Item.Trait.Warm and Item.Trait.Waterproof tags. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Warmth")
@@ -288,6 +308,40 @@ struct DALIVELIHOODS_API FDAWeatherSenseRules
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Senses|Missiles", meta = (ClampMin = "0.1", ClampMax = "1.0"))
 	float MinProjectileSpeed = 0.6f;
+
+	/** Degrees an arrow can stray in the heaviest rain, for a weapon with SpreadReferenceSpeed. Slower missiles stray more. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Senses|Missiles", meta = (ClampMin = "0.0", ClampMax = "15.0", Units = "deg"))
+	float RainAimSpread = 1.5f;
+
+	/** The same for a full gale. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Senses|Missiles", meta = (ClampMin = "0.0", ClampMax = "15.0", Units = "deg"))
+	float WindAimSpread = 0.75f;
+
+	/** The FDAWeaponStats::ProjectileSpeed the two spreads above are for (the starter bow's). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Senses|Missiles", meta = (ClampMin = "1.0", Units = "cm/s"))
+	float SpreadReferenceSpeed = 4600.f;
+};
+
+/** Snow slowing players down. */
+USTRUCT(BlueprintType)
+struct DALIVELIHOODS_API FDAWeatherSnowRules
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Snow")
+	bool bEnabled = true;
+
+	/** Snow weaker than this (FDAWeatherLook::Snow) slows nobody. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Snow", meta = (ClampMin = "0.0", ClampMax = "0.9"))
+	float DeadZone = 0.1f;
+
+	/** Move speed lost in the heaviest snow. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Snow", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float SpeedPenalty = 0.25f;
+
+	/** Move speed never drops below this share of normal. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Snow", meta = (ClampMin = "0.1", ClampMax = "1.0"))
+	float MinSpeed = 0.6f;
 };
 
 /** Everything that makes weather and seasons matter in play. Tuning only; the rules are FDAWeatherEffects. */
@@ -313,6 +367,79 @@ struct DALIVELIHOODS_API FDAWeatherEffectRules
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weather Effects")
 	FDAWeatherSenseRules Senses;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Weather Effects")
+	FDAWeatherSnowRules Snow;
+};
+
+/** How weather bites in one kind of country. The scales multiply the penalties of the shared rules: 1 = the same, 0 = none. */
+USTRUCT(BlueprintType)
+struct DALIVELIHOODS_API FDABiomeWeather
+{
+	GENERATED_BODY()
+
+	FDABiomeWeather() = default;
+	FDABiomeWeather(FName InBiome, float InTemperatureC, float InWetting = 1.f, float InAim = 1.f, float InSnowSlow = 1.f, float InSenses = 1.f)
+		: Biome(InBiome), TemperatureC(InTemperatureC), Wetting(InWetting), Aim(InAim), SnowSlow(InSnowSlow), Senses(InSenses)
+	{
+	}
+
+	/** Matches the Biome of a land. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Biome")
+	FName Biome;
+
+	/** Replaces every shared rule in this biome with OwnRules. The numbers below still apply on top. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Biome")
+	bool bUseOwnRules = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Biome", meta = (EditCondition = "bUseOwnRules"))
+	FDAWeatherEffectRules OwnRules;
+
+	/** Degrees C added to the air. Negative = colder country. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Biome")
+	float TemperatureC = 0.f;
+
+	/** How fast chill sets in. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Biome", meta = (ClampMin = "0.0"))
+	float ChillRate = 1.f;
+
+	/** How fast rain and snow soak people. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Biome", meta = (ClampMin = "0.0"))
+	float Wetting = 1.f;
+
+	/** Stamina regen lost to cold and wet. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Biome", meta = (ClampMin = "0.0"))
+	float StaminaRegen = 1.f;
+
+	/** Max stamina lost to cold. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Biome", meta = (ClampMin = "0.0"))
+	float MaxStamina = 1.f;
+
+	/** Missile speed lost and aim spread gained in rain and wind. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Biome", meta = (ClampMin = "0.0"))
+	float Aim = 1.f;
+
+	/** Move speed lost in snow. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Biome", meta = (ClampMin = "0.0"))
+	float SnowSlow = 1.f;
+
+	/** Sight and hearing lost in fog, rain, snow and wind. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Biome", meta = (ClampMin = "0.0"))
+	float Senses = 1.f;
+
+	/** The rules to use in this biome, given the shared ones. */
+	FDAWeatherEffectRules Apply(const FDAWeatherEffectRules& Shared) const;
+};
+
+/** What weather does to one player's body right now. Multipliers, 1 = no change. */
+struct DALIVELIHOODS_API FDAWeatherModifiers
+{
+	float StaminaRegen = 1.f;
+	float MaxStamina = 1.f;
+	float MoveSpeed = 1.f;
+
+	bool IsNeutral() const { return *this == FDAWeatherModifiers(); }
+	bool operator==(const FDAWeatherModifiers& Other) const = default;
 };
 
 /** One player's chill and wetness, both 0..1. Not saved: a fresh login starts warm and dry. */
@@ -361,6 +488,15 @@ struct DALIVELIHOODS_API FDAWeatherEffects
 
 	/** Multiplier for stamina regen. Exactly 1 when warm and dry. */
 	static float StaminaRegenMultiplier(const FDAExposureRules& Rules, const FDAWeatherExposure& State);
+
+	/** Multiplier for max stamina. Exactly 1 when warm. */
+	static float MaxStaminaMultiplier(const FDAExposureRules& Rules, const FDAWeatherExposure& State);
+
+	/** Multiplier for move speed in this much falling snow (FDAWeatherLook::Snow; pass 0 under a roof). */
+	static float SnowMoveSpeed(const FDAWeatherSnowRules& Rules, float Snow);
+
+	/** All three, rounded to steps of 0.05 so a slow chill does not send clients a new number every second. */
+	static FDAWeatherModifiers Modifiers(const FDAWeatherEffectRules& Rules, const FDAWeatherExposure& State, float Snow);
 
 	/** Worn items' total warmth (capped) and combined waterproofing (0..1). */
 	static void ClothingTotals(const FDAExposureRules& Rules, const TArray<TPair<FName, FGameplayTagContainer>>& WornItems,

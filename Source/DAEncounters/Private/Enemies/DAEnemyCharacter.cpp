@@ -30,6 +30,7 @@
 #include "Parties/DAPartySubsystem.h"
 #include "Sound/SoundBase.h"
 #include "TimerManager.h"
+#include "Weather/DAEnvironmentSenses.h"
 #include "Wildlife/DACreatureBodyComponent.h"
 #include "Zones/DAZoneRiskSubsystem.h"
 
@@ -293,7 +294,9 @@ void ADAEnemyCharacter::Think()
 	if (!Target && Brain.GetState() != EDAEnemyBrainState::Returning)
 	{
 		APawn* Provoker = ProvokedBy.Get();
-		Target = IsLivePlayerPawn(Provoker) && CanTargetPlayer(Provoker) ? Provoker : FindTarget(Self, Definition->Aggro.AggroRadius);
+		// Fog, rain and snow let players slip by closer. Only noticing: once it has seen someone the usual radius holds.
+		Target = IsLivePlayerPawn(Provoker) && CanTargetPlayer(Provoker) ? Provoker
+			: FindTarget(Self, Definition->Aggro.AggroRadius * UDAEnvironmentSensesSubsystem::GetSenses(this, Self).Notice);
 	}
 
 	FDAEnemyBrainInput Input;

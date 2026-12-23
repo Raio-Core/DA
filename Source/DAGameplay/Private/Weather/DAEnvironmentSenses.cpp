@@ -6,11 +6,21 @@
 namespace DAEnvironmentSensesPrivate
 {
 	constexpr float MinSenseScale = 0.05f;
+	constexpr float MaxAimSpreadDegrees = 15.f;
 
 	float SanitizeScale(float Value)
 	{
 		return FMath::IsFinite(Value) ? FMath::Clamp(Value, MinSenseScale, 1.f) : 1.f;
 	}
+}
+
+float FDAEnvironmentSenses::GetAimSpread(float WeaponProjectileSpeed) const
+{
+	if (AimSpreadDegrees <= 0.f || WeaponProjectileSpeed <= 0.f)
+	{
+		return 0.f;
+	}
+	return AimSpreadDegrees * FMath::Clamp(SpreadReferenceSpeed / WeaponProjectileSpeed, 0.5f, 3.f);
 }
 
 bool UDAEnvironmentSensesSubsystem::ShouldCreateSubsystem(UObject* Outer) const
@@ -60,5 +70,7 @@ FDAEnvironmentSenses UDAEnvironmentSensesSubsystem::Sanitize(const FDAEnvironmen
 	Out.Hearing = SanitizeScale(In.Hearing);
 	Out.Notice = SanitizeScale(In.Notice);
 	Out.ProjectileSpeed = SanitizeScale(In.ProjectileSpeed);
+	Out.AimSpreadDegrees = FMath::IsFinite(In.AimSpreadDegrees) ? FMath::Clamp(In.AimSpreadDegrees, 0.f, MaxAimSpreadDegrees) : 0.f;
+	Out.SpreadReferenceSpeed = FMath::IsFinite(In.SpreadReferenceSpeed) ? FMath::Max(1.f, In.SpreadReferenceSpeed) : Out.SpreadReferenceSpeed;
 	return Out;
 }

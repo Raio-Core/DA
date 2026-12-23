@@ -66,6 +66,12 @@ UDAGE_FoodBuff::UDAGE_FoodBuff()
 	AddSetByCaller(Modifiers, UDAAttributeSet::GetStaminaRegenRateAttribute(), DAGameplayTags::Data_Buff_StaminaRegen);
 }
 
+UDAGE_HotMeal::UDAGE_HotMeal()
+{
+	DurationPolicy = EGameplayEffectDurationType::HasDuration;
+	DurationMagnitude = SetByCaller(DAGameplayTags::Data_Duration);
+}
+
 UDAGE_PlayerDefaultAttributes::UDAGE_PlayerDefaultAttributes()
 {
 	DurationPolicy = EGameplayEffectDurationType::Instant;

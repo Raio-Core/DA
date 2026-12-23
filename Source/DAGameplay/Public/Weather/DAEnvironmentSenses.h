@@ -8,8 +8,8 @@
 #include "DAEnvironmentSenses.generated.h"
 
 /**
- * What the weather at one place does to seeing, hearing and missiles. Every value multiplies a distance or a speed,
- * and 1 means no change. Clear, calm weather is always exactly 1 everywhere.
+ * What the weather at one place does to seeing, hearing and missiles. The scales multiply a distance or a speed, and 1
+ * means no change. Clear, calm weather is always exactly 1 everywhere, with no aim spread.
  */
 USTRUCT(BlueprintType)
 struct DAGAMEPLAY_API FDAEnvironmentSenses
@@ -28,9 +28,20 @@ struct DAGAMEPLAY_API FDAEnvironmentSenses
 	UPROPERTY(BlueprintReadOnly, Category = "Environment")
 	float Notice = 1.f;
 
-	/** For thrown and shot missiles (bows, when they exist). Rain and strong wind lower it. */
+	/** Multiplies FDAWeaponStats::ProjectileSpeed. Rain and strong wind lower it, so arrows drop shorter. */
 	UPROPERTY(BlueprintReadOnly, Category = "Environment")
 	float ProjectileSpeed = 1.f;
+
+	/** How far off the aim a missile flying at SpreadReferenceSpeed can go, degrees. 0 = true. Read it through GetAimSpread. */
+	UPROPERTY(BlueprintReadOnly, Category = "Environment")
+	float AimSpreadDegrees = 0.f;
+
+	/** The missile speed AimSpreadDegrees is given for, cm/s. */
+	UPROPERTY(BlueprintReadOnly, Category = "Environment")
+	float SpreadReferenceSpeed = 4600.f;
+
+	/** The spread for a weapon's own FDAWeaponStats::ProjectileSpeed: slow missiles are blown about more than fast ones. */
+	float GetAimSpread(float WeaponProjectileSpeed) const;
 };
 
 /**

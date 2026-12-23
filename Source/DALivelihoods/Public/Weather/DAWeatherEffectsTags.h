@@ -14,8 +14,8 @@ namespace DAWeatherEffectsTags
 	DALIVELIHOODS_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Trait_Waterproof);
 	/** Food is salted, smoked or dried: heat does not make it spoil faster. */
 	DALIVELIHOODS_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Trait_Preserved);
-	/** Granted (by a food's gameplay effect) while a hot meal keeps the player warm. */
-	DALIVELIHOODS_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Status_Weather_HotFood);
-	/** SetByCaller key: stamina regen multiplier from cold and wet. */
+	/** SetByCaller keys of UDAGE_WeatherExposure. Each is a multiplier, 1 = no change. */
 	DALIVELIHOODS_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_Weather_StaminaRegen);
+	DALIVELIHOODS_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_Weather_MaxStamina);
+	DALIVELIHOODS_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Data_Weather_MoveSpeed);
 }

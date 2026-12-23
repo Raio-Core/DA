@@ -167,6 +167,37 @@ bool FDAConsumableFoodTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAConsumableHotTest, "DA.Gameplay.Consumables.HotFoodWarms", DAConsumableTests::Flags)
+bool FDAConsumableHotTest::RunTest(const FString& Parameters)
+{
+	using namespace DAConsumableTests;
+	const FPatient Patient;
+	const FDAConsumableStats Roast = Preset(TEXT("Item_CookedMeat"));
+	const FDAConsumableStats Bread = Preset(TEXT("Item_Bread"));
+	TestTrue(TEXT("Roast meat is hot"), Roast.WarmSeconds > 0.f);
+	TestEqual(TEXT("Bread is not"), Bread.WarmSeconds, 0.f);
+
+	int32 Heard = 0;
+	const FDelegateHandle Handle = FDAConsumables::OnConsumedNative.AddLambda([&Heard, &Patient](UAbilitySystemComponent& User, const FDAConsumableStats&)
+	{
+		Heard += &User == Patient.ASC ? 1 : 0;
+	});
+	FDAConsumables::ServerApply(*Patient.ASC, Roast);
+	FDAConsumables::ServerApply(*Patient.ASC, Bread);
+	FDAConsumables::OnConsumedNative.Remove(Handle);
+	TestTrue(TEXT("Still warm after cold bread"), Patient.ASC->HasMatchingGameplayTag(DAGameplayTags::Status_Weather_HotFood));
+	TestEqual(TEXT("Both meals announced"), Heard, 2);
+
+	FDAConsumables::ServerApply(*Patient.ASC, Roast);
+	TestEqual(TEXT("A second roast replaces the first's warmth"), Patient.ASC->GetTagCount(DAGameplayTags::Status_Weather_HotFood), 1);
+
+	FDAConsumableStats Broth;
+	Broth.Kind = EDAConsumableKind::Food;
+	Broth.WarmSeconds = 60.f;
+	TestTrue(TEXT("Warmth alone is reason enough to eat"), FDAConsumables::CanUse(*Patient.ASC, Broth) == EDAInventoryResult::Success);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAConsumableStateTest, "DA.Gameplay.Consumables.RefusedWhenUnable", DAConsumableTests::Flags)
 bool FDAConsumableStateTest::RunTest(const FString& Parameters)
 {

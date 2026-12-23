@@ -118,6 +118,36 @@ FDAWeatherEffectRules::FDAWeatherEffectRules()
 	}
 }
 
+FDAWeatherEffectRules FDABiomeWeather::Apply(const FDAWeatherEffectRules& Shared) const
+{
+	FDAWeatherEffectRules Out = bUseOwnRules ? OwnRules : Shared;
+	const auto ScaleLoss = [](float& Penalty, float Scale) { Penalty = DAWeatherEffectsPrivate::Clamp01(Penalty * FMath::Max(0.f, Scale)); };
+
+	Out.Temperature.Seasons.SpringC += TemperatureC;
+	Out.Temperature.Seasons.SummerC += TemperatureC;
+	Out.Temperature.Seasons.AutumnC += TemperatureC;
+	Out.Temperature.Seasons.WinterC += TemperatureC;
+
+	Out.Exposure.ChillRisePerSecond *= FMath::Max(0.f, ChillRate);
+	Out.Exposure.WetPerSecond *= FMath::Max(0.f, Wetting);
+	ScaleLoss(Out.Exposure.ChillRegenPenalty, StaminaRegen);
+	ScaleLoss(Out.Exposure.WetRegenPenalty, StaminaRegen);
+	ScaleLoss(Out.Exposure.ChillMaxStaminaPenalty, MaxStamina);
+
+	ScaleLoss(Out.Senses.RainProjectilePenalty, Aim);
+	ScaleLoss(Out.Senses.WindProjectilePenalty, Aim);
+	Out.Senses.RainAimSpread *= FMath::Max(0.f, Aim);
+	Out.Senses.WindAimSpread *= FMath::Max(0.f, Aim);
+	ScaleLoss(Out.Senses.FogSightPenalty, Senses);
+	ScaleLoss(Out.Senses.SnowSightPenalty, Senses);
+	ScaleLoss(Out.Senses.RainSightPenalty, Senses);
+	ScaleLoss(Out.Senses.RainHearingPenalty, Senses);
+	ScaleLoss(Out.Senses.WindHearingPenalty, Senses);
+
+	ScaleLoss(Out.Snow.SpeedPenalty, SnowSlow);
+	return Out;
+}
+
 float FDAWeatherEffects::AirTemperature(const FDATemperatureRules& Rules, EDASeason Season, const FDAWeatherLook& Look, float Daylight, FName InRegion)
 {
 	using namespace DAWeatherEffectsPrivate;
@@ -198,6 +228,34 @@ float FDAWeatherEffects::StaminaRegenMultiplier(const FDAExposureRules& Rules, c
 	}
 	const float Floor = FMath::Clamp(Rules.MinRegenMultiplier, 0.05f, 1.f);
 	return FMath::Clamp(1.f - Loss, Floor, 1.f);
+}
+
+float FDAWeatherEffects::MaxStaminaMultiplier(const FDAExposureRules& Rules, const FDAWeatherExposure& State)
+{
+	using namespace DAWeatherEffectsPrivate;
+	const float Loss = Clamp01(State.Chill) * Clamp01(Rules.ChillMaxStaminaPenalty);
+	return Loss > 0.f ? FMath::Max(1.f - Loss, FMath::Clamp(Rules.MinMaxStaminaMultiplier, 0.05f, 1.f)) : 1.f;
+}
+
+float FDAWeatherEffects::SnowMoveSpeed(const FDAWeatherSnowRules& Rules, float Snow)
+{
+	using namespace DAWeatherEffectsPrivate;
+	const float Loss = Rules.bEnabled ? AboveDeadZone(Clamp01(Snow), Rules.DeadZone) * Clamp01(Rules.SpeedPenalty) : 0.f;
+	return Loss > 0.f ? FMath::Max(1.f - Loss, FMath::Clamp(Rules.MinSpeed, 0.1f, 1.f)) : 1.f;
+}
+
+FDAWeatherModifiers FDAWeatherEffects::Modifiers(const FDAWeatherEffectRules& Rules, const FDAWeatherExposure& State, float Snow)
+{
+	// Whole twentieths, so equal steps compare equal. A floor of 0.05 keeps every multiplier above zero.
+	const auto Step = [](float Value) { return static_cast<float>(FMath::Max(1, FMath::RoundToInt(Value * 20.f))) / 20.f; };
+	FDAWeatherModifiers Out;
+	if (Rules.bExposureEnabled)
+	{
+		Out.StaminaRegen = Step(StaminaRegenMultiplier(Rules.Exposure, State));
+		Out.MaxStamina = Step(MaxStaminaMultiplier(Rules.Exposure, State));
+	}
+	Out.MoveSpeed = Step(SnowMoveSpeed(Rules.Snow, Snow));
+	return Out;
 }
 
 void FDAWeatherEffects::ClothingTotals(const FDAExposureRules& Rules, const TArray<TPair<FName, FGameplayTagContainer>>& WornItems,
@@ -281,6 +339,8 @@ FDAEnvironmentSenses FDAWeatherEffects::Senses(const FDAWeatherSenseRules& Rules
 	Out.Sight = SightLoss > 0.f ? FMath::Clamp(1.f - SightLoss, FMath::Clamp(Rules.MinSight, 0.1f, 1.f), 1.f) : 1.f;
 	Out.Hearing = HearingLoss > 0.f ? FMath::Clamp(1.f - HearingLoss, FMath::Clamp(Rules.MinHearing, 0.1f, 1.f), 1.f) : 1.f;
 	Out.ProjectileSpeed = MissileLoss > 0.f ? FMath::Clamp(1.f - MissileLoss, FMath::Clamp(Rules.MinProjectileSpeed, 0.1f, 1.f), 1.f) : 1.f;
+	Out.AimSpreadDegrees = FMath::Max(0.f, Rain * Rules.RainAimSpread + Gale * Rules.WindAimSpread);
+	Out.SpreadReferenceSpeed = FMath::Max(1.f, Rules.SpreadReferenceSpeed);
 	const float SightWeight = Clamp01(Rules.NoticeSightWeight);
 	Out.Notice = (Out.Sight < 1.f || Out.Hearing < 1.f) ? SightWeight * Out.Sight + (1.f - SightWeight) * Out.Hearing : 1.f;
 	return Out;
