@@ -9,6 +9,7 @@
 #include "DAPlayerState.h"
 #include "Dungeon/DADungeon.h"
 #include "Dungeon/DADungeonInstances.h"
+#include "Dungeon/DADungeonKinds.h"
 #include "Engine/CollisionProfile.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -242,17 +243,19 @@ namespace DADungeonGateConsole
 		const FVector Floor = Pawn->GetActorLocation() - FVector(0.0, 0.0, Pawn->GetSimpleCollisionHalfHeight());
 		// Facing the player.
 		const FTransform Transform(Ahead + FRotator(0.0, 180.0, 0.0), Floor + Ahead.RotateVector(FVector(300.0, 0.0, 0.0)));
-		ADADungeonGate* Gate = World->SpawnActorDeferred<ADADungeonGate>(ADADungeonGate::StaticClass(), Transform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		TArray<FString> Numbers;
+		const TSubclassOf<ADADungeonGate> GateClass = DADungeonKinds::GateFor(DADungeonKinds::TakeKind(Args, Numbers));
+		ADADungeonGate* Gate = World->SpawnActorDeferred<ADADungeonGate>(GateClass, Transform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 		if (Gate)
 		{
-			Gate->PartyRules.MinPartySize = Args.Num() > 0 ? FMath::Max(1, FCString::Atoi(*Args[0])) : 1;
-			Gate->SeedOverride = Args.Num() > 1 ? FCString::Atoi(*Args[1]) : 0;
+			Gate->PartyRules.MinPartySize = Numbers.Num() > 0 ? FMath::Max(1, FCString::Atoi(*Numbers[0])) : 1;
+			Gate->SeedOverride = Numbers.Num() > 1 ? FCString::Atoi(*Numbers[1]) : 0;
 			Gate->FinishSpawning(Transform);
 		}
 	}
 
 	FAutoConsoleCommandWithWorldAndArgs PlaceCommand(TEXT("DA.Dungeon.Gate"),
-		TEXT("Server: puts a dungeon gate in front of the first player. Optional: smallest party (1), seed (0 = new each time)."),
+		TEXT("Server: puts a dungeon gate in front of the first player. Optional: barrow, hideout or warren, smallest party (1), seed (0 = new each time)."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Place));
 }
 #endif

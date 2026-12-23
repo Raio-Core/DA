@@ -12,7 +12,20 @@ namespace DADungeonMapPrivate
 
 	bool IsObstacle(EDADungeonPiece Piece)
 	{
-		return Piece == EDADungeonPiece::Pillar || Piece == EDADungeonPiece::Brazier || Piece == EDADungeonPiece::Coffin;
+		switch (Piece)
+		{
+		case EDADungeonPiece::Pillar:
+		case EDADungeonPiece::Brazier:
+		case EDADungeonPiece::Coffin:
+		case EDADungeonPiece::Firepit:
+		case EDADungeonPiece::TentSheet:
+		case EDADungeonPiece::Boulder:
+		case EDADungeonPiece::Crate:
+		case EDADungeonPiece::Barrel:
+			return true;
+		default:
+			return false;
+		}
 	}
 
 	FVector2D MiddleOf(const FIntPoint& Column)

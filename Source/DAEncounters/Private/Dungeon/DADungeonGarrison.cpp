@@ -187,6 +187,11 @@ void UDADungeonGarrison::Spawn(const TArray<FDADungeonSpawn>& Spawns)
 		{
 			Loot = FDADungeonGarrisonPlanner::LootFor(Definition->Loot, Entry.Enemy, Entry.Role == EDADungeonEnemyRole::Boss, Rules.Loot);
 			StripGear(Loot, Entry.Enemy);
+			if (!Rules.bCoin)
+			{
+				Loot.MinCoins = 0;
+				Loot.MaxCoins = 0;
+			}
 		}
 		const uint64 EnemySeed = FDADropRandom(Seed + static_cast<uint64>(Residents.Num())).Next();
 		ADAEnemyCharacter* Enemy = FDAEnemySpawning::Spawn(*World, *Definition, Place.TransformPosition(Entry.Floor),
@@ -213,17 +218,21 @@ void UDADungeonGarrison::Spawn(const TArray<FDADungeonSpawn>& Spawns)
 void UDADungeonGarrison::StripGear(FDALootTable& Table, FName Enemy) const
 {
 	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
-	Table.Entries.RemoveAll([this, Catalog, Enemy](const FDALootEntry& Entry)
+	for (int32 Index = Table.Entries.Num() - 1; Index >= 0; --Index)
 	{
+		FDALootEntry& Entry = Table.Entries[Index];
 		const UDAItemDefinition* Item = Catalog ? Catalog->FindItemDefinition(Entry.Item.GetItemId()) : nullptr;
-		if (!Item || !DADungeonGarrisonPrivate::IsFinishedGear(*Item))
+		if (!Item || !DADungeonGarrisonPrivate::IsFinishedGear(*Item) || Rules.Salvage.Convert(Entry, *Item))
 		{
-			return false;
+			continue;
 		}
-		UE_LOG(LogDAEncounters, Warning, TEXT("%s: %s will not drop %s. Finished gear is made by crafters."), *GetNameSafe(GetOwner()), *Enemy.ToString(),
-			*Entry.Item.GetItemId().ToString());
-		return true;
-	});
+		if (!Rules.Salvage.bSalvage)
+		{
+			UE_LOG(LogDAEncounters, Warning, TEXT("%s: %s will not drop %s. Finished gear is made by crafters."), *GetNameSafe(GetOwner()), *Enemy.ToString(),
+				*Entry.Item.GetItemId().ToString());
+		}
+		Table.Entries.RemoveAt(Index);
+	}
 }
 
 void UDADungeonGarrison::RaiseBoss()

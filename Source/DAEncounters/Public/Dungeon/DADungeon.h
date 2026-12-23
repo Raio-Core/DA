@@ -17,7 +17,7 @@ class UPointLightComponent;
 class UStaticMesh;
 
 /**
- * A barrow built from the dungeon kit. Drop it in a level and either let it lay itself out from a seed, or switch
+ * A dungeon built from one of the dungeon kits: a barrow unless Kit or a subclass (DADungeonKinds.h) says otherwise. Drop it in a level and either let it lay itself out from a seed, or switch
  * bAutoLayout off and list the rooms and doors by hand (one room is fine). The server may also spawn one while the game runs.
  * Only the layout and dressing are sent; server and clients each build the same meshes and collision from them.
  * The middle of the actor is the lowest X and Y corner of cell 0,0, at floor height.
@@ -57,6 +57,10 @@ public:
 
 	const FDADungeonLayout& GetLayout() const { return Layout; }
 
+	EDADungeonKitType GetKit() const { return Kit; }
+	const FDADungeonRules& GetRules() const { return Rules; }
+	const FDADungeonDressing& GetDressing() const { return Dressing; }
+
 	/** World positions on the floor, for spawners, chests, bosses and gates. */
 	UFUNCTION(BlueprintPure, Category = "Dungeon")
 	TArray<FVector> GetMarkerLocations(EDADungeonMarkerKind Kind) const;
@@ -78,6 +82,13 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
+
+	/**
+	 * What it is built of. This changes only the look and the walls: rules, dressing and garrison stay as they are. For a whole
+	 * hideout or warren place a DA Bandit Hideout or DA Rootrot Warren instead, or make a Blueprint of one.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, ReplicatedUsing = OnRep_Build, Category = "Dungeon")
+	EDADungeonKitType Kit = EDADungeonKitType::Barrow;
 
 	/**
 	 * On: the dungeon lays itself out from Seed and Rules.
@@ -115,7 +126,8 @@ private:
 
 	void Rebuild();
 	void Clear();
-	UStaticMesh* LoadPiece(EDADungeonPiece Piece) const;
+	/** The override for this dungeon, or else the kit's. Null if there is none. */
+	const FDADungeonMesh* FindPiece(EDADungeonPiece Piece) const;
 	void AddTorchLight(const FVector& Location);
 
 	/** One per EDADungeonPiece. */
@@ -128,6 +140,10 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UInstancedStaticMeshComponent> LooseBoxes;
+
+	/** Never seen: what players bump into for pieces with bBoxCollision whose mesh is here. */
+	UPROPERTY()
+	TObjectPtr<UInstancedStaticMeshComponent> HiddenBoxes;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UPointLightComponent>> TorchLights;

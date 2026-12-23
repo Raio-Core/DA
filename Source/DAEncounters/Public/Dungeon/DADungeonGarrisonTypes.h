@@ -6,6 +6,8 @@
 #include "Dungeon/DADungeonTypes.h"
 #include "DADungeonGarrisonTypes.generated.h"
 
+class UDAItemDefinition;
+struct FDALootEntry;
 struct FDALootTable;
 
 /** So many of one kind of enemy. */
@@ -31,9 +33,9 @@ enum class EDADungeonPackPlace : uint8
 {
 	Anywhere,
 	/** Plain rooms, corridors and stairs. */
-	Chambers,
+	Chambers UMETA(DisplayName = "Chambers / Yards / Caves"),
 	/** Rooms with burial niches. */
-	Crypts,
+	Crypts UMETA(DisplayName = "Crypts / Tent Yards / Root Dens"),
 };
 
 /** Enemies that hold one room together. */
@@ -158,6 +160,39 @@ struct DAENCOUNTERS_API FDADungeonLootRule
 	TArray<FDADungeonDrop> Drops;
 };
 
+/** What becomes of weapons and armour in an enemy's own drops. Finished gear is made by crafters and never drops here. */
+USTRUCT(BlueprintType)
+struct DAENCOUNTERS_API FDADungeonSalvage
+{
+	GENERATED_BODY()
+
+	/** On = it drops as damaged salvage. Off = it does not drop at all. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
+	bool bSalvage = false;
+
+	/** Times the chance the whole item had. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon", meta = (EditCondition = "bSalvage", ClampMin = "0", UIMax = "10"))
+	float ChanceScale = 3.f;
+
+	/** What a weapon turns into. None = nothing. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon", meta = (EditCondition = "bSalvage", GetOptions = "DAEncounters.DADungeonGarrison.GetDropOptions"))
+	FName Weapons = TEXT("Item_BrokenWeapon");
+
+	/** What mail and plate turn into. None = nothing. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon", meta = (EditCondition = "bSalvage", GetOptions = "DAEncounters.DADungeonGarrison.GetDropOptions"))
+	FName MetalArmour = TEXT("Item_SplitMail");
+
+	/** What leather armour turns into. None = nothing. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon", meta = (EditCondition = "bSalvage", GetOptions = "DAEncounters.DADungeonGarrison.GetDropOptions"))
+	FName LeatherArmour = TEXT("Item_TornLeathers");
+
+	/** The salvage for one piece of finished gear, or None. Clothes and trinkets leave none. */
+	FName For(const UDAItemDefinition& Gear) const;
+
+	/** Turns an entry for finished gear into its salvage. False if there is none and the entry should go. */
+	bool Convert(FDALootEntry& Entry, const UDAItemDefinition& Gear) const;
+};
+
 /** Who lives in a dungeon. */
 USTRUCT(BlueprintType)
 struct DAENCOUNTERS_API FDADungeonGarrisonRules
@@ -166,6 +201,12 @@ struct DAENCOUNTERS_API FDADungeonGarrisonRules
 
 	/** Skeletal warriors in the chambers, crypt ghouls in the crypts, and the Barrow-Wight. */
 	FDADungeonGarrisonRules();
+
+	/** Bandits, poachers and unpaid sellswords under the Seal-Eater. They drop coin and damaged salvage. */
+	static FDADungeonGarrisonRules BanditHideout();
+
+	/** Root-touched people, root-fed curs and creeping roots around the Knot. No coin, and now and then a Rootrot core. */
+	static FDADungeonGarrisonRules RootrotWarren();
 
 	/** Off = nobody lives here, not even a boss. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
@@ -192,6 +233,13 @@ struct DAENCOUNTERS_API FDADungeonGarrisonRules
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon", meta = (EditCondition = "bEnemies", TitleProperty = "Enemy"))
 	TArray<FDADungeonLootRule> Loot;
+
+	/** Off = nobody here drops coin, whatever their own table says. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon", meta = (EditCondition = "bEnemies"))
+	bool bCoin = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon", meta = (EditCondition = "bEnemies"))
+	FDADungeonSalvage Salvage;
 
 	/** Region their deaths count for in quests and rumours. None = no region. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon", meta = (EditCondition = "bEnemies"))

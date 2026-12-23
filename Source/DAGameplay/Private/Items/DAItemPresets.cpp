@@ -103,6 +103,13 @@ namespace DAItemPresetsPrivate
 			{TEXT("Item_BarrowAlloy"), TEXT("Barrow Alloy"), TEXT("A shard of dark metal no living smith can name, cold even in the forge. A little of it changes the whole blade."), 10, 0.8f, {Item_Material, Item_Material_Metal, Item_Material_Catalyst}},
 			{TEXT("Item_GhoulTalon"), TEXT("Ghoul Talon"), TEXT("Long as a finger and harder than horn. Ground fine and worked into a binding, it holds where glue will not."), 10, 0.1f, {Item_Material, Item_Material_Animal, Item_Material_Catalyst}},
 
+			{TEXT("Item_RootrotCore"), TEXT("Rootrot Core"), TEXT("The knotted heart of a root that had learned to walk. It is still warm. A sliver of it in the quench does things no smith will explain."), 10, 0.5f, {Item_Material, Item_Material_Rootrot, Item_Material_Catalyst}},
+
+			// ---- Damaged salvage (dropped by outlaws in bandit hideouts instead of whole gear) ----
+			{TEXT("Item_BrokenWeapon"), TEXT("Broken Weapon"), TEXT("Snapped, notched or bent past use. There is still iron in it for a smith."), 10, 1.5f, {Item_Material, Item_Material_Metal}},
+			{TEXT("Item_SplitMail"), TEXT("Split Mail"), TEXT("Rings and plates burst by whatever killed the last owner. Worth more to a forge than to a back."), 5, 6.f, {Item_Material, Item_Material_Metal}},
+			{TEXT("Item_TornLeathers"), TEXT("Torn Leathers"), TEXT("Slashed, sodden and stiff with old blood. A tanner can save some of it."), 10, 2.f, {Item_Material, Item_Material_Animal}},
+
 			// ---- Boss trophies (one per boss; always drops) ----
 			{TEXT("Item_WarlordBanner"), TEXT("The Hollow Warlord's Banner"), TEXT("A ragged war-banner of a muster that ended a century ago, taken from the Hollow Warlord's camp. Any hall will pay to hang it."), 1, 4.f, {Item_Trophy}},
 			{TEXT("Item_GraftHeartwood"), TEXT("Graft-Knot Heartwood"), TEXT("Root-wood from where two severed runs grew back together at a graft-stone. Iron-hard and cold in summer. The Order pays to see it burned; others pay more not to."), 5, 3.f, {Item_Trophy, Item_Material, Item_Material_Rootrot}},
@@ -162,6 +169,9 @@ namespace DAItemPresetsPrivate
 			{TEXT("Recipe_TanBlightedHide"), TEXT("Salt and Tan Grey-Veined Hides"), {{TEXT("Item_BlightedHide"), 3}, {TEXT("Item_Salt"), 1}}, {{TEXT("Item_Leather"), 1}}, 14.f},
 			{TEXT("Recipe_SawPlanks"), TEXT("Saw Planks"), {{TEXT("Item_Log"), 1}}, {{TEXT("Item_Plank"), 2}}, 5.f},
 			{TEXT("Recipe_SmeltIron"), TEXT("Smelt Iron"), {{TEXT("Item_IronOre"), 2}}, {{TEXT("Item_IronIngot"), 1}}, 8.f},
+			{TEXT("Recipe_SmeltBrokenWeapons"), TEXT("Melt Down Broken Weapons"), {{TEXT("Item_BrokenWeapon"), 2}}, {{TEXT("Item_IronIngot"), 1}}, 8.f},
+			{TEXT("Recipe_SmeltSplitMail"), TEXT("Melt Down Split Mail"), {{TEXT("Item_SplitMail"), 1}}, {{TEXT("Item_IronIngot"), 2}}, 12.f},
+			{TEXT("Recipe_RetanLeathers"), TEXT("Retan Torn Leathers"), {{TEXT("Item_TornLeathers"), 2}}, {{TEXT("Item_Leather"), 1}}, 10.f},
 			{TEXT("Recipe_FletchArrows"), TEXT("Fletch Arrows"), {{TEXT("Item_Plank"), 1}, {TEXT("Item_Bone"), 1}}, {{TEXT("Item_Arrow"), 10}}, 5.f},
 			{TEXT("Recipe_Dagger"), TEXT("Forge Dagger"), {{TEXT("Item_IronIngot"), 1}, {TEXT("Item_Leather"), 1}}, {{TEXT("Item_Dagger"), 1}}, 10.f},
 			{TEXT("Recipe_Sword"), TEXT("Forge Arming Sword"), {{TEXT("Item_IronIngot"), 3}, {TEXT("Item_Leather"), 1}}, {{TEXT("Item_Sword"), 1}}, 20.f},

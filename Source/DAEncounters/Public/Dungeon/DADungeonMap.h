@@ -21,7 +21,7 @@ struct DAENCOUNTERS_API FDADungeonStep
  */
 struct DAENCOUNTERS_API FDADungeonMap
 {
-	/** For a layout FDADungeonKit::Validate accepts. Coffins, pillars and braziers among Placements are walked around. */
+	/** For a layout FDADungeonKit::Validate accepts. Coffins, pillars, tents and other solid furniture among Placements are walked around. */
 	void Build(const FDADungeonLayout& Layout, const TArray<FDADungeonPlacement>& Placements);
 	void Reset() { Cells.Reset(); }
 

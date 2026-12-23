@@ -217,6 +217,8 @@ Desktop.ini
 /Content/MCO_Mocap_Basics/
 # Modular Dungeon Collection (Fab): barrow dungeon kit; lives only on each machine, the repo is public.
 /Content/Dungeon_Modular_V1/
+# Soul Cave (Fab): rock and roots of the Rootrot warrens; lives only on each machine, the repo is public.
+/Content/SoulCave/
 # Easy Building System (Fab): tool work animations and tool props; lives only on each machine, the repo is public.
 /Content/EasyBuildingSystem/
 # Craft Resources Icons (Fab): item and recipe icons; lives only on each machine, the repo is public.

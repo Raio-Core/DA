@@ -6,7 +6,7 @@
 #include "Dungeon/DADungeonTypes.h"
 #include "DADungeonPlanner.generated.h"
 
-/** What a generated barrow is made of. */
+/** What a generated dungeon is made of. The defaults are a barrow. */
 USTRUCT(BlueprintType)
 struct DAENCOUNTERS_API FDADungeonRules
 {
@@ -51,9 +51,15 @@ struct DAENCOUNTERS_API FDADungeonRules
 	/** Leave a doorway in the first room's back wall that leads out of the dungeon. Off = no way out until a gate is placed. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
 	bool bOpenEntrance = false;
+
+	/** Wide yards close together, all on one level. */
+	static FDADungeonRules BanditHideout();
+
+	/** Many small caves on winding tunnels that go down three storeys. */
+	static FDADungeonRules RootrotWarren();
 };
 
-/** Lays out a barrow. The same seed and rules always give the same layout. */
+/** Lays out a dungeon. The same seed and rules always give the same layout. */
 struct DAENCOUNTERS_API FDADungeonPlanner
 {
 	static FDADungeonLayout Plan(int32 Seed, const FDADungeonRules& Rules);
