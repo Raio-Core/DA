@@ -7,6 +7,7 @@
 #include "Dungeon/DADungeonSettings.h"
 #include "Dungeon/DADungeonTypes.h"
 #include "GameFramework/Actor.h"
+#include "Templates/SubclassOf.h"
 #include "DADungeon.generated.h"
 
 class UInstancedStaticMeshComponent;
@@ -34,6 +35,12 @@ public:
 	/** Server: spawns a generated barrow. */
 	static ADADungeon* SpawnGenerated(UWorld& World, const FTransform& Transform, int32 InSeed, const FDADungeonRules& InRules);
 
+	/**
+	 * Server: spawns a dungeon of a class, usually a Blueprint, with that class's own rules, dressing and meshes. InSeed is
+	 * for classes with bAutoLayout on; a hand-built one keeps its rooms.
+	 */
+	static ADADungeon* SpawnFromClass(UWorld& World, TSubclassOf<ADADungeon> DungeonClass, const FTransform& Transform, int32 InSeed);
+
 	/** Server: replaces the layout and switches bAutoLayout off. A layout FDADungeonKit::Validate refuses changes nothing. */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Dungeon")
 	EDADungeonLayoutResult SetLayout(const FDADungeonLayout& NewLayout);
@@ -51,6 +58,10 @@ public:
 	/** World positions on the floor, for spawners, chests, bosses and gates. */
 	UFUNCTION(BlueprintPure, Category = "Dungeon")
 	TArray<FVector> GetMarkerLocations(EDADungeonMarkerKind Kind) const;
+
+	/** Whether a world position is within the box around all rooms, give or take a metre. */
+	UFUNCTION(BlueprintPure, Category = "Dungeon")
+	bool IsInside(const FVector& WorldLocation) const;
 
 protected:
 	virtual void BeginPlay() override;

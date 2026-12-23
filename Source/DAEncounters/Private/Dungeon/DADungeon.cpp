@@ -129,6 +129,31 @@ ADADungeon* ADADungeon::SpawnGenerated(UWorld& World, const FTransform& Transfor
 	return Dungeon;
 }
 
+ADADungeon* ADADungeon::SpawnFromClass(UWorld& World, TSubclassOf<ADADungeon> DungeonClass, const FTransform& Transform, int32 InSeed)
+{
+	if (World.GetNetMode() == NM_Client)
+	{
+		return nullptr;
+	}
+	UClass* Class = DungeonClass ? DungeonClass.Get() : StaticClass();
+	ADADungeon* Dungeon = World.SpawnActorDeferred<ADADungeon>(Class, Transform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (Dungeon)
+	{
+		if (Dungeon->bAutoLayout)
+		{
+			Dungeon->Seed = InSeed;
+		}
+		Dungeon->FinishSpawning(Transform);
+	}
+	return Dungeon;
+}
+
+bool ADADungeon::IsInside(const FVector& WorldLocation) const
+{
+	const FBox Bounds = FDADungeonKit::BoundsOf(Layout);
+	return Bounds.IsValid && Bounds.ExpandBy(100.0).IsInsideOrOn(GetActorTransform().InverseTransformPosition(WorldLocation));
+}
+
 EDADungeonLayoutResult ADADungeon::SetLayout(const FDADungeonLayout& NewLayout)
 {
 	const EDADungeonLayoutResult Result = FDADungeonKit::Validate(NewLayout);
