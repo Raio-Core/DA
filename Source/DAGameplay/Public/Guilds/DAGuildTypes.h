@@ -94,7 +94,7 @@ struct DAGAMEPLAY_API FDAGuildRules
 	int32 MaxTagLength = 4;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Membership", meta = (ClampMin = "1", UIMin = "1"))
-	int32 MaxMembers = 100;
+	int32 MaxMembers = 200;
 
 	/** Seconds an invite stays open. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Membership", meta = (ClampMin = "1", UIMin = "1", Units = "s"))
