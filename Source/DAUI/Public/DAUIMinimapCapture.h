@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Performance/DAPerformanceSettings.h"
 #include "DAUIMinimapCapture.generated.h"
 
 class USceneCaptureComponent2D;
@@ -12,7 +13,8 @@ class UTextureRenderTarget2D;
 /**
  * A top-down orthographic camera that draws the ground around the player into a small texture, for the minimap's
  * live ground view. Spawned by UDAUIMinimap on the local machine only: not replicated, not saved, never on a
- * dedicated server. It renders a few times a second, and only while the minimap keeps feeding it a view.
+ * dedicated server. It renders at most a few times a second, only while the minimap keeps feeding it a view, and
+ * only when that view has changed (Project Settings > DarkAge Performance > Minimap).
  */
 UCLASS(NotPlaceable, Transient)
 class DAUI_API ADAUIMinimapCapture : public AActor
@@ -52,4 +54,8 @@ private:
 	float SecondsSinceCapture = 0.f;
 	/** Time since SetView last ran; the minimap is hidden (its tick stopped) once this grows. */
 	float SecondsSinceView = 1000.f;
+	FDAPerformanceRules::FMinimapView CapturedView;
+	FDAPerformanceRules::FMinimapView WantedView;
+	/** The first picture, and the first after a resize, are always taken. */
+	bool bForceCapture = true;
 };

@@ -113,6 +113,9 @@ public:
 
 	EDAEnemyBrainState GetBrainState() const { return Brain.GetState(); }
 
+	/** Server: too far from every player to bother with (Project Settings > DarkAge Performance > Enemies and Animals). */
+	bool IsAsleep() const { return bAsleep; }
+
 	// ---- Wild animals ----
 
 	/** Server: a herd mate was scared by something at Threat. */
@@ -179,6 +182,8 @@ protected:
 	virtual bool IsBusy() const { return false; }
 	/** Called every think while alive, before the brain, so a boss can react to its health. */
 	virtual void OnThink() {}
+	/** False keeps this enemy awake however far players are. */
+	virtual bool CanSleep() const { return true; }
 	/**
 	 * Whether this enemy may chase and hit Pawn. Default: any live player. A battle soldier narrows it to players
 	 * fighting for the other side. Always called with a live player pawn.
@@ -199,6 +204,12 @@ private:
 	void MulticastOnDeath();
 
 	void Think();
+	/** Idle, unhurt lately, on the ground, and every player far off. */
+	bool WantsSleep() const;
+	void FallAsleep();
+	/** Safe to call when already awake. */
+	void WakeUp();
+	void SetBodyTicking(bool bTick);
 	void ApplyStats();
 	APawn* FindTarget(const FVector& Origin, float MaxDistance) const;
 	static bool IsLivePlayerPawn(const APawn* Pawn);
@@ -286,6 +297,8 @@ private:
 
 	bool bDead = false;
 	bool bInitialized = false;
+	bool bAsleep = false;
+	double AsleepSince = 0.0;
 
 	FTimerHandle ThinkTimer;
 	FTimerHandle HitTimer;

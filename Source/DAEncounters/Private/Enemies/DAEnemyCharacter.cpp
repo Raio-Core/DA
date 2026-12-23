@@ -17,7 +17,9 @@
 #include "Enemies/DAEnemyPresets.h"
 #include "Enemies/DAHerdSubsystem.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "HAL/IConsoleManager.h"
 #include "Items/DAInventory.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
@@ -28,6 +30,7 @@
 #include "Sound/SoundBase.h"
 #include "Net/UnrealNetwork.h"
 #include "Parties/DAPartySubsystem.h"
+#include "Performance/DAPerformanceSettings.h"
 #include "Sound/SoundBase.h"
 #include "TimerManager.h"
 #include "Wildlife/DACreatureBodyComponent.h"
@@ -38,6 +41,23 @@
 #endif
 
 FDAEnemyKilledNative ADAEnemyCharacter::OnEnemyKilledNative;
+
+#if !UE_BUILD_SHIPPING
+static FAutoConsoleCommandWithWorld CmdDAPerfReport(
+	TEXT("da.Perf.Report"),
+	TEXT("Logs how many enemies and wild animals are awake and asleep. Run it on the server."),
+	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+	{
+		int32 Awake = 0;
+		int32 Asleep = 0;
+		for (TActorIterator<ADAEnemyCharacter> It(World); It; ++It)
+		{
+			++(It->IsAsleep() ? Asleep : Awake);
+		}
+		UE_LOG(LogDAEncounters, Display, TEXT("Enemies and animals: %d awake, %d asleep (da.Perf.Enabled %d)"),
+			Awake, Asleep, FDAPerformanceRules::IsEnabled() ? 1 : 0);
+	}));
+#endif
 
 ADAEnemyCharacter::ADAEnemyCharacter()
 {
@@ -90,6 +110,14 @@ void ADAEnemyCharacter::BeginPlay()
 	AbilitySystemComponent->InitAbilityActorInfo(this, this);
 	AbilitySystemComponent->RegisterGameplayTagEvent(DAGameplayTags::State_Staggered, EGameplayTagEventType::NewOrRemoved)
 		.AddUObject(this, &ADAEnemyCharacter::OnStaggerTagChanged);
+	if (FDAPerformanceRules::IsEnabled())
+	{
+		// Every machine, before the look: movement smoothing on clients is timed from the update frequency.
+		const FDAEnemyPerformance& Perf = GetDefault<UDAPerformanceSettings>()->Enemies;
+		SetNetUpdateFrequency(Perf.NetUpdateFrequency);
+		SetMinNetUpdateFrequency(FMath::Min(Perf.MinNetUpdateFrequency, Perf.NetUpdateFrequency));
+		SetNetCullDistanceSquared(FMath::Square(Perf.NetCullDistance));
+	}
 	ApplyCreatureLook();
 
 	if (HasAuthority())
@@ -265,11 +293,26 @@ void ADAEnemyCharacter::Think()
 		return;
 	}
 
+	if (bAsleep)
+	{
+		if (WantsSleep())
+		{
+			return;
+		}
+		WakeUp();
+	}
+
 	OnThink();
 	GetCharacterMovement()->MaxWalkSpeed = Definition->ChaseSpeed * GetSpeedMultiplier();
 
 	// Enemies have no stamina timer, so posture recovers with their thinking.
 	AbilitySystemComponent->StepPostureRegen(ThinkIntervalSeconds);
+
+	if (WantsSleep())
+	{
+		FallAsleep();
+		return;
+	}
 
 	if (bStaggered || IsBusy() || AbilitySystemComponent->HasMatchingGameplayTag(DAGameplayTags::State_Lockout_Attack))
 	{
@@ -346,6 +389,72 @@ void ADAEnemyCharacter::Think()
 	if (Decision.bResetCompleted)
 	{
 		CompleteReset();
+	}
+}
+
+bool ADAEnemyCharacter::WantsSleep() const
+{
+	const FDAEnemyPerformance& Rules = GetDefault<UDAPerformanceSettings>()->Enemies;
+	if (!Rules.bSleepWhenFar || !FDAPerformanceRules::IsEnabled() || !CanSleep())
+	{
+		return false;
+	}
+	// Finish what it is doing first: a chase, the walk home, an attack, a stagger, a fall.
+	if (!bAsleep && (CurrentTarget.IsValid() || Brain.GetState() != EDAEnemyBrainState::Idle || ActiveAttackIndex != INDEX_NONE
+		|| bStaggered || IsBusy() || !GetCharacterMovement()->IsMovingOnGround()
+		|| GetServerNow() - LastHurtTime < Rules.AwakeAfterHurtSeconds))
+	{
+		return false;
+	}
+	double NearestSq = TNumericLimits<double>::Max();
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		if (const APawn* Pawn = It->IsValid() ? (*It)->GetPawn() : nullptr)
+		{
+			NearestSq = FMath::Min(NearestSq, FVector::DistSquared(Pawn->GetActorLocation(), GetActorLocation()));
+		}
+	}
+	return FDAPerformanceRules::FarEnoughToSleep(Rules, bAsleep, NearestSq);
+}
+
+void ADAEnemyCharacter::FallAsleep()
+{
+	bAsleep = true;
+	AsleepSince = GetServerNow();
+	StopMoving();
+	GetCharacterMovement()->StopMovementImmediately();
+	SetBodyTicking(false);
+	SetNetDormancy(DORM_DormantAll);
+	const float Check = FMath::Max(0.1f, GetDefault<UDAPerformanceSettings>()->Enemies.SleepCheckSeconds);
+	// Spread out, so a whole map of sleepers does not check on the same frame.
+	GetWorldTimerManager().SetTimer(ThinkTimer, this, &ADAEnemyCharacter::Think, Check, true, FMath::FRandRange(0.5f, 1.f) * Check);
+}
+
+void ADAEnemyCharacter::WakeUp()
+{
+	if (!bAsleep)
+	{
+		return;
+	}
+	bAsleep = false;
+	SetNetDormancy(DORM_Awake);
+	SetBodyTicking(true);
+	AbilitySystemComponent->StepPostureRegen(static_cast<float>(GetServerNow() - AsleepSince));
+	GetWorldTimerManager().SetTimer(ThinkTimer, this, &ADAEnemyCharacter::Think, ThinkIntervalSeconds, true);
+}
+
+void ADAEnemyCharacter::SetBodyTicking(bool bTick)
+{
+	SetActorTickEnabled(bTick);
+	GetCharacterMovement()->SetComponentTickEnabled(bTick);
+	GetMesh()->SetComponentTickEnabled(bTick);
+	if (AAIController* AI = Cast<AAIController>(GetController()))
+	{
+		AI->SetActorTickEnabled(bTick);
+		if (UPathFollowingComponent* Paths = AI->GetPathFollowingComponent())
+		{
+			Paths->SetComponentTickEnabled(bTick);
+		}
 	}
 }
 
@@ -518,6 +627,7 @@ void ADAEnemyCharacter::HandlePostureBroken(AActor* PostureInstigator)
 	{
 		return;
 	}
+	WakeUp();
 	CutAttackShort();
 	SetStaggered(true);
 	GetWorldTimerManager().SetTimer(StaggerTimer, this, &ADAEnemyCharacter::EndStagger,
@@ -554,6 +664,7 @@ void ADAEnemyCharacter::HandleDamageTaken(AActor* Victim, AActor* InstigatorActo
 	{
 		return;
 	}
+	WakeUp();
 	LastHurtTime = GetServerNow();
 	if (ADAPlayerState* Player = UDAZoneRiskSubsystem::ResolvePlayerState(InstigatorActor))
 	{
@@ -572,6 +683,7 @@ void ADAEnemyCharacter::HandleOutOfHealth(AActor* DamageInstigator, float Damage
 	{
 		return;
 	}
+	WakeUp(); // Clients need to be sent the death.
 	bDead = true;
 	DeathTime = GetServerNow();
 	Brain.NotifyDied();
@@ -869,6 +981,7 @@ void ADAEnemyCharacter::ReceiveHerdAlarm(const FVector& Threat, double Now)
 	{
 		HerdAlarmTime = Now;
 		HerdThreat = Threat;
+		WakeUp();
 	}
 }
 

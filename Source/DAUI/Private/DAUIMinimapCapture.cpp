@@ -5,6 +5,7 @@
 #include "Components/SceneCaptureComponent2D.h"
 #include "DAUIMinimapExtraLogic.h"
 #include "Engine/TextureRenderTarget2D.h"
+#include "Performance/DAPerformanceSettings.h"
 
 namespace
 {
@@ -49,6 +50,15 @@ void ADAUIMinimapCapture::Configure(int32 InResolution, float InIntervalSeconds,
 
 	Capture->CaptureSource = bLit ? ESceneCaptureSource::SCS_FinalColorLDR : ESceneCaptureSource::SCS_BaseColor;
 	Capture->TextureTarget = RenderTarget;
+	if (!bLit && FDAPerformanceRules::IsEnabled() && GetDefault<UDAPerformanceSettings>()->Minimap.bSkipLightingWhenUnlit)
+	{
+		// The surface-colour picture shows none of this.
+		Capture->ShowFlags.SetDynamicShadows(false);
+		Capture->ShowFlags.SetGlobalIllumination(false);
+		Capture->ShowFlags.SetLumenGlobalIllumination(false);
+		Capture->ShowFlags.SetLumenReflections(false);
+		Capture->ShowFlags.SetAmbientOcclusion(false);
+	}
 	SecondsSinceCapture = IntervalSeconds;
 }
 
@@ -67,8 +77,12 @@ void ADAUIMinimapCapture::SetView(const FVector& Centre, double WidthCm, double 
 		if (Width != RenderTarget->SizeX || Height != RenderTarget->SizeY)
 		{
 			RenderTarget->ResizeTarget(Width, Height);
+			bForceCapture = true; // The new texture is empty.
 		}
 	}
+	WantedView.Centre = Centre;
+	WantedView.WidthCm = WidthCm;
+	WantedView.HeadingDegrees = TopHeadingDeg;
 	SecondsSinceView = 0.f;
 }
 
@@ -81,6 +95,13 @@ void ADAUIMinimapCapture::Tick(float DeltaSeconds)
 	{
 		return;
 	}
+	if (!bForceCapture && FDAPerformanceRules::IsEnabled()
+		&& !FDAPerformanceRules::NeedsMinimapPicture(GetDefault<UDAPerformanceSettings>()->Minimap, CapturedView, WantedView, SecondsSinceCapture, IntervalSeconds))
+	{
+		return;
+	}
 	SecondsSinceCapture = 0.f;
+	bForceCapture = false;
+	CapturedView = WantedView;
 	Capture->CaptureScene();
 }
