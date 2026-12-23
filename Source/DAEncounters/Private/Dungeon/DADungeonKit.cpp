@@ -462,6 +462,85 @@ FVector FDADungeonKit::RoomMiddle(const FDADungeonRoom& Room)
 	return First + FVector((Room.Size.X - 1) * CellSize * 0.5, (Room.Size.Y - 1) * CellSize * 0.5, 0.0);
 }
 
+FBox FDADungeonKit::BoundsOf(const FDADungeonLayout& Layout)
+{
+	using namespace DADungeonKitPrivate;
+	const FVector HalfCell(CellSize * 0.5, CellSize * 0.5, 0.0);
+	FBox Bounds(ForceInit);
+	for (const FDADungeonRoom& Room : Layout.Rooms)
+	{
+		const int32 Lowest = Room.Kind == EDADungeonRoomKind::Stairs ? Room.Cell.Z - 1 : Room.Cell.Z;
+		for (const FIntPoint& Column : ColumnsOf(Room))
+		{
+			Bounds += CellMiddle(Column, Lowest) - HalfCell;
+			Bounds += CellMiddle(Column, Room.Cell.Z + 1) + HalfCell;
+		}
+	}
+	return Bounds;
+}
+
+TArray<FDADungeonWayOut> FDADungeonKit::FindWaysOut(const FDADungeonLayout& Layout)
+{
+	using namespace DADungeonKitPrivate;
+	TArray<FDADungeonWayOut> Ways;
+	if (Validate(Layout) != EDADungeonLayoutResult::Ok)
+	{
+		return Ways;
+	}
+	TSet<FIntPoint> Columns;
+	for (const FDADungeonRoom& Room : Layout.Rooms)
+	{
+		Columns.Append(ColumnsOf(Room));
+	}
+	const auto At = [](const FIntPoint& Column, int32 Storey, uint8 Side)
+	{
+		const FIntPoint Step = StepOf(Side);
+		return FTransform(FRotator(0.0, YawOf(Opposite(Side)), 0.0), CellMiddle(Column, Storey) + FVector(Step.X, Step.Y, 0.0) * (CellSize * 0.5));
+	};
+
+	for (const FDADungeonDoor& Door : Layout.Doors)
+	{
+		const FIntPoint Column = ColumnOf(Door.Cell);
+		if (!Columns.Contains(Column + StepOf(Door.Side)))
+		{
+			Ways.Add({ At(Column, Door.Cell.Z, Door.Side), true });
+		}
+	}
+	if (Ways.Num() > 0)
+	{
+		return Ways;
+	}
+
+	const FDADungeonMarker* Entrance = Layout.Markers.FindByPredicate([](const FDADungeonMarker& Marker) { return Marker.Kind == EDADungeonMarkerKind::Entrance; });
+	const FDADungeonRoom& Room = Layout.Rooms[Entrance ? Entrance->Room : 0];
+	// The free wall nearest the middle of the room. Every door has a room behind it here, so a side without one is solid.
+	const FVector Middle = RoomMiddle(Room);
+	FDADungeonWayOut Best;
+	double BestDistance = TNumericLimits<double>::Max();
+	for (const FIntPoint& Column : ColumnsOf(Room))
+	{
+		for (uint8 Side = 0; Side < 4; ++Side)
+		{
+			if (Columns.Contains(Column + StepOf(Side)) || !CanHaveDoor(Room, Column, Room.Cell.Z, Side))
+			{
+				continue;
+			}
+			const FTransform Transform = At(Column, Room.Cell.Z, Side);
+			const double Distance = FVector::DistSquared(Transform.GetLocation(), Middle);
+			if (Distance < BestDistance)
+			{
+				BestDistance = Distance;
+				Best.Transform = Transform;
+			}
+		}
+	}
+	if (BestDistance < TNumericLimits<double>::Max())
+	{
+		Ways.Add(Best);
+	}
+	return Ways;
+}
+
 bool FDADungeonKit::GetFlame(EDADungeonPiece Piece, FVector& OutFlame)
 {
 	switch (Piece)

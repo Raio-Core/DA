@@ -86,6 +86,7 @@ FText DAUILoopText::InteractResult(EDAInteractResult Result)
 	switch (Result)
 	{
 	case EDAInteractResult::Ok:
+	case EDAInteractResult::Refused:
 	case EDAInteractResult::TooFrequent:        return FText::GetEmpty();
 	case EDAInteractResult::InvalidTarget:      return LOCTEXT("IInvalid", "That cannot be used.");
 	case EDAInteractResult::OutOfRange:         return LOCTEXT("IRange", "Move closer.");
