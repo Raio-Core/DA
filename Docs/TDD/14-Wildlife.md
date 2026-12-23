@@ -53,6 +53,10 @@ clips and blocks pawns with a capsule. No health, no AI, nothing replicated. Shi
 `Stand_SaddledHorse`, `Stand_Pig` (Animal Variety Pack) and `Stand_Rat` (Megapack, half size: the mesh is 25 cm tall).
 It isn't tied to the farm simulation's pens: their pigs are still only numbers.
 
+More than 100 m from every player a town animal sleeps: its body stops animating and people no longer bump into it. It wakes
+at 95 m, before it is drawn (`DrawDistance` below), in the pose it fell asleep in. Distances and switches are in
+`Project Settings > DarkAge Performance > Town Animals`. The capsule stays in the navigation mesh, so paths don't change.
+
 ### Performance (Project Settings > DarkAge Wildlife > Animal Bodies)
 
 URO, animate only when seen, `DrawDistance` 9000, `MinLOD`, shadows, fixed bounds. AI cost is the enemy brain's
