@@ -18,6 +18,7 @@ namespace DAAdminBuiltins
 	void RegisterExtraViews(FDAAdminRegistry& Registry);
 	void RegisterExtraRules(FDAAdminRegistry& Registry);
 	void RegisterPrefabs(FDAAdminRegistry& Registry);
+	void RegisterExploration(FDAAdminRegistry& Registry);
 	void RegisterTowns(FDAAdminRegistry& Registry);
 }
 
@@ -36,6 +37,7 @@ public:
 		DAAdminBuiltins::RegisterExtraViews(FDAAdminRegistry::Get());
 		DAAdminBuiltins::RegisterExtraRules(FDAAdminRegistry::Get());
 		DAAdminBuiltins::RegisterPrefabs(FDAAdminRegistry::Get());
+		DAAdminBuiltins::RegisterExploration(FDAAdminRegistry::Get());
 		DAAdminBuiltins::RegisterTowns(FDAAdminRegistry::Get());
 	}
 

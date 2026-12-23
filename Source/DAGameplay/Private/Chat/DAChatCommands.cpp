@@ -297,6 +297,7 @@ TArray<FString> DAChatCommands::HelpLines()
 		TEXT("/p text: your party"),
 		TEXT("/w name text: whisper (quote names with spaces)"),
 		TEXT("/r text: reply to the last whisper"),
+		TEXT("/dowse: hold out a dowsing rod for what lies under the ground"),
 		TEXT("/ignore name, /unignore name, /ignore to list"),
 		TEXT("A channel command alone, like /g, makes it the default."),
 	};
