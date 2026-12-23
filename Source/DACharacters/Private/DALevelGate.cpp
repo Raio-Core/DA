@@ -44,7 +44,11 @@ void ADALevelGate::OnBoxBeginOverlap(UPrimitiveComponent* OverlappedComponent, A
 		UE_LOG(LogTemp, Warning, TEXT("%s has no destination level."), *GetName());
 		return;
 	}
-	bTriggered = true;
-	// ServerTravel takes a package path ("/Game/DarkAge/Maps/Lvl_Hollow").
-	World->ServerTravel(DestinationLevel.GetLongPackageName());
+	// ServerTravel takes a package path ("/Game/DarkAge/Maps/Lvl_Hollow"). If travel can't start (the map isn't
+	// packaged, travel already under way), stay armed so the gate works on the next try instead of going dead.
+	bTriggered = World->ServerTravel(DestinationLevel.GetLongPackageName());
+	if (!bTriggered)
+	{
+		UE_LOG(LogTemp, Error, TEXT("%s could not travel to %s. Is the map in the packaged maps list?"), *GetName(), *DestinationLevel.GetLongPackageName());
+	}
 }

@@ -17,6 +17,8 @@
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Persistence/DAPersistenceSubsystem.h"
+#include "SimulationNpc/DASimulationNpc.h"
+#include "SimulationNpc/DASimulationNpcProxySubsystem.h"
 #include "TimerManager.h"
 
 UDAHireSubsystem* UDAHireSubsystem::Get(const UObject* WorldContextObject)
@@ -204,9 +206,18 @@ EDAHireResult UDAHireSubsystem::Hire(ADAPlayerState& Employer, FDANpcId NpcId, E
 		return EDAHireResult::TooManyHirelings;
 	}
 
-	// Deals are struck face to face, at the NPC's home, until NPCs have actors to walk up to.
+	// Deals are struck face to face: by the NPC's body if one is out (in the fields, on an errand), else at their
+	// home, where the body would stand. Same rule as shops.
+	FVector Where = Npc->HomeLocation;
+	if (const UDASimulationNpcProxySubsystem* Proxies = UDASimulationNpcProxySubsystem::Get(this))
+	{
+		if (const ADASimulationNpc* Body = Proxies->GetProxyActor(NpcId))
+		{
+			Where = Body->GetActorLocation();
+		}
+	}
 	const APawn* Pawn = Employer.GetPawn();
-	if (!Pawn || FVector::Dist2D(Pawn->GetActorLocation(), Npc->HomeLocation) > Rules.HireRangeCm)
+	if (!Pawn || FVector::Dist2D(Pawn->GetActorLocation(), Where) > Rules.HireRangeCm)
 	{
 		return EDAHireResult::OutOfRange;
 	}
