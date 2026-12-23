@@ -64,6 +64,7 @@ UDAAudioSettings::UDAAudioSettings()
 		{ EDAArmourClass::Mail, 0.8f },
 		{ EDAArmourClass::Plate, 1.f },
 	};
+	NpcArmourByRole.Add(FName(TEXT("Soldier")), EDAArmourClass::Mail);
 
 	MaleVoices = { FName(TEXT("MaleB")), FName(TEXT("MaleC")) };
 	FemaleVoices = { FName(TEXT("FemaleA")), FName(TEXT("FemaleB")) };

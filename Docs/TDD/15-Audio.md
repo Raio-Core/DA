@@ -30,7 +30,7 @@ Sounds load in the background. A world with no sound device does nothing.
 | Sound | Where it comes from |
 | --- | --- |
 | Footsteps, jumps, landings | Movement this client already sees: a step per stride walked, by walking, jogging or running speed. The nearest `MaxWalkers` only; never animals |
-| Armour clatter | With every step, landing and roll, by the heaviest armour that shows on a player, or the enemy definition's class. Shields and weapons don't count |
+| Armour clatter | With every step, landing and roll, by the heaviest armour that shows on a player, the enemy definition's class, or a townsperson's trade (`NpcArmourByRole`: soldiers wear mail). Shields and weapons don't count |
 | Player swings, dodge grunts | `UDACombatCueComponent` on the pawn hears its ability system commit an attack or a dodge. The player hears it at once; the server tells the others |
 | Enemy swings | The telegraph they already send: the whoosh lands with the blow, and is called off by death or stagger |
 | Impacts and cries of pain | `FDACombatHits::ServerApply` reports every blow that lands, with what it hit |
@@ -57,7 +57,7 @@ else will sound wrong: change the material, or take that number out of `Physical
 - **Swings**: volume, lead time, weight per weapon kind, and sounds by weapon item ID, by kind or by weight.
 - **Impacts**: volume, heavy scale, sounds per material, parry.
 - **Footsteps**: volumes, distance, strides, speeds, and Walk/Jog/Run/Jump/Land sounds per surface. **Surfaces** below it.
-- **Armour**: clatter volume, volume and sounds per armour class.
+- **Armour**: clatter volume, volume and sounds per armour class, and which trades of townspeople wear which class.
 - **Breath**: the stamina share it starts below (`BreathThreshold`) and stops above, volume, pause.
 - **Voices**: dodge, death and pain switches, which voices there are, sounds per voice.
 - **Effects**: everything together: on or off, volume, distance, how many at once, preload.
@@ -137,4 +137,5 @@ the shipped JSON), `DA.Audio.Volumes`, `DA.Audio.Body.Swings`, `.Surfaces`, `.Br
   Directories to Cook" before packaging.
 - No indoor or cave sound, no rivers or coast. Snow only hushes other sounds; no owned snowfall recording was found.
 - Combat and movement: see Stand-ins above. Animals have no footsteps, and no death sounds unless their definition names some.
+  A soldier in a town clatters like mail but still sounds like flesh when struck.
   Steps follow distance walked, not the animation; anim notifies could replace them later.

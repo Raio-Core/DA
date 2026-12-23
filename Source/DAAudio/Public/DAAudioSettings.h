@@ -205,6 +205,13 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Armour")
 	TMap<EDAArmourClass, float> ArmourClassVolume;
 
+	/**
+	 * Townspeople wear clothes, not items, so what they clatter like is set here: by trade (Soldier, Smith), or by
+	 * archetype ID for archetypes made as assets. Anyone missing here makes no sound.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Armour")
+	TMap<FName, EDAArmourClass> NpcArmourByRole;
+
 	/** Own sounds for an armour class. Cloth and leather are silent until they get some. */
 	UPROPERTY(Config, EditAnywhere, Category = "Armour")
 	TMap<EDAArmourClass, FDASoundSlot> ArmourClatter;

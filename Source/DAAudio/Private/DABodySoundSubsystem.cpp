@@ -252,6 +252,7 @@ void UDABodySoundSubsystem::Describe(FBody& Body) const
 	}
 	else if (const ADASimulationNpc* Npc = Cast<ADASimulationNpc>(&Character))
 	{
+		Body.Armour = Settings->NpcArmourByRole.FindRef(Npc->GetLookRole());
 		Voices = Npc->GetLookSex() == EDANpcSex::Male ? &Settings->MaleVoices : &Settings->FemaleVoices;
 	}
 	else if (const ADAPlayerState* Player = Character.GetPlayerState<ADAPlayerState>())

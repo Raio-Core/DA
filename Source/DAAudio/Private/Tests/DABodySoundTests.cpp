@@ -9,6 +9,7 @@
 
 #include "DAAudioSettings.h"
 #include "DABodySounds.h"
+#include "DANpcArchetypePresets.h"
 #include "DASoundLibrary.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -135,6 +136,9 @@ bool FDAAudioEffectsTest::RunTest(const FString& Parameters)
 	Has(FDABodySoundRules::ArmourId(EDAArmourClass::Plate));
 
 	const UDAAudioSettings* Settings = GetDefault<UDAAudioSettings>();
+	const FName Soldier(TEXT("Soldier"));
+	TestTrue(TEXT("Soldier is still a trade townspeople have"), DANpcArchetypePresets::GetRoles().Contains(Soldier));
+	TestTrue(TEXT("Soldiers in towns clatter"), Settings->NpcArmourByRole.Contains(Soldier));
 	for (const TArray<FName>* Voices : { &Settings->MaleVoices, &Settings->FemaleVoices })
 	{
 		for (const EDAVoiceLine Line : { EDAVoiceLine::Dodge, EDAVoiceLine::Hurt, EDAVoiceLine::Death, EDAVoiceLine::Breath })
