@@ -1,6 +1,8 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Persistence/DAPersistenceSubsystem.h"
+#include "Bank/DABankPersistence.h"
+#include "Bank/DABankVault.h"
 #include "DAGameplay.h"
 #include "Economy/DAWalletComponent.h"
 #include "Engine/Engine.h"
@@ -135,6 +137,7 @@ void UDAPersistenceSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	}
 	State = EDAPersistenceState::NotStarted;
 	RegisterWornGear();
+	RegisterTownBank();
 	if (Markets)
 	{
 		Markets->HoldTradingUntilLoaded();
@@ -660,6 +663,35 @@ void UDAPersistenceSubsystem::RegisterWornGear()
 			}
 			TArray<FDASavedGear> Gear;
 			return DAEquipmentPersistence::Read(SavedVersion, Data, Gear, OutError) && Equipment->RestoreFromSave(Gear, OutError);
+		});
+}
+
+// ---- Town bank ----
+
+void UDAPersistenceSubsystem::RegisterTownBank()
+{
+	// Registered early for the same reason as worn gear.
+	RegisterPlayerSection(DABankPersistence::PlayerSectionId, DABankPersistence::SectionVersion,
+		[](const APlayerState& Player, TArray<uint8>& OutData)
+		{
+			const UDABankComponent* Bank = Player.FindComponentByClass<UDABankComponent>();
+			if (!Bank || !GetDefault<UDAPersistenceSettings>()->bSaveTownBank || DABankPersistence::IsEmpty(Bank->GetVaultInventory(), Bank->GetStoredCoins()))
+			{
+				return false;
+			}
+			DABankPersistence::Write(Bank->GetVaultInventory(), Bank->GetStoredCoins(), OutData);
+			return true;
+		},
+		[](APlayerState& Player, uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+		{
+			UDABankComponent* Bank = Player.FindComponentByClass<UDABankComponent>();
+			if (!Bank)
+			{
+				OutError = TEXT("bank: player has no bank component");
+				return false;
+			}
+			FDASavedBank Saved;
+			return DABankPersistence::Read(SavedVersion, Data, Saved, OutError) && Bank->RestoreFromSave(Saved, OutError);
 		});
 }
 

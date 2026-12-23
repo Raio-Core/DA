@@ -31,12 +31,12 @@ enum class EDAPersistenceState : uint8
 };
 
 /**
- * Server-side saving of player inventories, worn gear, coin and regional markets.
+ * Server-side saving of player inventories, worn gear, coin, town banks and regional markets.
  *
  * When it saves:
  *  - On start, before anyone can trade, it reads the saved world, imports each region's orders and claims,
  *    checks every region's conservation ledger and opens only the regions that pass.
- *  - On login it restores the player's inventory, coin and worn gear. Until that is done the player can't trade.
+ *  - On login it restores the player's inventory, coin, worn gear and town bank. Until that is done the player can't trade.
  *  - On logout the player is captured and a checkpoint follows within MinSecondsBetweenCheckpoints.
  *  - Every AutosaveIntervalSeconds, and on shutdown.
  *
@@ -129,6 +129,9 @@ private:
 
 	/** What players are wearing, as the player section DAEquipmentPersistence describes. */
 	void RegisterWornGear();
+
+	/** What players keep in the town bank, as the player section DABankPersistence describes. */
+	void RegisterTownBank();
 
 	bool IsServerWorld() const;
 	bool IsSavingEnabledForWorld() const;

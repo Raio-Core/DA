@@ -184,6 +184,17 @@ each occupied slot, Tether slots included. The persistence subsystem registers i
   a save is still put back on.
 - Version 2 adds each item's [maker's mark](18-Makers-Marks.md), which holds its craft quality. Version 1 is still read.
 
+### Town bank
+
+What a player keeps in the bank is the player section `DATownBank` (`DABankPersistence`), version 1: coin, then slot, item ID,
+count, wear and [maker's mark](18-Makers-Marks.md) for each filled slot. The persistence subsystem registers it itself.
+
+- It is a player section, not a world section, because a bank is one account per player, open at every town's vault. It
+  therefore commits in the same record as the bags and purse, so a deposit or withdrawal can't be saved on one side only.
+- Saves from before this have no such section and load with an empty bank. An empty bank writes no section.
+- Items go back by the same rules as the bags. A damaged section, or items that no longer fit the vault, block the player's
+  load, so the save is kept.
+
 ## Settings
 
 Project Settings > Game > DarkAge Server Saving, stored in `Config/DefaultGame.ini` under `[/Script/DAGameplay.DAPersistenceSettings]`. The defaults below apply when the section is absent:
@@ -196,6 +207,7 @@ Project Settings > Game > DarkAge Server Saving, stored in `Config/DefaultGame.i
 | `MinSecondsBetweenCheckpoints` | `2` | Throttle for logout-triggered checkpoints. |
 | `SaveFolderName` | `DarkAgeServer` | Under `Saved/`. |
 | `PIESaveFolderName` | `DarkAgeServer_PIE` | Under `Saved/`. |
+| `bSaveTownBank` | `True` | Off: bank items and coin are lost at logout and restart. |
 | `bSaveWornGear` | `True` | Off: no worn gear is saved. |
 | `SavedGearSlots` | every slot on | One switch per gear slot, by name. A slot that isn't listed is saved. |
 
@@ -222,6 +234,7 @@ system that can tear writes, fail the replace or corrupt what was written.
 | `Core.FailedSaveLosesNothing` | A failed checkpoint keeps the old one and the staged player; a relog sees the staged record. |
 
 Worn gear: `Private/Tests/DAEquipmentPersistenceTests.cpp`, filter `DA.Gameplay.Equipment.Save`.
+Town bank: `Private/Tests/DABankPersistenceTests.cpp`, filter `DA.Gameplay.Bank.Save`.
 
 ```
 UnrealEditor-Cmd.exe "D:\Work Station\Projects\UE\DA\DA.uproject" -ExecCmds="Automation RunTests DA.Gameplay.Persistence;Quit" -unattended -nopause -nullrhi -nosound -stdout
