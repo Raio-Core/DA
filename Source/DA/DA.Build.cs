@@ -22,6 +22,8 @@ public class DA : ModuleRules
 			"Slate",
 			"GameplayAbilities",
 			"DAGameplay",
+			// Public: UDASkySettings derives from UDeveloperSettings.
+>>>>>>> feature/sun-mood-over-weather
 			"DeveloperSettings"
 		});
 
@@ -60,4 +62,3 @@ public class DA : ModuleRules
 		// To include OnlineSubsystemSteam, add it to the plugins section in your uproject file with the Enabled attribute set to true
 	}
 }
-

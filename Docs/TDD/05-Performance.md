@@ -20,7 +20,7 @@ the PC the game is played on (i7-10750H, RTX 2080 Super laptop, 1080p) until som
 |---|---------|-------------------|---------------|-------|
 | 1 | Anti-aliasing was off and everything drew at full resolution with Lumen and Virtual Shadow Maps on Epic | GPU | 25 to 45% less GPU time | Done: TSR at 70% screen percentage |
 | 2 | Every enemy and wild animal on the 8 km map, roughly 450 (up to 28 hunting grounds and 30 outlaw camps, counted from their spawn tables), moved, thought five times a second and ticked from the moment the level loaded, however far away | Game thread, server | 4 to 10 ms a frame on a listen server or in PIE | Done: they sleep |
-| 3 | `ADAMoodDirector` (10 times a second) and `ADASkyWeatherDriver` (every frame) both turned the same sun, to slightly different angles; each turn redraws the sun's shadow maps | GPU, render thread | 1 to 4 ms, more among trees | Done: one owner, 0.25 degree steps |
+| 3 | `ADAMoodDirector` (10 times a second) and `ADASkyWeatherDriver` (every frame) both turned the same sun, to slightly different angles; each turn redraws the sun's shadow maps | GPU, render thread | 1 to 4 ms, more among trees | Done: one owner, 0.25 degree steps. Brightness, colour and fog have one owner too (`11-World-Time-and-Weather.md`) |
 | 4 | Grass cast shadows, and wind in the trees redrew theirs every frame | GPU | 1 to 3 ms in meadows and woods | Done, if the packs' materials sway (not checked) |
 | 5 | The minimap rendered the world from above 10 times a second, even standing still | GPU, render thread | 0.5 to 2 ms on average, and steadier frames | Done: only when the view changes |
 | 6 | Enemies were offered to the network 100 times a second, to 150 m | Server, bandwidth | Little for one player, a lot for 50 | Done: 20 a second, 120 m |
@@ -129,11 +129,11 @@ ADAPlayerCharacter::ADAPlayerCharacter()
     // Disable tick if not needed
     PrimaryActorTick.bCanEverTick = true;
     PrimaryActorTick.TickInterval = 0.0f; // Every frame
-    
+
     // But components can be more selective
     GetCharacterMovement()->SetComponentTickEnabled(true);
     GetMesh()->SetComponentTickEnabled(true); // Anim needs tick
-    
+
     // Disable on dedicated server for non-local
     if (HasAuthority() && !IsLocallyControlled())
     {
@@ -146,7 +146,7 @@ ADAPlayerCharacter::ADAPlayerCharacter()
 void ADAAIController::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
-    
+
     // Reduce tick rate for distant AI
     float DistSq = (GetPawn()->GetActorLocation() - PlayerLocation).SizeSquared();
     if (DistSq > 25000000.0f) // 5000cm
@@ -167,7 +167,7 @@ void ADAPlayerCharacter::OnVariantChanged(FName NewVariant)
     CombatComponent->SetComponentTickEnabled(NewVariant == "Combat");
     PlatformingComponent->SetComponentTickEnabled(NewVariant == "Platforming");
     StealthComponent->SetComponentTickEnabled(NewVariant == "SideScrolling");
-    
+
     // Movement mode changes
     GetCharacterMovement()->SetMovementMode(
         NewVariant == "SideScrolling" ? MOVE_Flying : MOVE_Walking
@@ -186,7 +186,7 @@ void ADAProgressionSubsystem::CalculateXPRewards()
     {
         // Heavy calculation
         TArray<FXPReward> Rewards = ComputeRewards();
-        
+
         // Back to game thread for application
         AsyncTask(ENamedThreads::GameThread, [this, Rewards]()
         {
@@ -321,14 +321,14 @@ flowchart LR
     Pixel --> Post[Post Process\n~1.5ms]
     Pixel --> VFX[VFX\n~1ms]
     Pixel --> UI[UI\n~0.5ms]
-    
+
     Base --> Opt[Optimizations]
     Light --> Opt
     Shadow --> Opt
     Post --> Opt
     VFX --> Opt
     UI --> Opt
-    
+
     Opt --> Inst[Instancing]
     Opt --> Cull[Frustum/Occlusion Culling]
     Opt --> LOD[LOD/HLOD]
@@ -344,14 +344,14 @@ void ADAPlayerController::UpdateDynamicResolution()
 {
     static float FrameTimeHistory[60] = {0};
     static int32 FrameIndex = 0;
-    
+
     FrameTimeHistory[FrameIndex++] = GEngine->GetAverageFrameTime();
     FrameIndex %= 60;
-    
+
     float AvgFrameTime = 0;
     for (int i = 0; i < 60; i++) AvgFrameTime += FrameTimeHistory[i];
     AvgFrameTime /= 60;
-    
+
     // Target 16.67ms (60 FPS)
     if (AvgFrameTime > 18.0f) // Over budget
     {
@@ -361,7 +361,7 @@ void ADAPlayerController::UpdateDynamicResolution()
     {
         CurrentResolutionScale = FMath::Min(1.0f, CurrentResolutionScale + 0.02f);
     }
-    
+
     GEngine->SetGlobalResolutionScale(CurrentResolutionScale);
 }
 ```
@@ -419,7 +419,7 @@ AgentMaxStepHeight=40.0
 void ADAAIController::UpdateAILOD()
 {
     float DistSq = (GetPawn()->GetActorLocation() - PlayerLocation).SizeSquared();
-    
+
     if (DistSq < 1000000.0f) // < 1000cm
     {
         // LOD 0: Full simulation

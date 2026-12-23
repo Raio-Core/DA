@@ -64,6 +64,26 @@ fires on the server and on clients when a region's state changes.
 
 `UDAWorldEnvironmentSubsystem` spawns the actor on the server if the level has none.
 
+## Who sets the sun and the fog
+
+`ADASkyWeatherDriver` (spawned by the world populator) is the only one to set the directional light's strength and colour and
+the fog's density. `ADAMoodDirector` (placed in the level) used to set them too, ten times a second to other values. Now it
+hands its night and Rootrot looks to the driver (`SetMood`), which lays them over the weather each frame (`FDASkyLight`):
+
+| Value | With a mood on top |
+|-------|--------------------|
+| Light strength | weather's light x (mood's light / a clear sky's light at that hour) |
+| Light colour | weather's colour moved towards the mood's |
+| Fog density | weather's fog + (mood's fog - clear-weather fog) |
+
+So the numbers on a mood are what is seen in clear weather under a full moon. Clouds and a thin moon dim it, and rain and
+fog thicken it. The mood director still owns the sky light, fog colour, height falloff and start distance, the grade and
+the lanterns, and sets everything itself in a level without a weather driver.
+
+Settings: Project Settings > DarkAge Sky, read every frame. `Weather Shows Through Moods` off uses a mood's light and fog as
+they are. If moonless nights are too dark, raise `Min Moon Intensity`. `da.Mood.Force 1` holds the night mood for tuning.
+Tests: `DA.Sky`.
+
 ## NPC names
 
 `FDANpcNaming` gives every NPC a given name, family name, sex, faction and standing when `FDANpcSimulation::AddNpc` creates it.
