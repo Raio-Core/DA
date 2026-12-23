@@ -267,6 +267,66 @@ void UDAAbilitySystemComponent::ServerStaggerFromParry(const FDACombatTuningSett
 		return;
 	}
 
+	StartStagger(DAGameplayTags::State_Staggered, Seconds, { Tuning.bParryStaggerLocksAttacks, Tuning.bParryStaggerLocksGuard,
+		Tuning.bParryStaggerLocksDodge, Tuning.bParryStaggerLocksHealing });
+}
+
+void UDAAbilitySystemComponent::ServerBreakGuard(const FDACombatTuningSettings& Tuning)
+{
+	if (!GetWorld() || !IsOwnerActorAuthoritative())
+	{
+		return;
+	}
+	// Whatever the lockouts say, this guard is down. It has to be raised again with a fresh press.
+	const FGameplayTagContainer Guard(DAGameplayTags::Ability_Block);
+	CancelAbilities(&Guard);
+
+	if (Tuning.GuardBreakStaggerSeconds <= 0.f
+		|| HasMatchingGameplayTag(DAGameplayTags::State_Dead)
+		|| HasMatchingGameplayTag(DAGameplayTags::State_Downed)
+		|| HasMatchingGameplayTag(DAGameplayTags::State_PostureBroken))
+	{
+		return;
+	}
+	StartStagger(DAGameplayTags::State_GuardBroken, Tuning.GuardBreakStaggerSeconds, { Tuning.bGuardBreakLocksAttacks,
+		Tuning.bGuardBreakLocksGuard, Tuning.bGuardBreakLocksDodge, Tuning.bGuardBreakLocksHealing });
+}
+
+void UDAAbilitySystemComponent::StepGuardDrain(float DeltaSeconds)
+{
+	const UDAAttributeSet* Attributes = GetSet<UDAAttributeSet>();
+	const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(CombatTuning);
+	const float Drain = Tuning.GuardStaminaDrainPerSecond * DeltaSeconds;
+	if (!Attributes || !IsOwnerActorAuthoritative() || !(Drain > 0.f)
+		|| !HasMatchingGameplayTag(DAGameplayTags::State_Blocking))
+	{
+		return;
+	}
+	SpendStamina(Drain);
+	if (Attributes->GetStamina() > 0.f)
+	{
+		return;
+	}
+	if (Tuning.bHoldingToExhaustionBreaksGuard)
+	{
+		ServerBreakGuard(Tuning);
+	}
+	else
+	{
+		const FGameplayTagContainer Guard(DAGameplayTags::Ability_Block);
+		CancelAbilities(&Guard);
+	}
+}
+
+void UDAAbilitySystemComponent::StartStagger(const FGameplayTag& StateTag, float Seconds, const FLockouts& Lockouts)
+{
+	const bool bOtherStagger = HasMatchingGameplayTag(StateTag == DAGameplayTags::State_GuardBroken
+		? DAGameplayTags::State_Staggered : DAGameplayTags::State_GuardBroken);
+	if (bOtherStagger)
+	{
+		EndStagger();
+	}
+
 	FGameplayTagContainer LockedAbilities;
 	auto Lock = [this, &LockedAbilities](bool bLocked, const FGameplayTag& Lockout, std::initializer_list<FGameplayTag> Abilities)
 	{
@@ -279,18 +339,18 @@ void UDAAbilitySystemComponent::ServerStaggerFromParry(const FDACombatTuningSett
 			}
 		}
 	};
-	Lock(Tuning.bParryStaggerLocksAttacks, DAGameplayTags::State_Lockout_Attack, { DAGameplayTags::Ability_Melee_Light, DAGameplayTags::Ability_Melee_Heavy });
-	Lock(Tuning.bParryStaggerLocksGuard, DAGameplayTags::State_Lockout_Guard, { DAGameplayTags::Ability_Block });
-	Lock(Tuning.bParryStaggerLocksDodge, DAGameplayTags::State_Lockout_Dodge, { DAGameplayTags::Ability_Dodge });
-	Lock(Tuning.bParryStaggerLocksHealing, DAGameplayTags::State_Lockout_Heal, { DAGameplayTags::Ability_Heal });
+	Lock(Lockouts.bAttack, DAGameplayTags::State_Lockout_Attack, { DAGameplayTags::Ability_Melee_Light, DAGameplayTags::Ability_Melee_Heavy });
+	Lock(Lockouts.bGuard, DAGameplayTags::State_Lockout_Guard, { DAGameplayTags::Ability_Block });
+	Lock(Lockouts.bDodge, DAGameplayTags::State_Lockout_Dodge, { DAGameplayTags::Ability_Dodge });
+	Lock(Lockouts.bHeal, DAGameplayTags::State_Lockout_Heal, { DAGameplayTags::Ability_Heal });
 	if (!LockedAbilities.IsEmpty())
 	{
 		CancelAbilities(&LockedAbilities);
 	}
 
 	// Last, so whoever listens to it already sees the lockouts.
-	SetLooseGameplayTagCount(DAGameplayTags::State_Staggered, 1, EGameplayTagReplicationState::TagOnly);
-	World->GetTimerManager().SetTimer(StaggerTimer, this, &UDAAbilitySystemComponent::EndStagger, Seconds, false);
+	SetLooseGameplayTagCount(StateTag, 1, EGameplayTagReplicationState::TagOnly);
+	GetWorld()->GetTimerManager().SetTimer(StaggerTimer, this, &UDAAbilitySystemComponent::EndStagger, Seconds, false);
 }
 
 void UDAAbilitySystemComponent::EndStagger()
@@ -299,12 +359,14 @@ void UDAAbilitySystemComponent::EndStagger()
 	{
 		World->GetTimerManager().ClearTimer(StaggerTimer);
 	}
-	if (!IsOwnerActorAuthoritative() || !HasMatchingGameplayTag(DAGameplayTags::State_Staggered))
+	if (!IsOwnerActorAuthoritative() || (!HasMatchingGameplayTag(DAGameplayTags::State_Staggered)
+		&& !HasMatchingGameplayTag(DAGameplayTags::State_GuardBroken)))
 	{
 		return;
 	}
 	const FGameplayTag Tags[] = { DAGameplayTags::State_Lockout_Attack, DAGameplayTags::State_Lockout_Guard,
-		DAGameplayTags::State_Lockout_Dodge, DAGameplayTags::State_Lockout_Heal, DAGameplayTags::State_Staggered };
+		DAGameplayTags::State_Lockout_Dodge, DAGameplayTags::State_Lockout_Heal,
+		DAGameplayTags::State_Staggered, DAGameplayTags::State_GuardBroken };
 	for (const FGameplayTag& Tag : Tags)
 	{
 		SetLooseGameplayTagCount(Tag, 0, EGameplayTagReplicationState::TagOnly);
@@ -367,6 +429,7 @@ void UDAAbilitySystemComponent::TickStaminaRegen()
 	const float DeltaSeconds = static_cast<float>(Now - LastStaminaRegenTime);
 	LastStaminaRegenTime = Now;
 
+	StepGuardDrain(DeltaSeconds);
 	if (HasMatchingGameplayTag(DAGameplayTags::State_Dead) || HasMatchingGameplayTag(DAGameplayTags::State_Stamina_RegenBlocked))
 	{
 		return;

@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Items/DAItemTypes.h"
 #include "Items/DAEquipment.h"
+#include "Items/DARepair.h"
 #include "Market/DAMarketTypes.h"
 #include "Infamy/DAInfamyTypes.h"
 #include "Infamy/DABountyBoard.h"
@@ -27,6 +28,7 @@ namespace DAUIFormat
 
 	DAUI_API FText InventoryResult(EDAInventoryResult Result);
 	DAUI_API FText EquipmentResult(EDAEquipmentResult Result);
+	DAUI_API FText RepairResult(EDARepairResult Result);
 	DAUI_API FText MarketResult(EDAMarketResult Result);
 	DAUI_API FText InfamyTier(EDAInfamyTier Tier);
 	DAUI_API FText PostBountyResult(EDAPostBountyResult Result);

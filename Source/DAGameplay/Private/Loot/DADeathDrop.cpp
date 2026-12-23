@@ -185,7 +185,7 @@ FDADeathDropResult FDADeathDrop::Compute(const FDAItemCatalog& Catalog, EDAZoneR
 		}
 		FDAInventorySlot& Slot = Result.InventoryAfter.Slots[SlotIndex];
 		const int32 Taken = FMath::Min(Count, Slot.Count);
-		Result.Drops.Emplace(false, SlotIndex, Slot.ItemId, Taken);
+		Result.Drops.Emplace(false, SlotIndex, Slot.ItemId, Taken, Slot.Wear, Slot.Provenance);
 		Slot.Count -= Taken;
 		if (Slot.Count <= 0)
 		{
@@ -195,9 +195,11 @@ FDADeathDropResult FDADeathDrop::Compute(const FDAItemCatalog& Catalog, EDAZoneR
 	for (const int32 SlotIndex : DroppedEquipSlots)
 	{
 		FName Removed;
-		if (Result.EquipmentAfter.RemoveFromSlot(SlotIndex, Removed) == EDAEquipmentResult::Success && !Removed.IsNone())
+		int32 Wear = 0;
+		FDAItemProvenance Provenance;
+		if (Result.EquipmentAfter.RemoveFromSlot(SlotIndex, Removed, &Wear, &Provenance) == EDAEquipmentResult::Success && !Removed.IsNone())
 		{
-			Result.Drops.Emplace(true, SlotIndex, Removed, 1);
+			Result.Drops.Emplace(true, SlotIndex, Removed, 1, Wear, Provenance);
 		}
 	}
 	return Result;

@@ -150,6 +150,7 @@ namespace DAUIFormat
 		case EDAInventoryResult::Busy:           return LOCTEXT("InvBusy", "You are already crafting.");
 		case EDAInventoryResult::NoAuthority:    return LOCTEXT("InvNoAuth", "That cannot be done here.");
 		case EDAInventoryResult::MissingStation: return LOCTEXT("InvNoStation", "You need to be at the right crafting station.");
+		case EDAInventoryResult::NotSkilled:     return LOCTEXT("InvNotSkilled", "This is beyond your skill. Practise on easier work first.");
 		default:                                 return LOCTEXT("InvUnknown", "That did not work.");
 		}
 	}
@@ -172,6 +173,23 @@ namespace DAUIFormat
 		case EDAEquipmentResult::Protected:           return LOCTEXT("EqProtected", "That slot is protected.");
 		case EDAEquipmentResult::NoAuthority:         return LOCTEXT("EqNoAuth", "That cannot be done here.");
 		default:                                      return LOCTEXT("EqUnknown", "That did not work.");
+		}
+	}
+
+	FText RepairResult(EDARepairResult Result)
+	{
+		switch (Result)
+		{
+		case EDARepairResult::Success:          return LOCTEXT("RpOk", "Done.");
+		case EDARepairResult::Disabled:         return LOCTEXT("RpDisabled", "Gear cannot be repaired.");
+		case EDARepairResult::NothingToRepair:  return LOCTEXT("RpNothing", "That does not need mending.");
+		case EDARepairResult::NotRepairable:    return LOCTEXT("RpNever", "That cannot be mended.");
+		case EDARepairResult::MissingStation:   return LOCTEXT("RpStation", "You need to be at the right station to mend that.");
+		case EDARepairResult::SkillTooLow:      return LOCTEXT("RpSkill", "You are not skilled enough to mend that.");
+		case EDARepairResult::MissingMaterials: return LOCTEXT("RpMaterials", "You do not have the materials to mend that.");
+		case EDARepairResult::Busy:             return LOCTEXT("RpBusy", "Your hands are already busy.");
+		case EDARepairResult::Interrupted:      return LOCTEXT("RpInterrupted", "The work was interrupted. Nothing was spent.");
+		default:                                return LOCTEXT("RpUnknown", "That did not work.");
 		}
 	}
 

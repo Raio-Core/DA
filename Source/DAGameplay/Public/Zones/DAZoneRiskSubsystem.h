@@ -111,6 +111,12 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Zone Risk")
 	FDAZoneRiskInfo GetDefaultZone() const;
 
+	/** Server: the region ID of the settlement at Location, or None in the wild or while nothing provides one. For maker's marks. */
+	FName GetSettlementAt(const FVector& Location) const { return SettlementProvider ? SettlementProvider(Location) : FName(); }
+
+	/** Server, C++: how GetSettlementAt finds out. Settlements live in DALivelihoods, which this module can't see. */
+	void SetSettlementProvider(TFunction<FName(const FVector&)> Provider) { SettlementProvider = MoveTemp(Provider); }
+
 	// ---- Death (server) ----
 
 	/**
@@ -175,6 +181,7 @@ private:
 	UPROPERTY(Transient)
 	TSubclassOf<ADALootContainer> LoadedContainerClass;
 
+	TFunction<FName(const FVector&)> SettlementProvider;
 	TFunction<float(const ADAPlayerState&)> PowerRatingProvider;
 	TFunction<void(EDAZoneRiskTier, FDADeathDropRules&)> DeathDropRulesModifier;
 	uint64 DeathCounter = 0;

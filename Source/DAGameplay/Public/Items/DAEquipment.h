@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "GameplayTagContainer.h"
+#include "Items/DAItemProvenance.h"
 #include "Items/DAItemTypes.h"
 #include "DAEquipment.generated.h"
 
@@ -111,8 +112,8 @@ public:
 };
 
 /**
- * What a character is wearing, as plain data: one item ID per layout slot (None = empty). Equipped items
- * always count as one each. No actor, component or world is needed, so the server NPC simulation can read
+ * What a character is wearing, as plain data: one item ID per layout slot (None = empty) and how worn that item is.
+ * Equipped items always count as one each. No actor, component or world is needed, so the server NPC simulation can read
  * and change equipment with the same rules players use. UDAEquipmentComponent wraps one for players.
  *
  * Every mutating call either fully succeeds or returns a failure and leaves equipment (and any inventory
@@ -127,6 +128,14 @@ struct DAGAMEPLAY_API FDAEquipment
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Equipment")
 	TArray<FName> Items;
 
+	/** Durability each worn item has lost (0 = as new), by slot; see FDAInventorySlot::Wear. Use GetWear and SetWear. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Equipment")
+	TArray<int32> Wear;
+
+	/** Maker's mark of each worn item, by slot (unset for unmarked gear). May be shorter than Items. Use GetProvenance and SetProvenance. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Equipment")
+	TArray<FDAItemProvenance> Provenance;
+
 	/** Clears the equipment and sizes it to the layout. */
 	void Initialize(const FDAEquipmentLayout& Layout);
 
@@ -136,7 +145,19 @@ struct DAGAMEPLAY_API FDAEquipment
 	FName GetItem(int32 SlotIndex) const { return IsValidSlot(SlotIndex) ? Items[SlotIndex] : NAME_None; }
 	bool IsSlotEmpty(int32 SlotIndex) const { return GetItem(SlotIndex).IsNone(); }
 
-	bool operator==(const FDAEquipment& Other) const { return Items == Other.Items; }
+	/** 0 for an empty slot. */
+	int32 GetWear(int32 SlotIndex) const { return !IsSlotEmpty(SlotIndex) && Wear.IsValidIndex(SlotIndex) ? Wear[SlotIndex] : 0; }
+
+	/** Server only. Does nothing to an empty slot. */
+	void SetWear(int32 SlotIndex, int32 NewWear);
+
+	/** The mark of what is in SlotIndex; an unset mark for an empty slot, unmarked gear or a bad index. */
+	const FDAItemProvenance& GetProvenance(int32 SlotIndex) const;
+
+	/** Server only. Does nothing to an empty slot. */
+	void SetProvenance(int32 SlotIndex, const FDAItemProvenance& NewProvenance);
+
+	bool operator==(const FDAEquipment& Other) const;
 	bool operator!=(const FDAEquipment& Other) const { return !(*this == Other); }
 
 	// ---- Rules (queries) ----
@@ -175,14 +196,22 @@ struct DAGAMEPLAY_API FDAEquipment
 	EDAEquipmentResult EquipFromInventory(const FDAItemCatalog& Catalog, const FDAEquipmentLayout& Layout, FDAInventory& Inventory, int32 InventorySlot, int32 EquipSlot);
 
 	/**
-	 * Takes the item out of EquipSlot and puts it in the inventory: into InventorySlot (empty, or the same item
-	 * with stack room), or anywhere it fits when InventorySlot is INDEX_NONE. All or nothing across both.
+	 * Takes the item out of EquipSlot and puts it in the inventory: into InventorySlot (empty, or the same item,
+	 * equally worn, with stack room), or anywhere it fits when InventorySlot is INDEX_NONE. All or nothing across both.
 	 */
 	EDAEquipmentResult UnequipToInventory(const FDAItemCatalog& Catalog, const FDAEquipmentLayout& Layout, FDAInventory& Inventory, int32 EquipSlot, int32 InventorySlot = INDEX_NONE);
 
 	/** Moves an item between two equipment slots, swapping if the target is occupied. Both items must fit their new slots. */
 	EDAEquipmentResult MoveEquipped(const FDAItemCatalog& Catalog, const FDAEquipmentLayout& Layout, int32 FromSlot, int32 ToSlot);
 
-	/** Empties SlotIndex and returns what was there in OutItemId. For server systems such as death drops; does not touch an inventory. */
-	EDAEquipmentResult RemoveFromSlot(int32 SlotIndex, FName& OutItemId);
+	/**
+	 * Empties SlotIndex and returns what was there in OutItemId, its wear in OutWear and its maker's mark in OutProvenance.
+	 * For server systems such as death drops; does not touch an inventory. A caller that hands the item on must hand its
+	 * wear and mark on too.
+	 */
+	EDAEquipmentResult RemoveFromSlot(int32 SlotIndex, FName& OutItemId, int32* OutWear = nullptr, FDAItemProvenance* OutProvenance = nullptr);
+
+private:
+	/** Sets what a slot holds. */
+	void PutInSlot(int32 SlotIndex, FName ItemId, int32 NewWear, const FDAItemProvenance& NewProvenance);
 };

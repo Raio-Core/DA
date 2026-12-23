@@ -213,7 +213,8 @@ EDAShopResult FDAShopLogic::PlayerSells(const FDAItemCatalog& Catalog, const UDA
 	{
 		return EDAShopResult::NotTraded;
 	}
-	if (PlayerBag.CountItem(ItemId) < Count)
+	// As new only: what an NPC holds is traded, saved and listed by ID and count, which would forget the wear.
+	if (PlayerBag.CountUnwornItem(ItemId) < Count)
 	{
 		return EDAShopResult::MissingItems;
 	}
@@ -241,7 +242,7 @@ EDAShopResult FDAShopLogic::PlayerSells(const FDAItemCatalog& Catalog, const UDA
 	}
 	FDAInventory NpcBag = Npc.Inventory;
 	FDAInventory Bag = PlayerBag;
-	if (Bag.RemoveItem(ItemId, Count) != EDAInventoryResult::Success)
+	if (Bag.RemoveUnwornItem(ItemId, Count) != EDAInventoryResult::Success)
 	{
 		return EDAShopResult::MissingItems;
 	}
@@ -277,6 +278,6 @@ void FDAShopLogic::BuildEntries(const UDANpcArchetype& Archetype, const FDANpcRe
 		Entry.SellPrice = Entry.ForSale > 0 ? QuotePlayerBuys(Policy, Good, Ref, Held, 1, bFriend, HaggleBuyPercent) : 0;
 		Entry.Wanted = Policy.bBuysFromPlayers ? Wanted(Good, Held) : 0;
 		Entry.BuyPrice = Entry.Wanted > 0 ? QuotePlayerSells(Policy, Good, Ref, Held, 1, HaggleSellPercent) : 0;
-		Entry.PlayerHas = PlayerBag ? PlayerBag->CountItem(ItemId) : 0;
+		Entry.PlayerHas = PlayerBag ? PlayerBag->CountUnwornItem(ItemId) : 0;
 	}
 }

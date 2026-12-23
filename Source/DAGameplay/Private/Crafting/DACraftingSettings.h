@@ -1,0 +1,48 @@
+// Copyright Raioix & Raiocore. All Rights Reserved 2026.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Crafting/DACraftingRuleTypes.h"
+#include "Crafting/DACraftQuality.h"
+#include "Engine/DeveloperSettings.h"
+#include "Items/DAItemProvenance.h"
+#include "DACraftingSettings.generated.h"
+
+/**
+ * Project Settings > Game > DarkAge Crafting. Saved to Config/DefaultGame.ini.
+ * Private to DAGameplay (its DeveloperSettings dependency is private); everything else asks FDACraftingRules.
+ * Server and clients must ship the same values: the crafting screen predicts from them, the server decides with them.
+ */
+UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "DarkAge Crafting"))
+class UDACraftingSettings : public UDeveloperSettings
+{
+	GENERATED_BODY()
+
+public:
+	UDACraftingSettings();
+
+	virtual FName GetCategoryName() const override { return TEXT("Game"); }
+
+	/** Names, descriptions and extra recipes per kind of station. */
+	UPROPERTY(Config, EditAnywhere, Category = "Stations", meta = (TitleProperty = "StationTag"))
+	TArray<FDACraftingStationInfo> Stations;
+
+	/** Switch recipes off, move them to another station, or change their skill gate and difficulty. */
+	UPROPERTY(Config, EditAnywhere, Category = "Recipes", meta = (TitleProperty = "RecipeId"))
+	TArray<FDARecipeRule> Recipes;
+
+	/** Off = any player can make any recipe, whatever skill it asks for. */
+	UPROPERTY(Config, EditAnywhere, Category = "Recipes")
+	bool bEnforceSkillGates = true;
+
+	/** The d20 quality roll: difficulty, bonus and tier weights. */
+	UPROPERTY(Config, EditAnywhere, Category = "Quality", meta = (ShowOnlyInnerProperties))
+	FDACraftQualityRules Quality;
+
+	/** The maker, place and quality kept on crafted gear. */
+	UPROPERTY(Config, EditAnywhere, Category = "Maker's Marks", meta = (ShowOnlyInnerProperties))
+	FDAMakersMarkRules MakersMarks;
+
+	static const UDACraftingSettings& Get() { return *GetDefault<UDACraftingSettings>(); }
+};

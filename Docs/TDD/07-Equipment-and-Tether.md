@@ -12,7 +12,7 @@ Tether slots, whose contents never drop on death in any zone tier.
 |------|------|------------|
 | `FDAEquipmentLayout` | `Public/Items/DAEquipment.h` | The slots as plain data: name, accepted gear tags, `bTether`, `bVisibleToOthers`. `MakeDefault()` builds the built-in layout. |
 | `UDAEquipmentLayoutAsset` | `Public/Items/DAEquipment.h` | Data asset holding a layout, for tuning. Validation warns if it does not have exactly three Tether slots. |
-| `FDAEquipment` | `Public/Items/DAEquipment.h` | What is worn, as plain data (one item ID per slot), plus every equip rule. No actor needed. |
+| `FDAEquipment` | `Public/Items/DAEquipment.h` | What is worn, as plain data (one item ID per slot and its wear), plus every equip rule. No actor needed. |
 | `UDAEquipmentComponent` | `Public/Items/DAEquipmentComponent.h` | Player wrapper on `ADAPlayerState`: server-only changes, gear effects through GAS, split replication, request RPCs. |
 | `DAEquipmentTags` | `Public/Items/DAEquipmentTags.h` | `Equip.Slot.*` gear slot tags. |
 
@@ -49,7 +49,7 @@ matches one of the slot's accepted tags (parents match children), and Tether slo
 
 - **Equip from inventory:** takes one item from an inventory slot. If the equip slot was occupied, the old
   item goes back to that inventory slot when it is now empty, otherwise anywhere it fits.
-- **Unequip to inventory:** into a chosen slot (empty, or the same item with stack room) or anywhere.
+- **Unequip to inventory:** into a chosen slot (empty, or the same item, equally worn, with stack room) or anywhere.
 - **Move between equipment slots:** swaps if the target is occupied; both items must fit their new slots.
 - **Weight:** equipped items do not count toward inventory weight. A change is refused only if the bag ends
   up over its limit and heavier than before, so a swap that lightens an over-weight bag still works.

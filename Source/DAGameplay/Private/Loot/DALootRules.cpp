@@ -43,21 +43,24 @@ EDALootResult FDALootRules::FromInventoryResult(EDAInventoryResult Result)
 	}
 }
 
-EDALootResult FDALootRules::TakeSlot(const FDAItemCatalog& Catalog, FDAInventory& Container, FDAInventory& Looter, int32 SlotIndex)
+EDALootResult FDALootRules::TakeSlot(const FDAItemCatalog& Catalog, FDAInventory& Container, FDAInventory& Looter, int32 SlotIndex,
+	const FDAProvenanceEvent& Event)
 {
 	if (!Container.IsValidSlot(SlotIndex))
 	{
 		return EDALootResult::InvalidSlot;
 	}
-	const FDAInventorySlot Stack = Container.Slots[SlotIndex];
+	FDAInventorySlot Stack = Container.Slots[SlotIndex];
 	if (Stack.IsEmpty())
 	{
 		return EDALootResult::EmptySlot;
 	}
 
+	FDAItemProvenanceRules::RecordEvent(Stack.Provenance, Event);
+
 	// Add on a copy so a refusal leaves the looter untouched, then empty the container slot.
 	FDAInventory WorkingLooter = Looter;
-	const EDAInventoryResult Added = WorkingLooter.AddItem(Catalog, Stack.ItemId, Stack.Count);
+	const EDAInventoryResult Added = WorkingLooter.AddStack(Catalog, Stack);
 	if (Added != EDAInventoryResult::Success)
 	{
 		return FromInventoryResult(Added);
@@ -67,7 +70,8 @@ EDALootResult FDALootRules::TakeSlot(const FDAItemCatalog& Catalog, FDAInventory
 	return EDALootResult::Success;
 }
 
-EDALootResult FDALootRules::TakeAll(const FDAItemCatalog& Catalog, FDAInventory& Container, FDAInventory& Looter, int32* OutStacksTaken)
+EDALootResult FDALootRules::TakeAll(const FDAItemCatalog& Catalog, FDAInventory& Container, FDAInventory& Looter, int32* OutStacksTaken,
+	const FDAProvenanceEvent& Event)
 {
 	int32 Taken = 0;
 	EDALootResult FirstFailure = EDALootResult::EmptySlot;
@@ -78,7 +82,7 @@ EDALootResult FDALootRules::TakeAll(const FDAItemCatalog& Catalog, FDAInventory&
 		{
 			continue;
 		}
-		const EDALootResult Result = TakeSlot(Catalog, Container, Looter, SlotIndex);
+		const EDALootResult Result = TakeSlot(Catalog, Container, Looter, SlotIndex, Event);
 		if (Result == EDALootResult::Success)
 		{
 			++Taken;

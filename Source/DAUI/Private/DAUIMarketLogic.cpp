@@ -146,7 +146,7 @@ namespace DAUIMarketLogic
 		TArray<FDAInventorySlot> Out;
 		for (const FDAInventorySlot& Slot : Slots)
 		{
-			if (Slot.IsEmpty())
+			if (Slot.IsEmpty() || Slot.Wear > 0)
 			{
 				continue;
 			}

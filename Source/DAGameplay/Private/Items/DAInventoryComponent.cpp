@@ -11,13 +11,17 @@
 #include "DAGameplay.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "Items/DAEquipmentComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
 #include "Items/DARecipeDefinition.h"
+#include "Market/DAMarketComponent.h"
+#include "Misc/DateTime.h"
 #include "Net/UnrealNetwork.h"
 #include "Skills/DASkillActivities.h"
 #include "Skills/DASkillComponent.h"
 #include "TimerManager.h"
+#include "Zones/DAZoneRiskSubsystem.h"
 
 // ---- FDAInventorySlotEntry (client callbacks) ----
 
@@ -207,6 +211,22 @@ EDAInventoryResult UDAInventoryComponent::RemoveItem(FName ItemId, int32 Count)
 	return Result;
 }
 
+EDAInventoryResult UDAInventoryComponent::RemoveUnwornItem(FName ItemId, int32 Count)
+{
+	if (!HasServerAuthority())
+	{
+		return EDAInventoryResult::NoAuthority;
+	}
+	EnsureServerInitialized();
+
+	const EDAInventoryResult Result = Inventory.RemoveUnwornItem(ItemId, Count);
+	if (Result == EDAInventoryResult::Success)
+	{
+		SyncReplicatedSlots();
+	}
+	return Result;
+}
+
 EDAInventoryResult UDAInventoryComponent::CommitServerInventory(const FDAInventory& Updated)
 {
 	if (!HasServerAuthority())
@@ -274,7 +294,9 @@ void UDAInventoryComponent::ServerDiscardFromSlot_Implementation(int32 SlotIndex
 
 void UDAInventoryComponent::ServerRequestCraft_Implementation(const FPrimaryAssetId& RecipeId)
 {
-	if (IsCrafting())
+	// One pair of hands: no craft while a repair is running (UDAEquipmentComponent::CheckRepair is the other way round).
+	const UDAEquipmentComponent* Gear = GetOwner() ? GetOwner()->FindComponentByClass<UDAEquipmentComponent>() : nullptr;
+	if (IsCrafting() || (Gear && Gear->IsRepairing()))
 	{
 		return RejectRequest(TEXT("craft"), EDAInventoryResult::Busy);
 	}
@@ -282,7 +304,7 @@ void UDAInventoryComponent::ServerRequestCraft_Implementation(const FPrimaryAsse
 	const UDARecipeDefinition* Recipe = (Catalog && RecipeId.PrimaryAssetType == UDARecipeDefinition::RecipeAssetType)
 		? Catalog->FindRecipeDefinition(RecipeId.PrimaryAssetName)
 		: nullptr;
-	if (!Recipe)
+	if (!Recipe || !FDACraftingRules::IsEnabled(*Recipe))
 	{
 		return RejectRequest(TEXT("craft"), EDAInventoryResult::UnknownRecipe);
 	}
@@ -292,6 +314,13 @@ void UDAInventoryComponent::ServerRequestCraft_Implementation(const FPrimaryAsse
 	if (!FDACraftingRules::CanCraftHere(GetCraftingBody(), *Recipe))
 	{
 		return RejectRequest(TEXT("craft"), EDAInventoryResult::MissingStation);
+	}
+
+	// Hard recipes need practice. Checked once: a level can't be lost in the seconds a craft takes.
+	const FDACraftSkillGate Gate = FDACraftingRules::GetSkillGate(*Recipe);
+	if (!UDASkillComponent::MeetsRequirement(GetOwner(), Gate.Skill, Gate.Level))
+	{
+		return RejectRequest(TEXT("craft"), EDAInventoryResult::NotSkilled);
 	}
 
 	// Check now so the client gets an immediate answer; checked again when the timer fires.
@@ -328,6 +357,24 @@ const AActor* UDAInventoryComponent::GetCraftingBody() const
 	return PlayerState ? PlayerState->GetPawn() : nullptr;
 }
 
+FDAItemProvenance UDAInventoryComponent::MakeMakersMark(const TOptional<FDACraftQualityRoll>& Roll) const
+{
+	const APlayerState* PlayerState = Cast<APlayerState>(GetOwner());
+	if (!PlayerState || !FDAMakersMarkRules::Get().bMarkCraftedGear)
+	{
+		return FDAItemProvenance();
+	}
+	const FDATraderId Maker = UDAMarketComponent::MakeTraderId(PlayerState);
+	const AActor* Body = GetCraftingBody();
+	const UDAZoneRiskSubsystem* Zones = UDAZoneRiskSubsystem::Get(this);
+	return FDAItemProvenanceRules::MakeCraftStamp(
+		PlayerState->GetPlayerName(),
+		Maker.IsPersistable() ? Maker.Key.ToString() : FString(),
+		Body && Zones ? Zones->GetSettlementAt(Body->GetActorLocation()) : FName(),
+		Roll.IsSet() ? TOptional<EDACraftQualityTier>(Roll->Tier) : TOptional<EDACraftQualityTier>(),
+		FDateTime::UtcNow().ToUnixTimestamp());
+}
+
 void UDAInventoryComponent::FinishCraft()
 {
 	const FName RecipeId = ActiveRecipeId;
@@ -341,13 +388,24 @@ void UDAInventoryComponent::FinishCraft()
 
 	// The inventory may have changed while the timer ran, so validate from scratch.
 	EDAInventoryResult Result = EDAInventoryResult::UnknownRecipe;
+	TOptional<FDACraftQualityRoll> QualityRoll;
 	const FDAItemCatalog* Catalog = GetCatalog();
 	if (const UDARecipeDefinition* Recipe = Catalog ? Catalog->FindRecipeDefinition(RecipeId) : nullptr)
 	{
 		// Walked away from the station (or died) while the timer ran: nothing is spent.
 		Result = FDACraftingRules::CanCraftHere(GetCraftingBody(), *Recipe)
-			? Inventory.Craft(*Catalog, *Recipe)
+			? Inventory.CanCraft(*Catalog, *Recipe)
 			: EDAInventoryResult::MissingStation;
+		if (Result == EDAInventoryResult::Success)
+		{
+			// Rolled before anyone hears of the craft: finishing it can raise the skill, and the screen showed the odds without that.
+			if (FDACraftingRules::RollsQuality(*Catalog, *Recipe))
+			{
+				QualityRoll = FDACraftQuality::Roll(FDACraftingRules::GetQualityRules(),
+					FDACraftingRules::GetQualityCheck(GetOwner(), GetCraftingBody(), *Recipe));
+			}
+			Result = Inventory.CraftWithProvenance(*Catalog, *Recipe, MakeMakersMark(QualityRoll));
+		}
 	}
 	if (Result == EDAInventoryResult::Success)
 	{
@@ -356,6 +414,11 @@ void UDAInventoryComponent::FinishCraft()
 
 	OnCraftFinished.Broadcast(RecipeId, Result);
 	ClientCraftFinished(RecipeId, Result);
+	if (QualityRoll.IsSet() && Result == EDAInventoryResult::Success)
+	{
+		OnCraftQualityRolled.Broadcast(RecipeId, QualityRoll.GetValue());
+		ClientCraftQualityRolled(RecipeId, QualityRoll.GetValue());
+	}
 }
 
 // ---- Client RPC handlers ----
@@ -383,6 +446,15 @@ void UDAInventoryComponent::ClientCraftFinished_Implementation(FName RecipeId, E
 	}
 	ActiveRecipeId = NAME_None;
 	OnCraftFinished.Broadcast(RecipeId, Result);
+}
+
+void UDAInventoryComponent::ClientCraftQualityRolled_Implementation(FName RecipeId, const FDACraftQualityRoll& Roll)
+{
+	if (HasServerAuthority())
+	{
+		return; // Listen-server host already broadcast this.
+	}
+	OnCraftQualityRolled.Broadcast(RecipeId, Roll);
 }
 
 // ---- Saving ----

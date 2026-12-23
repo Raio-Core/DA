@@ -9,6 +9,8 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "HAL/PlatformTime.h"
+#include "Items/DAEquipmentComponent.h"
+#include "Items/DAEquipmentPersistence.h"
 #include "Items/DAInventoryComponent.h"
 #include "Market/DAMarketComponent.h"
 #include "Market/DAMarketSubsystem.h"
@@ -132,6 +134,7 @@ void UDAPersistenceSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		return;
 	}
 	State = EDAPersistenceState::NotStarted;
+	RegisterWornGear();
 	if (Markets)
 	{
 		Markets->HoldTradingUntilLoaded();
@@ -651,6 +654,41 @@ void UDAPersistenceSubsystem::HandleWorldBeginTearDown(UWorld* InWorld)
 void UDAPersistenceSubsystem::HandleEnginePreExit()
 {
 	SaveForShutdown(TEXT("server exiting"));
+}
+
+// ---- Worn gear ----
+
+void UDAPersistenceSubsystem::RegisterWornGear()
+{
+	// Here rather than at world begin play: a listen server's host logs in before that.
+	RegisterPlayerSection(DAEquipmentPersistence::PlayerSectionId, DAEquipmentPersistence::SectionVersion,
+		[](const APlayerState& Player, TArray<uint8>& OutData)
+		{
+			const UDAPersistenceSettings* Settings = GetDefault<UDAPersistenceSettings>();
+			const UDAEquipmentComponent* Equipment = Player.FindComponentByClass<UDAEquipmentComponent>();
+			if (!Equipment || !Settings->bSaveWornGear)
+			{
+				return false;
+			}
+			const TArray<FDASavedGear> Gear = DAEquipmentPersistence::Capture(Equipment->GetEquipment(), Equipment->GetLayout(), Settings->SavedGearSlots);
+			if (Gear.IsEmpty())
+			{
+				return false;
+			}
+			DAEquipmentPersistence::Write(Gear, OutData);
+			return true;
+		},
+		[](APlayerState& Player, uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+		{
+			UDAEquipmentComponent* Equipment = Player.FindComponentByClass<UDAEquipmentComponent>();
+			if (!Equipment)
+			{
+				OutError = TEXT("equipment: player has no equipment component");
+				return false;
+			}
+			TArray<FDASavedGear> Gear;
+			return DAEquipmentPersistence::Read(SavedVersion, Data, Gear, OutError) && Equipment->RestoreFromSave(Gear, OutError);
+		});
 }
 
 // ---- Extension points ----
