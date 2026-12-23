@@ -12,6 +12,7 @@
 
 class UDAAbilitySystemComponent;
 class UDAAttributeSet;
+class UDACombatCueComponent;
 class UDACombatTuningDataAsset;
 class UGameplayAbility;
 class UGameplayEffect;
@@ -160,6 +161,10 @@ private:
 	/** Lets the interaction prompt's trace find a body on the ground. Only collides while downed. */
 	UPROPERTY(VisibleAnywhere, Category = "Combat")
 	TObjectPtr<USphereComponent> ReviveShape;
+
+	/** Lets players nearby hear this character's swings, rolls and the blows it takes. */
+	UPROPERTY(VisibleAnywhere, Category = "Combat")
+	TObjectPtr<UDACombatCueComponent> CombatCues;
 
 	/** Server: who is helping, and how it is going. */
 	TWeakObjectPtr<ADACharacterBase> Helper;

@@ -2,6 +2,7 @@
 
 #include "Combat/DACombatHit.h"
 #include "AbilitySystemComponent.h"
+#include "Combat/DACombatCues.h"
 #include "Combat/DACombatTuning.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
@@ -13,7 +14,7 @@
 #include "Skills/DASkillComponent.h"
 #include "Skills/DASkillSubsystem.h"
 
-EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FDACombatHit& Hit)
+static EDACombatHitOutcome ResolveHit(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FDACombatHit& Hit)
 {
 	AActor* Target = TargetASC.GetAvatarActor();
 	if (!TargetASC.IsOwnerActorAuthoritative() || !Target
@@ -149,4 +150,11 @@ void FDACombatHits::ServerTrainWeaponSkill(const AActor* Wielder, const AActor* 
 	const float Challenge = SkillServer ? SkillServer->GetTargetChallenge(Target) : -1.f;
 	const FName SourceKey(*FString::Printf(TEXT("Target_%u"), Target->GetUniqueID()));
 	Skills->ServerRecordUse(MakeArrayView(&Activity, 1), Challenge, 1.f, SourceKey);
+}
+
+EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FDACombatHit& Hit)
+{
+	const EDACombatHitOutcome Outcome = ResolveHit(SourceASC, TargetASC, Hit);
+	UDACombatCueComponent::ServerReportHit(TargetASC, Outcome, Hit);
+	return Outcome;
 }

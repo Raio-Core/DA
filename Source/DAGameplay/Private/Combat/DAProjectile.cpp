@@ -3,6 +3,7 @@
 #include "Combat/DAProjectile.h"
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
+#include "Combat/DACombatCues.h"
 #include "Combat/DACombatTuning.h"
 #include "Components/SphereComponent.h"
 #include "GameFramework/ProjectileMovementComponent.h"
@@ -78,6 +79,10 @@ void ADAProjectile::OnProjectileOverlapOrHit(UPrimitiveComponent* HitComp, AActo
 		{
 			FDACombatHits::ServerTrainWeaponSkill(AttackerASC->GetOwnerActor(), OtherActor, SkillActivity);
 		}
+	}
+	else if (!TargetASC)
+	{
+		UDACombatCueComponent::ServerReportWorldHit(GetInstigator(), Hit, Shot.bHeavy);
 	}
 
 	Destroy();

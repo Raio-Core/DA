@@ -71,6 +71,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
 	bool IsDead() const { return bDead; }
 
+	/** On every machine. Picks the look and the voice. */
+	EDANpcSex GetLookSex() const { return LookSex; }
+
 	/** Glancing at and greeting players passing by. */
 	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
 	UDANpcAttentionComponent* GetAttention() const { return Attention; }

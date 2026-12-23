@@ -6,6 +6,7 @@
 #include "Abilities/DAGA_Heal.h"
 #include "Abilities/DAGA_MeleeAttack.h"
 #include "Animation/AnimMontage.h"
+#include "Combat/DACombatCues.h"
 #include "Combat/DACombatTuning.h"
 #include "Combat/DARespawnShrine.h"
 #include "Combat/DAReviveRules.h"
@@ -45,6 +46,8 @@ ADACharacterBase::ADACharacterBase(const FObjectInitializer& ObjectInitializer)
 	ReviveShape->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	ReviveShape->SetGenerateOverlapEvents(false);
 	ReviveShape->SetCanEverAffectNavigation(false);
+
+	CombatCues = CreateDefaultSubobject<UDACombatCueComponent>(TEXT("CombatCues"));
 
 	StartupAbilities.Add(UDAGA_MeleeAttack::StaticClass());
 	StartupAbilities.Add(UDAGA_HeavyAttack::StaticClass());
@@ -124,6 +127,7 @@ void ADACharacterBase::InitAbilitySystem()
 	}
 	UDAAbilitySystemComponent* ASC = PS->GetDAAbilitySystemComponent();
 	ASC->InitAbilityActorInfo(PS, this);
+	CombatCues->BindAbilities(ASC);
 	StopListeningForStagger();
 	AbilitySystemComponent = ASC;
 	StaggerTagHandle = ASC->RegisterGameplayTagEvent(DAGameplayTags::State_Staggered, EGameplayTagEventType::NewOrRemoved)

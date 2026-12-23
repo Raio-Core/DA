@@ -19,6 +19,10 @@ public class DAAudio : ModuleRules
 			"DeveloperSettings",
 			// Public: seasons in the sound rules.
 			"DASimulation",
+			// Public: weapon kinds, armour classes and impact materials in the settings.
+			"DAGameplay",
+			// Public: physical surfaces in the settings.
+			"PhysicsCore",
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[]
@@ -33,8 +37,8 @@ public class DAAudio : ModuleRules
 			// ADAEnemyCharacter's ability system interfaces.
 			"GameplayAbilities",
 			"GameplayTags",
-			// Zone risk, for the wilds.
-			"DAGameplay",
+			// Players: death, stamina.
+			"DACharacters",
 			// Settlements.
 			"DALivelihoods",
 		});

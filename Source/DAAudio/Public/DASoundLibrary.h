@@ -43,6 +43,19 @@ struct DAAUDIO_API FDAMusicMoodJson
 	UPROPERTY() TArray<FString> Tracks;
 };
 
+/** Sounds for one thing a body does. The ids are made by FDABodySoundRules ("Step.Grass.Walk"). */
+USTRUCT()
+struct DAAUDIO_API FDAEffectSetJson
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Id;
+	UPROPERTY() float Volume = 1.f;
+	UPROPERTY() float PitchMin = 0.95f;
+	UPROPERTY() float PitchMax = 1.05f;
+	UPROPERTY() TArray<FString> Sounds;
+};
+
 USTRUCT()
 struct DAAUDIO_API FDASoundLibraryJson
 {
@@ -53,12 +66,22 @@ struct DAAUDIO_API FDASoundLibraryJson
 	/** Single sounds at random moments while their conditions hold. */
 	UPROPERTY() TArray<FDASoundRuleJson> OneShots;
 	UPROPERTY() TArray<FDAMusicMoodJson> Music;
+	/** Swings, blows, footsteps, armour and voices, by id. */
+	UPROPERTY() TArray<FDAEffectSetJson> Effects;
 };
 
 struct DAAUDIO_API FDAMusicList
 {
 	float Volume = 1.f;
 	TArray<FSoftObjectPath> Tracks;
+};
+
+struct DAAUDIO_API FDAEffectSet
+{
+	float Volume = 1.f;
+	float PitchMin = 0.95f;
+	float PitchMax = 1.05f;
+	TArray<FSoftObjectPath> Sounds;
 };
 
 /**
@@ -70,6 +93,7 @@ struct DAAUDIO_API FDASoundLibrary
 	TArray<FDASoundRule> Ambience;
 	TArray<FDASoundRule> OneShots;
 	TMap<EDAMusicMood, FDAMusicList> Music;
+	TMap<FName, FDAEffectSet> Effects;
 
 	/** Fills Out from Json. False with OutError on a bad file, naming the entry at fault. */
 	static bool ParseJson(const FString& Json, FDASoundLibrary& Out, FString& OutError);

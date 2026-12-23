@@ -268,6 +268,13 @@ namespace DAEnemyLorePresetsPrivate
 
 	// ---- Rootrot ----
 
+	/** Roots, not flesh: an axe into it sounds like an axe into a tree. */
+	void SoundsLikeWood(UDAEnemyDefinition& Def)
+	{
+		Def.bOverrideHitMaterial = true;
+		Def.HitMaterial = EDAImpactMaterial::Wood;
+	}
+
 	void MarkRootrot(UDAEnemyDefinition& Def, const TCHAR* Description)
 	{
 		Def.bRootrotTouched = true;
@@ -363,6 +370,7 @@ namespace DAEnemyLorePresetsPrivate
 			Def.Attacks.Add(MakeAttack(TEXT("Tendril Lash"), Shape::Line, 450.f, 14.f, 0.9f, 1.0f, 4.f, 430.f, 150.f, 90.f, 110.f));
 			Def.Attacks.Add(MakeAttack(TEXT("Burst"), Shape::Circle, 280.f, 20.f, 1.2f, 1.4f, 7.f, 240.f));
 			Def.Loot.Entries = {Yield(PaleRoot, 1, 2, 6000), Yield(GreySap, 1, 1, 4000), Yield(TEXT("Item_RootWardensTally"), 1, 1, 200)};
+			SoundsLikeWood(Def);
 			MarkRootrot(Def, TEXT("Root-taken, the fearful say, and here they are right. More root than man now, and it walks toward the wells."));
 			return true;
 		}
@@ -376,6 +384,7 @@ namespace DAEnemyLorePresetsPrivate
 			Def.Attacks.Add(MakeAttack(TEXT("Lash"), Shape::Line, 500.f, 12.f, 0.9f, 1.0f, 2.f, 480.f, 0.f, 90.f, 100.f));
 			Def.Attacks.Add(MakeAttack(TEXT("Snare"), Shape::Circle, 220.f, 10.f, 1.0f, 1.1f, 5.f, 200.f));
 			Def.Loot.Entries = {Yield(PaleRoot, 1, 3), Yield(GreySap, 1, 1, 5000)};
+			SoundsLikeWood(Def);
 			MarkRootrot(Def, TEXT("Hack a root apart and the pieces creep toward each other through the mud. This is one of the pieces."));
 			return true;
 		}
@@ -391,6 +400,7 @@ namespace DAEnemyLorePresetsPrivate
 			Def.Attacks.Add(MakeAttack(TEXT("Runner Strike"), Shape::Line, 900.f, 22.f, 1.1f, 1.3f, 6.f, 850.f, 300.f, 90.f, 140.f));
 			Def.Loot.Entries = {Yield(PaleRoot, 2, 4), Yield(GreySap, 1, 2), Yield(TEXT("Item_GraftHeartwood"), 1, 1, 1500)};
 			Def.CorpseSeconds = 20.f;
+			SoundsLikeWood(Def);
 			MarkRootrot(Def, TEXT("Where two severed runs touch, they graft, and the join thickens past a man's thigh. The lines are closing."));
 			return true;
 		}
@@ -425,6 +435,7 @@ namespace DAEnemyLorePresetsPrivate
 			// Barely moves: the fight is about its reach. Stay out of the rings, close in after the long strikes.
 			Fill(*Boss, TEXT("The Knot at the Graft-Stone"), DAEnemyPresets::RootrotFaction, 10, 1400.f, 20.f, 120.f, 0, 0);
 			Boss->bRootrotTouched = true;
+			SoundsLikeWood(*Boss);
 			Boss->ArmourClass = EDAArmourClass::Mail;
 			Boss->Aggro.AggroRadius = 2000.f;
 			Boss->Aggro.LeashRadius = 2600.f;

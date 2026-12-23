@@ -322,5 +322,1160 @@
 				"/Game/Medieval_Environment/Asset/Sounds/Music/Wavs/Loops/S_Final_Stand_-_Loop"
 			]
 		}
+	],
+	"Effects": [
+		{
+			"Id": "Swing.Light",
+			"Volume": 0.7,
+			"PitchMin": 1.25,
+			"PitchMax": 1.4,
+			"Sounds": [
+				"/Game/ReactionQuest/Audio/UI/SFX_UI_Swoosh",
+				"/Game/ReactionQuest/Audio/UI/SFX_UI_Swoosh2"
+			]
+		},
+		{
+			"Id": "Swing.Medium",
+			"Volume": 0.9,
+			"PitchMin": 0.95,
+			"PitchMax": 1.1,
+			"Sounds": [
+				"/Game/ReactionQuest/Audio/UI/SFX_UI_Swoosh",
+				"/Game/ReactionQuest/Audio/UI/SFX_UI_Swoosh2"
+			]
+		},
+		{
+			"Id": "Swing.Heavy",
+			"Volume": 1.1,
+			"PitchMin": 0.7,
+			"PitchMax": 0.82,
+			"Sounds": [
+				"/Game/ReactionQuest/Audio/UI/SFX_UI_Swoosh",
+				"/Game/ReactionQuest/Audio/UI/SFX_UI_Swoosh2"
+			]
+		},
+		{
+			"Id": "Swing.Shot",
+			"Volume": 0.8,
+			"PitchMin": 1.6,
+			"PitchMax": 1.8,
+			"Sounds": [
+				"/Game/ReactionQuest/Audio/UI/SFX_UI_Swoosh",
+				"/Game/ReactionQuest/Audio/UI/SFX_UI_Swoosh2"
+			]
+		},
+		{
+			"Id": "Impact.Flesh",
+			"Volume": 1.0,
+			"PitchMin": 0.7,
+			"PitchMax": 0.85,
+			"Sounds": [
+				"/Game/Audio/_Content/SFX/Foley/wav/sfx_Foley_BodyLand_01",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Land_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Land_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Land_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Land_4"
+			]
+		},
+		{
+			"Id": "Impact.Metal",
+			"Volume": 0.8,
+			"PitchMin": 1.25,
+			"PitchMax": 1.45,
+			"Sounds": [
+				"/Game/EasyBuildingSystem/Audio/Sounds/Interactions/Mining/SFX_Pickaxe_Tool_001",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Interactions/Mining/SFX_Pickaxe_Tool_002",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Interactions/Mining/SFX_Pickaxe_Tool_003",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Interactions/Mining/SFX_Pickaxe_Tool_004"
+			]
+		},
+		{
+			"Id": "Impact.Parry",
+			"Volume": 0.9,
+			"PitchMin": 1.6,
+			"PitchMax": 1.8,
+			"Sounds": [
+				"/Game/EasyBuildingSystem/Audio/Sounds/Interactions/Mining/SFX_Pickaxe_Tool_001",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Interactions/Mining/SFX_Pickaxe_Tool_002",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Interactions/Mining/SFX_Pickaxe_Tool_003",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Interactions/Mining/SFX_Pickaxe_Tool_004"
+			]
+		},
+		{
+			"Id": "Impact.Wood",
+			"Volume": 0.9,
+			"PitchMin": 0.95,
+			"PitchMax": 1.1,
+			"Sounds": [
+				"/Game/EasyBuildingSystem/Audio/Sounds/Interactions/Chopping/SFX_Tree_Chop_001",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Interactions/Chopping/SFX_Tree_Chop_002",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Interactions/Chopping/SFX_Tree_Chop_003",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Interactions/Chopping/SFX_Tree_Chop_004"
+			]
+		},
+		{
+			"Id": "Impact.Stone",
+			"Volume": 0.9,
+			"PitchMin": 0.85,
+			"PitchMax": 1.0,
+			"Sounds": [
+				"/Game/EasyBuildingSystem/Audio/Sounds/Interactions/Mining/SFX_Pickaxe_Tool_001",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Interactions/Mining/SFX_Pickaxe_Tool_002",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Interactions/Mining/SFX_Pickaxe_Tool_003",
+				"/Game/EasyBuildingSystem/Audio/Sounds/Interactions/Mining/SFX_Pickaxe_Tool_004",
+				"/Game/Audio/_Content/SFX/Foley/wav/sfx_Foley_RockHit_01"
+			]
+		},
+		{
+			"Id": "Impact.Earth",
+			"Volume": 1.0,
+			"PitchMin": 0.75,
+			"PitchMax": 0.9,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Land_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Land_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Land_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Land_4"
+			]
+		},
+		{
+			"Id": "Step.Grass.Walk",
+			"Volume": 0.7,
+			"PitchMin": 0.9,
+			"PitchMax": 1.0,
+			"Sounds": [
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_01",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_02",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_03",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_04",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_05",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_06",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_07",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_08",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_09",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_10",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_11",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_12",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_13"
+			]
+		},
+		{
+			"Id": "Step.Grass.Jog",
+			"Volume": 0.85,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_01",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_02",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_03",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_04",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_05",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_06",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_07",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_08",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_09",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_10",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_11",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_12",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_13"
+			]
+		},
+		{
+			"Id": "Step.Grass.Run",
+			"Volume": 1.0,
+			"PitchMin": 1.0,
+			"PitchMax": 1.1,
+			"Sounds": [
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_01",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_02",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_03",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_04",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_05",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_06",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_07",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_08",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_09",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_10",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_11",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_12",
+				"/Game/Audio/_Content/SFX/Footsteps/wav/sfx_Foley_Fts_Grass_13"
+			]
+		},
+		{
+			"Id": "Step.Dirt.Walk",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Walk_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Walk_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Walk_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Walk_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Walk_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Walk_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Walk_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Walk_8"
+			]
+		},
+		{
+			"Id": "Step.Dirt.Jog",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Jog_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Jog_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Jog_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Jog_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Jog_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Jog_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Jog_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Jog_8"
+			]
+		},
+		{
+			"Id": "Step.Dirt.Run",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Run_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Run_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Run_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Run_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Run_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Run_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Run_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Run_8"
+			]
+		},
+		{
+			"Id": "Step.Dirt.Jump",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Jump_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Jump_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Jump_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Jump_4"
+			]
+		},
+		{
+			"Id": "Step.Dirt.Land",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Land_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Land_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Land_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Dirt/Footstep_Dirt_Boots_Land_4"
+			]
+		},
+		{
+			"Id": "Step.Stone.Walk",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Walk_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Walk_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Walk_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Walk_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Walk_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Walk_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Walk_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Walk_8"
+			]
+		},
+		{
+			"Id": "Step.Stone.Jog",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Jog_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Jog_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Jog_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Jog_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Jog_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Jog_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Jog_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Jog_8"
+			]
+		},
+		{
+			"Id": "Step.Stone.Run",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Run_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Run_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Run_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Run_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Run_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Run_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Run_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Run_8"
+			]
+		},
+		{
+			"Id": "Step.Stone.Jump",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Jump_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Jump_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Jump_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Jump_4"
+			]
+		},
+		{
+			"Id": "Step.Stone.Land",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Land_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Land_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Land_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Concrete/Footstep_Concrete_Boots_Land_4"
+			]
+		},
+		{
+			"Id": "Step.Wood.Walk",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Walk_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Walk_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Walk_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Walk_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Walk_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Walk_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Walk_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Walk_8"
+			]
+		},
+		{
+			"Id": "Step.Wood.Jog",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Jog_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Jog_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Jog_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Jog_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Jog_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Jog_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Jog_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Jog_8"
+			]
+		},
+		{
+			"Id": "Step.Wood.Run",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Run_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Run_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Run_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Run_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Run_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Run_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Run_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Run_8"
+			]
+		},
+		{
+			"Id": "Step.Wood.Jump",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Jump_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Jump_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Jump_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Jump_4"
+			]
+		},
+		{
+			"Id": "Step.Wood.Land",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Land_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Land_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Land_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Wood/Footstep_Wood_Boots_Land_4"
+			]
+		},
+		{
+			"Id": "Step.Mud.Walk",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Walk_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Walk_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Walk_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Walk_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Walk_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Walk_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Walk_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Walk_8"
+			]
+		},
+		{
+			"Id": "Step.Mud.Jog",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Jog_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Jog_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Jog_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Jog_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Jog_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Jog_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Jog_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Jog_8"
+			]
+		},
+		{
+			"Id": "Step.Mud.Run",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Run_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Run_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Run_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Run_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Run_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Run_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Run_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Run_8"
+			]
+		},
+		{
+			"Id": "Step.Mud.Jump",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Jump_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Jump_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Jump_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Jump_4"
+			]
+		},
+		{
+			"Id": "Step.Mud.Land",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Land_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Land_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Land_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Slush/Footstep_Slush_Boots_Land_4"
+			]
+		},
+		{
+			"Id": "Step.Snow.Walk",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Walk_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Walk_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Walk_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Walk_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Walk_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Walk_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Walk_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Walk_8"
+			]
+		},
+		{
+			"Id": "Step.Snow.Jog",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Jog_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Jog_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Jog_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Jog_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Jog_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Jog_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Jog_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Jog_8"
+			]
+		},
+		{
+			"Id": "Step.Snow.Run",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Run_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Run_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Run_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Run_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Run_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Run_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Run_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Run_8"
+			]
+		},
+		{
+			"Id": "Step.Snow.Jump",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Jump_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Jump_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Jump_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Jump_4"
+			]
+		},
+		{
+			"Id": "Step.Snow.Land",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Land_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Land_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Land_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Snow/Footstep_Snow_Land_4"
+			]
+		},
+		{
+			"Id": "Step.Gravel.Walk",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Walk_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Walk_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Walk_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Walk_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Walk_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Walk_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Walk_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Walk_8"
+			]
+		},
+		{
+			"Id": "Step.Gravel.Jog",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Jog_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Jog_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Jog_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Jog_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Jog_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Jog_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Jog_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Jog_8"
+			]
+		},
+		{
+			"Id": "Step.Gravel.Run",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Run_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Run_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Run_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Run_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Run_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Run_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Run_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Run_8"
+			]
+		},
+		{
+			"Id": "Step.Gravel.Jump",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Jump_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Jump_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Jump_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Jump_4"
+			]
+		},
+		{
+			"Id": "Step.Gravel.Land",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Land_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Land_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Land_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Gravel/Footstep_Gravel_Boots_Land_4"
+			]
+		},
+		{
+			"Id": "Step.Sand.Walk",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Walk_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Walk_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Walk_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Walk_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Walk_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Walk_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Walk_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Walk_8"
+			]
+		},
+		{
+			"Id": "Step.Sand.Jog",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Jog_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Jog_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Jog_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Jog_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Jog_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Jog_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Jog_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Jog_8"
+			]
+		},
+		{
+			"Id": "Step.Sand.Run",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Run_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Run_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Run_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Run_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Run_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Run_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Run_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Run_8"
+			]
+		},
+		{
+			"Id": "Step.Sand.Jump",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Jump_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Jump_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Jump_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Jump_4"
+			]
+		},
+		{
+			"Id": "Step.Sand.Land",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Land_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Land_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Land_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Sand/Footstep_Sand_Boots_Land_4"
+			]
+		},
+		{
+			"Id": "Step.Metal.Walk",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_8"
+			]
+		},
+		{
+			"Id": "Step.Metal.Jog",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Jog_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Jog_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Jog_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Jog_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Jog_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Jog_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Jog_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Jog_8"
+			]
+		},
+		{
+			"Id": "Step.Metal.Run",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Run_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Run_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Run_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Run_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Run_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Run_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Run_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Run_8"
+			]
+		},
+		{
+			"Id": "Step.Metal.Jump",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Jump_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Jump_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Jump_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Jump_4"
+			]
+		},
+		{
+			"Id": "Step.Metal.Land",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Land_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Land_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Land_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Land_4"
+			]
+		},
+		{
+			"Id": "Step.Leaves.Walk",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Walk_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Walk_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Walk_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Walk_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Walk_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Walk_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Walk_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Walk_8"
+			]
+		},
+		{
+			"Id": "Step.Leaves.Jog",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Jog_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Jog_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Jog_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Jog_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Jog_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Jog_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Jog_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Jog_8"
+			]
+		},
+		{
+			"Id": "Step.Leaves.Run",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Run_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Run_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Run_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Run_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Run_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Run_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Run_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Run_8"
+			]
+		},
+		{
+			"Id": "Step.Leaves.Jump",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Jump_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Jump_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Jump_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Jump_4"
+			]
+		},
+		{
+			"Id": "Step.Leaves.Land",
+			"Volume": 1.0,
+			"PitchMin": 0.95,
+			"PitchMax": 1.05,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Land_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Land_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Land_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Leaves/Footstep_FootstepLeaves_Boots_Land_4"
+			]
+		},
+		{
+			"Id": "Armour.Mail",
+			"Volume": 0.6,
+			"PitchMin": 1.7,
+			"PitchMax": 2.0,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_8"
+			]
+		},
+		{
+			"Id": "Armour.Plate",
+			"Volume": 0.9,
+			"PitchMin": 1.3,
+			"PitchMax": 1.5,
+			"Sounds": [
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_1",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_2",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_3",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_4",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_5",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_6",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_7",
+				"/Game/DarkAge/Audio/EssentialFootstepsSFX/Content/Essential_Foosteps_SK/WAV/Metal/Footstep_Metal_Boots_Walk_8"
+			]
+		},
+		{
+			"Id": "Voice.MaleB.Dodge",
+			"Volume": 0.7,
+			"PitchMin": 0.97,
+			"PitchMax": 1.03,
+			"Sounds": [
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_effort_quick_action_01",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_effort_quick_action_02",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_effort_quick_action_03",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_effort_quick_action_04",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_effort_quick_action_05",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_effort_quick_action_06",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_effort_quick_action_07"
+			]
+		},
+		{
+			"Id": "Voice.MaleB.Hurt",
+			"Volume": 1.0,
+			"PitchMin": 0.97,
+			"PitchMax": 1.03,
+			"Sounds": [
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_hurt_pain_set_1_01",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_hurt_pain_set_1_02",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_hurt_pain_set_1_03",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_hurt_pain_set_1_04",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_hurt_pain_set_1_05",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_hurt_pain_set_1_06",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_hurt_pain_set_1_07"
+			]
+		},
+		{
+			"Id": "Voice.MaleB.Death",
+			"Volume": 1.0,
+			"PitchMin": 0.97,
+			"PitchMax": 1.03,
+			"Sounds": [
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_death_low_01",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_death_low_02",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_death_low_03",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_death_low_04",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_death_low_05",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_death_low_06",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_death_low_07",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_death_low_08",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_death_low_09",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_death_low_10",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_death_high_01",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_death_high_02",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_death_high_03",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_death_high_04",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_death_high_05",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_death_high_06",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_death_high_07"
+			]
+		},
+		{
+			"Id": "Voice.MaleB.Breath",
+			"Volume": 1.0,
+			"PitchMin": 0.97,
+			"PitchMax": 1.03,
+			"Sounds": [
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_breath_pant_01",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_breath_pant_02",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_breath_pant_03",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleB/Wavs/voice_male_b_breath_pant_04"
+			]
+		},
+		{
+			"Id": "Voice.MaleC.Dodge",
+			"Volume": 0.7,
+			"PitchMin": 0.97,
+			"PitchMax": 1.03,
+			"Sounds": [
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_effort_short_01",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_effort_short_02",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_effort_short_03",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_effort_short_04",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_effort_short_05",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_effort_short_06",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_effort_short_07",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_effort_short_08"
+			]
+		},
+		{
+			"Id": "Voice.MaleC.Hurt",
+			"Volume": 1.0,
+			"PitchMin": 0.97,
+			"PitchMax": 1.03,
+			"Sounds": [
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_hurt_pain_01",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_hurt_pain_02",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_hurt_pain_03",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_hurt_pain_04",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_hurt_pain_05",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_hurt_pain_06",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_hurt_pain_07",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_hurt_pain_08",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_hurt_pain_09"
+			]
+		},
+		{
+			"Id": "Voice.MaleC.Death",
+			"Volume": 1.0,
+			"PitchMin": 0.97,
+			"PitchMax": 1.03,
+			"Sounds": [
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_death_01",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_death_02",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_death_03",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_death_04",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_death_05",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_death_06",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_death_07",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_death_08",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_death_09",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_death_10",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_death_11",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_death_12",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_death_13",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_death_14",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_death_15",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_death_16",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_death_17"
+			]
+		},
+		{
+			"Id": "Voice.MaleC.Breath",
+			"Volume": 1.0,
+			"PitchMin": 0.97,
+			"PitchMax": 1.03,
+			"Sounds": [
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_breath_fast_single_01",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_breath_fast_single_02",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanMaleC/Wavs/voice_male_c_breath_fast_single_03"
+			]
+		},
+		{
+			"Id": "Voice.FemaleA.Dodge",
+			"Volume": 0.7,
+			"PitchMin": 0.97,
+			"PitchMax": 1.03,
+			"Sounds": [
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_effort_quick_action_01",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_effort_quick_action_02",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_effort_quick_action_03",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_effort_quick_action_04",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_effort_quick_action_05",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_effort_quick_action_06",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_effort_quick_action_07"
+			]
+		},
+		{
+			"Id": "Voice.FemaleA.Hurt",
+			"Volume": 1.0,
+			"PitchMin": 0.97,
+			"PitchMax": 1.03,
+			"Sounds": [
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_01",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_02",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_03",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_04",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_05",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_06",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_07",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_08",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_09",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_10",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_11",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_12",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_13",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_14",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_15",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_16",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_17",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_hurt_pain_18"
+			]
+		},
+		{
+			"Id": "Voice.FemaleA.Death",
+			"Volume": 1.0,
+			"PitchMin": 0.97,
+			"PitchMax": 1.03,
+			"Sounds": [
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_death_01",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_death_02",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_death_03",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_death_04",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_death_05",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_death_06",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_death_07",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_death_08",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_death_09",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_death_10",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_death_11",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_death_12",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_death_13"
+			]
+		},
+		{
+			"Id": "Voice.FemaleA.Breath",
+			"Volume": 1.0,
+			"PitchMin": 0.97,
+			"PitchMax": 1.03,
+			"Sounds": [
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_breath_exhausted_01",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_breath_exhausted_02",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_breath_exhausted_03",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_breath_tired_01",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_breath_tired_02",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_breath_tired_03",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_breath_tired_04"
+			]
+		},
+		{
+			"Id": "Voice.FemaleB.Dodge",
+			"Volume": 0.7,
+			"PitchMin": 0.97,
+			"PitchMax": 1.03,
+			"Sounds": [
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_effort_quick_action_01",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_effort_quick_action_02",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_effort_quick_action_03",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_effort_quick_action_04",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_effort_quick_action_05"
+			]
+		},
+		{
+			"Id": "Voice.FemaleB.Hurt",
+			"Volume": 1.0,
+			"PitchMin": 0.97,
+			"PitchMax": 1.03,
+			"Sounds": [
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_01",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_02",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_03",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_04",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_05",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_06",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_07",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_08",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_09",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_10",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_11",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_12",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_13",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_14",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_15",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_16",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_17",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_hurt_pain_18"
+			]
+		},
+		{
+			"Id": "Voice.FemaleB.Death",
+			"Volume": 1.0,
+			"PitchMin": 0.97,
+			"PitchMax": 1.03,
+			"Sounds": [
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_death_01",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_death_02",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_death_03",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_death_04",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_death_05",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_death_06",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_death_07",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_death_08",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_death_09",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_death_10",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_death_11",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_death_12",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_death_13",
+				"/Game/DarkAge/Audio/HumanVocalizations/HumanFemaleB/Wavs/voice_female_b_death_14"
+			]
+		},
+		{
+			"Id": "Voice.Monster.Hurt",
+			"Volume": 0.8,
+			"PitchMin": 1.05,
+			"PitchMax": 1.2,
+			"Sounds": [
+				"/Game/DarkAge/Audio/MonsterRoarsGrowls/Content/MonsterRoarsAndGrowls/wav/12_Ambush_Growl",
+				"/Game/DarkAge/Audio/MonsterRoarsGrowls/Content/MonsterRoarsAndGrowls/wav/25_Warning_Growl"
+			]
+		},
+		{
+			"Id": "Voice.Monster.Death",
+			"Volume": 1.0,
+			"PitchMin": 0.8,
+			"PitchMax": 0.9,
+			"Sounds": [
+				"/Game/DarkAge/Audio/MonsterRoarsGrowls/Content/MonsterRoarsAndGrowls/wav/05_Chilling_Roar",
+				"/Game/DarkAge/Audio/MonsterRoarsGrowls/Content/MonsterRoarsAndGrowls/wav/14_Guttural_Growl",
+				"/Game/DarkAge/Audio/MonsterRoarsGrowls/Content/MonsterRoarsAndGrowls/wav/15_Haunting_Growl",
+				"/Game/DarkAge/Audio/MonsterRoarsGrowls/Content/MonsterRoarsAndGrowls/wav/18_Rumbling_Growl"
+			]
+		}
 	]
 }
