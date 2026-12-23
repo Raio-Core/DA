@@ -28,6 +28,7 @@
 #include "DAUIMinimapSettings.h"
 #include "DAUIPartyFrame.h"
 #include "DAUISettings.h"
+#include "DAUIWeatherWidget.h"
 #include "GameFramework/PlayerController.h"
 #include "Guide/DAUIGuideSubsystem.h"
 #include "Items/DAInventoryComponent.h"
@@ -84,6 +85,18 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 		VitalsSlot->SetAlignment(FVector2D(0.f, 1.f));
 		VitalsSlot->SetPosition(FVector2D(24.f, -24.f));
 		VitalsSlot->SetAutoSize(true);
+
+		// Cold, wet and warm signs beside the stamina bar, and frost on the screen edges. Covers the screen, under everything else.
+		WeatherSigns = CreateWidget<UDAUIWeatherWidget>(this, UDAUIWeatherWidget::StaticClass());
+		if (WeatherSigns)
+		{
+			WeatherSigns->SetStaminaBar(StaminaBar);
+			WeatherSigns->SetVisibility(ESlateVisibility::HitTestInvisible);
+			UCanvasPanelSlot* WeatherSlot = Canvas->AddChildToCanvas(WeatherSigns);
+			WeatherSlot->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));
+			WeatherSlot->SetOffsets(FMargin(0.f));
+			WeatherSlot->SetZOrder(-1);
+		}
 
 		// World Clock, Season & Weather, top centre (replaces redundant large compass; minimap has its own compass).
 		WorldClockText = DAUIBuild::BoldText(*WidgetTree, FText::GetEmpty(), 15, DAUIBuild::AccentColor());

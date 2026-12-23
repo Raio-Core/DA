@@ -8,6 +8,7 @@
 
 class UDAUIMinimap;
 class UDAUIPartyFrame;
+class UDAUIWeatherWidget;
 class UProgressBar;
 class UTextBlock;
 class UVerticalBox;
@@ -67,6 +68,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UProgressBar> LockOnHealthBar;
 	UPROPERTY(Transient) TObjectPtr<UDAUIMinimap> Minimap;
 	UPROPERTY(Transient) TObjectPtr<UDAUIPartyFrame> PartyFrame;
+	/** Cold, wet and warm signs beside the stamina bar, and frost on the screen edges. */
+	UPROPERTY(Transient) TObjectPtr<UDAUIWeatherWidget> WeatherSigns;
 
 	float ToastTimeRemaining = 0.f;
 	float SecondsSinceTrackerUpdate = 1000.f;

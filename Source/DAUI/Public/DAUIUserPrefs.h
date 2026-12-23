@@ -47,6 +47,13 @@ public:
 	/** Show the first-hour guide (tracker entry and hints from townspeople) until it is finished. */
 	UPROPERTY(Config) bool bShowGuide = true;
 
+	/** Frost creeping in from the screen edges when cold. The icons and meter stay either way. */
+	UPROPERTY(Config) bool bShowWeatherFrost = true;
+
+	/** The chat tips on the first cold and the first soaking have been shown on this machine. */
+	UPROPERTY(Config) bool bSeenColdTip = false;
+	UPROPERTY(Config) bool bSeenWetTip = false;
+
 	/** Hotkeys, indexed by EDAUIHotkey. Missing or invalid entries fall back to the defaults. */
 	UPROPERTY(Config) TArray<FKey> Hotkeys;
 

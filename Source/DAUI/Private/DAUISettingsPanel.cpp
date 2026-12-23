@@ -165,6 +165,7 @@ UWidget* UDAUISettingsPanel::BuildLayout(UWidgetTree& Tree)
 		AddCyclerRow(Tree, Box, RowDice, LOCTEXT("Dice", "d20 rolls on checks"));
 		AddHeading(Tree, Box, LOCTEXT("Accessibility", "Accessibility"));
 		AddCyclerRow(Tree, Box, RowSubtitles, LOCTEXT("Subtitles", "Bark subtitles"));
+		AddCyclerRow(Tree, Box, RowFrost, LOCTEXT("Frost", "Frost on screen when cold"));
 		AddCyclerRow(Tree, Box, RowColorBlind, LOCTEXT("ColorBlind", "Zone & marker palette"));
 		AddCyclerRow(Tree, Box, RowTextScale, LOCTEXT("TextScale", "UI text size"));
 		Sections->AddChild(Scroll);
@@ -288,6 +289,7 @@ FText UDAUISettingsPanel::ValueFor(ERow Row) const
 	case RowVoice:       return DAUISettingsLogic::Percent(Prefs.VoiceVolume);
 	case RowTracker:     return OnOff(Prefs.bShowQuestTracker);
 	case RowGuide:       return OnOff(Prefs.bShowGuide);
+	case RowFrost:       return OnOff(Prefs.bShowWeatherFrost);
 	case RowNameplates:  return OnOff(GetDefault<UDAUISettings>()->bShowNpcNameplates);
 	case RowGreetings:   return OnOff(GetDefault<UDAUISettings>()->bShowNpcGreetings);
 	case RowMinimap:     return OnOff(GetDefault<UDAUIMinimapSettings>()->bEnabled);
@@ -393,6 +395,10 @@ void UDAUISettingsPanel::StepRow(ERow Row, int32 Step)
 		break;
 	case RowGuide:
 		Prefs.bShowGuide = !Prefs.bShowGuide;
+		Prefs.SaveConfig();
+		break;
+	case RowFrost:
+		Prefs.bShowWeatherFrost = !Prefs.bShowWeatherFrost;
 		Prefs.SaveConfig();
 		break;
 	case RowNameplates:
