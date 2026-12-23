@@ -52,6 +52,21 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Dungeon")
 	bool IsBossDefeated() const { return bBossDefeated; }
 
+	/** Server: the boss is there and alive, or still to appear. */
+	UFUNCTION(BlueprintPure, Category = "Dungeon")
+	bool IsBossToFight() const;
+
+	/**
+	 * Server: on = no boss, retinue or waves the next time the dungeon is filled. Whoever is there now stays. Gates use it for
+	 * parties that are locked out.
+	 */
+	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Dungeon")
+	void SetBossAway(bool bAway) { bBossAway = bAway; }
+
+	/** Server: the boss is being kept away. Then OnCleared comes without a boss fight, so check this before rewarding one. */
+	UFUNCTION(BlueprintPure, Category = "Dungeon")
+	bool IsBossAway() const { return bBossAway; }
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon", meta = (ShowOnlyInnerProperties))
 	FDADungeonGarrisonRules Rules;
 
@@ -108,6 +123,8 @@ private:
 	uint64 Seed = 0;
 	bool bBossComing = false;
 	bool bBossDefeated = false;
+	/** Not touched by Clear and Populate. */
+	bool bBossAway = false;
 	FTimerHandle WatchTimer;
 	FTimerHandle RefillTimer;
 };

@@ -1,6 +1,6 @@
 # Barrow Dungeons
 
-Status: the kit, a placeable dungeon and a small generator are built; the gate, the enemies and the boss are unbuilt. No chests yet.
+Status: the kit, a placeable dungeon and a small generator are built; the gate, the enemies, the boss and its lockout are unbuilt. No chests yet.
 
 ## What it is
 
@@ -12,6 +12,7 @@ Status: the kit, a placeable dungeon and a small generator are built; the gate, 
 | In the world | `ADADungeon` | Placed in a level or spawned by the server. Only the layout and dressing are sent. |
 | Way in and out | `ADADungeonGate`, `ADADungeonExit` | Takes a party into a dungeon of its own and back. |
 | Open dungeons | `UDADungeonInstanceSubsystem` | Server only: who has which dungeon, and when it closes. |
+| Boss lockouts | `UDADungeonLockoutSubsystem` | Server only, saved: who killed which boss, and when. |
 | Who lives there | `UDADungeonGarrison` | A component on every dungeon: packs, boss, drops. Server only. |
 | Who stands where | `FDADungeonGarrisonPlanner` | Same layout, rules and seed, same enemies. Pure data. |
 | Ways through doorways | `FDADungeonMap` | So enemies can notice and chase without a nav mesh. Pure data. |
@@ -79,6 +80,7 @@ and what was left inside goes with it.
 | :--- | :--- |
 | `Party Rules` | Smallest and largest party, gather range, only the leader opens, members may follow. A smallest party of 1 lets a lone player in. |
 | `Dungeon Class` | A Blueprint of `DADungeon`: automatic or built by hand. Each party gets a copy. |
+| `Dungeon Id` | Gates with the same ID share one boss lockout. `Barrow` unless changed, so all barrows share one. None = no lockout. |
 | `Placed Dungeon` | Uses a dungeon standing in the level as it is, for hand-placed contents. One party at a time. |
 | `Seed Override` | 0 = a new barrow each time. Does nothing to hand-built or placed dungeons. |
 | `Entrance Tag`, `Exit Tag` | Component tags in the dungeon Blueprint, or tags on actors inside a placed dungeon, for where the party arrives and where ways out stand. |
@@ -93,8 +95,32 @@ clients are sent a dungeon.
 Known gaps:
 
 - Zone risk is looked up where the player stands. A zone volume that does not reach 1 km up leaves the dungeon in the default zone.
-- Parties are not saved and there is no lockout: a new party gets a new dungeon at once. Settle this before chests go in.
+- The lockout covers the boss only: a new party gets a new dungeon, with new packs, at once. Settle this before chests go in.
 - Gates have to be placed by hand; no map has one yet.
+
+## Boss lockout
+
+Once a party has killed the boss behind a gate, it does not get that boss again for 20 real hours or 7 in-game days, whichever
+passes first. At the usual speed of four world seconds a second that is the 20 hours: seven in-game days take 42.
+
+Parties are not saved and can be formed anew in a moment, so the kill is remembered for each player who went in, and a party
+is locked out while any member who comes along is. They may still go in: the boss, its retinue and its waves stay away, and
+chat says whose lockout it is and how long it lasts. A locked-out player cannot follow a party that still has the boss to
+fight. A party that dies or steps out after the kill can come back to its own dungeon as before.
+
+Project Settings > DarkAge Dungeons > Boss Lockout:
+
+| Setting | Notes |
+| :--- | :--- |
+| `Lockout` | On or off, which clock (whichever first, real time, in-game time), `Real Hours`, `World Days`, whether the boss stays away or the gate stays shut, and whether those who left before the kill count. |
+| `Lockout Overrides` | Other rules for one dungeon, by the `Dungeon Id` on its gates. |
+| `Admins May Clear Lockouts` | Switches `da clearlockout` on or off. Which role may use it is in DarkAge Admin > Command Rules. |
+
+Only the time of the kill is saved, so new settings count at once for kills already made. `da lockouts` lists who is locked
+out; `da clearlockout me` lifts your own, for testing. Lift it once the party is out: going back into the dungeon where the
+boss fell starts it again. Players without an online ID (offline play in the editor) lose their lockouts at a restart.
+
+For Blueprints: `Is Boss Away` on the garrison tells a chest or door that `On Cleared` came without a boss fight.
 
 ## Who lives there
 
@@ -131,7 +157,7 @@ they use that.
 
 Known gaps:
 
-- With no lockout, the wight and its catalysts can be fought for again as soon as a party has left and come back.
+- A dungeon that stands open in the level without a gate has no lockout, only `Refill Seconds`.
 - Nothing uses the two catalysts yet: the catalyst crafting code has its own IDs (`cat_barrow_alloy` and so on).
 - Enemies that chase in a group can bunch up in a doorway.
 - Numbers are tuned on paper only, for a party of 3 to 5.
@@ -146,6 +172,9 @@ fills `Enemies` and `Boss` rooms; chests can use `Treasure`. `bOpenEntrance` lea
 `DA.Dungeon.Gate` on the server puts a gate in front of the first player that lets one person in; `DA.Dungeon.Gate 3 7` asks for a
 party of three and uses seed 7. Look at: the prompt on the gate and the way out, everyone arriving on the floor, returning to the
 same spot, and on a client over a network, how long the floor takes to appear.
+
+For the lockout: kill the wight, leave, wait for the dungeon to close (5 minutes) and go in again. The wight should be gone and
+chat should say why. Then `da clearlockout me` before a third trip brings it back.
 
 For the enemies, look at: warriors in chambers and ghouls in crypts, nobody in the first room, chasing through doorways and down
 stairs without sticking, nobody noticing or hitting you through a wall, the wight changing phase at 65% and 30% health, and the

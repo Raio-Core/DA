@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Dungeon/DADungeonLockout.h"
 #include "Dungeon/DADungeonTypes.h"
 #include "Engine/DeveloperSettings.h"
 #include "DADungeonSettings.generated.h"
@@ -35,6 +36,9 @@ public:
 
 	const TSoftObjectPtr<UStaticMesh>* FindMesh(EDADungeonPiece Piece) const;
 
+	/** The override for this dungeon if there is one, or else Lockout. */
+	const FDADungeonLockoutRules& GetLockoutRules(FName DungeonId) const;
+
 	/** The barrow kit. A piece whose mesh is missing is drawn as grey boxes of the same size. */
 	UPROPERTY(Config, EditAnywhere, Category = "Barrow Kit", meta = (TitleProperty = "Piece"))
 	TArray<FDADungeonMesh> BarrowMeshes;
@@ -59,4 +63,19 @@ public:
 	/** Smallest distance between two open dungeons. Below 600 m each party is also sent its neighbours' dungeons. */
 	UPROPERTY(Config, EditAnywhere, Category = "Gates", meta = (ClampMin = "30000", Units = "cm"))
 	float InstanceSpacing = 70000.f;
+
+	/** How long a party waits before it can fight a dungeon's boss again. Changes also count for bosses already killed. */
+	UPROPERTY(Config, EditAnywhere, Category = "Boss Lockout")
+	FDADungeonLockoutRules Lockout;
+
+	/** Other rules for some dungeons, by the Dungeon Id on their gates. The first match is used. */
+	UPROPERTY(Config, EditAnywhere, Category = "Boss Lockout", meta = (TitleProperty = "DungeonId"))
+	TArray<FDADungeonLockoutOverride> LockoutOverrides;
+
+	/**
+	 * Whether staff may lift lockouts with "da clearlockout". Which staff is set in Project Settings > DarkAge Admin >
+	 * Command Rules (Game Masters and up unless changed). Players never can.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Boss Lockout")
+	bool bAdminsMayClearLockouts = true;
 };

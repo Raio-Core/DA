@@ -9,10 +9,13 @@
 
 #include "DAPlayerState.h"
 #include "Dungeon/DADungeon.h"
+#include "Dungeon/DADungeonGarrison.h"
 #include "Dungeon/DADungeonGate.h"
 #include "Dungeon/DADungeonInstances.h"
 #include "Dungeon/DADungeonKit.h"
+#include "Dungeon/DADungeonLockoutSubsystem.h"
 #include "Dungeon/DADungeonPlanner.h"
+#include "Dungeon/DADungeonSettings.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
@@ -242,6 +245,82 @@ bool FDADungeonGateTripTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("A hand-built dungeon opens"), Dungeons->Enter(*SecondGate, *Players[0]) == EDADungeonEntryResult::Ok);
 	TestTrue(TEXT("...and keeps its rooms"), Placed->GetLayout() == ByHand);
 	TestTrue(TEXT("...with the party inside"), Placed->IsInside(Bodies[0]->GetActorLocation()) && Placed->IsInside(Bodies[1]->GetActorLocation()));
+
+	// Boss lockouts, with rules of their own so project settings don't matter.
+	UDADungeonSettings* Settings = GetMutableDefault<UDADungeonSettings>();
+	const FDADungeonLockoutRules OldRules = Settings->Lockout;
+	const TArray<FDADungeonLockoutOverride> OldOverrides = Settings->LockoutOverrides;
+	Settings->Lockout = FDADungeonLockoutRules();
+	Settings->LockoutOverrides.Reset();
+	UDADungeonLockoutSubsystem* Lockouts = UDADungeonLockoutSubsystem::Get(World);
+	FDADungeonLayout WithBoss = ByHand;
+	WithBoss.Markers.Add({ EDADungeonMarkerKind::Boss, 0 });
+	const auto PlaceGate = [&](double Height) -> ADADungeonGate*
+	{
+		ADADungeon* Lair = World->SpawnActor<ADADungeon>(FVector(0.0, 0.0, Height), FRotator::ZeroRotator, Always);
+		Lair->SetLayout(WithBoss);
+		ADADungeonGate* LairGate = World->SpawnActor<ADADungeonGate>(FVector(0.0, 300.0, 0.0), FRotator::ZeroRotator, Always);
+		LairGate->PlacedDungeon = Lair;
+		LairGate->DungeonId = TEXT("Test_Lair");
+		LairGate->PartyRules.MinPartySize = 1;
+		return LairGate;
+	};
+	const auto StandAtGate = [&](const TArray<int32>& Who)
+	{
+		for (int32 Index = 0; Index < Bodies.Num(); ++Index)
+		{
+			Bodies[Index]->SetActorLocation(FVector(Who.Contains(Index) ? 200.0 : 9000.0, Index * 200.0, 100.0));
+		}
+	};
+	ADADungeonGate* LairGate = PlaceGate(60000.0);
+	UDADungeonGarrison* Lair = LairGate->PlacedDungeon->GetGarrison();
+	StandAtGate({ 0, 1 });
+	TestTrue(TEXT("The lair opens"), Dungeons->Enter(*LairGate, *Players[0]) == EDADungeonEntryResult::Ok);
+	if (TestTrue(TEXT("With its boss"), Lair->IsBossToFight() && Lair->GetBoss()) && TestNotNull(TEXT("Lockouts are kept"), Lockouts))
+	{
+		const FDAPlayerKey First = FDAPlayerKey::FromPlayerState(Players[0]);
+		const FDAPlayerKey Second = FDAPlayerKey::FromPlayerState(Players[1]);
+		const FDAPlayerKey Third = FDAPlayerKey::FromPlayerState(Players[2]);
+		// The second has walked out before the end.
+		Bodies[1]->SetActorLocation(FVector(9000.0, 0.0, 100.0));
+		Lair->OnBossDefeated.Broadcast(Lair->GetBoss());
+		TestTrue(TEXT("Who was inside is locked out"), Lockouts->GetSecondsLeft(First, LairGate->DungeonId) > 0.0);
+		TestTrue(TEXT("...and who had left"), Lockouts->GetSecondsLeft(Second, LairGate->DungeonId) > 0.0);
+		TestEqual(TEXT("...but not who never came"), Lockouts->GetSecondsLeft(Third, LairGate->DungeonId), 0.0);
+		TestEqual(TEXT("...nor for another dungeon"), Lockouts->GetSecondsLeft(First, TEXT("Test_Other")), 0.0);
+		Bodies[2]->SetActorLocation(FVector(200.0, 0.0, 100.0));
+		TestTrue(TEXT("A member may still follow"), Dungeons->Enter(*LairGate, *Players[2]) == EDADungeonEntryResult::Ok);
+		TestTrue(TEXT("...and is locked out with them"), Lockouts->GetSecondsLeft(Third, LairGate->DungeonId) > 0.0);
+
+		// Another gate to the same dungeon: the fourth is new, the first is locked out.
+		ADADungeonGate* SameId = PlaceGate(90000.0);
+		UDADungeonGarrison* SameLair = SameId->PlacedDungeon->GetGarrison();
+		StandAtGate({ 0, 3 });
+		Settings->Lockout.Effect = EDADungeonLockoutEffect::GateStaysShut;
+		FDADungeonLockedOut Locked;
+		TestTrue(TEXT("The gate can stay shut"), Dungeons->Enter(*SameId, *Players[3], &Locked) == EDADungeonEntryResult::LockedOut);
+		TestTrue(TEXT("...and says for how long"), Locked.SecondsLeft > 0.0);
+		Settings->Lockout.Effect = EDADungeonLockoutEffect::BossStaysAway;
+		StandAtGate({ 3 });
+		TestTrue(TEXT("The fourth goes in without the others"), Dungeons->Enter(*SameId, *Players[3]) == EDADungeonEntryResult::Ok);
+		TestTrue(TEXT("...and meets the boss"), SameLair->IsBossToFight());
+		Bodies[0]->SetActorLocation(FVector(200.0, 0.0, 100.0));
+		TestTrue(TEXT("The first may not join that fight"), Dungeons->Enter(*SameId, *Players[0]) == EDADungeonEntryResult::LockedOut);
+
+		ADADungeonGate* TogetherGate = PlaceGate(120000.0);
+		StandAtGate({ 0, 3 });
+		TestTrue(TEXT("Together they may go in"), Dungeons->Enter(*TogetherGate, *Players[3]) == EDADungeonEntryResult::Ok);
+		TestFalse(TEXT("...but the boss is away"), TogetherGate->PlacedDungeon->GetGarrison()->IsBossToFight());
+		TestTrue(TEXT("...on purpose"), TogetherGate->PlacedDungeon->GetGarrison()->IsBossAway());
+
+		TestEqual(TEXT("One lockout lifted"), Lockouts->Clear(First, NAME_None), 1);
+		StandAtGate({ 0 });
+		ADADungeonGate* ClearedGate = PlaceGate(150000.0);
+		TestTrue(TEXT("The first goes in again"), Dungeons->Enter(*ClearedGate, *Players[0]) == EDADungeonEntryResult::Ok);
+		TestTrue(TEXT("...and the boss is back"), ClearedGate->PlacedDungeon->GetGarrison()->IsBossToFight());
+	}
+	Settings->Lockout = OldRules;
+	Settings->LockoutOverrides = OldOverrides;
 
 	GameInstance->Shutdown();
 	GEngine->DestroyWorldContext(World);

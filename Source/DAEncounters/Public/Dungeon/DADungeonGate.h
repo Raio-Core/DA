@@ -30,6 +30,8 @@ enum class EDADungeonEntryResult : uint8
 	AlreadyStarted,
 	/** Another party is in the placed dungeon. */
 	InUse,
+	/** Someone who would go in killed the boss too recently. */
+	LockedOut,
 	/** The dungeon could not be built; the log says why. */
 	Failed,
 };
@@ -111,6 +113,14 @@ public:
 	/** Shown in the prompt: "Enter {name}". */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon Gate")
 	FText DungeonName;
+
+	/**
+	 * Boss lockouts count for every gate with the same Dungeon Id, so give each barrow its own if a party may do several in a
+	 * row. Project Settings > DarkAge Dungeons > Lockout Overrides uses it too. Renaming it forgets who killed the boss.
+	 * None = this gate has no lockout.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon Gate")
+	FName DungeonId = TEXT("Barrow");
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon Gate", meta = (ShowOnlyInnerProperties))
 	FDADungeonPartyRules PartyRules;

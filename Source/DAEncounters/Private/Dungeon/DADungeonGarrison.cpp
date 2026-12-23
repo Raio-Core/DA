@@ -116,7 +116,7 @@ void UDADungeonGarrison::Populate()
 	Seed = FDADropRandom(static_cast<uint64>(static_cast<uint32>(Layout.DressingSeed))).Next();
 
 	const TArray<FDADungeonSpawn> Packs = FDADungeonGarrisonPlanner::PlanPacks(Layout, Rules, Seed);
-	bBossComing = !FDADungeonGarrisonPlanner::PlanBoss(Layout, Rules, Seed).IsEmpty();
+	bBossComing = !bBossAway && !FDADungeonGarrisonPlanner::PlanBoss(Layout, Rules, Seed).IsEmpty();
 	WavesSent.Init(false, Rules.Boss.Waves.Num());
 	Spawn(Packs);
 	for (const FResident& Resident : Residents)
@@ -124,7 +124,7 @@ void UDADungeonGarrison::Populate()
 		PackTotal += Resident.Role == EDADungeonEnemyRole::Pack ? 1 : 0;
 	}
 	UE_LOG(LogDAEncounters, Log, TEXT("%s: %d enemies in its rooms, boss: %s"), *Dungeon->GetName(), PackTotal,
-		bBossComing ? *Rules.Boss.Boss.ToString() : TEXT("none"));
+		bBossComing ? *Rules.Boss.Boss.ToString() : bBossAway ? TEXT("kept away") : TEXT("none"));
 
 	if (bBossComing)
 	{
@@ -329,6 +329,11 @@ int32 UDADungeonGarrison::GetNumAlive() const
 		Alive += Resident.Enemy.IsValid() && !Resident.Enemy->IsDead() ? 1 : 0;
 	}
 	return Alive;
+}
+
+bool UDADungeonGarrison::IsBossToFight() const
+{
+	return bBossComing || (Boss.IsValid() && !Boss->IsDead());
 }
 
 bool UDADungeonGarrison::IsLivingPlayerIn(int32 Room) const
