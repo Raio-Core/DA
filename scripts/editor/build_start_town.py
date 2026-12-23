@@ -16,6 +16,7 @@ MAP = "/Game/DarkAge/Maps/Lvl_SunderedReach"
 KEEP_OPEN = False                       # True leaves the editor open afterwards, to look around
 sys.path.insert(0, ROOT + "/scripts/editor")
 import start_town_layout as town
+import world_level
 importlib.reload(town)                  # an open editor would otherwise keep an older layout
 
 WATER_MESH = "/Game/WaterMaterials/Meshes/SM_Water_Plane"
@@ -164,7 +165,7 @@ def ground_matches(ground):
 
 
 def main():
-    if not els.load_level(MAP):
+    if not world_level.open_level(MAP):
         unreal.log_error("ST could not open " + MAP)
         return
     for a in eas.get_all_level_actors():
@@ -183,7 +184,7 @@ def main():
     build_nav()
     unreal.log_warning("ST placed %d meshes, %d water tiles, %d lights, %d player starts; %d assets missing"
                        % (total, len(place.water), len(place.lights), len(place.starts), len(missing)))
-    unreal.log_warning("ST save=%s" % els.save_current_level())
+    unreal.log_warning("ST save=%s" % world_level.save())
 
 
 main()

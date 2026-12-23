@@ -8,10 +8,12 @@ Each site also gets one DASettlement actor (label "SR_Settlement_<id>", region "
 server the first time the world runs; who lives there is the PEOPLE table below. Re-running keeps the region names, so a
 saved world keeps its people.
 """
-import array, json, math, os, random
+import array, json, math, os, random, sys
 import unreal
 
 ROOT = "D:/Work Station/Projects/UE/DA"
+sys.path.insert(0, ROOT + "/scripts/editor")
+import world_level
 MAP = "/Game/DarkAge/Maps/Lvl_SunderedReach"
 SITES = ROOT + "/Data/World/sundered_reach_sites.json"
 LAND = json.load(open(ROOT + "/Data/World/sundered_reach_land.json"))["land"]   # made by survey_land.py
@@ -85,9 +87,9 @@ def ground(x, y):
     return (h(i0, j0) * (1 - a) * (1 - b) + h(i0 + 1, j0) * a * (1 - b) + h(i0, j0 + 1) * (1 - a) * b + h(i0 + 1, j0 + 1) * a * b)
 
 
-els = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-els.load_level(MAP)
+if not world_level.open_level(MAP):
+    raise RuntimeError("could not open " + MAP)
 for a in eas.get_all_level_actors():
     if a.get_actor_label().startswith("SR_"):
         eas.destroy_actor(a)
@@ -153,6 +155,6 @@ for s in plan["sites"]:
 # Roads are painted into the ground material by dress_world.py.
 
 unreal.log_warning("SR placed %d actors" % count)
-unreal.log_warning("SR save=%s" % els.save_current_level())
+unreal.log_warning("SR save=%s" % world_level.save())
 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
 unreal.SystemLibrary.quit_editor()
