@@ -24,6 +24,26 @@ EDAInventoryResult FDAInventoryMarketAccount::RemoveItem(FName ItemId, int32 Cou
 	return Inventory.RemoveUnwornItem(ItemId, Count);
 }
 
+int32 FDAInventoryMarketAccount::CountWornItem(FName ItemId, int32 Wear) const
+{
+	return Inventory.CountWornItem(ItemId, Wear);
+}
+
+EDAInventoryResult FDAInventoryMarketAccount::CanAddWornItem(FName ItemId, int32 Count, int32 Wear) const
+{
+	return Inventory.CanAddItem(Catalog, ItemId, Count, Wear);
+}
+
+EDAInventoryResult FDAInventoryMarketAccount::AddWornItem(FName ItemId, int32 Count, int32 Wear)
+{
+	return Inventory.AddItem(Catalog, ItemId, Count, Wear);
+}
+
+EDAInventoryResult FDAInventoryMarketAccount::RemoveWornItem(FName ItemId, int32 Count, int32 Wear)
+{
+	return Inventory.RemoveWornItem(ItemId, Count, Wear);
+}
+
 int64 FDAInventoryMarketAccount::GetCoins() const
 {
 	return Purse.GetCoins();

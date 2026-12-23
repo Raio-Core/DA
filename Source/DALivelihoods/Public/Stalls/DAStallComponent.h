@@ -30,9 +30,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Market Stalls")
 	void RequestBrowse(const FDAStallQuery& Query);
 
-	/** Puts Quantity of ItemId from the player's bags up for sale at UnitPrice each, in the town they stand in. */
+	/**
+	 * Puts Quantity of ItemId from the player's bags up for sale at UnitPrice each, in the town they stand in. Wear says
+	 * which ones: only those that have lost exactly that much durability (0 = as new).
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Market Stalls")
-	void RequestPost(FName ItemId, int32 Quantity, int64 UnitPrice);
+	void RequestPost(FName ItemId, int32 Quantity, int64 UnitPrice, int32 Wear = 0);
 
 	UFUNCTION(BlueprintCallable, Category = "Market Stalls")
 	void RequestBuy(int64 ListingId, int32 Quantity);
@@ -75,7 +78,7 @@ private:
 	UFUNCTION(Server, Reliable)
 	void Server_Browse(const FDAStallQuery& Query);
 	UFUNCTION(Server, Reliable)
-	void Server_Post(FName ItemId, int32 Quantity, int64 UnitPrice);
+	void Server_Post(FName ItemId, int32 Quantity, int64 UnitPrice, int32 Wear);
 	UFUNCTION(Server, Reliable)
 	void Server_Buy(int64 ListingId, int32 Quantity);
 	UFUNCTION(Server, Reliable)

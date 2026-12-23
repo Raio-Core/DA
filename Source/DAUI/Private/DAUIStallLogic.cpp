@@ -3,6 +3,7 @@
 #include "DAUIStallLogic.h"
 #include "DAUIFormat.h"
 #include "DAUIMarketLogic.h"
+#include "Items/DADurability.h"
 #include "Market/DARegionalMarket.h"
 
 #define LOCTEXT_NAMESPACE "DAUIStallLogic"
@@ -17,6 +18,7 @@ FText DAUIStallLogic::ResultText(EDAStallResult Result)
 	case EDAStallResult::UnknownItem: return LOCTEXT("UnknownItem", "No such thing can be sold.");
 	case EDAStallResult::NotCrafted: return LOCTEXT("NotCrafted", "Stalls only take crafted goods.");
 	case EDAStallResult::PerishableRefused: return LOCTEXT("PerishableRefused", "Stalls don't take goods that go off.");
+	case EDAStallResult::TooWorn: return LOCTEXT("TooWorn", "That is too worn to sell here. Have it repaired first.");
 	case EDAStallResult::BadPrice: return LOCTEXT("BadPrice", "That price is not allowed.");
 	case EDAStallResult::BadQuantity: return LOCTEXT("BadQuantity", "That number is not allowed.");
 	case EDAStallResult::NotEnoughItems: return LOCTEXT("NotEnoughItems", "You don't have that many.");
@@ -58,6 +60,14 @@ FText DAUIStallLogic::ReceiptText(const FDAStallReceipt& Receipt, const FText& I
 	default:
 		return FText::GetEmpty();
 	}
+}
+
+FText DAUIStallLogic::NameWithWear(const FText& Name, int32 Wear, int32 MaxDurability)
+{
+	return MaxDurability > 0
+		? FText::Format(LOCTEXT("NameWithWear", "{0}, durability {1} / {2}"), Name,
+			FText::AsNumber(FDADurabilityRules::Remaining(Wear, MaxDurability)), FText::AsNumber(MaxDurability))
+		: Name;
 }
 
 FText DAUIStallLogic::CategoryText(EDAStallCategory Category)

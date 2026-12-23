@@ -11,7 +11,7 @@ this is where most gear changes hands. The code is in `Source/DALivelihoods` und
 2. **Sell:** pick crafted goods from your bags, set a price for one and a count. The screen shows the fee, the tax and
    what you would get. The fee is paid at once and the goods leave your bags.
 3. **Browse:** narrow by town, kind of goods and the skill that makes them; sort by price, newest or ending soon. Goods
-   in other towns can be seen but not bought from afar.
+   in other towns can be seen but not bought from afar. Gear shows the durability it has left.
 4. **Buy:** some or all of a listing. The buyer pays the asking price and gets the goods at once.
 5. **Collect:** takings, goods taken down and goods that ran out wait in the town they were listed in. The seller does
    not have to be online for a sale. An online seller is told about it.
@@ -33,6 +33,7 @@ Hauling goods to where they sell is the player's job: nothing moves between town
 | Max Quantity, Max Unit Price | 1000, 100,000,000d | |
 | Crafted Goods Only | on | Crafted = some recipe makes it. |
 | Allow Perishables | on | |
+| Min Condition Percent | 0% | Least durability gear must have left to be listed. 0 = anything, 100 = only as new. |
 | Listing Fee Percent, Min Listing Fee | 1%, 1d | Not refunded. |
 | Listing Fees To Treasury | on | Off = the fee leaves the game (sink `StallFees`). |
 | Sales Tax Percent | 5% | Off the seller's takings, into the town's treasury. |
@@ -59,6 +60,8 @@ The default meshes are the Medieval Castle pack's market stalls. Without the pac
 - Price paid = takings + tax. No coin is made or lost.
 - Listing IDs are never reused, so an old screen can't buy something else.
 - One seller's goods in a town are all at one stall.
+- Gear is sold as worn as it is. A listing holds goods of one item and one amount of wear, and the seller picks which.
+  The wear stays with the goods when they are bought, taken down or run out, and in saves, so a stall never mends anything.
 - Food comes down when it would have gone off, and what is left has spoiled.
 
 ## Server and network
@@ -75,7 +78,7 @@ has. The economy dashboard counts treasuries (`towns=`) and waiting takings (`es
 
 ## Saving
 
-World sections `DAMarketStalls` and `DATownTreasuries`. If the saved market can't be read it is kept as it was and the
+World sections `DAMarketStalls` (version 2; version 1, from before wear, still loads with its goods as new) and `DATownTreasuries`. If the saved market can't be read it is kept as it was and the
 market stays shut, so nothing is lost by trading over it. Goods of players with no lasting ID (offline play) are not
 saved, like their bags.
 
@@ -86,8 +89,9 @@ region is set up in the world today. Stalls are fixed prices from named sellers.
 
 ## Known gaps
 
-- Item wear (PR #157) is not on master. Once it is, `Post` must take only unworn items (`CountUnwornItem`,
-  `RemoveUnwornItem`), or a worn sword comes back mended. The same goes for craft quality and maker's marks.
+- Craft quality and maker's marks are not on items yet. Once they are, listings and waiting goods must keep them the way
+  they keep wear (`FDAStallListing`, `FDAMarketClaimItem`), or a sale loses them.
+- Goods can't be sorted or narrowed by wear.
 - Food bought or taken down comes back fresh, because a listing doesn't keep the age of what is in it.
 - Bandages and poultices show under Materials until their items are marked as consumable.
 - The skill filter reads the recipes and skills in the catalogue. Designer skill overrides (PR #156) are not read.

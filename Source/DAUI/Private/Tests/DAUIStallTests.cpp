@@ -66,6 +66,11 @@ bool FDAUIStallWordsTest::RunTest(const FString& Parameters)
 	{
 		TestFalse(FString::Printf(TEXT("Refusal %d has words"), Index), DAUIStallLogic::ResultText(static_cast<EDAStallResult>(Index)).IsEmpty());
 	}
+	const FText Shield = FText::FromString(TEXT("Iron Shield"));
+	TestEqual(TEXT("Buyers see what is left"), DAUIStallLogic::NameWithWear(Shield, 140, 180).ToString(), FString(TEXT("Iron Shield, durability 40 / 180")));
+	TestEqual(TEXT("Broken is 0"), DAUIStallLogic::NameWithWear(Shield, 500, 180).ToString(), FString(TEXT("Iron Shield, durability 0 / 180")));
+	TestEqual(TEXT("Things that never wear have only a name"), DAUIStallLogic::NameWithWear(Shield, 0, 0).ToString(), FString(TEXT("Iron Shield")));
+
 	FDAStallPage Page;
 	TestTrue(TEXT("Empty page"), DAUIStallLogic::PageText(Page).IsEmpty());
 	Page.Rows.SetNum(2);

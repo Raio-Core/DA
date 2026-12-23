@@ -41,7 +41,7 @@ void FDAMarketClaims::AddCoins(int64 Amount)
 	Coins = (Coins > MAX_int64 - Amount) ? MAX_int64 : Coins + Amount;
 }
 
-void FDAMarketClaims::AddItem(FName ItemId, int64 Count)
+void FDAMarketClaims::AddItem(FName ItemId, int64 Count, int32 Wear)
 {
 	if (Count <= 0 || ItemId.IsNone())
 	{
@@ -49,11 +49,11 @@ void FDAMarketClaims::AddItem(FName ItemId, int64 Count)
 	}
 	for (FDAMarketClaimItem& Item : Items)
 	{
-		if (Item.ItemId == ItemId)
+		if (Item.ItemId == ItemId && Item.Wear == Wear)
 		{
 			Item.Count = (Item.Count > MAX_int64 - Count) ? MAX_int64 : Item.Count + Count;
 			return;
 		}
 	}
-	Items.Emplace(ItemId, Count);
+	Items.Emplace(ItemId, Count, Wear);
 }

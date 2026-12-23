@@ -29,6 +29,15 @@ public:
 	virtual EDAInventoryResult AddItem(FName ItemId, int32 Count) = 0;
 	virtual EDAInventoryResult RemoveItem(FName ItemId, int32 Count) = 0;
 
+	/**
+	 * The same four for goods worn by exactly Wear, used by markets that keep the wear (town stalls). The plain calls
+	 * above deal only in goods that are as new. An account that does not override these has no worn goods and takes none.
+	 */
+	virtual int32 CountWornItem(FName ItemId, int32 Wear) const { return Wear == 0 ? CountItem(ItemId) : 0; }
+	virtual EDAInventoryResult CanAddWornItem(FName ItemId, int32 Count, int32 Wear) const { return Wear == 0 ? CanAddItem(ItemId, Count) : EDAInventoryResult::NotEnoughSpace; }
+	virtual EDAInventoryResult AddWornItem(FName ItemId, int32 Count, int32 Wear) { return Wear == 0 ? AddItem(ItemId, Count) : EDAInventoryResult::NotEnoughSpace; }
+	virtual EDAInventoryResult RemoveWornItem(FName ItemId, int32 Count, int32 Wear) { return Wear == 0 ? RemoveItem(ItemId, Count) : EDAInventoryResult::NotEnoughItems; }
+
 	virtual int64 GetCoins() const = 0;
 	/** How much more coin the account can hold. */
 	virtual int64 GetCoinRoom() const = 0;
@@ -54,6 +63,11 @@ public:
 	virtual EDAInventoryResult CanAddItem(FName ItemId, int32 Count) const override;
 	virtual EDAInventoryResult AddItem(FName ItemId, int32 Count) override;
 	virtual EDAInventoryResult RemoveItem(FName ItemId, int32 Count) override;
+
+	virtual int32 CountWornItem(FName ItemId, int32 Wear) const override;
+	virtual EDAInventoryResult CanAddWornItem(FName ItemId, int32 Count, int32 Wear) const override;
+	virtual EDAInventoryResult AddWornItem(FName ItemId, int32 Count, int32 Wear) override;
+	virtual EDAInventoryResult RemoveWornItem(FName ItemId, int32 Count, int32 Wear) override;
 
 	virtual int64 GetCoins() const override;
 	virtual int64 GetCoinRoom() const override;

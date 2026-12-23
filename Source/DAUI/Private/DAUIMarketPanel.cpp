@@ -567,7 +567,7 @@ void UDAUIMarketPanel::HandleTrade(const FDAMarketFill& Fill)
 
 void UDAUIMarketPanel::HandleCollected(const FDAMarketCollectResult& Result)
 {
-	SetFeedback(DAUIMarketLogic::CollectedSummary(Result, [this](FName Id) { return ItemName(Id); }), false);
+	SetFeedback(DAUIMarketLogic::CollectedSummary(Result, [this](const FDAMarketClaimItem& Item) { return ItemName(Item.ItemId); }), false);
 	if (UDAMarketComponent* Market = GetMarket())
 	{
 		if (!Region.IsNone())
@@ -778,7 +778,7 @@ void UDAUIMarketPanel::RebuildOrders()
 
 	if (ClaimsText)
 	{
-		ClaimsText->SetText(DAUIMarketLogic::ClaimsSummary(Claims, [this](FName Id) { return ItemName(Id); }));
+		ClaimsText->SetText(DAUIMarketLogic::ClaimsSummary(Claims, [this](const FDAMarketClaimItem& Item) { return ItemName(Item.ItemId); }));
 	}
 	if (CollectButton)
 	{

@@ -201,13 +201,17 @@ struct DAGAMEPLAY_API FDAMarketClaimItem
 	GENERATED_BODY()
 
 	FDAMarketClaimItem() = default;
-	FDAMarketClaimItem(FName InItemId, int64 InCount) : ItemId(InItemId), Count(InCount) {}
+	FDAMarketClaimItem(FName InItemId, int64 InCount, int32 InWear = 0) : ItemId(InItemId), Count(InCount), Wear(InWear) {}
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, SaveGame, Category = "Market")
 	FName ItemId;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, SaveGame, Category = "Market")
 	int64 Count = 0;
+
+	/** Durability each has lost, 0 = as new. Always 0 in the regional markets, which take no worn goods and do not save this. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, SaveGame, Category = "Market")
+	int32 Wear = 0;
 };
 
 /**
@@ -227,9 +231,11 @@ struct DAGAMEPLAY_API FDAMarketClaims
 	TArray<FDAMarketClaimItem> Items;
 
 	bool IsEmpty() const { return Coins <= 0 && Items.IsEmpty(); }
+	/** Worn or not. */
 	int64 CountItem(FName ItemId) const;
 	void AddCoins(int64 Amount);
-	void AddItem(FName ItemId, int64 Count);
+	/** Only equally worn items share an entry. */
+	void AddItem(FName ItemId, int64 Count, int32 Wear = 0);
 };
 
 /** Region rules, set in data per region. All coin amounts are in the smallest coin. */

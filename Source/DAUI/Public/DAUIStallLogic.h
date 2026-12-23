@@ -17,6 +17,9 @@ namespace DAUIStallLogic
 	/** What just happened, for the line at the bottom of the screen. Empty for a search that went well. */
 	DAUI_API FText ReceiptText(const FDAStallReceipt& Receipt, const FText& ItemName);
 
+	/** "Iron Shield, durability 40 / 180". Just the name for things that never wear (MaxDurability 0 or less). */
+	DAUI_API FText NameWithWear(const FText& Name, int32 Wear, int32 MaxDurability);
+
 	DAUI_API FText CategoryText(EDAStallCategory Category);
 	DAUI_API FText SortText(EDAStallSort Sort);
 
