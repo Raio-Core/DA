@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Combat/DACombatTuning.h"
+#include "Combat/DADamageTypes.h"
 #include "Engine/DeveloperSettings.h"
 #include "DACombatSettings.generated.h"
 
@@ -19,6 +20,10 @@ class UDACombatSettings : public UDeveloperSettings
 
 public:
 	virtual FName GetCategoryName() const override { return TEXT("Game"); }
+
+	/** Read with FDADamageTypeSettings::Get(). */
+	UPROPERTY(Config, EditAnywhere, Category = "Damage Types", meta = (ShowOnlyInnerProperties))
+	FDADamageTypeSettings DamageTypes;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Combat", meta = (ShowOnlyInnerProperties))
 	FDACombatTuningSettings Tuning;

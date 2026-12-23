@@ -18,7 +18,45 @@ directly for an attack, or it will ignore guards.
 6. No guard: full damage, plus `UnguardedPostureFraction` of the posture damage.
 7. Posture already broken: damage x `PostureBrokenDamageMultiplier`.
 
-Crits, damage type against armour, season rules and damage reduction are applied after that, in `UDAExecCalc_Damage`.
+Crits, damage types against resistances (below), season rules and damage reduction are applied after that, in `UDAExecCalc_Damage`.
+
+## Damage types and resistances
+
+Seven types: slashing, piercing, bludgeoning, arcane, fire, cold and rot. A blow has a primary type and may deal up to half its
+damage as a minor one: a sword's point, an axe's weight. A target resists each type by a percentage (negative = a weakness), and
+
+`damage x [(1 - minor share) x (1 - resistance to primary) + minor share x (1 - resistance to minor)]`
+
+Everything is in Project Settings > Game > **DarkAge Combat > Damage Types** (`FDADamageTypeSettings`):
+
+| Table | What it sets |
+|---|---|
+| Types | A damage scale for each type, and the minor type of weapons that break their kind's habit (a mace is an axe that bludgeons) |
+| Weapons | Primary type, minor type and minor share for each weapon kind |
+| Armour Resistances | What each armour class resists. `None` is bare skin |
+| Armour Coverage | How much of the body each slot decides: chest 60%, head and legs 15% each, hands and feet 5% each |
+| Creature Resistances | By enemy ID or faction. An ID's row replaces its faction's |
+
+The switches above the tables turn off damage types, minor types, or types on enemy attacks. Total resistance stays between
+`MinResistance` (-100) and `MaxResistance` (85), so nothing is immune.
+
+- **Worn armour** adds up piece by piece: each piece's class over the part it covers, bare skin over the rest, plus the item's own
+  `Resistances` in full. The *heaviest* piece still sets speed and dodge cost. Shields cover nothing here: the guard is their job.
+- **Creatures** add their armour class over the whole body, their row in the creature table and `Resistances` on the definition.
+  Anything `bRootrotTouched` uses the `Rootrot` row unless its ID has one.
+- **Weapon and enemy assets** carry their own types (`Weapon`, each entry in `Attacks`). The code presets' attacks get theirs by
+  name from `DAEnemyDamageTypes`; whatever the Rootrot has touched also deals a quarter of its damage as rot.
+- World items may give `MinorDamageType`, `MinorDamageShare` and `Resistances` in `Items.json`.
+- Weapons take their types when the item catalog loads and gear its resistances when it is put on: restart play after a change.
+
+In code: `FDADamageRules` has the maths, the server keeps the result on the target (`SetDamageResistances`), and
+`UDAExecCalc_Damage` applies it. Tests: `DA.Gameplay.Combat.DamageTypes.*`, `DA.Encounters.DamageTypes.*`.
+
+Not done yet:
+
+- No player weapon deals fire, cold or rot yet, and types have no after-effects (burning, chill, sickness).
+- The character screen and item tooltips don't show damage types or resistances.
+- Worn-out armour resists as much as new armour.
 
 ## Posture
 

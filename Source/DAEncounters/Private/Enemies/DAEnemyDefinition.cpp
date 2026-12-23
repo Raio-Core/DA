@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Enemies/DAEnemyDefinition.h"
+#include "Enemies/DAEnemyPresets.h"
 #include "Misc/DataValidation.h"
 
 const FPrimaryAssetType UDAEnemyDefinition::AssetType(TEXT("DAEnemy"));
@@ -16,6 +17,12 @@ UDAEnemyDefinition::UDAEnemyDefinition()
 FPrimaryAssetId UDAEnemyDefinition::GetPrimaryAssetId() const
 {
 	return FPrimaryAssetId(AssetType, GetFName());
+}
+
+FDADamageResistances UDAEnemyDefinition::GetTotalResistances() const
+{
+	const FName Names[] = {GetEnemyId(), bRootrotTouched ? DAEnemyPresets::RootrotFaction : FName(), Faction};
+	return FDADamageRules::CreatureResistances(ArmourClass, Names, Resistances, FDADamageTypeSettings::Get());
 }
 
 FString UDAEnemyDefinition::Validate() const

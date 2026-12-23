@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Combat/DADamageTypes.h"
 #include "Items/DAWeaponTypes.h"
 #include "DAItemDataImport.generated.h"
 
@@ -35,11 +36,17 @@ struct DAGAMEPLAY_API FDAItemDataRow
 	/** Unarmed = not a weapon. */
 	UPROPERTY(EditAnywhere, Category = "Item") EDAWeaponKind WeaponKind = EDAWeaponKind::Unarmed;
 	UPROPERTY(EditAnywhere, Category = "Item") EDADamageType DamageType = EDADamageType::Blunt;
+	/** Used only when MinorDamageShare is given. */
+	UPROPERTY(EditAnywhere, Category = "Item") EDADamageType MinorDamageType = EDADamageType::Pierce;
+	/** 0 to 0.5. Left out (negative) = the minor type and share in Project Settings > DarkAge Combat > Damage Types. */
+	UPROPERTY(EditAnywhere, Category = "Item") float MinorDamageShare = -1.f;
 	UPROPERTY(EditAnywhere, Category = "Item") float DamageScale = 1.f;
 	/** Above 1 is slower: scales hit delay, swing time and stamina cost. */
 	UPROPERTY(EditAnywhere, Category = "Item") float SpeedScale = 1.f;
 	UPROPERTY(EditAnywhere, Category = "Item") float ReachScale = 1.f;
 	UPROPERTY(EditAnywhere, Category = "Item") EDAArmourClass ArmourClass = EDAArmourClass::None;
+	/** On top of the armour class, e.g. {"Cold": 10}. Percent. */
+	UPROPERTY(EditAnywhere, Category = "Item") FDADamageResistances Resistances;
 	/** World hours before a stack spoils. 0 = keeps. */
 	UPROPERTY(EditAnywhere, Category = "Item") float SpoilHours = 0.f;
 };

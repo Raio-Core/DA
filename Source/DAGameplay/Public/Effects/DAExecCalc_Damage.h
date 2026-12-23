@@ -9,7 +9,7 @@
 /**
  * Damage = SetByCaller(Data.Damage)
  *        x (1 + CritDamage/100) on a crit (CritChance % from the source)
- *        x FDAWeaponRules::ArmourMultiplier(damage type tag on the spec, target's Armour.Class tag)
+ *        x FDADamageRules::HitMultiplier(damage types on the spec, the target's resistances)
  *        x the seasonal PvP rule's damage multiplier when both sides are players (UDASeasonSubsystem)
  *        x (1 - DamageReduction/100) on the target, always (previously only applied with a shield up).
  * No damage at all while the target has State.Invulnerable (dodge i-frames), or when source and target are in the same

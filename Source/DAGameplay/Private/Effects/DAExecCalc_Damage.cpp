@@ -2,6 +2,8 @@
 
 #include "Effects/DAExecCalc_Damage.h"
 #include "AbilitySystemComponent.h"
+#include "Combat/DADamageTypes.h"
+#include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
 #include "DAGameplayEffectContext.h"
 #include "DAGameplayTags.h"
@@ -113,13 +115,29 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 		Context->SetIsCriticalHit(bCritical);
 	}
 
-	// Weapon against armour: the blow's damage type (a dynamic asset tag on the spec) against the target's heaviest
-	// armour (an Armour.Class.* tag the server sets from worn gear or the enemy definition). No type tag = no change.
+	// Damage type against resistance: the blow's primary type (a dynamic asset tag on the spec) and minor type (a
+	// magnitude under its type tag) against what the target's gear or enemy definition resists. A target nobody set
+	// resistances on goes by its Armour.Class.* tag. No type tag = no change.
 	EDADamageType DamageType;
 	if (FDAWeaponRules::FindDamageType(Spec.GetDynamicAssetTags(), DamageType))
 	{
+		const FDADamageTypeSettings& TypeSettings = FDADamageTypeSettings::Get();
+		EDADamageType MinorType = DamageType;
+		float MinorShare = 0.f;
+		for (const EDADamageType Type : FDADamageRules::AllTypes())
+		{
+			const float Share = Spec.GetSetByCallerMagnitude(FDAWeaponRules::DamageTypeTag(Type), false, 0.f);
+			if (Share > MinorShare)
+			{
+				MinorType = Type;
+				MinorShare = Share;
+			}
+		}
+		const UDAAbilitySystemComponent* Defender = Cast<UDAAbilitySystemComponent>(ExecutionParams.GetTargetAbilitySystemComponent());
+		const TOptional<FDADamageResistances> Known = Defender ? Defender->GetDamageResistances() : TOptional<FDADamageResistances>();
 		const EDAArmourClass Armour = EvalParams.TargetTags ? FDAWeaponRules::ArmourFromTags(*EvalParams.TargetTags) : EDAArmourClass::None;
-		Damage *= FDAWeaponRules::ArmourMultiplier(DamageType, Armour);
+		Damage *= FDADamageRules::HitMultiplier(DamageType, MinorType, MinorShare,
+			Known.IsSet() ? Known.GetValue() : TypeSettings.GetArmour(Armour), TypeSettings);
 	}
 
 	// Seasonal PvP rule: scales player-on-player hits by the zone tier the target stands in. 1 for anything else.

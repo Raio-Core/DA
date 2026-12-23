@@ -1,22 +1,15 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Items/DAWeaponTypes.h"
+#include "Combat/DADamageTypes.h"
 #include "Items/DAItemDefinition.h"
 #include "Items/DAItemTags.h"
 #include "Items/DAItemTypes.h"
 
 float FDAWeaponRules::ArmourMultiplier(EDADamageType Type, EDAArmourClass Armour)
 {
-	// Rows: damage type. Columns: None, Cloth, Leather, Mail, Plate.
-	static constexpr float Table[4][5] = {
-		/* Slash  */ {1.15f, 1.10f, 1.00f, 0.70f, 0.50f},
-		/* Pierce */ {1.00f, 1.05f, 1.10f, 1.00f, 0.70f},
-		/* Blunt  */ {0.90f, 0.95f, 1.00f, 1.10f, 1.20f},
-		/* Arcane */ {1.00f, 1.00f, 1.00f, 1.00f, 1.00f},
-	};
-	const int32 Row = FMath::Clamp(static_cast<int32>(Type), 0, 3);
-	const int32 Column = FMath::Clamp(static_cast<int32>(Armour), 0, 4);
-	return Table[Row][Column];
+	const FDADamageTypeSettings& Settings = FDADamageTypeSettings::Get();
+	return FDADamageRules::HitMultiplier(Type, Type, 0.f, Settings.GetArmour(Armour), Settings);
 }
 
 FDAWeaponStats FDAWeaponRules::MakePreset(EDAWeaponKind Kind)
@@ -28,44 +21,38 @@ FDAWeaponStats FDAWeaponRules::MakePreset(EDAWeaponKind Kind)
 	switch (Kind)
 	{
 	case EDAWeaponKind::Dagger:
-		S.DamageType = EDADamageType::Slash;
 		S.BaseDamage = 12.f; S.Reach = 110.f; S.Radius = 45.f;
 		S.HitDelay = 0.2f; S.SwingDuration = 0.45f; S.StaminaCost = 6.f;
 		break;
 	case EDAWeaponKind::Sword:
-		S.DamageType = EDADamageType::Slash;
 		S.BaseDamage = 20.f; S.Reach = 150.f; S.Radius = 60.f;
 		S.HitDelay = 0.35f; S.SwingDuration = 0.8f; S.StaminaCost = 10.f;
 		break;
 	case EDAWeaponKind::Axe:
-		S.DamageType = EDADamageType::Slash;
 		S.BaseDamage = 30.f; S.Reach = 140.f; S.Radius = 65.f;
 		S.HitDelay = 0.5f; S.SwingDuration = 1.1f; S.StaminaCost = 15.f;
 		break;
 	case EDAWeaponKind::Spear:
-		S.DamageType = EDADamageType::Pierce;
 		S.BaseDamage = 22.f; S.Reach = 240.f; S.Radius = 35.f;
 		S.HitDelay = 0.4f; S.SwingDuration = 0.9f; S.StaminaCost = 12.f;
 		break;
 	case EDAWeaponKind::Bow:
-		S.DamageType = EDADamageType::Pierce;
 		S.BaseDamage = 24.f; S.Reach = 4000.f; S.Radius = 12.f;
 		S.HitDelay = 0.6f; S.SwingDuration = 1.2f; S.StaminaCost = 8.f;
 		S.bRanged = true; S.AmmoItemId = TEXT("Item_Arrow");
 		break;
 	case EDAWeaponKind::Staff:
-		S.DamageType = EDADamageType::Blunt;
 		S.BaseDamage = 18.f; S.Reach = 190.f; S.Radius = 55.f;
 		S.HitDelay = 0.4f; S.SwingDuration = 0.85f; S.StaminaCost = 9.f;
 		break;
 	case EDAWeaponKind::Unarmed:
 	default:
 		S.Kind = EDAWeaponKind::Unarmed;
-		S.DamageType = EDADamageType::Blunt;
 		S.BaseDamage = 8.f; S.Reach = 120.f; S.Radius = 50.f;
 		S.HitDelay = 0.3f; S.SwingDuration = 0.6f; S.StaminaCost = 6.f;
 		break;
 	}
+	FDADamageRules::SetWeaponTypes(S, FDADamageTypeSettings::Get());
 	return S;
 }
 
@@ -91,6 +78,14 @@ FString FDAWeaponRules::Validate(const FDAWeaponStats& Stats)
 	{
 		return TEXT("StaminaCost is negative");
 	}
+	if (Stats.MinorDamageShare < 0.f || Stats.MinorDamageShare > FDAWeaponStats::MaxMinorDamageShare)
+	{
+		return TEXT("MinorDamageShare must be between 0 and 0.5");
+	}
+	if (Stats.MinorDamageShare > 0.f && Stats.MinorDamageType == Stats.DamageType)
+	{
+		return TEXT("MinorDamageType is the same as DamageType");
+	}
 	if (!Stats.bRanged && !Stats.AmmoItemId.IsNone())
 	{
 		return TEXT("Only ranged weapons use ammo");
@@ -106,13 +101,16 @@ FGameplayTag FDAWeaponRules::DamageTypeTag(EDADamageType Type)
 	case EDADamageType::Pierce: return DAItemTags::Damage_Type_Pierce;
 	case EDADamageType::Blunt: return DAItemTags::Damage_Type_Blunt;
 	case EDADamageType::Arcane: return DAItemTags::Damage_Type_Arcane;
+	case EDADamageType::Fire: return DAItemTags::Damage_Type_Fire;
+	case EDADamageType::Cold: return DAItemTags::Damage_Type_Cold;
+	case EDADamageType::Rot: return DAItemTags::Damage_Type_Rot;
 	}
 	return FGameplayTag();
 }
 
 bool FDAWeaponRules::FindDamageType(const FGameplayTagContainer& Tags, EDADamageType& OutType)
 {
-	for (const EDADamageType Type : {EDADamageType::Slash, EDADamageType::Pierce, EDADamageType::Blunt, EDADamageType::Arcane})
+	for (const EDADamageType Type : FDADamageRules::AllTypes())
 	{
 		if (Tags.HasTagExact(DamageTypeTag(Type)))
 		{

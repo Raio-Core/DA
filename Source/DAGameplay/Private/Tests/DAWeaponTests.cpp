@@ -7,6 +7,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Combat/DADamageTypes.h"
 #include "Items/DAEquipmentTags.h"
 #include "Items/DAItemDefinition.h"
 #include "Items/DAItemPresets.h"
@@ -67,12 +68,12 @@ bool FDAWeaponArmourMatrixTest::RunTest(const FString& Parameters)
 {
 	using R = FDAWeaponRules;
 	// Nothing is immune, nothing more than doubles.
-	for (int32 Type = 0; Type <= static_cast<int32>(EDADamageType::Arcane); ++Type)
+	for (const EDADamageType Type : FDADamageRules::AllTypes())
 	{
 		for (int32 Armour = 0; Armour <= static_cast<int32>(EDAArmourClass::Plate); ++Armour)
 		{
-			const float M = R::ArmourMultiplier(static_cast<EDADamageType>(Type), static_cast<EDAArmourClass>(Armour));
-			TestTrue(*FString::Printf(TEXT("Multiplier %d/%d in (0, 2]"), Type, Armour), M > 0.f && M <= 2.f);
+			const float M = R::ArmourMultiplier(Type, static_cast<EDAArmourClass>(Armour));
+			TestTrue(*FString::Printf(TEXT("Multiplier %d/%d in (0, 2]"), static_cast<int32>(Type), Armour), M > 0.f && M <= 2.f);
 		}
 	}
 	TestTrue(TEXT("Blunt beats slash against plate"), R::ArmourMultiplier(EDADamageType::Blunt, EDAArmourClass::Plate) > R::ArmourMultiplier(EDADamageType::Slash, EDAArmourClass::Plate));
@@ -126,7 +127,7 @@ bool FDAWeaponPresetTradeoffTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWeaponTagsTest, "DA.Gameplay.Weapons.TagsRoundTrip", DAWeaponTests::TestFlags)
 bool FDAWeaponTagsTest::RunTest(const FString& Parameters)
 {
-	for (const EDADamageType Type : {EDADamageType::Slash, EDADamageType::Pierce, EDADamageType::Blunt, EDADamageType::Arcane})
+	for (const EDADamageType Type : FDADamageRules::AllTypes())
 	{
 		FGameplayTagContainer Tags;
 		Tags.AddTag(FDAWeaponRules::DamageTypeTag(Type));

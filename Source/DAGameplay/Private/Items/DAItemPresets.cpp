@@ -206,7 +206,7 @@ UDAItemDefinition* DAItemPresets::CreateItem(FName Id, UObject* Outer)
 		if (Id == FName(TEXT("Item_Pickaxe")))
 		{
 			// A tool first: an axe's timing, a point's damage type, less of it.
-			Def->Weapon.DamageType = EDADamageType::Pierce;
+			FDADamageRules::SetWeaponTypes(Def->Weapon, FDADamageTypeSettings::Get(), EDADamageType::Pierce);
 			Def->Weapon.BaseDamage = 20.f;
 		}
 		else if (Id == FName(TEXT("Item_Greataxe")))
@@ -231,6 +231,12 @@ UDAItemDefinition* DAItemPresets::CreateItem(FName Id, UObject* Outer)
 	Def->ArmourClass = Spec->Armour;
 	Def->SpoilsAfterWorldHours = Spec->SpoilHours;
 	Def->SpoilsInto = Spec->SpoilsInto ? FName(Spec->SpoilsInto) : NAME_None;
+	if (Id == FName(TEXT("Item_SteelPlate")))
+	{
+		// Tempered: turns blades and arrows better than its class.
+		Def->Resistances.Slash = 5.f;
+		Def->Resistances.Pierce = 8.f;
+	}
 	return Def;
 }
 

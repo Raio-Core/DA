@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Combat/DADamageTypes.h"
 #include "Combat/DAEnemyAttack.h"
 #include "Enemies/DAAnimalBrain.h"
 #include "Engine/DataAsset.h"
@@ -138,6 +139,16 @@ public:
 	/** Walking speed while chasing, in cm/s. Players run at about 600. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats", meta = (ClampMin = "50.0", Units = "cm/s"))
 	float ChaseSpeed = 450.f;
+
+	/**
+	 * Its own resistances, on top of its armour class and its row in the creature table (by enemy ID or faction,
+	 * Project Settings > DarkAge Combat > Damage Types).
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats")
+	FDADamageResistances Resistances;
+
+	/** Everything it resists: armour class, creature table and its own. */
+	FDADamageResistances GetTotalResistances() const;
 
 	// ---- Behaviour ----
 

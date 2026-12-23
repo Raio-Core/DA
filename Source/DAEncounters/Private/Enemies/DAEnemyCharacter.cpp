@@ -172,7 +172,8 @@ void ADAEnemyCharacter::ApplyStats()
 	AttributeSet->InitCritChance(0.f);
 	AttributeSet->InitCritDamage(0.f);
 	GetCharacterMovement()->MaxWalkSpeed = Definition->ChaseSpeed;
-	// Hide, coat or harness: decides how each weapon's damage type lands (see FDAWeaponRules::ArmourMultiplier).
+	// Hide, coat or harness, and what it is by nature: decide how each damage type lands.
+	AbilitySystemComponent->SetDamageResistances(Definition->GetTotalResistances());
 	if (const FGameplayTag ArmourTag = FDAWeaponRules::ArmourClassTag(Definition->ArmourClass); ArmourTag.IsValid())
 	{
 		AbilitySystemComponent->SetLooseGameplayTagCount(ArmourTag, 1, EGameplayTagReplicationState::TagOnly);
@@ -483,6 +484,12 @@ void ADAEnemyCharacter::ResolveAttackHit()
 		// The same path as a player's swing: dodge, parry and block all answer it. A parry can stagger this enemy.
 		FDACombatHit Blow;
 		Blow.Damage = Damage;
+		if (FDADamageTypeSettings::Get().bEnemyAttacksHaveTypes)
+		{
+			Blow.DamageType = Attack.DamageType;
+			Blow.MinorDamageType = Attack.MinorDamageType;
+			Blow.MinorDamageShare = Attack.MinorDamageShare;
+		}
 		Blow.bHeavy = Attack.bHeavy;
 		Blow.Origin = TelegraphOrigin;
 		Blow.SourceObject = this;

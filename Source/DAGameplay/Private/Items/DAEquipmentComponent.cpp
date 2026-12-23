@@ -8,6 +8,7 @@
 #include "Economy/DAWalletComponent.h"
 #include "GameFramework/Actor.h"
 #include "GameplayEffect.h"
+#include "DAAbilitySystemComponent.h"
 #include "Items/DAInventory.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
@@ -515,6 +516,10 @@ void UDAEquipmentComponent::UpdateArmourTag()
 	for (const EDAArmourClass Armour : {EDAArmourClass::Cloth, EDAArmourClass::Leather, EDAArmourClass::Mail, EDAArmourClass::Plate})
 	{
 		ASC->SetLooseGameplayTagCount(FDAWeaponRules::ArmourClassTag(Armour), Armour == Heaviest ? 1 : 0, EGameplayTagReplicationState::TagOnly);
+	}
+	if (UDAAbilitySystemComponent* Fighter = Cast<UDAAbilitySystemComponent>(ASC))
+	{
+		Fighter->SetDamageResistances(FDADamageRules::WornResistances(*Catalog, Worn, FDADamageTypeSettings::Get()));
 	}
 }
 

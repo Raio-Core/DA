@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Combat/DADamageTypes.h"
 #include "AbilitySystemComponent.h"
 #include "DAAbilitySystemComponent.generated.h"
 
@@ -76,6 +77,11 @@ public:
 	bool IsOpenToRiposte(const AActor* Attacker, bool bOnlyByParrier) const;
 	void ServerCloseRiposte();
 
+	/** Server only. What this fighter resists, worked out from worn gear or the enemy definition. Not replicated. */
+	void SetDamageResistances(const FDADamageResistances& NewResistances) { DamageResistances = NewResistances; }
+	/** Unset until gear or a definition sets it; the damage effect then goes by the Armour.Class.* tag. */
+	const TOptional<FDADamageResistances>& GetDamageResistances() const { return DamageResistances; }
+
 	/** Multiplies how long parries stagger this fighter and leave it open to a riposte. 0 = neither happens. */
 	void SetParryStaggerScale(float NewScale) { ParryStaggerScale = FMath::Max(0.f, NewScale); }
 
@@ -114,4 +120,6 @@ private:
 	FTimerHandle StaggerTimer;
 	double RiposteOpenUntil = -1.0e9;
 	TWeakObjectPtr<AActor> RiposteOwner;
+
+	TOptional<FDADamageResistances> DamageResistances;
 };

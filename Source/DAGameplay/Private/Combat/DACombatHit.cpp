@@ -121,6 +121,11 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 		if (Hit.DamageType.IsSet())
 		{
 			Spec.Data->AddDynamicAssetTag(FDAWeaponRules::DamageTypeTag(Hit.DamageType.GetValue()));
+			if (Hit.MinorDamageShare > 0.f)
+			{
+				// The primary type is a tag; the minor type travels as a magnitude under its tag, which is its share.
+				Spec.Data->SetSetByCallerMagnitude(FDAWeaponRules::DamageTypeTag(Hit.MinorDamageType), Hit.MinorDamageShare);
+			}
 		}
 		SourceASC.ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), &TargetASC);
 	}
