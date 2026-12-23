@@ -17,7 +17,7 @@ void FDAInventory::Initialize(int32 NumSlots, float InMaxWeight)
 	MaxWeight = FMath::Max(0.f, InMaxWeight);
 }
 
-int32 FDAInventory::CountItem(FName ItemId) const
+int32 FDAInventory::CountMatching(FName ItemId, bool bUnwornOnly) const
 {
 	if (ItemId.IsNone())
 	{
@@ -26,7 +26,7 @@ int32 FDAInventory::CountItem(FName ItemId) const
 	int64 Total = 0;
 	for (const FDAInventorySlot& Slot : Slots)
 	{
-		if (!Slot.IsEmpty() && Slot.ItemId == ItemId)
+		if (!Slot.IsEmpty() && Slot.ItemId == ItemId && (!bUnwornOnly || Slot.Wear <= 0))
 		{
 			Total += Slot.Count;
 		}
@@ -73,10 +73,10 @@ bool FDAInventory::HasItems(TConstArrayView<FDAItemAmount> Amounts) const
 	return true;
 }
 
-EDAInventoryResult FDAInventory::CanAddItem(const FDAItemCatalog& Catalog, FName ItemId, int32 Count) const
+EDAInventoryResult FDAInventory::CanAddItem(const FDAItemCatalog& Catalog, FName ItemId, int32 Count, int32 Wear) const
 {
 	FDAInventory Copy = *this;
-	return Copy.AddItem(Catalog, ItemId, Count);
+	return Copy.AddItem(Catalog, ItemId, Count, Wear);
 }
 
 EDAInventoryResult FDAInventory::CanExchange(const FDAItemCatalog& Catalog, TConstArrayView<FDAItemAmount> ToRemove, TConstArrayView<FDAItemAmount> ToAdd) const
@@ -91,7 +91,7 @@ EDAInventoryResult FDAInventory::CanCraft(const FDAItemCatalog& Catalog, const U
 	return Copy.Craft(Catalog, Recipe);
 }
 
-EDAInventoryResult FDAInventory::AddItem(const FDAItemCatalog& Catalog, FName ItemId, int32 Count)
+EDAInventoryResult FDAInventory::AddItem(const FDAItemCatalog& Catalog, FName ItemId, int32 Count, int32 Wear)
 {
 	if (!IsValidRequestCount(Count))
 	{
@@ -103,6 +103,7 @@ EDAInventoryResult FDAInventory::AddItem(const FDAItemCatalog& Catalog, FName It
 		return EDAInventoryResult::UnknownItem;
 	}
 	const int32 MaxStack = FMath::Max(1, Def->MaxStack);
+	Wear = FMath::Max(0, Wear);
 
 	// Check room before touching anything.
 	int64 Room = 0;
@@ -112,9 +113,8 @@ EDAInventoryResult FDAInventory::AddItem(const FDAItemCatalog& Catalog, FName It
 		{
 			Room += MaxStack;
 		}
-		else if (Slot.ItemId == ItemId && !Slot.HasProvenance())
+		else if (Slot.StacksWith(ItemId, Wear))
 		{
-			// A marked slot is one particular item: it never takes more on top, even if the item later stacks.
 			Room += FMath::Max(0, MaxStack - Slot.Count);
 		}
 	}
@@ -141,7 +141,7 @@ EDAInventoryResult FDAInventory::AddItem(const FDAItemCatalog& Catalog, FName It
 		{
 			break;
 		}
-		if (!Slot.IsEmpty() && Slot.ItemId == ItemId && !Slot.HasProvenance() && Slot.Count < MaxStack)
+		if (Slot.StacksWith(ItemId, Wear) && Slot.Count < MaxStack)
 		{
 			const int32 Moved = FMath::Min(Remaining, MaxStack - Slot.Count);
 			Slot.Count += Moved;
@@ -159,9 +159,7 @@ EDAInventoryResult FDAInventory::AddItem(const FDAItemCatalog& Catalog, FName It
 		if (Slot.IsEmpty())
 		{
 			const int32 Moved = FMath::Min(Remaining, MaxStack);
-			Slot.Clear();
-			Slot.ItemId = ItemId;
-			Slot.Count = Moved;
+			Slot = FDAInventorySlot(ItemId, Moved, Wear);
 			Remaining -= Moved;
 		}
 	}
@@ -170,26 +168,24 @@ EDAInventoryResult FDAInventory::AddItem(const FDAItemCatalog& Catalog, FName It
 	return EDAInventoryResult::Success;
 }
 
-EDAInventoryResult FDAInventory::RemoveItem(FName ItemId, int32 Count)
+EDAInventoryResult FDAInventory::RemoveMatching(FName ItemId, int32 Count, bool bUnwornOnly)
 {
 	if (!IsValidRequestCount(Count))
 	{
 		return EDAInventoryResult::InvalidCount;
 	}
-	if (ItemId.IsNone() || CountItem(ItemId) < Count)
+	if (ItemId.IsNone() || CountMatching(ItemId, bUnwornOnly) < Count)
 	{
 		return EDAInventoryResult::NotEnoughItems;
 	}
 
-	// Pass 0 takes unmarked copies, pass 1 marked ones, each last slots first. With no marks this is one pass.
 	int32 Remaining = Count;
-	for (int32 Pass = 0; Pass < 2 && Remaining > 0; ++Pass)
+	for (const bool bMarkedPass : { false, true })
 	{
-		const bool bMarkedPass = Pass == 1;
 		for (int32 Index = Slots.Num() - 1; Index >= 0 && Remaining > 0; --Index)
 		{
 			FDAInventorySlot& Slot = Slots[Index];
-			if (Slot.IsEmpty() || Slot.ItemId != ItemId || Slot.HasProvenance() != bMarkedPass)
+			if (Slot.IsEmpty() || Slot.ItemId != ItemId || Slot.HasProvenance() != bMarkedPass || (bUnwornOnly && Slot.Wear > 0))
 			{
 				continue;
 			}
@@ -204,6 +200,44 @@ EDAInventoryResult FDAInventory::RemoveItem(FName ItemId, int32 Count)
 	}
 
 	check(Remaining == 0);
+	return EDAInventoryResult::Success;
+}
+
+EDAInventoryResult FDAInventory::Transfer(const FDAItemCatalog& Catalog, FDAInventory& From, FDAInventory& To, FName ItemId, int32 Count)
+{
+	if (!IsValidRequestCount(Count))
+	{
+		return EDAInventoryResult::InvalidCount;
+	}
+	if (From.CountItem(ItemId) < Count)
+	{
+		return EDAInventoryResult::NotEnoughItems;
+	}
+
+	FDAInventory WorkingFrom = From;
+	FDAInventory WorkingTo = To;
+	int32 Remaining = Count;
+	for (int32 Index = WorkingFrom.Slots.Num() - 1; Index >= 0 && Remaining > 0; --Index)
+	{
+		FDAInventorySlot Stack = WorkingFrom.Slots[Index];
+		if (Stack.IsEmpty() || Stack.ItemId != ItemId)
+		{
+			continue;
+		}
+		const int32 Taken = FMath::Min(Remaining, Stack.Count);
+		Stack.Count = Taken;
+		const EDAInventoryResult Added = WorkingTo.AddStack(Catalog, Stack);
+		if (Added != EDAInventoryResult::Success)
+		{
+			return Added;
+		}
+		WorkingFrom.RemoveFromSlot(Index, Taken);
+		Remaining -= Taken;
+	}
+
+	check(Remaining == 0);
+	From = MoveTemp(WorkingFrom);
+	To = MoveTemp(WorkingTo);
 	return EDAInventoryResult::Success;
 }
 
@@ -249,8 +283,8 @@ EDAInventoryResult FDAInventory::MoveItem(const FDAItemCatalog& Catalog, int32 F
 		return EDAInventoryResult::NotEnoughItems;
 	}
 
-	// Different item in the target: only a whole-stack swap is allowed.
-	if (!Target.IsEmpty() && Target.ItemId != Source.ItemId)
+	// Something in the target that can't take these (another item, other wear, a maker's mark): only a whole-stack swap is allowed.
+	if (!Target.IsEmpty() && (Source.HasProvenance() || !Target.StacksWith(Source.ItemId, Source.Wear)))
 	{
 		if (Count != Source.Count)
 		{
@@ -273,24 +307,12 @@ EDAInventoryResult FDAInventory::MoveItem(const FDAItemCatalog& Catalog, int32 F
 		return EDAInventoryResult::NotEnoughSpace;
 	}
 
-	// A marked stack never merges onto another stack, marked or not: each mark belongs to one item.
-	if (TargetCount > 0 && (Target.HasProvenance() || Source.HasProvenance()))
+	if (Count == Source.Count && TargetCount == 0)
 	{
-		return EDAInventoryResult::NotEnoughSpace;
+		Swap(Source, Target); // The whole stack, mark and all.
+		return EDAInventoryResult::Success;
 	}
-
-	const bool bWholeStack = Count == Source.Count;
-	if (TargetCount == 0)
-	{
-		Target.Clear();
-	}
-	Target.ItemId = Source.ItemId;
-	Target.Count = TargetCount + Count;
-	if (bWholeStack)
-	{
-		// The mark goes with the item. A split leaves it on the part that stays.
-		Target.Provenance = Source.Provenance;
-	}
+	Target = FDAInventorySlot(Source.ItemId, TargetCount + Count, Source.Wear);
 	Source.Count -= Count;
 	if (Source.Count <= 0)
 	{
@@ -405,7 +427,7 @@ EDAInventoryResult FDAInventory::AddStack(const FDAItemCatalog& Catalog, const F
 	const bool bKeepMark = Stack.HasProvenance() && Stack.Count == 1 && Def && FDAItemProvenanceRules::CanCarryProvenance(*Def);
 	if (!bKeepMark)
 	{
-		return AddItem(Catalog, Stack.ItemId, Stack.Count);
+		return AddItem(Catalog, Stack.ItemId, Stack.Count, Stack.Wear);
 	}
 
 	FDAInventorySlot* Target = Slots.FindByPredicate([](const FDAInventorySlot& Slot) { return Slot.IsEmpty(); });

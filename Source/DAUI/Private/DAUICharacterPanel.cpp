@@ -16,6 +16,7 @@
 #include "DAPlayerState.h"
 #include "DAUICharacterLogic.h"
 #include "DAUIFormat.h"
+#include "Items/DADurability.h"
 #include "Items/DAEquipmentComponent.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
@@ -303,6 +304,7 @@ void UDAUICharacterPanel::RefreshDetails()
 	// Text for the selection.
 	FName ItemId;
 	int32 Count = 0;
+	int32 Wear = 0;
 	if (SelectedGroup == BagGroup)
 	{
 		const UDAInventoryComponent* Inventory = GetInventory();
@@ -311,6 +313,7 @@ void UDAUICharacterPanel::RefreshDetails()
 		{
 			ItemId = (*Slots)[SelectedIndex].ItemId;
 			Count = (*Slots)[SelectedIndex].Count;
+			Wear = (*Slots)[SelectedIndex].Wear;
 		}
 	}
 	else if (SelectedGroup == GearGroup)
@@ -319,6 +322,7 @@ void UDAUICharacterPanel::RefreshDetails()
 		{
 			ItemId = Equipment->GetEquippedItem(SelectedIndex);
 			Count = ItemId.IsNone() ? 0 : 1;
+			Wear = Equipment->GetEquipment().GetWear(SelectedIndex);
 		}
 	}
 	if (ItemId.IsNone())
@@ -336,6 +340,7 @@ void UDAUICharacterPanel::RefreshDetails()
 		FText Description;
 		float Weight = 0.f;
 		bool bTetherOk = false;
+		FText Durability;
 		if (const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this))
 		{
 			if (const UDAItemDefinition* Def = Catalog->FindItemDefinition(ItemId))
@@ -343,10 +348,15 @@ void UDAUICharacterPanel::RefreshDetails()
 				Description = Def->Description;
 				Weight = Def->Weight;
 				bTetherOk = Def->bTetherEligible;
+				if (Def->IsEquippable() && Def->MaxDurability > 0)
+				{
+					Durability = FText::Format(LOCTEXT("Durability", "  - durability {0} / {1}"),
+						FText::AsNumber(FDADurabilityRules::Remaining(Wear, Def->MaxDurability)), FText::AsNumber(Def->MaxDurability));
+				}
 			}
 		}
-		DetailText->SetText(FText::Format(LOCTEXT("Detail", "{0} x{1}  (weight {2} each){3}\n{4}"),
-			ItemName(this, ItemId), Count, FText::AsNumber(Weight),
+		DetailText->SetText(FText::Format(LOCTEXT("Detail", "{0} x{1}  (weight {2} each){3}{4}\n{5}"),
+			ItemName(this, ItemId), Count, FText::AsNumber(Weight), Durability,
 			bTetherOk ? LOCTEXT("TetherOk", "  - can be tethered") : FText::GetEmpty(), Description));
 	}
 	RefreshButtonStates();

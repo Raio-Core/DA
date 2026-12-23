@@ -57,7 +57,7 @@ EDALootResult FDALootRules::TakeSlot(const FDAItemCatalog& Catalog, FDAInventory
 
 	// Add on a copy so a refusal leaves the looter untouched, then empty the container slot.
 	FDAInventory WorkingLooter = Looter;
-	const EDAInventoryResult Added = WorkingLooter.AddItem(Catalog, Stack.ItemId, Stack.Count);
+	const EDAInventoryResult Added = WorkingLooter.AddItem(Catalog, Stack.ItemId, Stack.Count, Stack.Wear);
 	if (Added != EDAInventoryResult::Success)
 	{
 		return FromInventoryResult(Added);

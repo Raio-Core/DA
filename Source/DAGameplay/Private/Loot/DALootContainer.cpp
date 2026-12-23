@@ -58,17 +58,17 @@ void ADALootContainer::InitializeLoot(TConstArrayView<FDADroppedStack> Drops, AD
 
 	// One slot per dropped stack, so stacks never merge or exceed what they were in the bag.
 	// A container is capped at MaxSlotCount; past that (a full 512-slot bag plus gear) extra stacks join a slot holding
-	// the same item, which is safe because taking a slot re-stacks it in the looter's bag.
+	// the same item, equally worn, which is safe because taking a slot re-stacks it in the looter's bag.
 	Contents.Initialize(FMath::Min(Drops.Num(), FDAInventory::MaxSlotCount), 0.f);
 	for (int32 Index = 0; Index < Drops.Num(); ++Index)
 	{
 		const FDADroppedStack& Drop = Drops[Index];
 		if (Index < Contents.NumSlots())
 		{
-			Contents.Slots[Index] = FDAInventorySlot(Drop.ItemId, Drop.Count);
+			Contents.Slots[Index] = FDAInventorySlot(Drop.ItemId, Drop.Count, Drop.Wear);
 			continue;
 		}
-		FDAInventorySlot* Same = Contents.Slots.FindByPredicate([&Drop](const FDAInventorySlot& Slot) { return Slot.ItemId == Drop.ItemId; });
+		FDAInventorySlot* Same = Contents.Slots.FindByPredicate([&Drop](const FDAInventorySlot& Slot) { return Slot.ItemId == Drop.ItemId && Slot.Wear == Drop.Wear; });
 		if (Same && Same->Count <= MAX_int32 - Drop.Count)
 		{
 			Same->Count += Drop.Count;

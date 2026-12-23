@@ -30,10 +30,11 @@ namespace DAMarketComponentPrivate
 		}
 
 		virtual FDATraderId GetTraderId() const override { return TraderId; }
-		virtual int32 CountItem(FName ItemId) const override { return Inventory.CountItem(ItemId); }
+		// The book and its claims keep goods by ID and count, so a worn item listed and taken back would come back mended.
+		virtual int32 CountItem(FName ItemId) const override { return Inventory.CountUnwornItem(ItemId); }
 		virtual EDAInventoryResult CanAddItem(FName ItemId, int32 Count) const override { return Inventory.GetInventory().CanAddItem(Catalog, ItemId, Count); }
 		virtual EDAInventoryResult AddItem(FName ItemId, int32 Count) override { return Inventory.AddItem(ItemId, Count); }
-		virtual EDAInventoryResult RemoveItem(FName ItemId, int32 Count) override { return Inventory.RemoveItem(ItemId, Count); }
+		virtual EDAInventoryResult RemoveItem(FName ItemId, int32 Count) override { return Inventory.RemoveUnwornItem(ItemId, Count); }
 		virtual int64 GetCoins() const override { return Wallet.GetCoins(); }
 		virtual int64 GetCoinRoom() const override { return Wallet.GetPurse().GetRoom(); }
 		virtual bool AddCoins(int64 Amount) override { return Wallet.AddCoins(Amount); }

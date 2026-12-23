@@ -170,11 +170,12 @@ EDAMerchantResult FDAMerchantLogic::PlayerSells(const FDAItemCatalog& Catalog, c
 	{
 		return EDAMerchantResult::PurseFull;
 	}
-	if (Bag.CountItem(Line.ItemId) < Count)
+	// Shelves hold a count, not items, so a worn one sold and bought back would come back mended: as new only.
+	if (Bag.CountUnwornItem(Line.ItemId) < Count)
 	{
 		return EDAMerchantResult::MissingItems;
 	}
-	const EDAInventoryResult Removed = Bag.RemoveItem(Line.ItemId, Count);
+	const EDAInventoryResult Removed = Bag.RemoveUnwornItem(Line.ItemId, Count);
 	if (Removed != EDAInventoryResult::Success)
 	{
 		return FromInventory(Removed);

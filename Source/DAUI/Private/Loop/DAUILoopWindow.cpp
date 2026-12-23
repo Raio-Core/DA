@@ -21,14 +21,17 @@
 #include "Economy/DAWalletComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
+#include "Items/DAEquipmentComponent.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DARecipeDefinition.h"
+#include "Items/DARepair.h"
 #include "Loop/DAUILoopLogic.h"
 #include "Loop/DAUILoopText.h"
 #include "Loot/DALootContainer.h"
 #include "Loot/DALooterComponent.h"
 #include "Merchant/DAShopperComponent.h"
+#include "Skills/DASkillComponent.h"
 
 #define LOCTEXT_NAMESPACE "DAUILoopWindow"
 
@@ -43,6 +46,7 @@ namespace DAUILoopWindowPrivate
 		SellAll = 5,
 		Take = 6,
 		TakeAll = 7,
+		Repair = 8,
 	};
 
 	int32 CountKey(int32 RowIndex, int32 Action) { return RowIndex * 16 + Action; }
@@ -57,12 +61,34 @@ namespace DAUILoopWindowPrivate
 		}
 		for (const FDAInventorySlot& InvSlot : Inventory->GetInventory().Slots)
 		{
-			Out += FString::Printf(TEXT("%s:%d;"), *InvSlot.ItemId.ToString(), InvSlot.Count);
+			Out += FString::Printf(TEXT("%s:%d:%d;"), *InvSlot.ItemId.ToString(), InvSlot.Count, InvSlot.Wear);
 		}
 		Out += Inventory->IsCrafting() ? TEXT("C") : TEXT("-");
 		if (const UDAWalletComponent* Wallet = PS->GetWalletComponent())
 		{
 			Out += FString::Printf(TEXT("$%lld"), Wallet->GetCoins());
+		}
+		return Out;
+	}
+
+	/** What the repair rows depend on besides the bag. */
+	FString RepairSignature(const ADAPlayerState* PS)
+	{
+		FString Out;
+		if (const UDAEquipmentComponent* Gear = PS ? PS->GetEquipmentComponent() : nullptr)
+		{
+			for (int32 SlotIndex = 0; SlotIndex < Gear->NumSlots(); ++SlotIndex)
+			{
+				if (const int32 Wear = Gear->GetEquipment().GetWear(SlotIndex); Wear > 0)
+				{
+					Out += FString::Printf(TEXT("|w%d:%s:%d"), SlotIndex, *Gear->GetEquippedItem(SlotIndex).ToString(), Wear);
+				}
+			}
+			Out += Gear->IsRepairing() ? TEXT("R") : TEXT("-");
+		}
+		if (const UDASkillComponent* Skills = UDASkillComponent::FindFor(PS))
+		{
+			Out += FString::Printf(TEXT("s%d"), Skills->GetSkillLevel(FDARepairTuning::Get().RepairSkill));
 		}
 		return Out;
 	}
@@ -183,7 +209,11 @@ FString UDAUILoopWindow::BuildSignature() const
 	const ADAPlayerState* PS = GetOwningPlayerState<ADAPlayerState>();
 	FString Out = InventorySignature(PS);
 	AActor* Actor = Target.Get();
-	if (Mode == EDAUILoopMode::Merchant)
+	if (Mode == EDAUILoopMode::Crafting)
+	{
+		Out += RepairSignature(PS);
+	}
+	else if (Mode == EDAUILoopMode::Merchant)
 	{
 		if (const IDAMerchantTrader* Trader = Cast<IDAMerchantTrader>(Actor))
 		{
@@ -259,8 +289,10 @@ void UDAUILoopWindow::DrawCrafting()
 	{
 		return;
 	}
+	const UDAEquipmentComponent* Gear = PS->GetEquipmentComponent();
+	const bool bBusy = Inventory->IsCrafting() || (Gear && Gear->IsRepairing());
 	TitleText->SetText(Station->GetStationName());
-	InfoText->SetText(Inventory->IsCrafting()
+	InfoText->SetText(bBusy
 		? LOCTEXT("Busy", "You are working on something. Stay close to the station until it is done.")
 		: LOCTEXT("CraftHint", "Stay at the station while you work; walking away spoils nothing but stops the work."));
 
@@ -301,8 +333,10 @@ void UDAUILoopWindow::DrawCrafting()
 		const FText Label = FText::Format(LOCTEXT("RecipeRow", "{0} ({1}s)\n{2}  ->  {3}"), DAUILoopText::RecipeName(this, Row.RecipeId),
 			FText::AsNumber(FMath::RoundToInt(Row.Seconds)), FText::FromString(Needs), FText::FromString(Makes));
 		const int32 RowIndex = RowRecipes.Add(Row.RecipeId);
-		AddRow(Label, {TPair<int32, FText>(Craft, LOCTEXT("Craft", "Make"))}, {Row.bCanCraft && !Inventory->IsCrafting()}, RowIndex, !Row.bCanCraft);
+		AddRow(Label, {TPair<int32, FText>(Craft, LOCTEXT("Craft", "Make"))}, {Row.bCanCraft && !bBusy}, RowIndex, !Row.bCanCraft);
 	};
+
+	DrawRepairs();
 
 	if (StationRecipes.IsEmpty())
 	{
@@ -319,6 +353,53 @@ void UDAUILoopWindow::DrawCrafting()
 		{
 			DrawRecipe(*Recipe);
 		}
+	}
+}
+
+void UDAUILoopWindow::DrawRepairs()
+{
+	using namespace DAUILoopWindowPrivate;
+	const ADACraftingStation* Station = Cast<ADACraftingStation>(Target.Get());
+	const ADAPlayerState* PS = GetOwningPlayerState<ADAPlayerState>();
+	const UDAEquipmentComponent* Gear = PS ? PS->GetEquipmentComponent() : nullptr;
+	const UDAInventoryComponent* Inventory = PS ? PS->GetInventoryComponent() : nullptr;
+	const FDARepairTuning& Tuning = FDARepairTuning::Get();
+	if (!Station || !Gear || !Inventory || !Tuning.bEnabled || !FDACraftingRules::StationServes(Station->GetStationTag(), Tuning.Station))
+	{
+		return;
+	}
+
+	bool bAny = false;
+	for (int32 SlotIndex = 0; SlotIndex < Gear->NumSlots(); ++SlotIndex)
+	{
+		FDARepairQuote Quote;
+		const EDARepairResult Check = Gear->CheckRepair(SlotIndex, Quote);
+		if (Check == EDARepairResult::NothingToRepair)
+		{
+			continue;
+		}
+		if (!bAny)
+		{
+			bAny = true;
+			AddRow(LOCTEXT("Repairs", "Mend what you are wearing:"), {}, {}, INDEX_NONE, true);
+		}
+
+		FString Needs;
+		for (const FDAItemAmount& Material : Quote.Materials)
+		{
+			Needs += FString::Printf(TEXT("%s%s %d/%d"), Needs.IsEmpty() ? TEXT("") : TEXT(", "), *DAUILoopText::ItemName(this, Material.GetItemId()).ToString(),
+				Inventory->CountItem(Material.GetItemId()), Material.Count);
+		}
+		// The counts already say what is missing and the greyed button that work is under way; other reasons need words.
+		if (Check != EDARepairResult::Success && Check != EDARepairResult::MissingMaterials && Check != EDARepairResult::Busy)
+		{
+			Needs += FString::Printf(TEXT("%s%s"), Needs.IsEmpty() ? TEXT("") : TEXT("  -  "), *DAUIFormat::RepairResult(Check).ToString());
+		}
+		const FText Label = FText::Format(LOCTEXT("RepairRow", "{0} {1}/{2} ({3}s)\n{4}"), DAUILoopText::ItemName(this, Gear->GetEquippedItem(SlotIndex)),
+			FText::AsNumber(Gear->GetSlotDurability(SlotIndex)), FText::AsNumber(Gear->GetSlotMaxDurability(SlotIndex)),
+			FText::AsNumber(FMath::CeilToInt32(Quote.Seconds)), FText::FromString(Needs));
+		AddRow(Label, {TPair<int32, FText>(Repair, LOCTEXT("Repair", "Repair"))}, {Check == EDARepairResult::Success}, SlotIndex,
+			Check != EDARepairResult::Success && Check != EDARepairResult::Busy);
 	}
 }
 
@@ -348,7 +429,7 @@ void UDAUILoopWindow::DrawMerchant()
 	for (int32 LineIndex = 0; LineIndex < Lines.Num(); ++LineIndex)
 	{
 		const FDAMerchantLine& Line = Lines[LineIndex];
-		const FDAUIMerchantRow Row = DAUILoopLogic::MakeMerchantRow(LineIndex, Line, Inventory->CountItem(Line.ItemId), PlayerCoins, MerchantCoins,
+		const FDAUIMerchantRow Row = DAUILoopLogic::MakeMerchantRow(LineIndex, Line, Inventory->CountUnwornItem(Line.ItemId), PlayerCoins, MerchantCoins,
 			Trader->GetTraderMaxUnitsPerTrade());
 
 		FString Prices;
@@ -440,6 +521,12 @@ void UDAUILoopWindow::HandleRowButton(UDAUISlotButton* Button)
 		if (UDAInventoryComponent* Inventory = PS->GetInventoryComponent(); Inventory && RowRecipes.IsValidIndex(Button->Index))
 		{
 			Inventory->RequestCraft(FPrimaryAssetId(UDARecipeDefinition::RecipeAssetType, RowRecipes[Button->Index]));
+		}
+		break;
+	case Repair:
+		if (UDAEquipmentComponent* Gear = PS->GetEquipmentComponent())
+		{
+			Gear->RequestRepairSlot(Button->Index);
 		}
 		break;
 	case Buy1:
