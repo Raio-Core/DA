@@ -142,6 +142,20 @@ void ADASettlement::BeginPlay()
 	}
 }
 
+int32 ADASettlement::GetFoundingBuildings() const
+{
+	if (FoundingBuildings > 0)
+	{
+		return FoundingBuildings;
+	}
+	int32 Founders = 0;
+	for (const FDASettlementRole& Entry : Roles)
+	{
+		Founders += FMath::Max(0, Entry.Count);
+	}
+	return Founders;
+}
+
 int32 ADASettlement::SeedIfEmpty(bool bEvenIfFounded)
 {
 	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
