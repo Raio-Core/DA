@@ -71,4 +71,13 @@ struct DAGAMEPLAY_API FDACombatHits
 
 	/** Server: a landed hit trains the wielder's weapon skill. Wielder may be the pawn or its player state. */
 	static void ServerTrainWeaponSkill(const AActor* Wielder, const AActor* Target, FName Activity);
+
+private:
+	/** What got through to the target, for the feedback. */
+	struct FDealt
+	{
+		float Damage = 0.f;
+		bool bCritical = false;
+	};
+	static EDACombatHitOutcome Resolve(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FDACombatHit& Hit, FDealt& OutDealt);
 };

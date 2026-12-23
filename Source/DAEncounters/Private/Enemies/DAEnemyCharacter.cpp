@@ -4,6 +4,7 @@
 #include "AIController.h"
 #include "AbilitySystemGlobals.h"
 #include "Animation/AnimMontage.h"
+#include "Combat/DACombatFeedback.h"
 #include "Combat/DACombatHit.h"
 #include "Combat/DACombatTuning.h"
 #include "Components/CapsuleComponent.h"
@@ -168,6 +169,7 @@ void ADAEnemyCharacter::ApplyStats()
 	AttributeSet->InitMaxPosture(Definition->MaxPosture);
 	AttributeSet->InitPosture(Definition->MaxPosture);
 	AbilitySystemComponent->SetParryStaggerScale(Definition->MaxPosture > 0.f ? Definition->ParryStaggerScale : 0.f);
+	AbilitySystemComponent->SetBodySurface(Definition->BodySurface);
 	AttributeSet->InitDamageReduction(Definition->DamageReduction);
 	AttributeSet->InitCritChance(0.f);
 	AttributeSet->InitCritDamage(0.f);
@@ -490,6 +492,12 @@ void ADAEnemyCharacter::ResolveAttackHit()
 		{
 			++NumHit;
 		}
+	}
+	if (Attack.bHeavy && FDACombatFeedbackSettings::Get().bEnemyHeavyHitsGround)
+	{
+		const FVector Centre = Attack.Shape.Kind == EDAAttackShapeKind::Circle ? TelegraphOrigin
+			: TelegraphOrigin + TelegraphForward.GetSafeNormal2D() * (Attack.Shape.Reach * 0.5f);
+		FDACombatFeedback::ServerSendGroundBelow(this, Centre, TOptional<EDAWeaponKind>(), /*bHeavy*/ true, /*bMelee*/ true);
 	}
 	UE_LOG(LogDAEncounters, Verbose, TEXT("%s: %s landed, %d player(s) in the shape"), *GetName(), *Attack.Name.ToString(), NumHit);
 }

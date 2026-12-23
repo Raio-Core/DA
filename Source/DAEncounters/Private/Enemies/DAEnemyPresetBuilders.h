@@ -49,6 +49,7 @@ namespace DAEnemyPresetBuilders
 		Def.Animal.Temperament = Temperament;
 		Def.Animal.ButcheryYield.Entries = MoveTemp(Butchery);
 		Def.ArmourClass = Hide;
+		Def.BodySurface = EDABodySurface::Hide;
 		Def.Loot.MinCoins = 0;
 		Def.Loot.MaxCoins = 0;
 	}

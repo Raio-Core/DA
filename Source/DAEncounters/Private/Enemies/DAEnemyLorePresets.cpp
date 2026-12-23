@@ -357,6 +357,7 @@ namespace DAEnemyLorePresetsPrivate
 		if (Id == RootrotHusk)
 		{
 			Fill(Def, TEXT("Root-Taken Husk"), Rot, 4, 160.f, 10.f, 340.f, 0, 10);
+			Def.BodySurface = EDABodySurface::Wood;
 			Def.ArmourClass = EDAArmourClass::Leather;
 			Def.Aggro.GiveUpSeconds = 14.f;
 			Def.Attacks.Add(MakeAttack(TEXT("Root Fist"), Shape::Cone, 220.f, 16.f, 0.9f, 1.0f, 1.8f, 200.f, 0.f, 100.f));
@@ -370,6 +371,7 @@ namespace DAEnemyLorePresetsPrivate
 		{
 			// A severed length of the One Root, creeping back toward its graft-stone. Slow, but it reaches.
 			Fill(Def, TEXT("Severed Runner"), Rot, 3, 110.f, 5.f, 260.f, 0, 0);
+			Def.BodySurface = EDABodySurface::Wood;
 			Def.ArmourClass = EDAArmourClass::Leather;
 			Def.Aggro.AggroRadius = 900.f;
 			Def.Aggro.LeashRadius = 1800.f;
@@ -382,6 +384,7 @@ namespace DAEnemyLorePresetsPrivate
 		if (Id == RootrotRejoined)
 		{
 			Fill(Def, TEXT("Rejoined Root"), Rot, 6, 380.f, 15.f, 200.f, 0, 0);
+			Def.BodySurface = EDABodySurface::Wood;
 			Def.ArmourClass = EDAArmourClass::Mail;
 			Def.Aggro.AggroRadius = 1200.f;
 			Def.Aggro.LeashRadius = 2200.f;
@@ -424,6 +427,7 @@ namespace DAEnemyLorePresetsPrivate
 		{
 			// Barely moves: the fight is about its reach. Stay out of the rings, close in after the long strikes.
 			Fill(*Boss, TEXT("The Knot at the Graft-Stone"), DAEnemyPresets::RootrotFaction, 10, 1400.f, 20.f, 120.f, 0, 0);
+			Boss->BodySurface = EDABodySurface::Wood;
 			Boss->bRootrotTouched = true;
 			Boss->ArmourClass = EDAArmourClass::Mail;
 			Boss->Aggro.AggroRadius = 2000.f;

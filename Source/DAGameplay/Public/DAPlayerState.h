@@ -24,6 +24,7 @@ class UDAChatComponent;
 class UDASkillComponent;
 class UDABankComponent;
 class UDACharacterComponent;
+class UDACombatFeedbackComponent;
 
 /**
  * Owns the player's Ability System Component so abilities, effects and attributes survive pawn death and respawn.
@@ -92,6 +93,8 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Character")
 	UDACharacterComponent* GetCharacterComponent() const { return CharacterComponent; }
+
+	UDACombatFeedbackComponent* GetCombatFeedbackComponent() const { return CombatFeedbackComponent; }
 
 	UFUNCTION(BlueprintPure, Category = "Death")
 	const FDADeathSummary& GetLastDeathSummary() const { return LastDeathSummary; }
@@ -165,6 +168,10 @@ private:
 	/** Name, homeland and look; set only by the server's character subsystem. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDACharacterComponent> CharacterComponent;
+
+	/** Receives the hits this player can see; the server chooses them. */
+	UPROPERTY(VisibleAnywhere, Category = "Combat")
+	TObjectPtr<UDACombatFeedbackComponent> CombatFeedbackComponent;
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 

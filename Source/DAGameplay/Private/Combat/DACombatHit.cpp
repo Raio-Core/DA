@@ -2,9 +2,11 @@
 
 #include "Combat/DACombatHit.h"
 #include "AbilitySystemComponent.h"
+#include "Combat/DACombatFeedback.h"
 #include "Combat/DACombatTuning.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
+#include "DAGameplayEffectContext.h"
 #include "DAGameplayTags.h"
 #include "Effects/DAGameplayEffects.h"
 #include "GameFramework/Actor.h"
@@ -15,6 +17,14 @@
 #include "Skills/DASkillSubsystem.h"
 
 EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FDACombatHit& Hit)
+{
+	FDealt Dealt;
+	const EDACombatHitOutcome Outcome = Resolve(SourceASC, TargetASC, Hit, Dealt);
+	FDACombatFeedback::ServerSendHit(SourceASC, TargetASC, Hit, Outcome, Dealt.Damage, Dealt.bCritical);
+	return Outcome;
+}
+
+EDACombatHitOutcome FDACombatHits::Resolve(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FDACombatHit& Hit, FDealt& OutDealt)
 {
 	AActor* Target = TargetASC.GetAvatarActor();
 	if (!TargetASC.IsOwnerActorAuthoritative() || !Target
@@ -144,7 +154,16 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 		{
 			Spec.Data->AddDynamicAssetTag(FDAWeaponRules::DamageTypeTag(Hit.DamageType.GetValue()));
 		}
+		// Listen for what gets through armour and the rest: health alone would hide shields and overkill.
+		const AActor* Victim = TargetASC.GetOwnerActor();
+		const FDelegateHandle Listener = UDAAttributeSet::OnAnyDamageTakenNative.AddLambda([Victim, &OutDealt](AActor* Hurt, AActor*, float Damage)
+		{
+			OutDealt.Damage += Hurt == Victim ? Damage : 0.f;
+		});
 		SourceASC.ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), &TargetASC);
+		UDAAttributeSet::OnAnyDamageTakenNative.Remove(Listener);
+		const FDAGameplayEffectContext* Result = FDAGameplayEffectContext::Get(Spec.Data->GetContext());
+		OutDealt.bCritical = Result && Result->IsCriticalHit();
 	}
 
 	if (Defense.bPostureBroken)

@@ -11,6 +11,7 @@ class ADASimulationNpc;
 class APlayerController;
 class UDAQuestComponent;
 class UDAUIDialogueWindow;
+class UDAUIDamageNumbers;
 class UDAUINameplates;
 class UDAUIRoot;
 class UDAUIHud;
@@ -101,6 +102,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UDAUINameplates> Nameplates;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UDAUIDamageNumbers> DamageNumbers;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UDAUIDialogueWindow> Dialogue;

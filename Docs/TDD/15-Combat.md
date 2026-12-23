@@ -76,6 +76,31 @@ At zero health a player is downed for `DownedDurationSeconds` (20), then dies. M
 
 The server decides and times all of it in `ADACharacterBase`; the interruption rules are in `FDAReviveRules`.
 
+## Hit feedback
+
+`FDACombatHits::ServerApply` reports every hit to `FDACombatFeedback` (`Combat/DACombatFeedback.h`), so nothing that lands a hit has
+to think about effects. The server sends one small unreliable message to each player within `MaxViewDistance`, or in the fight, through
+`UDACombatFeedbackComponent` on their player state. `UDACombatFeedbackSubsystem` on their machine plays it. None of it changes a fight.
+
+| Hit | Plays |
+|---|---|
+| Clean hit | Blood (people, animals), bone chips or splinters, by `BodySurface` on the enemy definition; sparks too if metal meets mail or plate |
+| Blocked, parried | Clang and sparks for metal weapons, a thud for the rest. Enemies count as metal unless they are animals or roots |
+| Guard broken | Both of the above |
+| Arrow, heavy miss, enemy slam | Dust on the ground |
+
+- **Camera shake:** light, medium and heavy tiers, chosen per weapon for light and heavy attacks. The one struck feels it in full, the
+  attacker half, bystanders a little. A `CustomShake` asset can replace a tier.
+- **Hit stop:** 40 to 80 ms per weapon, melee only. It slows both fighters' animation on the viewer's machine and nothing else, so
+  movement prediction and the server's timing are untouched.
+- **Damage numbers:** `UDAUIDamageNumbers` in DAUI. The number is what got through armour and everything else. By default the server
+  sends it only to the attacker and the one struck. Colour, size and motion are set per damage type.
+- **Settings:** Project Settings > Game > DarkAge Combat > **Feedback**. Players have their own switches for damage numbers and shake in
+  Settings > Interface.
+- **Assets:** the defaults name packs that are not in git (A_Surface_Footstep, Realistic_Starter_VFX_Pack_Vol2, EasyBuildingSystem). A
+  missing pack leaves its slot quiet. Slots take Niagara or Cascade; the only blood owned is Cascade, which since 5.9 needs the Cascade
+  plugin (`CascadeRuntime`), now on in `DA.uproject`.
+
 ## What can interrupt what
 
 | Doing | Can start |
@@ -103,10 +128,13 @@ numbers for that class only. Code reads them with `FDACombatTuningSettings::Get(
 - A riposte has no animation, sound or number of its own.
 - Nothing on screen shows a shield's durability, and nothing in the UI calls `RequestRepairSlot`.
 - Gear durability lives on the worn slot, not on the item: taking a shield off and putting it back on, or logging out, restores it.
+- The default hit effects were picked by name and never seen in the editor. The clang is a pickaxe on stone, as no pack has a sword clash;
+  blood, bone and dust have no sound.
+- Swings that hit a wall leave no mark, and dust does not depend on what the ground is made of.
 - Enemies don't guard, so only players' guards break.
 - No guard break montage or sound is assigned yet.
 - The dodge has no cooldown (GDD: 1.0 s).
 
 ## Tests
 
-`DA.Gameplay.Combat.Hit.*`, `DA.Gameplay.Combat.Parry.*`, `DA.Gameplay.Combat.Block.*`, `DA.Gameplay.Combat.Revive.*`, `DA.Gameplay.Combat.Execute`
+`DA.Gameplay.Combat.Hit.*`, `DA.Gameplay.Combat.Parry.*`, `DA.Gameplay.Combat.Block.*`, `DA.Gameplay.Combat.Revive.*`, `DA.Gameplay.Combat.Execute`, `DA.Gameplay.Combat.Feedback.*`

@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "AbilitySystemComponent.h"
+#include "Items/DAWeaponTypes.h"
 #include "DAAbilitySystemComponent.generated.h"
 
 class UGameplayAbility;
@@ -88,6 +89,10 @@ public:
 	/** Multiplies how long parries stagger this fighter and leave it open to a riposte. 0 = neither happens. */
 	void SetParryStaggerScale(float NewScale) { ParryStaggerScale = FMath::Max(0.f, NewScale); }
 
+	/** Server only. What this fighter is made of; hit effects are chosen from it. */
+	void SetBodySurface(EDABodySurface NewSurface) { BodySurface = NewSurface; }
+	EDABodySurface GetBodySurface() const { return BodySurface; }
+
 	/** Server only. Fired by FDACombatHits when an execution lands; the owner's character does the dying. */
 	FDAOnExecuted OnExecuted;
 
@@ -130,6 +135,7 @@ private:
 	bool bApplyingStaminaRegen = false;
 
 	float ParryStaggerScale = 1.f;
+	EDABodySurface BodySurface = EDABodySurface::Flesh;
 	FTimerHandle StaggerTimer;
 	double RiposteOpenUntil = -1.0e9;
 	TWeakObjectPtr<AActor> RiposteOwner;

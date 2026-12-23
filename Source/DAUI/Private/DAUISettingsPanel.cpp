@@ -13,12 +13,14 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Components/WidgetSwitcher.h"
+#include "Combat/DACombatFeedbackSubsystem.h"
 #include "DAUIMinimapSettings.h"
 #include "DAUISettings.h"
 #include "DAUISettingsLogic.h"
 #include "Dice/DADiceSubsystem.h"
 #include "DAUISubsystem.h"
 #include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/GameUserSettings.h"
 #include "GameFramework/PlayerController.h"
@@ -161,6 +163,8 @@ UWidget* UDAUISettingsPanel::BuildLayout(UWidgetTree& Tree)
 		AddCyclerRow(Tree, Box, RowMinimap, LOCTEXT("Minimap", "Corner minimap"));
 		AddCyclerRow(Tree, Box, RowNameplates, LOCTEXT("Nameplates", "Names over people"));
 		AddCyclerRow(Tree, Box, RowGreetings, LOCTEXT("Greetings", "Greetings from passers-by"));
+		AddCyclerRow(Tree, Box, RowDamageNumbers, LOCTEXT("DamageNumbers", "Damage numbers"));
+		AddCyclerRow(Tree, Box, RowCameraShake, LOCTEXT("CameraShake", "Camera shake on hits"));
 		AddHeading(Tree, Box, LOCTEXT("Rules", "Rules"));
 		AddCyclerRow(Tree, Box, RowDice, LOCTEXT("Dice", "d20 rolls on checks"));
 		AddHeading(Tree, Box, LOCTEXT("Accessibility", "Accessibility"));
@@ -291,6 +295,8 @@ FText UDAUISettingsPanel::ValueFor(ERow Row) const
 	case RowNameplates:  return OnOff(GetDefault<UDAUISettings>()->bShowNpcNameplates);
 	case RowGreetings:   return OnOff(GetDefault<UDAUISettings>()->bShowNpcGreetings);
 	case RowMinimap:     return OnOff(GetDefault<UDAUIMinimapSettings>()->bEnabled);
+	case RowDamageNumbers: return OnOff(Prefs.bShowDamageNumbers);
+	case RowCameraShake: return OnOff(Prefs.bCameraShake);
 	case RowDice:
 	{
 		const UDADiceSubsystem* Dice = UDADiceSubsystem::Get(this);
@@ -416,6 +422,18 @@ void UDAUISettingsPanel::StepRow(ERow Row, int32 Step)
 		Settings->SaveConfig();
 		break;
 	}
+	case RowDamageNumbers:
+		Prefs.bShowDamageNumbers = !Prefs.bShowDamageNumbers;
+		Prefs.SaveConfig();
+		break;
+	case RowCameraShake:
+		Prefs.bCameraShake = !Prefs.bCameraShake;
+		Prefs.SaveConfig();
+		if (UDACombatFeedbackSubsystem* Feedback = GetWorld() ? GetWorld()->GetSubsystem<UDACombatFeedbackSubsystem>() : nullptr)
+		{
+			Feedback->SetPlayerShakeScale(Prefs.bCameraShake ? 1.f : 0.f);
+		}
+		break;
 	case RowDice:
 		if (UDADiceSubsystem* Dice = UDADiceSubsystem::Get(this))
 		{

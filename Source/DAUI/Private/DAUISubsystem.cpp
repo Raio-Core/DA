@@ -5,6 +5,8 @@
 #include "Components/InputComponent.h"
 #include "DADialogue.h"
 #include "DAQuestComponent.h"
+#include "Combat/DACombatFeedbackSubsystem.h"
+#include "DAUIDamageNumbers.h"
 #include "DAUIDialogueWindow.h"
 #include "DAUINameplates.h"
 #include "EngineUtils.h"
@@ -68,6 +70,11 @@ void UDAUISubsystem::Deinitialize()
 		Nameplates->RemoveFromParent();
 		Nameplates = nullptr;
 	}
+	if (DamageNumbers)
+	{
+		DamageNumbers->RemoveFromParent();
+		DamageNumbers = nullptr;
+	}
 	if (Dialogue)
 	{
 		Dialogue->RemoveFromParent();
@@ -109,6 +116,11 @@ void UDAUISubsystem::Tick(float DeltaTime)
 		{
 			Nameplates->RemoveFromParent();
 			Nameplates = nullptr;
+		}
+		if (DamageNumbers)
+		{
+			DamageNumbers->RemoveFromParent();
+			DamageNumbers = nullptr;
 		}
 		if (Dialogue)
 		{
@@ -250,6 +262,15 @@ void UDAUISubsystem::TryCreate()
 	if (Nameplates)
 	{
 		Nameplates->AddToViewport(5);
+	}
+	DamageNumbers = CreateWidget<UDAUIDamageNumbers>(PC, UDAUIDamageNumbers::StaticClass());
+	if (DamageNumbers)
+	{
+		DamageNumbers->AddToViewport(6);
+	}
+	if (UDACombatFeedbackSubsystem* Feedback = GetWorld()->GetSubsystem<UDACombatFeedbackSubsystem>())
+	{
+		Feedback->SetPlayerShakeScale(UDAUIUserPrefs::Get().bCameraShake ? 1.f : 0.f);
 	}
 	Root->AddToViewport(50);
 	Root->SetVisibility(ESlateVisibility::Collapsed);

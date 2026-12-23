@@ -29,6 +29,9 @@ public class DAGameplay : ModuleRules
 			"DeveloperSettings",
 			// FUniqueNetIdWrapper::ToString (stable trader IDs) lives in CoreOnline.
 			"CoreOnline",
+			// Hit effects. Cascade particles moved out of Engine into this plugin module in 5.9.
+			"Niagara",
+			"CascadeRuntime",
 		});
 	}
 }
