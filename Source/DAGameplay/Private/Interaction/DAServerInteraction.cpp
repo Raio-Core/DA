@@ -12,6 +12,8 @@
 #include "World/DADowsing.h"
 #include "World/DADowsingSubsystem.h"
 
+FDAOnServerInteractedNative UDAInteractionComponent::OnServerInteractedNative;
+
 UDAInteractionComponent::UDAInteractionComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
@@ -181,5 +183,6 @@ EDAInteractResult UDAInteractionComponent::ServerTryInteract(AActor* Target)
 
 	const EDAInteractResult Result = Interactable->ServerInteract(*Player, *Pawn);
 	UE_LOG(LogDAGameplay, Verbose, TEXT("%s used %s: %s"), *Player->GetPlayerName(), *Target->GetName(), *UEnum::GetValueAsString(Result));
+	OnServerInteractedNative.Broadcast(*Player, *Target, Result);
 	return Result;
 }

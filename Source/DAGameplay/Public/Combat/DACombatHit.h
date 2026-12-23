@@ -18,7 +18,7 @@ enum class EDACombatHitOutcome : uint8
 	NoTarget,
 	/** Dodge i-frames, or a partymate the party rules protect. */
 	Avoided,
-	/** Turned aside. No damage; a melee attacker loses posture. */
+	/** Turned aside. No damage; a melee attacker loses posture, staggers and is open to a riposte. */
 	Parried,
 	/** Caught on the guard: reduced damage, and the defender paid stamina and posture. */
 	Blocked,
@@ -38,7 +38,7 @@ struct DAGAMEPLAY_API FDACombatHit
 	/** Unset = no damage type, so armour class changes nothing. */
 	TOptional<EDADamageType> DamageType;
 	bool bHeavy = false;
-	/** Melee attackers lose posture when parried. An archer across the field does not. */
+	/** Melee attackers lose posture and stagger when parried, and only melee hits can riposte. An archer across the field does not. */
 	bool bMelee = true;
 	/** Finishes off a downed target instead of passing over it. Players' heavy swings only; enemies leave the downed alone. */
 	bool bCanExecute = false;

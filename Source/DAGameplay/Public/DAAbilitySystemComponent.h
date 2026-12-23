@@ -8,6 +8,7 @@
 
 class UGameplayAbility;
 class UGameplayEffect;
+struct FDACombatTuningSettings;
 struct FOnAttributeChangeData;
 
 /** Server: someone finished this downed character off. */
@@ -61,6 +62,23 @@ public:
 	/** Server only. One step of posture recovery. The stamina timer calls it; owners without that timer (enemies) call it themselves. */
 	void StepPostureRegen(float DeltaSeconds);
 
+	/**
+	 * Server only. This fighter's melee attack was parried: opens the riposte window for Parrier, sets State.Staggered and
+	 * the State.Lockout.* tags the tuning asks for, and cuts short any ability those lock. The owner's character listens to
+	 * State.Staggered for the rest. A broken posture is the harder stun, so it takes the stagger's place.
+	 */
+	void ServerStaggerFromParry(const FDACombatTuningSettings& Tuning, AActor* Parrier);
+
+	/** Server only. Ends the stagger early and closes the riposte window: death, being downed, a fresh spawn. */
+	void ServerClearStagger();
+
+	/** Server only. True if a melee hit from Attacker is a riposte right now. */
+	bool IsOpenToRiposte(const AActor* Attacker, bool bOnlyByParrier) const;
+	void ServerCloseRiposte();
+
+	/** Multiplies how long parries stagger this fighter and leave it open to a riposte. 0 = neither happens. */
+	void SetParryStaggerScale(float NewScale) { ParryStaggerScale = FMath::Max(0.f, NewScale); }
+
 	/** Server only. Fired by FDACombatHits when an execution lands; the owner's character does the dying. */
 	FDAOnExecuted OnExecuted;
 
@@ -77,6 +95,7 @@ protected:
 
 private:
 	void TickStaminaRegen();
+	void EndStagger();
 	void OnStaminaChanged(const FOnAttributeChangeData& Data);
 
 	bool bStartupAbilitiesGranted = false;
@@ -90,4 +109,9 @@ private:
 	double LastPostureDamageTime = -1.0e9;
 	double LastStaminaRegenTime = 0.0;
 	bool bApplyingStaminaRegen = false;
+
+	float ParryStaggerScale = 1.f;
+	FTimerHandle StaggerTimer;
+	double RiposteOpenUntil = -1.0e9;
+	TWeakObjectPtr<AActor> RiposteOwner;
 };

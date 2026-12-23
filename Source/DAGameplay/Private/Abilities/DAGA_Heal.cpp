@@ -20,6 +20,7 @@ UDAGA_Heal::UDAGA_Heal()
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Dodging);
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Blocking);
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Healing);
+	ActivationBlockedTags.AddTag(DAGameplayTags::State_Lockout_Heal);
 	StaminaCost = 0.f;
 }
 

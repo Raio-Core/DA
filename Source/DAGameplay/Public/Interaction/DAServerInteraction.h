@@ -58,6 +58,9 @@ public:
 	virtual float GetServerInteractRange() const { return 350.f; }
 };
 
+/** Fired on the server after an actor answered an interaction. One hook for every world: filter by the player's world. */
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnServerInteractedNative, ADAPlayerState& /*Player*/, AActor& /*Target*/, EDAInteractResult /*Result*/);
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnInteractResult, AActor*, Target, EDAInteractResult, Result);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnInteractNotice, const FText&, Text, bool, bBad);
 
@@ -74,6 +77,8 @@ class DAGAMEPLAY_API UDAInteractionComponent : public UActorComponent
 
 public:
 	UDAInteractionComponent();
+
+	static FDAOnServerInteractedNative OnServerInteractedNative;
 
 	/** The interaction component of the player controlling Interactor (local client or server), or null. */
 	static UDAInteractionComponent* FindFor(const APawn* Interactor);

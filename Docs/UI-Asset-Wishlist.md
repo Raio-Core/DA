@@ -22,7 +22,7 @@ pack's licence file beside them, then create one data asset and fill it in:
 
 ## Separate from the theme
 
-- **Item icons**: set `Icon` on each item definition (`scripts/assign_item_icons.py` does it by name once textures are in). 64x64 or 128x128 square.
+- **Item icons**: crafting materials, foods and salves come from `ItemIcons.json` (see `Docs/TDD/06-Items-and-Inventory.md`). For anything else, set `Icon` on each item definition (`scripts/assign_item_icons.py` does it by name once textures are in). 64x64 or 128x128 square.
 - **Map picture**: a top-down image of the first level, ideally square.
 - Anything for the dodge indicator, compass or interaction prompt can wait; they are plain text for now.
 

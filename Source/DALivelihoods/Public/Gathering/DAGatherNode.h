@@ -60,7 +60,8 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Gathering")
 	TObjectPtr<UStaticMeshComponent> Mesh;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gathering")
+	/** Sent once, so a node the server makes at runtime reads right on clients ("Pick Herbs", not "Fell Tree"). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Replicated, Category = "Gathering")
 	EDAGatherNodeKind Kind = EDAGatherNodeKind::Tree;
 
 	/** Use CustomRules instead of the preset for Kind. */

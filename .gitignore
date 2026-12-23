@@ -78,14 +78,39 @@ Desktop.ini
 *.shadercache
 # Purchased packs migrated into Content on the PC (licensed, not redistributable; the repo is public)
 /Content/ROG_Modular_Assets/
+# Sound and music packs (Fab): live only on each machine, the repo is public. See Docs/TDD/15-Audio.md.
+/Content/DarkAge/Audio/
+/Content/City_Nature_Sounds/
+/Content/Thunder_Sounds/
+/Content/Interface_And_Item_Sounds/
+/Content/DamageVocalizations_Male/
+/Content/Audio/_Content/
+/Content/Medieval_Environment/
 # Animal Variety Pack (Fab): lives only on each machine, the repo is public.
 /Content/AnimalVarietyPack/
+# Enemy bodies, clips and weapons (Fab packs, see Docs/TDD/14-Lore-Enemies.md): live only on each machine.
+/Content/YI_NPC/
+/Content/SKnight_modular/
+/Content/FlexibleCombatSystem/
+/Content/Deaths/
+/Content/DarkMedieval/
+/Content/WeaponsPack02/
+/Content/ResourcePack/
+/Content/DragonCave/
 # MoCap Online Free Animation Pack (Fab): lives only on each machine, the repo is public.
 /Content/MCO_Mocap_Basics/
+# Modular Dungeon Collection (Fab): barrow dungeon kit; lives only on each machine, the repo is public.
+/Content/Dungeon_Modular_V1/
 # Easy Building System (Fab): tool work animations and tool props; lives only on each machine, the repo is public.
 /Content/EasyBuildingSystem/
+# Craft Resources Icons (Fab): item and recipe icons; lives only on each machine, the repo is public.
+/Content/CraftResourcesIcons/
 # Medieval Fantasy Kitchen Accessories (Fab): cook and market props; lives only on each machine.
 /Content/Medieval_Kitchen_Accesories_01/
+# African Animals Pack (Fab): the body and clips of the wild horses; lives only on each machine, the repo is public.
+/Content/AfricanAnimalsPack/
+# Dark Medieval Environment Megapack (Fab): town horses, rats and props; lives only on each machine, the repo is public.
+/Content/DarkMedieval/
 
 # Python bytecode
 __pycache__/

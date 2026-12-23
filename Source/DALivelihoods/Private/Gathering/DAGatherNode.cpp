@@ -5,6 +5,7 @@
 #include "DALivelihoodTime.h"
 #include "DALivelihoods.h"
 #include "DAPlayerState.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Items/DAEquipmentComponent.h"
 #include "Items/DAInventory.h"
@@ -15,6 +16,7 @@
 #include "Skills/DASkillComponent.h"
 #include "Math/RandomStream.h"
 #include "TimerManager.h"
+#include "UObject/ConstructorHelpers.h"
 
 namespace DAGatherNodePrivate
 {
@@ -41,12 +43,20 @@ ADAGatherNode::ADAGatherNode()
 	SetNetUpdateFrequency(1.f);
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	RootComponent = Mesh;
+	// An engine shape until a Blueprint gives it a real mesh: without one, a node made at runtime is invisible and the
+	// interaction prompt (a visibility sweep) can never find it.
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> PlaceholderMesh(TEXT("/Engine/BasicShapes/Cone.Cone"));
+	if (PlaceholderMesh.Succeeded())
+	{
+		Mesh->SetStaticMesh(PlaceholderMesh.Object);
+	}
 }
 
 void ADAGatherNode::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(ADAGatherNode, ReplicatedCharges);
+	DOREPLIFETIME_CONDITION(ADAGatherNode, Kind, COND_InitialOnly);
 }
 
 const FDAGatherNodeRules& ADAGatherNode::GetRules() const

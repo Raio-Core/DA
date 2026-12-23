@@ -8,6 +8,8 @@
 #include "Items/DAItemTypes.h"
 #include "DARecipeDefinition.generated.h"
 
+class UTexture2D;
+
 /**
  * One recipe: items in, items out, and how long it takes. Players and NPCs craft from the same recipes.
  * The recipe ID is the asset name, the same rule as items (see UDAItemDefinition).
@@ -35,6 +37,10 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Recipe|Display")
 	FText DisplayName;
+
+	/** Unset = the item catalog uses the first output's icon, or a recipe page (see DAItemIcons). Soft, as for items. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Recipe|Display")
+	TSoftObjectPtr<UTexture2D> Icon;
 
 	/** Consumed when the craft completes. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Recipe")

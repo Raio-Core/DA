@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
+#include "Towns/DATownPlots.h"
 #include "Towns/DATownTypes.h"
 #include "DATownSettings.generated.h"
 
@@ -30,4 +31,15 @@ public:
 
 	UPROPERTY(Config, EditAnywhere, Category = "Towns", meta = (ShowOnlyInnerProperties))
 	FDATownRules Rules;
+
+	/** On = towns raise, board up and lose buildings of their own after each daily count. The placed houses never change. */
+	UPROPERTY(Config, EditAnywhere, Category = "Growth")
+	bool bTownsBuild = true;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Growth", meta = (ShowOnlyInnerProperties))
+	FDATownPlotRules PlotRules;
+
+	/** Most the ground may rise or fall across a plot. Keep it under the house's footing depth (DarkAge Building). */
+	UPROPERTY(Config, EditAnywhere, Category = "Growth", meta = (ClampMin = "0.0", Units = "cm"))
+	float MaxPlotSlope = 140.f;
 };
