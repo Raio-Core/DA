@@ -14,6 +14,7 @@
 
 class UAbilitySystemComponent;
 class UDAInventoryComponent;
+struct FDASavedGear;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnEquipmentSlotChanged, int32, SlotIndex);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnEquipmentRequestRejected, EDAEquipmentResult, Reason);
@@ -183,6 +184,15 @@ public:
 	/** The server would not start a repair. Fires on the owning client. */
 	UPROPERTY(BlueprintAssignable, Category = "Equipment|Durability")
 	FDAOnRepairResult OnRepairRejected;
+
+	// ---- Saving (server only, C++ only) ----
+
+	/**
+	 * Puts on the gear from a player's save when their record loads, after their bags (see DAEquipmentPersistence::Restore
+	 * for gear that no longer fits). False, with a reason and nothing changed, if an item would have been lost.
+	 * Used only by UDAPersistenceSubsystem.
+	 */
+	bool RestoreFromSave(const TArray<FDASavedGear>& Gear, FString& OutError);
 
 protected:
 	// ---- Tuning (Blueprint defaults only) ----

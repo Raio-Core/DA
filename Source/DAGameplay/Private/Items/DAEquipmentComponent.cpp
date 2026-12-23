@@ -14,6 +14,7 @@
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
+#include "Items/DAEquipmentPersistence.h"
 #include "Items/DAEquipmentTags.h"
 #include "Items/DAItemTags.h"
 #include "Items/DAWeaponTypes.h"
@@ -243,6 +244,20 @@ EDAEquipmentResult UDAEquipmentComponent::RemoveFromSlot(int32 SlotIndex, FName&
 		}
 	}
 	return Result;
+}
+
+bool UDAEquipmentComponent::RestoreFromSave(const TArray<FDASavedGear>& Gear, FString& OutError)
+{
+	const FDAEquipmentLayout& Layout = GetLayout();
+	const EDAEquipmentResult Result = RunServerChange(true, [&](const FDAItemCatalog& Catalog, FDAEquipment& Equip, FDAInventory& Inv)
+	{
+		return DAEquipmentPersistence::Restore(Gear, Catalog, Layout, Equip, Inv, OutError) ? EDAEquipmentResult::Success : EDAEquipmentResult::NotEnoughSpace;
+	});
+	if (Result != EDAEquipmentResult::Success && OutError.IsEmpty())
+	{
+		OutError = FString::Printf(TEXT("equipment restore failed (%s)"), *UEnum::GetValueAsString(Result));
+	}
+	return Result == EDAEquipmentResult::Success;
 }
 
 void UDAEquipmentComponent::CommitEquipment(const FDAEquipment& NewEquipment)
