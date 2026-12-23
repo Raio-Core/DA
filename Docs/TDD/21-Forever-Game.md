@@ -140,7 +140,7 @@ Veterans earn standing for bringing people in, paid **only when the newcomer get
 | Better gear to find | Gear that takes after its maker; a name buyers look for | Marks [#173], souls [#189] |
 | Places to own | Keeps, homesteads, town plots | [#180], [#141] |
 | Being known | Titles, the Chronicle, the Hall, NPCs who remember | Chronicle today; titles [#181], not visible overhead |
-| People to matter to | Mentoring, guild office, town office | **Missing** |
+| People to matter to | Office and law-making in towns, guilds and powers; mentoring | Offices [#192], design; mentoring **missing** |
 
 ### Names that outlast their owners
 
@@ -383,6 +383,8 @@ A world that never wipes never gets a second chance at its economy. Coin has to 
 | Regional market fees (1% to list, 2% on a sale) | Removed | Coin | Today, but no market region is placed |
 | Stall fees and sales tax | **Moved** to the town's purse, not removed | Coin | [#160]; nothing spends that purse yet |
 
+- **We can't see the income side yet.** `UDAEconomySubsystem::RecordFaucet` exists but no system calls it, so the ledger can't say how much
+  coin is made. Fix that first (P0-3).
 - **Region taxes don't drain anything** either. They move coin from towns to guilds.
 - **Most drains take goods, not coin.** That is good for crafters, but coin itself has few exits beyond wards, sieges, upkeep and fines. Watch it.
 - **Flipping.** Traders already buy below what they sell for. Removing the maker's mark when a trader sells on ([#188]) closes a
@@ -415,7 +417,7 @@ Asked for: enjoyment, enticement and devotion. These would buy a few weeks of nu
 |---|---|---|---|---|
 | **P0-1** | **Life after death:** saves for lives and wards, the heir, the Hall, admin restore | 2, 4 | [#191] steps 1 to 3, with the soul saves of [#189]; thread "Design permadeath and ward charms" | Large |
 | **P0-2** | **The world's pulse:** Rootrot pressure per region, and the activity director (C, W, event budget) | 1, 5, 6 | Rules from [#98] rebuilt with saving; spawns from [#170]; town census (today) | Large |
-| **P0-3** | **Signals:** the event log and weekly table | 7 | Hooks named in section 7; [#184] events. Nobody has it | Small |
+| **P0-3** | **Signals:** the event log, the weekly table, and coin income recorded in the economy ledger | 7, 10 | Hooks named in section 7; [#184] events. Nobody has it | Small |
 | P0-4 | Newcomer protection, the guided first crossing, the HUD's risk warning | 3 | Zone risk (today), [#184], [#191] | Medium |
 | P0-5 | Market regions, danger zones and one claimable region placed on the real map | 1, 6 | Code today and [#180]; needs the editor | Small |
 | P1-1 | Living Towns stage 3: towns own goods and pay for projects | 6, 10 | Town store [#149], town purse [#160]; then [#74] | Large |
@@ -428,6 +430,7 @@ Asked for: enjoyment, enticement and devotion. These would buy a few weeks of nu
 | P1-8 | Coming home: quick relearning of rusted levels, the "while you were away" page | 4, 7 | [#123], Chronicle (today) | Medium |
 | P1-9 | More wear than blocked hits, and town purses that spend | 10 | [#157], P1-1 | Small |
 | P2-1 | Accounts, database and zone servers | 5 | Architecture plan; dedicated server (today). **Becomes P0 before a public test** | Very large |
+| P1-10 | Offices and laws: the first town's sales tax, then the rest | 4, 6 | [#192], after [#160] | Large |
 | P2-2 | Player towns that keep their founder's name | 4 | [#141], [#149], Living Towns stage 8 | Large |
 | P2-3 | NPC schemes | 5, 6 | P0-2, P1-2, NPC factions (today) | Large |
 | P2-4 | Share cards and the public realm page | 8 | P0-1, [#180] events | Medium |
@@ -478,4 +481,5 @@ None: this page adds no behaviour. Each piece above brings its own.
 [#187]: https://github.com/Raio-Core/DA/pull/187
 [#188]: https://github.com/Raio-Core/DA/pull/188
 [#189]: https://github.com/Raio-Core/DA/pull/189
+[#192]: https://github.com/Raio-Core/DA/pull/192
 [#191]: https://github.com/Raio-Core/DA/pull/191
