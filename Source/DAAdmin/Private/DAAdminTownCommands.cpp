@@ -94,6 +94,13 @@ namespace DAAdminTownsPrivate
 		}
 		Goods.Sort();
 		Lines.Add(FString::Printf(TEXT("Building goods in packs: %s"), Goods.IsEmpty() ? TEXT("none") : *FString::Join(Goods, TEXT(", "))));
+		TArray<FString> Stored;
+		for (const TPair<FName, int32>& Item : Town.Store)
+		{
+			Stored.Add(FString::Printf(TEXT("%s %d"), *Item.Key.ToString(), Item.Value));
+		}
+		Stored.Sort();
+		Lines.Add(FString::Printf(TEXT("Town store, for building: %s"), Stored.IsEmpty() ? TEXT("empty") : *FString::Join(Stored, TEXT(", "))));
 		Lines.Add(FString::Printf(TEXT("Deaths since the last count: %d, killed %d"), Now.Deaths, Now.Killed));
 		if (Town.DaysCounted > 0)
 		{
@@ -218,8 +225,38 @@ namespace DAAdminBuiltins
 					: FDAAdminResult::Fail(FString::Printf(TEXT("%s was not settled: people live there, or the simulation is off."), *Region.ToString()));
 			}});
 
+		R.Register({TEXT("stocktown"), {}, TEXT("<region> <item> <count>"),
+			TEXT("Puts building goods in a town's store, such as Item_Plank 100. Made from nothing. Developer builds only."),
+			CatTowns, EDAAdminRole::Developer, false,
+			[](FDAAdminContext& Ctx)
+			{
+				UDATownSubsystem* TownsHere = Towns(Ctx);
+				if (!TownsHere)
+				{
+					return FDAAdminResult::Fail(TEXT("No settlements on this map."));
+				}
+				FString Error;
+				const FDATownState* Town = FindTown(TownsHere->GetLedger(), Ctx.Args.Get(0), Error);
+				if (!Town)
+				{
+					return FDAAdminResult::Fail(Error);
+				}
+				const FName Item(*Ctx.Args.Get(1));
+				int64 Count = 0;
+				if (!TownsHere->GetRules().MaterialItems.Contains(Item) || !DAAdminExtraViews::ParseCount(Ctx.Args.Get(2), 100000, Count))
+				{
+					return FDAAdminResult::Fail(TEXT("Usage: da stocktown <region> <item> <count>. The item must be one of the town's building goods, such as Item_Log, Item_Plank or Item_Stone."));
+				}
+				TMap<FName, int32> Store = Town->Store;
+				int32& Held = Store.FindOrAdd(Item);
+				Held = static_cast<int32>(FMath::Min<int64>(Held + Count, 1000000));
+				const int32 Now = Held;
+				TownsHere->SetStore(Town->Region, Store);
+				return FDAAdminResult::Ok(FString::Printf(TEXT("%s has %d %s in store."), *Town->Region.ToString(), Now, *Item.ToString()));
+			}});
+
 		R.Register({TEXT("growtown"), {}, TEXT("<region> <days> [thriving | steady | failing | empty]"),
-			TEXT("Runs up to 100 days of a town's building work at once, as if it were doing that well. Only its buildings change. Developer builds only."),
+			TEXT("Runs up to 100 days of a town's building work at once, as if it were doing that well. Only its buildings and its store change. Developer builds only."),
 			CatTowns, EDAAdminRole::Developer, false,
 			[](FDAAdminContext& Ctx)
 			{

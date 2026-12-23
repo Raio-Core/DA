@@ -23,6 +23,8 @@ public class DALivelihoods : ModuleRules
 			"DeveloperSettings",
 			"DAGameplay",
 			"DASimulation",
+			// Towns ask for the buildings they put up through UDAStructureSubsystem; their settings hold building templates.
+			"DABuilding",
 			// Loot tables for gathering yields; enemy actors for battle soldiers.
 			"DAEncounters",
 			// The job board shows work orders through the quest board.
@@ -32,8 +34,6 @@ public class DALivelihoods : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
 			"AIModule",
-			// Towns ask for the buildings they put up through UDAStructureSubsystem.
-			"DABuilding",
 			"Json",
 		});
 	}

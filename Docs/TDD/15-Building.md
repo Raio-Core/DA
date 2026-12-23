@@ -1,7 +1,8 @@
 # Building
 
-Status: stages 1 to 3 of the free building design: the record, the drawing, and players building by hand on a
-homestead of their own. Stage 3 builds and passes its tests, but nobody has played it yet.
+Status: stages 1 to 4 of the free building design: the record, the drawing, and players building by hand on a
+homestead of their own, and NPCs building in their towns. Stage 3 builds and passes its tests, but nobody has played it yet.
+Stage 4 has not been built.
 
 ## What it is
 
@@ -18,6 +19,7 @@ homestead of their own. Stage 3 builds and passes its tests, but nobody has play
 | Shape | `FDAStructureShape` | The plain house, as boxes, from the replicated looks. For structures with no pieces. |
 | In the world | `UDAStructureSubsystem`, `ADAStructureActor` | Server only subsystem; one sleeping replicated actor per structure. |
 | What is drawn | `FDAPieceCopies` | Which instanced copies belong to which piece, so one piece can change alone. |
+| Plans | `FDABuildPlans`, `FDABuildTemplate` | Templates turned into pieces, and which materials the next pieces need. |
 | Players | `UDAPlayerBuildSubsystem`, `UDAPlayerBuildComponent` | Server rules, and each player's channel for requests. |
 | Land | `FDABuildLand` | Ground, slope, water, zones, what is near. The preview uses the same checks. |
 | Build mode | `UDAUIBuildMode` (DAUI), `FDABuildAim`, `ADABuildPreview` | Keys, aiming, the outline and the panel. Client only. |
@@ -89,6 +91,34 @@ owed is taken from the owner's purse while they are online. After 2 missed weeks
 it) and an empty plot is taken back; after 4 it is a ruin; after 6 the ruin is cleared. Time during which the server was off
 is given back. Every number, and upkeep itself, can be changed or switched off.
 
+## NPC building
+
+Stage 4, not built or played yet. The town decides that it needs a house (`UDATownGrowthSubsystem`, see `15-Living-Towns.md`);
+`FDANpcBuilders` decides whose it is, what it looks like and what it is made of; `FDABuildPlans` lays the pieces.
+
+- **Whose.** The richest resident with no plot in the household claims it. Houses of the dead pass to the widow or widower,
+  then the eldest child, then the town. Moving in changes the owner only: NPCs still sleep where they were founded.
+- **What.** A template is picked by weight from those that suit the owner's trade and coin, the town's size, its faction and the
+  settlement, then drawn up from a seed: width, windows, doors and side differ from house to house. The plan is saved, so
+  later changes to templates never alter a building already begun. Defaults: hut, cottage, farmstead, workshop, town house.
+- **Of what.** Woodland towns use timber and thatch, stony ones stone and slate, unless the faction has a taste of its own.
+- **With what.** Each town has a store of logs, planks and stone. A plot is staked once the store holds half the bill. Each day
+  the crew brings what the next pieces cost, in the order they go up; with no stone for the foundations no wall is raised.
+  Builders fill the store by felling and quarrying, as much as the surveyed land gives, and saw planks as they are needed.
+
+| Switch | Where |
+| :--- | :--- |
+| All town building, on or off | DarkAge Towns > Growth > Towns Build |
+| One settlement: on or off, number at once, allowed templates | `DA Settlement` > Building |
+| Regions that never build (the starting town) | DarkAge Towns > NPC building > Towns That Never Build |
+| Number at once per town and in the world, pieces per building | NPC building > Building |
+| Templates, or a building laid out by hand piece by piece | NPC building > Templates |
+| A faction: builds or not, walls, roof, liking for each template | NPC building > Factions |
+| Claiming, materials, gathering, yields, store size | NPC building > Owners, Materials |
+
+A house is two cells deep under one ridge, because a roof piece climbs a whole storey. Town plots (11 x 10 m) hold three cells
+each way; wider templates need a larger Plot Half Extent.
+
 ## Drawing and sending pieces
 
 - The server sends each structure's looks and piece list once, when a player comes near. While it is being built only the
@@ -113,7 +143,7 @@ is sent more than 64 KB at once.
 
 ## Not done yet
 
-- Structures without pieces are still flat-coloured boxes. Towns get kit houses when something gives them piece lists.
+- Structures without pieces are still flat-coloured boxes: town houses begun before stage 4, or with templates off.
 - Wall corners: walls end at the corner of the cell, so thick stone walls leave a small notch outside. Gable ends are open.
 - The existing houses on the map are not structures, so plots do not avoid them.
 - Player building: friends or guild mates building on your plot, delivering materials to a frame, hirelings hauling, town
@@ -121,7 +151,7 @@ is sent more than 64 KB at once.
 - Plots avoid ground below sea level, but not rivers and lakes above it (`Data/World/sundered_reach_water.json`). Put a
   `DA Keep Clear Marker` over those until the server reads that file.
 - Doors are openings: they do not open, close or lock.
-- Generated NPC plans, castles, sieges.
+- NPC castles, sieges. NPCs moving into the house they own, adding rooms, and walking to the site to work on it.
 
 ## Checking it
 
@@ -133,6 +163,10 @@ is sent more than 64 KB at once.
 3. Both consoles: `DA.Building.Measure` logs pieces received and shown, pieces without a kit mesh, boxes, mesh copies and
    build time. Then `stat unit` with the castle in view and with your back to it, and `stat net` as the client walks up.
 4. Server: `DA.Building.ClearDebug` removes the test castle and the houses below, and nothing else.
+
+NPC building, on a throwaway save: `da growtown <region> 10 thriving` runs ten days in a town, `da town <region>` shows its
+store and buildings, and `da stocktown <region> Item_Stone 100` puts goods in the store. Look at the houses from all sides: do
+doors open onto clear ground, can the stairs be climbed, and does each town have its faction's look?
 
 Building by hand, on a throwaway save, as listen server and one client:
 

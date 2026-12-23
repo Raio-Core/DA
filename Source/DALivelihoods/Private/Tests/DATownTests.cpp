@@ -168,6 +168,8 @@ bool FDATownSaveTest::RunTest(const FString& Parameters)
 	Ledger.ApplyCount(Mill, 1, 1234.5678, MakeCensus(12, 7.3, 1), Rules);
 	Ledger.ApplyCount(Mill, 2, 90000.1, MakeCensus(11, 6.1), Rules);
 
+	Ledger.SetStore(Mill, {{FName(TEXT("Item_Stone")), 12}, {FName(TEXT("Item_Log")), 7}, {FName(TEXT("Item_Plank")), 0}});
+
 	TArray<uint8> Data;
 	DATownPersistence::Write(Ledger.GetTowns(), Data);
 	TArray<FDATownState> Loaded;
@@ -195,6 +197,8 @@ bool FDATownSaveTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Count day, time and mood kept"),
 		Town->LastCountDay == 2 && Town->LastCountSimSeconds == Before->LastCountSimSeconds && Town->DaysCounted == 2 && Town->Mood == Before->Mood);
 	TestEqual(TEXT("Land comes from the settlement"), Town->Land.FieldRoom, 77);
+	TestTrue(TEXT("The store comes back, without empty lines"),
+		Town->Store.Num() == 2 && Town->Store.FindRef(TEXT("Item_Stone")) == 12 && Town->Store.FindRef(TEXT("Item_Log")) == 7);
 	TestTrue(TEXT("A town with no settlement yet is kept"), After.Find(Ford) != nullptr);
 
 	TArray<FDATownState> Untouched;
@@ -207,6 +211,18 @@ bool FDATownSaveTest::RunTest(const FString& Parameters)
 			AddError(FString::Printf(TEXT("A section cut to %d bytes was accepted"), Length));
 		}
 	}
+
+	// One town as version 1 wrote it: the same bytes without the number of items at the end.
+	FDATownLedger Single;
+	Single.Register(Mill, Faction, FDATownLand());
+	Single.MarkFounded(Mill, 5);
+	TArray<uint8> Old;
+	DATownPersistence::Write(Single.GetTowns(), Old);
+	Old.SetNum(Old.Num() - 4);
+	TArray<FDATownState> FromOld;
+	TestTrue(TEXT("A save from before stores still loads"),
+		DATownPersistence::Read(1, Old, FromOld, Error) && FromOld.Num() == 1 && FromOld[0].FoundedPeople == 5 && FromOld[0].Store.IsEmpty());
+
 	TArray<uint8> Longer = Data;
 	Longer.Add(0);
 	TestFalse(TEXT("Extra bytes refused"), DATownPersistence::Read(DATownPersistence::SectionVersion, Longer, Untouched, Error));

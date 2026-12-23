@@ -60,8 +60,12 @@ After each daily count every town may put up, board up or lose buildings. `UDATo
 | Crews | 3 carpenters or labourers per site; fewer are slower, none means no building |
 | Time to build | 4 world days with a full crew |
 
-At most one building is started, reoccupied or boarded up per town per day. A failing town builds nothing. No materials are
-used yet: towns have no store of wood and stone until a later stage, so building is paced by people and days alone.
+At most one building is started, reoccupied or boarded up per town per day. A failing town builds nothing. Days and crews set
+the fastest pace; the town's store of logs, planks and stone can hold it back.
+
+**The store.** `FDATownState::Store`, saved in `DATowns` (version 2; older saves load with empty stores). For now only builders
+put goods in, by gathering, and only buildings take them out. Later stages should fill and spend this same store. What gets
+built, for whom and every switch: "NPC building" in `15-Building.md`.
 
 **The placed houses stay as they are.** Houses in the level are map art, so they count but are never boarded up or lost,
 even when everyone dies. `FoundingBuildings` on the settlement says how many there are; 0 means one per founder.
@@ -77,4 +81,4 @@ cannot be seen by the check. A dedicated server loads the whole map.
 ### Not here yet
 
 Which upgrade suits which town is a separate function (site, census, rules in; ranked choices out) that reads this ledger.
-Gathering by NPCs, town stores and purses, moving, births and ruins are later stages.
+Gathering beyond what builders bring to the store, town purses, moving, births and ruins are later stages.
