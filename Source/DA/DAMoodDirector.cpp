@@ -7,12 +7,14 @@
 #include "Components/LocalLightComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "DASkyWeatherDriver.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/SkyLight.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Performance/DAPerformanceSettings.h"
 #include "World/DAWorldEnvironment.h"
 
 static TAutoConsoleVariable<float> CVarDAMoodForce(TEXT("da.Mood.Force"), -1.f,
@@ -141,6 +143,20 @@ void ADAMoodDirector::Tick(float DeltaSeconds)
 	}
 }
 
+bool ADAMoodDirector::HasWeatherDriver()
+{
+	// It is spawned by the server and can reach a client after this actor began play.
+	if (!WeatherDriver.IsValid())
+	{
+		for (TActorIterator<ADASkyWeatherDriver> It(GetWorld()); It; ++It)
+		{
+			WeatherDriver = *It;
+			break;
+		}
+	}
+	return WeatherDriver.IsValid();
+}
+
 void ADAMoodDirector::Apply(const FDAMood& Mood, float Alpha, const FVector& SunDirection)
 {
 	if (ADirectionalLight* SunActor = Sun.Get())
@@ -149,7 +165,18 @@ void ADAMoodDirector::Apply(const FDAMood& Mood, float Alpha, const FVector& Sun
 		Light->SetIntensity(FMath::Lerp(Day.LightIntensity, Mood.LightIntensity, Alpha));
 		Light->SetLightColor(FMath::Lerp(Day.LightColor, Mood.LightColor, Alpha));
 		// The sun follows the clock while it is up; below that the same light stands in as the moon.
-		SunActor->SetActorRotation(SunDirection.Z > 0.1 ? (-SunDirection).Rotation() : MoonRotation);
+		// Every turn redraws all sun shadows. Two actors turning the light to slightly different angles did that many times
+		// a second, so where there is a weather driver it alone turns the light, and otherwise it moves in small steps.
+		const FDASunPerformance& Rules = GetDefault<UDAPerformanceSettings>()->Sun;
+		const bool bTrim = FDAPerformanceRules::IsEnabled();
+		if (!bTrim || !Rules.bWeatherDriverOwnsSunDirection || !HasWeatherDriver())
+		{
+			const FRotator Target = SunDirection.Z > 0.1 ? (-SunDirection).Rotation() : MoonRotation;
+			if (!bTrim || FDAPerformanceRules::ShouldTurnSun(SunActor->GetActorRotation(), Target, Rules.StepDegrees))
+			{
+				SunActor->SetActorRotation(Target);
+			}
+		}
 	}
 	if (ASkyLight* SkyActor = Sky.Get())
 	{

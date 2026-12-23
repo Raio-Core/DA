@@ -6,6 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "DAMoodDirector.generated.h"
 
+class ADASkyWeatherDriver;
 class ADirectionalLight;
 class AExponentialHeightFog;
 class ASkyLight;
@@ -106,10 +107,12 @@ public:
 
 private:
 	void Apply(const FDAMood& Mood, float Alpha, const FVector& SunDirection);
+	bool HasWeatherDriver();
 
 	UPROPERTY(VisibleAnywhere, Category = "Mood")
 	TObjectPtr<UPostProcessComponent> Grade;
 
+	TWeakObjectPtr<ADASkyWeatherDriver> WeatherDriver;
 	TWeakObjectPtr<ADirectionalLight> Sun;
 	TWeakObjectPtr<AExponentialHeightFog> Fog;
 	TWeakObjectPtr<ASkyLight> Sky;

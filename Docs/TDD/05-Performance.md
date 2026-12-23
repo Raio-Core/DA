@@ -11,6 +11,60 @@
 
 ---
 
+## 🩺 What Costs Us, December 2026
+
+Read from the code, the editor scripts and the world data. **Nothing here has been measured yet**: gains are estimates for
+the PC the game is played on (i7-10750H, RTX 2080 Super laptop, 1080p) until someone fills in the table at the end.
+
+| # | Finding | Where the cost is | Expected gain | State |
+|---|---------|-------------------|---------------|-------|
+| 1 | Anti-aliasing was off and everything drew at full resolution with Lumen and Virtual Shadow Maps on Epic | GPU | 25 to 45% less GPU time | Done: TSR at 70% screen percentage |
+| 2 | Every enemy and wild animal on the 8 km map, roughly 450 (up to 28 hunting grounds and 30 outlaw camps, counted from their spawn tables), moved, thought five times a second and ticked from the moment the level loaded, however far away | Game thread, server | 4 to 10 ms a frame on a listen server or in PIE | Done: they sleep |
+| 3 | `ADAMoodDirector` (10 times a second) and `ADASkyWeatherDriver` (every frame) both turned the same sun, to slightly different angles; each turn redraws the sun's shadow maps | GPU, render thread | 1 to 4 ms, more among trees | Done: one owner, 0.25 degree steps |
+| 4 | Grass cast shadows, and wind in the trees redrew theirs every frame | GPU | 1 to 3 ms in meadows and woods | Done, if the packs' materials sway (not checked) |
+| 5 | The minimap rendered the world from above 10 times a second, even standing still | GPU, render thread | 0.5 to 2 ms on average, and steadier frames | Done: only when the view changes |
+| 6 | Enemies were offered to the network 100 times a second, to 150 m | Server, bandwidth | Little for one player, a lot for 50 | Done: 20 a second, 120 m |
+| 7 | Those 450 characters are all spawned as the level starts | Join stall, not frame rate | Seconds at load | Next: spawn a region when a player nears it |
+| 8 | Standing town animals (up to 342 from `place_wildlife.py`) tick their meshes everywhere | Game thread | Under 1 ms | Later |
+
+Looked at and left alone:
+
+- **HLODs.** They need World Partition, and Sundered Reach is a single level on purpose (`build_sundered_reach.py`: players fell
+  through unloaded ground). The scenery is already instanced, one component per mesh and material, so draw calls are low.
+  Worth it once the map outgrows memory, not for frame rate now.
+- **NPC tiers.** Wired: townsfolk are plain records stepped once a game minute, and only those within 50 m of a player get a
+  body, at most 50. Those bodies already have draw distances, slower far ticks and reduced animation.
+- **Dungeons and buildings.** No ticks, and dormant on the network.
+- **Niagara.** The map's only placed effect is chimney smoke on five houses.
+- **Texture streaming.** On. The pool size decides sharpness and memory, not frame rate.
+
+### Settings
+
+`Project Settings > DarkAge Performance`: sleep and wake distances, network rates, scenery draw, detail and wind distances,
+grass shadows, sun step, minimap rates. Other knobs stay where they were: townsfolk under `DarkAge Simulation > NPC Bodies >
+Performance`, animal drawing and its lowest detail level under `DarkAge Wildlife > Performance`, anti-aliasing and
+`Screen Percentage` under `Rendering`. A resolution scale a player has chosen replaces
+the default screen percentage.
+
+### How to measure
+
+1. Play Sundered Reach in a standalone window at 1080p, on Epic. Let it settle for a minute.
+2. `stat unit` and `stat gpu`. Note Frame, Game, Draw and GPU at the overlook, in the town square and in open woods.
+3. `da.Perf.Enabled 0`, wait ten seconds, note them again, then `da.Perf.Enabled 1`. (The network rates and the minimap's
+   lighting only change for things spawned afterwards.)
+4. For finding 1, compare `r.ScreenPercentage 100` with `r.ScreenPercentage 70`, and `r.AntiAliasingMethod 0` with `4`.
+5. `da.Perf.Report` logs how many enemies are awake; away from camps nearly all should be asleep.
+
+| Place | Frame / Game / Draw / GPU, off | Frame / Game / Draw / GPU, on |
+|-------|--------------------------------|-------------------------------|
+| Overlook | not measured | not measured |
+| Town square | not measured | not measured |
+| Woods | not measured | not measured |
+
+The rest of this page is the original design, not a description of the code.
+
+---
+
 ## 🎯 Performance Targets
 
 ### Frame Budget (60 FPS = 16.67ms)

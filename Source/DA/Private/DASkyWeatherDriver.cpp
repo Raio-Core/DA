@@ -7,6 +7,7 @@
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Performance/DAPerformanceSettings.h"
 #include "World/DAWorldEnvironment.h"
 
 ADASkyWeatherDriver::ADASkyWeatherDriver()
@@ -92,7 +93,9 @@ void ADASkyWeatherDriver::Tick(float DeltaSeconds)
 					LightComp->SetMobility(EComponentMobility::Movable);
 				}
 				const FRotator TargetRot = LightDir.Rotation();
-				if (!Light->GetActorRotation().Equals(TargetRot, 0.01f))
+				// Every turn of the light redraws all of its shadows, so it moves in small steps, not every frame.
+				const float Step = FDAPerformanceRules::IsEnabled() ? GetDefault<UDAPerformanceSettings>()->Sun.StepDegrees : 0.f;
+				if (FDAPerformanceRules::ShouldTurnSun(Light->GetActorRotation(), TargetRot, Step))
 				{
 					Light->SetActorRotation(TargetRot);
 				}
