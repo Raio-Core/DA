@@ -6,6 +6,10 @@
 #include "DANpcTypes.h"
 
 struct FDANamingProfile;
+struct FDANpcGridTime;
+struct FDANpcRoutine;
+struct FDANpcRoutineRules;
+struct FDAWorldTimeRules;
 class FDAItemCatalog;
 class FDANpcArchetypeSource;
 class UDANpcArchetype;
@@ -29,6 +33,12 @@ struct FDANpcSimContext
 	const TArray<FDANamingProfile>* NamingOverrides = nullptr;
 	/** World-clock seconds at sim time 0 past midnight of day 0 (the calendar's start hour and day). For shift hours. */
 	double CalendarOffsetSeconds = 0.0;
+	/** Daily routines. Null or disabled = needs and shift hours alone decide. */
+	const FDANpcRoutineRules* Routines = nullptr;
+	/** Routines given to single NPCs in play, by NPC ID. */
+	const TMap<int64, FName>* RoutineOverrides = nullptr;
+	/** The calendar and sun the routines' hours follow. Null = the sun rises and sets at the same hours all year. */
+	const FDAWorldTimeRules* WorldTime = nullptr;
 
 	/** World-clock hour of day (0 up to 24) at a sim time. */
 	float HourAt(double SimTimeSeconds) const
@@ -141,8 +151,14 @@ public:
 private:
 	FDANpcRecord* FindMutableNpc(FDANpcId Id);
 
-	void StepNpc(const FDANpcSimContext& Context, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, double Dt, TArray<FDANpcEvent>* OutEvents);
-	void DecayNeeds(FDANpcRecord& Npc, const UDANpcArchetype& Archetype, double Dt) const;
+	/** GridTime is null when routines are off. */
+	void StepNpc(const FDANpcSimContext& Context, const FDANpcGridTime* GridTime, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, double Dt, TArray<FDANpcEvent>* OutEvents);
+	/** Sets Npc.Activity for this hour and ends whatever it was doing that the hour has no place for. Crafts are left to finish. */
+	void FollowRoutine(const FDANpcRoutineRules& Rules, const FDANpcRoutine& Routine, const FDANpcGridTime& GridTime, FDANpcRecord& Npc,
+		const UDANpcArchetype& Archetype, TArray<FDANpcEvent>* OutEvents) const;
+	/** A mealtime: eats something it holds if that fits, before it is really hungry. */
+	void EatMeal(const FDANpcRoutineRules& Rules, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, TArray<FDANpcEvent>* OutEvents) const;
+	void DecayNeeds(const FDANpcSimContext& Context, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, double Dt) const;
 	void ProgressAction(const FDANpcSimContext& Context, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, double Dt, TArray<FDANpcEvent>* OutEvents) const;
 	void TryEat(const FDANpcSimContext& Context, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, TArray<FDANpcEvent>* OutEvents) const;
 	void ChooseAction(const FDANpcSimContext& Context, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, TArray<FDANpcEvent>* OutEvents) const;

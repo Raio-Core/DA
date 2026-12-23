@@ -34,7 +34,7 @@ TMap<FName, FDATownCensus> FDATownCensusTaker::CountAll(const FDANpcSimulation& 
 		FVector WorkSite;
 		FName SiteKey;
 		const bool bFarmedToday = Farms && Farms->GetRecentWorkSite(Npc.Id, Farms->GetSimTimeSeconds(), 24.0, WorkSite, SiteKey);
-		Resident.bIdle = Npc.Action == EDANpcAction::Idle && !bFarmedToday;
+		Resident.bIdle = Npc.IsFreeForJobs() && !bFarmedToday; // Someone at the midday meal is not out of work.
 		if (const UDANpcArchetype* Archetype = Archetypes.FindArchetype(Npc.ArchetypeId))
 		{
 			Resident.FoodPerDay = FMath::Max(0.f, Archetype->Hunger.DecayPerSimHour) * 24.0;

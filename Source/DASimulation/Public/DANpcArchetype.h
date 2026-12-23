@@ -359,6 +359,13 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Work", meta = (EditCondition = "bWorksShifts", ClampMin = "0.1", UIMax = "8.0", Units = "Hours"))
 	float ShiftBlockSimHours = 2.f;
 
+	/**
+	 * A routine from Project Settings > DarkAge NPCs for every NPC of this kind. None = the preset for their faction and
+	 * trade. While a routine is followed, the shift hours above are hours on its sun-hour grid.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Routine")
+	FName RoutineId;
+
 	/** True if a world-clock hour (0..24) falls in this archetype's shift. */
 	bool IsShiftHour(float Hour) const;
 

@@ -157,6 +157,26 @@ bool FDAWorldYearFoundedTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldYearRoutinesTest, "DA.Simulation.WorldYear.RoutinesFeedTheWorldForAYear", DALivelihoodTests::Flags)
+bool FDAWorldYearRoutinesTest::RunTest(const FString& Parameters)
+{
+	// The same year with everyone sleeping at night, stopping for meals and going to feasts, as the server runs it. The
+	// fields must still be worked enough to feed everyone. If this fails and the year above passes, give the Farmhand
+	// routine more Work hours or lower SunFollow (DANpcRoutine.cpp, MakeDefaults).
+	TArray<DAWorldYear::FSite> Sites;
+	if (!DAWorldYearTests::LoadSitesOrFail(*this, Sites))
+	{
+		return false;
+	}
+	DAWorldYear::FConfig Config;
+	Config.bRoutines = true;
+	const DAWorldYear::FYearResult Result = DAWorldYear::RunYear(Config, Sites);
+	AddInfo(Result.Describe());
+	DAWorldYearTests::CheckConservation(*this, Result);
+	DAWorldYearTests::CheckSurvival(*this, Result, DAWorldYearTests::FSurvivalRules());
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldYearDeterminismTest, "DA.Simulation.WorldYear.YearIsDeterministic", DALivelihoodTests::Flags)
 bool FDAWorldYearDeterminismTest::RunTest(const FString& Parameters)
 {

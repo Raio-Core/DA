@@ -20,6 +20,12 @@ enum class EDANpcBodyErrand : uint8
 	Market,
 	/** Idle: strolls between random points around the settlement's gathering area, pausing at each. */
 	Wander,
+	/** Their routine has them eating or drinking at the tavern. */
+	Tavern,
+	/** Their routine or a service has them at prayer. */
+	Pray,
+	/** At a town event. */
+	Festival,
 };
 
 /**
@@ -52,6 +58,31 @@ struct DASIMULATION_API FDANpcRegionPlaces
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC Places", meta = (ClampMin = "0.0", Units = "cm"))
 	float WanderRadius = 2500.f;
 
+	// A radius of 0 means the place was not set: the market square stands in for it.
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC Places")
+	FVector TavernCentre = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC Places", meta = (ClampMin = "0.0", Units = "cm"))
+	float TavernRadius = 0.f;
+
+	/** The chapel, shrine or standing stone people pray at. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC Places")
+	FVector PrayerCentre = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC Places", meta = (ClampMin = "0.0", Units = "cm"))
+	float PrayerRadius = 0.f;
+
+	/** Where the town gathers for feasts. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC Places")
+	FVector FestivalCentre = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC Places", meta = (ClampMin = "0.0", Units = "cm"))
+	float FestivalRadius = 0.f;
+
+	/** Centre and radius of an errand people gather for (Market, Tavern, Pray, Festival). False for the others. */
+	bool GetGathering(EDANpcBodyErrand Errand, FVector& OutCentre, float& OutRadius) const;
+
 	/** Places for a region nobody registered: everything happens around the NPC's home. */
 	static FDANpcRegionPlaces AroundHome(const FVector& Home, float Radius);
 };
@@ -64,6 +95,9 @@ struct DASIMULATION_API FDANpcBodyErrands
 	 * time moves on) wins over idling but not over resting or working, which the simulation is actually spending time on.
 	 */
 	static EDANpcBodyErrand Choose(EDANpcAction Action, bool bVisitingMarket);
+
+	/** The same for an NPC on a daily routine: an idle one goes where its activity is. None = as above. */
+	static EDANpcBodyErrand Choose(EDANpcAction Action, EDANpcRoutineActivity Activity, bool bVisitingMarket);
 
 	/** A point in the disc of Radius around Centre (Z kept), the same for the same Seed and Salt. */
 	static FVector PointInDisc(const FVector& Centre, float Radius, uint64 Seed, uint64 Salt);

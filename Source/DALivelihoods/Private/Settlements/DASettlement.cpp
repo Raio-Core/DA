@@ -108,6 +108,12 @@ void ADASettlement::BeginPlay()
 			Places.WorkRadius = WorkAreaRadius;
 			Places.MarketCentre = Xf.TransformPosition(MarketArea);
 			Places.MarketRadius = MarketAreaRadius;
+			Places.TavernCentre = Xf.TransformPosition(TavernArea);
+			Places.TavernRadius = TavernAreaRadius;
+			Places.PrayerCentre = Xf.TransformPosition(PrayerArea);
+			Places.PrayerRadius = PrayerAreaRadius;
+			Places.FestivalCentre = Xf.TransformPosition(FestivalArea);
+			Places.FestivalRadius = FestivalAreaRadius;
 			Places.WanderCentre = GetActorLocation();
 			Places.WanderRadius = Radius * WanderRadiusFraction;
 			Bodies->SetRegionPlaces(Region, Places);
@@ -205,6 +211,7 @@ int32 ADASettlement::SeedIfEmpty(bool bEvenIfFounded)
 		{
 			FDANpcSpawnParams Params;
 			Params.ArchetypeId = ArchetypeId;
+			Params.RoutineId = Entry.RoutineId;
 			Params.HomeRegion = Region;
 			Params.HomeLocation = Homes.IsValidIndex(HomeIndex) ? Homes[HomeIndex] : GetActorLocation();
 			++HomeIndex;

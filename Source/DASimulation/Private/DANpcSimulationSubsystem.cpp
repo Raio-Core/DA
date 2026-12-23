@@ -4,6 +4,7 @@
 #include "DANpcArchetypePresets.h"
 #include "DANpcArchetype.h"
 #include "DANpcPersistence.h"
+#include "DANpcRoutineSettings.h"
 #include "DANpcSharing.h"
 #include "DANpcTrader.h"
 #include "DANpcNaming.h"
@@ -149,6 +150,41 @@ void UDANpcSimulationSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	else if (bNpcTrading)
 	{
 		UE_LOG(LogDASimulation, Warning, TEXT("NPC trading is on but saving is not running: NPC orders would be lost on restart."));
+	}
+	// Routines given to single NPCs. Apart from the NPC records, so old saves load unchanged.
+	if (UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(this))
+	{
+		TWeakObjectPtr<UDANpcSimulationSubsystem> WeakThis(this);
+		Persistence->RegisterWorldSection(DANpcRoutinePersistence::SectionId, DANpcRoutinePersistence::SectionVersion,
+			[WeakThis](TArray<uint8>& OutData)
+			{
+				const UDANpcSimulationSubsystem* Self = WeakThis.Get();
+				if (!Self)
+				{
+					return false;
+				}
+				// The dead need no routine.
+				TMap<int64, FName> Living;
+				for (const TPair<int64, FName>& Pair : Self->RoutineOverrides)
+				{
+					const FDANpcRecord* Npc = Self->Simulation.FindNpc(FDANpcId(Pair.Key));
+					if (Npc && Npc->IsAlive())
+					{
+						Living.Add(Pair.Key, Pair.Value);
+					}
+				}
+				DANpcRoutinePersistence::Write(Living, OutData);
+				return true;
+			},
+			[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+			{
+				UDANpcSimulationSubsystem* Self = WeakThis.Get();
+				return Self && DANpcRoutinePersistence::Read(SavedVersion, Data, Self->RoutineOverrides, OutError);
+			});
+	}
+	for (const FString& Problem : GetDefault<UDANpcRoutineSettings>()->Routines.FindProblems())
+	{
+		UE_LOG(LogDASimulation, Warning, TEXT("Project Settings > DarkAge NPCs: %s."), *Problem);
 	}
 	// Which person number each player is to NPC memory. Saved beside the NPC records, so a grudge outlives a restart.
 	if (UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(this))
@@ -322,7 +358,52 @@ FDANpcId UDANpcSimulationSubsystem::AddNpc(const FDANpcSpawnParams& Params)
 		return FDANpcId();
 	}
 	const DANpcSimulationSubsystemPrivate::FSubsystemArchetypes ArchetypeSource(*this);
-	return Simulation.AddNpc(MakeContext(*Catalog, ArchetypeSource), Params);
+	const FDANpcId Id = Simulation.AddNpc(MakeContext(*Catalog, ArchetypeSource), Params);
+	if (Id.IsValid() && !Params.RoutineId.IsNone() && !SetNpcRoutine(Id, Params.RoutineId))
+	{
+		UE_LOG(LogDASimulation, Warning, TEXT("AddNpc: no routine '%s' in Project Settings > DarkAge NPCs; NPC %lld keeps the usual one."),
+			*Params.RoutineId.ToString(), Id.Value);
+	}
+	return Id;
+}
+
+bool UDANpcSimulationSubsystem::SetNpcRoutine(FDANpcId Id, FName RoutineId)
+{
+	const FDANpcRecord* Npc = bRunning ? Simulation.FindNpc(Id) : nullptr;
+	if (!Npc || !Npc->IsAlive())
+	{
+		return false;
+	}
+	if (RoutineId.IsNone())
+	{
+		RoutineOverrides.Remove(Id.Value);
+		return true;
+	}
+	if (!GetDefault<UDANpcRoutineSettings>()->Routines.FindById(RoutineId))
+	{
+		return false;
+	}
+	RoutineOverrides.Add(Id.Value, RoutineId);
+	return true;
+}
+
+FName UDANpcSimulationSubsystem::GetNpcRoutine(FDANpcId Id) const
+{
+	const FDANpcRecord* Npc = bRunning ? Simulation.FindNpc(Id) : nullptr;
+	const UDANpcArchetype* Archetype = Npc && Npc->IsAlive() ? FindArchetype(Npc->ArchetypeId) : nullptr;
+	const FDANpcRoutineRules& Rules = GetDefault<UDANpcRoutineSettings>()->Routines;
+	if (!Archetype || !Rules.bEnabled)
+	{
+		return NAME_None;
+	}
+	const FDANpcRoutine* Routine = Rules.FindRoutine(*Npc, *Archetype, RoutineOverrides.FindRef(Id.Value));
+	return Routine ? Routine->RoutineId : FName();
+}
+
+EDANpcRoutineActivity UDANpcSimulationSubsystem::GetNpcActivity(FDANpcId Id) const
+{
+	const FDANpcRecord* Npc = bRunning ? Simulation.FindNpc(Id) : nullptr;
+	return Npc ? Npc->Activity : EDANpcRoutineActivity::None;
 }
 
 void UDANpcSimulationSubsystem::SetWorldClockOffset(double OffsetSeconds)
@@ -348,6 +429,10 @@ FDANpcSimContext UDANpcSimulationSubsystem::MakeContext(const FDAItemCatalog& Ca
 	Context.NamingOverrides = &NamingOverrides;
 	// The world clock's hour, not the simulation's own: one clock for the sun and the NPCs' day.
 	Context.CalendarOffsetSeconds = GetDefault<UDAWorldEnvironmentSettings>()->Time.ToCalendarSeconds(0.0) + WorldClockOffsetSeconds;
+	// The live settings, so a routine edited while playing in the editor is followed from the next step.
+	Context.Routines = &GetDefault<UDANpcRoutineSettings>()->Routines;
+	Context.RoutineOverrides = &RoutineOverrides;
+	Context.WorldTime = &GetDefault<UDAWorldEnvironmentSettings>()->Time;
 	return Context;
 }
 
@@ -524,10 +609,11 @@ namespace DANpcSimulationSubsystemPrivate
 		UE_LOG(LogDASimulation, Display, TEXT("Sim time %.0f s, %d NPCs (%d alive)."), Sim->GetSimTimeSeconds(), Sim->NumNpcs(), Sim->NumAliveNpcs());
 		for (const FDANpcRecord& Npc : Sim->GetSimulation().GetNpcs())
 		{
-			UE_LOG(LogDASimulation, Display, TEXT("  #%lld %s [%s] %s  hunger %.2f rest %.2f safety %.2f  %s %s"),
+			UE_LOG(LogDASimulation, Display, TEXT("  #%lld %s [%s] %s  hunger %.2f rest %.2f safety %.2f  %s %s  routine %s: %s"),
 				Npc.Id.Value, *Npc.DisplayName, *Npc.ArchetypeId.ToString(), Npc.bAlive ? TEXT("alive") : TEXT("DEAD"),
 				Npc.Needs.Hunger, Npc.Needs.Rest, Npc.Needs.Safety,
-				*UEnum::GetValueAsString(Npc.Action), *Npc.CurrentRecipeId.ToString());
+				*UEnum::GetValueAsString(Npc.Action), *Npc.CurrentRecipeId.ToString(),
+				*Sim->GetNpcRoutine(Npc.Id).ToString(), *UEnum::GetValueAsString(Npc.Activity));
 			for (const FDAInventorySlot& Slot : Npc.Inventory.Slots)
 			{
 				if (!Slot.IsEmpty())
@@ -577,6 +663,24 @@ namespace DANpcSimulationSubsystemPrivate
 			bKilled = Sim->KillNpc(Id);
 		}
 		UE_LOG(LogDASimulation, Display, TEXT("Kill %lld -> %s"), Id.Value, bKilled ? TEXT("dead") : TEXT("refused"));
+	}
+
+	void RoutineCommand(const TArray<FString>& Args, UWorld* World)
+	{
+		UDANpcSimulationSubsystem* Sim = FindRunningSimulation(World);
+		if (!Sim || Args.IsEmpty())
+		{
+			UE_LOG(LogDASimulation, Display, TEXT("Usage: DA.Sim.Routine <NpcId> [RoutineId | None]"));
+			return;
+		}
+		const FDANpcId Id(FCString::Atoi64(*Args[0]));
+		if (Args.Num() > 1 && !Sim->SetNpcRoutine(Id, FName(*Args[1])))
+		{
+			UE_LOG(LogDASimulation, Warning, TEXT("Refused: no living NPC %lld, or no routine %s."), Id.Value, *Args[1]);
+			return;
+		}
+		UE_LOG(LogDASimulation, Display, TEXT("NPC %lld: routine %s, now %s"), Id.Value, *Sim->GetNpcRoutine(Id).ToString(),
+			*UEnum::GetValueAsString(Sim->GetNpcActivity(Id)));
 	}
 
 	FString DescribePerson(const FDAPersonRef& Person, bool bKnown)
@@ -656,6 +760,10 @@ namespace DANpcSimulationSubsystemPrivate
 	FAutoConsoleCommandWithWorldAndArgs KillCommand(
 		TEXT("DA.Sim.Kill"), TEXT("DA.Sim.Kill <NpcId> [KillerPlayerId]: kills a simulated NPC permanently, optionally by a player, seen by neighbours."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&KillNpcCommand), ECVF_Cheat);
+
+	FAutoConsoleCommandWithWorldAndArgs RoutineConsoleCommand(
+		TEXT("DA.Sim.Routine"), TEXT("DA.Sim.Routine <NpcId> [RoutineId | None]: shows or sets an NPC's daily routine."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&RoutineCommand), ECVF_Cheat);
 
 	FAutoConsoleCommandWithWorldAndArgs MemoriesCommand(
 		TEXT("DA.Sim.Memories"), TEXT("DA.Sim.Memories <NpcId>: logs an NPC's family and memories."),

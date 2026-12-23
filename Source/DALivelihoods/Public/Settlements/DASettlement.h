@@ -23,6 +23,10 @@ struct DALIVELIHOODS_API FDASettlementRole
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement", meta = (ClampMin = "0", UIMax = "30"))
 	int32 Count = 1;
+
+	/** A routine from Project Settings > DarkAge NPCs for these founders. None = the preset for their faction and trade. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement")
+	FName RoutineId;
 };
 
 /** Plans where a settlement's founders live. Pure and seeded, for tests. */
@@ -129,6 +133,27 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (ClampMin = "0.0", Units = "cm"))
 	float MarketAreaRadius = 700.f;
+
+	/** The tavern, relative to the settlement. People eat and drink here in the evening. Radius 0 = use the market square. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (MakeEditWidget = "true"))
+	FVector TavernArea = FVector(0.f, 900.f, 0.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (ClampMin = "0.0", Units = "cm"))
+	float TavernAreaRadius = 350.f;
+
+	/** The chapel, shrine or stone people pray at, relative to the settlement. Radius 0 = use the market square. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (MakeEditWidget = "true"))
+	FVector PrayerArea = FVector(-900.f, 0.f, 0.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (ClampMin = "0.0", Units = "cm"))
+	float PrayerAreaRadius = 400.f;
+
+	/** Where the town holds its feasts, relative to the settlement. Radius 0 = use the market square. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (MakeEditWidget = "true"))
+	FVector FestivalArea = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (ClampMin = "0.0", Units = "cm"))
+	float FestivalAreaRadius = 900.f;
 
 	/** Idle people stroll anywhere within this share of Radius around the settlement centre. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (ClampMin = "0.0", ClampMax = "1.5"))

@@ -543,6 +543,78 @@
         "Yaw": 0,
         "Roll": 0
       }
+    },
+    {
+      "Errand": "Tavern",
+      "Weight": 1,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_01_Low_Key_Loop.Convo_01_Low_Key_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_11_Listening_Loop.Convo_11_Listening_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC"
+      ]
+    },
+    {
+      "Errand": "Tavern",
+      "Weight": 2,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_11_Listening_Loop.Convo_11_Listening_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC"
+      ],
+      "Prop": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01ClayCup01.SM_MKA01ClayCup01",
+      "Socket": "hand_r",
+      "PropLocation": {
+        "X": -14.5,
+        "Y": 5,
+        "Z": 0
+      },
+      "PropRotation": {
+        "Pitch": -90,
+        "Yaw": 0,
+        "Roll": 0
+      }
+    },
+    {
+      "Errand": "Festival",
+      "Weight": 3,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_01_Low_Key_Loop.Convo_01_Low_Key_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_11_Listening_Loop.Convo_11_Listening_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC"
+      ]
+    },
+    {
+      "Errand": "Festival",
+      "Weight": 1,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Conversations/Root_Motion/Convo_11_Listening_Loop.Convo_11_Listening_Loop",
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC"
+      ],
+      "Prop": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01ClayCup01.SM_MKA01ClayCup01",
+      "Socket": "hand_r",
+      "PropLocation": {
+        "X": -14.5,
+        "Y": 5,
+        "Z": 0
+      },
+      "PropRotation": {
+        "Pitch": -90,
+        "Yaw": 0,
+        "Roll": 0
+      }
+    },
+    {
+      "Errand": "Pray",
+      "Weight": 2,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Crouch_Idle_V2_IPC.MOB1_Crouch_Idle_V2_IPC"
+      ]
+    },
+    {
+      "Errand": "Pray",
+      "Weight": 1,
+      "Clips": [
+        "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC"
+      ]
     }
   ]
 }
