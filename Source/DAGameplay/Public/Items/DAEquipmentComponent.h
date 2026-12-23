@@ -75,6 +75,13 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Equipment")
 	FName GetWieldedWeaponItem() const;
 
+	/**
+	 * The slot holding the shield a raised guard uses: the first off-hand item tagged Item.Gear.Shield among the slots
+	 * that grant stats. INDEX_NONE = no shield. A broken shield still counts here; ask GetSlotDurability.
+	 */
+	UFUNCTION(BlueprintPure, Category = "Equipment")
+	int32 GetShieldSlot() const;
+
 	/** Server: items in Tether slots, which death-drop rules must never take in any zone tier. */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Equipment")
 	TArray<FName> GetProtectedItems() const;

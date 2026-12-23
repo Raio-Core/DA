@@ -33,13 +33,15 @@ namespace DAUIHudLogic
 		PostureBroken,
 		/** Own attack was just parried. */
 		Staggered,
+		/** Own guard just gave way: out of stamina, or the shield broke. */
+		GuardBroken,
 		Parrying,
 		Blocking,
 		Healing,
 		Invulnerable,
 	};
 
-	/** Priority: Dead > Downed > PostureBroken > Staggered > Parrying > Blocking > Healing > Invulnerable > Ready. */
+	/** Priority: Dead > Downed > PostureBroken > Staggered > GuardBroken > Parrying > Blocking > Healing > Invulnerable > Ready. */
 	DAUI_API ECombatStatus ResolveCombatStatus(
 		bool bDead,
 		bool bDowned,
@@ -48,7 +50,8 @@ namespace DAUIHudLogic
 		bool bBlocking,
 		bool bHealing,
 		bool bInvulnerable,
-		bool bStaggered = false);
+		bool bStaggered = false,
+		bool bGuardBroken = false);
 
 	DAUI_API FText CombatStatusText(ECombatStatus Status);
 	DAUI_API FLinearColor CombatStatusColor(ECombatStatus Status);

@@ -13,6 +13,7 @@
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
 #include "Items/DAEquipmentTags.h"
+#include "Items/DAItemTags.h"
 #include "Items/DAWeaponTypes.h"
 #include "Net/UnrealNetwork.h"
 
@@ -493,6 +494,27 @@ FName UDAEquipmentComponent::GetWieldedWeaponItem() const
 		}
 	}
 	return NAME_None;
+}
+
+int32 UDAEquipmentComponent::GetShieldSlot() const
+{
+	const FDAItemCatalog* Catalog = GetCatalog();
+	if (!Catalog || Equipment.NumSlots() == 0)
+	{
+		return INDEX_NONE;
+	}
+	TArray<bool> Active;
+	Equipment.GetStatActiveSlots(*Catalog, GetLayout(), Active);
+	for (int32 Index = 0; Index < Equipment.NumSlots(); ++Index)
+	{
+		const FName ItemId = Active.IsValidIndex(Index) && Active[Index] ? Equipment.GetItem(Index) : NAME_None;
+		const UDAItemDefinition* Def = ItemId.IsNone() ? nullptr : Catalog->FindItemDefinition(ItemId);
+		if (Def && Def->ItemTags.HasTag(DAItemTags::Item_Gear_Shield) && Def->EquipSlot.MatchesTag(DAEquipmentTags::Equip_Slot_OffHand))
+		{
+			return Index;
+		}
+	}
+	return INDEX_NONE;
 }
 
 void UDAEquipmentComponent::UpdateArmourTag()

@@ -432,7 +432,8 @@ void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 			ASC->HasMatchingGameplayTag(DAGameplayTags::State_Blocking),
 			ASC->HasMatchingGameplayTag(DAGameplayTags::State_Healing),
 			ASC->HasMatchingGameplayTag(DAGameplayTags::State_Invulnerable),
-			ASC->HasMatchingGameplayTag(DAGameplayTags::State_Staggered));
+			ASC->HasMatchingGameplayTag(DAGameplayTags::State_Staggered),
+			ASC->HasMatchingGameplayTag(DAGameplayTags::State_GuardBroken));
 		CombatStatusText->SetText(DAUIHudLogic::CombatStatusText(CombatStatus));
 		CombatStatusText->SetColorAndOpacity(FSlateColor(DAUIHudLogic::CombatStatusColor(CombatStatus)));
 	}

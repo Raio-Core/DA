@@ -22,6 +22,8 @@ enum class EDACombatHitOutcome : uint8
 	Parried,
 	/** Caught on the guard: reduced damage, and the defender paid stamina and posture. */
 	Blocked,
+	/** Their stamina or shield gave out under it: the guard is down and they reel briefly. Posture held. */
+	GuardBroken,
 	/** The hit broke the defender's posture, through a guard or without one. */
 	PostureBroken,
 	/** Landed clean. */
@@ -37,6 +39,8 @@ struct DAGAMEPLAY_API FDACombatHit
 	float Damage = 0.f;
 	/** Unset = no damage type, so armour class changes nothing. */
 	TOptional<EDADamageType> DamageType;
+	/** What struck, which decides how fast it wears down a shield. Unset = no weapon class (enemies, animals). */
+	TOptional<EDAWeaponKind> WeaponKind;
 	bool bHeavy = false;
 	/** Melee attackers lose posture and stagger when parried, and only melee hits can riposte. An archer across the field does not. */
 	bool bMelee = true;

@@ -20,6 +20,12 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "Items/DAEquipmentTags.h"
+#include "Items/DAItemDefinition.h"
+#include "Items/DAItemPresets.h"
+#include "Items/DAItemTags.h"
+#include "Misc/Guid.h"
+#include "UObject/Package.h"
 #include "UObject/UnrealType.h"
 
 namespace DACombatHitTests
@@ -285,15 +291,146 @@ bool FDACombatHitBreakTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Posture drops"), FArena::Posture(Arena.Defender), 60.f);
 	TestEqual(TEXT("Not broken yet"), Breaks, 0);
 
-	// Out of stamina: the guard breaks though there is posture left.
-	Arena.Defender->SetNumericAttributeBase(UDAAttributeSet::GetStaminaAttribute(), 1.f);
+	Arena.Defender->SetNumericAttributeBase(UDAAttributeSet::GetPostureAttribute(), 5.f);
 	Arena.Defender->AddLooseGameplayTag(DAGameplayTags::State_Blocking);
-	TestTrue(TEXT("Guard broken"), Arena.Strike(1.f) == EDACombatHitOutcome::PostureBroken);
+	TestTrue(TEXT("Broken through the guard"), Arena.Strike(1.f) == EDACombatHitOutcome::PostureBroken);
 	TestEqual(TEXT("All posture gone"), FArena::Posture(Arena.Defender), 0.f);
 	TestEqual(TEXT("Broken once"), Breaks, 1);
 
 	TestTrue(TEXT("Hits still land on the stunned"), Arena.Strike(1.f) == EDACombatHitOutcome::Hit);
 	TestEqual(TEXT("without breaking again"), Breaks, 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatShieldRulesTest, "DA.Gameplay.Combat.Block.ShieldRules", DACombatHitTests::Flags)
+bool FDACombatShieldRulesTest::RunTest(const FString& Parameters)
+{
+	FDACombatTuningSettings Tuning;
+	Tuning.ShieldWearPerHit.Axe = 8.f;
+	Tuning.ShieldWearPerHit.Dagger = 0.2f;
+	Tuning.ShieldWearPerHit.Bow = 0.f;
+	Tuning.ShieldWearPerHit.Other = 3.f;
+	Tuning.HeavyShieldWearMultiplier = 2.f;
+	TestEqual(TEXT("Wear comes from the attacker's weapon"), FDACombatRules::ComputeShieldWear(EDAWeaponKind::Axe, false, Tuning), 8);
+	TestEqual(TEXT("Heavy hits wear more"), FDACombatRules::ComputeShieldWear(EDAWeaponKind::Axe, true, Tuning), 16);
+	TestEqual(TEXT("A little wear is at least one point"), FDACombatRules::ComputeShieldWear(EDAWeaponKind::Dagger, false, Tuning), 1);
+	TestEqual(TEXT("0 is none"), FDACombatRules::ComputeShieldWear(EDAWeaponKind::Bow, true, Tuning), 0);
+	TestEqual(TEXT("Enemies have no weapon class"), FDACombatRules::ComputeShieldWear(TOptional<EDAWeaponKind>(), false, Tuning), 3);
+	Tuning.bShieldsWear = false;
+	TestEqual(TEXT("Switched off, nothing wears"), FDACombatRules::ComputeShieldWear(EDAWeaponKind::Axe, true, Tuning), 0);
+
+	auto Block = [&Tuning](const FDAShieldState& Shield, float Stamina = 100.f, float Posture = 100.f)
+	{
+		return FDACombatRules::ResolveDefense(40.f, false, false, true, false, Posture, Stamina, Tuning, false, false, Shield);
+	};
+	FDAShieldState Shield;
+	Shield.bCarried = true;
+	Shield.Durability = 10;
+	Shield.WearFromHit = 4;
+
+	const FDADefenseResolution Held = Block(Shield);
+	TestEqual(TEXT("A shield absorbs its own share"), Held.FinalHealthDamage, 40.f * (1.f - Tuning.ShieldDamageMitigation));
+	TestEqual(TEXT("and wears"), Held.ShieldWear, 4);
+	TestFalse(TEXT("and holds"), Held.bGuardBroken || Held.bShieldBroken);
+
+	Shield.Durability = 3;
+	const FDADefenseResolution Shattered = Block(Shield);
+	TestTrue(TEXT("The last durability breaks shield and guard"), Shattered.bShieldBroken && Shattered.bGuardBroken);
+	TestEqual(TEXT("Wear stops at zero"), Shattered.ShieldWear, 3);
+	TestEqual(TEXT("The breaking hit lands"), Shattered.FinalHealthDamage, 40.f * (1.f - Tuning.GuardBreakDamageMitigation));
+	TestFalse(TEXT("Posture is a separate matter"), Shattered.bPostureBroken);
+
+	Shield.Durability = 0;
+	const FDADefenseResolution Useless = Block(Shield);
+	TestEqual(TEXT("A broken shield is no better than none"), Useless.FinalHealthDamage, Block(FDAShieldState()).FinalHealthDamage);
+	TestFalse(TEXT("and doesn't break again"), Useless.bGuardBroken);
+
+	Shield.bIndestructible = true;
+	const FDADefenseResolution Eternal = Block(Shield);
+	TestEqual(TEXT("An indestructible shield protects"), Eternal.FinalHealthDamage, 40.f * (1.f - Tuning.ShieldDamageMitigation));
+	TestEqual(TEXT("without wearing"), Eternal.ShieldWear, 0);
+
+	TestTrue(TEXT("Spending the last stamina breaks the guard"), Block(FDAShieldState(), Tuning.BlockStaminaCostPerHit).bGuardBroken);
+	const FDADefenseResolution Both = Block(FDAShieldState(), 1.f, 1.f);
+	TestTrue(TEXT("Broken posture takes over from a broken guard"), Both.bPostureBroken && !Both.bGuardBroken);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatGuardBreakTest, "DA.Gameplay.Combat.Block.GuardBreak", DACombatHitTests::Flags)
+bool FDACombatGuardBreakTest::RunTest(const FString& Parameters)
+{
+	using DACombatHitTests::FArena;
+	{
+		const FArena Arena;
+		Arena.Defender->SetNumericAttributeBase(UDAAttributeSet::GetStaminaAttribute(), 1.f);
+		Arena.Defender->AddLooseGameplayTag(DAGameplayTags::State_Blocking);
+		const EDACombatHitOutcome Outcome = Arena.Strike(1.f);
+		TestTrue(TEXT("Out of stamina: guard broken"), Outcome == EDACombatHitOutcome::GuardBroken);
+		TestTrue(TEXT("It counts as a landed hit"), FDACombatHits::Landed(Outcome));
+		TestTrue(TEXT("Posture is left"), FArena::Posture(Arena.Defender) > 0.f);
+		TestTrue(TEXT("The defender reels"), Arena.Defender->HasMatchingGameplayTag(DAGameplayTags::State_GuardBroken));
+		TestFalse(TEXT("but was not parried"), Arena.Defender->HasMatchingGameplayTag(DAGameplayTags::State_Staggered));
+
+		Arena.Defender->ServerBreakPosture(nullptr);
+		TestFalse(TEXT("A posture break takes its place"), Arena.Defender->HasMatchingGameplayTag(DAGameplayTags::State_GuardBroken));
+	}
+	{
+		const FArena Arena;
+		FDACombatTuningSettings Rules;
+		Rules.bGuardBreakLocksDodge = false;
+		Arena.Defender->ServerBreakGuard(Rules);
+		TestTrue(TEXT("No attacking"), Arena.Defender->HasMatchingGameplayTag(DAGameplayTags::State_Lockout_Attack));
+		TestTrue(TEXT("No guarding"), Arena.Defender->HasMatchingGameplayTag(DAGameplayTags::State_Lockout_Guard));
+		TestFalse(TEXT("A lockout switched off is not applied"), Arena.Defender->HasMatchingGameplayTag(DAGameplayTags::State_Lockout_Dodge));
+
+		Arena.Defender->ServerStaggerFromParry(Rules, nullptr);
+		TestFalse(TEXT("One stagger at a time"), Arena.Defender->HasMatchingGameplayTag(DAGameplayTags::State_GuardBroken));
+		Arena.Defender->ServerClearStagger();
+		TestFalse(TEXT("Cleared with its lockouts"), Arena.Defender->HasMatchingGameplayTag(DAGameplayTags::State_Lockout_Guard));
+
+		Rules.GuardBreakStaggerSeconds = 0.f;
+		Arena.Defender->ServerBreakGuard(Rules);
+		TestFalse(TEXT("0 seconds: the guard only drops"), Arena.Defender->HasMatchingGameplayTag(DAGameplayTags::State_GuardBroken));
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatGuardDrainTest, "DA.Gameplay.Combat.Block.HoldingDrainsStamina", DACombatHitTests::Flags)
+bool FDACombatGuardDrainTest::RunTest(const FString& Parameters)
+{
+	using DACombatHitTests::FArena;
+	const FArena Arena;
+	const float Rate = FDACombatTuningSettings::Get().GuardStaminaDrainPerSecond;
+	Arena.Defender->StepGuardDrain(1.f);
+	TestEqual(TEXT("Guard down: free"), FArena::Stamina(Arena.Defender), 100.f);
+
+	Arena.Defender->AddLooseGameplayTag(DAGameplayTags::State_Blocking);
+	Arena.Defender->StepGuardDrain(1.f);
+	TestEqual(TEXT("Guard up: a second's worth"), FArena::Stamina(Arena.Defender), 100.f - Rate);
+	TestFalse(TEXT("The guard holds"), Arena.Defender->HasMatchingGameplayTag(DAGameplayTags::State_GuardBroken));
+
+	Arena.Defender->StepGuardDrain(1000.f);
+	TestEqual(TEXT("Never below zero"), FArena::Stamina(Arena.Defender), 0.f);
+	TestEqual(TEXT("Held to exhaustion, it breaks if the settings say so"),
+		Arena.Defender->HasMatchingGameplayTag(DAGameplayTags::State_GuardBroken), FDACombatTuningSettings::Get().bHoldingToExhaustionBreaksGuard);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACombatShieldPresetsTest, "DA.Gameplay.Combat.Block.ShieldItems", DACombatHitTests::Flags)
+bool FDACombatShieldPresetsTest::RunTest(const FString& Parameters)
+{
+	UPackage* Outer = CreatePackage(*FString::Printf(TEXT("/Temp/DAShieldTest_%s"), *FGuid::NewGuid().ToString(EGuidFormats::Digits)));
+	Outer->SetFlags(RF_Transient);
+	const UDAItemDefinition* Wood = DAItemPresets::CreateItem(TEXT("Item_WoodShield"), Outer);
+	const UDAItemDefinition* Iron = DAItemPresets::CreateItem(TEXT("Item_IronShield"), Outer);
+	if (TestNotNull(TEXT("Wooden shield"), Wood) && TestNotNull(TEXT("Iron shield"), Iron))
+	{
+		TestTrue(TEXT("Both are tagged as shields"),
+			Wood->ItemTags.HasTag(DAItemTags::Item_Gear_Shield) && Iron->ItemTags.HasTag(DAItemTags::Item_Gear_Shield));
+		TestTrue(TEXT("Both go in the off hand"),
+			Wood->EquipSlot == DAEquipmentTags::Equip_Slot_OffHand && Iron->EquipSlot == DAEquipmentTags::Equip_Slot_OffHand);
+		TestTrue(TEXT("Iron lasts longer"), Iron->MaxDurability > Wood->MaxDurability);
+	}
 	return true;
 }
 
