@@ -14,6 +14,8 @@ class APawn;
 class APlayerController;
 class APlayerState;
 class UDAGuideComponent;
+struct FDAEnemyKillEvent;
+struct FDAMarketFill;
 enum class EDAGuideStep : uint8;
 
 /**
@@ -37,10 +39,16 @@ private:
 	void HandlePostLogin(AGameModeBase* GameMode, APlayerController* Controller);
 	void HandleNpcTalk(ADAPlayerState& Player, FDANpcId Npc);
 	void HandleInteracted(ADAPlayerState& Player, AActor& Target, EDAInteractResult Result);
+	void HandleSold(ADAPlayerState& Player);
+	void HandleMarketTrade(FName RegionId, const FDAMarketFill& Fill);
+	void HandleEnemyKilled(const FDAEnemyKillEvent& Kill);
 
 	/** On a timer: looks at every guided player. */
 	void CheckPlayers();
 	void CheckPlayer(ADAPlayerState& Player, UDAGuideComponent& Guide) const;
+
+	/** Looks for the first-time events nothing announces: in town, a new weapon in hand, an enemy or a dungeon in sight. */
+	void CheckEvents(const ADAPlayerState& Player, const APawn& Pawn, UDAGuideComponent& Guide) const;
 
 	/** The nearest place Step can be done by Player, or unset. */
 	TOptional<FVector> FindPlaceFor(EDAGuideStep Step, const ADAPlayerState& Player, const APawn& Pawn) const;
@@ -49,4 +57,7 @@ private:
 	FDelegateHandle PostLoginHandle;
 	FDelegateHandle TalkHandle;
 	FDelegateHandle InteractHandle;
+	FDelegateHandle SoldHandle;
+	FDelegateHandle MarketHandle;
+	FDelegateHandle KilledHandle;
 };

@@ -24,6 +24,9 @@ namespace DAUIGuideText
 	/** NpcLine, and which way to look when Where is not empty. */
 	DAUI_API FText NpcLineWithWay(EDAGuideStep Step, int32 Variant, const FText& Where);
 
+	/** Text with {Interact}, {Map} and the other EDAUIHotkey names replaced by the keys the player has bound. */
+	DAUI_API FText WithKeys(const FText& Text);
+
 	/** Only someone in the mood to help gives directions: not the grieving, hungry, wary or hostile. */
 	DAUI_API bool WouldHelp(EDANpcGreeting Greeting);
 

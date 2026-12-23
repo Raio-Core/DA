@@ -28,6 +28,7 @@ FKey UDAUIUserPrefs::DefaultHotkey(EDAUIHotkey Which)
 	case EDAUIHotkey::Bounties:  return EKeys::J;
 	case EDAUIHotkey::Quests:    return EKeys::L;
 	case EDAUIHotkey::Hirelings: return EKeys::H;
+	case EDAUIHotkey::DismissHint: return EKeys::BackSpace;
 	default:                     return EKeys::Invalid;
 	}
 }
@@ -43,6 +44,7 @@ FText UDAUIUserPrefs::HotkeyName(EDAUIHotkey Which)
 	case EDAUIHotkey::Bounties:  return LOCTEXT("Bounties", "Bounties");
 	case EDAUIHotkey::Quests:    return LOCTEXT("Quests", "Quest log");
 	case EDAUIHotkey::Hirelings: return LOCTEXT("Hirelings", "Hirelings");
+	case EDAUIHotkey::DismissHint: return LOCTEXT("DismissHint", "Put a hint away");
 	default:                     return FText::GetEmpty();
 	}
 }

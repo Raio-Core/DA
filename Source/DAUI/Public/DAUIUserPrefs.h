@@ -18,6 +18,8 @@ enum class EDAUIHotkey : uint8
 	Bounties,
 	Quests,
 	Hirelings,
+	/** Puts away the hint on the HUD. */
+	DismissHint,
 	Count UMETA(Hidden),
 };
 

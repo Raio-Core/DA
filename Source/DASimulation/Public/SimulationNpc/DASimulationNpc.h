@@ -68,6 +68,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
 	FText GetTitle() const { return Title; }
 
+	/** Their trade ("Cook", "Soldier"), or the archetype's name for one not made from the code presets. Replicated. */
+	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
+	FName GetTradeRole() const { return LookRole; }
+
 	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
 	bool IsDead() const { return bDead; }
 

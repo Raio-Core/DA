@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "Engine/NetSerialization.h"
+#include "Guide/DAGuideHints.h"
 #include "Guide/DAGuideLogic.h"
 #include "Items/DAItemTypes.h"
 #include "DAGuideComponent.generated.h"
@@ -37,6 +38,15 @@ public:
 	/** Where the current step can be done. False when there is nothing near enough to point at. */
 	bool GetPointer(FVector& OutLocation) const;
 
+	/** What has happened to them already: bit N = EDAGuideEvent N. */
+	uint16 GetEvents() const { return Events; }
+
+	/** Events nothing on this map can cause, so nobody sends the player looking. */
+	uint16 GetUnreachable() const { return Unreachable; }
+
+	/** Owning client: the events that happened since the last call, oldest first. Each is handed out once, ever. */
+	TArray<EDAGuideEvent> TakeNewEvents();
+
 	// ---- Client request ----
 
 	/**
@@ -48,8 +58,12 @@ public:
 	// ---- Server only, C++ only: used by UDAGuideSubsystem ----
 
 	void ServerStart(ADAPlayerState& Player);
-	void ServerRestore(uint8 SavedProgress);
+	void ServerRestore(uint8 SavedProgress, uint16 SavedEvents);
 	void ServerMarkDone(EDAGuideStep Step);
+
+	/** Records Event and tells the owner, the first time only. Ignored until the player's save has loaded. */
+	void ServerNoteEvent(EDAGuideEvent Event);
+	void ServerSetUnreachable(uint16 InUnreachable) { Unreachable = InUnreachable; }
 	void ServerSetGuiding(bool bInGuiding) { bGuiding = bInGuiding; }
 	void ServerSetPointer(const TOptional<FVector>& Location);
 
@@ -57,9 +71,15 @@ public:
 	TOptional<FVector> WokeAt;
 	bool bWokeInTown = false;
 
+	/** The weapon in hand when first seen this session. Not replicated. */
+	TOptional<FName> FirstWeapon;
+
 private:
 	UFUNCTION(Server, Reliable)
 	void Server_NoteShopVisit(AActor* Merchant);
+
+	UFUNCTION(Client, Reliable)
+	void Client_EventHappened(EDAGuideEvent Event);
 
 	UFUNCTION()
 	void HandleCraftFinished(FName RecipeId, EDAInventoryResult Result);
@@ -67,6 +87,15 @@ private:
 	/** Bit N = EDAGuideStep N done. */
 	UPROPERTY(Replicated)
 	uint8 Progress = 0;
+
+	UPROPERTY(Replicated)
+	uint16 Events = 0;
+
+	UPROPERTY(Replicated)
+	uint16 Unreachable = 0;
+
+	/** Owning client: told by the server, not taken yet. */
+	TArray<EDAGuideEvent> NewEvents;
 
 	UPROPERTY(Replicated)
 	bool bGuiding = false;

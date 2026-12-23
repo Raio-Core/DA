@@ -14,6 +14,7 @@ the components' ID-only `Request*` calls; the server decides everything.
 | M | Map |
 | J | Bounties |
 | H | Hirelings |
+| Backspace | Puts away the hint on the HUD |
 | Esc | Closes the talk window or the open screen; opens Settings when nothing is open (not rebindable) |
 
 Keys are polled from `UDAUIUserPrefs` every frame (`UDAUISubsystem::PollHotkeys`), so a rebind works at once and the
