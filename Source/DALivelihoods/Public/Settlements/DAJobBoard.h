@@ -25,6 +25,11 @@ class DALIVELIHOODS_API ADAJobBoard : public AActor, public IDAInteractable
 public:
 	ADAJobBoard();
 
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	/** Server/populator setup before FinishSpawning. Clients have no settlements made at runtime to look it up from. */
+	void SetRegion(FName InRegion) { Region = InRegion; }
+
 	UFUNCTION(BlueprintPure, Category = "Job Board")
 	FName GetBoardRegion() const;
 
@@ -36,6 +41,6 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Job Board")
 	TObjectPtr<UStaticMeshComponent> Mesh;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Job Board")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Replicated, Category = "Job Board")
 	FName Region;
 };

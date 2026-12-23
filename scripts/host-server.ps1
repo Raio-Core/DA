@@ -6,13 +6,16 @@ param(
     [switch]$Once
 )
 
+. (Join-Path $PSScriptRoot "server-common.ps1")
+
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $ProjectFile = Join-Path $ProjectRoot "DA.uproject"
 $LogDir = Join-Path $ProjectRoot "Saved\Logs"
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
 $ServerExe = if ($UseStandaloneServer) {
-    Join-Path $ProjectRoot "Binaries\Win64\DAServer.exe"
+    # Built by package-server.ps1 (needs a source-built engine, see Docs/Dedicated-Server.md).
+    Get-DAPackagedExe $ProjectRoot "Server"
 } else {
     Join-Path $EngineDir "Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
 }
@@ -22,15 +25,16 @@ if (-not (Test-Path $ServerExe)) {
     exit 1
 }
 
+$MapPath = Resolve-DAMap $Map
 Write-Host "[DarkAge 24/7 Server] Map=$Map Port=$Port Binary=$ServerExe"
 
 while ($true) {
     $Stamp = Get-Date -Format "yyyyMMdd_HHmmss"
-    $LogFile = Join-Path $LogDir "Server_${Map}_${Stamp}.log"
+    $LogFile = Join-Path $LogDir "Server_$(Split-Path -Leaf $MapPath)_${Stamp}.log"
     $Args = if ($UseStandaloneServer) {
-        @($Map, "-log", "-port=$Port", "-unattended", "-NullRHI", "-nosound", "-abslog=$LogFile")
+        @($MapPath, "-log", "-port=$Port", "-unattended", "-NullRHI", "-nosound", "-abslog=`"$LogFile`"")
     } else {
-        @("`"$ProjectFile`"", $Map, "-server", "-log", "-port=$Port", "-unattended", "-NullRHI", "-nosound", "-abslog=$LogFile")
+        @("`"$ProjectFile`"", $MapPath, "-server", "-log", "-port=$Port", "-unattended", "-NullRHI", "-nosound", "-abslog=`"$LogFile`"")
     }
 
     Write-Host "[$Stamp] Starting DarkAge dedicated server -> $LogFile"

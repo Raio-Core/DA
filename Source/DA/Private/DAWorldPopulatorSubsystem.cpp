@@ -19,6 +19,7 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Settlements/DAJobBoard.h"
 #include "Settlements/DASettlement.h"
 #include "Zones/DAZoneRiskVolume.h"
 
@@ -71,6 +72,10 @@ void UDAWorldPopulatorSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		if (FFileHelper::LoadFileToString(JsonText, *SitesPath) && ParseSitesJson(JsonText, Sites))
 		{
 			PopulateSunderedReach(InWorld, Sites);
+		}
+		else
+		{
+			UE_LOG(LogDAWorldPopulator, Error, TEXT("Could not read %s: no settlements or enemies in %s. In a packaged build, check that Data/World is staged (DefaultGame.ini)."), *SitesPath, *MapName);
 		}
 	}
 	else if (MapName.Contains(TEXT("Lvl_Hollow")))
@@ -192,12 +197,14 @@ void UDAWorldPopulatorSubsystem::PopulateSunderedReach(UWorld& World, const TArr
 		if (Site.Kind == TEXT("city") || Site.Kind == TEXT("hold") || Site.Kind == TEXT("town") || Site.Kind == TEXT("village"))
 		{
 			SpawnSettlementKit(World, Site.Location, FText::FromString(Site.Id));
+			FName TownRegion(*Site.Id);
 			bool bHasPlacedSettlement = false;
 			for (TActorIterator<ADASettlement> It(&World); It; ++It)
 			{
 				if (FVector::DistSquared2D(It->GetActorLocation(), Site.Location) < FMath::Square(6500.f))
 				{
 					bHasPlacedSettlement = true;
+					TownRegion = It->GetRegion();
 					break;
 				}
 			}
@@ -209,6 +216,13 @@ void UDAWorldPopulatorSubsystem::PopulateSunderedReach(UWorld& World, const TArr
 					Settlement->ConfigureSettlement(FName(*Site.Id), Site.Faction.IsNone() ? FName(TEXT("Faction_EmberCrown")) : Site.Faction);
 					Settlement->FinishSpawning(SettleTransform);
 				}
+			}
+			// Jobs belong to a region's people, so the board needs the same region name as the settlement.
+			const FTransform BoardTransform(FRotator::ZeroRotator, Site.Location + FVector(-250.f, 250.f, 0.f));
+			if (ADAJobBoard* Board = World.SpawnActorDeferred<ADAJobBoard>(ADAJobBoard::StaticClass(), BoardTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn))
+			{
+				Board->SetRegion(TownRegion);
+				Board->FinishSpawning(BoardTransform);
 			}
 			if (ADALoreMarker* Marker = World.SpawnActor<ADALoreMarker>(ADALoreMarker::StaticClass(), Site.Location + FVector(220.f, 220.f, 0.f), FRotator::ZeroRotator, Params))
 			{

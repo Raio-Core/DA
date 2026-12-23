@@ -555,3 +555,14 @@ Winter tuning (same branch, Dec 22). The year now passes and the survival checks
 - Placed world now: starving 0 at every season's end, 2.8 to 3.1 meals per NPC per day, 16,924 food units left at
   year's end. Hens still die in numbers in spring (568), which the checks don't cover yet. "Smiths make tools" stays a
   warning: ore comes only from players.
+- Hens in spring (unbuilt, numbers still to come from the year test): hens find half their feed outside winter
+  (`FDAAnimalSpec::ForageShare`), `PlanFarm` starts each run with a full trough, and a field worker tops up a neighbour's
+  household trough below 35% from food beyond `FDAFarmRules::NeighbourFeedKeepsFood` (6 units; negative turns it off).
+  First run (Dec 22): spring to autumn passed, but 14 of 208 runs stood empty at winter's end. Likely cause, from a
+  rough model outside the engine: the two holds (7 runs each, 3 field workers for 13 people) run out of grain, turnips
+  and cabbages in winter, when full pens of 8 ate only from the trough. So hens now find 35% of their feed in winter too
+  (`WinterForageShare`), and from autumn households slaughter down to `FDAFarmRules::WinterFlockShare` of a pen's
+  capacity (0.65, so 5 of 8 hens; 1 turns it off) and stop breeding there until spring. Not yet confirmed by the year
+  test, whose failure line now names the settlements with empty runs.
+  The year test fails if the flock drops under 90% of its founding size or over 5% of the hen runs stand empty at any
+  season's end.

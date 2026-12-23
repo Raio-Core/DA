@@ -8,6 +8,7 @@
 
 class USpringArmComponent;
 class UCameraComponent;
+class UDACharacterBodyComponent;
 class UDALockOnComponent;
 class UInputMappingContext;
 class UInputAction;
@@ -78,6 +79,10 @@ private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDALockOnComponent> LockOnComponent;
 
+	/** Shows the player's created character: body, height and clothes. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDACharacterBodyComponent> BodyComponent;
+
 	/** Dodge. If unset (and AbilityMappingContext is unset), a runtime action is mapped to Left Alt. */
 	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputAction> DodgeAction;
@@ -95,6 +100,7 @@ private:
 protected:
 
 	virtual void BeginPlay() override;
+	virtual void InitAbilitySystem() override;
 	
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
@@ -152,6 +158,18 @@ public:
 	/** Stamina paid on the server every second of sprinting (moving fast on the ground). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Stamina", meta = (ClampMin = "0"))
 	float SprintStaminaPerSecond = 10.f;
+
+	/** Default camera field of view (degrees). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "60.0", ClampMax = "120.0"))
+	float BaseFieldOfView = 90.f;
+
+	/** Camera field of view (degrees) while sprinting. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "60.0", ClampMax = "120.0"))
+	float SprintFieldOfView = 97.f;
+
+	/** Interpolation speed for sprint FOV transitions. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "1.0"))
+	float FovInterpSpeed = 8.f;
 
 	virtual bool CanJumpInternal_Implementation() const override;
 	virtual void OnJumped_Implementation() override;

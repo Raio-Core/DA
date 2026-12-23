@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "AbilitySystemInterface.h"
+#include "GameplayTagContainer.h"
 #include "Interaction/DAInteractable.h"
 #include "Interaction/DAServerInteraction.h"
 #include "DACharacterBase.generated.h"
@@ -120,6 +121,10 @@ protected:
 	/** Server: Posture hit zero. */
 	virtual void HandlePostureBroken(AActor* PostureInstigator);
 
+	/** Cosmetic, on every machine that draws: a parry just staggered this character, or the stagger ended. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Combat")
+	void OnParryStaggerChanged(bool bStaggered);
+
 	/** Server: Finalize death (State.Dead, zone drop, ragdoll, respawn timer). */
 	void Die(AActor* DamageInstigator);
 
@@ -133,6 +138,10 @@ protected:
 private:
 	void OnDownedBleedoutExpired(AActor* OriginalInstigator);
 	void OnPostureBreakExpired();
+
+	/** Every machine: State.Staggered came or went. Plays the montage and sound from the combat tuning. */
+	void OnStaggerTagChanged(const FGameplayTag Tag, int32 NewCount);
+	void StopListeningForStagger();
 
 	UFUNCTION()
 	void OnRep_DownedState();
@@ -161,6 +170,7 @@ private:
 	FDelegateHandle OutOfHealthHandle;
 	FDelegateHandle PostureBrokenHandle;
 	FDelegateHandle ExecutedHandle;
+	FDelegateHandle StaggerTagHandle;
 	FTimerHandle RespawnTimer;
 	FTimerHandle DownedBleedoutTimer;
 	FTimerHandle PostureBreakTimer;

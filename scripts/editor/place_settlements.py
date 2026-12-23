@@ -35,7 +35,7 @@ PEOPLE = {
     "hamlet":  [("Labourer", 2), ("Farmer", 1), ("Cook", 1), ("Carpenter", 1)],
     "village": [("Labourer", 3), ("Farmer", 2), ("Cook", 1), ("Carpenter", 1), ("Tanner", 1), ("Smith", 1), ("Soldier", 1)],
     "town":    [("Labourer", 4), ("Farmer", 2), ("Cook", 2), ("Carpenter", 1), ("Tanner", 1), ("Smith", 2), ("Soldier", 3)],
-    "hold":    [("Labourer", 2), ("Farmer", 1), ("Cook", 1), ("Smith", 1), ("Soldier", 8)],
+    "hold":    [("Labourer", 2), ("Farmer", 2), ("Cook", 1), ("Smith", 1), ("Soldier", 8)],
     "city":    [("Labourer", 6), ("Farmer", 3), ("Cook", 3), ("Carpenter", 2), ("Tanner", 2), ("Smith", 2), ("Soldier", 6)],
 }
 # How far homes scatter around the site centre, in cm, by kind.
@@ -116,6 +116,10 @@ by_id = {s["id"]: s for s in plan["sites"]}
 rng = random.Random(plan.get("seed", 1))
 count = 0
 for s in plan["sites"]:
+    if s.get("layout"):         # its people only: the starting town's buildings come from build_start_town.py
+        put_settlement(s)
+        count += 1
+        continue
     cx, cy = s["x"], s["y"]
     n = s["buildings"]
     spacing = 1500 if s["kind"] in ("city", "town") else 1800

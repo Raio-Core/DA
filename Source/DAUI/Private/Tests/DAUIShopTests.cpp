@@ -49,7 +49,7 @@ bool FDAUIShopWordsTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Wanting nothing says nothing"), DAUIShopLogic::Wanted(DAUIShopTests::Entry(3, 14, 0, 0, 0)).IsEmpty());
 	TestFalse(TEXT("Wanting something says so"), DAUIShopLogic::Wanted(DAUIShopTests::Entry(0, 0, 4, 5, 1)).IsEmpty());
 
-	for (int32 R = 0; R <= static_cast<int32>(EDAShopResult::TooFrequent); ++R)
+	for (int32 R = 0; R <= static_cast<int32>(EDAShopResult::HaggleTooSoon); ++R)
 	{
 		TestFalse(*FString::Printf(TEXT("Result %d has words"), R), DAUIShopLogic::Result(static_cast<EDAShopResult>(R)).IsEmpty());
 	}
