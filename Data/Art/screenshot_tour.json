@@ -1,0 +1,37 @@
+{
+  "about": "What scripts/editor/screenshot_tour.py photographs. Each category lists actor classes; every actor of those classes in the world gets a picture (up to max_per_group of each kind; 0 = all). Towns come from Data/World/sundered_reach_sites.json, so they are shot even in the editor without playing. Framing: yaws are degrees around the target (0 = looking along +X), pitch is degrees (negative looks down), distance is how many times the target's radius the camera stands back, never closer than min_distance_cm.",
+  "output": {
+    "folder": "Saved/DarkAgeArt/Tour",
+    "resolution": [1600, 900],
+    "settle_frames": 12,
+    "shot_timeout_seconds": 20,
+    "thumbnail_width": 380,
+    "fov_degrees": 90
+  },
+  "categories": [
+    {"name": "towns", "label": "Towns and villages (from the site list)", "source": "sites",
+     "sites_file": "Data/World/sundered_reach_sites.json", "kinds": ["city", "hold", "town", "village", "hamlet"],
+     "radius_by_kind_cm": {"city": 9000, "hold": 7000, "town": 6000, "village": 4000, "hamlet": 2500},
+     "yaws": [225], "pitch": -32, "distance": 1.25, "min_distance_cm": 2500, "max_per_group": 0},
+    {"name": "settlements", "label": "Placed settlements (ADASettlement)", "classes": ["/Script/DALivelihoods.DASettlement"],
+     "radius_property": "Radius", "yaws": [225], "pitch": -32, "distance": 1.25, "min_distance_cm": 2500, "max_per_group": 0},
+    {"name": "stations", "label": "Crafting stations", "classes": ["/Script/DAGameplay.DACraftingStation"], "sub_property": "StationTag",
+     "yaws": [210, 30], "pitch": -14, "distance": 3.2, "min_distance_cm": 380, "max_per_group": 0},
+    {"name": "nodes", "label": "Gather nodes", "classes": ["/Script/DALivelihoods.DAGatherNode"], "sub_property": "Kind",
+     "yaws": [210], "pitch": -12, "distance": 3.0, "min_distance_cm": 350, "max_per_group": 0},
+    {"name": "treasure", "label": "Chests, bells and loot", "classes": ["/Script/DAGameplay.DABarrowChest", "/Script/DAGameplay.DABuriedBell", "/Script/DAGameplay.DALootContainer"],
+     "yaws": [210], "pitch": -22, "distance": 3.5, "min_distance_cm": 300, "max_per_group": 0},
+    {"name": "town_props", "label": "Merchants, boards, tables, shrines and vaults",
+     "classes": ["/Script/DALivelihoods.DAMerchant", "/Script/DALivelihoods.DAJobBoard", "/Script/DALivelihoods.DATavernDiceTable",
+                 "/Script/DAGameplay.DARespawnShrine", "/Script/DAGameplay.DABankVault", "/Script/DALivelihoods.DAMarketStall"],
+     "yaws": [210], "pitch": -12, "distance": 3.0, "min_distance_cm": 380, "max_per_group": 0},
+    {"name": "markers", "label": "Discovery and lore markers", "classes": ["/Script/DAExploration.DADiscoverySite", "/Script/DAGameplay.DALoreMarker"],
+     "sub_property": "Kind", "yaws": [210], "pitch": -16, "distance": 3.0, "min_distance_cm": 500, "max_per_group": 0},
+    {"name": "battle_and_siege", "label": "War banners and siege objectives", "classes": ["/Script/DALivelihoods.DAWarBanner", "/Script/DAGameplay.DASiegeObjective"],
+     "yaws": [210], "pitch": -14, "distance": 3.0, "min_distance_cm": 500, "max_per_group": 0},
+    {"name": "dungeons", "label": "Dungeons and level gates", "classes": ["/Script/DAEncounters.DADungeon", "/Script/DACharacters.DALevelGate",
+                 "/Script/DAEncounters.DADungeonGate", "/Script/DAEncounters.DADungeonExit"],
+     "yaws": [210], "pitch": -16, "distance": 2.2, "min_distance_cm": 600, "max_per_group": 0}
+  ],
+  "skip_label_starts": ["Admin_", "Debug_"]
+}
