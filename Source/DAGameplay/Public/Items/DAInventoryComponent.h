@@ -3,11 +3,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Crafting/DACraftQuality.h"
 #include "Components/ActorComponent.h"
 #include "Net/Serialization/FastArraySerializer.h"
 #include "GameplayEffectTypes.h"
 #include "Items/DAConsumableTypes.h"
-#include "Crafting/DACraftQuality.h"
 #include "Items/DAInventory.h"
 #include "DAInventoryComponent.generated.h"
 
