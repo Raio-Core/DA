@@ -91,7 +91,7 @@ $StartBtn.Add_Click({
 })
 
 $StopBtn.Add_Click({
-    Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*host-server.ps1*" -or $_.Name -like "UnrealEditor-Cmd*" } | ForEach-Object {
+    Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like "*host-server.ps1*" -or $_.Name -like "UnrealEditor-Cmd*" -or $_.Name -like "DAServer*" } | ForEach-Object {
         Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
     }
 })

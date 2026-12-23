@@ -28,6 +28,11 @@ namespace DAGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Blocking, "State.Blocking", "Character is holding block");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Parrying, "State.Parrying", "Character is inside the timed parry window");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_PostureBroken, "State.PostureBroken", "Character posture is broken and stunned");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Staggered, "State.Staggered", "Character's melee attack was parried and they are reeling from it");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Lockout_Attack, "State.Lockout.Attack", "Character can't start an attack");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Lockout_Guard, "State.Lockout.Guard", "Character can't raise their guard");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Lockout_Dodge, "State.Lockout.Dodge", "Character can't dodge");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Lockout_Heal, "State.Lockout.Heal", "Character can't start bandaging");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Invulnerable, "State.Invulnerable", "Incoming damage is ignored (dodge i-frames)");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Healing, "State.Healing", "Character is applying a bandage or remedy over time");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Stamina_RegenBlocked, "State.Stamina.RegenBlocked", "Stamina does not regenerate while present (blocking, sprinting)");

@@ -21,6 +21,8 @@ namespace DANpcAttentionPrivate
 	constexpr float WalkingSpeed = 20.f;
 }
 
+FDANpcChooseWordsNative UDANpcAttentionComponent::OnChooseWordsNative;
+
 UDANpcAttentionComponent::UDANpcAttentionComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -361,7 +363,8 @@ void UDANpcAttentionComponent::MulticastGreet_Implementation(EDANpcGreeting Gree
 		NextGlanceTime = Now;
 	}
 
-	const FText Words = FDANpcGreetingRules::GetLine(Greeting, Line);
+	FText Words = FDANpcGreetingRules::GetLine(Greeting, Line);
+	OnChooseWordsNative.Broadcast(*Npc, Greeting, Player, Words);
 	if (!Words.IsEmpty())
 	{
 		Bark = Words;

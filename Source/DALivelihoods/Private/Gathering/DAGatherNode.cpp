@@ -64,6 +64,7 @@ void ADAGatherNode::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(ADAGatherNode, ReplicatedCharges);
+	DOREPLIFETIME_CONDITION(ADAGatherNode, Kind, COND_InitialOnly);
 }
 
 const FDAGatherNodeRules& ADAGatherNode::GetRules() const

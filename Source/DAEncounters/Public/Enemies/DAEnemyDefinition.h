@@ -11,6 +11,8 @@
 #include "DAEnemyDefinition.generated.h"
 
 class ADAEnemyCharacter;
+class UAnimMontage;
+class USoundBase;
 
 /** When an enemy notices players, how far it chases, and when it gives up. */
 USTRUCT(BlueprintType)
@@ -113,6 +115,21 @@ public:
 	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats", meta = (ClampMin = "0.0"))
 	float MaxPosture = 100.f;
+
+	/**
+	 * How long a parry staggers it and leaves it open to a riposte, as a multiple of the times in Project Settings >
+	 * DarkAge Combat. 0 = it shrugs parries off (they still wear its posture down). Ignored if MaxPosture is 0.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats", meta = (ClampMin = "0.0", ClampMax = "5.0"))
+	float ParryStaggerScale = 1.f;
+
+	/** Played while it reels from a parry. Must fit its skeleton. Empty = its swing just stops. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Display")
+	TSoftObjectPtr<UAnimMontage> ParryStaggerMontage;
+
+	/** Heard when it is parried. Empty = the sound in Project Settings > DarkAge Combat. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Display")
+	TSoftObjectPtr<USoundBase> ParryStaggerSound;
 
 	/** How weapons land on it: hide counts as Leather, a bear's thick coat as Mail, a knight's harness as Plate. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats")

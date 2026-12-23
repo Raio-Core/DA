@@ -29,6 +29,20 @@ Do not rename an item or recipe asset once it has shipped. If one must change, a
 The Asset Manager scans `/Game/DarkAge` for both types (see `Config/DefaultGame.ini`). Put item assets
 under `Content/DarkAge/Items/` and recipes under `Content/DarkAge/Recipes/`.
 
+## Icons
+
+`Content/DarkAge/Data/ItemIcons.json` says which texture each item shows; the catalog fills in every missing `Icon`
+when it loads (`DAItemIcons`). An icon set on an asset always wins. The order is exact item ID, then the end of the ID
+(regional goods such as `NorthernSmokedHam`), then item tag, so a new herb or ore gets a fitting picture by itself.
+A recipe shows its first output's icon, or a weapon, armour or plain recipe page if that has none.
+
+The textures are the Craft Resources Icons pack, which is purchased and not in git. Copy its
+`Content/CraftResourcesIcons` folder to `Content/CraftResourcesIcons` on each machine. Without it, items show their
+name only, as before, and the log says how many textures are missing. Use the `Tex_<group>_NN` textures; the `_b` ones have a
+painted background. The Ultimate Inventory System `T_Icon_SM_*` textures do not work as icons: their alpha is inverted.
+
+The pack has nothing for bread, eggs, pies or cheese, and gear, tools and household goods are not mapped yet.
+
 ## Authority
 
 - Only the server changes an inventory. `FDAInventory` mutations are the rules; the component calls them on the server.

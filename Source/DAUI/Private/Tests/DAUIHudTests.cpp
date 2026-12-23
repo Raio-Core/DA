@@ -53,6 +53,10 @@ bool FDAUIHudCombatStatusTest::RunTest(const FString& Parameters)
 		DAUIHudLogic::ResolveCombatStatus(false, false, false, true, true, false, false) == ECombatStatus::Parrying);
 	TestTrue(TEXT("Healing reported when active"),
 		DAUIHudLogic::ResolveCombatStatus(false, false, false, false, false, true, false) == ECombatStatus::Healing);
+	TestTrue(TEXT("Staggered outranks the parry window"),
+		DAUIHudLogic::ResolveCombatStatus(false, false, false, true, true, false, false, true) == ECombatStatus::Staggered);
+	TestTrue(TEXT("Broken posture outranks staggered"),
+		DAUIHudLogic::ResolveCombatStatus(false, false, true, false, false, false, false, true) == ECombatStatus::PostureBroken);
 	TestFalse(TEXT("Parry label non-empty"), DAUIHudLogic::CombatStatusText(ECombatStatus::Parrying).IsEmpty());
 	return true;
 }

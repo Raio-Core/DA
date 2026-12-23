@@ -127,7 +127,7 @@ void UDATownSubsystem::CheckClock()
 	}
 	// The same calendar NPC schedules follow, so midday here is midday for them.
 	const double SimSeconds = Sim->GetSimTimeSeconds();
-	const int64 Day = FDATownLedger::CountDayAt(GetDefault<UDAWorldEnvironmentSettings>()->Time.ToCalendarSeconds(SimSeconds), Rules.CountHour);
+	const int64 Day = FDATownLedger::CountDayAt(GetDefault<UDAWorldEnvironmentSettings>()->Time.ToCalendarSeconds(SimSeconds) + Sim->GetWorldClockOffset(), Rules.CountHour);
 	const bool bFirstLook = LastSeenDay < 0;
 	const bool bSameDay = Day == LastSeenDay;
 	LastSeenDay = Day;
