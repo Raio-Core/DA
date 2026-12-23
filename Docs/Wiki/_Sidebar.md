@@ -1,77 +1,66 @@
-# DA Framework Wiki — Sidebar
+**[Home](Home)**
 
-<div align="center">
+**Start**
+- [Vision and Pillars](Vision-and-Design-Pillars)
+- [First Playable Loop](First-Playable-Loop)
+- [Architecture](Architecture-and-Modules)
+- [Build and Test](Build-and-Test-Guide)
+- [Contributing](Contributing-and-Project-Rules)
 
-**📚 Documentation Navigation**
+**Combat and character**
+- [Combat](Combat)
+- [Stamina and Dodge](Stamina-Sprint-and-Dodge)
+- [Skills](Skills-and-Progression)
+- [Dice and Checks](Dice-and-Checks)
+- [Character Creation](Character-Creation)
 
-</div>
+**Items and economy**
+- [Items and Inventory](Items-Recipes-and-Inventory)
+- [Equipment and Tether](Equipment-and-Tether-Slots)
+- [Gathering and Crafting](Gathering-Crafting-and-Quality)
+- [Town Bank](Town-Bank)
+- [Markets and Coin](Regional-Markets-and-Coin)
+- [NPC Shops](NPC-Shops-and-Haggling)
 
----
+**Risk and society**
+- [Zone Risk and Death Loot](Zone-Risk-Tiers-and-Death-Loot)
+- [Infamy and Bounties](Infamy-and-Bounties)
+- [Seasonal PvP](Seasonal-PvP-Rules)
+- [Guilds and Sieges](Guild-Territory-and-Sieges)
+- [Parties and Chat](Parties-and-Chat)
+- [Living Chronicle](Living-Chronicle)
 
-## 🎮 Game Design (GDD)
-- [Overview](GDD/00-Overview)
-- [Core Gameplay Loop](GDD/01-Core-Gameplay-Loop)
-- [Variant Designs](GDD/02-Variant-Designs)
-- [Character Design](GDD/03-Character-Design)
-- [Combat Systems](GDD/04-Combat-Systems)
-- [Level Design](GDD/05-Level-Design)
+**Living world**
+- [NPC Simulation](NPC-Simulation)
+- [Memory and Rumour](NPC-Memory-Rumour-and-Family)
+- [NPC Bodies](NPC-Bodies-and-Animation)
+- [Farms and Food](Farms-and-Food)
+- [Living Towns](Living-Towns)
+- [Livelihoods and Jobs](Livelihoods-and-Jobs)
+- [One-Year Test](One-Year-World-Test)
 
----
+**World and content**
+- [World and Lore](World-and-Lore)
+- [Map and Terrain](World-Map-and-Terrain)
+- [Time and Weather](World-Time-and-Weather)
+- [Wildlife](Wildlife-and-Animals)
+- [Enemies and Bosses](Enemies-Bosses-and-Spawns)
+- [Dungeons and Treasure](Barrow-Dungeons-and-Treasure)
+- [Exploration](Exploration-and-Discoveries)
+- [Quests](Quests)
+- [Building](Building)
+- [First-Hour Guide](First-Hour-Guide)
 
-## 🔧 Technical Design (TDD)
-- [Overview](TDD/00-Overview)
-- [Architecture](TDD/01-Architecture)
-- [Module Design](TDD/02-Module-Design)
-- [Data Flow](TDD/03-Data-Flow)
-- [Networking](TDD/04-Networking)
-- [Performance](TDD/05-Performance)
+**Engine and tools**
+- [Networking](Networking-and-Server-Authority)
+- [Persistence](Server-Persistence)
+- [UI and Minimap](UI-HUD-and-Minimap)
+- [Audio](Audio)
+- [Admin Suite](Admin-Suite-and-Debugging)
+- [Dedicated Server](Dedicated-Server-and-Hosting)
+- [Editor Scripts](Editor-Scripts-and-Tools)
+- [CI](CI-and-Automation)
 
----
-
-## 📖 API Reference
-- [Modules](API/Modules)
-- [Classes](API/Classes)
-- [Blueprints](API/Blueprints)
-- [Input System](API/Input-System)
-
----
-
-## 🛠 Development
-- [Setup Guide](Dev/Setup-Guide)
-- [Coding Standards](Dev/Coding-Standards)
-- [Workflow](Dev/Workflow)
-- [Testing](Dev/Testing)
-- [Debugging](Dev/Debugging)
-
----
-
-## 📋 Decision Records (ADR)
-- [Index](ADR/Index)
-- [001: C++20](ADR/001-CPP20)
-- [002: Enhanced Input](ADR/002-EnhancedInput)
-- [003: StateTree](ADR/003-StateTree)
-- [004: GAS](ADR/004-GAS)
-- [005: Data-Driven Variants](ADR/005-DataDrivenVariants)
-- [006: Module Architecture](ADR/006-ModuleArchitecture)
-- [007: Async Loading](ADR/007-AsyncLoading)
-- [008: Network Model](ADR/008-NetworkModel)
-- [009: Nanite](ADR/009-Nanite)
-- [010: Testing Strategy](ADR/010-TestingStrategy)
-
----
-
-## 📦 Project Docs
-- [README](../README)
-- [Contributing](../Contributing)
-- [Changelog](../Changelog)
-- [License](../License)
-- [Security](../Security)
-
----
-
-## 🔗 External Links
-- [GitHub Repository](https://github.com/Raio-Core/DA)
-- [Issues](https://github.com/Raio-Core/DA/issues)
-- [Discussions](https://github.com/Raio-Core/DA/discussions)
-- [Discord](https://discord.gg/unrealengine)
-- [Unreal Engine Docs](https://docs.unrealengine.com/5.8/)
+**Project**
+- [Roadmap and Open PRs](Roadmap-and-Open-Pull-Requests)
+- [Version History](Version-History)
