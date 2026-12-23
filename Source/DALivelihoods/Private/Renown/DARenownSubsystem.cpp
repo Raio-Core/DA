@@ -85,7 +85,7 @@ bool UDARenownSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 
 const UDARenownSettings& UDARenownSubsystem::GetSettings() const
 {
-	return *GetDefault<UDARenownSettings>();
+	return *UDARenownSettings::Get();
 }
 
 void UDARenownSubsystem::OnWorldBeginPlay(UWorld& InWorld)

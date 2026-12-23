@@ -46,7 +46,7 @@ enum class EDAShopResult : uint8
 	HaggleLost,
 	/** Haggling: already settled or already refused a little while ago. */
 	HaggleTooSoon,
-	/** The customer's renown with the shopkeeper's power is too low (Project Settings > DarkAge Renown). */
+	/** The customer's renown with the shopkeeper's power is too low (see UDARenownSettings). */
 	NotWelcome,
 };
 

@@ -1,9 +1,14 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Renown/DARenownSettings.h"
+#include "DALivelihoods.h"
+#include "Misc/DataValidation.h"
+#include "Misc/PackageName.h"
 #include "Renown/DATownGuard.h"
 
 #define LOCTEXT_NAMESPACE "DARenownSettings"
+
+const FPrimaryAssetType UDARenownSettings::SettingsAssetType(TEXT("DARenownSettings"));
 
 UDARenownSettings::UDARenownSettings()
 {
@@ -27,6 +32,90 @@ UDARenownSettings::UDARenownSettings()
 	Titles.Emplace(TEXT("Faction_SteppeHosts"), 75.f, LOCTEXT("SaltRider", "Rider of the Salt"));
 	Titles.Emplace(TEXT("Faction_FreeCompanies"), 75.f, LOCTEXT("GoodAsCoin", "Good as Coin"));
 }
+
+const UDARenownSettings* UDARenownSettings::Get()
+{
+	const TSoftObjectPtr<UDARenownSettings>& Slot = GetDefault<UDARenownProjectSettings>()->SettingsAsset;
+	if (const UDARenownSettings* Loaded = Slot.Get())
+	{
+		return Loaded;
+	}
+	// Asked for all the time, so a missing asset is looked for on disk once, not each time.
+	static FSoftObjectPath Tried;
+	const FSoftObjectPath Path = Slot.ToSoftObjectPath();
+	if (Path.IsNull() || Path == Tried)
+	{
+		return GetDefault<UDARenownSettings>();
+	}
+	Tried = Path;
+	UDARenownSettings* Asset = FPackageName::DoesPackageExist(Path.GetLongPackageName()) ? Slot.LoadSynchronous() : nullptr;
+	if (!Asset)
+	{
+		UE_LOG(LogDALivelihoods, Log, TEXT("Renown: no asset %s, using the C++ defaults"), *Path.ToString());
+		return GetDefault<UDARenownSettings>();
+	}
+	if (!GIsEditor)
+	{
+		Asset->AddToRoot(); // Nothing else holds it in a game. The editor keeps its own assets, and must be able to delete them.
+	}
+	return Asset;
+}
+
+FPrimaryAssetId UDARenownSettings::GetPrimaryAssetId() const
+{
+	// The class default object is not an asset.
+	return HasAnyFlags(RF_ClassDefaultObject) ? FPrimaryAssetId() : FPrimaryAssetId(SettingsAssetType, GetFName());
+}
+
+#if WITH_EDITOR
+EDataValidationResult UDARenownSettings::IsDataValid(FDataValidationContext& Context) const
+{
+	EDataValidationResult Result = Super::IsDataValid(Context);
+	if (Result == EDataValidationResult::NotValidated)
+	{
+		Result = EDataValidationResult::Valid;
+	}
+
+	auto CheckReaction = [&Context, &Result](const FText& Who, const FDARenownReaction& Reaction)
+	{
+		if (Reaction.HostileAt >= Reaction.FriendlyAt)
+		{
+			Context.AddError(FText::Format(LOCTEXT("BadCutoffs", "{0}: HostileAt must be below FriendlyAt."), Who));
+			Result = EDataValidationResult::Invalid;
+		}
+		if (Reaction.BestDiscountPercent < Reaction.FriendlyDiscountPercent)
+		{
+			Context.AddError(FText::Format(LOCTEXT("BadDiscounts", "{0}: BestDiscountPercent is less than FriendlyDiscountPercent."), Who));
+			Result = EDataValidationResult::Invalid;
+		}
+	};
+	CheckReaction(LOCTEXT("EveryPower", "DefaultReaction"), DefaultReaction);
+	for (const TPair<FName, FDARenownReaction>& Pair : FactionReactions)
+	{
+		CheckReaction(FText::FromName(Pair.Key), Pair.Value);
+	}
+
+	for (const FDARenownTitle& Entry : Titles)
+	{
+		if (Entry.Title.IsEmpty() || Entry.Renown == 0.f)
+		{
+			Context.AddError(LOCTEXT("BadTitle", "Every title needs words and a renown other than 0."));
+			Result = EDataValidationResult::Invalid;
+			break;
+		}
+	}
+
+	const UEnum* DeedEnum = StaticEnum<EDARenownDeed>();
+	for (int32 Index = 0; Index < DeedEnum->NumEnums() - 1; ++Index)
+	{
+		if (!Deeds.Contains(static_cast<EDARenownDeed>(DeedEnum->GetValueByIndex(Index))))
+		{
+			Context.AddWarning(FText::Format(LOCTEXT("NoDeed", "{0} is not listed under Deeds, so it is worth nothing."), DeedEnum->GetDisplayNameTextByIndex(Index)));
+		}
+	}
+	return Result;
+}
+#endif
 
 const FDARenownReaction& UDARenownSettings::GetReaction(FName Faction) const
 {

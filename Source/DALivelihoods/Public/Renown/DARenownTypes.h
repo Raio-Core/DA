@@ -6,7 +6,7 @@
 #include "Templates/Function.h"
 #include "DARenownTypes.generated.h"
 
-/** Something a player did that people talk about. Each has its renown and morality in Project Settings > DarkAge Renown. */
+/** Something a player did that people talk about. Each has its renown and morality in the renown settings asset (UDARenownSettings). */
 UENUM(BlueprintType)
 enum class EDARenownDeed : uint8
 {

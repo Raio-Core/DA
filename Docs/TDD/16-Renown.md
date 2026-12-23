@@ -2,7 +2,7 @@
 
 [TDD Overview](00-Overview.md) | [Infamy and Bounties](09-Infamy-and-Bounties.md) | [Livelihoods](12-Livelihoods.md)
 
-Status: written, not compiled or played. Every number is a starting proposal, in **Project Settings > DarkAge Renown**.
+Status: written, not compiled or played. Every number is a starting proposal.
 
 ## What it is
 
@@ -15,6 +15,14 @@ Status: written, not compiled or played. Every number is a starting proposal, in
 
 `UDARenownSubsystem` (server) turns events into deeds. `UDARenownComponent` on the player state shows the owner their
 numbers and everyone the title.
+
+## Tuning
+
+Every value is on one data asset, `/Game/DarkAge/Renown/DA_RenownSettings` (`UDARenownSettings`): deeds, cutoffs per
+power, merchants, witnesses, guards, titles and amnesty. `scripts/editor/build_renown_settings.py` creates it from the
+C++ defaults, which also apply while it is missing. **Project Settings > DarkAge Renown** names the asset in use, so a
+copy can be tried by pointing at it. Saving checks for cutoffs that cross and titles nobody can earn. Most changes
+apply at once in a running PIE session; the on/off switches and the timer intervals apply at the next start.
 
 ## Deeds
 
