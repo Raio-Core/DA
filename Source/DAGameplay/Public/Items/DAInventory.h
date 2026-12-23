@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Items/DAItemTypes.h"
+#include "Misc/Optional.h"
 #include "DAInventory.generated.h"
 
 /** One inventory slot: an item ID, how many, and how worn they are. Empty when Count is 0. */
@@ -67,10 +68,13 @@ struct DAGAMEPLAY_API FDAInventory
 	bool IsValidSlot(int32 SlotIndex) const { return Slots.IsValidIndex(SlotIndex); }
 
 	/** Total of ItemId across all slots. */
-	int32 CountItem(FName ItemId) const { return CountMatching(ItemId, false); }
+	int32 CountItem(FName ItemId) const { return CountMatching(ItemId, {}); }
 
 	/** Total of ItemId that is as new. Traders deal only in these: they keep goods by ID, which would forget the wear. */
-	int32 CountUnwornItem(FName ItemId) const { return CountMatching(ItemId, true); }
+	int32 CountUnwornItem(FName ItemId) const { return CountMatching(ItemId, 0); }
+
+	/** Total of ItemId worn by exactly Wear (0 = as new). For trade that keeps the wear and shows it. */
+	int32 CountWornItem(FName ItemId, int32 Wear) const { return CountMatching(ItemId, Wear); }
 
 	/** Sum of item weights. Items the catalog no longer knows weigh nothing. */
 	float GetTotalWeight(const FDAItemCatalog& Catalog) const;
@@ -90,10 +94,13 @@ struct DAGAMEPLAY_API FDAInventory
 	EDAInventoryResult AddItem(const FDAItemCatalog& Catalog, FName ItemId, int32 Count, int32 Wear = 0);
 
 	/** Removes Count of ItemId from wherever it is held, last slots first, worn or not. All or nothing. */
-	EDAInventoryResult RemoveItem(FName ItemId, int32 Count) { return RemoveMatching(ItemId, Count, false); }
+	EDAInventoryResult RemoveItem(FName ItemId, int32 Count) { return RemoveMatching(ItemId, Count, {}); }
 
 	/** RemoveItem that only takes items that are as new. For anything that keeps the item by ID and count alone. */
-	EDAInventoryResult RemoveUnwornItem(FName ItemId, int32 Count) { return RemoveMatching(ItemId, Count, true); }
+	EDAInventoryResult RemoveUnwornItem(FName ItemId, int32 Count) { return RemoveMatching(ItemId, Count, 0); }
+
+	/** RemoveItem that only takes items worn by exactly Wear. The caller must keep Wear with them. */
+	EDAInventoryResult RemoveWornItem(FName ItemId, int32 Count, int32 Wear) { return RemoveMatching(ItemId, Count, Wear); }
 
 	/** Moves Count of ItemId from one inventory to another, last slots first, each keeping its wear. All or nothing across both. */
 	static EDAInventoryResult Transfer(const FDAItemCatalog& Catalog, FDAInventory& From, FDAInventory& To, FName ItemId, int32 Count);
@@ -116,7 +123,8 @@ struct DAGAMEPLAY_API FDAInventory
 	EDAInventoryResult Craft(const FDAItemCatalog& Catalog, const UDARecipeDefinition& Recipe);
 
 private:
-	int32 CountMatching(FName ItemId, bool bUnwornOnly) const;
-	EDAInventoryResult RemoveMatching(FName ItemId, int32 Count, bool bUnwornOnly);
+	/** Wear unset = any. */
+	int32 CountMatching(FName ItemId, TOptional<int32> Wear) const;
+	EDAInventoryResult RemoveMatching(FName ItemId, int32 Count, TOptional<int32> Wear);
 	static bool IsValidRequestCount(int32 Count) { return Count > 0 && Count <= MaxRequestCount; }
 };

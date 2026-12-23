@@ -53,7 +53,7 @@ public:
 
 	// ---- Requests, checked in full here ----
 	EDAStallResult BuildViews(ADAPlayerState& Player, const FDAStallQuery& Query, FDAStallPage& OutPage, FDAStallOwnerView& OutOwnerView) const;
-	FDAStallReceipt Post(ADAPlayerState& Player, FName ItemId, int32 Quantity, int64 UnitPrice);
+	FDAStallReceipt Post(ADAPlayerState& Player, FName ItemId, int32 Quantity, int64 UnitPrice, int32 Wear);
 	FDAStallReceipt Buy(ADAPlayerState& Player, int64 ListingId, int32 Quantity);
 	FDAStallReceipt Cancel(ADAPlayerState& Player, int64 ListingId);
 	FDAStallReceipt Collect(ADAPlayerState& Player);

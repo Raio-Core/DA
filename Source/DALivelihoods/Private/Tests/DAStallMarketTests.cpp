@@ -7,8 +7,10 @@
 
 #include "Economy/DACoinPurse.h"
 #include "Items/DAInventory.h"
+#include "Items/DAItemDefinition.h"
 #include "Market/DAMarketAccount.h"
 #include "Misc/AutomationTest.h"
+#include "Persistence/DASaveCodec.h"
 #include "Skills/DASkillLogic.h"
 #include "Skills/DASkillPresets.h"
 #include "Stalls/DAStallMarket.h"
@@ -54,9 +56,9 @@ namespace DAStallMarketTests
 			Goods.Build(Catalog, DAItemPresets::GetRecipeIds(), &Skills);
 		}
 
-		EDAStallResult Post(FTrader& Seller, FName Town, FName ItemId, int32 Quantity, int64 UnitPrice)
+		EDAStallResult Post(FTrader& Seller, FName Town, FName ItemId, int32 Quantity, int64 UnitPrice, int32 Wear = 0)
 		{
-			return Market.Post(Catalog, Goods, Rules, Treasury, Seller.Account, Seller.Id.Key.ToString(), Town, ItemId, Quantity, UnitPrice, LastId, LastFee, LastSink);
+			return Market.Post(Catalog, Goods, Rules, Treasury, Seller.Account, Seller.Id.Key.ToString(), Town, ItemId, Quantity, UnitPrice, Wear, LastId, LastFee, LastSink);
 		}
 
 		EDAStallResult Buy(FTrader& Buyer, FName Town, int64 ListingId, int32 Quantity)
@@ -370,8 +372,114 @@ bool FDAStallSaveTest::RunTest(const FString& Parameters)
 	int64 NewId = 0;
 	int64 Fee = 0;
 	int64 Sink = 0;
-	Market.Post(Day.Catalog, Day.Goods, Day.Rules, Day.Treasury, Buyer.Account, TEXT("Buyer"), Mill, Sword, 1, 100, NewId, Fee, Sink);
+	Market.Post(Day.Catalog, Day.Goods, Day.Rules, Day.Treasury, Buyer.Account, TEXT("Buyer"), Mill, Sword, 1, 100, 0, NewId, Fee, Sink);
 	TestTrue(TEXT("New IDs go on from the old"), NewId > GuestListing);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStallWearTest, "DA.Livelihoods.Stalls.WornGearStaysWorn", DALivelihoodTests::Flags)
+
+bool FDAStallWearTest::RunTest(const FString& Parameters)
+{
+	using namespace DAStallMarketTests;
+	FMarketDay Day;
+	FTrader Smith(TEXT("Smith"), Day.Catalog, 1000);
+	FTrader Buyer(TEXT("Buyer"), Day.Catalog, 5000);
+	Smith.Bags.AddItem(Day.Catalog, Sword, 1);
+	Smith.Bags.AddItem(Day.Catalog, Sword, 2, 30);
+	Smith.Bags.AddItem(Day.Catalog, Sword, 1, 60);
+
+	ExpectResult(*this, TEXT("No more than are worn like that"), Day.Post(Smith, Mill, Sword, 3, 100, 30), EDAStallResult::NotEnoughItems);
+	ExpectResult(*this, TEXT("No wear nobody has"), Day.Post(Smith, Mill, Sword, 1, 100, 31), EDAStallResult::NotEnoughItems);
+	ExpectResult(*this, TEXT("No negative wear"), Day.Post(Smith, Mill, Sword, 1, 100, -1), EDAStallResult::NotEnoughItems);
+	TestEqual(TEXT("Refusals take no goods"), Smith.Bags.CountItem(Sword), 4);
+	TestEqual(TEXT("Refusals take no coin"), Smith.Purse.GetCoins(), 1000LL);
+
+	ExpectResult(*this, TEXT("Worn swords listed"), Day.Post(Smith, Mill, Sword, 2, 100, 30), EDAStallResult::Ok);
+	const int64 Worn = Day.LastId;
+	TestEqual(TEXT("The new one stays in the bags"), Smith.Bags.CountUnwornItem(Sword), 1);
+	TestEqual(TEXT("and so does the more worn one"), Smith.Bags.CountWornItem(Sword, 60), 1);
+	const FDAStallPage Page = Day.Market.Browse(Day.Catalog, Day.Goods, FDAStallQuery(), Buyer.Id, 10);
+	TestTrue(TEXT("Buyers see the wear"), Page.Rows.Num() == 1 && Page.Rows[0].Wear == 30);
+
+	ExpectResult(*this, TEXT("One bought"), Day.Buy(Buyer, Mill, Worn, 1), EDAStallResult::Ok);
+	TestEqual(TEXT("The buyer gets it as worn as it was"), Buyer.Bags.CountWornItem(Sword, 30), 1);
+
+	// Taken down and run out, with different wear, waiting in the same town.
+	FDAStallListing Taken;
+	ExpectResult(*this, TEXT("Taken down"), Day.Market.Cancel(Smith.Id, Worn, Taken), EDAStallResult::Ok);
+	ExpectResult(*this, TEXT("The other listed"), Day.Post(Smith, Mill, Sword, 1, 100, 60), EDAStallResult::Ok);
+	TestEqual(TEXT("It runs out"), Day.Market.AdvanceTime(Day.Catalog, 1000.0).Num(), 1);
+
+	// Through a save on the way.
+	TArray<uint8> Data;
+	Day.Market.Write(Data);
+	FString Error;
+	TestTrue(TEXT("Reads back"), Day.Market.Read(FDAStallMarket::SectionVersion, Data, Error));
+	ExpectResult(*this, TEXT("Collected"), Day.Collect(Smith, Mill), EDAStallResult::Ok);
+	TestEqual(TEXT("Still only one as new"), Smith.Bags.CountUnwornItem(Sword), 1);
+	TestEqual(TEXT("Taken down as worn as it was"), Smith.Bags.CountWornItem(Sword, 30), 1);
+	TestEqual(TEXT("Ran out as worn as it was"), Smith.Bags.CountWornItem(Sword, 60), 1);
+
+	// A designer can keep worn gear off the stalls.
+	const int32 Full = Day.Catalog.FindItemDefinition(Sword)->MaxDurability;
+	Smith.Bags.AddItem(Day.Catalog, Sword, 1, Full);
+	Day.Rules.MinConditionPercent = 100.f;
+	ExpectResult(*this, TEXT("Only as new: worn"), Day.Post(Smith, Mill, Sword, 1, 100, 30), EDAStallResult::TooWorn);
+	ExpectResult(*this, TEXT("Only as new: new"), Day.Post(Smith, Mill, Sword, 1, 100), EDAStallResult::Ok);
+	Day.Rules.MinConditionPercent = 1.f;
+	ExpectResult(*this, TEXT("Not broken: broken"), Day.Post(Smith, Mill, Sword, 1, 100, Full), EDAStallResult::TooWorn);
+	ExpectResult(*this, TEXT("Not broken: worn"), Day.Post(Smith, Mill, Sword, 1, 100, 30), EDAStallResult::Ok);
+	Day.Rules.MinConditionPercent = 0.f;
+	ExpectResult(*this, TEXT("Anything: broken"), Day.Post(Smith, Mill, Sword, 1, 100, Full), EDAStallResult::Ok);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStallOldSaveTest, "DA.Livelihoods.Stalls.ReadsSavesFromBeforeWear", DALivelihoodTests::Flags)
+
+bool FDAStallOldSaveTest::RunTest(const FString& Parameters)
+{
+	using namespace DAStallMarketTests;
+	const FDATraderId Smith = FDATraderId::Player(TEXT("Smith"));
+	auto WriteSmith = [&Smith](FDASaveWriter& W)
+	{
+		W.WriteU8(static_cast<uint8>(Smith.Kind));
+		W.WriteName(Smith.Key);
+	};
+	// Version 1, byte for byte: one listing, then one sword waiting.
+	FDASaveWriter W;
+	W.WriteI64(8);
+	W.WriteI32(1);
+	W.WriteI64(7);
+	W.WriteName(Mill);
+	WriteSmith(W);
+	W.WriteString(TEXT("Smith"));
+	W.WriteI32(0);
+	W.WriteName(Sword);
+	W.WriteI32(2);
+	W.WriteI64(100);
+	W.WriteU64(0x4024000000000000ULL); // 10.0 hours.
+	W.WriteBool(false);
+	W.WriteI32(1);
+	W.WriteName(Mill);
+	WriteSmith(W);
+	W.WriteI64(50);
+	W.WriteI32(1);
+	W.WriteName(Sword);
+	W.WriteI64(1);
+
+	FDAStallMarket Market;
+	FString Error;
+	if (!TestTrue(TEXT("An older save reads"), Market.Read(1, W.GetBuffer(), Error)))
+	{
+		AddError(Error);
+		return false;
+	}
+	const FDAStallListing* Listing = Market.Find(7);
+	TestTrue(TEXT("Its listing is as new"), Listing && Listing->Quantity == 2 && Listing->Wear == 0 && Listing->UnitPrice == 100 && Listing->HoursLeft == 10.0);
+	const FDAMarketClaims* Waiting = Market.FindWaiting(Smith, Mill);
+	TestTrue(TEXT("So are its waiting goods"), Waiting && Waiting->Coins == 50 && Waiting->Items.Num() == 1 && Waiting->Items[0].Count == 1 && Waiting->Items[0].Wear == 0);
+	TestFalse(TEXT("There is no version 0"), Market.Read(0, W.GetBuffer(), Error));
 	return true;
 }
 

@@ -26,6 +26,8 @@ enum class EDAStallResult : uint8
 	NotCrafted,
 	/** Food and other things that go off may not be sold (bAllowPerishables). */
 	PerishableRefused,
+	/** The goods are more worn than the town's stalls take (MinConditionPercent). */
+	TooWorn,
 	BadPrice,
 	BadQuantity,
 	/** The seller does not hold that many. */
@@ -156,6 +158,14 @@ struct DALIVELIHOODS_API FDAStallRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Listings")
 	bool bAllowPerishables = true;
 
+	/**
+	 * Least durability gear must have left to be listed, as a share of its full durability. 0 = anything, broken gear
+	 * included. 100 = only gear that is as new. Buyers always see the durability, and gear keeps its wear when sold,
+	 * taken down or run out. Listings already up are not affected by a change.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Listings", meta = (ClampMin = "0.0", ClampMax = "100.0", Units = "Percent"))
+	float MinConditionPercent = 0.f;
+
 	/** Paid when goods go up, as a share of their full price. Not refunded. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Fees and tax", meta = (ClampMin = "0.0", ClampMax = "100.0", Units = "Percent"))
 	float ListingFeePercent = 1.f;
@@ -196,6 +206,8 @@ struct DALIVELIHOODS_API FDAStallListing
 	int32 Stall = 0;
 	FName ItemId;
 	int32 Quantity = 0;
+	/** Durability each has lost, 0 = as new. All goods in a listing are equally worn. */
+	int32 Wear = 0;
 	/** In pence. */
 	int64 UnitPrice = 0;
 	/** World hours left. Counts down only while the server runs, so nobody's goods run out while it is off. */
@@ -253,6 +265,10 @@ struct DALIVELIHOODS_API FDAStallRow
 
 	UPROPERTY(BlueprintReadOnly, Category = "Stalls")
 	int32 Quantity = 0;
+
+	/** Durability each has lost, 0 = as new. */
+	UPROPERTY(BlueprintReadOnly, Category = "Stalls")
+	int32 Wear = 0;
 
 	UPROPERTY(BlueprintReadOnly, Category = "Stalls")
 	int64 UnitPrice = 0;
@@ -337,6 +353,9 @@ struct DALIVELIHOODS_API FDAStallOwnerView
 
 	UPROPERTY(BlueprintReadOnly, Category = "Stalls")
 	bool bCraftedGoodsOnly = true;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Stalls")
+	float MinConditionPercent = 0.f;
 };
 
 /** The answer to one request. */

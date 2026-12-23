@@ -24,6 +24,9 @@ public:
 
 	static EDAStallCategory GetCategory(const UDAItemDefinition& Item);
 
+	/** Durability left on an item that has lost Wear, 0 to 100. 100 for things that never wear. */
+	static float GetConditionPercent(const UDAItemDefinition& Item, int32 Wear);
+
 private:
 	/** Every crafted item. The value is None when no skill is trained by making it. */
 	TMap<FName, FName> SkillByItem;
@@ -49,6 +52,7 @@ struct DALIVELIHOODS_API FDAStallSale
  *  - Listing goods takes them out of the seller's bags, with the fee. All or nothing.
  *  - A buyer pays the asking price and gets the goods at once. The tax goes to the town's treasury and the rest waits for
  *    the seller in that town, so a sale never needs the seller to be online or to have room.
+ *  - Worn gear is sold as it is: its wear is in the listing, buyers see it, and it goes with the goods wherever they end up.
  *  - Goods taken down or run out wait in the town they were listed in. Nothing is ever carried between towns: hauling
  *    goods to where they sell is part of the game.
  *  - No coin is made or lost: what the buyer pays is the seller's takings plus the tax.
@@ -58,9 +62,12 @@ struct DALIVELIHOODS_API FDAStallSale
 class DALIVELIHOODS_API FDAStallMarket
 {
 public:
-	/** Lists goods in Town at the first stall with room (or the seller's own). OutSink is the part of the fee that left the game. */
+	/**
+	 * Lists goods in Town at the first stall with room (or the seller's own). Only goods worn by exactly Wear are taken, so
+	 * the seller never lists a better or worse one than they picked. OutSink is the part of the fee that left the game.
+	 */
 	EDAStallResult Post(const FDAItemCatalog& Catalog, const FDAStallGoods& Goods, const FDAStallRules& Rules, FDATownTreasury& Treasury,
-		FDAMarketAccount& Seller, const FString& SellerName, FName Town, FName ItemId, int32 Quantity, int64 UnitPrice,
+		FDAMarketAccount& Seller, const FString& SellerName, FName Town, FName ItemId, int32 Quantity, int64 UnitPrice, int32 Wear,
 		int64& OutListingId, int64& OutFee, int64& OutSink);
 
 	/** Buys from a listing in Town, where the buyer stands. */
@@ -101,11 +108,12 @@ public:
 
 	/** Everything owned by an ID that lasts across restarts. A session-only player's goods are left out, like their bags. */
 	void Write(TArray<uint8>& OutData) const;
-	/** All or nothing: on failure this market is unchanged and OutError says why. */
+	/** Reads every version up to SectionVersion. All or nothing: on failure this market is unchanged and OutError says why. */
 	bool Read(uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError);
 
 	static const FName SectionId;
-	static constexpr uint32 SectionVersion = 1;
+	/** 2: listings and waiting goods have wear. */
+	static constexpr uint32 SectionVersion = 2;
 
 private:
 	/** The seller's own stall in Town, else the one with fewest sellers, or INDEX_NONE when all are full. */
