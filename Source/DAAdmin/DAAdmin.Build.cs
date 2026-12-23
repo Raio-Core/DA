@@ -35,6 +35,8 @@ public class DAAdmin : ModuleRules
 			"DAEncounters",
 			"DAQuests",
 			"DALivelihoods",
+			// "da discoveries", "da discover", "da gotosite".
+			"DAExploration",
 			// Bookmarks, test states and placed props are saved as JSON under Saved/DAAdmin on the server.
 			"Json",
 			"JsonUtilities",

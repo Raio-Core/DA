@@ -43,6 +43,34 @@ make salt, 24 of 43 have no ore ground within 600 m, and most have no open water
 `da towns [filter]` lists every town as it is now. `da town <region>` shows one in full, with averages and land.
 `da refound <region>` is for development builds only.
 
+## Visible growth
+
+After each daily count every town may put up, board up or lose buildings. `UDATownGrowthSubsystem` asks
+`UDAStructureSubsystem` (see `15-Building.md`) for them, which keeps, saves and shows them. It has no save of its own.
+
+| Rule | Default |
+|---|---|
+| Buildings a town needs | Its houses at founding, times average people over founding people |
+| A thriving town builds beyond that | 50% more |
+| Boards up its own houses | When it has more than the thriving number plus one spare, outermost first |
+| Boarded up to ruin | 20 world days (5 real days) |
+| Crews | 3 carpenters or labourers per site; fewer are slower, none means no building |
+| Time to build | 4 world days with a full crew |
+
+At most one building is started, reoccupied or boarded up per town per day. A failing town builds nothing. No materials are
+used yet: towns have no store of wood and stone until a later stage, so building is paced by people and days alone.
+
+**The placed houses stay as they are.** Houses in the level are map art, so they count but are never boarded up or lost,
+even when everyone dies. `FoundingBuildings` on the settlement says how many there are; 0 means one per founder.
+
+**Where it builds.** Plots are a loose grid around the town's heart, facing inwards. Before staking one out the server checks
+that the ground is level (`MaxPlotSlope`), that nothing solid stands there, and that it is clear of fields, the market, roads
+and other structures. Roads are taken as straight lines from the site plan, which packaged builds do not have, and rivers and
+lakes are not checked. If only part of a town is loaded, as in the editor away from the player, houses not loaded yet
+cannot be seen by the check. A dedicated server loads the whole map.
+
+`da growtown <region> <days> [thriving | steady | failing | empty]` (development builds) runs many days at once to look at it.
+
 ### Not here yet
 
 Which upgrade suits which town is a separate function (site, census, rules in; ranked choices out) that reads this ledger.

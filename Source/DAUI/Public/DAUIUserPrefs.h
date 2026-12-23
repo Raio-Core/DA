@@ -35,7 +35,7 @@ class DAUI_API UDAUIUserPrefs : public UObject
 public:
 	UDAUIUserPrefs();
 
-	/** Volumes, 0..1. Master works without any audio assets; the rest need the sound classes in Project Settings > DarkAge UI. */
+	/** Volumes, 0..1. Master scales every sound; the others reach DAAudio directly, and any sound classes set in Project Settings > DarkAge UI. */
 	UPROPERTY(Config) float MasterVolume = 1.f;
 	UPROPERTY(Config) float MusicVolume = 0.8f;
 	UPROPERTY(Config) float EffectsVolume = 1.f;
@@ -44,6 +44,9 @@ public:
 
 	/** Show the tracked quests at the top right of the screen. */
 	UPROPERTY(Config) bool bShowQuestTracker = true;
+
+	/** Show the first-hour guide (tracker entry and hints from townspeople) until it is finished. */
+	UPROPERTY(Config) bool bShowGuide = true;
 
 	/** Hotkeys, indexed by EDAUIHotkey. Missing or invalid entries fall back to the defaults. */
 	UPROPERTY(Config) TArray<FKey> Hotkeys;

@@ -22,6 +22,7 @@ UDAGA_Block::UDAGA_Block()
 	// A swing or a dodge is a commitment: no guard until it is over (the input is retried then, if still held).
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Attacking);
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Dodging);
+	ActivationBlockedTags.AddTag(DAGameplayTags::State_Lockout_Guard);
 }
 
 float UDAGA_Block::ResolveParryWindowSeconds() const

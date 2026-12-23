@@ -5,6 +5,7 @@
 #include "Abilities/DAGA_Dodge.h"
 #include "Abilities/DAGA_Heal.h"
 #include "Abilities/DAGA_MeleeAttack.h"
+#include "Animation/AnimMontage.h"
 #include "Combat/DACombatTuning.h"
 #include "Combat/DARespawnShrine.h"
 #include "Combat/DAReviveRules.h"
@@ -17,7 +18,9 @@
 #include "Effects/DAGameplayEffects.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/GameModeBase.h"
+#include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
+#include "Sound/SoundBase.h"
 #include "TimerManager.h"
 #include "Zones/DAZoneRiskSubsystem.h"
 
@@ -89,6 +92,7 @@ void ADACharacterBase::PossessedBy(AController* NewController)
 		ASC->SetLooseGameplayTagCount(DAGameplayTags::State_Dead, 0, EGameplayTagReplicationState::TagOnly);
 		ASC->SetLooseGameplayTagCount(DAGameplayTags::State_Downed, 0, EGameplayTagReplicationState::TagOnly);
 		ASC->SetLooseGameplayTagCount(DAGameplayTags::State_PostureBroken, 0, EGameplayTagReplicationState::TagOnly);
+		ASC->ServerClearStagger();
 		ASC->GrantAbilities(StartupAbilities);
 		ASC->ApplyDefaultAttributes(DefaultAttributesEffect);
 		ASC->StartStaminaRegen();
@@ -120,7 +124,20 @@ void ADACharacterBase::InitAbilitySystem()
 	}
 	UDAAbilitySystemComponent* ASC = PS->GetDAAbilitySystemComponent();
 	ASC->InitAbilityActorInfo(PS, this);
+	StopListeningForStagger();
 	AbilitySystemComponent = ASC;
+	StaggerTagHandle = ASC->RegisterGameplayTagEvent(DAGameplayTags::State_Staggered, EGameplayTagEventType::NewOrRemoved)
+		.AddUObject(this, &ADACharacterBase::OnStaggerTagChanged);
+}
+
+void ADACharacterBase::StopListeningForStagger()
+{
+	UDAAbilitySystemComponent* ASC = AbilitySystemComponent.Get();
+	if (ASC && StaggerTagHandle.IsValid())
+	{
+		ASC->UnregisterGameplayTagEvent(StaggerTagHandle, DAGameplayTags::State_Staggered, EGameplayTagEventType::NewOrRemoved);
+	}
+	StaggerTagHandle.Reset();
 }
 
 void ADACharacterBase::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -134,6 +151,7 @@ void ADACharacterBase::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	{
 		ASC->OnExecuted.Remove(ExecutedHandle);
 	}
+	StopListeningForStagger();
 	GetWorldTimerManager().ClearTimer(RespawnTimer);
 	GetWorldTimerManager().ClearTimer(DownedBleedoutTimer);
 	GetWorldTimerManager().ClearTimer(PostureBreakTimer);
@@ -161,6 +179,7 @@ void ADACharacterBase::HandleOutOfHealth(AActor* DamageInstigator, float DamageT
 		UE_LOG(LogDACharacter, Log, TEXT("%s downed (by %s) for %.1fs"), *GetName(), *GetNameSafe(DamageInstigator), Tuning.DownedDurationSeconds);
 		ASC->SetLooseGameplayTagCount(DAGameplayTags::State_Downed, 1, EGameplayTagReplicationState::TagOnly);
 		ASC->CancelAllAbilities();
+		ASC->ServerClearStagger();
 
 		TWeakObjectPtr<AActor> WeakInstigator(DamageInstigator);
 		FTimerDelegate BleedoutDelegate;
@@ -193,6 +212,7 @@ void ADACharacterBase::Die(AActor* DamageInstigator)
 	UE_LOG(LogDACharacter, Log, TEXT("%s died (killed by %s)"), *GetName(), *GetNameSafe(DamageInstigator));
 	ASC->SetLooseGameplayTagCount(DAGameplayTags::State_Dead, 1, EGameplayTagReplicationState::TagOnly);
 	ASC->CancelAllAbilities();
+	ASC->ServerClearStagger();
 
 	// Zone-tier death drops (server only) and the player-death event. Tether gear never drops.
 	if (ADAPlayerState* PS = GetPlayerState<ADAPlayerState>())
@@ -272,6 +292,7 @@ bool ADACharacterBase::IsBusyForRevive() const
 		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dead)
 		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_Downed)
 		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_PostureBroken)
+		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_Staggered)
 		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_Attacking)
 		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_Blocking)
 		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dodging);
@@ -417,6 +438,47 @@ void ADACharacterBase::OnPostureBreakExpired()
 	{
 		Attributes->SetPosture(Attributes->GetMaxPosture());
 	}
+}
+
+void ADACharacterBase::OnStaggerTagChanged(const FGameplayTag Tag, int32 NewCount)
+{
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	const bool bStaggered = NewCount > 0;
+	const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(CombatTuning);
+	UAnimMontage* Montage = Tuning.ParryStaggerMontage.LoadSynchronous();
+	if (bStaggered)
+	{
+		if (Montage)
+		{
+			PlayAnimMontage(Montage);
+		}
+		if (USoundBase* Sound = Tuning.ParryStaggerSound.LoadSynchronous())
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, Sound, GetActorLocation());
+		}
+	}
+	else
+	{
+		if (Montage)
+		{
+			StopAnimMontage(Montage);
+		}
+		if (IsLocallyControlled())
+		{
+			// A guard pressed while reeling and still held comes up now. Next tick, once the lockout tags have gone too.
+			GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this]()
+			{
+				if (UDAAbilitySystemComponent* ASC = AbilitySystemComponent.Get())
+				{
+					ASC->RetryRefusedInput(DAGameplayTags::Input_Block);
+				}
+			}));
+		}
+	}
+	OnParryStaggerChanged(bStaggered);
 }
 
 void ADACharacterBase::MulticastOnDeath_Implementation()
