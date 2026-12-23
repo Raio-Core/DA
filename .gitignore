@@ -94,6 +94,8 @@ Desktop.ini
 /Content/Dungeon_Modular_V1/
 # Easy Building System (Fab): tool work animations and tool props; lives only on each machine, the repo is public.
 /Content/EasyBuildingSystem/
+# Craft Resources Icons (Fab): item and recipe icons; lives only on each machine, the repo is public.
+/Content/CraftResourcesIcons/
 # Medieval Fantasy Kitchen Accessories (Fab): cook and market props; lives only on each machine.
 /Content/Medieval_Kitchen_Accesories_01/
 # African Animals Pack (Fab): the body and clips of the wild horses; lives only on each machine, the repo is public.
