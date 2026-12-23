@@ -183,6 +183,23 @@ struct DAGAMEPLAY_API FDACombatTuningSettings
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge")
 	FDADodgeArmourScales DodgeArmourScales;
 
+	/** Turn the body to face the roll, so a forward-roll clip fits every direction, and what it does when the roll ends. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge")
+	EDADodgeFacing DodgeFacing = EDADodgeFacing::HoldRollDirection;
+
+	/** Seconds the body takes to turn into the roll, and to turn back. 0 = at once. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge",
+		meta = (ClampMin = "0.0", ClampMax = "1.0", Units = "s", EditCondition = "DodgeFacing != EDADodgeFacing::NoTurn"))
+	float DodgeTurnSeconds = 0.1f;
+
+	/**
+	 * Turn in first person too. Off by default: that camera sits on the head, so it would swing round with the body.
+	 * The body turns back to the view after the roll, whatever DodgeFacing says.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge",
+		meta = (EditCondition = "DodgeFacing != EDADodgeFacing::NoTurn"))
+	bool bDodgeTurnsInFirstPerson = false;
+
 	/** Played by whoever dodges. Use an in-place clip: the roll itself moves the character. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Dodge")
 	TSoftObjectPtr<UAnimMontage> DodgeMontage;

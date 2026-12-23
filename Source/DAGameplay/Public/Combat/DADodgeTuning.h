@@ -6,6 +6,18 @@
 #include "Items/DAWeaponTypes.h"
 #include "DADodgeTuning.generated.h"
 
+/** Which way the body faces once a dodge has turned it into the roll. */
+UENUM(BlueprintType)
+enum class EDADodgeFacing : uint8
+{
+	/** Never turns: the body keeps facing where it did and slides sideways or back. */
+	NoTurn UMETA(DisplayName = "Don't turn"),
+	/** Turns into the roll and stays that way until the player moves or aims somewhere else. */
+	HoldRollDirection UMETA(DisplayName = "Face the roll, stay that way"),
+	/** Turns into the roll, then back to where it faced before, unless the player is already moving off. */
+	RestoreFacing UMETA(DisplayName = "Face the roll, then turn back")
+};
+
 /** How one armour class changes the dodge. Each number multiplies the matching one in Combat|Dodge; 1 = unchanged. */
 USTRUCT(BlueprintType)
 struct DAGAMEPLAY_API FDADodgeScale

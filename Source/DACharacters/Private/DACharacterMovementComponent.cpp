@@ -120,6 +120,66 @@ void UDACharacterMovementComponent::UpdateCharacterStateBeforeMovement(float Del
 	}
 }
 
+void UDACharacterMovementComponent::BeginDodgeTurn(float RollYaw, float Seconds, EDADodgeFacing AfterRoll)
+{
+	if (const UWorld* World = GetWorld(); World && UpdatedComponent)
+	{
+		FacingAfterDodge = AfterRoll;
+		DodgeTurn.Start(World->GetTimeSeconds(), static_cast<float>(UpdatedComponent->GetComponentRotation().Yaw), RollYaw, Seconds);
+	}
+}
+
+void UDACharacterMovementComponent::EndDodgeTurn()
+{
+	if (!DodgeTurn.IsActive())
+	{
+		return;
+	}
+	const UWorld* World = GetWorld();
+	// A body that follows the view has to end up facing it, or attacks would miss what the player aims at.
+	const bool bFollowsView = CharacterOwner && CharacterOwner->bUseControllerRotationYaw;
+	if (!World || !UpdatedComponent || (!bFollowsView && FacingAfterDodge != EDADodgeFacing::RestoreFacing))
+	{
+		DodgeTurn.Stop();
+		return;
+	}
+	DodgeTurn.TurnBack(World->GetTimeSeconds(), static_cast<float>(UpdatedComponent->GetComponentRotation().Yaw),
+		bFollowsView ? static_cast<float>(CharacterOwner->GetControlRotation().Yaw) : DodgeTurn.GetOriginalYaw());
+}
+
+void UDACharacterMovementComponent::PhysicsRotation(float DeltaTime)
+{
+	const UWorld* World = GetWorld();
+	if (!DodgeTurn.IsActive() || !World || !UpdatedComponent || !CharacterOwner)
+	{
+		Super::PhysicsRotation(DeltaTime);
+		return;
+	}
+	if (DodgeTurn.IsTurningBack())
+	{
+		if (CharacterOwner->bUseControllerRotationYaw)
+		{
+			DodgeTurn.SetTargetYaw(static_cast<float>(CharacterOwner->GetControlRotation().Yaw));
+		}
+		else if (!Acceleration.IsNearlyZero())
+		{
+			// Already walking off: movement turns the body from here.
+			DodgeTurn.Stop();
+			Super::PhysicsRotation(DeltaTime);
+			return;
+		}
+	}
+
+	const double Now = World->GetTimeSeconds();
+	FRotator Rotation = UpdatedComponent->GetComponentRotation();
+	Rotation.Yaw = DodgeTurn.GetYaw(Now);
+	MoveUpdatedComponent(FVector::ZeroVector, Rotation, /*bSweep*/ false);
+	if (DodgeTurn.IsFinished(Now))
+	{
+		DodgeTurn.Stop();
+	}
+}
+
 bool UDACharacterMovementComponent::TryVaultOrMantle()
 {
 	if (bIsVaulting || !CharacterOwner || !GetWorld())

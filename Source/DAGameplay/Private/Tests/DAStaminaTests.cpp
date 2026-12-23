@@ -11,6 +11,7 @@
 
 #include "Abilities/DAGA_Dodge.h"
 #include "Combat/DACombatTuning.h"
+#include "Combat/DADodgeTurn.h"
 #include "Abilities/DAGA_MeleeAttack.h"
 #include "DAAttributeSet.h"
 #include "DAGameplayTags.h"
@@ -212,6 +213,43 @@ bool FDAStaminaDodgeDirectionTest::RunTest(const FString& Parameters)
 		FMath::IsNearlyEqual(UDAGA_Dodge::ResolveDodgeDirection(FVector(3.f, 4.f, 0.f), Forward).Size(), 1.f));
 	TestTrue(TEXT("Degenerate forward still gives a direction"),
 		UDAGA_Dodge::ResolveDodgeDirection(FVector::ZeroVector, FVector(0.f, 0.f, 1.f)).IsNormalized());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaDodgeTurnTest, "DA.Gameplay.Stamina.Dodge.Turn", DAStaminaTests::TestFlags)
+bool FDAStaminaDodgeTurnTest::RunTest(const FString& Parameters)
+{
+	const FDACombatTuningSettings Tuning;
+	TestEqual(TEXT("Turns over 0.1 s"), Tuning.DodgeTurnSeconds, 0.1f);
+	TestTrue(TEXT("Stays facing the roll"), Tuning.DodgeFacing == EDADodgeFacing::HoldRollDirection);
+	TestFalse(TEXT("Not in first person"), Tuning.bDodgeTurnsInFirstPerson);
+
+	FDADodgeTurn Turn;
+	TestFalse(TEXT("Idle until a dodge"), Turn.IsActive());
+
+	// Facing 10 degrees, rolling to the right.
+	Turn.Start(5.0, 10.f, 100.f, 0.1f);
+	TestTrue(TEXT("Starts where the body faced"), FMath::IsNearlyEqual(Turn.GetYaw(5.0), 10.f, 0.01f));
+	TestTrue(TEXT("Halfway"), FMath::IsNearlyEqual(Turn.GetYaw(5.05), 55.f, 0.01f));
+	TestTrue(TEXT("Asking twice changes nothing"), FMath::IsNearlyEqual(Turn.GetYaw(5.05), 55.f, 0.01f));
+	TestTrue(TEXT("Faces the roll"), FMath::IsNearlyEqual(Turn.GetYaw(5.1), 100.f, 0.01f));
+	TestTrue(TEXT("and stays there"), FMath::IsNearlyEqual(Turn.GetYaw(5.4), 100.f, 0.01f));
+	TestFalse(TEXT("until told the roll is over"), Turn.IsFinished(5.4));
+
+	Turn.TurnBack(5.4, 100.f, Turn.GetOriginalYaw());
+	TestTrue(TEXT("Turning back"), Turn.IsTurningBack());
+	TestTrue(TEXT("Halfway back"), FMath::IsNearlyEqual(Turn.GetYaw(5.45), 55.f, 0.01f));
+	TestFalse(TEXT("Not there yet"), Turn.IsFinished(5.45));
+	TestTrue(TEXT("Back where it was"), FMath::IsNearlyEqual(Turn.GetYaw(5.51), 10.f, 0.01f));
+	TestTrue(TEXT("and done"), Turn.IsFinished(5.51));
+
+	Turn.Start(5.0, 170.f, -170.f, 0.1f);
+	TestTrue(TEXT("Takes the short way round"), FMath::IsNearlyEqual(FMath::Abs(Turn.GetYaw(5.05)), 180.f, 0.01f));
+
+	Turn.Start(5.0, 0.f, 90.f, 0.f);
+	TestTrue(TEXT("No blend time turns at once"), FMath::IsNearlyEqual(Turn.GetYaw(5.0), 90.f, 0.01f));
+	Turn.Stop();
+	TestFalse(TEXT("Lets go"), Turn.IsActive());
 	return true;
 }
 

@@ -66,6 +66,12 @@ To give a new ability a cost, set `StaminaCost` on its Blueprint. To use a diffe
   | Distance | x1 | x0.95 | x0.85 | x0.7 |
   | Stamina | x1 | x1 | x1.2 | x1.35 |
 
+- Facing (`DodgeFacing`): the body turns into the roll over `DodgeTurnSeconds` (0.1), so one forward-roll clip fits every
+  direction. Afterwards it stays that way (`HoldRollDirection`, the default) or turns back over the same time
+  (`RestoreFacing`, given up as soon as the player walks off); `NoTurn` switches it off. A body that follows the view always
+  turns back to it. First person does not turn unless `bDodgeTurnsInFirstPerson` is on, because its camera sits on the head.
+  The ability calls `IDADodgeTurner` on the avatar on server and owning client; `UDACharacterMovementComponent` does the turn
+  in `PhysicsRotation`, and other players get the rotation by normal replication. Raising the guard ends a turn at once.
 - Blocked while already dodging, while dead and (by default) in the air. Cancels a light melee swing in
   progress (dodge-cancel); light melee cannot start mid-dodge.
 - Art and sound: `DodgeMontage` (an in-place clip, no root motion; `bFitDodgeMontageToRoll` stretches it to the roll) and
@@ -76,7 +82,7 @@ To give a new ability a cost, set `StaminaCost` on its Blueprint. To use a diffe
 - The dodge direction comes from acceleration, which the server learns from movement packets. If an
   input change and the dodge land in the same instant, the server may pick a slightly different angle
   and correct the client. If that shows up in testing, send the direction as ability target data.
-- The body does not turn to face the roll, so a forward-roll clip looks wrong when dodging sideways or back.
+- In first person the body does not turn by default, so other players see a forward-roll clip slide sideways or back.
 - The GDD's numbers were 20 stamina, 0.3 s of i-frames and a 1.0 s cooldown.
 - Perfect dodge is not built yet. Block, parry and posture are in
   [Combat](15-Combat.md).
@@ -84,4 +90,4 @@ To give a new ability a cost, set `StaminaCost` on its Blueprint. To use a diffe
 ## Tests
 
 `DA.Gameplay.Stamina.*` (no world needed): regen math, clamps, default values, the cost effect, ability
-costs, and the dodge direction, plan (numbers by armour) and cooldown.
+costs, and the dodge direction, plan (numbers by armour), cooldown and turn.
