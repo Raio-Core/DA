@@ -96,6 +96,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `DA.Encounters.Lore.IdsUniqueAndBuild` crashed the editor (`ObjectItem->GetRefCount() == 0` assert): `DAEnemyPresets::Create` made a preset with the same name and outer as one the `FindPreset` cache still held. Enemy presets and code spawn tables now go in a fresh transient package when their name is taken, so IDs stay the same and nothing held is replaced
 - Compilation error: `AddMappingContext` not a member of `UEnhancedInputComponent`
 - Guild coin: a player whose own save isn't loaded or kept (load failed, a second login with the same ID, a session-only ID) can no longer deposit to or withdraw from a guild treasury, which could duplicate or lose coin on restart (`EDAGuildResult::SaveNotReady`, `UDAPersistenceSubsystem::IsPlayerSaved`). The coin move is now `DAGuildTreasury` (actor-free, checks before any coin moves, undoes a failed step), with tests under `DA.Gameplay.Guild.TreasuryTransfer` and `DA.Gameplay.Persistence.Guilds.TreasuryAfterTransfers`
+- Host saves (unbuilt): on a listen server and in Play In Editor the host's skills, quests, discoveries, food ages and starter-kit record load again. The host logs in before those systems register with saving, so their load now waits until the world has begun play
 - Compilation error: `DefaultMappingContexts` undeclared identifier
 - Movement direction inversion (D key moved forward, A key moved backward)
 
