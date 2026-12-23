@@ -26,14 +26,17 @@
 #include "DAUICharacterPanel.h"
 #include "DAUIBountyPanel.h"
 #include "DAUISettings.h"
+#include "DAUIStallPanel.h"
 #include "DAUITheme.h"
 #include "DAUIWidgets.h"
+#include "Guide/DAUIGuideSubsystem.h"
 #include "Misc/PackageName.h"
 #include "Interaction/DAInteractable.h"
 #include "GameFramework/Pawn.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "Stalls/DAStallComponent.h"
 
 bool UDAUISubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
@@ -84,6 +87,7 @@ void UDAUISubsystem::Deinitialize()
 		Quests->OnBoardReceived.RemoveDynamic(this, &UDAUISubsystem::HandleBoard);
 	}
 	BoundQuests = nullptr;
+	BindStalls(nullptr);
 	Super::Deinitialize();
 }
 
@@ -132,6 +136,7 @@ void UDAUISubsystem::Tick(float DeltaTime)
 			Quests->OnBoardReceived.RemoveDynamic(this, &UDAUISubsystem::HandleBoard);
 		}
 		BoundQuests = nullptr;
+		BindStalls(nullptr);
 		BoundController = nullptr;
 		bKeysBound = false;
 	}
@@ -161,6 +166,10 @@ void UDAUISubsystem::Tick(float DeltaTime)
 	if (Root && !BoundQuests.IsValid())
 	{
 		BindQuests(PC);
+	}
+	if (Root && !BoundStalls.IsValid())
+	{
+		BindStalls(PC);
 	}
 	if (bDialogueOpen)
 	{
@@ -574,6 +583,29 @@ void UDAUISubsystem::BindQuests(APlayerController* PC)
 	}
 }
 
+void UDAUISubsystem::BindStalls(APlayerController* PC)
+{
+	if (UDAStallComponent* Old = BoundStalls.Get())
+	{
+		Old->OnOpened.RemoveDynamic(this, &UDAUISubsystem::HandleStallOpened);
+	}
+	UDAStallComponent* StallSide = PC && PC->PlayerState ? PC->PlayerState->FindComponentByClass<UDAStallComponent>() : nullptr;
+	if (StallSide)
+	{
+		StallSide->OnOpened.AddUniqueDynamic(this, &UDAUISubsystem::HandleStallOpened);
+	}
+	BoundStalls = StallSide;
+}
+
+void UDAUISubsystem::HandleStallOpened(FName Town)
+{
+	if (UDAUIStallPanel* Panel = Root ? Root->FindPanel<UDAUIStallPanel>() : nullptr)
+	{
+		Panel->LookIn(Town);
+		OpenPanel(UDAUIStallPanel::StaticClass());
+	}
+}
+
 void UDAUISubsystem::SetMenuInput(bool bMenu)
 {
 	APlayerController* PC = BoundController.Get();
@@ -628,7 +660,12 @@ void UDAUISubsystem::HandleDialogue(const FDADialogueResult& Result)
 	}
 	SetMinimapLayoutMode(false);
 	Dialogue->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-	Dialogue->ShowDialogue(Result);
+	FDADialogueResult Shown = Result;
+	if (UDAUIGuideSubsystem* Guide = GetWorld()->GetSubsystem<UDAUIGuideSubsystem>())
+	{
+		Guide->AddDialogueHint(Shown, DialogueNpc.Get());
+	}
+	Dialogue->ShowDialogue(Shown);
 	bDialogueOpen = true;
 	if (Hud)
 	{

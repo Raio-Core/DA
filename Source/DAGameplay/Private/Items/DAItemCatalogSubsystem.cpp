@@ -9,8 +9,10 @@
 #include "Engine/World.h"
 #include "Items/DAItemDataImport.h"
 #include "Items/DAItemDefinition.h"
+#include "Items/DAItemIcons.h"
 #include "Items/DAItemPresets.h"
 #include "Items/DARecipeDefinition.h"
+#include "Misc/PackageName.h"
 
 namespace DAItemCatalogPrivate
 {
@@ -59,6 +61,7 @@ void UDAItemCatalogSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 	LoadAllDefinitions();
+	ApplyIcons();
 }
 
 void UDAItemCatalogSubsystem::Deinitialize()
@@ -127,6 +130,16 @@ void UDAItemCatalogSubsystem::AddCodePresets()
 		}
 	}
 	UE_LOG(LogDAGameplay, Log, TEXT("Item catalog: added %d world-content item(s)."), AddedData);
+}
+
+void UDAItemCatalogSubsystem::ApplyIcons()
+{
+	if (IsRunningDedicatedServer())
+	{
+		return;
+	}
+	DAItemIcons::Apply(DAItemIcons::LoadProjectTable(), Items, Recipes,
+		[](const FString& PackageName) { return FPackageName::DoesPackageExist(PackageName); });
 }
 
 const UDAItemDefinition* UDAItemCatalogSubsystem::FindItemDefinition(FName ItemId) const

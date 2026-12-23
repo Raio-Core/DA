@@ -110,6 +110,17 @@ struct DALIVELIHOODS_API FDAAnimalSpec
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "0.0"))
 	float FeedPerSimDay = 1.f;
 
+	/**
+	 * Share of its feed an animal finds for itself outside winter (hens scratching for worms and spilt grain). The trough
+	 * covers the rest, and an empty trough still starves it: foraging stretches feed, it never replaces it.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "0.0", ClampMax = "0.9"))
+	float ForageShare = 0.f;
+
+	/** The same in winter, when there is less to find (barn sweepings, spilt grain). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "0.0", ClampMax = "0.9"))
+	float WinterForageShare = 0.f;
+
 	/** An animal with nothing to eat for this long dies. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "1.0"))
 	float StarveDeathSimHours = 24.f * 4.f;
@@ -191,9 +202,25 @@ struct DALIVELIHOODS_API FDAFarmRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "0.0"))
 	float FeedStorePerAnimal = 3.f;
 
+	/**
+	 * Field workers fill a neighbour's household pen when its trough runs low, from food they can spare: they keep at
+	 * least this many food units for themselves. Most homes (cooks, smiths, soldiers) never hold grain of their own.
+	 * Negative = neighbours never feed each other's animals.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "-1"))
+	int32 NeighbourFeedKeepsFood = 6;
+
 	/** A household slaughters a grown animal when its food in hand drops below this many meals (or the pen is full). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "0"))
 	int32 SlaughterWhenMealsBelow = 2;
+
+	/**
+	 * Share of a pen's capacity kept over the lean half of the year. From autumn a pen above it is slaughtered down to it,
+	 * oldest first, and breeding stops at it until spring, so the feed store lasts the winter. A breeding pair is always
+	 * kept, and kinds with no SlaughterYield are never slaughtered. 1 = pens stay full all year.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float WinterFlockShare = 0.65f;
 
 	/** The built-in crops, animals and feeds: wheat, turnips, cabbages; chickens, pigs, goats. */
 	static FDAFarmRules MakeDefaults();
@@ -201,6 +228,10 @@ struct DALIVELIHOODS_API FDAFarmRules
 	const FDACropSpec* FindCrop(FName CropId) const;
 	const FDAAnimalSpec* FindAnimal(FName Kind) const;
 	float FeedPointsOf(FName Item) const;
+	/** Animals a pen of this capacity breeds up to in Season: all of it in spring and summer, WinterFlockShare of it after. */
+	int32 FlockLimit(int32 Capacity, EDASeason Season) const;
+	/** True when a pen should be slaughtered to make room: at capacity in spring and summer, over FlockLimit after. */
+	bool IsOverstocked(int32 AnimalCount, int32 Capacity, EDASeason Season) const;
 	bool IsFieldWorkerRole(FName Role) const { return FieldWorkerRoles.Contains(Role); }
 };
 

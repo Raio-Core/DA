@@ -28,6 +28,7 @@
 #include "Sound/SoundBase.h"
 #include "Net/UnrealNetwork.h"
 #include "Parties/DAPartySubsystem.h"
+#include "Sound/SoundBase.h"
 #include "TimerManager.h"
 #include "Wildlife/DACreatureBodyComponent.h"
 #include "Zones/DAZoneRiskSubsystem.h"
@@ -87,6 +88,8 @@ void ADAEnemyCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	AbilitySystemComponent->InitAbilityActorInfo(this, this);
+	AbilitySystemComponent->RegisterGameplayTagEvent(DAGameplayTags::State_Staggered, EGameplayTagEventType::NewOrRemoved)
+		.AddUObject(this, &ADAEnemyCharacter::OnStaggerTagChanged);
 	ApplyCreatureLook();
 
 	if (HasAuthority())
@@ -164,6 +167,7 @@ void ADAEnemyCharacter::ApplyStats()
 	AttributeSet->InitShield(0.f);
 	AttributeSet->InitMaxPosture(Definition->MaxPosture);
 	AttributeSet->InitPosture(Definition->MaxPosture);
+	AbilitySystemComponent->SetParryStaggerScale(Definition->MaxPosture > 0.f ? Definition->ParryStaggerScale : 0.f);
 	AttributeSet->InitDamageReduction(Definition->DamageReduction);
 	AttributeSet->InitCritChance(0.f);
 	AttributeSet->InitCritDamage(0.f);
@@ -201,6 +205,11 @@ void ADAEnemyCharacter::ApplyCreatureLook()
 bool ADAEnemyCharacter::IsDead() const
 {
 	return AbilitySystemComponent && AbilitySystemComponent->HasMatchingGameplayTag(DAGameplayTags::State_Dead);
+}
+
+bool ADAEnemyCharacter::IsParryStaggered() const
+{
+	return AbilitySystemComponent && AbilitySystemComponent->HasMatchingGameplayTag(DAGameplayTags::State_Staggered);
 }
 
 float ADAEnemyCharacter::GetHealthFraction() const
@@ -262,7 +271,7 @@ void ADAEnemyCharacter::Think()
 	// Enemies have no stamina timer, so posture recovers with their thinking.
 	AbilitySystemComponent->StepPostureRegen(ThinkIntervalSeconds);
 
-	if (bStaggered || IsBusy())
+	if (bStaggered || IsBusy() || AbilitySystemComponent->HasMatchingGameplayTag(DAGameplayTags::State_Lockout_Attack))
 	{
 		StopMoving();
 		return;
@@ -492,13 +501,8 @@ void ADAEnemyCharacter::FinishAttack()
 	Brain.NotifyAttackFinished();
 }
 
-void ADAEnemyCharacter::HandlePostureBroken(AActor* PostureInstigator)
+void ADAEnemyCharacter::CutAttackShort()
 {
-	if (!HasAuthority() || bDead || bStaggered)
-	{
-		return;
-	}
-	// Whatever it was winding up never lands.
 	GetWorldTimerManager().ClearTimer(HitTimer);
 	GetWorldTimerManager().ClearTimer(FinishTimer);
 	if (ActiveAttackIndex != INDEX_NONE)
@@ -506,6 +510,15 @@ void ADAEnemyCharacter::HandlePostureBroken(AActor* PostureInstigator)
 		FinishAttack();
 	}
 	StopMoving();
+}
+
+void ADAEnemyCharacter::HandlePostureBroken(AActor* PostureInstigator)
+{
+	if (!HasAuthority() || bDead || bStaggered)
+	{
+		return;
+	}
+	CutAttackShort();
 	SetStaggered(true);
 	GetWorldTimerManager().SetTimer(StaggerTimer, this, &ADAEnemyCharacter::EndStagger,
 		FMath::Max(0.2f, FDACombatTuningSettings::Get().PostureBreakDurationSeconds), false);
@@ -571,6 +584,7 @@ void ADAEnemyCharacter::HandleOutOfHealth(AActor* DamageInstigator, float Damage
 	GetWorldTimerManager().ClearTimer(FinishTimer);
 	GetWorldTimerManager().ClearTimer(StaggerTimer);
 	SetStaggered(false);
+	AbilitySystemComponent->ServerClearStagger();
 	StopMoving();
 	AbilitySystemComponent->SetLooseGameplayTagCount(DAGameplayTags::State_Dead, 1, EGameplayTagReplicationState::TagOnly);
 	AbilitySystemComponent->CancelAllAbilities();
@@ -747,6 +761,49 @@ void ADAEnemyCharacter::OnRep_Staggered()
 		TelegraphReceivedTime = -1.0; // Stops the debug drawing.
 		OnStaggered();
 	}
+}
+
+void ADAEnemyCharacter::OnStaggerTagChanged(const FGameplayTag Tag, int32 NewCount)
+{
+	const bool bParryStaggered = NewCount > 0;
+	if (HasAuthority() && bParryStaggered && !bDead
+		&& AbilitySystemComponent->HasMatchingGameplayTag(DAGameplayTags::State_Lockout_Attack))
+	{
+		CutAttackShort();
+	}
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+
+	const UDAEnemyDefinition* Definition = GetDefinition();
+	UAnimMontage* Montage = Definition ? Definition->ParryStaggerMontage.LoadSynchronous() : nullptr;
+	if (bParryStaggered)
+	{
+		TelegraphReceivedTime = -1.0; // Stops the debug drawing.
+		if (Montage)
+		{
+			PlayAnimMontage(Montage);
+		}
+		else
+		{
+			StopAnimMontage(); // The swing that was parried.
+		}
+		USoundBase* Sound = Definition ? Definition->ParryStaggerSound.LoadSynchronous() : nullptr;
+		if (!Sound)
+		{
+			Sound = FDACombatTuningSettings::Get().ParryStaggerSound.LoadSynchronous();
+		}
+		if (Sound)
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, Sound, GetActorLocation());
+		}
+	}
+	else if (Montage)
+	{
+		StopAnimMontage(Montage);
+	}
+	OnParryStaggerChanged(bParryStaggered);
 }
 
 void ADAEnemyCharacter::Tick(float DeltaSeconds)

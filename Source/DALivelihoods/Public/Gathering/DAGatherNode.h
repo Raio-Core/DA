@@ -7,6 +7,7 @@
 #include "Gathering/DAGathering.h"
 #include "Interaction/DAInteractable.h"
 #include "Interaction/DAServerInteraction.h"
+#include "World/DADowsable.h"
 #include "DAGatherNode.generated.h"
 
 class APlayerState;
@@ -21,7 +22,7 @@ class UStaticMeshComponent;
  * swap to a stump or spent look in OnChargesChanged).
  */
 UCLASS(Blueprintable)
-class DALIVELIHOODS_API ADAGatherNode : public AActor, public IDAInteractable, public IDAServerInteractable
+class DALIVELIHOODS_API ADAGatherNode : public AActor, public IDAInteractable, public IDAServerInteractable, public IDADowsable
 {
 	GENERATED_BODY()
 
@@ -46,6 +47,9 @@ public:
 	// IDAServerInteractable
 	virtual EDAInteractResult ServerInteract(ADAPlayerState& Player, APawn& Pawn) override;
 
+	// IDADowsable
+	virtual bool CanBeDowsed() const override;
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -56,7 +60,8 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Gathering")
 	TObjectPtr<UStaticMeshComponent> Mesh;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gathering")
+	/** Sent once, so a node the server makes at runtime reads right on clients ("Pick Herbs", not "Fell Tree"). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Replicated, Category = "Gathering")
 	EDAGatherNodeKind Kind = EDAGatherNodeKind::Tree;
 
 	/** Use CustomRules instead of the preset for Kind. */
@@ -65,6 +70,10 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gathering", meta = (EditCondition = "bCustomRules"))
 	FDAGatherNodeRules CustomRules;
+
+	/** A dowsing rod can find it when it is an iron vein or a salt deposit. Off = never. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gathering")
+	bool bCanBeDowsed = true;
 
 private:
 	UFUNCTION()

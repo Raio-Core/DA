@@ -16,6 +16,12 @@ class UDALocomotionAnimInstance;
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FDANpcGreetedSignature, EDANpcGreeting, Greeting, APlayerState*, Player, const FText&, Line);
 
 /**
+ * On each machine that shows NPCs, just before a greeting is spoken: a listener may change the words (which are empty for
+ * a nod). Player is who was greeted, or null. One hook for every world: filter by the NPC's world.
+ */
+DECLARE_MULTICAST_DELEGATE_FourParams(FDANpcChooseWordsNative, const ADASimulationNpc& /*Npc*/, EDANpcGreeting /*Greeting*/, const APlayerState* /*Player*/, FText& /*Words*/);
+
+/**
  * Lets an NPC body notice players: it glances at them as they pass and sometimes greets them.
  *
  * Glancing is client side (each machine picks who its bodies look at; nothing is sent). C++ animated bodies
@@ -34,6 +40,8 @@ class DASIMULATION_API UDANpcAttentionComponent : public UActorComponent
 
 public:
 	UDANpcAttentionComponent();
+
+	static FDANpcChooseWordsNative OnChooseWordsNative;
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 

@@ -119,6 +119,11 @@ namespace DAWorldYear
 		int64 FarmJobs = 0;
 		int64 CropsRotted = 0;
 		int64 AnimalsDied = 0;
+		/** Farm animals alive at the report, and pens with none left. */
+		int32 AnimalsHeld = 0;
+		int32 PensEmpty = 0;
+		/** Where the empty pens are: "Region_x 7, Region_y 2". Names the settlements when the check fails. */
+		FString PensEmptyWhere;
 		/** Tools (pickaxes, axes) and weapons crafted this season. */
 		int64 ToolsMade = 0;
 		int64 WeaponsMade = 0;
@@ -139,6 +144,9 @@ namespace DAWorldYear
 		int32 Sites = 0;
 		int32 Founded = 0;
 		int32 Days = 0;
+		/** Farm animals and pens the settlements were founded with. */
+		int32 AnimalsFounded = 0;
+		int32 PensFounded = 0;
 		TArray<FSeasonReport> Seasons;
 		/** Sim day the first NPC counted as starving, -1 if none ever did. */
 		double FirstStarvingDay = -1.0;

@@ -1,13 +1,16 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 // Town commands: every settlement at a glance (towns), one in full (town) and, in development builds, settling an
-// emptied one again (refound). The two views only read.
+// emptied one again (refound) and running its building work ahead (growtown). The two views only read.
 
 #include "DAAdmin.h"
 #include "DAAdminCommands.h"
 #include "DAAdminExtraViews.h"
 #include "Engine/World.h"
 #include "Settlements/DASettlement.h"
+#include "Stalls/DAEconomySettings.h"
+#include "Stalls/DAStallSubsystem.h"
+#include "Towns/DATownGrowthSubsystem.h"
 #include "Towns/DATownSubsystem.h"
 
 namespace DAAdminTownsPrivate
@@ -113,6 +116,27 @@ namespace DAAdminTownsPrivate
 		return Lines;
 	}
 
+	FString DescribeBuildings(const UWorld* World, FName Region)
+	{
+		const UDATownGrowthSubsystem* Growth = World ? World->GetSubsystem<UDATownGrowthSubsystem>() : nullptr;
+		if (!Growth)
+		{
+			return TEXT("Own buildings: not available");
+		}
+		const TMap<EDATownPlotStage, int32> Count = Growth->CountBuildings(Region);
+		return FString::Printf(TEXT("Own buildings: %d standing, %d going up, %d staked out, %d boarded up, %d ruined"),
+			Count.FindRef(EDATownPlotStage::Standing), Count.FindRef(EDATownPlotStage::Building), Count.FindRef(EDATownPlotStage::Staked),
+			Count.FindRef(EDATownPlotStage::Derelict), Count.FindRef(EDATownPlotStage::Ruined));
+	}
+
+	FString DescribeMarket(const UWorld* World, const UDATownSubsystem& TownsHere, FName Region)
+	{
+		const FString Purse = FString::Printf(TEXT("Treasury: %lld coin"), TownsHere.GetTreasury().GetCoins(Region));
+		const UDAStallSubsystem* Stalls = World ? World->GetSubsystem<UDAStallSubsystem>() : nullptr;
+		return Stalls ? FString::Printf(TEXT("%s. Market: %d of %d sellers"), *Purse, Stalls->GetMarket().NumSellers(Region),
+			GetDefault<UDAEconomySettings>()->Stalls.GetSellerRoom(Region)) : Purse;
+	}
+
 	UDATownSubsystem* Towns(const FDAAdminContext& Ctx)
 	{
 		return Ctx.World ? Ctx.World->GetSubsystem<UDATownSubsystem>() : nullptr;
@@ -149,7 +173,7 @@ namespace DAAdminBuiltins
 			}});
 
 		R.Register({TEXT("town"), {TEXT("settlement")}, TEXT("<region>"),
-			TEXT("One settlement in full: people by trade, food, fields, goods, deaths, averages and its land."),
+			TEXT("One settlement in full: people by trade, food, fields, goods, deaths, averages, its land, treasury and market."),
 			CatTowns, EDAAdminRole::Moderator, false,
 			[](FDAAdminContext& Ctx)
 			{
@@ -164,7 +188,10 @@ namespace DAAdminBuiltins
 				{
 					return FDAAdminResult::Fail(Error);
 				}
-				return FDAAdminResult::Ok(DAAdminExtraViews::JoinCapped(DescribeTown(*Town, TownsHere->CountNow().FindRef(Town->Region))));
+				TArray<FString> Lines = DescribeTown(*Town, TownsHere->CountNow().FindRef(Town->Region));
+				Lines.Add(DescribeBuildings(Ctx.World, Town->Region));
+				Lines.Add(DescribeMarket(Ctx.World, *TownsHere, Town->Region));
+				return FDAAdminResult::Ok(DAAdminExtraViews::JoinCapped(Lines));
 			}});
 
 #if DA_WITH_DEV_CHEATS
@@ -189,6 +216,72 @@ namespace DAAdminBuiltins
 				const int32 Added = Settlement ? Settlement->SeedIfEmpty(true) : 0;
 				return Added > 0 ? FDAAdminResult::Ok(FString::Printf(TEXT("%d people settled in %s."), Added, *Region.ToString()))
 					: FDAAdminResult::Fail(FString::Printf(TEXT("%s was not settled: people live there, or the simulation is off."), *Region.ToString()));
+			}});
+
+		R.Register({TEXT("growtown"), {}, TEXT("<region> <days> [thriving | steady | failing | empty]"),
+			TEXT("Runs up to 100 days of a town's building work at once, as if it were doing that well. Only its buildings change. Developer builds only."),
+			CatTowns, EDAAdminRole::Developer, false,
+			[](FDAAdminContext& Ctx)
+			{
+				const UDATownSubsystem* TownsHere = Towns(Ctx);
+				UDATownGrowthSubsystem* Growth = Ctx.World ? Ctx.World->GetSubsystem<UDATownGrowthSubsystem>() : nullptr;
+				if (!TownsHere || !Growth)
+				{
+					return FDAAdminResult::Fail(TEXT("No settlements on this map."));
+				}
+				FString Error;
+				const FDATownState* Found = FindTown(TownsHere->GetLedger(), Ctx.Args.Get(0), Error);
+				if (!Found)
+				{
+					return FDAAdminResult::Fail(Error);
+				}
+				int64 Days = 0;
+				if (!DAAdminExtraViews::ParseCount(Ctx.Args.Get(1), 100, Days))
+				{
+					return FDAAdminResult::Fail(TEXT("Usage: da growtown <region> <days, 1 to 100> [thriving | steady | failing | empty]"));
+				}
+				const ADASettlement* Settlement = ADASettlement::FindByRegion(Ctx.World, Found->Region);
+				if (!Settlement)
+				{
+					return FDAAdminResult::Fail(TEXT("That settlement is not loaded; go there first."));
+				}
+
+				// A copy: the ledger keeps what was really counted.
+				FDATownState Town = *Found;
+				Town.Latest = TownsHere->CountNow().FindRef(Town.Region);
+				Town.bFounded |= Town.Latest.People > 0;
+				Town.FoundedPeople = Town.FoundedPeople > 0 ? Town.FoundedPeople : Town.Latest.People;
+				Town.Averages.People = Town.Latest.People;
+				const FString Word = Ctx.Args.Get(2);
+				if (Word.Equals(TEXT("empty"), ESearchCase::IgnoreCase))
+				{
+					Town.Mood = EDATownMood::Empty;
+					Town.Latest = FDATownCensus();
+					Town.Averages.People = 0.0;
+				}
+				else if (!Word.IsEmpty())
+				{
+					const EDATownMood Moods[] = {EDATownMood::Thriving, EDATownMood::Steady, EDATownMood::Failing};
+					bool bKnown = false;
+					for (const EDATownMood Mood : Moods)
+					{
+						if (Word.Equals(LexToString(Mood), ESearchCase::IgnoreCase))
+						{
+							Town.Mood = Mood;
+							bKnown = true;
+						}
+					}
+					if (!bKnown)
+					{
+						return FDAAdminResult::Fail(TEXT("How it is doing: thriving, steady, failing or empty."));
+					}
+				}
+				const int32 Steps = Growth->RunDays(*Settlement, Town, static_cast<int32>(Days));
+				if (Steps < 0)
+				{
+					return FDAAdminResult::Fail(TEXT("Buildings are not loaded yet, or their save was refused."));
+				}
+				return FDAAdminResult::Ok(FString::Printf(TEXT("%lld days, %d steps. %s"), Days, Steps, *DescribeBuildings(Ctx.World, Town.Region)));
 			}});
 #endif
 	}

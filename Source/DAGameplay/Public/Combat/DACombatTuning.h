@@ -7,7 +7,9 @@
 #include "Items/DAWeaponTypes.h"
 #include "DACombatTuning.generated.h"
 
+class UAnimMontage;
 class UDACombatTuningDataAsset;
+class USoundBase;
 
 /**
  * Designer-tunable Stage 1 Combat System parameters.
@@ -33,6 +35,58 @@ struct DAGAMEPLAY_API FDACombatTuningSettings
 	/** Width of the arc in front of the defender that a raised guard covers. Hits from outside it land as if there were no guard. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Block & Parry", meta = (ClampMin = "10.0", ClampMax = "360.0", Units = "deg"))
 	float GuardArcDegrees = 120.f;
+
+	/** Seconds a melee attacker reels after being parried. 0 = a parry only wears posture down. Enemies scale it with ParryStaggerScale. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Parry Stagger", meta = (ClampMin = "0.0", ClampMax = "10.0", Units = "s"))
+	float ParryStaggerSeconds = 1.f;
+
+	/**
+	 * An attacker further than this from whoever parried only loses posture: no stagger, no riposte. Keeps enemy archers,
+	 * slingers and long charges, whose attacks share the melee path, from reeling across the field. 0 = no limit.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Parry Stagger", meta = (ClampMin = "0.0", Units = "cm"))
+	float ParryStaggerMaxDistance = 400.f;
+
+	/** What the parried attacker can't do while reeling. Anything locked that is already under way is cut short. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Parry Stagger")
+	bool bParryStaggerLocksAttacks = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Parry Stagger")
+	bool bParryStaggerLocksGuard = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Parry Stagger")
+	bool bParryStaggerLocksDodge = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Parry Stagger")
+	bool bParryStaggerLocksHealing = true;
+
+	/** Movement speed multiplier for a player reeling from a parry. Enemies stand still while their attacks are locked. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Parry Stagger", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float ParryStaggerMoveSpeedMultiplier = 0.3f;
+
+	/** Played by a parried player, and stopped when the stagger ends. Enemies have their own slot on their definition. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Parry Stagger")
+	TSoftObjectPtr<UAnimMontage> ParryStaggerMontage;
+
+	/** Heard where the parried attacker stands. An enemy definition can replace it. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Parry Stagger")
+	TSoftObjectPtr<USoundBase> ParryStaggerSound;
+
+	/** Seconds after a parry in which a melee hit on the attacker counts as a riposte. 0 = no ripostes. May outlast the stagger. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Riposte", meta = (ClampMin = "0.0", ClampMax = "10.0", Units = "s"))
+	float RiposteWindowSeconds = 1.f;
+
+	/** Damage multiplier of a riposte. Against a broken posture the higher of the two multipliers counts, never both. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Riposte", meta = (ClampMin = "1.0"))
+	float RiposteDamageMultiplier = 1.5f;
+
+	/** Only whoever parried gets the riposte. Off = anyone's melee hit does. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Riposte")
+	bool bRiposteOnlyByParrier = true;
+
+	/** The first riposte to land closes the window. Off = every hit inside it gets the bonus. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Riposte")
+	bool bRiposteEndsOnHit = true;
 
 	/** Fraction of incoming HP damage absorbed by a regular block (0.75 = 75% blocked). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Combat|Block & Parry", meta = (ClampMin = "0.0", ClampMax = "1.0"))
@@ -161,7 +215,7 @@ struct DAGAMEPLAY_API FDACombatRules
 	/**
 	 * What one hit does to a defender. bDefenderParrying and bDefenderBlocking must already account for facing
 	 * (IsInGuardArc). bDefenderPostureBroken: already stunned, so the guard is down, posture can't break twice and the
-	 * critical multiplier applies.
+	 * critical multiplier applies. bRiposte: the defender was just parried by this attacker.
 	 */
 	static FDADefenseResolution ResolveDefense(
 		float IncomingDamage,
@@ -172,7 +226,8 @@ struct DAGAMEPLAY_API FDACombatRules
 		float DefenderCurrentPosture,
 		float DefenderCurrentStamina,
 		const FDACombatTuningSettings& Tuning,
-		bool bDefenderPostureBroken = false);
+		bool bDefenderPostureBroken = false,
+		bool bRiposte = false);
 
 	/** True if a hit coming from AttackOrigin meets a guard facing DefenderForward. Height is ignored. */
 	static bool IsInGuardArc(

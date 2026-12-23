@@ -128,7 +128,12 @@ FDAEconomySnapshot UDAEconomySubsystem::CaptureSnapshot() const
 		}
 	}
 
-	return Ledger.BuildSnapshot(WalletSupply, BankSupply, GuildSupply, EscrowSupply, MarketFees, FDateTime::UtcNow());
+	FDAEconomySnapshot Snapshot = Ledger.BuildSnapshot(WalletSupply, BankSupply, GuildSupply, EscrowSupply, MarketFees, FDateTime::UtcNow());
+	if (IsServerWorld())
+	{
+		OnGatherCoinSupply.Broadcast(Snapshot);
+	}
+	return Snapshot;
 }
 
 FDAEconomySnapshot UDAEconomySubsystem::FlushHourlyLog()
