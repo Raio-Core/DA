@@ -1,0 +1,83 @@
+[
+ {
+  "Id": "Item_OldKingsSilver",
+  "Name": "Old King's Silver",
+  "Description": "A king's head on one face, a sheaf of wheat on the other, and better metal than anything struck since. Merchants take it by weight.",
+  "Category": "Keepsakes",
+  "MaxStack": 50,
+  "Weight": 0.02,
+  "Tags": []
+ },
+ {
+  "Id": "Item_PewterSpoonSet",
+  "Name": "Eleven Spoons",
+  "Description": "A set of eleven. There is a space in the roll for a twelfth.",
+  "Category": "Keepsakes",
+  "MaxStack": 1,
+  "Weight": 0.4,
+  "Tags": []
+ },
+ {
+  "Id": "Item_StandardKeepersRing",
+  "Name": "Standard-Keeper's Ring",
+  "Description": "An oath-ring of iron, sworn to a standard and not to a king, because kings die and the kingdom does not.",
+  "Category": "Keepsakes",
+  "MaxStack": 1,
+  "Weight": 0.05,
+  "Tags": []
+ },
+ {
+  "Id": "Item_GatewardensKey",
+  "Name": "Gatewarden's Key",
+  "Description": "As long as your hand. It fits five gates, and none of them close.",
+  "Category": "Keepsakes",
+  "MaxStack": 1,
+  "Weight": 0.5,
+  "Tags": []
+ },
+ {
+  "Id": "Item_GraveWarmedCloakPin",
+  "Name": "Grave-Warmed Cloak Pin",
+  "Description": "Plain silver, given and not taken. It is never quite cold.",
+  "Category": "Keepsakes",
+  "MaxStack": 1,
+  "Weight": 0.05,
+  "Tags": []
+ },
+ {
+  "Id": "Item_NinefoldHorn",
+  "Name": "The Ninefold Horn",
+  "Description": "Nine shards bound in silver wire, cast from the ones the kindreds keep. The clans will know what it means that you carry it.",
+  "Category": "Keepsakes",
+  "MaxStack": 1,
+  "Weight": 1.2,
+  "Tags": []
+ },
+ {
+  "Id": "Item_LastClerksSeal",
+  "Name": "The Last Clerk's Seal",
+  "Description": "A sheaf of wheat, cut in boxwood, worn down by honest use.",
+  "Category": "Keepsakes",
+  "MaxStack": 1,
+  "Weight": 0.1,
+  "Tags": []
+ },
+ {
+  "Id": "Item_BronzeClapper",
+  "Name": "Bronze Clapper",
+  "Description": "From a bell too broken to hang. On windless nights it is best kept wrapped.",
+  "Category": "Keepsakes",
+  "MaxStack": 1,
+  "Weight": 1.5,
+  "Tags": []
+ },
+ {
+  "Id": "Item_WayfarersStaff",
+  "Name": "Wayfarer's Staff",
+  "Description": "A tall ash staff with a notch for every wonder. There is room for more.",
+  "Category": "Keepsakes",
+  "MaxStack": 1,
+  "Weight": 1.5,
+  "Tags": []
+ }
+]
