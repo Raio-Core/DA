@@ -115,7 +115,7 @@ bool DAUIStallLogic::ParseSale(const FString& PriceText, const FString& Quantity
 	OutQuantity = 0;
 	OutProblem = FText::GetEmpty();
 	int64 Count = 0;
-	if (!DAUIFormat::ParseCoins(FText::FromString(PriceText), OutUnitPrice) || OutUnitPrice <= 0)
+	if (!DAUIFormat::ParseCoins(PriceText, OutUnitPrice) || OutUnitPrice <= 0)
 	{
 		OutUnitPrice = 0;
 		OutProblem = LOCTEXT("TypePrice", "Type a price for one, such as 250 or 1l 5s 2d.");
