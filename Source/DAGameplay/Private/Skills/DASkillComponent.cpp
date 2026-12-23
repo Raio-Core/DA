@@ -140,6 +140,8 @@ TArray<FDASkillGain> UDASkillComponent::ServerRecordUse(TConstArrayView<FName> A
 	Use.NowSeconds = World->GetTimeSeconds();
 	Gains = FDASkillLogic::RecordUse(Skills, &Tracker, *Catalog, Settings.Rules, Use);
 
+	// TODO(AntiCheat): UDAAntiCheatSubsystem::ScoreAnomaly (SkillGainRate) with the XP gained here. This is the only
+	// place use turns into XP.
 	bool bChanged = false;
 	for (const FDASkillGain& Gain : Gains)
 	{

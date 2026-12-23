@@ -204,6 +204,7 @@ FDAMarketPlaceResult UDAMarketSubsystem::PlaceOrder(FName RegionId, FDAMarketAcc
 		return Out;
 	}
 
+	// TODO(AntiCheat): UDAAntiCheatSubsystem::ValidateTransaction (MarketOrder) for players only; NPCs trade here too.
 	TArray<FDAMarketFill> Fills;
 	Out = Market->PlaceOrder(*Catalog, Account, Request, &Fills);
 

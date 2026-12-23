@@ -75,6 +75,9 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Acrobatics")
 	FDAOnVaultStarted OnVaultStarted;
 
+	// TODO(AntiCheat): override ServerMove_PerformMovement here to count each client move, then call
+	// UDAAntiCheatSubsystem::ValidateMovement once per server tick. Vaults must be known to the server first.
+	// See Docs/TDD/19-AntiCheat.md.
 	virtual float GetMaxSpeed() const override;
 	virtual void UpdateFromCompressedFlags(uint8 Flags) override;
 	virtual void UpdateCharacterStateBeforeMovement(float DeltaSeconds) override;
