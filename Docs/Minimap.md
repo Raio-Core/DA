@@ -43,7 +43,7 @@ visibility and rotation are saved per player in `Saved/Config/<platform>/GameUse
 - **Keys**: toggle, zoom in, zoom out.
 
 **UI kit art**: `DA_UITheme` has `Minimap Background` and `Minimap Frame`; `scripts/editor/build_ui_theme.py` now
-fills them from the Adventurer's Inventory Kit (umber square, gold notched border). The settings' own brushes win
+fills them from our own shapes in `Content/DarkAge/UI/Textures` (umber square, gold outline). The settings' own brushes win
 over the theme when set.
 
 **Map picture**: uses the same picture and world bounds as the M screen (Project Settings > Game > DarkAge UI >

@@ -87,6 +87,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Fixed Enhanced Input subsystem usage in `DAPlayerCharacter.cpp`
 - Corrected movement axis mapping (X=strafe, Y=forward/back)
+- UI theme (unbuilt): `DA_UITheme` uses our own solid square and square outline (`Content/DarkAge/UI/Textures`) instead of two textures from a purchased pack, which are removed. `scripts/editor/build_ui_theme.py` can draw and import both shapes, so no pack is needed to rebuild the theme
 - Added `Super::SetupPlayerInputComponent()` call
 - Added `EnhancedInputSubsystems.h` include
 
