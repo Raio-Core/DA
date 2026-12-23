@@ -44,6 +44,9 @@ public:
 	/** Show the tracked quests at the top right of the screen. */
 	UPROPERTY(Config) bool bShowQuestTracker = true;
 
+	/** Show the first-hour guide (tracker entry and hints from townspeople) until it is finished. */
+	UPROPERTY(Config) bool bShowGuide = true;
+
 	/** Hotkeys, indexed by EDAUIHotkey. Missing or invalid entries fall back to the defaults. */
 	UPROPERTY(Config) TArray<FKey> Hotkeys;
 

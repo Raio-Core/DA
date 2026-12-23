@@ -29,6 +29,7 @@
 #include "DAUIPartyFrame.h"
 #include "DAUISettings.h"
 #include "GameFramework/PlayerController.h"
+#include "Guide/DAUIGuideSubsystem.h"
 #include "Items/DAInventoryComponent.h"
 #include "World/DAWorldEnvironment.h"
 #include "DAUIWidgets.h"
@@ -157,7 +158,8 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 			TrackerPanel->SetBrushColor(FLinearColor(0.035f, 0.024f, 0.016f, 0.55f));
 			TrackerPanel->SetPadding(FMargin(12.f, 8.f));
 			UVerticalBox* TrackerColumn = WidgetTree->ConstructWidget<UVerticalBox>();
-			TrackerColumn->AddChildToVerticalBox(DAUIBuild::BoldText(*WidgetTree, LOCTEXT("TrackerTitle", "Work in hand"), 13, DAUIBuild::AccentColor()));
+			TrackerTitle = DAUIBuild::BoldText(*WidgetTree, LOCTEXT("TrackerTitle", "Work in hand"), 13, DAUIBuild::AccentColor());
+			TrackerColumn->AddChildToVerticalBox(TrackerTitle);
 			TrackerColumn->AddChildToVerticalBox(DAUIBuild::Divider(*WidgetTree))->SetPadding(FMargin(0.f, 3.f, 0.f, 4.f));
 			TrackerList = WidgetTree->ConstructWidget<UVerticalBox>();
 			TrackerColumn->AddChildToVerticalBox(TrackerList);
@@ -231,8 +233,24 @@ void UDAUIHud::UpdateTracker()
 		Log.SetNum(MaxShown);
 	}
 
-	const bool bShow = UDAUIUserPrefs::Get().bShowQuestTracker && !Log.IsEmpty();
+	UDAUIGuideSubsystem* Guide = GetWorld() ? GetWorld()->GetSubsystem<UDAUIGuideSubsystem>() : nullptr;
+	if (Guide && Guide->TakeFinished())
+	{
+		PushToast(LOCTEXT("GuideFinished", "You know your way around now. The rest is yours to find."), 6.f);
+	}
+	FDAUIGuideView GuideView;
+	const bool bShowGuide = Guide && Guide->GetView(GuideView);
+
+	if (!UDAUIUserPrefs::Get().bShowQuestTracker)
+	{
+		Log.Reset();
+	}
+	const bool bShow = bShowGuide || !Log.IsEmpty();
 	FString Signature = bShow ? TEXT("1") : TEXT("0");
+	if (bShowGuide)
+	{
+		Signature += FString::Printf(TEXT("|guide:%d:%s:%s"), GuideView.Done, *GuideView.Title.ToString(), *GuideView.Detail.ToString());
+	}
 	for (const FDAQuestView& Q : Log)
 	{
 		Signature += FString::Printf(TEXT("|%lld:%d:%d:%d"), Q.QuestId, static_cast<int32>(Q.Status), Q.Progress, FMath::FloorToInt(Q.SimHoursLeft));
@@ -243,7 +261,21 @@ void UDAUIHud::UpdateTracker()
 	}
 	TrackerSignature = Signature;
 	TrackerBox->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	TrackerTitle->SetText(bShowGuide
+		? FText::Format(LOCTEXT("GuideTitle", "First steps  {0} / {1}"), FText::AsNumber(GuideView.Done), FText::AsNumber(GuideView.Total))
+		: LOCTEXT("TrackerTitle", "Work in hand"));
 	TrackerList->ClearChildren();
+	if (bShowGuide)
+	{
+		TrackerList->AddChildToVerticalBox(DAUIBuild::BoldText(*WidgetTree, GuideView.Title, 13));
+		UTextBlock* GuideDetail = DAUIBuild::Text(*WidgetTree, GuideView.Detail, 12, DAUIBuild::DimTextColor());
+		GuideDetail->SetAutoWrapText(true);
+		TrackerList->AddChildToVerticalBox(GuideDetail)->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+		if (!Log.IsEmpty())
+		{
+			TrackerList->AddChildToVerticalBox(DAUIBuild::BoldText(*WidgetTree, LOCTEXT("TrackerTitle", "Work in hand"), 13, DAUIBuild::AccentColor()));
+		}
+	}
 	for (const FDAQuestView& Q : Log)
 	{
 		const bool bReady = Q.Status == EDAQuestStatus::ReadyToTurnIn;

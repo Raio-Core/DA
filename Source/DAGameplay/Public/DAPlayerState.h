@@ -23,6 +23,7 @@ class UDAShopperComponent;
 class UDAChatComponent;
 class UDASkillComponent;
 class UDABankComponent;
+class UDACharacterComponent;
 
 /**
  * Owns the player's Ability System Component so abilities, effects and attributes survive pawn death and respawn.
@@ -34,6 +35,7 @@ class UDABankComponent;
  * and the party view (party id seen by everyone, members and invites owner only).
  * Also sends and receives the player's chat (ignore list owner only).
  * Also owns the player's use-based skills (owner only).
+ * Also carries the created character: name, homeland and look (seen by everyone).
  */
 UCLASS()
 class DAGAMEPLAY_API ADAPlayerState : public APlayerState, public IAbilitySystemInterface
@@ -87,6 +89,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Bank")
 	UDABankComponent* GetBankComponent() const { return BankComponent; }
+
+	UFUNCTION(BlueprintPure, Category = "Character")
+	UDACharacterComponent* GetCharacterComponent() const { return CharacterComponent; }
 
 	UFUNCTION(BlueprintPure, Category = "Death")
 	const FDADeathSummary& GetLastDeathSummary() const { return LastDeathSummary; }
@@ -156,6 +161,10 @@ private:
 	/** Classless, use-based skills; changed only by the server from uses it saw happen. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Skills", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UDASkillComponent> SkillComponent;
+
+	/** Name, homeland and look; set only by the server's character subsystem. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Character", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UDACharacterComponent> CharacterComponent;
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
