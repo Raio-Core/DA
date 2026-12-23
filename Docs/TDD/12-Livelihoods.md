@@ -57,6 +57,23 @@ every number above.
   `ShopRequestInterval`, `ShopLedgerLogMinutes` (coin in and out of NPC purses, logged).
 - Shops keep no state of their own: stock and coin are the NPC's simulation record, saved with the world.
 
+## Living Chronicle (unbuilt)
+
+`UDAChronicleSubsystem` (DASimulation) holds up to 256 deeds, saves them as the `DAChronicle` world section and hands
+two of the most fitting ones to `BuildDialogue`, own region first. DASimulation can't see enemies, so
+`UDAChronicleRecorder` (here) does the writing:
+
+| Event | Story | Notes |
+| --- | --- | --- |
+| `ADAEnemyCharacter::OnEnemyKilledNative` | BossSlain | Only `UDABossDefinition` enemies with a player among the participants |
+| `UDAInfamySubsystem::OnBountyClaimedNative` | BountyClaimed | Needs both players still connected, for their names |
+| `UDAGuildSubsystem::OnTerritoryEventNative` | KeepClaimed, KeepFallen, WarWon | Claimed, siege won by attackers, siege won by defenders |
+
+Place and faction come from the enemy's spawn region or the nearest settlement. Project Settings > Game > DarkAge
+Chronicle has a switch per kind, the kinds kept longest (`MilestoneKinds`) and `RepeatQuietWorldHours`, which stops
+farming one boss from pushing everyone else's stories out. `DA.Chronicle.Dump` lists the log. Not recorded yet:
+masterworks, towns falling or being reclaimed, faction battles.
+
 ## Saving
 
 Everything below rides the existing server checkpoint (`UDAPersistenceSubsystem`), with the same rules as every other
