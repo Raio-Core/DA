@@ -54,13 +54,16 @@ void FDASmoothBodies::SmoothReplicatedMovement(UCharacterMovementComponent& Move
 
 bool FDASmoothBodies::CanPlayOn(const UAnimSequenceBase* Clip, const USkeletalMesh* Mesh)
 {
-	const USkeleton* ClipSkeleton = Clip ? Clip->GetSkeleton() : nullptr;
-	const USkeleton* MeshSkeleton = Mesh ? Mesh->GetSkeleton() : nullptr;
-	if (!ClipSkeleton || !MeshSkeleton)
+	return Clip && Mesh && AreSkeletonsCompatible(Clip->GetSkeleton(), Mesh->GetSkeleton());
+}
+
+bool FDASmoothBodies::AreSkeletonsCompatible(const USkeleton* A, const USkeleton* B)
+{
+	if (!A || !B)
 	{
 		return false;
 	}
-	if (ClipSkeleton == MeshSkeleton)
+	if (A == B)
 	{
 		return true;
 	}
@@ -76,5 +79,5 @@ bool FDASmoothBodies::CanPlayOn(const UAnimSequenceBase* Clip, const USkeletalMe
 		}
 		return false;
 	};
-	return Lists(MeshSkeleton, ClipSkeleton) || Lists(ClipSkeleton, MeshSkeleton);
+	return Lists(A, B) || Lists(B, A);
 }

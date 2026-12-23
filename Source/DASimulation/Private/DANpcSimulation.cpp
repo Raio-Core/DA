@@ -303,6 +303,22 @@ double FDANpcSimulation::CraftDurationSimSeconds(const FDANpcSimContext& Context
 	return FMath::IsFinite(Seconds) ? Seconds : 0.0;
 }
 
+int32 FDANpcSimulation::EndShiftWork(TArray<FDANpcEvent>* OutEvents)
+{
+	int32 Ended = 0;
+	for (FDANpcRecord& Npc : Npcs)
+	{
+		if (Npc.IsAlive() && Npc.Action == EDANpcAction::Working && Npc.CurrentRecipeId.IsNone())
+		{
+			Npc.Action = EDANpcAction::Idle;
+			Npc.ActionRemainingSeconds = 0.0;
+			DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, EDANpcEventType::FinishedShift, SimTimeSeconds);
+			++Ended;
+		}
+	}
+	return Ended;
+}
+
 bool FDANpcSimulation::KillNpc(FDANpcId Id, EDANpcDeathCause Cause, TArray<FDANpcEvent>* OutEvents, const FDAPersonRef& Killer, const FVector* Location)
 {
 	FDANpcRecord* Npc = FindMutableNpc(Id);

@@ -2,6 +2,7 @@
 
 #include "DAAbilitySystemComponent.h"
 #include "Abilities/DAGameplayAbility.h"
+#include "Combat/DACombatTuning.h"
 #include "DAAttributeSet.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
@@ -71,7 +72,14 @@ void UDAAbilitySystemComponent::AbilityInputPressed(const FGameplayTag& InputTag
 		AbilitySpecInputPressed(Spec);
 		if (!Spec.IsActive())
 		{
-			TryActivateAbility(Spec.Handle);
+			if (TryActivateAbility(Spec.Handle))
+			{
+				RefusedInputs.RemoveTag(InputTag);
+			}
+			else
+			{
+				RefusedInputs.AddTag(InputTag);
+			}
 		}
 		else if (UGameplayAbility* Instance = Spec.GetPrimaryInstance())
 		{
@@ -81,12 +89,21 @@ void UDAAbilitySystemComponent::AbilityInputPressed(const FGameplayTag& InputTag
 	}
 }
 
+void UDAAbilitySystemComponent::RetryRefusedInput(const FGameplayTag& InputTag)
+{
+	if (InputTag.IsValid() && RefusedInputs.HasTagExact(InputTag))
+	{
+		AbilityInputPressed(InputTag);
+	}
+}
+
 void UDAAbilitySystemComponent::AbilityInputReleased(const FGameplayTag& InputTag)
 {
 	if (!InputTag.IsValid())
 	{
 		return;
 	}
+	RefusedInputs.RemoveTag(InputTag);
 	ABILITYLIST_SCOPE_LOCK();
 	for (FGameplayAbilitySpec& Spec : GetActivatableAbilities())
 	{
@@ -136,6 +153,7 @@ void UDAAbilitySystemComponent::StartStaminaRegen()
 
 	// A fresh spawn starts with no pending delay.
 	LastStaminaSpendTime = -1.0e9;
+	LastPostureDamageTime = -1.0e9;
 	LastStaminaRegenTime = World->GetTimeSeconds();
 	if (!World->GetTimerManager().IsTimerActive(StaminaRegenTimer))
 	{
@@ -160,6 +178,10 @@ void UDAAbilitySystemComponent::StopStaminaRegen()
 void UDAAbilitySystemComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	StopStaminaRegen();
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(StaggerTimer);
+	}
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -171,6 +193,141 @@ void UDAAbilitySystemComponent::OnStaminaChanged(const FOnAttributeChangeData& D
 		{
 			LastStaminaSpendTime = World->GetTimeSeconds();
 		}
+	}
+}
+
+void UDAAbilitySystemComponent::ServerDamagePosture(float Amount, AActor* PostureInstigator)
+{
+	const UDAAttributeSet* Attributes = GetSet<UDAAttributeSet>();
+	if (!IsOwnerActorAuthoritative() || !Attributes || !(Amount > 0.f) || Attributes->GetPosture() <= 0.f
+		|| HasMatchingGameplayTag(DAGameplayTags::State_PostureBroken))
+	{
+		return;
+	}
+	if (const UWorld* World = GetWorld())
+	{
+		LastPostureDamageTime = World->GetTimeSeconds();
+	}
+	const FGameplayAttribute PostureAttribute = UDAAttributeSet::GetPostureAttribute();
+	SetNumericAttributeBase(PostureAttribute, FMath::Max(0.f, GetNumericAttributeBase(PostureAttribute) - Amount));
+	if (Attributes->GetPosture() <= 0.f)
+	{
+		EndStagger(); // The longer stun takes over.
+		// The owner's handler sets State.PostureBroken, times it and restores posture afterwards.
+		Attributes->OnPostureBroken.Broadcast(PostureInstigator);
+	}
+}
+
+void UDAAbilitySystemComponent::ServerBreakPosture(AActor* PostureInstigator)
+{
+	ServerDamagePosture(TNumericLimits<float>::Max(), PostureInstigator);
+}
+
+void UDAAbilitySystemComponent::ServerStaggerFromParry(const FDACombatTuningSettings& Tuning, AActor* Parrier)
+{
+	UWorld* World = GetWorld();
+	if (!World || !IsOwnerActorAuthoritative() || ParryStaggerScale <= 0.f
+		|| HasMatchingGameplayTag(DAGameplayTags::State_Dead)
+		|| HasMatchingGameplayTag(DAGameplayTags::State_Downed))
+	{
+		return;
+	}
+	if (Tuning.RiposteWindowSeconds > 0.f)
+	{
+		RiposteOpenUntil = World->GetTimeSeconds() + Tuning.RiposteWindowSeconds * ParryStaggerScale;
+		RiposteOwner = Parrier;
+	}
+
+	const float Seconds = Tuning.ParryStaggerSeconds * ParryStaggerScale;
+	if (Seconds <= 0.f || HasMatchingGameplayTag(DAGameplayTags::State_PostureBroken))
+	{
+		return;
+	}
+
+	FGameplayTagContainer LockedAbilities;
+	auto Lock = [this, &LockedAbilities](bool bLocked, const FGameplayTag& Lockout, std::initializer_list<FGameplayTag> Abilities)
+	{
+		SetLooseGameplayTagCount(Lockout, bLocked ? 1 : 0, EGameplayTagReplicationState::TagOnly);
+		if (bLocked)
+		{
+			for (const FGameplayTag& Ability : Abilities)
+			{
+				LockedAbilities.AddTag(Ability);
+			}
+		}
+	};
+	Lock(Tuning.bParryStaggerLocksAttacks, DAGameplayTags::State_Lockout_Attack, { DAGameplayTags::Ability_Melee_Light, DAGameplayTags::Ability_Melee_Heavy });
+	Lock(Tuning.bParryStaggerLocksGuard, DAGameplayTags::State_Lockout_Guard, { DAGameplayTags::Ability_Block });
+	Lock(Tuning.bParryStaggerLocksDodge, DAGameplayTags::State_Lockout_Dodge, { DAGameplayTags::Ability_Dodge });
+	Lock(Tuning.bParryStaggerLocksHealing, DAGameplayTags::State_Lockout_Heal, { DAGameplayTags::Ability_Heal });
+	if (!LockedAbilities.IsEmpty())
+	{
+		CancelAbilities(&LockedAbilities);
+	}
+
+	// Last, so whoever listens to it already sees the lockouts.
+	SetLooseGameplayTagCount(DAGameplayTags::State_Staggered, 1, EGameplayTagReplicationState::TagOnly);
+	World->GetTimerManager().SetTimer(StaggerTimer, this, &UDAAbilitySystemComponent::EndStagger, Seconds, false);
+}
+
+void UDAAbilitySystemComponent::EndStagger()
+{
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(StaggerTimer);
+	}
+	if (!IsOwnerActorAuthoritative() || !HasMatchingGameplayTag(DAGameplayTags::State_Staggered))
+	{
+		return;
+	}
+	const FGameplayTag Tags[] = { DAGameplayTags::State_Lockout_Attack, DAGameplayTags::State_Lockout_Guard,
+		DAGameplayTags::State_Lockout_Dodge, DAGameplayTags::State_Lockout_Heal, DAGameplayTags::State_Staggered };
+	for (const FGameplayTag& Tag : Tags)
+	{
+		SetLooseGameplayTagCount(Tag, 0, EGameplayTagReplicationState::TagOnly);
+	}
+}
+
+void UDAAbilitySystemComponent::ServerClearStagger()
+{
+	EndStagger();
+	ServerCloseRiposte();
+}
+
+bool UDAAbilitySystemComponent::IsOpenToRiposte(const AActor* Attacker, bool bOnlyByParrier) const
+{
+	const UWorld* World = GetWorld();
+	return World && World->GetTimeSeconds() < RiposteOpenUntil
+		&& (!bOnlyByParrier || (Attacker && RiposteOwner.Get() == Attacker));
+}
+
+void UDAAbilitySystemComponent::ServerCloseRiposte()
+{
+	RiposteOpenUntil = -1.0e9;
+	RiposteOwner.Reset();
+}
+
+void UDAAbilitySystemComponent::StepPostureRegen(float DeltaSeconds)
+{
+	const UWorld* World = GetWorld();
+	const UDAAttributeSet* Attributes = GetSet<UDAAttributeSet>();
+	if (!World || !Attributes || !IsOwnerActorAuthoritative()
+		|| HasMatchingGameplayTag(DAGameplayTags::State_Dead)
+		|| HasMatchingGameplayTag(DAGameplayTags::State_Downed)
+		|| HasMatchingGameplayTag(DAGameplayTags::State_PostureBroken)
+		|| HasMatchingGameplayTag(DAGameplayTags::State_Blocking))
+	{
+		return;
+	}
+	const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(CombatTuning);
+	const float Current = Attributes->GetPosture();
+	const float NewValue = FDACombatRules::ComputePostureRegen(Current, Attributes->GetMaxPosture(),
+		Tuning.PostureRegenPerSecond, Tuning.PostureRegenDelaySeconds,
+		static_cast<float>(World->GetTimeSeconds() - LastPostureDamageTime), DeltaSeconds);
+	if (NewValue > Current)
+	{
+		const FGameplayAttribute PostureAttribute = UDAAttributeSet::GetPostureAttribute();
+		SetNumericAttributeBase(PostureAttribute, GetNumericAttributeBase(PostureAttribute) + (NewValue - Current));
 	}
 }
 
@@ -204,4 +361,6 @@ void UDAAbilitySystemComponent::TickStaminaRegen()
 		TGuardValue<bool> RegenGuard(bApplyingStaminaRegen, true);
 		SetNumericAttributeBase(StaminaAttribute, GetNumericAttributeBase(StaminaAttribute) + (NewValue - Current));
 	}
+
+	StepPostureRegen(DeltaSeconds);
 }

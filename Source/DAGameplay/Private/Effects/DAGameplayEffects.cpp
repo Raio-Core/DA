@@ -55,6 +55,8 @@ UDAGE_PlayerDefaultAttributes::UDAGE_PlayerDefaultAttributes()
 	AddOverride(Modifiers, UDAAttributeSet::GetStaminaRegenDelayAttribute(), 1.f);
 	AddOverride(Modifiers, UDAAttributeSet::GetMaxManaAttribute(), 50.f);
 	AddOverride(Modifiers, UDAAttributeSet::GetManaAttribute(), 50.f);
+	AddOverride(Modifiers, UDAAttributeSet::GetMaxPostureAttribute(), 100.f);
+	AddOverride(Modifiers, UDAAttributeSet::GetPostureAttribute(), 100.f);
 	AddOverride(Modifiers, UDAAttributeSet::GetDamageReductionAttribute(), 0.f);
 	AddOverride(Modifiers, UDAAttributeSet::GetCritChanceAttribute(), 10.f);
 	AddOverride(Modifiers, UDAAttributeSet::GetCritDamageAttribute(), 50.f);

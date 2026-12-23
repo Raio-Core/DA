@@ -5,6 +5,8 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "Net/Serialization/FastArraySerializer.h"
+#include "GameplayEffectTypes.h"
+#include "Items/DAConsumableTypes.h"
 #include "Items/DAInventory.h"
 #include "DAInventoryComponent.generated.h"
 
@@ -133,6 +135,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Inventory|Requests")
 	void RequestCraft(const FPrimaryAssetId& RecipeId);
 
+	/** Uses one consumable (food, potion, bandage) from InventorySlot. */
+	UFUNCTION(BlueprintCallable, Category = "Inventory|Requests")
+	void RequestUseConsumable(int32 InventorySlot);
+
+	/** Server-only: consumes 1 unit from InventorySlot and applies its restore/buff effects. */
+	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Inventory|Consumable")
+	EDAConsumeResult UseConsumableOnServer(int32 InventorySlot);
+
 	// ---- Events ----
 
 	/** A slot changed. Fires on the server and on the owning client. */
@@ -183,6 +193,9 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerRequestCraft(const FPrimaryAssetId& RecipeId);
 
+	UFUNCTION(Server, Reliable)
+	void ServerUseConsumable(int32 InventorySlot);
+
 	/** Unreliable so a client spamming bad requests cannot fill its own reliable buffer from our side. */
 	UFUNCTION(Client, Unreliable)
 	void ClientRequestRejected(EDAInventoryResult Reason);
@@ -226,4 +239,7 @@ private:
 	FName ActiveRecipeId;
 	FTimerHandle CraftTimerHandle;
 	bool bServerInitialized = false;
+
+	TMap<EDAConsumableKind, double> ConsumableCooldownEnds;
+	FActiveGameplayEffectHandle ActiveFoodBuffHandle;
 };

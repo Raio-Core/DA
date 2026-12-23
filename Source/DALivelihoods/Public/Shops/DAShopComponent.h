@@ -38,6 +38,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Shop")
 	void RequestSell(FDANpcId Npc, FName ItemId, int32 Count, int64 MinTotal);
 
+	/**
+	 * Try to talk Npc round: one d20 on the Haggling skill. Won, their prices are better for this player for a while
+	 * (a fresh view follows). Lost, OnShopResult says HaggleLost and they won't hear more of it for a while.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Shop")
+	void RequestHaggle(FDANpcId Npc);
+
 	/** The last shop this client was shown. */
 	UFUNCTION(BlueprintPure, Category = "Shop")
 	const FDAShopView& GetLastView() const { return LastView; }
@@ -63,6 +70,9 @@ private:
 
 	UFUNCTION(Server, Reliable)
 	void Server_Sell(FDANpcId Npc, FName ItemId, int32 Count, int64 MinTotal);
+
+	UFUNCTION(Server, Reliable)
+	void Server_Haggle(FDANpcId Npc);
 
 	UFUNCTION(Client, Reliable)
 	void Client_View(const FDAShopView& View);

@@ -8,6 +8,7 @@ class UAnimSequenceBase;
 class UCharacterMovementComponent;
 class USkeletalMesh;
 class USkeletalMeshComponent;
+class USkeleton;
 
 /** Shared settings that keep crowds of NPCs and animals cheap without making them look choppy. */
 struct DAGAMEPLAY_API FDASmoothBodies
@@ -32,4 +33,7 @@ struct DAGAMEPLAY_API FDASmoothBodies
 	 * not marked compatible would play as garbage, so callers skip them.
 	 */
 	static bool CanPlayOn(const UAnimSequenceBase* Clip, const USkeletalMesh* Mesh);
+
+	/** The same check between two skeletons. False if either is null. */
+	static bool AreSkeletonsCompatible(const USkeleton* A, const USkeleton* B);
 };

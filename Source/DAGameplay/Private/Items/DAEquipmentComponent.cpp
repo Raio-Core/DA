@@ -4,6 +4,8 @@
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "DAGameplay.h"
+#include "DAPlayerState.h"
+#include "Economy/DAWalletComponent.h"
 #include "GameFramework/Actor.h"
 #include "GameplayEffect.h"
 #include "Items/DAInventory.h"
@@ -29,6 +31,7 @@ void UDAEquipmentComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAEquipmentComponent, Equipment, COND_OwnerOnly, REPNOTIFY_Always);
 	// Everyone else gets appearance IDs for visible slots. The owner already has the full copy.
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAEquipmentComponent, AppearanceItems, COND_SkipOwner, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION(UDAEquipmentComponent, SlotDurabilities, COND_OwnerOnly);
 }
 
 void UDAEquipmentComponent::BeginPlay()
@@ -260,6 +263,24 @@ void UDAEquipmentComponent::CommitEquipment(const FDAEquipment& NewEquipment)
 	}
 	Equipment = NewEquipment;
 	StatActiveSlots = NewStatActive;
+
+	const FDAItemCatalog* Catalog = GetCatalog();
+	if (SlotDurabilities.Num() != Equipment.NumSlots())
+	{
+		SlotDurabilities.Init(0, Equipment.NumSlots());
+	}
+	for (const int32 Index : Changed)
+	{
+		if (Equipment.Items[Index].IsNone())
+		{
+			SlotDurabilities[Index] = 0;
+		}
+		else
+		{
+			const UDAItemDefinition* Def = Catalog ? Catalog->FindItemDefinition(Equipment.Items[Index]) : nullptr;
+			SlotDurabilities[Index] = Def ? Def->MaxDurability : 100;
+		}
+	}
 
 	// Apply the new gear effects before removing the old ones. Removing first would briefly lower max values and
 	// clamp current Health (and the like) down, so swapping a helm for an equal one would cost health.
@@ -495,4 +516,92 @@ void UDAEquipmentComponent::UpdateArmourTag()
 	{
 		ASC->SetLooseGameplayTagCount(FDAWeaponRules::ArmourClassTag(Armour), Armour == Heaviest ? 1 : 0, EGameplayTagReplicationState::TagOnly);
 	}
+}
+
+int32 UDAEquipmentComponent::GetSlotDurability(int32 EquipSlot) const
+{
+	return SlotDurabilities.IsValidIndex(EquipSlot) ? SlotDurabilities[EquipSlot] : 0;
+}
+
+int32 UDAEquipmentComponent::GetSlotMaxDurability(int32 EquipSlot) const
+{
+	const FName ItemId = Equipment.GetItem(EquipSlot);
+	if (ItemId.IsNone())
+	{
+		return 0;
+	}
+	const FDAItemCatalog* Catalog = GetCatalog();
+	const UDAItemDefinition* Def = Catalog ? Catalog->FindItemDefinition(ItemId) : nullptr;
+	return Def ? Def->MaxDurability : 100;
+}
+
+EDADurabilityCondition UDAEquipmentComponent::GetSlotCondition(int32 EquipSlot) const
+{
+	return FDADurabilityRules::GetCondition(GetSlotDurability(EquipSlot), GetSlotMaxDurability(EquipSlot));
+}
+
+float UDAEquipmentComponent::GetSlotEffectiveness(int32 EquipSlot) const
+{
+	return FDADurabilityRules::GetEffectivenessMultiplier(GetSlotDurability(EquipSlot), GetSlotMaxDurability(EquipSlot));
+}
+
+bool UDAEquipmentComponent::ApplySlotWear(int32 EquipSlot, int32 Amount)
+{
+	if (!HasServerAuthority() || !Equipment.Items.IsValidIndex(EquipSlot) || Equipment.Items[EquipSlot].IsNone())
+	{
+		return false;
+	}
+	if (SlotDurabilities.Num() != Equipment.NumSlots())
+	{
+		SlotDurabilities.Init(0, Equipment.NumSlots());
+	}
+	const int32 MaxDur = GetSlotMaxDurability(EquipSlot);
+	if (MaxDur <= 0)
+	{
+		return false;
+	}
+	const int32 Updated = FDADurabilityRules::ApplyWear(SlotDurabilities[EquipSlot], MaxDur, Amount);
+	if (Updated == SlotDurabilities[EquipSlot])
+	{
+		return false;
+	}
+	SlotDurabilities[EquipSlot] = Updated;
+	OnSlotChanged.Broadcast(EquipSlot);
+	return true;
+}
+
+bool UDAEquipmentComponent::ServerRepairSlot(int32 EquipSlot, UDAWalletComponent* Wallet, int32 CostPerPoint)
+{
+	if (!HasServerAuthority() || !Equipment.Items.IsValidIndex(EquipSlot) || Equipment.Items[EquipSlot].IsNone())
+	{
+		return false;
+	}
+	const int32 MaxDur = GetSlotMaxDurability(EquipSlot);
+	const int32 CurDur = GetSlotDurability(EquipSlot);
+	if (MaxDur <= 0 || CurDur >= MaxDur)
+	{
+		return false;
+	}
+	const int32 Cost = FDADurabilityRules::ComputeRepairCost(CurDur, MaxDur, CostPerPoint);
+	if (Cost > 0)
+	{
+		if (!Wallet || !Wallet->RemoveCoins(Cost))
+		{
+			return false;
+		}
+	}
+	if (SlotDurabilities.Num() != Equipment.NumSlots())
+	{
+		SlotDurabilities.Init(0, Equipment.NumSlots());
+	}
+	SlotDurabilities[EquipSlot] = MaxDur;
+	OnSlotChanged.Broadcast(EquipSlot);
+	return true;
+}
+
+void UDAEquipmentComponent::RequestRepairSlot_Implementation(int32 EquipSlot)
+{
+	ADAPlayerState* PS = Cast<ADAPlayerState>(GetOwner());
+	UDAWalletComponent* Wallet = PS ? PS->GetWalletComponent() : nullptr;
+	ServerRepairSlot(EquipSlot, Wallet, 2);
 }
