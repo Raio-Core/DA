@@ -14,6 +14,7 @@ namespace DAMusicPrivate
 		case EDAMusicMood::Wilds:     return 2;
 		case EDAMusicMood::Combat:    return 3;
 		case EDAMusicMood::Boss:      return 4;
+		case EDAMusicMood::Dungeon:   return 5;
 		default:                      return 0;
 		}
 	}
@@ -22,7 +23,7 @@ namespace DAMusicPrivate
 	constexpr float FightRetrySeconds = 0.5f;
 }
 
-EDAMusicMood FDAMusicDirector::ChooseMood(bool bBoss, bool bFight, float Town, float Daylight, bool bWilds)
+EDAMusicMood FDAMusicDirector::ChooseMood(bool bBoss, bool bFight, bool bDungeon, float Town, float Daylight, bool bWilds)
 {
 	if (bBoss)
 	{
@@ -31,6 +32,10 @@ EDAMusicMood FDAMusicDirector::ChooseMood(bool bBoss, bool bFight, float Town, f
 	if (bFight)
 	{
 		return EDAMusicMood::Combat;
+	}
+	if (bDungeon)
+	{
+		return EDAMusicMood::Dungeon;
 	}
 	const bool bNight = Daylight < 0.35f;
 	if (Town >= 0.5f)
@@ -51,6 +56,7 @@ EDAMusicMood FDAMusicDirector::Fallback(EDAMusicMood Mood)
 	case EDAMusicMood::Boss:         return EDAMusicMood::Combat;
 	case EDAMusicMood::TownNight:    return EDAMusicMood::Town;
 	case EDAMusicMood::Town:         return EDAMusicMood::Explore;
+	case EDAMusicMood::Dungeon:      return EDAMusicMood::Wilds;
 	case EDAMusicMood::Wilds:        return EDAMusicMood::ExploreNight;
 	case EDAMusicMood::ExploreNight: return EDAMusicMood::Explore;
 	// Combat and Explore end the line: better silence than a village tune in a fight.
@@ -90,14 +96,13 @@ FDAMusicOrder FDAMusicDirector::Update(float DeltaSeconds, EDAMusicMood Wanted, 
 		if (IsFight(Wanted) || IsFight(CurrentMood) || PendingSeconds >= Rules.SettleSeconds)
 		{
 			const bool bNewPlace = PlaceGroup(Wanted) != PlaceGroup(CurrentMood);
-			const bool bAfterFight = IsFight(CurrentMood) && !IsFight(Wanted);
 			CurrentMood = Wanted;
 			PendingSeconds = 0.f;
 			if (bNewPlace)
 			{
 				Order.bStop = bPlaying;
 				bPlaying = false;
-				QuietLeft = IsFight(CurrentMood) ? 0.f : (bAfterFight ? RollQuiet() : Rules.ArrivalQuiet);
+				QuietLeft = IsFight(CurrentMood) ? 0.f : Rules.SwitchQuiet;
 			}
 		}
 	}
@@ -119,6 +124,14 @@ FDAMusicOrder FDAMusicDirector::Update(float DeltaSeconds, EDAMusicMood Wanted, 
 
 void FDAFightMemory::Observe(const FDAEnemySighting& Sighting, double Now)
 {
+	if (Sighting.bEngaged && !Sighting.bDead)
+	{
+		LastFight = Now;
+		if (Sighting.bBoss)
+		{
+			LastBossFight = Now;
+		}
+	}
 	FSeen* Known = Seen.Find(Sighting.Id);
 	if (Known)
 	{

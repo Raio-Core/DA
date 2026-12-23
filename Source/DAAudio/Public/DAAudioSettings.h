@@ -4,12 +4,13 @@
 
 #include "CoreMinimal.h"
 #include "DAMusic.h"
+#include "DAMusicSet.h"
 #include "Engine/DeveloperSettings.h"
 #include "DAAudioSettings.generated.h"
 
 /**
  * Project Settings > Game > DarkAge Audio. Saved to Config/DefaultGame.ini. Which sound plays when is data:
- * Content/DarkAge/Data/Audio.json.
+ * Content/DarkAge/Data/Audio.json, and for music the Music Set asset below.
  */
 UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "DarkAge Audio"))
 class DAAUDIO_API UDAAudioSettings : public UDeveloperSettings
@@ -44,6 +45,10 @@ public:
 	/** The mix, before the player's own music slider. */
 	UPROPERTY(Config, EditAnywhere, Category = "Music", meta = (ClampMin = "0.0", ClampMax = "2.0"))
 	float MusicVolume = 0.5f;
+
+	/** Which tracks play in which state. A state it leaves out, or no asset at all, uses Audio.json. */
+	UPROPERTY(Config, EditAnywhere, Category = "Music")
+	TSoftObjectPtr<UDAMusicSet> MusicSet = TSoftObjectPtr<UDAMusicSet>(FSoftObjectPath(TEXT("/Game/DarkAge/Music/DA_MusicSet.DA_MusicSet")));
 
 	/** Ambience is multiplied by this while fight music plays, to leave it room. */
 	UPROPERTY(Config, EditAnywhere, Category = "Music", meta = (ClampMin = "0.0", ClampMax = "1.0"))

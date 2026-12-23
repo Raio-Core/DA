@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "DAMusic.generated.h"
 
-/** What the music should feel like. Each has its own list of tracks in Content/DarkAge/Data/Audio.json. */
+/** What the music should feel like. Tracks per mood: the UDAMusicSet asset, else Content/DarkAge/Data/Audio.json. */
 UENUM(BlueprintType)
 enum class EDAMusicMood : uint8
 {
@@ -16,6 +16,8 @@ enum class EDAMusicMood : uint8
 	TownNight,
 	/** Full-loot country, day or night. */
 	Wilds,
+	/** Inside a dungeon's rooms. */
+	Dungeon,
 	Combat,
 	Boss,
 	Count UMETA(Hidden),
@@ -33,25 +35,33 @@ struct DAAUDIO_API FDAMusicRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Music", meta = (ClampMin = "0.0", Units = "s"))
 	float QuietMax = 120.f;
 
-	/** Silence before the first track after arriving in the world or in a new place. */
+	/** Silence before the first track after arriving in the world. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Music", meta = (ClampMin = "0.0", Units = "s"))
 	float ArrivalQuiet = 5.f;
+
+	/** Silence between one state's music and the next. 0 = the two cross-fade. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Music", meta = (ClampMin = "0.0", Units = "s"))
+	float SwitchQuiet = 0.f;
 
 	/** A new place must last this long before the music changes, so walking along a border does not flip it. Fights ignore it. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Music", meta = (ClampMin = "0.0", Units = "s"))
 	float SettleSeconds = 6.f;
 
-	/** Fade when one track gives way to another. */
+	/** Cross-fade when the music changes to a calm state, also out of a fight. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Music", meta = (ClampMin = "0.0", Units = "s"))
-	float FadeSeconds = 4.f;
+	float FadeSeconds = 2.f;
 
-	/** Fade up into fight music, and between its loops. */
+	/** Cross-fade into fight music, and between its loops. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Music", meta = (ClampMin = "0.0", Units = "s"))
-	float FightFadeSeconds = 1.5f;
+	float FightFadeSeconds = 2.f;
 
-	/** Fight music goes on this long after the last blow or attack. */
+	/** An enemy hunting a player starts fight music before the first blow. Off = only attacks and wounds do. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Music")
+	bool bAggroStartsFight = true;
+
+	/** Fight music goes on this long after the last threat: a hunting enemy, an attack or a wound. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Music", meta = (ClampMin = "0.0", Units = "s"))
-	float FightLingerSeconds = 12.f;
+	float FightLingerSeconds = 10.f;
 
 	/** Fights farther away than this do not count. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Music", meta = (ClampMin = "0.0", Units = "cm"))
@@ -70,7 +80,7 @@ struct DAAUDIO_API FDAMusicOrder
 
 /**
  * Decides when music starts, stops and rests. Pure: it is told the mood and whether a track plays, and answers with
- * orders. Day turning to night lets the current track finish; a new place fades it; a fight cuts in at once.
+ * orders. Day turning to night lets the current track finish; a new place cross-fades to its own; a fight cuts in at once.
  */
 class DAAUDIO_API FDAMusicDirector
 {
@@ -78,7 +88,7 @@ public:
 	static bool IsFight(EDAMusicMood Mood) { return Mood == EDAMusicMood::Combat || Mood == EDAMusicMood::Boss; }
 
 	/** The mood for the surroundings. Town is 0..1, Daylight is 0..1. */
-	static EDAMusicMood ChooseMood(bool bBoss, bool bFight, float Town, float Daylight, bool bWilds);
+	static EDAMusicMood ChooseMood(bool bBoss, bool bFight, bool bDungeon, float Town, float Daylight, bool bWilds);
 
 	/** The mood whose tracks stand in when Mood has none, or Mood itself at the end of the line. */
 	static EDAMusicMood Fallback(EDAMusicMood Mood);
@@ -104,17 +114,19 @@ struct DAAUDIO_API FDAEnemySighting
 	uint32 Id = 0;
 	int32 TelegraphSerial = 0;
 	float HealthFraction = 1.f;
+	/** Hunting a player right now. */
+	bool bEngaged = false;
 	/** Wounding a deer is a hunt, not a battle. An animal that attacks still counts. */
 	bool bAnimal = false;
 	bool bBoss = false;
 	bool bDead = false;
 };
 
-/** Notices fights from what every client already sees: enemies starting attacks and losing health. Pure. */
+/** Notices fights from what every client already sees: enemies hunting players, starting attacks and losing health. Pure. */
 class DAAUDIO_API FDAFightMemory
 {
 public:
-	/** Call for every enemy in earshot, a few times a second. The first sight of an enemy never counts as a fight. */
+	/** Call for every enemy in earshot, a few times a second. At first sight only a hunting enemy counts as a fight. */
 	void Observe(const FDAEnemySighting& Sighting, double Now);
 	/** Forgets enemies not seen since Before. */
 	void Forget(double Before);

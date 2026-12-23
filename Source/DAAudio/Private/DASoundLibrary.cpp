@@ -2,10 +2,13 @@
 
 #include "DASoundLibrary.h"
 #include "DAAudio.h"
+#include "DAAudioSettings.h"
+#include "DAMusicSet.h"
 #include "JsonObjectConverter.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "Sound/SoundBase.h"
 
 namespace DASoundLibraryPrivate
 {
@@ -115,6 +118,30 @@ bool FDASoundLibrary::ParseJson(const FString& Json, FDASoundLibrary& Out, FStri
 	return true;
 }
 
+void FDASoundLibrary::ApplyMusicSet(const UDAMusicSet& Set)
+{
+	for (const TPair<EDAMusicMood, FDAMusicStateCues>& State : Set.States)
+	{
+		FDAMusicList List;
+		List.Volume = FMath::Clamp(State.Value.Volume, 0.f, 4.f);
+		List.bSilent = State.Value.bSilent;
+		if (!List.bSilent)
+		{
+			for (const TSoftObjectPtr<USoundBase>& Track : State.Value.Tracks)
+			{
+				if (!Track.IsNull())
+				{
+					List.Tracks.Add(Track.ToSoftObjectPath());
+				}
+			}
+		}
+		if (List.bSilent || List.Tracks.Num() > 0)
+		{
+			Music.Add(State.Key, MoveTemp(List));
+		}
+	}
+}
+
 int32 FDASoundLibrary::KeepInstalled(TFunctionRef<bool(const FSoftObjectPath&)> IsInstalled)
 {
 	int32 Dropped = 0;
@@ -135,7 +162,7 @@ int32 FDASoundLibrary::KeepInstalled(TFunctionRef<bool(const FSoftObjectPath&)> 
 	for (auto It = Music.CreateIterator(); It; ++It)
 	{
 		Filter(It->Value.Tracks);
-		if (It->Value.Tracks.Num() == 0)
+		if (It->Value.Tracks.Num() == 0 && !It->Value.bSilent)
 		{
 			It.RemoveCurrent();
 		}
@@ -149,7 +176,7 @@ const FDAMusicList* FDASoundLibrary::FindMusic(EDAMusicMood Mood) const
 	{
 		if (const FDAMusicList* Found = Music.Find(Mood))
 		{
-			return Found;
+			return Found->bSilent ? nullptr : Found;
 		}
 		const EDAMusicMood Next = FDAMusicDirector::Fallback(Mood);
 		if (Next == Mood)
@@ -180,6 +207,15 @@ const FDASoundLibrary& FDASoundLibrary::Get()
 		}
 		else
 		{
+			// Asked for first: loading a missing asset would log a warning at every start.
+			const TSoftObjectPtr<UDAMusicSet>& SetPath = GetDefault<UDAAudioSettings>()->MusicSet;
+			if (!SetPath.IsNull() && FPackageName::DoesPackageExist(SetPath.GetLongPackageName()))
+			{
+				if (const UDAMusicSet* Set = SetPath.LoadSynchronous())
+				{
+					Cached.ApplyMusicSet(*Set);
+				}
+			}
 			const int32 Dropped = Cached.KeepInstalled([](const FSoftObjectPath& Sound)
 			{
 				return FPackageName::DoesPackageExist(Sound.GetLongPackageName());

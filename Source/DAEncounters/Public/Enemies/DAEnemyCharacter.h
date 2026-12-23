@@ -101,6 +101,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Enemy")
 	bool IsParryStaggered() const;
 
+	/** Hunting a player: chasing or attacking, until it gives up or dies. Replicated, but not whom. */
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	bool IsEngaged() const { return bEngaged && !IsDead(); }
+
 	/** The telegraph in progress or the last one. */
 	UFUNCTION(BlueprintPure, Category = "Enemy")
 	const FDAAttackTelegraph& GetTelegraph() const { return Telegraph; }
@@ -251,6 +255,10 @@ private:
 
 	UPROPERTY(ReplicatedUsing = OnRep_Staggered)
 	bool bStaggered = false;
+
+	/** Has a target. For clients' music and the like. */
+	UPROPERTY(Replicated)
+	bool bEngaged = false;
 
 	/** The carcass has been butchered; replicated so the prompt goes away for everyone. */
 	UPROPERTY(Replicated)
