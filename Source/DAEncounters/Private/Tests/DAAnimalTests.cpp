@@ -156,7 +156,7 @@ bool FDAAnimalGeometryTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAAnimalPresetsTest, "DA.Encounters.Animals.PresetsAreHuntable", DAAnimalTests::Flags)
 bool FDAAnimalPresetsTest::RunTest(const FString& Parameters)
 {
-	for (const TCHAR* Id : {TEXT("Animal_Deer"), TEXT("Animal_Hare"), TEXT("Animal_Boar"), TEXT("Animal_Bear"), TEXT("Animal_Fox"), TEXT("Enemy_Wolf")})
+	for (const TCHAR* Id : {TEXT("Animal_Deer"), TEXT("Animal_Hare"), TEXT("Animal_Boar"), TEXT("Animal_Bear"), TEXT("Animal_Fox"), TEXT("Animal_Horse"), TEXT("Enemy_Wolf")})
 	{
 		const UDAEnemyDefinition* Def = DAEnemyPresets::FindPreset(Id);
 		if (!TestNotNull(Id, Def))

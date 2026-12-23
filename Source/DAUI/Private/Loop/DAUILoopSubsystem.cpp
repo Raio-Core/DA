@@ -6,6 +6,7 @@
 #include "Components/InputComponent.h"
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
+#include "DAUIBankPanel.h"
 #include "DAUIFormat.h"
 #include "DAUISubsystem.h"
 #include "DAUIWidgets.h"
@@ -60,6 +61,18 @@ void UDAUILoopSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		HandleOpen(Target, Interactor, EDAUILoopMode::Loot);
 	});
+	OpenBankHandle = FDALoopClientEvents::OnOpenBank().AddWeakLambda(this, [this](AActor* Target, APawn* Interactor)
+	{
+		APlayerController* PC = BoundController.Get();
+		if (!Target || Target->GetWorld() != GetWorld() || !PC || !Interactor || Interactor != PC->GetPawn())
+		{
+			return;
+		}
+		if (UDAUISubsystem* MainUI = GetWorld()->GetSubsystem<UDAUISubsystem>())
+		{
+			MainUI->TogglePanel(UDAUIBankPanel::StaticClass());
+		}
+	});
 }
 
 void UDAUILoopSubsystem::Deinitialize()
@@ -67,6 +80,7 @@ void UDAUILoopSubsystem::Deinitialize()
 	FDALoopClientEvents::OnOpenStation().Remove(OpenStationHandle);
 	FDALoopClientEvents::OnOpenMerchant().Remove(OpenMerchantHandle);
 	FDALoopClientEvents::OnOpenLoot().Remove(OpenLootHandle);
+	FDALoopClientEvents::OnOpenBank().Remove(OpenBankHandle);
 	ReleaseInput(false);
 	UnbindPlayer();
 	if (Window)
@@ -299,6 +313,7 @@ void UDAUILoopSubsystem::BindPlayer(ADAPlayerState* PS)
 	if (UDAInteractionComponent* Interaction = PS->GetInteractionComponent())
 	{
 		Interaction->OnInteractResult.AddUniqueDynamic(this, &UDAUILoopSubsystem::HandleInteractResult);
+		Interaction->OnNotice.AddUniqueDynamic(this, &UDAUILoopSubsystem::HandleInteractNotice);
 	}
 	if (UDAShopperComponent* Shopper = PS->GetShopperComponent())
 	{
@@ -334,6 +349,7 @@ void UDAUILoopSubsystem::UnbindPlayer()
 	if (UDAInteractionComponent* Interaction = PS->GetInteractionComponent())
 	{
 		Interaction->OnInteractResult.RemoveDynamic(this, &UDAUILoopSubsystem::HandleInteractResult);
+		Interaction->OnNotice.RemoveDynamic(this, &UDAUILoopSubsystem::HandleInteractNotice);
 	}
 	if (UDAShopperComponent* Shopper = PS->GetShopperComponent())
 	{
@@ -418,6 +434,11 @@ void UDAUILoopSubsystem::HandleCoinsChanged(int64 NewCoins)
 void UDAUILoopSubsystem::HandleInteractResult(AActor* Target, EDAInteractResult Result)
 {
 	Feed(DAUILoopText::InteractResult(Result), true);
+}
+
+void UDAUILoopSubsystem::HandleInteractNotice(const FText& Text, bool bBad)
+{
+	Feed(Text, bBad);
 }
 
 void UDAUILoopSubsystem::HandleTrade(const FDAMerchantTradeReport& Report)

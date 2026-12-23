@@ -25,15 +25,16 @@ public:
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 
 	/**
-	 * How hard Target is to train a weapon skill on, on the 1..MaxLevel scale. By default the target's max health
-	 * x ChallengePerTargetHealth; a provider (for example one reading enemy definitions' Level) replaces that.
-	 * Below 0 = unknown, which counts as fair.
+	 * How hard Target is to train a weapon skill on, on the 1..MaxLevel scale. A player target (with
+	 * bRatePlayerTargetsBySkill) is rated by their best combat skill plus their gear (FDAPowerRating::PlayerChallenge).
+	 * Anything else: the target's max health x ChallengePerTargetHealth, or a provider (for example one reading enemy
+	 * definitions' Level) replaces that. Below 0 = unknown, which counts as fair.
 	 */
 	float GetTargetChallenge(const AActor* Target) const;
 
 	using FTargetChallengeProvider = TFunction<float(const AActor& /*Target*/)>;
 
-	/** Replaces how weapon targets are rated. Pass an empty function to go back to max health. */
+	/** Replaces how non-player weapon targets are rated. Pass an empty function to go back to max health. */
 	void SetTargetChallengeProvider(FTargetChallengeProvider Provider) { TargetChallengeProvider = MoveTemp(Provider); }
 
 private:

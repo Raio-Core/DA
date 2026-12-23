@@ -129,21 +129,11 @@ In the editor, next to the Play button: **Play options (⋮) → Net Mode → Pl
 
 ---
 
-## 7. A packaged dedicated server needs a source-built engine
+## 7. Dedicated server
 
-Everything above works with the launcher engine, including playing as a server in the editor. What the launcher
-engine **cannot** do is build the `DAServer` target (a packaged, headless dedicated server). For that you need Unreal
-Engine built from source:
-
-1. Link your Epic account to GitHub (Epic account settings → Apps and Accounts → GitHub) and accept the invite to the
-   EpicGames organisation.
-2. Clone the matching release branch of `EpicGames/UnrealEngine`, run `Setup.bat`, then `GenerateProjectFiles.bat`,
-   and build the `UE5` solution in **Development Editor**.
-3. Right-click `DA.uproject` → **Switch Unreal Engine version** → pick the source build.
-4. Build the server: `Build.bat DAServer Win64 Development -Project="...\DA.uproject"`, or package it from the
-   editor with **Platforms → Windows → Server**.
-
-Leave this until you need a real server; the editor's server modes cover day-to-day testing.
+The launcher engine can run a headless dedicated server through the editor program (`scripts\host-server.ps1`). It
+cannot build `DAServer.exe`; that needs Unreal Engine built from source. Both are covered in
+[Dedicated-Server.md](Dedicated-Server.md).
 
 ---
 

@@ -187,6 +187,13 @@ struct DASIMULATION_API FDANpcTradePolicy
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade|Needs", meta = (ClampMin = "1", ClampMax = "1000", Units = "Percent"))
 	int32 HungryBuyPercent = 250;
 
+	/**
+	 * Most units of one food it eats that it keeps listed for sale when trading for needs. The rest stays in its pack for
+	 * hungry neighbours (FDANpcSharing). 0 = no cap. The code presets use 3.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade|Needs", meta = (ClampMin = "0", UIMin = "0"))
+	int32 MaxFoodListed = 0;
+
 	/** Most coin one visit may put into buy orders. 0 = no cap beyond CoinReserve. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Trade|Needs", meta = (ClampMin = "0", UIMin = "0"))
 	int64 MaxCoinsPerVisit = 0;

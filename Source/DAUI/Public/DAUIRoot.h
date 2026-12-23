@@ -35,13 +35,25 @@ public:
 	int32 GetCurrentTab() const { return CurrentTab; }
 	int32 NumTabs() const { return Panels.Num(); }
 
+	/** The tab showing a panel of PanelClass (or a subclass), or INDEX_NONE. Keys find their screen this way, so reordering PanelClasses cannot send a key to the wrong tab. */
+	int32 FindTabByClass(const UClass* PanelClass) const;
+
+	template <typename T>
+	T* FindPanel() const { return Cast<T>(GetPanel(FindTabByClass(T::StaticClass()))); }
+
+	UDAUIPanel* GetPanel(int32 Index) const;
+
 	/** Tells the open panel it is going away. */
 	void NotifyClosed();
+
+	/** Fades the window in; call when it opens from closed. */
+	void PlayOpen();
 
 protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
+	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 private:
 	UFUNCTION()
@@ -65,5 +77,6 @@ private:
 	TObjectPtr<UTextBlock> CoinText;
 
 	int32 CurrentTab = INDEX_NONE;
+	float OpenFade = 1.f;
 	bool bCoinsBound = false;
 };

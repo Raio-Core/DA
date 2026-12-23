@@ -59,6 +59,12 @@ public:
 	void Step(const FDANpcSimContext& Context, double StepSimSeconds, TArray<FDANpcEvent>* OutEvents = nullptr);
 
 	/**
+	 * Ends every block of shift work under way (Working with no recipe): those NPCs go idle and choose again on the next
+	 * step, against the hour then. Crafts are left alone. Returns how many stopped. Server code only (a world-clock jump).
+	 */
+	int32 EndShiftWork(TArray<FDANpcEvent>* OutEvents = nullptr);
+
+	/**
 	 * Kills an NPC permanently. Returns false if the NPC is unknown or already dead.
 	 * There is no revive: a dead record stays dead and keeps its ID so family, memories and rumours can point at it.
 	 * Killer and Location go on the Died event, where FDANpcSocialSystem turns them into witnesses' memories.

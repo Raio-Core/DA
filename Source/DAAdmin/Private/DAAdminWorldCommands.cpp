@@ -121,7 +121,7 @@ namespace DAAdminBuiltins
 			}});
 
 		R.Register({TEXT("time"), {TEXT("settime")}, TEXT("<hour | hh:mm>"),
-			TEXT("Moves the sun and moon to a time of day (18, 6.5, 21:30)."), CatWorld, EDAAdminRole::Developer, false,
+			TEXT("Moves the clock forward to a time of day (18, 6.5, 21:30): sun, moon and NPC work hours together."), CatWorld, EDAAdminRole::Developer, false,
 			[](FDAAdminContext& Ctx)
 			{
 				ADAWorldEnvironment* Env = Environment(Ctx);
@@ -139,7 +139,7 @@ namespace DAAdminBuiltins
 					return FDAAdminResult::Fail(TEXT("Hour must be 0-23.99 or hh:mm, e.g. da time 21:30"));
 				}
 				return Env->AdminSetSkyHour(Hour)
-					? FDAAdminResult::Ok(FString::Printf(TEXT("Sky set to %s."), *FormatHour(Hour)))
+					? FDAAdminResult::Ok(FString::Printf(TEXT("Clock set to %s."), *FormatHour(Hour)))
 					: FDAAdminResult::Fail(TEXT("Could not set the time."));
 			}});
 
