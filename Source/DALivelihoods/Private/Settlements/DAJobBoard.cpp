@@ -3,17 +3,34 @@
 #include "Settlements/DAJobBoard.h"
 #include "Components/StaticMeshComponent.h"
 #include "DAQuestComponent.h"
+#include "Engine/StaticMesh.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerState.h"
+#include "Net/UnrealNetwork.h"
 #include "Settlements/DASettlement.h"
+#include "UObject/ConstructorHelpers.h"
 
 ADAJobBoard::ADAJobBoard()
 {
 	PrimaryActorTick.bCanEverTick = false;
-	// Placed in the level on every machine; nothing about it changes at runtime, so it does not replicate.
-	bReplicates = false;
+	// Usually placed in the level, but one the server makes at runtime must exist on clients too. Nothing changes after
+	// spawn, so it sleeps after the first send.
+	bReplicates = true;
+	NetDormancy = DORM_Initial;
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	RootComponent = Mesh;
+	// An engine shape until a Blueprint gives it a real mesh, so it is visible and the interaction prompt can find it.
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> PlaceholderMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
+	if (PlaceholderMesh.Succeeded())
+	{
+		Mesh->SetStaticMesh(PlaceholderMesh.Object);
+	}
+}
+
+void ADAJobBoard::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME(ADAJobBoard, Region);
 }
 
 FName ADAJobBoard::GetBoardRegion() const

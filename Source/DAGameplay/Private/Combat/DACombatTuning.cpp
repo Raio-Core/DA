@@ -17,7 +17,8 @@ FDADefenseResolution FDACombatRules::ResolveDefense(
 	float DefenderCurrentPosture,
 	float DefenderCurrentStamina,
 	const FDACombatTuningSettings& Tuning,
-	bool bDefenderPostureBroken)
+	bool bDefenderPostureBroken,
+	bool bRiposte)
 {
 	FDADefenseResolution Out;
 	const float CleanDamage = FMath::Max(0.f, IncomingDamage);
@@ -26,9 +27,10 @@ FDADefenseResolution FDACombatRules::ResolveDefense(
 		return Out;
 	}
 
+	const float RiposteMultiplier = bRiposte ? FMath::Max(1.f, Tuning.RiposteDamageMultiplier) : 1.f;
 	if (bDefenderPostureBroken)
 	{
-		Out.FinalHealthDamage = CleanDamage * FMath::Max(1.f, Tuning.PostureBrokenDamageMultiplier);
+		Out.FinalHealthDamage = CleanDamage * FMath::Max(RiposteMultiplier, Tuning.PostureBrokenDamageMultiplier);
 		return Out;
 	}
 
@@ -63,7 +65,7 @@ FDADefenseResolution FDACombatRules::ResolveDefense(
 		return Out;
 	}
 
-	Out.FinalHealthDamage = CleanDamage;
+	Out.FinalHealthDamage = CleanDamage * RiposteMultiplier;
 	// No posture to lose (an enemy that can't be staggered) means nothing to break.
 	if (DefenderCurrentPosture > 0.f)
 	{

@@ -1,0 +1,147 @@
+{
+	"TextureRoot": "/Game/CraftResourcesIcons/Textures",
+	"Items": {
+		"Item_RawMeat": "Tex_meat_11",
+		"Item_CookedMeat": "Tex_meat_07",
+		"Item_SaltedMeat": "Tex_meat_01",
+		"Item_SpoiledMeat": "Tex_meat_04",
+		"Item_BlightedMeat": "Tex_meat_04",
+		"Item_Grain": "Tex_seeds_12",
+		"Item_Turnip": "Tex_seeds_04",
+		"Item_Cabbage": "Tex_herbs_10",
+		"Item_GoatMilk": "Tex_container_12",
+		"Item_FeastPlatter": "Tex_meat_08",
+		"Item_Hide": "Tex_leather_09",
+		"Item_Fur": "Tex_leather_07",
+		"Item_Bone": "Tex_bone_09",
+		"Item_Sinew": "Tex_strings_08",
+		"Item_Antler": "Tex_bone_02",
+		"Item_BlightedHide": "Tex_leather_01",
+		"Item_Leather": "Tex_leather_12",
+		"Item_OakTannedLeather": "Tex_leather_11",
+		"Item_BoiledLeather": "Tex_leather_04",
+		"Item_Log": "Tex_wood_03",
+		"Item_Plank": "Tex_wood_08",
+		"Item_BlackOakLog": "Tex_wood_05",
+		"Item_BlackOakPlank": "Tex_wood_02",
+		"Item_BarrowYewLog": "Tex_wood_12",
+		"Item_YewStave": "Tex_wood_06",
+		"Item_PaleRoot": "Tex_wood_09",
+		"Item_GraftHeartwood": "Tex_wood_07",
+		"Item_GreySap": "Tex_reagent_08",
+		"Item_Stone": "Tex_stone_01",
+		"Item_Salt": "Tex_stone_08",
+		"Item_IronOre": "Tex_stone_10",
+		"Item_DeepOre": "Tex_stone_12",
+		"Item_PaleOre": "Tex_stone_09",
+		"Item_IronIngot": "Tex_ingots_11",
+		"Item_FineSteelIngot": "Tex_ingots_04",
+		"Item_PaleIngot": "Tex_ingots_03",
+		"Item_Herbs": "Tex_herbs_04",
+		"Item_Moonwort": "Tex_herbs_08",
+		"Item_Mandrake": "Tex_seeds_04",
+		"Item_Bandage": "Tex_leather_03",
+		"Item_HealingPoultice": "Tex_reagent_11",
+		"Item_MoonwortSalve": "Tex_container_01",
+		"Item_MandrakeDraught": "Tex_container_08",
+		"Item_Pickaxe": "Tex_tools_07",
+		"Item_BoltOfUndyedWool": "Tex_cloth_12",
+		"Item_RollOfLinenCloth": "Tex_leather_03",
+		"Item_BundleOfBeaverPelts": "Tex_leather_07",
+		"Item_BundleOfShedAntlers": "Tex_bone_02",
+		"Item_CaskOfSaltedHerring": "Tex_container_11",
+		"Item_BarrelOfTrainOil": "Tex_container_11",
+		"Item_KegOfAle": "Tex_container_04",
+		"Item_CrateOfStockfish": "Tex_meat_12",
+		"Item_SackOfRyeGrain": "Tex_container_07",
+		"Item_SackOfSeaSalt": "Tex_stone_08",
+		"Item_SackOfHazelnuts": "Tex_seeds_05",
+		"Item_PotOfHeatherHoney": "Tex_container_03",
+		"Item_CakeOfBeeswax": "Tex_ingots_10",
+		"Item_IngotOfBogIron": "Tex_ingots_01",
+		"Item_TinIngot": "Tex_ingots_06",
+		"Item_CopperIngot": "Tex_ingots_12",
+		"Item_SlabOfSoapstone": "Tex_stone_04",
+		"Item_BundleOfRawFlax": "Tex_strings_01",
+		"Item_BundleOfDriedWoad": "Tex_herbs_12"
+	},
+	"ItemSuffixRules": [
+		{
+			"Match": "SaltCake",
+			"Icon": "Tex_stone_08"
+		},
+		{
+			"Match": "WaxBlock",
+			"Icon": "Tex_ingots_10"
+		},
+		{
+			"Match": "HoneyPot",
+			"Icon": "Tex_container_03"
+		},
+		{
+			"Match": "DriedFishBundle",
+			"Icon": "Tex_meat_12"
+		},
+		{
+			"Match": "SmokedHam",
+			"Icon": "Tex_meat_08"
+		},
+		{
+			"Match": "WoolFleece",
+			"Icon": "Tex_leather_07"
+		},
+		{
+			"Match": "FlaxBale",
+			"Icon": "Tex_strings_01"
+		},
+		{
+			"Match": "IronBar",
+			"Icon": "Tex_ingots_11"
+		},
+		{
+			"Match": "TinIngot",
+			"Icon": "Tex_ingots_06"
+		},
+		{
+			"Match": "AmberBeadString",
+			"Icon": "Tex_gemstone_09"
+		}
+	],
+	"ItemTagRules": [
+		{
+			"Match": "Item.Material.Herb",
+			"Icon": "Tex_herbs_06"
+		},
+		{
+			"Match": "Item.Material.Wood",
+			"Icon": "Tex_wood_10"
+		},
+		{
+			"Match": "Item.Material.Stone",
+			"Icon": "Tex_stone_01"
+		},
+		{
+			"Match": "Item.Material.Metal",
+			"Icon": "Tex_ingots_05"
+		},
+		{
+			"Match": "Item.Material.Animal",
+			"Icon": "Tex_leather_08"
+		}
+	],
+	"RecipeOutputTagRules": [
+		{
+			"Match": "Item.Gear.Weapon",
+			"Icon": "Tex_recipes_11"
+		},
+		{
+			"Match": "Item.Ammo",
+			"Icon": "Tex_recipes_11"
+		},
+		{
+			"Match": "Item.Gear.Armour",
+			"Icon": "Tex_recipes_03"
+		}
+	],
+	"RecipeDefault": "Tex_recipes_02"
+}

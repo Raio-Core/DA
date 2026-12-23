@@ -1,0 +1,128 @@
+[
+ {
+  "id": "salt_01",
+  "kind": "salt",
+  "name": "the Saltpan End pans",
+  "x": -150000,
+  "y": -348000,
+  "radius": 20000,
+  "richness": 1.0
+ },
+ {
+  "id": "salt_02",
+  "kind": "salt",
+  "name": "the Ferrywick pans",
+  "x": -313000,
+  "y": -133000,
+  "radius": 17000,
+  "richness": 0.8
+ },
+ {
+  "id": "salt_03",
+  "kind": "salt",
+  "name": "the Saltlick Springs",
+  "x": 151000,
+  "y": -86000,
+  "radius": 9000,
+  "richness": 0.5
+ },
+ {
+  "id": "ore_04",
+  "kind": "ore",
+  "name": "the Gatesharn deeps",
+  "x": -233000,
+  "y": 280000,
+  "radius": 16000,
+  "richness": 0.9
+ },
+ {
+  "id": "ore_05",
+  "kind": "ore",
+  "name": "the Coldforge pits",
+  "x": -295000,
+  "y": 233000,
+  "radius": 12000,
+  "richness": 0.7
+ },
+ {
+  "id": "ore_06",
+  "kind": "ore",
+  "name": "the Bondwick bell-pits",
+  "x": -85000,
+  "y": -183000,
+  "radius": 12000,
+  "richness": 0.5
+ },
+ {
+  "id": "ore_07",
+  "kind": "ore",
+  "name": "the Red Bench diggings",
+  "x": 6000,
+  "y": -288000,
+  "radius": 13000,
+  "richness": 0.6
+ },
+ {
+  "id": "ore_08",
+  "kind": "ore",
+  "name": "the Hundred Step seam",
+  "x": 248000,
+  "y": 101000,
+  "radius": 15000,
+  "richness": 0.5
+ },
+ {
+  "id": "ore_09",
+  "kind": "ore",
+  "name": "the Mound levels",
+  "x": 162000,
+  "y": 262000,
+  "radius": 14000,
+  "richness": 0.6
+ },
+ {
+  "id": "stone_10",
+  "kind": "stone",
+  "name": "the Whitewall quarry",
+  "x": 33000,
+  "y": -16000,
+  "radius": 11000,
+  "richness": 0.8
+ },
+ {
+  "id": "stone_11",
+  "kind": "stone",
+  "name": "the Barrowgate quarry",
+  "x": -42000,
+  "y": 86000,
+  "radius": 12000,
+  "richness": 0.7
+ },
+ {
+  "id": "stone_12",
+  "kind": "stone",
+  "name": "the Staithe cliffs",
+  "x": -305000,
+  "y": 100000,
+  "radius": 13000,
+  "richness": 0.6
+ },
+ {
+  "id": "clay_13",
+  "kind": "clay",
+  "name": "the Eelford clay banks",
+  "x": -260000,
+  "y": 20000,
+  "radius": 12000,
+  "richness": 0.8
+ },
+ {
+  "id": "clay_14",
+  "kind": "clay",
+  "name": "the Reedhollow clay",
+  "x": -190000,
+  "y": -76000,
+  "radius": 9000,
+  "richness": 0.6
+ }
+]

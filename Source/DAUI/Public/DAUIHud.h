@@ -56,8 +56,9 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UWidget> PromptBox;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> ToastText;
 	UPROPERTY(Transient) TObjectPtr<UWidget> ToastBox;
-	/** Top-right list of the quests the player is working on. */
+	/** Top-right list: the first-hour guide's step while it runs, then the quests the player is working on. */
 	UPROPERTY(Transient) TObjectPtr<UWidget> TrackerBox;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> TrackerTitle;
 	UPROPERTY(Transient) TObjectPtr<UVerticalBox> TrackerList;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> ControlsText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> WorldClockText;

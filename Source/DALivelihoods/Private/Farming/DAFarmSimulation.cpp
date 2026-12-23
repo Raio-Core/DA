@@ -15,6 +15,8 @@ namespace DAFarmSimulationPrivate
 	constexpr int32 MaxStoredPerAnimal = 10;
 	/** A household keeps at least this many grown animals of a kind for breeding before it slaughters. */
 	constexpr int32 KeepBreedingPair = 2;
+	/** A neighbour steps in when a household's trough is below this share of full (the household itself acts at half). */
+	constexpr float NeighbourFeedsBelow = 0.35f;
 	/** Longest single chunk a step is split into, in sim seconds. */
 	constexpr double MaxChunkSeconds = 3600.0;
 
@@ -78,6 +80,8 @@ FDAFarmRules FDAFarmRules::MakeDefaults()
 	Chicken.ProduceEverySimHours = 24.f;
 	Chicken.MatureSimHours = 24.f * 6.f;
 	Chicken.FeedPerSimDay = 0.5f;
+	Chicken.ForageShare = 0.5f;
+	Chicken.WinterForageShare = 0.35f;
 	Chicken.StarveDeathSimHours = 24.f * 4.f;
 	Chicken.BreedEverySimHours = 24.f * 6.f;
 	Chicken.SlaughterYield = {FDAItemAmount(TEXT("Item_RawMeat"), 1)};
@@ -125,6 +129,21 @@ float FDAFarmRules::FeedPointsOf(FName Item) const
 {
 	const FDAFeedItem* Found = FeedItems.FindByPredicate([Item](const FDAFeedItem& F) { return F.Item == Item; });
 	return Found ? Found->FeedPoints : 0.f;
+}
+
+int32 FDAFarmRules::FlockLimit(int32 Capacity, EDASeason Season) const
+{
+	if (Season != EDASeason::Autumn && Season != EDASeason::Winter)
+	{
+		return Capacity;
+	}
+	const int32 Kept = FMath::FloorToInt(Capacity * FMath::Clamp(WinterFlockShare, 0.f, 1.f));
+	return FMath::Min(Capacity, FMath::Max(DAFarmSimulationPrivate::KeepBreedingPair, Kept));
+}
+
+bool FDAFarmRules::IsOverstocked(int32 AnimalCount, int32 Capacity, EDASeason Season) const
+{
+	return AnimalCount >= Capacity || AnimalCount > FlockLimit(Capacity, Season);
 }
 
 int32 FDAAnimalPen::CountKind(FName Kind) const
@@ -398,7 +417,8 @@ void FDAFarmSimulation::LivePens(const FDAFarmStepContext& Context, double Hours
 				++i;
 				continue;
 			}
-			const float Need = Spec->FeedPerSimDay * static_cast<float>(Hours) / 24.f;
+			const float Foraged = FMath::Clamp(Context.Season == EDASeason::Winter ? Spec->WinterForageShare : Spec->ForageShare, 0.f, 0.9f);
+			const float Need = Spec->FeedPerSimDay * (1.f - Foraged) * static_cast<float>(Hours) / 24.f;
 			const bool bFed = Pen.Feed >= Need;
 			if (bFed)
 			{
@@ -434,7 +454,7 @@ void FDAFarmSimulation::LivePens(const FDAFarmStepContext& Context, double Hours
 
 		// Breeding: the first kind (in pen order) with a fed, grown pair and room in the pen.
 		const FDAAnimalSpec* Breeder = nullptr;
-		if (Pen.Animals.Num() < Pen.Capacity)
+		if (Pen.Animals.Num() < Rules.FlockLimit(Pen.Capacity, Context.Season))
 		{
 			for (const FDAFarmAnimal& Animal : Pen.Animals)
 			{
@@ -677,11 +697,20 @@ bool FDAFarmSimulation::DoBestJob(const FDAFarmStepContext& Context, const FDANp
 		FeedPointsHeld += Npc.Inventory.CountItem(FeedItem.Item) * FeedItem.FeedPoints;
 	}
 
+	const int32 SpareFeedUnits = Rules.NeighbourFeedKeepsFood < 0 ? 0 : FMath::Max(0, MealsInHand(Context, Npc.Id) - Rules.NeighbourFeedKeepsFood);
+
 	for (int32 i = 0; i < Pens.Num(); ++i)
 	{
 		const FDAAnimalPen& Pen = Pens[i];
 		if (!CanWorkSite(Context, Npc, Pen.Ownership, Pen.Owner, Pen.Region, Pen.Location))
 		{
+			// A neighbour's animals: a field worker with food to spare tops up a trough that is running out, nothing more.
+			if (SpareFeedUnits > 0 && FeedPointsHeld > 0.f && Pen.Ownership == EDAFarmOwnership::Household && Pen.Animals.Num() > 0
+				&& Pen.Feed < Rules.FeedStorePerAnimal * Pen.Animals.Num() * NeighbourFeedsBelow
+				&& CanWorkSite(Context, Npc, EDAFarmOwnership::Village, FDANpcId(), Pen.Region, Pen.Location))
+			{
+				Consider(EJob::Feed, 2.75f, i, false, false);
+			}
 			continue;
 		}
 		const bool bHousehold = Pen.Ownership == EDAFarmOwnership::Household;
@@ -699,10 +728,11 @@ bool FDAFarmSimulation::DoBestJob(const FDAFarmStepContext& Context, const FDANp
 		{
 			Consider(EJob::Collect, 2.f, i, bHousehold, true);
 		}
-		// Slaughter keeps a breeding pair, and happens when the household runs short of food or the pen is full.
+		// Slaughter keeps a breeding pair, and happens when the household runs short of food or the pen is overstocked
+		// (full, or from autumn holding more than the winter flock).
 		const FDANpcId Head = bHousehold ? Pen.Owner : Npc.Id;
 		const bool bShort = MealsInHand(Context, Head) < Rules.SlaughterWhenMealsBelow;
-		const bool bFull = Pen.Animals.Num() >= Pen.Capacity;
+		const bool bFull = Rules.IsOverstocked(Pen.Animals.Num(), Pen.Capacity, Context.Season);
 		if (bShort || bFull)
 		{
 			for (const FDAFarmAnimal& A : Pen.Animals)
@@ -781,18 +811,21 @@ bool FDAFarmSimulation::DoBestJob(const FDAFarmStepContext& Context, const FDANp
 		case EJob::Feed:
 		{
 			const float Store = Rules.FeedStorePerAnimal * Pen.Animals.Num();
+			// The household gives what it has; a neighbour only what it can spare.
+			int32 MayGive = CanWorkSite(Context, Npc, Pen.Ownership, Pen.Owner, Pen.Region, Pen.Location) ? MAX_int32 : SpareFeedUnits;
 			for (const FDAFeedItem& FeedItem : Rules.FeedItems)
 			{
-				if (!Own || Pen.Feed >= Store)
+				if (!Own || Pen.Feed >= Store || MayGive <= 0)
 				{
 					break;
 				}
 				const int32 Held = Own->CountItem(FeedItem.Item);
 				const int32 Want = FMath::CeilToInt((Store - Pen.Feed) / FeedItem.FeedPoints);
-				const int32 Units = FMath::Min(Held, Want);
+				const int32 Units = FMath::Min3(Held, Want, MayGive);
 				if (Units > 0 && Own->RemoveItem(FeedItem.Item, Units) == EDAInventoryResult::Success)
 				{
 					Pen.Feed += Units * FeedItem.FeedPoints;
+					MayGive -= Units;
 					Emit(OutEvents, EDAFarmEventType::Fed, Npc.Id, Pen.Key, Pen.Location, FeedItem.Item, Units);
 					bDone = true;
 				}
@@ -823,7 +856,7 @@ bool FDAFarmSimulation::DoBestJob(const FDAFarmStepContext& Context, const FDANp
 			for (int32 a = 0; a < Pen.Animals.Num(); ++a)
 			{
 				const FDAAnimalSpec* Spec = Rules.FindAnimal(Pen.Animals[a].Kind);
-				const bool bFull = Pen.Animals.Num() >= Pen.Capacity;
+				const bool bFull = Rules.IsOverstocked(Pen.Animals.Num(), Pen.Capacity, Context.Season);
 				if (Spec && !Spec->SlaughterYield.IsEmpty() && Pen.Animals[a].AgeSimHours >= Spec->MatureSimHours && (Spec->ProduceItem.IsNone() || bFull)
 					&& (Victim == INDEX_NONE || Pen.Animals[a].AgeSimHours > Pen.Animals[Victim].AgeSimHours))
 				{
