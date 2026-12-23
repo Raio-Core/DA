@@ -142,4 +142,6 @@ private:
 	bool bInputOpen = false;
 	/** Set when / opened the box with a slash already typed, so the key's own character isn't added twice. */
 	bool bSwallowSlash = false;
+	/** The cursor was already out (dialogue, minimap layout, admin panel) when chat opened, so closing keeps it. */
+	bool bCursorWasShown = false;
 };

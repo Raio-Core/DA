@@ -37,6 +37,20 @@
 #include "Styling/CoreStyle.h"
 #include "UObject/EnumProperty.h"
 #include "UObject/PrimaryAssetId.h"
+#include "World/DAWorldNames.h"
+
+namespace DAUIMinimapNames
+{
+	/** Region IDs read as the rest of the game names them ("The Great Marsh"); anything else is cleaned as before. */
+	FString MarkerLabel(const FString& Raw, const TArray<FString>& Prefixes)
+	{
+		if (Raw.StartsWith(TEXT("Region_")) || Raw.StartsWith(TEXT("MarketRegion_")))
+		{
+			return FDAWorldNames::Capitalise(FDAWorldNames::Get().RegionName(FName(*Raw)));
+		}
+		return DAUIMinimapLogic::CleanLabel(Raw, Prefixes);
+	}
+}
 
 namespace
 {
@@ -375,7 +389,7 @@ void UDAUIMinimap::LoadRoadFile()
 				Sites.Add(Id, FVector2D(X, Y));
 				FMarker Marker;
 				Marker.WorldXY = FVector2D(X, Y);
-				Marker.Label = DAUIMinimapLogic::CleanLabel(Id, Settings->LabelPrefixesToStrip);
+				Marker.Label = DAUIMinimapNames::MarkerLabel(Id, Settings->LabelPrefixesToStrip);
 				RoadFileSites.Add(Marker);
 			}
 		}
@@ -495,7 +509,7 @@ void UDAUIMinimap::Rescan()
 			const FVector Location = Actor->GetActorLocation();
 			Marker.WorldXY = FVector2D(Location.X, Location.Y);
 			Marker.RadiusCm = Rule.bDrawRadius ? ReadFloatProperty(*Actor, Rule.RadiusProperty) : 0.f;
-			Marker.Label = DAUIMinimapLogic::CleanLabel(ReadLabelProperty(*Actor, Rule.LabelProperty), Settings->LabelPrefixesToStrip);
+			Marker.Label = DAUIMinimapNames::MarkerLabel(ReadLabelProperty(*Actor, Rule.LabelProperty), Settings->LabelPrefixesToStrip);
 			Marker.bDead = ReadDeadFlag(*Actor, Rule.DeadFlag);
 			Marker.bCalmAnimal = Rule.bColourCalmAnimals && ReadCalmAnimal(*Actor);
 			Markers.Add(MoveTemp(Marker));
