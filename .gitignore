@@ -78,6 +78,14 @@ Desktop.ini
 *.shadercache
 # Purchased packs migrated into Content on the PC (licensed, not redistributable; the repo is public)
 /Content/ROG_Modular_Assets/
+# Sound and music packs (Fab): live only on each machine, the repo is public. See Docs/TDD/15-Audio.md.
+/Content/DarkAge/Audio/
+/Content/City_Nature_Sounds/
+/Content/Thunder_Sounds/
+/Content/Interface_And_Item_Sounds/
+/Content/DamageVocalizations_Male/
+/Content/Audio/_Content/
+/Content/Medieval_Environment/
 # Animal Variety Pack (Fab): lives only on each machine, the repo is public.
 /Content/AnimalVarietyPack/
 # MoCap Online Free Animation Pack (Fab): lives only on each machine, the repo is public.
