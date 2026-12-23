@@ -6,7 +6,8 @@
 #include "Economy/DACoinPurse.h"
 
 /**
- * The common purse of each settlement. Market tax and listing fees go in. Nothing takes coin out yet: town projects
+ * The common purse of each settlement. Market tax and listing fees go in; the guild that holds
+ * the region takes its share out (FDATownTaxSource). Town projects
  * (stage 3 in Docs/TDD/15-Living-Towns.md) should spend through Withdraw. Plain data, kept by UDATownSubsystem.
  */
 struct DALIVELIHOODS_API FDATownTreasury

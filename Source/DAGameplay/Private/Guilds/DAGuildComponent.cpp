@@ -4,7 +4,11 @@
 #include "DAGameplay.h"
 #include "DAPlayerState.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "Guilds/DAGuildSubsystem.h"
+#include "HAL/IConsoleManager.h"
 #include "Net/UnrealNetwork.h"
 #include "Territory/DATerritoryVolume.h"
 
@@ -244,10 +248,67 @@ void UDAGuildComponent::ServerSetSiegeWindow_Implementation(ADATerritoryVolume* 
 
 void UDAGuildComponent::ClientGuildResult_Implementation(EDAGuildAction Action, EDAGuildResult Result)
 {
+	UE_LOG(LogDAGameplay, Log, TEXT("Guild %s: %s"), *UEnum::GetValueAsString(Action), *UEnum::GetValueAsString(Result));
 	OnGuildResult.Broadcast(Action, Result);
 }
 
 void UDAGuildComponent::ClientTerritoryResult_Implementation(EDATerritoryAction Action, EDATerritoryResult Result)
 {
+	UE_LOG(LogDAGameplay, Log, TEXT("Territory %s: %s"), *UEnum::GetValueAsString(Action), *UEnum::GetValueAsString(Result));
 	OnTerritoryResult.Broadcast(Action, Result);
 }
+
+#if !UE_BUILD_SHIPPING
+namespace DAGuildComponentPrivate
+{
+	/** The territory requests of the local player, for testing until there is a guild screen. They go through the same checks. */
+	void Ask(const TArray<FString>& Args, UWorld* World)
+	{
+		const APlayerController* Controller = World ? World->GetFirstPlayerController() : nullptr;
+		const ADAPlayerState* Player = Controller ? Cast<ADAPlayerState>(Controller->PlayerState) : nullptr;
+		UDAGuildComponent* Guild = Player ? Player->GetGuildComponent() : nullptr;
+		const APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
+		const FString What = Args.Num() > 0 ? Args[0].ToLower() : FString();
+		if (!Guild || !Pawn)
+		{
+			UE_LOG(LogDAGameplay, Warning, TEXT("DA.Guild.Ask needs a local player with a body."));
+			return;
+		}
+		if (What == TEXT("create") && Args.Num() >= 3)
+		{
+			Guild->RequestCreateGuild(Args[1], Args[2]);
+			return;
+		}
+		ADATerritoryVolume* Here = nullptr;
+		for (TActorIterator<ADATerritoryVolume> It(World); It && !Here; ++It)
+		{
+			Here = It->EncompassesPoint(Pawn->GetActorLocation()) ? *It : nullptr;
+		}
+		if (!Here)
+		{
+			UE_LOG(LogDAGameplay, Warning, TEXT("You are not standing in a territory."));
+		}
+		else if (What == TEXT("claim"))
+		{
+			Guild->RequestClaimTerritory(Here);
+		}
+		else if (What == TEXT("release"))
+		{
+			Guild->RequestReleaseTerritory(Here);
+		}
+		else if (What == TEXT("siege"))
+		{
+			Guild->RequestDeclareSiege(Here);
+		}
+		else
+		{
+			UE_LOG(LogDAGameplay, Display, TEXT("%s: owner [%s], Keep %d of %d."), *Here->GetTerritoryId().ToString(), *Here->GetOwnerGuildTag(),
+				Here->GetKeepHealth(), Here->GetKeepMaxHealth());
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs AskCommand(TEXT("DA.Guild.Ask"),
+		TEXT("Client or server, for the local player: create <Name> <TAG>, or, standing in a territory: claim, release, siege, info."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Ask));
+}
+#endif

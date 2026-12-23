@@ -65,6 +65,24 @@ enum class EDABuildResult : uint8
 	NotEmpty,
 	/** The building record refused, for a reason that players cannot do anything about. */
 	Refused,
+
+	// Guild Keeps.
+	NoGuild,
+	RankTooLow,
+	/** A Keep must stand wholly inside one region that guilds can claim. */
+	NotGuildLand,
+	/** Another guild holds this region. */
+	OthersRegion,
+	/** One Keep to a region. */
+	HasKeep,
+	/** The guild holds the region with this Keep, so it may not shrink below the lowest tier. */
+	KeepNeeded,
+	UnderSiege,
+	NothingToRepair,
+	/** This player repaired a moment ago. */
+	RepairTooSoon,
+
+	Count UMETA(Hidden),
 };
 
 /** One kind of plot players may stake. */
@@ -84,6 +102,7 @@ struct DABUILDING_API FDAPlotKind
 	UPROPERTY(EditAnywhere, Category = "Plot")
 	FVector2D HalfExtent = FVector2D(1600.0, 1600.0);
 
+	/** Counted per guild for Keeps. */
 	UPROPERTY(EditAnywhere, Category = "Plot", meta = (ClampMin = "0"))
 	int32 MaxPerPlayer = 1;
 
@@ -91,7 +110,7 @@ struct DABUILDING_API FDAPlotKind
 	UPROPERTY(EditAnywhere, Category = "Plot", meta = (ClampMin = "0"))
 	int64 ClaimCoins = 0;
 
-	/** In pence. 0 = this kind has no upkeep. */
+	/** In pence. 0 = this kind has no upkeep. Not used for Keeps: a guild pays for its region instead. */
 	UPROPERTY(EditAnywhere, Category = "Plot", meta = (ClampMin = "0"))
 	int64 WeeklyUpkeep = 25;
 
@@ -102,6 +121,13 @@ struct DABUILDING_API FDAPlotKind
 	/** May it stand on land that guilds can claim? */
 	UPROPERTY(EditAnywhere, Category = "Plot")
 	bool bAllowOnGuildLand = false;
+
+	/**
+	 * A guild's Keep: owned and built by the whole guild, inside a region that guilds can claim, and what a siege there breaks.
+	 * Needs bAllowOnGuildLand. Rules for it: Project Settings > DarkAge Guilds > Keeps.
+	 */
+	UPROPERTY(EditAnywhere, Category = "Plot")
+	bool bGuildKeep = false;
 };
 
 /** A piece that players may place. */
@@ -254,7 +280,7 @@ struct DABUILDING_API FDAPlayerBuildRules
 	const FDAPlotKind* FindPlot(FName Purpose) const;
 	bool Offers(EDAPartKind Kind, EDAPartMaterial Material) const;
 	/** Is there upkeep on this kind of plot at all? */
-	bool HasUpkeep(const FDAPlotKind& Kind) const { return Upkeep.bUpkeep && Kind.WeeklyUpkeep > 0; }
+	bool HasUpkeep(const FDAPlotKind& Kind) const { return Upkeep.bUpkeep && !Kind.bGuildKeep && Kind.WeeklyUpkeep > 0; }
 
 	/** What taking down a piece gives back. */
 	void GetRefund(const FDAStructurePart& Part, const FDAPartRules& Parts, TArray<FDAItemAmount>& OutItems) const;
@@ -262,7 +288,7 @@ struct DABUILDING_API FDAPlayerBuildRules
 	static EDABuildResult FromProblem(EDAPartProblem Problem);
 };
 
-/** What a player is told about a plot of their own. */
+/** What a player is told about a plot of their own, or their guild's Keep. */
 USTRUCT(BlueprintType)
 struct DABUILDING_API FDAPlotView
 {
@@ -293,6 +319,16 @@ struct DABUILDING_API FDAPlotView
 	/** At the last check. */
 	UPROPERTY(BlueprintReadOnly, Category = "Plot")
 	int32 WeeksOwed = 0;
+
+	/** The region this is the guild's Keep of. None for a plot of the player's own. */
+	UPROPERTY(BlueprintReadOnly, Category = "Plot")
+	FName TerritoryId;
+
+	/** Keeps on unclaimed land: claim the region before this UTC second or it falls in. For a ruin, when it is cleared. 0 = no deadline. */
+	UPROPERTY(BlueprintReadOnly, Category = "Plot")
+	int64 ClaimBy = 0;
+
+	bool IsKeep() const { return !TerritoryId.IsNone(); }
 
 	FTransform GetTransform() const { return FTransform(FRotator(0.0, Yaw, 0.0), Location); }
 };

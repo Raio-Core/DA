@@ -63,6 +63,11 @@ void UDAPlayerBuildComponent::Server_GiveUpPlot_Implementation(FDAStructureId St
 	Serve([&](UDAPlayerBuildSubsystem& Building, ADAPlayerState& Player) { return Building.GiveUpPlot(Player, Structure); });
 }
 
+void UDAPlayerBuildComponent::Server_RepairKeep_Implementation(FDAStructureId Structure)
+{
+	Serve([&](UDAPlayerBuildSubsystem& Building, ADAPlayerState& Player) { return Building.RepairKeep(Player, Structure); });
+}
+
 void UDAPlayerBuildComponent::Client_Answer_Implementation(EDABuildResult Result)
 {
 	OnAnswer.Broadcast(Result);

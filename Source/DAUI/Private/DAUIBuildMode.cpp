@@ -28,6 +28,7 @@
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
+#include "Territory/DATerritoryVolume.h"
 
 #define LOCTEXT_NAMESPACE "DAUIBuildMode"
 
@@ -287,7 +288,14 @@ void UDAUIBuildMode::ReadKeys()
 	}
 	else if (Pressed(Keys.PayUpkeep) && bPiece && Requests.IsValid())
 	{
-		Requests->RequestPayUpkeep(Plot.Id);
+		if (Plot.IsKeep())
+		{
+			Requests->RequestRepairKeep(Plot.Id);
+		}
+		else
+		{
+			Requests->RequestPayUpkeep(Plot.Id);
+		}
 	}
 	else
 	{
@@ -358,7 +366,7 @@ void UDAUIBuildMode::AimPlot(const APawn& Pawn, const FVector& Look, bool bHit)
 	const FDAPlotView* Nearest = nullptr;
 	for (const FDAPlotView& Own : Component->GetPlots())
 	{
-		if (Own.Purpose == Kind->Purpose)
+		if (Own.Purpose == Kind->Purpose && !(Own.IsKeep() && Own.State == EDAStructureState::Ruined))
 		{
 			++Held;
 			if (!Nearest || FVector::DistSquared(Own.Location, Pawn.GetActorLocation()) < FVector::DistSquared(Nearest->Location, Pawn.GetActorLocation()))
@@ -565,17 +573,28 @@ void UDAUIBuildMode::ShowPanel()
 			}
 		}
 		const FDAPlotKind* Kind = Rules.FindPlot(Plot.Purpose);
-		const FText Upkeep = Kind ? DAUIBuildLogic::Upkeep(Plot, Kind->WeeklyUpkeep, FDateTime::UtcNow().ToUnixTimestamp()) : FText::GetEmpty();
+		const int64 UtcNow = FDateTime::UtcNow().ToUnixTimestamp();
+		FText Upkeep = Kind ? DAUIBuildLogic::Upkeep(Plot, Kind->WeeklyUpkeep, UtcNow) : FText::GetEmpty();
+		if (Plot.IsKeep())
+		{
+			const ADATerritoryVolume* Region = nullptr;
+			for (TActorIterator<ADATerritoryVolume> It(GetWorld()); It && !Region; ++It)
+			{
+				Region = It->GetTerritoryId() == Plot.TerritoryId ? *It : nullptr;
+			}
+			Upkeep = DAUIBuildLogic::Keep(Plot, Region ? Region->GetKeepHealth() : 0, Region ? Region->GetKeepMaxHealth() : 0, UtcNow);
+		}
 		const FText Count = FText::Format(LOCTEXT("PieceCount", "{0} of {1} pieces"),
 			FText::AsNumber(Structure.IsValid() ? Structure->GetNumPartsReceived() : 0), FText::AsNumber(Settings->Limits.GetMaxParts(Plot.Purpose)));
 		Lines.Plot = Upkeep.IsEmpty() ? Count : FText::Format(LOCTEXT("PlotLine", "{0}.  {1}"), Count, Upkeep);
-		if (Plot.State == EDAStructureState::Ruined)
+		if (Plot.State == EDAStructureState::Ruined && !Plot.IsKeep())
 		{
 			Lines.Problem = DAUIBuildLogic::Result(EDABuildResult::Abandoned);
 		}
-		Lines.Keys = FText::Format(LOCTEXT("PieceKeys", "[{0}] place   [{1}] take down   [{2}] / [{3}] piece   [{4}] material   [{5}] turn   [{6}] pay upkeep   [{7}] leave"),
+		Lines.Keys = FText::Format(LOCTEXT("PieceKeys", "[{0}] place   [{1}] take down   [{2}] / [{3}] piece   [{4}] material   [{5}] turn   [{6}] {8}   [{7}] leave"),
 			Keys.Place.GetDisplayName(false), Keys.TakeDown.GetDisplayName(false), Keys.PreviousPiece.GetDisplayName(false), Keys.NextPiece.GetDisplayName(false),
-			Keys.NextMaterial.GetDisplayName(false), Keys.Turn.GetDisplayName(false), Keys.PayUpkeep.GetDisplayName(false), Leave);
+			Keys.NextMaterial.GetDisplayName(false), Keys.Turn.GetDisplayName(false), Keys.PayUpkeep.GetDisplayName(false), Leave,
+			Plot.IsKeep() ? LOCTEXT("RepairKey", "repair") : LOCTEXT("UpkeepKey", "pay upkeep"));
 	}
 	else if (const FDAPlotKind* Kind = GetPlotKind())
 	{

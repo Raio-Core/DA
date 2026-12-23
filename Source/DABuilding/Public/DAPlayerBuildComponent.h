@@ -42,7 +42,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Building")
 	void RequestGiveUpPlot(FDAStructureId Structure) { Server_GiveUpPlot(Structure); }
 
-	/** This player's own plots. Owner and server only. */
+	/** One round of repairs on the guild's Keep, paid in materials. */
+	UFUNCTION(BlueprintCallable, Category = "Building")
+	void RequestRepairKeep(FDAStructureId Structure) { Server_RepairKeep(Structure); }
+
+	/** This player's own plots and their guild's Keeps. Owner and server only. */
 	UFUNCTION(BlueprintPure, Category = "Building")
 	const TArray<FDAPlotView>& GetPlots() const { return Plots; }
 
@@ -71,6 +75,9 @@ private:
 
 	UFUNCTION(Server, Reliable)
 	void Server_GiveUpPlot(FDAStructureId Structure);
+
+	UFUNCTION(Server, Reliable)
+	void Server_RepairKeep(FDAStructureId Structure);
 
 	/** Unreliable, so a client spamming requests cannot fill its own reliable buffer from our side. */
 	UFUNCTION(Client, Unreliable)

@@ -51,6 +51,14 @@ UDAStructureSettings::UDAStructureSettings()
 
 	FDAPlotKind& Homestead = Players.Plots.AddDefaulted_GetRef();
 	Homestead.DisplayName = NSLOCTEXT("DABuilding", "Homestead", "Homestead");
+	FDAPlotKind& Keep = Players.Plots.AddDefaulted_GetRef();
+	Keep.Purpose = TEXT("Keep");
+	Keep.DisplayName = NSLOCTEXT("DABuilding", "Keep", "Keep for your guild");
+	Keep.HalfExtent = FVector2D(2400.0, 2400.0);
+	Keep.MaxPerPlayer = 3;
+	Keep.WeeklyUpkeep = 0;
+	Keep.bAllowOnGuildLand = true;
+	Keep.bGuildKeep = true;
 
 	// Every piece the house kit has a mesh for, timber first.
 	for (const EDAPartMaterial Material : { EDAPartMaterial::Timber, EDAPartMaterial::Stone, EDAPartMaterial::Thatch })

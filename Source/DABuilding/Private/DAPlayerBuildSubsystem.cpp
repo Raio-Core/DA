@@ -5,6 +5,7 @@
 #include "DABuildLand.h"
 #include "DABuilding.h"
 #include "DAGameplayTags.h"
+#include "DAKeepSubsystem.h"
 #include "DAPartList.h"
 #include "DAPlayerBuildComponent.h"
 #include "DAPlayerState.h"
@@ -18,6 +19,7 @@
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Guilds/DAGuildSubsystem.h"
 #include "Infamy/DAInfamyTypes.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
@@ -172,22 +174,53 @@ void UDAPlayerBuildSubsystem::RefreshPlots(const FString& OwnerKey)
 
 void UDAPlayerBuildSubsystem::RefreshPlots(ADAPlayerState& Player)
 {
-	using namespace DAPlayerBuildPrivate;
-	UDAPlayerBuildComponent* Component = Player.FindComponentByClass<UDAPlayerBuildComponent>();
-	if (!Component || !Structures.IsValid())
+	if (Structures.IsValid())
+	{
+		TArray<const FDAStructureRecord*> Records;
+		Structures->GetLedger().GetAll(Records);
+		RefreshPlots(Player, Records);
+	}
+}
+
+void UDAPlayerBuildSubsystem::RefreshGuildPlots(const FString& OwnerKey)
+{
+	const UDAGuildSubsystem* Guilds = UDAGuildSubsystem::Get(this);
+	const AGameStateBase* GameState = GetWorld() ? GetWorld()->GetGameState() : nullptr;
+	if (!Guilds || !GameState || !Structures.IsValid())
 	{
 		return;
 	}
+	TArray<const FDAStructureRecord*> Records;
+	Structures->GetLedger().GetAll(Records);
+	for (APlayerState* PlayerState : GameState->PlayerArray)
+	{
+		ADAPlayerState* Player = Cast<ADAPlayerState>(PlayerState);
+		const FDAGuildId Guild = Player ? Guilds->GetRoster().GetGuildOf(FDAPlayerKey::FromPlayerState(Player)) : FDAGuildId();
+		if (Guild.IsValid() && Guild.ToString() == OwnerKey)
+		{
+			RefreshPlots(*Player, Records);
+		}
+	}
+}
+
+void UDAPlayerBuildSubsystem::RefreshPlots(ADAPlayerState& Player, const TArray<const FDAStructureRecord*>& Records)
+{
+	using namespace DAPlayerBuildPrivate;
+	UDAPlayerBuildComponent* Component = Player.FindComponentByClass<UDAPlayerBuildComponent>();
+	if (!Component)
+	{
+		return;
+	}
+	const UDAKeepSubsystem* Keeps = UDAKeepSubsystem::GetServer(this);
 	const FDAUpkeepRules& Upkeep = GetRules().Upkeep;
 	const FString Key = GetKey(Player);
 	const int64 Now = GetUtcNow();
-	TArray<const FDAStructureRecord*> Records;
-	Structures->GetLedger().GetAll(Records);
 	TArray<FDAPlotView> Plots;
 	for (const FDAStructureRecord* Record : Records)
 	{
 		const FDAStructureView& View = Record->View;
-		if (!IsOwnedBy(View, Key))
+		const bool bKeep = Keeps && Keeps->IsTheirs(Player, View);
+		if (!bKeep && !IsOwnedBy(View, Key))
 		{
 			continue;
 		}
@@ -198,6 +231,12 @@ void UDAPlayerBuildSubsystem::RefreshPlots(ADAPlayerState& Player)
 		Plot.Location = View.Request.Transform.GetLocation();
 		Plot.Yaw = View.Request.Transform.Rotator().Yaw;
 		Plot.HalfExtent = View.Request.PlotHalfExtent;
+		if (bKeep)
+		{
+			Plot.TerritoryId = View.Request.TerritoryId;
+			Plot.ClaimBy = View.UpkeepPaidUntil;
+			continue;
+		}
 		Plot.PaidUntil = Upkeep.bUpkeep ? View.UpkeepPaidUntil : 0;
 		Plot.WeeksOwed = Upkeep.bUpkeep ? Upkeep.GetWeeksOwed(View.UpkeepPaidUntil, Now) : 0;
 	}
@@ -238,7 +277,9 @@ EDABuildResult UDAPlayerBuildSubsystem::FindOwn(const ADAPlayerState& Player, FD
 		return Result;
 	}
 	OutRecord = Structures->GetLedger().Find(Id);
-	return OutRecord && DAPlayerBuildPrivate::IsOwnedBy(OutRecord->View, DAPlayerBuildPrivate::GetKey(Player)) ? EDABuildResult::Ok : EDABuildResult::NotYours;
+	const UDAKeepSubsystem* Keeps = UDAKeepSubsystem::GetServer(this);
+	return OutRecord && (DAPlayerBuildPrivate::IsOwnedBy(OutRecord->View, DAPlayerBuildPrivate::GetKey(Player)) || (Keeps && Keeps->IsTheirs(Player, OutRecord->View)))
+		? EDABuildResult::Ok : EDABuildResult::NotYours;
 }
 
 EDABuildResult UDAPlayerBuildSubsystem::StakePlot(ADAPlayerState& Player, FName Purpose, const FVector& Location, double Yaw)
@@ -267,7 +308,7 @@ EDABuildResult UDAPlayerBuildSubsystem::StakePlot(ADAPlayerState& Player, FName 
 	{
 		Owned += Record->View.Request.Purpose == Purpose && IsOwnedBy(Record->View, Key) ? 1 : 0;
 	}
-	if (Owned >= Kind->MaxPerPlayer)
+	if (!Kind->bGuildKeep && Owned >= Kind->MaxPerPlayer)
 	{
 		return EDABuildResult::TooManyPlots;
 	}
@@ -285,6 +326,14 @@ EDABuildResult UDAPlayerBuildSubsystem::StakePlot(ADAPlayerState& Player, FName 
 	Request.OwnerKey = Key;
 	Request.Transform = FTransform(FRotator(0.0, Yaw, 0.0), FVector(Location.X, Location.Y, GroundZ));
 	Request.PlotHalfExtent = Kind->HalfExtent;
+	if (Kind->bGuildKeep)
+	{
+		const UDAKeepSubsystem* Keeps = UDAKeepSubsystem::GetServer(this);
+		if (const EDABuildResult Result = Keeps ? Keeps->CheckStake(Player, *Kind, Request) : EDABuildResult::Disabled; Result != EDABuildResult::Ok)
+		{
+			return Result;
+		}
+	}
 	if (const EDABuildResult Result = FDABuildLand::CheckPlot(World, Request.Transform, *Kind, Rules); Result != EDABuildResult::Ok)
 	{
 		return Result;
@@ -323,6 +372,16 @@ EDABuildResult UDAPlayerBuildSubsystem::StakePlot(ADAPlayerState& Player, FName 
 	return EDABuildResult::Ok;
 }
 
+EDABuildResult UDAPlayerBuildSubsystem::CheckKeepChange(const ADAPlayerState& Player, const FDAStructureRecord& Record, bool bTakeDown) const
+{
+	if (!UDAKeepSubsystem::IsKeep(Record.View))
+	{
+		return EDABuildResult::Ok;
+	}
+	const UDAKeepSubsystem* Keeps = UDAKeepSubsystem::GetServer(this);
+	return Keeps ? Keeps->CheckChange(Player, Record, bTakeDown) : EDABuildResult::Disabled;
+}
+
 EDABuildResult UDAPlayerBuildSubsystem::PlacePiece(ADAPlayerState& Player, FDAStructureId Id, uint32 PackedPart)
 {
 	using namespace DAPlayerBuildPrivate;
@@ -337,6 +396,10 @@ EDABuildResult UDAPlayerBuildSubsystem::PlacePiece(ADAPlayerState& Player, FDASt
 	if (View.State != EDAStructureState::Staked && View.State != EDAStructureState::Standing)
 	{
 		return EDABuildResult::Abandoned;
+	}
+	if (const EDABuildResult Result = CheckKeepChange(Player, *Record, /*bTakeDown*/ false); Result != EDABuildResult::Ok)
+	{
+		return Result;
 	}
 	FDAStructurePart Part;
 	if (!FDAPartList::Unpack(PackedPart, Part))
@@ -401,6 +464,10 @@ EDABuildResult UDAPlayerBuildSubsystem::TakeDownPiece(ADAPlayerState& Player, FD
 	if (Record->View.State != EDAStructureState::Staked && Record->View.State != EDAStructureState::Standing)
 	{
 		return EDABuildResult::Abandoned;
+	}
+	if (const EDABuildResult Result = CheckKeepChange(Player, *Record, /*bTakeDown*/ true); Result != EDABuildResult::Ok)
+	{
+		return Result;
 	}
 	const FDAStructurePart* Found = Record->Parts.FindByPredicate([PackedPart](const FDAStructurePart& Part) { return FDAPartList::Pack(Part) == PackedPart; });
 	if (!Found)
@@ -487,9 +554,42 @@ EDABuildResult UDAPlayerBuildSubsystem::GiveUpPlot(ADAPlayerState& Player, FDASt
 	{
 		return EDABuildResult::NotEmpty;
 	}
+	const bool bKeep = UDAKeepSubsystem::IsKeep(Record->View);
+	const FString OwnerKey = Record->View.Request.OwnerKey;
+	if (bKeep)
+	{
+		// Its ruin blocks the ground for as long as the rules say.
+		if (Record->View.State == EDAStructureState::Ruined)
+		{
+			return EDABuildResult::Refused;
+		}
+		const UDAKeepSubsystem* Keeps = UDAKeepSubsystem::GetServer(this);
+		if (const EDABuildResult Result = Keeps ? Keeps->CheckGiveUp(Player) : EDABuildResult::Disabled; Result != EDABuildResult::Ok)
+		{
+			return Result;
+		}
+	}
 	const EDABuildResult Result = DAPlayerBuildPrivate::FromStructure(Structures->ClearStructure(Id));
-	RefreshPlots(Player);
+	if (bKeep)
+	{
+		RefreshGuildPlots(OwnerKey);
+	}
+	else
+	{
+		RefreshPlots(Player);
+	}
 	return Result;
+}
+
+EDABuildResult UDAPlayerBuildSubsystem::RepairKeep(ADAPlayerState& Player, FDAStructureId Id)
+{
+	const FDAStructureRecord* Record = nullptr;
+	if (const EDABuildResult Result = FindOwn(Player, Id, Record); Result != EDABuildResult::Ok)
+	{
+		return Result;
+	}
+	UDAKeepSubsystem* Keeps = UDAKeepSubsystem::GetServer(this);
+	return Keeps && UDAKeepSubsystem::IsKeep(Record->View) ? Keeps->Repair(Player, Id) : EDABuildResult::NothingToRepair;
 }
 
 void UDAPlayerBuildSubsystem::CheckUpkeep()
@@ -573,11 +673,13 @@ void UDAPlayerBuildSubsystem::CheckUpkeep()
 	// Weeks owed grow without any record changing, and cleared plots are not announced.
 	if (const AGameStateBase* GameState = GetWorld()->GetGameState())
 	{
+		TArray<const FDAStructureRecord*> Records;
+		Structures->GetLedger().GetAll(Records);
 		for (APlayerState* PlayerState : GameState->PlayerArray)
 		{
 			if (ADAPlayerState* Player = Cast<ADAPlayerState>(PlayerState))
 			{
-				RefreshPlots(*Player);
+				RefreshPlots(*Player, Records);
 			}
 		}
 	}

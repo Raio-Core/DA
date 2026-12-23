@@ -6,11 +6,13 @@
 #include "DANpcSimulationSubsystem.h"
 #include "Engine/World.h"
 #include "Farming/DAFarmSubsystem.h"
+#include "Guilds/DAGuildSubsystem.h"
 #include "Persistence/DAPersistenceSubsystem.h"
 #include "TimerManager.h"
 #include "Towns/DATownCensusTaker.h"
 #include "Towns/DATownPersistence.h"
 #include "Towns/DATownSettings.h"
+#include "Towns/DATownTaxSource.h"
 #include "World/DAWorldEnvironmentSettings.h"
 
 namespace DATownSubsystemPrivate
@@ -90,6 +92,10 @@ void UDATownSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			});
 	}
 
+	if (UDAGuildSubsystem* Guilds = UDAGuildSubsystem::Get(this))
+	{
+		Guilds->SetTaxSource(MakeShared<FDATownTaxSource>(*this));
+	}
 	if (Settings->bTownLedgerEnabled)
 	{
 		InWorld.GetTimerManager().SetTimer(CheckTimer, this, &UDATownSubsystem::CheckClock, FMath::Max(1.f, Settings->CheckRealSeconds), true);

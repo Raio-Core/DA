@@ -81,6 +81,9 @@ private:
 	/** Server: one hit of ActiveWeapon's damage, tagged with its damage type. */
 	bool ApplyHit(class UAbilitySystemComponent& SourceASC, class UAbilitySystemComponent& TargetASC, const FHitResult& Hit);
 
+	/** Server: the same damage against a wall. Only a Keep under siege minds. */
+	void ApplyToWall(AActor* Wall) const;
+
 	/** The active weapon's damage scaled by the wielder's skill with it. */
 	float GetSkilledDamage() const;
 

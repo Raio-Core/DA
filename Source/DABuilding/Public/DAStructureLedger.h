@@ -27,7 +27,7 @@ struct DABUILDING_API FDAStructureLimits
 
 	/** Pieces in one structure by purpose. */
 	UPROPERTY(EditAnywhere, Category = "Limits")
-	TMap<FName, int32> MaxPartsByPurpose = { { FName(TEXT("Homestead")), 500 }, { FName(TEXT("Castle")), 3000 } };
+	TMap<FName, int32> MaxPartsByPurpose = { { FName(TEXT("Homestead")), 500 }, { FName(TEXT("Castle")), 3000 }, { FName(TEXT("Keep")), 1500 } };
 
 	/** Largest half width or depth of a plot, cm. 7500 = a 150 m castle. */
 	UPROPERTY(EditAnywhere, Category = "Limits", meta = (ClampMin = "100"))

@@ -7,6 +7,7 @@
 #include "Guilds/DAGuildRoster.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Territory/DATerritoryMap.h"
+#include "Territory/DATerritoryTax.h"
 #include "DAGuildSubsystem.generated.h"
 
 class ADAPlayerState;
@@ -14,6 +15,15 @@ class ADASiegeObjective;
 class ADATerritoryVolume;
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnTerritoryEventNative, const FDATerritoryEvent& /*Event*/);
+
+/** What the guild rules need to know about Keeps, which are buildings and live in a module above this one. */
+struct DAGAMEPLAY_API FDAKeepHooks
+{
+	/** Does this guild have a Keep there that is big enough to claim with? */
+	TFunction<bool(FName /*TerritoryId*/, const FDAGuildId& /*Guild*/)> CanClaimWith;
+	/** Is there a Keep that a siege can break? */
+	TFunction<bool(FName /*TerritoryId*/)> IsStanding;
+};
 
 /**
  * Guilds, territory and sieges for one world, on the server only.
@@ -30,7 +40,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnTerritoryEventNative, const FDATerritor
  *
  * Saved: the roster and the player-made territory state are the "DAGuilds" world section (DAGuildPersistence).
  *
- * Config (DefaultGame.ini), all optional:
+ * Rules: Project Settings > Game > DarkAge Guilds. Rules assets named in DefaultGame.ini replace them:
  *   [/Script/DAGameplay.DAGuildSubsystem]
  *   GuildRulesAsset=/Game/DarkAge/Guilds/DA_GuildRules.DA_GuildRules
  *   TerritoryRulesAsset=/Game/DarkAge/Guilds/DA_TerritoryRules.DA_TerritoryRules
@@ -72,6 +82,26 @@ public:
 	/** True when Killer and Victim fight on opposite sides of a siege running where Location is. */
 	bool IsSanctionedKillAt(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, const FVector& Location) const;
 
+	/** The side Player fights on in the siege running at a territory, or None. */
+	EDASiegeSide GetSideInSiege(const FDAPlayerKey& Player, FName TerritoryId) const;
+
+	/** Living attackers inside a territory under siege, counted on the last clock pass. */
+	int32 GetAttackersPresent(FName TerritoryId) const { return AttackersPresent.FindRef(TerritoryId); }
+
+	/** The saved guilds could not be read, so who exists and who owns what is unknown. */
+	bool WasSaveRefused() const { return bSaveRefused; }
+
+	// ---- Keeps and town purses (server; set by the modules that own them) ----
+
+	void SetKeepHooks(FDAKeepHooks InHooks) { KeepHooks = MoveTemp(InHooks); }
+	void SetTaxSource(TSharedPtr<IDATaxSource> InSource) { TaxSource = MoveTemp(InSource); }
+
+	/** A Keep's health reached 0: the attackers win the siege running there. */
+	EDATerritoryResult BreakKeep(FName TerritoryId);
+
+	/** Shows everyone the health (X) and full health (Y) of each territory's Keep. Territories not listed have none. */
+	void ShowKeeps(const TMap<FName, FIntPoint>& Keeps);
+
 	// ---- Requests (server; UDAGuildComponent calls these after its own checks) ----
 
 	EDAGuildResult CreateGuild(ADAPlayerState* Actor, const FString& Name, const FString& Tag);
@@ -108,7 +138,7 @@ public:
 #endif
 
 protected:
-	/** Tuning. Unset uses the built-in defaults. */
+	/** Tuning. Unset uses Project Settings > Game > DarkAge Guilds. */
 	UPROPERTY(Config)
 	TSoftObjectPtr<UDAGuildRulesAsset> GuildRulesAsset;
 
@@ -136,6 +166,7 @@ private:
 	void TickGuilds();
 	void FlushPendingTerritories();
 	TArray<FDASiegePresence> CountPresence(const FDASiege& Siege, const TMap<FDAPlayerKey, ADAPlayerState*>& Online);
+	void CollectTaxes(int64 Now, TArray<FDATerritoryEvent>& OutEvents);
 	void HandleEvents(const TArray<FDATerritoryEvent>& Events);
 	void RefreshViews();
 	TMap<FDAPlayerKey, ADAPlayerState*> GatherOnlinePlayers();
@@ -150,6 +181,13 @@ private:
 	FDAGuildRoster Roster;
 	FDATerritoryMap Map;
 	TSharedPtr<IDAGuildCoinBank> CoinBank;
+	FDATaxRules TaxRules;
+	TSharedPtr<IDATaxSource> TaxSource;
+	FDAKeepHooks KeepHooks;
+	TMap<FName, int32> AttackersPresent;
+	/** Which collection the clock is in; -1 until the first pass, so a restart never collects at once. */
+	int64 LastTaxPeriod = -1;
+	bool bSaveRefused = false;
 
 	TArray<TWeakObjectPtr<ADATerritoryVolume>> TerritoryVolumes;
 	TArray<TWeakObjectPtr<ADATerritoryVolume>> PendingVolumes;

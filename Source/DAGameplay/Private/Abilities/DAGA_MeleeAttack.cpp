@@ -9,6 +9,7 @@
 #include "Combat/DACombatHit.h"
 #include "Combat/DACombatTuning.h"
 #include "Combat/DAProjectile.h"
+#include "Combat/DASiegeTarget.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
@@ -155,6 +156,19 @@ float UDAGA_MeleeAttack::GetSkilledDamage() const
 	return ActiveWeapon.BaseDamage * (Skills ? Skills->GetMultiplier(EDASkillEffect::Damage, MakeArrayView(&Activity, 1)) : 1.f);
 }
 
+void UDAGA_MeleeAttack::ApplyToWall(AActor* Wall) const
+{
+	if (IDASiegeTarget* Target = Cast<IDASiegeTarget>(Wall))
+	{
+		FDACombatHit Blow;
+		Blow.Damage = GetSkilledDamage();
+		Blow.DamageType = ActiveWeapon.DamageType;
+		Blow.bHeavy = bHeavyAttack;
+		Blow.bMelee = !ActiveWeapon.bRanged;
+		Target->ServerTakeSiegeHit(GetAvatarActorFromActorInfo(), Blow);
+	}
+}
+
 bool UDAGA_MeleeAttack::ApplyHit(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FHitResult& Hit)
 {
 	const AActor* Avatar = GetAvatarActorFromActorInfo();
@@ -218,6 +232,18 @@ void UDAGA_MeleeAttack::ServerSweepAndApplyDamage()
 		if (ApplyHit(*SourceASC, *TargetASC, Hit))
 		{
 			++NumDamaged;
+		}
+	}
+
+	// Nobody in the way: the swing meets what stands in front, which matters if it is a Keep under siege.
+	if (AlreadyHit.IsEmpty())
+	{
+		FHitResult Wall;
+		const FVector Chest = Avatar->GetActorLocation();
+		if (Avatar->GetWorld()->LineTraceSingleByObjectType(Wall, Chest, Chest + Forward * (ActiveWeapon.Reach + SweepRadius),
+			FCollisionObjectQueryParams(ECC_WorldStatic), Params))
+		{
+			ApplyToWall(Wall.GetActor());
 		}
 	}
 
@@ -306,6 +332,10 @@ void UDAGA_MeleeAttack::ServerShootAndApplyDamage()
 		ApplyHit(*SourceASC, *TargetASC, Hit);
 		UE_LOG(LogDAGameplay, Log, TEXT("%s shot hit %s at %.0f cm"), *Avatar->GetName(), *Target->GetName(), Hit.Distance);
 		return;
+	}
+	if (Block.bBlockingHit)
+	{
+		ApplyToWall(Block.GetActor());
 	}
 	UE_LOG(LogDAGameplay, Log, TEXT("%s shot missed"), *Avatar->GetName());
 }
