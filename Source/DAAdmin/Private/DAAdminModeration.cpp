@@ -158,6 +158,13 @@ namespace DAAdminBuiltins
 			{
 				return FDAAdminResult::Fail(Error);
 			}
+			// Without a platform ID the record can't match them again: a ban would never stop them rejoining, and it
+			// would kick everyone else who has no ID either.
+			if (Target.Id.IsEmpty())
+			{
+				return FDAAdminResult::Fail(FString::Printf(TEXT("%s has no platform ID, so a %s can't be saved. Use da kick instead."),
+					*Target.Name, bBan ? TEXT("ban") : TEXT("mute")));
+			}
 			FDateTime Until;
 			FString UntilText;
 			if (!ParseUntil(Ctx.Args.Get(1), Until, UntilText))
@@ -220,7 +227,7 @@ namespace DAAdminBuiltins
 			}});
 
 		R.Register({TEXT("mute"), {}, TEXT("<player|id:netid> <30m|2h|7d|perm> [reason]"),
-			TEXT("Mutes a player. Saved across restarts; chat will check it once chat exists."),
+			TEXT("Mutes a player: their chat lines are refused until it runs out. Saved across restarts."),
 			CatModeration, EDAAdminRole::Moderator, false,
 			[](FDAAdminContext& Ctx) { return Sanction(Ctx, /*bBan*/ false); }});
 

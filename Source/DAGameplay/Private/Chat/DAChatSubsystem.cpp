@@ -6,12 +6,16 @@
 #include "DAGameplay.h"
 #include "DAPlayerState.h"
 #include "Engine/World.h"
+#include "GameFramework/GameModeBase.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
 #include "Guilds/DAGuildComponent.h"
 #include "HAL/PlatformTime.h"
 #include "Market/DAMarketComponent.h"
 #include "Misc/DateTime.h"
+#include "Persistence/DAChatPersistence.h"
+#include "Persistence/DAPersistenceSubsystem.h"
 
 UDAChatSubsystem* UDAChatSubsystem::Get(const UObject* WorldContextObject)
 {
@@ -34,6 +38,81 @@ void UDAChatSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Router.Rules.RefillPerSecond = FMath::Max(0.f, RefillPerSecond);
 	Router.Rules.RepeatWindowSeconds = FMath::Max(0.f, RepeatWindowSeconds);
 	Router.Rules.MaxIgnored = FMath::Max(0, MaxIgnored);
+}
+
+void UDAChatSubsystem::Deinitialize()
+{
+	FGameModeEvents::GameModePostLoginEvent.Remove(PostLoginHandle);
+	PostLoginHandle.Reset();
+	Super::Deinitialize();
+}
+
+void UDAChatSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	if (!IsServerWorld())
+	{
+		return;
+	}
+
+	// A player who logs in gets their saved ignore list back in their chat box straight away.
+	PostLoginHandle = FGameModeEvents::GameModePostLoginEvent.AddUObject(this, &UDAChatSubsystem::HandlePostLogin);
+
+	// Ignore lists are saved with the world checkpoint. The section is registered even if saving is off, so a server
+	// that turns saving on later finds nothing missing.
+	if (UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(this))
+	{
+		TWeakObjectPtr<UDAChatSubsystem> WeakThis(this);
+		Persistence->RegisterWorldSection(DAChatPersistence::SectionId, DAChatPersistence::SectionVersion,
+			[WeakThis](TArray<uint8>& OutData)
+			{
+				const UDAChatSubsystem* Self = WeakThis.Get();
+				if (!Self)
+				{
+					return false;
+				}
+				DAChatPersistence::Write(Self->Router.GetAllIgnored(), OutData);
+				return true;
+			},
+			[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+			{
+				UDAChatSubsystem* Self = WeakThis.Get();
+				return Self && Self->ImportSaved(SavedVersion, Data, OutError);
+			});
+	}
+}
+
+bool UDAChatSubsystem::ImportSaved(uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+{
+	TMap<FDAPlayerKey, TArray<FDAChatIgnoreEntry>> Loaded;
+	if (!DAChatPersistence::Read(SavedVersion, Data, Loaded, OutError))
+	{
+		return false;
+	}
+	Router.ReplaceAllIgnored(Loaded);
+	UE_LOG(LogDAGameplay, Log, TEXT("Chat: restored %d ignore lists from the save"), Router.GetAllIgnored().Num());
+	// A host may already be in the world when the save loads.
+	RefreshAllIgnoreViews();
+	return true;
+}
+
+void UDAChatSubsystem::HandlePostLogin(AGameModeBase* GameMode, APlayerController* NewPlayer)
+{
+	if (!GameMode || GameMode->GetWorld() != GetWorld() || !NewPlayer || !IsServerWorld())
+	{
+		return;
+	}
+	RefreshIgnoreView(NewPlayer->GetPlayerState<ADAPlayerState>());
+}
+
+void UDAChatSubsystem::RefreshAllIgnoreViews()
+{
+	TArray<ADAPlayerState*> States;
+	GatherOnline(States);
+	for (ADAPlayerState* State : States)
+	{
+		RefreshIgnoreView(State);
+	}
 }
 
 bool UDAChatSubsystem::IsServerWorld() const

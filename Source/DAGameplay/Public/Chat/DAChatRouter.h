@@ -87,6 +87,10 @@ struct DAGAMEPLAY_API FDAChatRouter
 	TArray<FDAChatIgnoreEntry> GetIgnored(const FDAPlayerKey& Owner) const;
 	/** Replaces Owner's list (used when a saved list is loaded). Cut to MaxIgnored. */
 	void SetIgnored(const FDAPlayerKey& Owner, const TArray<FDAChatIgnoreEntry>& Entries);
+	/** Every non-empty list, keyed by owner (for saving). */
+	const TMap<FDAPlayerKey, TArray<FDAChatIgnoreEntry>>& GetAllIgnored() const { return Ignores; }
+	/** Drops every list and applies Lists through SetIgnored (used when a saved world is loaded). */
+	void ReplaceAllIgnored(const TMap<FDAPlayerKey, TArray<FDAChatIgnoreEntry>>& Lists);
 
 private:
 	struct FBucket
