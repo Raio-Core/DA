@@ -135,6 +135,10 @@ bool FDAInfamyRules::Validate(FString& OutError) const
 		OutError = TEXT("UnreportedCrimeExpirySeconds must be 0 (never) or more.");
 		return false;
 	}
+	if (!PowerRating.Validate(OutError))
+	{
+		return false;
+	}
 	return true;
 }
 

@@ -49,12 +49,12 @@ namespace DASkillTests
 	FDASkillCatalog MakeSkillCatalog()
 	{
 		FDASkillCatalog Catalog;
-		FDASkillSpec Sword = MakeSkillSpec(SwordsId, TEXT("Weapon.Sword"));
+		FDASkillSpec SwordSkill = MakeSkillSpec(SwordsId, TEXT("Weapon.Sword"));
 		FDASkillEffectSpec Damage;
 		Damage.Effect = EDASkillEffect::Damage;
 		Damage.AtMaxLevel = 0.9f;
-		Sword.Effects.Add(Damage);
-		Catalog.Add(Sword);
+		SwordSkill.Effects.Add(Damage);
+		Catalog.Add(SwordSkill);
 		Catalog.Add(MakeSkillSpec(AxesId, TEXT("Weapon.Axe")));
 		Catalog.Add(MakeSkillSpec(SmithingId, TEXT("Recipe.Recipe_Sword")));
 		FDASkillSpec Mine = MakeSkillSpec(MiningId, TEXT("Gather.Rock"), 100.f, 5.f);
@@ -409,11 +409,11 @@ bool FDASkillEffectTest::RunTest(const FString& Parameters)
 {
 	const FDASkillRules Rules = MakeSkillRules();
 	const FDASkillCatalog Catalog = MakeSkillCatalog();
-	const FDASkillSpec& Sword = *Catalog.Find(SwordsId);
-	TestEqual(TEXT("Nothing at level 1"), FDASkillLogic::EffectAtLevel(Sword, EDASkillEffect::Damage, 1), 0.f);
-	TestEqual(TEXT("Full at the top"), FDASkillLogic::EffectAtLevel(Sword, EDASkillEffect::Damage, 10), 0.9f, 1.e-5f);
-	TestEqual(TEXT("Linear between"), FDASkillLogic::EffectAtLevel(Sword, EDASkillEffect::Damage, 4), 0.3f, 1.e-5f);
-	TestEqual(TEXT("Other effects zero"), FDASkillLogic::EffectAtLevel(Sword, EDASkillEffect::GatherYield, 10), 0.f);
+	const FDASkillSpec& SwordSkill = *Catalog.Find(SwordsId);
+	TestEqual(TEXT("Nothing at level 1"), FDASkillLogic::EffectAtLevel(SwordSkill, EDASkillEffect::Damage, 1), 0.f);
+	TestEqual(TEXT("Full at the top"), FDASkillLogic::EffectAtLevel(SwordSkill, EDASkillEffect::Damage, 10), 0.9f, 1.e-5f);
+	TestEqual(TEXT("Linear between"), FDASkillLogic::EffectAtLevel(SwordSkill, EDASkillEffect::Damage, 4), 0.3f, 1.e-5f);
+	TestEqual(TEXT("Other effects zero"), FDASkillLogic::EffectAtLevel(SwordSkill, EDASkillEffect::GatherYield, 10), 0.f);
 
 	FDASkillSet Set;
 	SetSkillLevel(Set, Catalog, Rules, SwordsId, 10);
@@ -549,7 +549,7 @@ bool FDASkillPresetTest::RunTest(const FString& Parameters)
 		TestTrue(FString::Printf(TEXT("%s is valid: %s"), *Spec.SkillId.ToString(), *FDASkillLogic::Validate(Spec)), FDASkillLogic::Validate(Spec).IsEmpty());
 		TestTrue(FString::Printf(TEXT("%s added once"), *Spec.SkillId.ToString()), !Catalog.Contains(Spec.SkillId) && Catalog.Add(Spec));
 	}
-	TestEqual(TEXT("Fourteen preset skills"), Catalog.Num(), 14);
+	TestEqual(TEXT("Seventeen preset skills"), Catalog.Num(), 17);
 
 	// Every weapon kind is trained by exactly one skill.
 	const TCHAR* Kinds[] = {TEXT("Unarmed"), TEXT("Dagger"), TEXT("Sword"), TEXT("Axe"), TEXT("Spear"), TEXT("Bow"), TEXT("Staff")};

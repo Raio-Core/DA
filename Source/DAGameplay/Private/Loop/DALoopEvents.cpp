@@ -19,3 +19,9 @@ FDALoopClientEvents::FOnOpen& FDALoopClientEvents::OnOpenLoot()
 	static FOnOpen Event;
 	return Event;
 }
+
+FDALoopClientEvents::FOnOpen& FDALoopClientEvents::OnOpenBank()
+{
+	static FOnOpen Event;
+	return Event;
+}

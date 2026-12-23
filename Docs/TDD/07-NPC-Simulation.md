@@ -79,7 +79,8 @@ NPCs are processed in ID order. Dead NPCs are skipped entirely.
    after the end wraps midnight), it works its trade in blocks of `ShiftBlockSimHours` (cut to end with the shift):
    `Working` with no recipe, which makes nothing but sends its body to its work spot. Otherwise it stays idle.
    Crafting always comes first, at any hour. The world-clock hour comes from `FDANpcSimContext::HourAt`
-   (`CalendarOffsetSeconds` = the world time rules' start hour and day).
+   (`CalendarOffsetSeconds` = the world time rules' start hour and day plus the world clock's lead over sim time), so
+   shifts follow the same sun players see; see TDD 11 "One clock for the sky and the NPCs".
 
 Preset crafters start with a day or so of materials (carpenter 6 logs and 3 bones, smith 8 iron ore, tanner 6 hides,
 cook 6 raw meat and 2 salt); after that they buy inputs at the market or post work orders like anyone.
@@ -494,3 +495,74 @@ In rough order:
 8. **Proxy actors** near players, as described above.
 9. **Scale.** Profile at a few thousand NPCs; if a step gets expensive, spread NPCs across steps (each NPC
    steps every Nth tick with N × the time) while staying deterministic.
+
+
+## One-year world test
+
+`DALivelihoods/Private/Tests/DAWorldYearHarness.*` and `DAWorldYearTests.cpp` (`Automation RunTests DA.Simulation.WorldYear`).
+The harness reads `Data/World/sundered_reach_sites.json`, founds every site with the `PEOPLE` table of
+`Scripts/editor/place_settlements.py` (mirrored in `DAWorldYear::GetFoundingRoles`; keep the two in step), and steps one
+calendar year (96 days) on 5-minute steps: NPC simulation, farms every half hour, and hourly NPC market visits with the
+shipped caps. Each season it reports alive, dead, starving (Hunger at zero for 48 sim hours), meals per NPC per day,
+food farmed, farm jobs, tools and weapons made, food, grain and tools held, and units traded.
+
+- **Hard failures:** coin conservation (purses, escrow, claims, fees and tax) and item conservation (items change only by
+  crafting, eating and farming), every sim day; determinism; 5-minute steps telling the same story as 1-minute steps.
+- **Report-only (warnings):** no settlement dies out, at least 90% of founders alive, at most 10% starving, at least one
+  meal per NPC per day, tools still made, grain still stored. `FSurvivalRules::bReportOnly` turns them into failures.
+- **Scenarios:** `FoundedWorldSurvivesAYear` is the placed map. `FarmedWorldSurvivesAYear` adds farmers, two village
+  fields per resident and a hen run per two homes, to ask whether the farm tuning can carry a village.
+
+Findings on master (Dec 20 2026, confirmed by a local UE 5.9 run):
+1. The placed map has no farms or farmers, and NPCs cannot gather, so all 323 NPCs are at zero food by day 4.5 for the
+   rest of the year. Nobody dies only because `StarvationDeathSimHours` is 0. Smiths stop making tools after spring.
+2. Farmers and labourers spend 7 to 18 in two-hour shift blocks (`bWorksShifts`), and the farm step only gives jobs to
+   idle NPCs, so field work happens only in the evening. With shifts off for those roles, farm jobs went up five times.
+3. Farm food stays in the packs of whoever grew it. Preset archetypes buy only meat (`bTradeForNeeds` off), so other
+   NPCs starve next to about 9,900 stored food units in winter. Grain is never stored into winter.
+
+Food economy, first fixes (branch `fix/npc-food-economy`):
+- `FDANpcTrader::BuildNeedGoods` buys the first food on the archetype's list that someone is selling in the region, not
+  always the first on the list (roast meat, which no NPC makes without a player's meat).
+- Preset archetypes trade for their needs (`bTradeForNeeds`), and farmers and labourers no longer work shift blocks,
+  so they are free for farm jobs all day.
+- Farm scenario, before → after (meals per NPC per day by season): 0.83, 0.52, 0.42, 0.11 → 1.50, 1.05, 0.82, 0.31.
+  Units traded in spring 69 → 3,291. Still failing: by winter 366 of 389 starve beside 5,663 stored food units and trade
+  stops. Soldiers, smiths and carpenters earn nothing from other NPCs, so their coin runs out buying food (a soldier
+  had 39 coins left by day 15). Open design question: wages, or neighbours sharing food without coin.
+- The placed map still has no farms or farmers, so `FoundedWorldSurvivesAYear` is unchanged.
+
+Food sharing and settlement farms (same branch, Dec 22):
+- `FDANpcSharing::ShareFood` (setting `bNpcFoodSharing`, on): once per server frame, a hungry NPC holding no food takes
+  one unit from a neighbour in its home region who holds more than its own `FoodStockSimHours` stock. No coin moves.
+- `ADASettlement` plans its own farm at begin play (`bPlanFarm`, `FieldsPerResident` 2, `HomesPerHenRun` 2) through
+  `FDASettlementPlanner::PlanFarm`: village fields keyed `<Region>_FieldNN` and hen runs keyed `<Region>_HenRunNN` at
+  homes, registered with `UDAFarmSubsystem` (a save keeps each site's state). `place_settlements.py` founds farmers
+  (1 to 3 by size). Re-run the script in the editor so placed settlements get the new roles.
+- Placed world now (meals per NPC per day by season): 1.53, 1.23, 1.16, 0.24; starving 62, 166, 104 and 389 of 389.
+  Winter still fails: only turnips grow, every unit grown is eaten the same season (food held at autumn's end: 160),
+  and hen runs die out in spring because no spare grain is left to feed them (705 hens). Next: tune farm output so
+  autumn leaves a store (yields, winter crops, bread from stored grain), then turn the survival checks into failures.
+
+Winter tuning (same branch, Dec 22). The year now passes and the survival checks fail the test again:
+- Crop yields x4 (wheat 32, turnips 24, cabbages 20 per field) and cabbages sown in autumn and hardy through winter.
+  At x3 most villages ran out in late winter; at x3.5, 169 of 389 were starving at year's end.
+- Food listings are capped: an NPC keeps at most `MaxFoodListed` (presets 3) of each food on the market and keeps the
+  rest in its pack for its neighbours. Without it the harvest sat unsold in escrow (9,800 units in midwinter), priced
+  above what anyone with coin left would pay.
+- NPCs buy the cheapest meal on offer (best ask per hunger restored), and `PriceHints` price farm food for everyone
+  (grain and turnips 1, cabbages and milk 2, bread 3). Farmers no longer list their harvest through fixed goods.
+- Placed world now: starving 0 at every season's end, 2.8 to 3.1 meals per NPC per day, 16,924 food units left at
+  year's end. Hens still die in numbers in spring (568), which the checks don't cover yet. "Smiths make tools" stays a
+  warning: ore comes only from players.
+- Hens in spring (unbuilt, numbers still to come from the year test): hens find half their feed outside winter
+  (`FDAAnimalSpec::ForageShare`), `PlanFarm` starts each run with a full trough, and a field worker tops up a neighbour's
+  household trough below 35% from food beyond `FDAFarmRules::NeighbourFeedKeepsFood` (6 units; negative turns it off).
+  First run (Dec 22): spring to autumn passed, but 14 of 208 runs stood empty at winter's end. Likely cause, from a
+  rough model outside the engine: the two holds (7 runs each, 3 field workers for 13 people) run out of grain, turnips
+  and cabbages in winter, when full pens of 8 ate only from the trough. So hens now find 35% of their feed in winter too
+  (`WinterForageShare`), and from autumn households slaughter down to `FDAFarmRules::WinterFlockShare` of a pen's
+  capacity (0.65, so 5 of 8 hens; 1 turns it off) and stop breeding there until spring. Not yet confirmed by the year
+  test, whose failure line now names the settlements with empty runs.
+  The year test fails if the flock drops under 90% of its founding size or over 5% of the hen runs stand empty at any
+  season's end.

@@ -18,7 +18,7 @@ Everything runs on the server; clients see only each player's tier and whether a
 | `FDAInfamyLedger` | `Infamy/DAInfamyLedger.h` | Pure rules and state: gain, decay, posting, claims, anti-abuse |
 | `UDAInfamySubsystem` | `Infamy/DAInfamySubsystem.h` | World subsystem (server): feeds deaths and time to the ledger, moves coins, updates nameplates |
 | `UDAInfamyComponent` | `Infamy/DAInfamyComponent.h` | On `ADAPlayerState`; replicates tier and bounty flag to everyone |
-| `FDAPowerRating` | `Infamy/DAPowerRating.h` | Gear score used as the power rating on death events |
+| `FDAPowerRating` | `Infamy/DAPowerRating.h` | Gear score plus combat skill, the power rating on death events |
 
 All the rules live in `FDAInfamyLedger`, which touches no world, actor or coin, so every rule is covered by
 automation tests that run in a second (`DA.Gameplay.Infamy`).
@@ -64,6 +64,27 @@ Default tuning (placeholders until playtests):
 
 With base 40, a 25% gap gives 40, a 100% gap gives 120 (3x). Infamy is capped at `MaxInfamy` (1000).
 Tiers: Wanted 100, Notorious 300, Infamous 600.
+
+## Law: witnesses and towns
+
+Outside towns, a kill that earned infamy counts only once word of it reaches the law. `FDAInfamyRules` holds every number
+below (category Law), and `bRequireWitnesses=False` turns the waiting off.
+
+- **Whose land.** `UDASettlementLawSubsystem` answers from the placed `ADASettlement` actors: inside a settlement's radius
+  is its town; within `JurisdictionRadiusCm` (2.5 km) the nearest settlement gives the region and faction; beyond that it
+  is no one's land.
+- **Who saw.** The NPC simulation records the kill as a fact NPCs nearby witness. When `BelieversToReport` (2) or more
+  of the region believe it, it counts at once. Fewer, and its infamy waits as an `FDAPendingCrime`. With no witness source
+  running, every kill counts as seen.
+- **Word gets out.** Each way gives a share of the held infamy: gossip reaching enough believers 100%, someone else
+  looting the remains 75% (`DiscoveryReportShare`), the victim or their party or guild reporting it in a town of that
+  region 50% (`VictimReportShare`, through `UDAInfamyComponent::RequestReportCrimes`). No screen calls that request yet.
+- **Cold trail.** After `UnreportedCrimeExpirySeconds` (2 hours) an unreported crime is dropped and never counts.
+- **Towns** always see. A kill there adds `TownFlatInfamyPerKill` (15) and is multiplied by 1.5, or by 2 on the
+  settlement's market day (`MarketDayInterval` and `MarketDayOffset` on `ADASettlement`). `OnTownCrimeNative` is the
+  hook for guards.
+
+Self-defence, sieges and hunting outlaws still leave no crime, seen or not. Pending crimes are saved with the ledger.
 
 ## Decay
 
@@ -169,7 +190,7 @@ infamy subsystem with `UDAPersistenceSubsystem`. It goes into the same atomic wo
 players' wallets, so a coin that left a funder for the board is saved on exactly one side of that move.
 
 - **Saved:** every infamy record, the bounty board in board order, recent kills and claims (anti-abuse), owed
-  payments.
+  payments and, from version 2, pending crimes. Version 1 sections still load.
 - **Not saved:** live fights for self-defence. A restart disconnects everyone, so those fights are over.
 - **Times:** world time restarts at zero with every server start, so bounty times and history are saved relative
   to the moment of saving and rebased at load. A bounty with 2 days left still has 2 days left. One that was
@@ -212,10 +233,21 @@ leave the server. UI binds to `OnNameplateChanged`.
 
 ## Power rating
 
-`FDAPowerRating::GearScore` sums `EquippedEffectLevel` over the gear that grants stats, using the same rule as
-gear stats (Tether gear counts only while it stands in for an empty regular slot). It is a first rating:
-classless skill totals should be added once progression exists. Anything else can replace it with
-`UDAZoneRiskSubsystem::SetPowerRatingProvider` (set `bInstallGearScorePowerRating=False`).
+Power = gear score x `GearWeight` + combat skill, tuned by `FDAInfamyRules::PowerRating` (`FDAPowerRatingRules`)
+and read at the moment of death, before anything drops.
+
+- **Gear score** (`FDAPowerRating::GearScore`) sums `EquippedEffectLevel` over the gear that grants stats, using the
+  same rule as gear stats (Tether gear counts only while it stands in for an empty regular slot).
+- **Combat skill** (`CombatSkillFraction`, `SkillScore`): the best combat skill's progress (0 at level 1, 1 at its
+  top level) plus `SecondarySkillShare` (0.1) of each other combat skill's progress, capped at 1, then
+  `SkillPowerAtMax` (15) x fraction ^ `SkillCurveExponent` (0.5). Non-combat skills never count.
+
+Why: rated by gear alone, a veteran in cheap gear scored as weak and could prey on newcomers without the gap
+penalty. The square-root curve keeps veterans close to each other (level 90 vs 60 in the same gear is about 1.12x,
+under `MinRelativeGap`) while a veteran and a newcomer stay far apart (level 80 vs 1 in ten level 1 items is 23.4
+vs 10, past `FullRelativeGap`). Zone tiers, season modifiers, self-defence and sieges are unchanged: they act on
+the gap exactly as before. `bIncludeCombatSkill=False` goes back to gear only. Anything else can replace the rating
+with `UDAZoneRiskSubsystem::SetPowerRatingProvider` (set `bInstallGearScorePowerRating=False`).
 
 ## Hooks for later
 
@@ -232,11 +264,14 @@ classless skill totals should be added once progression exists. Anything else ca
 outlaws and associates, season modifiers, the cap, tier thresholds and validation, decay and its delay,
 threshold bounties and raises, distinct-victim scaling, claims, funder and target blocks, associates, repeat
 kills, the claim cooldown, self-defence (a weaker attacker who loses gives no infamy, fights expire when quiet,
-a kill ends the fight), player bounty validation and expiry. `DA.Gameplay.Infamy.Power` covers the gear score.
+a kill ends the fight), player bounty validation and expiry. `DA.Gameplay.Infamy.Power` covers the gear score; `DA.Gameplay.Infamy.Power.Skill.*`
+(`DAPowerRatingSkillTests.cpp`) covers combat skill, diminishing returns, validation, the veteran in cheap gear,
+veterans staying peers, zones and seasons, and self-defence.
 
 `DA.Gameplay.Infamy.Payouts.*` (`DABountyPayoutTests.cpp`) run the coin flow against an in-memory bank: escrow on
 post, insufficient funds changing nothing, claims paying the hunter, the minted reward and forfeit, refunds on
 expiry, refused payments kept owed and paid exactly once, and that coins are conserved throughout.
-`DA.Gameplay.Infamy.WalletBank.*` cover the wallet adapter. `DA.Gameplay.Persistence.Infamy.*`
+`DA.Gameplay.Infamy.WalletBank.*` cover the wallet adapter. `DA.Gameplay.Infamy.Law.*` cover towns, pending crimes, report
+shares, who may report and cold trails; `DA.Livelihoods.Settlements.Law.*` cover whose land a spot is and market days. `DA.Gameplay.Persistence.Infamy.*`
 (`DAInfamyPersistenceTests.cpp`) cover the save: round trip with times rebased, the same bytes for the same
 data, refusal of damaged or impossible data, and escrow surviving a restart and being refunded on time.

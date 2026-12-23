@@ -175,6 +175,11 @@ public:
 	 */
 	void ReportHostileHit(const ADAPlayerState* Attacker, const ADAPlayerState* Defender);
 
+#if !UE_BUILD_SHIPPING
+	/** Dev only (server): sets a player's infamy to NewInfamy (0 clears the record). For the admin "da infamy" command. */
+	bool DevSetInfamy(const APlayerState* Player, float NewInfamy);
+#endif
+
 	/** Coins owed per player because no bank was set or a payment failed. Paid on the next tick a bank accepts them. */
 	int64 GetOwedCoins(const FDAPlayerKey& Player) const;
 
@@ -197,7 +202,10 @@ protected:
 	UPROPERTY(Config)
 	float TickIntervalSeconds = 5.f;
 
-	/** Sets a gear-score power rating on the zone subsystem so death events carry a power gap. */
+	/**
+	 * Sets the power rating (gear plus combat skill, tuned by the rules' PowerRating) on the zone subsystem so death
+	 * events carry a power gap. The name is kept from the gear-only rating so existing config still applies.
+	 */
 	UPROPERTY(Config)
 	bool bInstallGearScorePowerRating = true;
 

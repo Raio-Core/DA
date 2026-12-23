@@ -17,8 +17,9 @@ class UDAUIHud;
 class UDAUITheme;
 
 /**
- * Owns the on-screen window for the local player: creates it once the player state exists, opens it with
- * the I (character), B (market), M (map) and J (bounties) keys and closes it with Escape. Also shows the combat HUD and the
+ * Owns the on-screen window for the local player: creates it once the player state exists, opens it with the screen
+ * hotkeys (I character, L quests, B market, M map, J bounties, H hirelings; rebindable in Settings) and closes it with
+ * Escape, which opens Settings when nothing is open. Reading a job board opens the Job board tab. Also shows the combat HUD and the
  * interaction prompt: the actor in front of the player that implements IDAInteractable is offered with E.
  * Minimap keys (Project Settings > DarkAge UI - Minimap): N shows/hides it, Shift+N edits its layout, = and - zoom.
  * Names float over nearby NPC bodies, and talking to one opens the talk window when the server's answer arrives; it
@@ -50,11 +51,14 @@ public:
 	void CloseDialogue();
 	bool IsDialogueOpen() const { return bDialogueOpen; }
 
-	/** Tab order of the default window. */
-	static constexpr int32 CharacterTab = 0;
-	static constexpr int32 MarketTab = 1;
-	static constexpr int32 MapTab = 2;
-	static constexpr int32 BountyTab = 3;
+	/** Opens the tab showing PanelClass, or closes the window if that tab is already showing. Does nothing if no tab shows it. */
+	void TogglePanel(const UClass* PanelClass);
+
+	/** Opens the tab showing PanelClass (never closes). */
+	void OpenPanel(const UClass* PanelClass);
+
+	/** While the settings screen waits for a key to bind, the screen hotkeys are ignored. */
+	void SetKeyCaptureActive(bool bActive) { bKeyCapture = bActive; }
 
 protected:
 	/** The window class; set a Blueprint subclass here to change the screens. */
@@ -65,10 +69,10 @@ private:
 	void TryCreate();
 	void BindKeys(APlayerController* PC);
 	void OpenTab(int32 Index);
-	void ToggleCharacter() { ToggleTab(CharacterTab); }
-	void ToggleMarket() { ToggleTab(MarketTab); }
-	void ToggleMap() { ToggleTab(MapTab); }
-	void ToggleBounties() { ToggleTab(BountyTab); }
+	/** Reads the rebindable screen hotkeys (UDAUIUserPrefs) each frame, so a rebind takes effect at once. */
+	void PollHotkeys(APlayerController* PC);
+	/** Escape: closes the talk window or the open screen, or opens Settings when nothing is open. */
+	void HandleEscape();
 	void HandleMinimapToggleKey();
 	void MinimapZoomIn();
 	void MinimapZoomOut();
@@ -81,6 +85,10 @@ private:
 
 	UFUNCTION()
 	void HandleDialogue(const FDADialogueResult& Dialogue);
+
+	/** A job board answer: hand it to the job board screen and open it. */
+	UFUNCTION()
+	void HandleBoard(FName Region, const TArray<FDAQuestView>& Offers);
 
 	UPROPERTY(Transient)
 	TObjectPtr<UDAUIRoot> Root;
@@ -109,4 +117,5 @@ private:
 	TWeakObjectPtr<APlayerController> BoundController;
 	bool bOpen = false;
 	bool bKeysBound = false;
+	bool bKeyCapture = false;
 };

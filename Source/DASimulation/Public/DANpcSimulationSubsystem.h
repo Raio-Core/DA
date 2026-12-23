@@ -153,6 +153,16 @@ public:
 	 */
 	void SetTimeRatio(double NewRatio);
 
+	/**
+	 * Server: world seconds minus simulation seconds, kept by the world environment (an admin skip or a restored save
+	 * moves the world clock without running the simulation). NPC schedules (work shifts) read the hour from the world
+	 * clock through this, so they follow the same sun the players see. A jump of more than a sim step also ends any
+	 * shift work under way, so NPCs react to "da time" and "da skip" at once instead of finishing their block.
+	 */
+	void SetWorldClockOffset(double OffsetSeconds);
+
+	double GetWorldClockOffset() const { return WorldClockOffsetSeconds; }
+
 	/** Native read access to memories, rumour and their per-tick stats. */
 	const FDANpcSocialSystem& GetSocial() const { return Social; }
 
@@ -185,6 +195,9 @@ private:
 	/** Copied from UDASimulationSettings at Initialize. */
 	uint64 WorldSeed = 0;
 	TArray<FDANamingProfile> NamingOverrides;
+
+	/** See SetWorldClockOffset. */
+	double WorldClockOffsetSeconds = 0.0;
 	FDASimClock Clock;
 	bool bRunning = false;
 	/** Player key -> person number, saved as its own world section. */
@@ -192,6 +205,8 @@ private:
 
 	/** Copied from UDASimulationSettings at Initialize. */
 	bool bNpcTrading = false;
+	/** Copied from UDASimulationSettings at Initialize. */
+	bool bNpcFoodSharing = true;
 	/** Copied from UDASimulationSettings at Initialize. */
 	FDANpcMarketLimits NpcMarketLimits;
 	/** NPC bookkeeping per region (today's caps, remembered prices). Plain data, not saved. */

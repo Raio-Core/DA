@@ -36,4 +36,4 @@ Interaction: an actor implementing `IDAInteractable` in front of the camera and 
 
 ## Known gaps
 
-No item icons until `Icon` is set (`scripts/assign_item_icons.py` is unrun, editor Python). Market rows have no icons. Market page size is inferred from the largest page seen. Slots are rebuilt on every change (fine at 30 slots).
+Materials, most foods and salves get icons from `ItemIcons.json` once the icon pack is copied in (see `Docs/TDD/06-Items-and-Inventory.md`); gear has none yet. Market rows have no icons. Market page size is inferred from the largest page seen. Slots are rebuilt on every change (fine at 30 slots).

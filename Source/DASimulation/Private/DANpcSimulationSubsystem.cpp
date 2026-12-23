@@ -4,6 +4,7 @@
 #include "DANpcArchetypePresets.h"
 #include "DANpcArchetype.h"
 #include "DANpcPersistence.h"
+#include "DANpcSharing.h"
 #include "DANpcTrader.h"
 #include "DANpcNaming.h"
 #include "DASimulation.h"
@@ -100,6 +101,7 @@ void UDANpcSimulationSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Clock.Configure(Settings->TimeRatio, Settings->StepSimSeconds, Settings->MaxStepsPerFrame);
 	SocialRules = Settings->Social;
 	bNpcTrading = Settings->bNpcTradingEnabled;
+	bNpcFoodSharing = Settings->bNpcFoodSharing;
 	NpcMarketLimits = Settings->NpcMarketLimits;
 	WorldSeed = static_cast<uint64>(Settings->WorldSeed);
 	// World content names all ten factions; Project Settings can still replace any one of them.
@@ -298,6 +300,11 @@ void UDANpcSimulationSubsystem::Tick(float DeltaTime)
 		Social.HandleEvents(Simulation, SocialRules, PendingEvents, FirstEvent);
 		Social.Advance(Simulation, SocialRules, Clock.GetStepSimSeconds());
 	}
+	// Once per frame is often enough: a hungry NPC has hours before its hunger runs out.
+	if (bNpcFoodSharing)
+	{
+		FDANpcSharing::ShareFood(*Catalog, ArchetypeSource, Simulation);
+	}
 
 	if (bNpcTrading)
 	{
@@ -328,12 +335,29 @@ FDANpcId UDANpcSimulationSubsystem::AddNpc(const FDANpcSpawnParams& Params)
 	return Simulation.AddNpc(MakeContext(*Catalog, ArchetypeSource), Params);
 }
 
+void UDANpcSimulationSubsystem::SetWorldClockOffset(double OffsetSeconds)
+{
+	if (!FMath::IsFinite(OffsetSeconds))
+	{
+		return;
+	}
+	const double Jump = FMath::Abs(OffsetSeconds - WorldClockOffsetSeconds);
+	WorldClockOffsetSeconds = OffsetSeconds;
+	if (bRunning && Jump > Clock.GetStepSimSeconds())
+	{
+		// The hour jumped: whoever is mid-shift looks at the new hour on the next step (home at night, out by day).
+		const int32 Ended = Simulation.EndShiftWork(&PendingEvents);
+		UE_LOG(LogDASimulation, Log, TEXT("NPC simulation: world clock jumped %.0f s; %d NPCs stopped shift work to look at the new hour."), Jump, Ended);
+	}
+}
+
 FDANpcSimContext UDANpcSimulationSubsystem::MakeContext(const FDAItemCatalog& Catalog, const FDANpcArchetypeSource& ArchetypeSource) const
 {
 	FDANpcSimContext Context(Catalog, ArchetypeSource, Clock.GetTimeRatio());
 	Context.WorldSeed = WorldSeed;
 	Context.NamingOverrides = &NamingOverrides;
-	Context.CalendarOffsetSeconds = GetDefault<UDAWorldEnvironmentSettings>()->Time.ToCalendarSeconds(0.0);
+	// The world clock's hour, not the simulation's own: one clock for the sun and the NPCs' day.
+	Context.CalendarOffsetSeconds = GetDefault<UDAWorldEnvironmentSettings>()->Time.ToCalendarSeconds(0.0) + WorldClockOffsetSeconds;
 	return Context;
 }
 

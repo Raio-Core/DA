@@ -8,6 +8,7 @@
 #include "DAGA_MeleeAttack.generated.h"
 
 class UAnimMontage;
+class UDACombatTuningDataAsset;
 class UGameplayEffect;
 
 /**
@@ -56,6 +57,14 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Melee")
 	float Radius = 60.f;
 
+	/** When true, ActivateAbility scales damage, stamina cost, and timing via FDACombatRules::ComputeHeavyStats. */
+	UPROPERTY(EditDefaultsOnly, Category = "Melee")
+	bool bHeavyAttack = false;
+
+	/** Combat numbers for this attack only. Empty = Project Settings > DarkAge Combat. */
+	UPROPERTY(EditDefaultsOnly, Category = "Melee")
+	TObjectPtr<UDACombatTuningDataAsset> CombatTuning;
+
 	/** The stats this activation fights with: the wielded weapon's, or the unarmed defaults above. */
 	FDAWeaponStats ResolveWeapon() const;
 
@@ -72,6 +81,22 @@ private:
 	/** Server: one hit of ActiveWeapon's damage, tagged with its damage type. */
 	bool ApplyHit(class UAbilitySystemComponent& SourceASC, class UAbilitySystemComponent& TargetASC, const FHitResult& Hit);
 
+	/** The active weapon's damage scaled by the wielder's skill with it. */
+	float GetSkilledDamage() const;
+
 	/** Resolved at activation; the hit frame uses the same numbers even if gear changes mid-swing. */
 	FDAWeaponStats ActiveWeapon;
+};
+
+/**
+ * Heavy melee attack variant: binds to Input.Melee.Heavy / Ability.Melee.Heavy
+ * and enables bHeavyAttack scaling on top of UDAGA_MeleeAttack.
+ */
+UCLASS()
+class DAGAMEPLAY_API UDAGA_HeavyAttack : public UDAGA_MeleeAttack
+{
+	GENERATED_BODY()
+
+public:
+	UDAGA_HeavyAttack();
 };

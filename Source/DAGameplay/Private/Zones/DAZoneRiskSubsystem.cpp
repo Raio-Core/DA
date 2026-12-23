@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Zones/DAZoneRiskSubsystem.h"
+#include "Combat/DADeathSummary.h"
 #include "DAGameplay.h"
 #include "DAPlayerState.h"
 #include "Engine/World.h"
@@ -82,15 +83,44 @@ FDAZoneRiskInfo UDAZoneRiskSubsystem::GetDefaultZone() const
 	return Info;
 }
 
+#if !UE_BUILD_SHIPPING
+void UDAZoneRiskSubsystem::DevSetTierOverride(bool bEnable, EDAZoneRiskTier Tier)
+{
+	const UWorld* World = GetWorld();
+	if (!World || World->GetNetMode() == NM_Client)
+	{
+		return;
+	}
+	bDevTierOverride = bEnable;
+	DevTierOverride = Tier;
+	UE_LOG(LogDAGameplay, Warning, TEXT("Zone risk: DEV tier override %s"), bEnable ? *StaticEnum<EDAZoneRiskTier>()->GetNameStringByValue(static_cast<int64>(Tier)) : TEXT("off"));
+}
+
+bool UDAZoneRiskSubsystem::DevGetTierOverride(EDAZoneRiskTier& OutTier) const
+{
+	OutTier = DevTierOverride;
+	return bDevTierOverride;
+}
+#endif
+
 FDAZoneRiskInfo UDAZoneRiskSubsystem::GetZoneAt(const FVector& Location) const
 {
+#if !UE_BUILD_SHIPPING
+	if (bDevTierOverride)
+	{
+		FDAZoneRiskInfo Forced;
+		Forced.Tier = DevTierOverride;
+		Forced.Rules = FDADeathDropRules::MakeDefault(DevTierOverride);
+		return Forced;
+	}
+#endif
 	TArray<FDAZoneCandidate, TInlineAllocator<4>> Candidates;
 	TArray<FDAZoneRiskInfo, TInlineAllocator<4>> Infos;
 
 	for (const TWeakObjectPtr<ADAZoneRiskVolume>& Entry : Volumes)
 	{
 		const ADAZoneRiskVolume* Volume = Entry.Get();
-		if (!Volume || !Volume->EncompassesPoint(Location))
+		if (!Volume || !Volume->ContainsPoint(Location))
 		{
 			continue;
 		}
@@ -169,6 +199,15 @@ ADALootContainer* UDAZoneRiskSubsystem::HandlePlayerDeath(ADAPlayerState* Victim
 	int32 ItemsDropped = 0;
 	Event.LootContainer = DropLoot(*Victim, Event.Killer, Zone, DeathLocation, Seed, ItemsDropped);
 	Event.ItemsDropped = ItemsDropped;
+
+	FDADeathSummary Summary;
+	Summary.DeathLocation = DeathLocation;
+	Summary.bHasRemains = Event.LootContainer != nullptr;
+	Summary.RemainsLocation = Event.LootContainer ? Event.LootContainer->GetActorLocation() : DeathLocation;
+	Summary.ZoneTier = Zone.Tier;
+	Summary.ItemsDroppedCount = ItemsDropped;
+	Summary.KillerName = Event.Killer ? Event.Killer->GetPlayerName() : FString();
+	Victim->SetLastDeathSummary(Summary);
 
 	UE_LOG(LogDAGameplay, Log, TEXT("Death: %s killed by %s in %s zone; dropped %d items (seed %llu)"),
 		*GetNameSafe(Victim), Event.Killer ? *GetNameSafe(Event.Killer) : TEXT("no player"),

@@ -69,6 +69,8 @@ private:
 	void HandleNpcTalk(ADAPlayerState& Player, FDANpcId Npc);
 	void RebuildView(UDAQuestComponent& Component) const;
 	void CollectBusyGivers(TSet<FDANpcId>& OutGivers) const;
+	/** Every enemy spawn region in the world with what it fields, for hunt targets. */
+	void GatherSpawnRegions(TArray<struct FDAQuestNearbySpawn>& Out) const;
 	bool IsStillNeeded(const FDAQuest& Quest) const;
 	FDAQuest* FindOffer(int64 QuestId, FName* OutRegion = nullptr);
 

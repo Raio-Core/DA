@@ -26,6 +26,7 @@ public class DACharacters : ModuleRules
                 "Engine",
                 "GameplayTasks",
                 "InputCore",
+                "NavigationSystem",
             }
         );
     }

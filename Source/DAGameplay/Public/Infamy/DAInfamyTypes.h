@@ -7,6 +7,7 @@
 #include "GameplayTagContainer.h"
 #include "Season/DASeasonRules.h"
 #include "Zones/DAZoneRiskTypes.h"
+#include "Infamy/DAPowerRating.h"
 #include "DAInfamyTypes.generated.h"
 
 class APlayerState;
@@ -251,6 +252,15 @@ struct DAGAMEPLAY_API FDAInfamyRules
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Self-defence", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
 	float AggressionExpirySeconds = 300.f;
+
+	// ---- Power rating ----
+
+	/**
+	 * How gear and combat skill combine into the killer and victim power on death events (the gap above reads it).
+	 * Combat skill counts by default, so a veteran in cheap gear still rates as a veteran.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Power")
+	FDAPowerRatingRules PowerRating;
 
 	// ---- Law: witnesses and towns ----
 
