@@ -12,7 +12,6 @@
 
 class UDAAbilitySystemComponent;
 class UDAAttributeSet;
-class UDACombatCueComponent;
 class UDACombatTuningDataAsset;
 class UGameplayAbility;
 class UGameplayEffect;
@@ -164,7 +163,7 @@ private:
 
 	/** Lets players nearby hear this character's swings, rolls and the blows it takes. */
 	UPROPERTY(VisibleAnywhere, Category = "Combat")
-	TObjectPtr<UDACombatCueComponent> CombatCues;
+	TObjectPtr<class UDACombatCueComponent> CombatCues;
 
 	/** Server: who is helping, and how it is going. */
 	TWeakObjectPtr<ADACharacterBase> Helper;
