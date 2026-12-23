@@ -50,6 +50,11 @@
 			"LoadingPhase": "Default"
 		},
 		{
+			"Name": "DAExploration",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "DAAdmin",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
