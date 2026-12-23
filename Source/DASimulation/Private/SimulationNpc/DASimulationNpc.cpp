@@ -161,9 +161,9 @@ void ADASimulationNpc::Tick(float DeltaSeconds)
 		BeginDeath();
 		return;
 	}
-	if (bEscorted)
+	if (bEscorted || GetWorld()->GetTimeSeconds() < ErrandsHeldUntil)
 	{
-		return; // The escort leads; errands wait until it ends.
+		return; // The escort leads (or the visitor stands at the door); errands wait until it ends.
 	}
 	SecondsSinceErrandCheck += DeltaSeconds;
 	if (SecondsSinceErrandCheck >= ErrandCheckInterval)
@@ -351,6 +351,23 @@ void ADASimulationNpc::EscortWalkTo(const FVector& Target, float Speed)
 		// No nav mesh here: the target is a point on the player's own path, so a straight walk follows them round walls.
 		AI->MoveToLocation(Target, Acceptance, false, /*bUsePathfinding*/ false, /*bProjectDestinationToNavigation*/ false,
 			/*bCanStrafe*/ false, nullptr, true);
+	}
+}
+
+void ADASimulationNpc::HoldErrands(float Seconds)
+{
+	if (HasAuthority())
+	{
+		ErrandsHeldUntil = GetWorld()->GetTimeSeconds() + FMath::Max(0.f, Seconds);
+	}
+}
+
+void ADASimulationNpc::RefreshHome(const FDANpcRecord& Record)
+{
+	if (HasAuthority() && Record.Id == NpcId)
+	{
+		HomeRegion = Record.HomeRegion;
+		HomeLocation = Record.HomeLocation;
 	}
 }
 

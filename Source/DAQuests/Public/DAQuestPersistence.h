@@ -18,8 +18,8 @@ namespace DAQuestPersistence
 {
 	inline const FName WorldSectionId = TEXT("DAQuests");
 	inline const FName PlayerSectionId = TEXT("DAQuestLog");
-	/** 2 added escort destinations. Version 1 sections still load (they hold no escorts). */
-	constexpr uint32 SectionVersion = 2;
+	/** 2 added escort destinations, 3 whether an escort has set off. Older sections still load. */
+	constexpr uint32 SectionVersion = 3;
 
 	/** Hard caps so a damaged count can't ask for huge allocations. */
 	constexpr int32 MaxRegions = 100000;

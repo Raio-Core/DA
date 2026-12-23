@@ -69,7 +69,7 @@ struct DAQUESTS_API FDADialogueResult
 /**
  * Every sentence an NPC can say, as fixed templates with {Tokens}. Nothing is generated at runtime by a model: the
  * variety comes from the NPC's real state and memories, and from picking between a few wordings with a seeded roll.
- * Tokens: {Actor} {Target} {Place} {When} {Teller} {Region} {Count} {Item} {Reward} {Enemies}.
+ * Tokens: {Actor} {Target} {Place} {When} {Teller} {Region} {Count} {Item} {Reward} {Enemies} {Kin} {Destination}.
  * Edit in Project Settings > Game > DarkAge Quests.
  */
 USTRUCT(BlueprintType)
@@ -113,6 +113,23 @@ struct DAQUESTS_API FDADialogueTemplates
 
 	UPROPERTY(EditAnywhere, Category = "Quest") TArray<FString> AskDeliver;
 	UPROPERTY(EditAnywhere, Category = "Quest") TArray<FString> AskHunt;
+	/** Escorts also have {Kin} (who they are going to) and {Destination} (that person's region). */
+	UPROPERTY(EditAnywhere, Category = "Quest") TArray<FString> AskEscortVisit;
+	UPROPERTY(EditAnywhere, Category = "Quest") TArray<FString> AskEscortRefuge;
+
+	/** Said to the player walking them: as they set off, and when spoken to on the road. */
+	UPROPERTY(EditAnywhere, Category = "Escort") TArray<FString> EscortSettingOff;
+	UPROPERTY(EditAnywhere, Category = "Escort") TArray<FString> EscortOnTheRoad;
+};
+
+/** What an escort has to do with a conversation. */
+enum class EDAEscortTalk : uint8
+{
+	None,
+	/** This talk is what got them walking. */
+	SettingOff,
+	/** They are already following the listener. */
+	OnTheRoad,
 };
 
 /** Everything the builder reads. Passed in so it works the same in game and in tests. */
@@ -135,6 +152,9 @@ struct DAQUESTS_API FDADialogueContext
 
 	/** Quests this NPC is offering. */
 	TArray<FDAQuest> Offers;
+
+	/** While the listener walks this NPC somewhere they only talk about that. */
+	EDAEscortTalk EscortTalk = EDAEscortTalk::None;
 
 	/** Recent Living Chronicle lines relevant to this NPC's region/faction, spoken when personal memories leave room. */
 	TArray<FString> ChronicleLines;

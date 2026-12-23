@@ -115,6 +115,12 @@ public:
 	/** Server, while escorted: stand where you are. */
 	void EscortStand();
 
+	/** Server: errands wait this many real seconds (a visitor standing at the door they were walked to). */
+	void HoldErrands(float Seconds);
+
+	/** Server: the NPC moved house. Errands use the record's new home and region from now on. */
+	void RefreshHome(const FDANpcRecord& Record);
+
 	/** Who is escorting this NPC, for nameplates ("escorted by ..."). Null when nobody. Replicated. */
 	UFUNCTION(BlueprintPure, Category = "Simulation NPC|Escort")
 	APlayerState* GetEscortedBy() const { return EscortedBy; }
@@ -336,6 +342,8 @@ private:
 	/** Set when an escort ends: the next errand check sends the body back to its errand even if the errand is unchanged. */
 	bool bResumeErrand = false;
 	FVector EscortTarget = FVector::ZeroVector;
+	/** World seconds until which errands wait (HoldErrands). */
+	double ErrandsHeldUntil = 0.0;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Dead)
 	bool bDead = false;

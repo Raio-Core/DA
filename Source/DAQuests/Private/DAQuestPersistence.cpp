@@ -45,7 +45,10 @@ namespace DAQuestPersistenceInternal
 	/** Version 2 adds the escort fields: a name, three doubles and an NPC ID. */
 	constexpr int32 MinQuestBytesV2 = MinQuestBytesV1 + 4 + 3 * 8 + 8;
 
-	int32 MinQuestBytes(uint32 Version) { return Version >= 2 ? MinQuestBytesV2 : MinQuestBytesV1; }
+	/** Version 3 adds one flag. */
+	constexpr int32 MinQuestBytesV3 = MinQuestBytesV2 + 1;
+
+	int32 MinQuestBytes(uint32 Version) { return Version >= 3 ? MinQuestBytesV3 : Version == 2 ? MinQuestBytesV2 : MinQuestBytesV1; }
 
 	bool IsKnownVersion(uint32 Version) { return Version >= 1 && Version <= DAQuestPersistence::SectionVersion; }
 	/** A length prefix: the smallest a saved name can be. */
@@ -79,6 +82,8 @@ namespace DAQuestPersistenceInternal
 		WriteDouble(W, Q.DestinationLocation.Y);
 		WriteDouble(W, Q.DestinationLocation.Z);
 		W.WriteI64(Q.DestinationNpc.Value);
+		// Version 3: whether the escort has set off.
+		W.WriteU8(Q.bEscortSetOff ? 1 : 0);
 	}
 
 	/** Reads the fields in exactly the order WriteQuest wrote them. Version 1 has no escort fields (and no escorts). */
@@ -116,6 +121,15 @@ namespace DAQuestPersistenceInternal
 			}
 			Q.DestinationLocation = FVector(X, Y, Z);
 		}
+		if (Version >= 3)
+		{
+			uint8 SetOff = 0;
+			if (!R.ReadU8(SetOff) || SetOff > 1)
+			{
+				return false;
+			}
+			Q.bEscortSetOff = SetOff == 1;
+		}
 
 		const uint8 LastKind = static_cast<uint8>(Version >= 2 ? EDAQuestKind::Escort : EDAQuestKind::Hunt);
 		const uint8 LastReason = static_cast<uint8>(Version >= 2 ? EDAQuestReason::Refuge : EDAQuestReason::Work);
@@ -125,7 +139,7 @@ namespace DAQuestPersistenceInternal
 		}
 		// An escort must say where to and to whom; nothing else may.
 		const bool bEscort = Kind == static_cast<uint8>(EDAQuestKind::Escort);
-		if (bEscort != Q.DestinationNpc.IsValid() || Q.DestinationNpc.Value < 0)
+		if (bEscort != Q.DestinationNpc.IsValid() || Q.DestinationNpc.Value < 0 || (Q.bEscortSetOff && !bEscort))
 		{
 			return false;
 		}

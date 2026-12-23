@@ -136,7 +136,8 @@ namespace
 
 	/**
 	 * A walk to kin in another region, or false. Refuge (they leave home for good) when they are badly frightened, otherwise
-	 * a visit on a seeded roll from the NPC and the sim day. The nearest living relative in range is the destination.
+	 * a visit on a seeded roll from the NPC and the sim day. The nearest living relative in range is the destination; for a
+	 * visit by someone with no such kin, the nearest person of their own faction (bVisitsWithoutKin).
 	 */
 	bool TryEscort(const FDAQuestGenInput& Input, const FDANpcRecord& Npc, FDAQuest& Out)
 	{
@@ -145,35 +146,39 @@ namespace
 		{
 			return false;
 		}
-		TArray<FDANpcId> Relatives;
-		Input.Sim.GatherRelatives(Npc.Id, Relatives);
 		const FDANpcRecord* Nearest = nullptr;
 		double NearestDistance = 0.0;
-		for (const FDANpcId RelativeId : Relatives)
+		const auto Consider = [&](const FDANpcRecord* Other)
 		{
-			const FDANpcRecord* Relative = Input.Sim.FindNpc(RelativeId);
-			if (!Relative || !Relative->IsAlive() || Relative->HomeRegion.IsNone() || Relative->HomeRegion == Npc.HomeRegion)
+			if (!Other || !Other->IsAlive() || Other->HomeRegion.IsNone() || Other->HomeRegion == Npc.HomeRegion)
 			{
-				continue;
+				return;
 			}
-			const double Distance = FVector::Dist2D(Npc.HomeLocation, Relative->HomeLocation);
+			const double Distance = FVector::Dist2D(Npc.HomeLocation, Other->HomeLocation);
 			if (Distance < Rules.MinEscortDistanceCm || Distance > Rules.MaxEscortDistanceCm)
 			{
-				continue;
+				return;
 			}
-			// GatherRelatives is sorted by ID, so on a tie the lower ID is kept.
+			// Both lists below are in ID order, so on a tie the lower ID is kept.
 			if (!Nearest || Distance < NearestDistance)
 			{
-				Nearest = Relative;
+				Nearest = Other;
 				NearestDistance = Distance;
 			}
+		};
+		TArray<FDANpcId> Relatives;
+		Input.Sim.GatherRelatives(Npc.Id, Relatives);
+		for (const FDANpcId RelativeId : Relatives)
+		{
+			Consider(Input.Sim.FindNpc(RelativeId));
 		}
-		if (!Nearest)
+		const bool bHasKin = Nearest != nullptr;
+		if (!bHasKin && (!Rules.bVisitsWithoutKin || Npc.FactionId.IsNone()))
 		{
 			return false;
 		}
 
-		const bool bRefuge = Npc.Needs.Safety < Rules.RefugeSafetyBelow;
+		const bool bRefuge = bHasKin && Npc.Needs.Safety < Rules.RefugeSafetyBelow;
 		if (!bRefuge)
 		{
 			// Not every day: a seeded roll on (NPC, sim day), so the same world on the same day gives the same answer.
@@ -184,12 +189,27 @@ namespace
 				return false;
 			}
 		}
+		if (!bHasKin)
+		{
+			// After the roll: this looks at everyone, and few NPCs get here on any one day.
+			for (const FDANpcRecord& Other : Input.Sim.GetNpcs())
+			{
+				if (Other.FactionId == Npc.FactionId)
+				{
+					Consider(&Other);
+				}
+			}
+			if (!Nearest)
+			{
+				return false;
+			}
+		}
 		Out.Kind = EDAQuestKind::Escort;
 		Out.Reason = bRefuge ? EDAQuestReason::Refuge : EDAQuestReason::Kin;
 		Out.DestinationNpc = Nearest->Id;
 		Out.DestinationRegion = Nearest->HomeRegion;
 		Out.DestinationLocation = Nearest->HomeLocation;
-		Out.RewardCoins = FDAQuestLogic::EscortReward(Rules, static_cast<float>(NearestDistance), bRefuge);
+		Out.RewardCoins = FDAQuestLogic::EscortReward(Rules, static_cast<float>(NearestDistance), bRefuge, Out.DestinationRegion);
 		// Fleeing outranks asking for the hostiles to be culled at the same fear; a visit is a mild wish.
 		Out.Priority = bRefuge
 			? 1.f + (Rules.RefugeSafetyBelow - Npc.Needs.Safety) / FMath::Max(0.01f, Rules.RefugeSafetyBelow)

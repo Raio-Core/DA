@@ -45,7 +45,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Quests")
 	void RequestAbandon(int64 QuestId);
 
-	/** Talk to an NPC. The answer arrives through OnDialogueReceived. Like the board, this does not need the NPC in range yet (no NPC actors exist). */
+	/**
+	 * Talk to an NPC. The answer arrives through OnDialogueReceived. Setting off on an escort is not asked for here: it happens
+	 * on the server when the player interacts with the NPC's body, which checks range. Like the board, this does not need the NPC in range yet (no NPC actors exist). */
 	UFUNCTION(BlueprintCallable, Category = "Quests")
 	void RequestTalk(FDANpcId Npc);
 

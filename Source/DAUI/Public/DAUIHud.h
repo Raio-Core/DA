@@ -11,6 +11,7 @@ class UDAUIPartyFrame;
 class UProgressBar;
 class UTextBlock;
 class UVerticalBox;
+class UDAUIEscortMarker;
 
 /**
  * The always-on combat HUD: health (with shield), stamina, mana when the character has any, a dodge indicator that
@@ -67,6 +68,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UProgressBar> LockOnHealthBar;
 	UPROPERTY(Transient) TObjectPtr<UDAUIMinimap> Minimap;
 	UPROPERTY(Transient) TObjectPtr<UDAUIPartyFrame> PartyFrame;
+	/** The next step of an escort, with an arrow to it. Hides itself when there is none. */
+	UPROPERTY(Transient) TObjectPtr<UDAUIEscortMarker> EscortMarker;
 
 	float ToastTimeRemaining = 0.f;
 	float SecondsSinceTrackerUpdate = 1000.f;

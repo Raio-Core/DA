@@ -16,6 +16,7 @@
 #include "DAAttributeSet.h"
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
+#include "DAUIEscortMarker.h"
 #include "DAUIHudLogic.h"
 #include "DAUIQuestLogic.h"
 #include "DAUIUserPrefs.h"
@@ -186,6 +187,18 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 			}
 		}
 
+		// Escort line, top centre, below the clock and the lock-on banner. The HUD's tick shows, hides and turns it.
+		EscortMarker = WidgetTree->ConstructWidget<UDAUIEscortMarker>(UDAUIEscortMarker::StaticClass());
+		if (EscortMarker)
+		{
+			EscortMarker->SetVisibility(ESlateVisibility::Collapsed);
+			UCanvasPanelSlot* EscortSlot = Canvas->AddChildToCanvas(EscortMarker);
+			EscortSlot->SetAnchors(FAnchors(0.5f, 0.f, 0.5f, 0.f));
+			EscortSlot->SetAlignment(FVector2D(0.5f, 0.f));
+			EscortSlot->SetPosition(GetDefault<UDAUISettings>()->EscortMarkerOffset);
+			EscortSlot->SetAutoSize(true);
+		}
+
 		// Party frame, top left. It hides itself when there is no party and no invite.
 		const TSoftClassPtr<UDAUIPartyFrame>& FrameClassRef = GetDefault<UDAUISettings>()->PartyFrameClass;
 		TSubclassOf<UDAUIPartyFrame> FrameClass = FrameClassRef.IsNull() ? nullptr : FrameClassRef.LoadSynchronous();
@@ -253,7 +266,8 @@ void UDAUIHud::UpdateTracker()
 	}
 	for (const FDAQuestView& Q : Log)
 	{
-		Signature += FString::Printf(TEXT("|%lld:%d:%d:%d"), Q.QuestId, static_cast<int32>(Q.Status), Q.Progress, FMath::FloorToInt(Q.SimHoursLeft));
+		Signature += FString::Printf(TEXT("|%lld:%d:%d:%d:%d"), Q.QuestId, static_cast<int32>(Q.Status), Q.Progress, FMath::FloorToInt(Q.SimHoursLeft),
+			static_cast<int32>(Q.EscortStage));
 	}
 	if (Signature == TrackerSignature)
 	{
@@ -283,7 +297,14 @@ void UDAUIHud::UpdateTracker()
 		Title->SetAutoWrapText(true);
 		TrackerList->AddChildToVerticalBox(Title);
 		FText Detail;
-		if (bReady)
+		if (Q.Kind == EDAQuestKind::Escort)
+		{
+			// On the road the clock no longer matters by default, so only the step is shown.
+			Detail = bReady || Q.EscortStage != EDAEscortStage::NotStarted
+				? DAUIQuestLogic::EscortStep(Q)
+				: FText::Format(LOCTEXT("TrackerEscort", "{0}  -  {1} left"), DAUIQuestLogic::EscortStep(Q), DAUIQuestLogic::TimeLeft(Q.SimHoursLeft));
+		}
+		else if (bReady)
 		{
 			Detail = FText::Format(LOCTEXT("TrackerReady", "Return to {0}"), FText::FromString(Q.GiverName));
 		}
@@ -295,7 +316,9 @@ void UDAUIHud::UpdateTracker()
 		{
 			Detail = FText::Format(LOCTEXT("TrackerHunt", "{0}  -  {1} left"), DAUIQuestLogic::Progress(Q.Progress, Q.Required), DAUIQuestLogic::TimeLeft(Q.SimHoursLeft));
 		}
-		TrackerList->AddChildToVerticalBox(DAUIBuild::Text(*WidgetTree, Detail, 12, DAUIBuild::DimTextColor()))->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+		UTextBlock* DetailText = DAUIBuild::Text(*WidgetTree, Detail, 12, DAUIBuild::DimTextColor());
+		DetailText->SetAutoWrapText(true);
+		TrackerList->AddChildToVerticalBox(DetailText)->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
 	}
 }
 
@@ -332,6 +355,11 @@ void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 	{
 		SecondsSinceTrackerUpdate = 0.f;
 		UpdateTracker();
+	}
+
+	if (EscortMarker)
+	{
+		EscortMarker->Refresh(InDeltaTime);
 	}
 
 	if (WorldClockText)

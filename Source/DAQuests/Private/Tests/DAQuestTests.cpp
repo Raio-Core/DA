@@ -477,6 +477,128 @@ bool FDAQuestEscortLogicTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Reward: base plus distance"), FDAQuestLogic::EscortReward(Rules, 100000.f, false), (int64)(Rules.EscortRewardBase + 10 * Rules.EscortRewardPer100m));
 	TestTrue(TEXT("Someone fleeing pays more"), FDAQuestLogic::EscortReward(Rules, 100000.f, true) > FDAQuestLogic::EscortReward(Rules, 100000.f, false));
 	TestEqual(TEXT("Capped"), FDAQuestLogic::EscortReward(Rules, 1.0e9f, true), (int64)Rules.MaxRewardCoins);
+
+	TestEqual(TEXT("At the start"), FDAEscortLogic::ProgressPercent(100000.0, FVector::ZeroVector, Destination), 0);
+	TestEqual(TEXT("Shown in steps of five"), FDAEscortLogic::ProgressPercent(100000.0, FVector(48000.0, 0.0, 0.0), Destination), 45);
+	TestEqual(TEXT("Never full before arriving"), FDAEscortLogic::ProgressPercent(100000.0, Destination, Destination), 95);
+	TestEqual(TEXT("Walked the wrong way"), FDAEscortLogic::ProgressPercent(100000.0, FVector(-5000.0, 0.0, 0.0), Destination), 0);
+	TestEqual(TEXT("No route"), FDAEscortLogic::ProgressPercent(0.0, FVector::ZeroVector, Destination), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAQuestEscortPayTest, "DA.Quests.Escort.PayoutMultipliersAndPenalty", DAQuestTests::Flags)
+bool FDAQuestEscortPayTest::RunTest(const FString& Parameters)
+{
+	FDAQuestRules Rules;
+	Rules.EscortRewardBase = 100;
+	Rules.EscortRewardPer100m = 0;
+	Rules.RefugeBonusPercent = 0;
+	Rules.MaxRewardCoins = 500;
+	Rules.VisitPayoutMultiplier = 1.5f;
+	Rules.RefugePayoutMultiplier = 2.f;
+	Rules.DestinationPayoutMultipliers.Add(TEXT("Fell"), 2.f);
+	TestEqual(TEXT("A visit"), FDAQuestLogic::EscortReward(Rules, 1000.f, false, TEXT("Dale")), (int64)150);
+	TestEqual(TEXT("A flight"), FDAQuestLogic::EscortReward(Rules, 1000.f, true, TEXT("Dale")), (int64)200);
+	TestEqual(TEXT("A region that pays double"), FDAQuestLogic::EscortReward(Rules, 1000.f, false, TEXT("Fell")), (int64)300);
+	Rules.RefugePayoutMultiplier = 100.f;
+	TestEqual(TEXT("Still capped"), FDAQuestLogic::EscortReward(Rules, 1000.f, true, TEXT("Fell")), (int64)500);
+	Rules.VisitPayoutMultiplier = -1.f;
+	TestEqual(TEXT("Never below nothing"), FDAQuestLogic::EscortReward(Rules, 1000.f, false), (int64)0);
+
+	Rules.EscortAbandonPenaltyPercent = 10;
+	Rules.bPenaltyOnlyAfterSettingOff = true;
+	FDAQuest Quest;
+	Quest.Kind = EDAQuestKind::Escort;
+	Quest.Status = EDAQuestStatus::Active;
+	Quest.RewardCoins = 45;
+	TestEqual(TEXT("Not set off yet: free"), FDAQuestLogic::EscortAbandonPenalty(Rules, Quest), (int64)0);
+	Quest.bEscortSetOff = true;
+	TestEqual(TEXT("Left on the road, rounded up"), FDAQuestLogic::EscortAbandonPenalty(Rules, Quest), (int64)5);
+	Quest.Status = EDAQuestStatus::ReadyToTurnIn;
+	TestEqual(TEXT("Arrived: free"), FDAQuestLogic::EscortAbandonPenalty(Rules, Quest), (int64)0);
+	Quest.Status = EDAQuestStatus::Active;
+	Quest.bEscortSetOff = false;
+	Rules.bPenaltyOnlyAfterSettingOff = false;
+	TestEqual(TEXT("From the moment it is taken, if set so"), FDAQuestLogic::EscortAbandonPenalty(Rules, Quest), (int64)5);
+	Rules.EscortAbandonPenaltyPercent = 0;
+	TestEqual(TEXT("Switched off"), FDAQuestLogic::EscortAbandonPenalty(Rules, Quest), (int64)0);
+	Quest.Kind = EDAQuestKind::Hunt;
+	Rules.EscortAbandonPenaltyPercent = 10;
+	TestEqual(TEXT("Other quests are free to give up"), FDAQuestLogic::EscortAbandonPenalty(Rules, Quest), (int64)0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAQuestEscortNoKinTest, "DA.Quests.Escort.VisitsWithoutKin", DAQuestTests::Flags)
+bool FDAQuestEscortNoKinTest::RunTest(const FString& Parameters)
+{
+	FWorldData Data;
+	FDANpcSimulation Sim;
+	const FName Calm = Data.AddArchetype(TEXT("Npc_EscortCalm"), 1.f, 1.f);
+	const FDANpcId Edda = Data.Spawn(Sim, Calm, TEXT("Edda"));
+	const FDANpcId Stranger = Data.Spawn(Sim, Calm, TEXT("Stranger"), FVector(20000.0, 0.0, 0.0));
+	const FDANpcId Far = Data.Spawn(Sim, Calm, TEXT("Far"), FVector(60000.0, 0.0, 0.0));
+	const FDANpcId Near = Data.Spawn(Sim, Calm, TEXT("Near"), FVector(40000.0, 0.0, 0.0));
+	Sim.GetMutableLivingNpc(Edda)->FactionId = TEXT("Faction_A");
+	Sim.GetMutableLivingNpc(Stranger)->FactionId = TEXT("Faction_B");
+	Sim.GetMutableLivingNpc(Far)->FactionId = TEXT("Faction_A");
+	Sim.GetMutableLivingNpc(Near)->FactionId = TEXT("Faction_A");
+	for (const FDANpcId Id : { Stranger, Far, Near })
+	{
+		Sim.GetMutableLivingNpc(Id)->HomeRegion = TEXT("Fell");
+	}
+
+	FDAQuestRules Rules;
+	Rules.bEscorts = true;
+	Rules.bVisitsWithoutKin = true;
+	Rules.KinVisitChancePerDay = 1.f;
+	TArray<FDAQuest> Offers = Generate(Data, Sim, Rules);
+	if (!TestEqual(TEXT("One offer"), Offers.Num(), 1))
+	{
+		return false;
+	}
+	TestEqual(TEXT("A visit"), Offers[0].Reason, EDAQuestReason::Kin);
+	TestTrue(TEXT("To the nearest of their own faction"), Offers[0].DestinationNpc == Near);
+
+	// Frightened, but with no family to flee to: they ask for the hostiles to be dealt with, or for company on a visit.
+	Sim.GetMutableLivingNpc(Edda)->Needs.Safety = 0.05f;
+	Offers = Generate(Data, Sim, Rules);
+	TestFalse(TEXT("Nobody moves in with strangers"), Offers.ContainsByPredicate([](const FDAQuest& Q) { return Q.Reason == EDAQuestReason::Refuge; }));
+	Sim.GetMutableLivingNpc(Edda)->Needs.Safety = 1.f;
+
+	Rules.bVisitsWithoutKin = false;
+	TestEqual(TEXT("Kin only: no offer"), Generate(Data, Sim, Rules).Num(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAQuestEscortDialogueTest, "DA.Quests.Escort.Dialogue", DAQuestTests::Flags)
+bool FDAQuestEscortDialogueTest::RunTest(const FString& Parameters)
+{
+	FWorldData Data;
+	FDANpcSimulation Sim;
+	const FName Calm = Data.AddArchetype(TEXT("Npc_EscortTalker"), 1.f, 1.f);
+	const FDANpcId Edda = Data.Spawn(Sim, Calm, TEXT("Edda"));
+	const FDANpcId Bram = Data.Spawn(Sim, Calm, TEXT("Bram"));
+
+	FDADialogueContext Context(Sim, Edda, FDAPersonRef::FromPlayer(7));
+	FDAQuest Offer;
+	Offer.QuestId = 5;
+	Offer.Kind = EDAQuestKind::Escort;
+	Offer.Reason = EDAQuestReason::Kin;
+	Offer.DestinationNpc = Bram;
+	Offer.DestinationRegion = Dale;
+	Offer.RewardCoins = 40;
+	Context.Offers.Add(Offer);
+	FDADialogueResult Result;
+	FDADialogueBuilder::Build(Context, FDADialogueTemplates(), Result);
+	const FDADialogueLine* Ask = Result.Lines.FindByPredicate([](const FDADialogueLine& Line) { return Line.Topic == EDADialogueTopic::Quest; });
+	TestTrue(TEXT("Names who, and the pay"), Ask && Ask->Text.Contains(TEXT("Bram")) && Ask->Text.Contains(TEXT("40")));
+	TestTrue(TEXT("No token left over"), Ask && !Ask->Text.Contains(TEXT("{")));
+
+	Context.EscortTalk = EDAEscortTalk::SettingOff;
+	FDADialogueBuilder::Build(Context, FDADialogueTemplates(), Result);
+	TestEqual(TEXT("On the road: a greeting and one line"), Result.Lines.Num(), 2);
+	TestTrue(TEXT("Setting off"), Result.Lines.Num() == 2 && FDADialogueTemplates().EscortSettingOff.Contains(Result.Lines[1].Text));
+	TestEqual(TEXT("And nothing to accept"), Result.OfferedQuestIds.Num(), 0);
 	return true;
 }
 

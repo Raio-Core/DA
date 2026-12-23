@@ -82,6 +82,18 @@ enum class EDAQuestResult : uint8
 	EscortArrived,
 };
 
+/** Where a player's escort stands, for the HUD and the quest log. */
+UENUM(BlueprintType)
+enum class EDAEscortStage : uint8
+{
+	/** Accepted but not walking: talk to the NPC to set off (also after they stopped following). */
+	NotStarted,
+	/** The NPC is walking after the player. */
+	Following,
+	/** The player got too far ahead: the NPC stands and waits for them to come back. */
+	Waiting,
+};
+
 /**
  * One quest, as the server holds it: on the board (Offered) or in a player's log. The rules for what counts as
  * progress and completion are in FDAQuestLogic; nothing here is writable from a client.
@@ -142,6 +154,10 @@ struct DAQUESTS_API FDAQuest
 	/** Who they are going to. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest|Escort")
 	FDANpcId DestinationNpc;
+
+	/** The NPC has set off with the player at least once. Giving the escort up after that can cost coin (EscortAbandonPenaltyPercent). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest|Escort")
+	bool bEscortSetOff = false;
 
 	/** Paid out of the giver's own purse: taken from them when a player accepts, given back if the quest ends unpaid. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Quest")
@@ -207,7 +223,23 @@ struct DAQUESTS_API FDAQuestView
 	UPROPERTY(BlueprintReadOnly, Category = "Quest|Escort")
 	FVector DestinationLocation = FVector::ZeroVector;
 
-	/** Escort: true while the NPC is following this player. */
+	/** Escort: the place's name, "the Great Marsh". */
 	UPROPERTY(BlueprintReadOnly, Category = "Quest|Escort")
-	bool bEscortUnderway = false;
+	FString DestinationName;
+
+	/** Escort: who is walked, so the HUD can point at their body when it is on this machine. */
+	UPROPERTY(BlueprintReadOnly, Category = "Quest|Escort")
+	FDANpcId EscortedNpc;
+
+	/** Escort: where they were when this view was made, for when their body is not on this machine. */
+	UPROPERTY(BlueprintReadOnly, Category = "Quest|Escort")
+	FVector EscortedLocation = FVector::ZeroVector;
+
+	/** Escort: Progress and Required are the percent of the way walked while Following or Waiting. */
+	UPROPERTY(BlueprintReadOnly, Category = "Quest|Escort")
+	EDAEscortStage EscortStage = EDAEscortStage::NotStarted;
+
+	/** Coin the player would pay the giver for giving this up now. 0 = nothing. */
+	UPROPERTY(BlueprintReadOnly, Category = "Quest|Escort")
+	int64 AbandonPenalty = 0;
 };

@@ -4,11 +4,13 @@
 
 #include "CoreMinimal.h"
 #include "DADialogue.h"
+#include "DAEscort.h"
 #include "DAQuestTypes.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DAQuestSubsystem.generated.h"
 
 class ADAPlayerState;
+class ADASimulationNpc;
 class AGameModeBase;
 class APlayerController;
 class APlayerState;
@@ -16,6 +18,22 @@ class IDAQuestNpcPurse;
 class UDAQuestComponent;
 struct FDAEnemyKillEvent;
 struct FDAQuestRules;
+
+/** One escort on the road, as the server runs it. Not saved: after a restart the player talks to the NPC to set off again. */
+struct FDAActiveEscort
+{
+	int64 QuestId = 0;
+	TWeakObjectPtr<ADAPlayerState> Player;
+	TWeakObjectPtr<ADASimulationNpc> Body;
+	FDAEscortState State;
+	EDAEscortStage Stage = EDAEscortStage::Following;
+	/** Straight-line length of the whole walk, from the NPC's home to the destination. */
+	double RouteCm = 0.0;
+	/** Percent of the way last shown to the player. */
+	int32 Percent = 0;
+	/** World seconds when they set off. */
+	double StartedAt = 0.0;
+};
 
 /**
  * Server-side quest board and referee. Reads the living NPC simulation to put quests on each region's board, hands
@@ -50,6 +68,19 @@ public:
 	EDAQuestResult TurnIn(ADAPlayerState* Player, int64 QuestId);
 	EDAQuestResult Abandon(ADAPlayerState* Player, int64 QuestId);
 
+	/**
+	 * Sets off with Npc if Player has accepted their escort and stands with their body. Called when a player talks to an
+	 * NPC. EscortStarted on success, UnknownQuest if Player has no escort to walk for them, AlreadyTaken if they are
+	 * already walking together; anything else says why not.
+	 */
+	EDAQuestResult StartEscort(ADAPlayerState* Player, FDANpcId Npc);
+
+	/** Moves every escort on by DeltaSeconds: follow, wait, give up, or arrive and be paid. The escort timer calls this. */
+	void StepEscorts(float DeltaSeconds);
+
+	/** The escort on the road for this quest, or null. */
+	const FDAActiveEscort* FindEscort(int64 QuestId) const;
+
 	/** What Npc says to Player, built from the NPC's state and memories. False if the NPC is unknown or dead. */
 	bool BuildDialogue(const ADAPlayerState* Player, FDANpcId Npc, FDADialogueResult& Out) const;
 
@@ -74,13 +105,25 @@ private:
 	bool IsStillNeeded(const FDAQuest& Quest) const;
 	FDAQuest* FindOffer(int64 QuestId, FName* OutRegion = nullptr);
 
+	/** Ends the walk (not the quest): the NPC's body goes back to its own errands. Does nothing if they are not walking. */
+	void StopEscort(int64 QuestId);
+
+	/** The NPC reached the door: settles them there, then pays the player. */
+	void CompleteEscort(ADAPlayerState& Player, UDAQuestComponent& Component, int64 QuestId);
+
+	/** Ends every quest in the player's log that the world no longer needs, telling the player. Returns true if any ended. */
+	bool DropUnneededQuests(UDAQuestComponent& Component);
+
 	/** Gives the reserved reward back to the giver. */
 	void RefundEscrow(const FDAQuest& Quest);
 
 	TSharedPtr<IDAQuestNpcPurse> Purse;
 	TMap<FName, TArray<FDAQuest>> Boards;
 	int64 NextQuestId = 1;
+	TArray<FDAActiveEscort> Escorts;
 	FTimerHandle RefreshTimer;
+	/** Runs only while someone is being escorted. */
+	FTimerHandle EscortTimer;
 	FDelegateHandle PostLoginHandle;
 	FDelegateHandle KilledHandle;
 	FDelegateHandle TalkHandle;

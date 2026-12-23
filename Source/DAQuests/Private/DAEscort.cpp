@@ -40,6 +40,16 @@ bool FDAEscortLogic::HasArrived(const FVector& NpcLocation, const FVector& Desti
 	return FVector::DistSquared2D(NpcLocation, Destination) <= FMath::Square(static_cast<double>(Rules.EscortArriveRadiusCm));
 }
 
+int32 FDAEscortLogic::ProgressPercent(double RouteCm, const FVector& NpcLocation, const FVector& Destination)
+{
+	if (RouteCm <= 1.0)
+	{
+		return 0;
+	}
+	const double Done = 1.0 - FVector::Dist2D(NpcLocation, Destination) / RouteCm;
+	return FMath::Clamp(FMath::FloorToInt32(Done * 20.0) * 5, 0, 95);
+}
+
 EDAEscortStep FDAEscortLogic::Step(FDAEscortState& State, const FVector& NpcLocation, const FVector& PlayerLocation, const FVector& Destination,
 	float DeltaSeconds, const FDAQuestRules& Rules, FDAEscortMove& OutMove)
 {

@@ -71,4 +71,10 @@ struct DAQUESTS_API FDAEscortLogic
 
 	/** True if the NPC counts as arrived at Destination (2D, within EscortArriveRadiusCm). */
 	static bool HasArrived(const FVector& NpcLocation, const FVector& Destination, const FDAQuestRules& Rules);
+
+	/**
+	 * How much of a walk of RouteCm is behind the NPC, 0..95 in steps of 5: straight-line, so a detour can take it back
+	 * down. Coarse on purpose, so the player's quest log is only sent again when there is something to see.
+	 */
+	static int32 ProgressPercent(double RouteCm, const FVector& NpcLocation, const FVector& Destination);
 };

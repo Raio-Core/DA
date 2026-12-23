@@ -9,7 +9,7 @@ DarkAge (`DA`) is organized into **11 focused C++ modules** under `Source/` to k
 | `DAGameplay` | Gameplay & Economy | Combat, items & inventory, `DAWalletBountyBank` economy/bounties, crafting stations, gathering nodes |
 | `DASimulation` | World & NPC Sim | NPC daily schedules, work shifts, errands, memory/rumours, market economy, world time & weather |
 | `DAEncounters` | Encounters & AI | 9 Rootrot enemies, outlaws/deserters across 10 powers, 4 bosses, wildlife AI, spawners |
-| `DAQuests` | Quests & Bounties | Quest system, bounty coin adapters, escort quest groundwork, quest premises |
+| `DAQuests` | Quests & Bounties | Quest system, bounty coin adapters, escort quests, quest premises |
 | `DABuilding` | Structures | One record of every building (NPC, town, guild or player): rules, pieces and support, saving, looks |
 | `DALivelihoods` | Trades & Shops | NPC shopkeepers, farms & livestock, player/NPC livelihoods |
 | `DAAdmin` | Admin Backend | Server-authoritative admin commands, world manipulation, spawn, inspection, bans |

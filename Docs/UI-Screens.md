@@ -35,6 +35,9 @@ the hard-coded tab numbers were stale: B opened Quests, M opened Bank, J opened 
   Interface (quest tracker, first steps guide, minimap, nameplates, greetings, d20 rolls).
 - **HUD:** interaction prompt is a key cap plus label on a dark pill; toasts on a dark pill; quest tracker (up to 3,
   right edge, middle height; toggle in Settings > Interface).
+- **Escort line:** top centre while you have someone to walk: an arrow, the next step ("Talk to Edda to set off", "Lead Edda
+  to ...", "Edda is waiting") and the distance. Goes with the quest tracker toggle; place, arrow size and an off switch are in
+  Project Settings > DarkAge UI > HUD > Escort.
 - Built-in look (no theme asset): rounded umber panels with a faint gold edge, buttons that light with a gold edge
   on hover, darken when pressed and fade when disabled. A `DA_UITheme` asset still replaces all of it.
 
