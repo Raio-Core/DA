@@ -184,7 +184,7 @@ TArray<FDASettlementRole> DAWorldYear::GetFoundingRoles(FName Kind)
 	}
 	if (Kind == TEXT("hold"))
 	{
-		return {FDASettlementRole(TEXT("Labourer"), 2), FDASettlementRole(TEXT("Farmer"), 1), FDASettlementRole(TEXT("Cook"), 1), FDASettlementRole(TEXT("Smith"), 1),
+		return {FDASettlementRole(TEXT("Labourer"), 2), FDASettlementRole(TEXT("Farmer"), 2), FDASettlementRole(TEXT("Cook"), 1), FDASettlementRole(TEXT("Smith"), 1),
 			FDASettlementRole(TEXT("Soldier"), 8)};
 	}
 	if (Kind == TEXT("city"))
