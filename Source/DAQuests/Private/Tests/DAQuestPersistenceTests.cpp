@@ -308,6 +308,7 @@ bool FDAQuestSaveEscortTest::RunTest(const FString& Parameters)
 	Escort.QuestId = 1;
 	Escort.Kind = EDAQuestKind::Escort;
 	Escort.Reason = EDAQuestReason::Kin;
+	Escort.Status = EDAQuestStatus::Active; // A player's log only holds taken quests.
 	Escort.Giver = FDANpcId(101);
 	Escort.Region = Vale;
 	Escort.DestinationRegion = TEXT("Fell");
@@ -330,6 +331,7 @@ bool FDAQuestSaveEscortTest::RunTest(const FString& Parameters)
 
 	// Version 1 is version 2 without the escort fields at the end of each quest: a name, three doubles and an NPC ID.
 	State.Quests = {MakeHunt(2, Vale)};
+	State.Quests[0].Status = EDAQuestStatus::Active;
 	DAQuestPersistence::WritePlayer(State, Data);
 	FDASaveWriter NoName;
 	NoName.WriteName(NAME_None);
