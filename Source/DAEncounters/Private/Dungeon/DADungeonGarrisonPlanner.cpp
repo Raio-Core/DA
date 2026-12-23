@@ -3,6 +3,7 @@
 #include "Dungeon/DADungeonGarrisonTypes.h"
 #include "Dungeon/DADungeonKit.h"
 #include "Enemies/DAEnemyLoot.h"
+#include "Items/DAItemDefinition.h"
 #include "Loot/DADeathDrop.h"
 
 #define LOCTEXT_NAMESPACE "DADungeonGarrison"
@@ -31,6 +32,33 @@ namespace DADungeonGarrisonPrivate
 		Entry.Weight = Weight;
 		Entry.MinRoomCells = MinRoomCells;
 		Entry.MinDepth = MinDepth;
+		Entry.Enemies = MoveTemp(Enemies);
+		return Entry;
+	}
+
+	FDADungeonDrop MakeDrop(const TCHAR* Item, int32 Min, int32 Max, float Chance)
+	{
+		FDADungeonDrop Entry;
+		Entry.Item = Item;
+		Entry.Min = Min;
+		Entry.Max = Max;
+		Entry.Chance = Chance;
+		return Entry;
+	}
+
+	/** Enemy None = everyone but the boss. */
+	FDADungeonLootRule MakeLoot(FName Enemy, TArray<FDADungeonDrop> Drops)
+	{
+		FDADungeonLootRule Entry;
+		Entry.Enemy = Enemy;
+		Entry.Drops = MoveTemp(Drops);
+		return Entry;
+	}
+
+	FDADungeonBossWave MakeWave(float BossHealth, TArray<FDADungeonEnemyCount> Enemies)
+	{
+		FDADungeonBossWave Entry;
+		Entry.BossHealth = BossHealth;
 		Entry.Enemies = MoveTemp(Enemies);
 		return Entry;
 	}
@@ -145,6 +173,106 @@ FDADungeonGarrisonRules::FDADungeonGarrisonRules()
 	FDADungeonBossWave& Wave = Boss.Waves.AddDefaulted_GetRef();
 	Wave.BossHealth = 50.f;
 	Wave.Enemies = { MakeCount(Ghoul, 2, 3) };
+}
+
+FDADungeonGarrisonRules FDADungeonGarrisonRules::BanditHideout()
+{
+	using namespace DADungeonGarrisonPrivate;
+	const TCHAR* const Bandit = TEXT("Enemy_Bandit");
+	const TCHAR* const Brute = TEXT("Enemy_Brute");
+	const TCHAR* const Poacher = TEXT("Enemy_Outlaw_EmberCrown");
+	const TCHAR* const Sellsword = TEXT("Enemy_Outlaw_FreeCompanies");
+	const TCHAR* const Crossbow = TEXT("Enemy_Deserter_FreeCompanies");
+	const TCHAR* const Captain = TEXT("Boss_SealEater");
+
+	FDADungeonGarrisonRules Rules;
+	Rules.Packs = {
+		MakePack(TEXT("Camp watch"), EDADungeonPackPlace::Chambers, 3, 0, 0, { MakeCount(Bandit, 2, 4) }),
+		MakePack(TEXT("Bowmen at the fire"), EDADungeonPackPlace::Chambers, 2, 9, 0, { MakeCount(Bandit, 1, 2), MakeCount(Poacher, 1, 2) }),
+		MakePack(TEXT("Roused from the tents"), EDADungeonPackPlace::Crypts, 3, 0, 0, { MakeCount(Bandit, 2, 3), MakeCount(Sellsword, 0, 1) }),
+		MakePack(TEXT("Unpaid company"), EDADungeonPackPlace::Crypts, 2, 6, 0, { MakeCount(Sellsword, 1, 2), MakeCount(Crossbow, 1, 1) }),
+		MakePack(TEXT("Enforcer"), EDADungeonPackPlace::Anywhere, 1, 9, 0, { MakeCount(Brute, 1, 1), MakeCount(Bandit, 1, 2) }),
+	};
+	Rules.TreasureGuardChance = 60;
+	Rules.Boss.Boss = Captain;
+	Rules.Boss.Retinue = { MakeCount(Sellsword, 1, 1), MakeCount(Crossbow, 1, 1) };
+	Rules.Boss.RisingMessage = LOCTEXT("CaptainRising", "A horn sounds over the palisade. The captain has heard enough.");
+	Rules.Boss.Waves = { MakeWave(50.f, { MakeCount(Bandit, 2, 3) }) };
+	Rules.Loot = {
+		MakeLoot(NAME_None, { MakeDrop(TEXT("Item_BrokenWeapon"), 1, 1, 20.f), MakeDrop(TEXT("Item_TornLeathers"), 1, 1, 12.f) }),
+		MakeLoot(Captain, { MakeDrop(TEXT("Item_BrokenWeapon"), 1, 2, 100.f), MakeDrop(TEXT("Item_SplitMail"), 1, 2, 100.f) }),
+	};
+	Rules.Salvage.bSalvage = true;
+	return Rules;
+}
+
+FDADungeonGarrisonRules FDADungeonGarrisonRules::RootrotWarren()
+{
+	using namespace DADungeonGarrisonPrivate;
+	const TCHAR* const Wretch = TEXT("Enemy_Rootrot_Wretch");
+	const TCHAR* const Husk = TEXT("Enemy_Rootrot_Husk");
+	const TCHAR* const Cur = TEXT("Enemy_Rootrot_Cur");
+	const TCHAR* const Runner = TEXT("Enemy_Rootrot_Runner");
+	const TCHAR* const Rejoined = TEXT("Enemy_Rootrot_Rejoined");
+	const TCHAR* const Knot = TEXT("Boss_GraftKnot");
+	const TCHAR* const Core = TEXT("Item_RootrotCore");
+
+	FDADungeonGarrisonRules Rules;
+	Rules.Packs = {
+		MakePack(TEXT("Driven out"), EDADungeonPackPlace::Chambers, 3, 0, 0, { MakeCount(Wretch, 2, 4) }),
+		MakePack(TEXT("Curs"), EDADungeonPackPlace::Chambers, 2, 0, 0, { MakeCount(Cur, 2, 4) }),
+		MakePack(TEXT("Creeping roots"), EDADungeonPackPlace::Crypts, 3, 0, 0, { MakeCount(Runner, 2, 3) }),
+		MakePack(TEXT("Taken"), EDADungeonPackPlace::Crypts, 2, 0, 1, { MakeCount(Husk, 1, 2), MakeCount(Wretch, 1, 2) }),
+		MakePack(TEXT("Rejoined"), EDADungeonPackPlace::Anywhere, 2, 9, 2, { MakeCount(Rejoined, 1, 1), MakeCount(Runner, 0, 1) }),
+	};
+	Rules.Boss.Boss = Knot;
+	Rules.Boss.Retinue = { MakeCount(Runner, 2, 2) };
+	Rules.Boss.RisingMessage = LOCTEXT("KnotRising", "The roots in the walls draw tight, all of them, all at once.");
+	Rules.Boss.Waves = { MakeWave(60.f, { MakeCount(Cur, 2, 3) }), MakeWave(30.f, { MakeCount(Wretch, 2, 3) }) };
+	Rules.Loot = {
+		MakeLoot(NAME_None, { MakeDrop(Core, 1, 1, 2.f) }),
+		MakeLoot(Husk, { MakeDrop(Core, 1, 1, 6.f) }),
+		MakeLoot(Rejoined, { MakeDrop(Core, 1, 1, 15.f) }),
+		MakeLoot(Knot, { MakeDrop(Core, 1, 2, 100.f) }),
+	};
+	Rules.bCoin = false;
+	Rules.Salvage.bSalvage = true;
+	Rules.Salvage.ChanceScale = 1.f;
+	return Rules;
+}
+
+FName FDADungeonSalvage::For(const UDAItemDefinition& Gear) const
+{
+	if (!bSalvage)
+	{
+		return NAME_None;
+	}
+	if (Gear.bIsWeapon)
+	{
+		return Weapons;
+	}
+	switch (Gear.ArmourClass)
+	{
+	case EDAArmourClass::Mail:
+	case EDAArmourClass::Plate:
+		return MetalArmour;
+	case EDAArmourClass::Leather:
+		return LeatherArmour;
+	default:
+		return NAME_None;
+	}
+}
+
+bool FDADungeonSalvage::Convert(FDALootEntry& Entry, const UDAItemDefinition& Gear) const
+{
+	const FName Id = For(Gear);
+	if (Id.IsNone())
+	{
+		return false;
+	}
+	Entry.Item = FDAItemAmount(Id, Entry.Item.Count);
+	Entry.ChanceBasisPoints = FMath::Clamp(FMath::RoundToInt32(Entry.ChanceBasisPoints * FMath::Max(0.f, ChanceScale)), 0, 10000);
+	return true;
 }
 
 int32 FDADungeonGarrisonPlanner::FindBossRoom(const FDADungeonLayout& Layout)

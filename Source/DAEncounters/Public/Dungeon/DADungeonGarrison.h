@@ -101,7 +101,7 @@ private:
 	bool IsAnyPlayerInside() const;
 	void TellPlayersInside(const FText& Message) const;
 
-	/** Takes finished gear out of a table, with a warning. */
+	/** Turns finished gear in a table into salvage, or takes it out with a warning if Rules.Salvage is off. */
 	void StripGear(FDALootTable& Table, FName Enemy) const;
 
 	struct FResident

@@ -187,6 +187,36 @@ namespace DADungeonPlannerPrivate
 	};
 }
 
+FDADungeonRules FDADungeonRules::BanditHideout()
+{
+	FDADungeonRules Rules;
+	Rules.MainRooms = 5;
+	Rules.SideRooms = 3;
+	Rules.StairFlights = 0;
+	Rules.MaxCorridor = 2;
+	Rules.MinRoomSize = 3;
+	Rules.MaxRoomSize = 5;
+	Rules.BossRoomSize = 6;
+	Rules.MaxSideRoomSize = 3;
+	Rules.CryptChance = 60;
+	return Rules;
+}
+
+FDADungeonRules FDADungeonRules::RootrotWarren()
+{
+	FDADungeonRules Rules;
+	Rules.MainRooms = 7;
+	Rules.SideRooms = 4;
+	Rules.StairFlights = 3;
+	Rules.MaxCorridor = 4;
+	Rules.MinRoomSize = 2;
+	Rules.MaxRoomSize = 4;
+	Rules.BossRoomSize = 6;
+	Rules.MaxSideRoomSize = 3;
+	Rules.CryptChance = 40;
+	return Rules;
+}
+
 FDADungeonLayout FDADungeonPlanner::Plan(int32 Seed, const FDADungeonRules& Rules)
 {
 	return DADungeonPlannerPrivate::FPlanner(Seed, Rules).Run();

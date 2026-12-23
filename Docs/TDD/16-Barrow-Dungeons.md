@@ -1,5 +1,7 @@
 # Barrow Dungeons
 
+Bandit hideouts and Rootrot warrens are built on the same parts: see [16-Hideouts-and-Warrens](16-Hideouts-and-Warrens.md).
+
 Status: the kit, a placeable dungeon and a small generator are built; the gate, the enemies, the boss and its lockout are unbuilt. No chests yet.
 
 ## What it is

@@ -8,6 +8,7 @@
 #include "Engine/DeveloperSettings.h"
 #include "DADungeonSettings.generated.h"
 
+class UMaterialInterface;
 class UStaticMesh;
 
 USTRUCT(BlueprintType)
@@ -18,9 +19,24 @@ struct DAENCOUNTERS_API FDADungeonMesh
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
 	EDADungeonPiece Piece = EDADungeonPiece::Floor;
 
-	/** Must have the size, pivot and facing written down in FDADungeonKit. */
+	/** Must have the size, pivot and facing written down in FDADungeonKit, or be brought to them by Fit. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
 	TSoftObjectPtr<UStaticMesh> Mesh;
+
+	/** Moves, turns and scales the mesh to the size and pivot the kit expects. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
+	FTransform Fit;
+
+	/** On every part of the mesh instead of its own materials. Empty = its own. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
+	TSoftObjectPtr<UMaterialInterface> Material;
+
+	/**
+	 * On = players bump into plain boxes of the size the kit expects, whatever collision the mesh has, and the server does not need
+	 * the mesh. Off = the mesh's own collision.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon")
+	bool bBoxCollision = false;
 };
 
 /** Project Settings > Game > DarkAge Dungeons. Server and clients must have the same meshes: both build the collision. */
@@ -34,7 +50,8 @@ public:
 
 	virtual FName GetCategoryName() const override { return TEXT("Game"); }
 
-	const TSoftObjectPtr<UStaticMesh>* FindMesh(EDADungeonPiece Piece) const;
+	/** A kit's own mesh for a piece, or else the barrow's. Null if neither has one. */
+	const FDADungeonMesh* FindMesh(EDADungeonPiece Piece, EDADungeonKitType Kit = EDADungeonKitType::Barrow) const;
 
 	/** The override for this dungeon if there is one, or else Lockout. */
 	const FDADungeonLockoutRules& GetLockoutRules(FName DungeonId) const;
@@ -42,6 +59,14 @@ public:
 	/** The barrow kit. A piece whose mesh is missing is drawn as grey boxes of the same size. */
 	UPROPERTY(Config, EditAnywhere, Category = "Barrow Kit", meta = (TitleProperty = "Piece"))
 	TArray<FDADungeonMesh> BarrowMeshes;
+
+	/** Bandit hideouts. Pieces not listed use the barrow kit. */
+	UPROPERTY(Config, EditAnywhere, Category = "Bandit Hideout Kit", meta = (TitleProperty = "Piece"))
+	TArray<FDADungeonMesh> HideoutMeshes;
+
+	/** Rootrot warrens. Pieces not listed use the barrow kit. */
+	UPROPERTY(Config, EditAnywhere, Category = "Rootrot Warren Kit", meta = (TitleProperty = "Piece"))
+	TArray<FDADungeonMesh> WarrenMeshes;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Torches")
 	FLinearColor TorchColor = FLinearColor(1.f, 0.5f, 0.18f);
