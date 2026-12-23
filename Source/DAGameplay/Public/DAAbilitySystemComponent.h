@@ -6,6 +6,7 @@
 #include "AbilitySystemComponent.h"
 #include "DAAbilitySystemComponent.generated.h"
 
+class UDAGA_Dodge;
 class UGameplayAbility;
 class UGameplayEffect;
 struct FDACombatTuningSettings;
@@ -81,6 +82,13 @@ public:
 
 	/** Server only. Fired by FDACombatHits when an execution lands; the owner's character does the dying. */
 	FDAOnExecuted OnExecuted;
+
+	/** Seconds until this fighter can dodge again. Meant for the owning client's HUD and the server; 0 anywhere else. */
+	float GetDodgeCooldownRemaining() const;
+
+	/** Cosmetic: lets everyone but the dodger, who predicted it, hear a dodge. DodgeClass says which tuning it uses. */
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastDodged(TSubclassOf<UDAGA_Dodge> DodgeClass);
 
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 

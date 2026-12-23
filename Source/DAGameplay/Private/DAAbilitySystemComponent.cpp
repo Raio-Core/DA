@@ -1,12 +1,14 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DAAbilitySystemComponent.h"
+#include "Abilities/DAGA_Dodge.h"
 #include "Abilities/DAGameplayAbility.h"
 #include "Combat/DACombatTuning.h"
 #include "DAAttributeSet.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
 #include "Engine/World.h"
+#include "GameFramework/Pawn.h"
 #include "Stamina/DAStaminaRules.h"
 #include "TimerManager.h"
 
@@ -120,6 +122,27 @@ void UDAAbilitySystemComponent::AbilityInputReleased(const FGameplayTag& InputTa
 					Instance->GetCurrentActivationInfo().GetActivationPredictionKey());
 			}
 		}
+	}
+}
+
+float UDAAbilitySystemComponent::GetDodgeCooldownRemaining() const
+{
+	for (const FGameplayAbilitySpec& Spec : GetActivatableAbilities())
+	{
+		if (const UDAGA_Dodge* Dodge = Cast<UDAGA_Dodge>(Spec.GetPrimaryInstance()))
+		{
+			return Dodge->GetDodgeCooldownRemaining();
+		}
+	}
+	return 0.f;
+}
+
+void UDAAbilitySystemComponent::MulticastDodged_Implementation(TSubclassOf<UDAGA_Dodge> DodgeClass)
+{
+	const APawn* Dodger = Cast<APawn>(GetAvatarActor());
+	if (DodgeClass && Dodger && !Dodger->IsLocallyControlled())
+	{
+		GetDefault<UDAGA_Dodge>(DodgeClass)->PlayDodgeSound(Dodger);
 	}
 }
 

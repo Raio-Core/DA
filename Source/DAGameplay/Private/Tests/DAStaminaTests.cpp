@@ -10,6 +10,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Abilities/DAGA_Dodge.h"
+#include "Combat/DACombatTuning.h"
 #include "Abilities/DAGA_MeleeAttack.h"
 #include "DAAttributeSet.h"
 #include "DAGameplayTags.h"
@@ -153,6 +154,47 @@ bool FDAStaminaDodgeTagsTest::RunTest(const FString& Parameters)
 	const UDAGA_Dodge* Dodge = GetDefault<UDAGA_Dodge>();
 	TestTrue(TEXT("Dodge is bound to Input.Dodge"), Dodge->InputTag == DAGameplayTags::Input_Dodge);
 	TestTrue(TEXT("Dodge has the Ability.Dodge tag"), Dodge->GetAssetTags().HasTagExact(DAGameplayTags::Ability_Dodge));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaDodgePlanTest, "DA.Gameplay.Stamina.Dodge.Plan", DAStaminaTests::TestFlags)
+bool FDAStaminaDodgePlanTest::RunTest(const FString& Parameters)
+{
+	FDACombatTuningSettings Tuning;
+	const FDADodgePlan Light = FDACombatRules::ComputeDodge(EDAArmourClass::None, Tuning);
+	TestEqual(TEXT("Rolls for 0.4 s"), Light.DurationSeconds, 0.4f);
+	TestEqual(TEXT("0.2 s of it untouchable"), Light.InvulnerabilityEnd - Light.InvulnerabilityStart, 0.2f);
+	TestEqual(TEXT("Costs 25 stamina"), Light.StaminaCost, 25.f);
+	TestEqual(TEXT("0.8 s between dodges"), Light.CooldownSeconds, 0.8f);
+	TestEqual(TEXT("Goes the full distance"), Light.Distance, Tuning.DodgeDistance);
+
+	Tuning.DodgeArmourScales.Plate.Distance = 0.5f;
+	Tuning.DodgeArmourScales.Plate.InvulnerabilitySeconds = 0.5f;
+	Tuning.DodgeArmourScales.Plate.CooldownSeconds = 2.f;
+	const FDADodgePlan Plate = FDACombatRules::ComputeDodge(EDAArmourClass::Plate, Tuning);
+	TestEqual(TEXT("Armour shortens the roll"), Plate.Distance, Tuning.DodgeDistance * 0.5f);
+	TestEqual(TEXT("and the window"), Plate.InvulnerabilityEnd, 0.1f);
+	TestEqual(TEXT("and stretches the cooldown"), Plate.CooldownSeconds, 1.6f);
+
+	Tuning.DodgeInvulnerabilityStartSeconds = 0.3f;
+	TestEqual(TEXT("The window never outlasts the roll"),
+		FDACombatRules::ComputeDodge(EDAArmourClass::None, Tuning).InvulnerabilityEnd, 0.4f);
+	Tuning.DodgeInvulnerabilitySeconds = 0.f;
+	TestFalse(TEXT("No window at all"), FDACombatRules::ComputeDodge(EDAArmourClass::None, Tuning).HasInvulnerability());
+	Tuning.bDodgeCooldownStartsAfterRoll = true;
+	TestEqual(TEXT("Cooldown counted from the end of the roll"),
+		FDACombatRules::ComputeDodge(EDAArmourClass::None, Tuning).CooldownSeconds, 1.2f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStaminaDodgeCooldownTest, "DA.Gameplay.Stamina.Dodge.Cooldown", DAStaminaTests::TestFlags)
+bool FDAStaminaDodgeCooldownTest::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("Never dodged"), FDACombatRules::ComputeCooldownRemaining(5.0, -1.0e9, 0.8f), 0.f);
+	TestEqual(TEXT("Just dodged"), FDACombatRules::ComputeCooldownRemaining(5.0, 5.0, 0.8f), 0.8f);
+	TestEqual(TEXT("Halfway"), FDACombatRules::ComputeCooldownRemaining(5.5, 5.0, 0.8f), 0.3f);
+	TestEqual(TEXT("Over"), FDACombatRules::ComputeCooldownRemaining(6.0, 5.0, 0.8f), 0.f);
+	TestEqual(TEXT("The clock began again"), FDACombatRules::ComputeCooldownRemaining(1.0, 500.0, 0.8f), 0.f);
 	return true;
 }
 

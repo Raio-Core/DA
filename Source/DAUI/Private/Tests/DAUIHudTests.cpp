@@ -36,6 +36,8 @@ bool FDAUIHudDodgeTest::RunTest(const FString& Parameters)
 	using EDodgeState = DAUIHudLogic::EDodgeState;
 	TestTrue(TEXT("idle"), DAUIHudLogic::ResolveDodgeState(false, false) == EDodgeState::Ready);
 	TestTrue(TEXT("start-up or recovery"), DAUIHudLogic::ResolveDodgeState(false, true) == EDodgeState::Dodging);
+	TestTrue(TEXT("waiting for the next one"), DAUIHudLogic::ResolveDodgeState(false, false, 0.3f) == EDodgeState::Cooldown);
+	TestTrue(TEXT("the roll shows before its cooldown"), DAUIHudLogic::ResolveDodgeState(false, true, 0.6f) == EDodgeState::Dodging);
 	TestTrue(TEXT("i-frames"), DAUIHudLogic::ResolveDodgeState(true, true) == EDodgeState::Invulnerable);
 	TestTrue(TEXT("i-frames win even if the dodging tag lags"), DAUIHudLogic::ResolveDodgeState(true, false) == EDodgeState::Invulnerable);
 	return true;

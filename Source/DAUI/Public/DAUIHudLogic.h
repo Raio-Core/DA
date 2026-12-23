@@ -14,16 +14,18 @@ namespace DAUIHudLogic
 
 	enum class EDodgeState : uint8
 	{
-		/** Not dodging. */
+		/** Not dodging, and free to. */
 		Ready,
 		/** Mid-dodge but the invulnerability window is not open (start-up or recovery). */
 		Dodging,
 		/** The invulnerability window is open: hits do nothing. */
 		Invulnerable,
+		/** The roll is over but the next one has to wait. */
+		Cooldown,
 	};
 
-	/** Invulnerable wins over Dodging, which wins over Ready. */
-	DAUI_API EDodgeState ResolveDodgeState(bool bInvulnerable, bool bDodging);
+	/** Invulnerable wins over Dodging, which wins over Cooldown, which wins over Ready. */
+	DAUI_API EDodgeState ResolveDodgeState(bool bInvulnerable, bool bDodging, float CooldownRemaining = 0.f);
 
 	enum class ECombatStatus : uint8
 	{

@@ -205,21 +205,42 @@ float FDACombatRules::GetArmourMoveSpeedMultiplier(EDAArmourClass Armour)
 	}
 }
 
-float FDACombatRules::GetArmourDodgeStaminaMultiplier(EDAArmourClass Armour)
+const FDADodgeScale& FDADodgeArmourScales::Get(EDAArmourClass Armour) const
 {
 	switch (Armour)
 	{
-	case EDAArmourClass::None:
-		return 0.90f;
 	case EDAArmourClass::Cloth:
-		return 0.90f;
+		return Cloth;
 	case EDAArmourClass::Leather:
-		return 1.00f;
+		return Leather;
 	case EDAArmourClass::Mail:
-		return 1.20f;
+		return Mail;
 	case EDAArmourClass::Plate:
-		return 1.35f;
+		return Plate;
 	default:
-		return 1.00f;
+		return Unarmoured;
 	}
+}
+
+FDADodgePlan FDACombatRules::ComputeDodge(EDAArmourClass Armour, const FDACombatTuningSettings& Tuning)
+{
+	const FDADodgeScale& Scale = Tuning.DodgeArmourScales.Get(Armour);
+	FDADodgePlan Plan;
+	Plan.Distance = FMath::Max(0.f, Tuning.DodgeDistance * Scale.Distance);
+	Plan.DurationSeconds = FMath::Max(0.05f, Tuning.DodgeDurationSeconds);
+	Plan.InvulnerabilityStart = FMath::Clamp(Tuning.DodgeInvulnerabilityStartSeconds, 0.f, Plan.DurationSeconds);
+	Plan.InvulnerabilityEnd = FMath::Clamp(
+		Plan.InvulnerabilityStart + FMath::Max(0.f, Tuning.DodgeInvulnerabilitySeconds * Scale.InvulnerabilitySeconds),
+		Plan.InvulnerabilityStart, Plan.DurationSeconds);
+	Plan.StaminaCost = FMath::Max(0.f, Tuning.DodgeStaminaCost * Scale.StaminaCost);
+	Plan.CooldownSeconds = FMath::Max(0.f, Tuning.DodgeCooldownSeconds * Scale.CooldownSeconds)
+		+ (Tuning.bDodgeCooldownStartsAfterRoll ? Plan.DurationSeconds : 0.f);
+	return Plan;
+}
+
+float FDACombatRules::ComputeCooldownRemaining(double Now, double StartTime, float CooldownSeconds)
+{
+	const double Elapsed = Now - StartTime;
+	// A start in the future means the clock began again (a new map): nothing to wait for.
+	return Elapsed < 0.0 ? 0.f : static_cast<float>(FMath::Max(0.0, CooldownSeconds - Elapsed));
 }

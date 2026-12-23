@@ -13,13 +13,17 @@ namespace DAUIHudLogic
 		return FMath::Clamp(Current / Max, 0.f, 1.f);
 	}
 
-	EDodgeState ResolveDodgeState(bool bInvulnerable, bool bDodging)
+	EDodgeState ResolveDodgeState(bool bInvulnerable, bool bDodging, float CooldownRemaining)
 	{
 		if (bInvulnerable)
 		{
 			return EDodgeState::Invulnerable;
 		}
-		return bDodging ? EDodgeState::Dodging : EDodgeState::Ready;
+		if (bDodging)
+		{
+			return EDodgeState::Dodging;
+		}
+		return CooldownRemaining > 0.f ? EDodgeState::Cooldown : EDodgeState::Ready;
 	}
 
 	ECombatStatus ResolveCombatStatus(
