@@ -124,9 +124,9 @@ float FDAForensics::PrecisionFromSkill(int32 SkillLevel, float BasePrecision)
 	{
 		return Base;
 	}
-	// Level 1 reads a little worse than an untrained eye would guess; level 100 reads almost everything.
+	// Training never makes a reader worse than an untrained eye; level 100 reads everything.
 	const float Trained = FMath::Clamp(static_cast<float>(SkillLevel) / 100.f, 0.f, 1.f);
-	return FMath::Clamp(0.25f + 0.75f * Trained, 0.f, 1.f);
+	return FMath::Lerp(Base, 1.f, Trained);
 }
 
 EDAForensicWound FDAForensics::WoundFromWeapon(const FDAWeaponStats& Weapon)
@@ -297,7 +297,8 @@ uint64 FDAForensics::MakeSeed(int64 RecordId, int64 InspectorKey)
 float FDAForensics::Roll(uint64 Seed, uint32 Salt)
 {
 	const uint64 Mixed = DAForensicsPrivate::SplitMix(Seed ^ (static_cast<uint64>(Salt) << 32 | Salt));
-	return static_cast<float>(static_cast<double>(Mixed >> 11) / static_cast<double>(1ull << 53));
+	// 24 bits, exactly what a float holds: more would let the top values round up to 1.
+	return static_cast<float>(Mixed >> 40) / static_cast<float>(1u << 24);
 }
 
 FText FDAForensics::Describe(const FDADeathRecord& Record, double WorldNow, float Precision, uint64 Seed, const FDAForensicRules& Rules)

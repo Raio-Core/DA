@@ -156,7 +156,7 @@ private:
 /** Turning records into words. Pure and deterministic: the same inputs always give the same text. */
 struct DAGAMEPLAY_API FDAForensics
 {
-	/** Precision 0..1 from a skill level (1..100). A level of 0 or less gives BasePrecision. */
+	/** Precision 0..1 from a skill level (1..100): rises evenly from BasePrecision to 1, so training never hurts. */
 	static float PrecisionFromSkill(int32 SkillLevel, float BasePrecision);
 
 	/** The wound a weapon leaves. */
