@@ -134,6 +134,9 @@ When a player logs in, their record (staged first, then file) is checked (key, c
 - A player whose record can't be loaded is **blocked**: they can't trade and are never saved, so the good data on disk
   is not overwritten. A second login with the same ID while the first is still on is blocked too.
 - A new player starts with whatever the components give them.
+- On a listen server and in Play In Editor the host logs in before the world begins play, when most systems have not
+  registered their sections yet. The host waits (`TDALoginGate`) and is loaded once every subsystem and actor has begun
+  play, so they load exactly as a player on a dedicated server does. Until then they can't trade and are not saved.
 
 ## When it saves
 
@@ -162,7 +165,8 @@ Saves->RegisterWorldSection(TEXT("NpcSimulation"), 1, Capture, Apply);
 
 - A section carries its own version; the handler migrates its own old versions.
 - A section with no handler (code removed, or not loaded yet) is carried through saves unchanged.
-- A handler registered after load still gets its saved data.
+- A world handler registered after load still gets its saved data. A player handler does not: register it in `Initialize`
+  or `OnWorldBeginPlay`, before any player is loaded.
 - If applying a section fails, the saved bytes are kept and win over the next capture, so nothing is overwritten.
 
 NPC traders already use stable IDs (`FDATraderId::Npc`), and their market orders and claims are saved with the
@@ -201,6 +205,7 @@ system that can tear writes, fail the replace or corrupt what was written.
 | `Core.CheckpointRoundTrip` | Markets, players and sections survive a restart; revisions rise; unbalanced markets are not written. |
 | `Core.CrashRecovery` | A crash between checkpoint and player file is repaired; damaged copies fall back or block. |
 | `Core.RefusesUnsafeStart` | Missing checkpoint with newer player files, newer-build checkpoint (untouched), newer-build player, temp copy recovery. |
+| `Host.WaitsForWorld` | Early logins wait, load once in order when the world begins play, and are forgotten if they leave. |
 | `Core.FailedSaveLosesNothing` | A failed checkpoint keeps the old one and the staged player; a relog sees the staged record. |
 
 ```

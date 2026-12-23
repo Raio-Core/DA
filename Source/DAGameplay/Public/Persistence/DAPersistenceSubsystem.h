@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Persistence/DALoginGate.h"
 #include "Persistence/DASaveRecords.h"
 #include "DAPersistenceSubsystem.generated.h"
 
@@ -90,6 +91,10 @@ public:
 	/** Writes a checkpoint now. False if saving is not running or the write failed (the previous save stays). */
 	bool SaveNow(const FString& Reason);
 
+	/**
+	 * Adds a system's own data to each player's save. Register in Initialize or OnWorldBeginPlay: players are loaded
+	 * once the world has begun play, and a section registered after a player loaded is not applied to them.
+	 */
 	void RegisterPlayerSection(FName SectionId, uint32 Version, FPlayerSectionWriter Writer, FPlayerSectionReader Reader);
 	void RegisterWorldSection(FName SectionId, uint32 Version, FWorldSectionWriter Writer, FWorldSectionReader Reader);
 
@@ -131,15 +136,18 @@ private:
 	bool IsSavingEnabledForWorld() const;
 	FString GetSaveDirectory() const;
 
-	/** Reads the saved world and opens the markets. Runs once, from world begin play or the first login. */
+	/** Reads the saved world and opens the markets. Runs once, from world begin play or the first player load. */
 	void EnsureStarted();
 
 	void HandlePostLogin(AGameModeBase* GameMode, APlayerController* NewPlayer);
+	/** Every subsystem and actor has begun play, so all sections are registered: loads whoever logged in before that. */
+	void HandleWorldBegunPlay();
 	void HandleLogout(AGameModeBase* GameMode, AController* Exiting);
 	void HandleWorldBeginTearDown(UWorld* InWorld);
 	void HandleEnginePreExit();
 	void HandleAutosave();
 
+	void LoadPlayerIfStarted(APlayerState& PlayerState);
 	void LoadPlayer(APlayerState& PlayerState);
 	bool CapturePlayer(const FTrackedPlayer& Tracked, FDAPlayerSaveRecord& OutRecord) const;
 	FTrackedPlayer* FindTracked(const APlayerState* PlayerState);
@@ -158,6 +166,8 @@ private:
 	TSharedPtr<FDAPersistenceCore> Core;
 
 	TArray<FTrackedPlayer> Players;
+	/** Players who logged in before the world began play (the host), waiting to be loaded. */
+	TDALoginGate<TWeakObjectPtr<APlayerState>> LoginGate;
 
 	/** Saved markets not imported (region gone, or failed its checks). Written back unchanged. */
 	TMap<FName, FDAMarketSaveRecord> CarriedMarkets;
@@ -175,4 +185,5 @@ private:
 	FDelegateHandle LogoutHandle;
 	FDelegateHandle TearDownHandle;
 	FDelegateHandle PreExitHandle;
+	FDelegateHandle WorldBegunPlayHandle;
 };

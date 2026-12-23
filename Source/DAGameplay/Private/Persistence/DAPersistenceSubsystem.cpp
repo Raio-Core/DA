@@ -141,6 +141,10 @@ void UDAPersistenceSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	LogoutHandle = FGameModeEvents::GameModeLogoutEvent.AddUObject(this, &ThisClass::HandleLogout);
 	TearDownHandle = FWorldDelegates::OnWorldBeginTearDown.AddUObject(this, &ThisClass::HandleWorldBeginTearDown);
 	PreExitHandle = FCoreDelegates::OnEnginePreExit.AddUObject(this, &ThisClass::HandleEnginePreExit);
+	if (UWorld* World = GetWorld())
+	{
+		WorldBegunPlayHandle = World->OnWorldBeginPlay.AddUObject(this, &ThisClass::HandleWorldBegunPlay);
+	}
 }
 
 void UDAPersistenceSubsystem::OnWorldBeginPlay(UWorld& InWorld)
@@ -184,6 +188,7 @@ void UDAPersistenceSubsystem::Deinitialize()
 
 	if (UWorld* World = GetWorld())
 	{
+		World->OnWorldBeginPlay.Remove(WorldBegunPlayHandle);
 		World->GetTimerManager().ClearTimer(AutosaveTimer);
 		World->GetTimerManager().ClearTimer(PendingCheckpointTimer);
 	}
@@ -300,10 +305,32 @@ void UDAPersistenceSubsystem::HandlePostLogin(AGameModeBase* GameMode, APlayerCo
 	{
 		return;
 	}
+	if (LoginGate.Hold(NewPlayer->PlayerState.Get()))
+	{
+		// A listen-server or Play In Editor host. Loading now would find most sections unregistered and carry the host's
+		// skills, quests and discoveries along unread. Until HandleWorldBegunPlay they can't trade and are not saved.
+		return;
+	}
+	LoadPlayerIfStarted(*NewPlayer->PlayerState);
+}
+
+void UDAPersistenceSubsystem::HandleWorldBegunPlay()
+{
+	for (const TWeakObjectPtr<APlayerState>& Waiting : LoginGate.Open())
+	{
+		if (APlayerState* PlayerState = Waiting.Get())
+		{
+			LoadPlayerIfStarted(*PlayerState);
+		}
+	}
+}
+
+void UDAPersistenceSubsystem::LoadPlayerIfStarted(APlayerState& PlayerState)
+{
 	EnsureStarted();
 	if (State == EDAPersistenceState::Running || State == EDAPersistenceState::Blocked)
 	{
-		LoadPlayer(*NewPlayer->PlayerState);
+		LoadPlayer(PlayerState);
 	}
 }
 
@@ -453,6 +480,7 @@ void UDAPersistenceSubsystem::HandleLogout(AGameModeBase* GameMode, AController*
 	{
 		return;
 	}
+	LoginGate.Forget(Exiting->PlayerState.Get());
 	const int32 Index = Players.IndexOfByPredicate([PlayerState = Exiting->PlayerState](const FTrackedPlayer& Tracked) { return Tracked.PlayerState.Get() == PlayerState; });
 	if (Index == INDEX_NONE)
 	{
