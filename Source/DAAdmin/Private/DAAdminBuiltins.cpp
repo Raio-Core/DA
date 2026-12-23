@@ -66,6 +66,12 @@ namespace DAAdminBuiltins
 			OutError = TEXT("No game state yet.");
 			return nullptr;
 		}
+		// Every name contains the empty string, so a missing name would match whoever happens to be online.
+		if (Name.TrimStartAndEnd().IsEmpty())
+		{
+			OutError = TEXT("Name a player.");
+			return nullptr;
+		}
 		APlayerController* Partial = nullptr;
 		int32 PartialCount = 0;
 		for (APlayerState* PS : GameState->PlayerArray)

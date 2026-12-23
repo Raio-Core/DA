@@ -209,6 +209,11 @@ void UDAAdminComponent::SetRole(EDAAdminRole NewRole)
 		SetMoveMode(EDAAdminMoveMode::Walk);
 		SetSpeedMultiplier(1.f);
 	}
+	// Overlays are fed only to staff; a demoted player would otherwise keep the last labels drawn forever.
+	if (!IsStaff() && OverlayFlags != 0)
+	{
+		SetOverlayFlags(0);
+	}
 
 	if (bChanged)
 	{
