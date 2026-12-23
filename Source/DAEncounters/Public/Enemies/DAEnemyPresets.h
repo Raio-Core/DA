@@ -32,10 +32,13 @@ class UDASpawnTable;
  *   Enemy_Rootrot_*         the Rootrot's beasts, root-touched people and the severed roots themselves (faction Rootrot)
  *   Enemy_Outlaw_<Power>    one outlaw kind per power, e.g. Enemy_Outlaw_EmberCrown, the Hearthcrown poacher
  *   Enemy_Deserter_<Power>  one deserter kind per power, e.g. Enemy_Deserter_LastWard, a Ward crossbowman who ran
+ *   Enemy_Barrow_Warrior    skeletal warrior: mailed, slow, a heavy overhead (faction Undead)
+ *   Enemy_Barrow_Ghoul      crypt ghoul: fast and fragile, pounces (faction Undead)
  *   Boss_GraftKnot          the Knot at the Graft-Stone: severed runs grown back together (Rootrot)
  *   Boss_SealEater          the Seal-Eater, a Coinsworn captain who broke his contract
  *   Boss_PyreWarden         the Pyre-Warden, an Ashen Bell zealot who burns fields standing
  *   Boss_HillReturned       the One the Hills Gave Back, a root-taken Barrow chieftain
+ *   Boss_BarrowWight        the Barrow-Wight, a king from before the old order, in the last chamber of a barrow dungeon
  * Every boss drops a trophy item that exists as a DAItem code preset (DAItemPresets), so it drops before any asset does.
  */
 namespace DAEnemyPresets
@@ -48,6 +51,9 @@ namespace DAEnemyPresets
 
 	/** Outlaws and deserters of every power fight as this faction; OriginFaction says which power they came from. */
 	DAENCOUNTERS_API extern const FName OutlawFaction;
+
+	/** The dead that walk: old skeletons and everything in the barrows. */
+	DAENCOUNTERS_API extern const FName UndeadFaction;
 
 	DAENCOUNTERS_API TArray<FName> GetAllIds();
 
@@ -79,6 +85,9 @@ namespace DAEnemyPresets
 
 	/** Every Rootrot preset (beasts, root-touched, roots), not counting bosses. */
 	DAENCOUNTERS_API TArray<FName> GetRootrotIds();
+
+	/** The dead of the barrow dungeons, not counting the boss. */
+	DAENCOUNTERS_API TArray<FName> GetBarrowIds();
 
 	/** The outlaw and the deserter preset of one power, outlaw first. Empty for an unknown faction. */
 	DAENCOUNTERS_API TArray<FName> GetOutlawIds(FName OriginFaction);

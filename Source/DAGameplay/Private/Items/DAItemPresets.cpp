@@ -99,12 +99,17 @@ namespace DAItemPresetsPrivate
 			{TEXT("Item_GraftingKnife"), TEXT("Root-Reeve's Grafting Knife"), TEXT("Ironhold steel, hooked at the tip, made to bite living root. It bites other things as well."), 1, 0.8f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Dagger},
 			{TEXT("Item_RootHook"), TEXT("Root-Cutter's Hook"), TEXT("A long-hafted iron hook for dragging roots out from a safe distance. Keeps men at that distance too."), 1, 3.f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Spear},
 
+			// ---- The barrows (dropped by the dead in barrow dungeons) ----
+			{TEXT("Item_BarrowAlloy"), TEXT("Barrow Alloy"), TEXT("A shard of dark metal no living smith can name, cold even in the forge. A little of it changes the whole blade."), 10, 0.8f, {Item_Material, Item_Material_Metal, Item_Material_Catalyst}},
+			{TEXT("Item_GhoulTalon"), TEXT("Ghoul Talon"), TEXT("Long as a finger and harder than horn. Ground fine and worked into a binding, it holds where glue will not."), 10, 0.1f, {Item_Material, Item_Material_Animal, Item_Material_Catalyst}},
+
 			// ---- Boss trophies (one per boss; always drops) ----
 			{TEXT("Item_WarlordBanner"), TEXT("The Hollow Warlord's Banner"), TEXT("A ragged war-banner of a muster that ended a century ago, taken from the Hollow Warlord's camp. Any hall will pay to hang it."), 1, 4.f, {Item_Trophy}},
 			{TEXT("Item_GraftHeartwood"), TEXT("Graft-Knot Heartwood"), TEXT("Root-wood from where two severed runs grew back together at a graft-stone. Iron-hard and cold in summer. The Order pays to see it burned; others pay more not to."), 5, 3.f, {Item_Trophy, Item_Material, Item_Material_Rootrot}},
 			{TEXT("Item_CompanySeal"), TEXT("The Seal-Eater's Broken Seal"), TEXT("Half of a Coinsworn company seal, bitten clean through. Every hiring fair has a price posted for it."), 1, 0.2f, {Item_Trophy}},
 			{TEXT("Item_PyreBell"), TEXT("Cracked Pyre-Bell"), TEXT("A hand-bell blackened by a hundred burnings. The Order of the Ashen Bell will want it back, and will not say why."), 1, 1.5f, {Item_Trophy}},
 			{TEXT("Item_RootBoundTorc"), TEXT("Root-Bound Torc"), TEXT("A Barrow chieftain's silver torc, grown through with pale root. His clan will pay the blood-price to bury it."), 1, 1.f, {Item_Trophy}},
+			{TEXT("Item_WightCrown"), TEXT("Crown of the Barrow-Wight"), TEXT("A plain iron ring, worn thin on the inside. No one who has held it wants to put it on. The Order wants it back under stone; collectors want it more."), 1, 1.f, {Item_Trophy}},
 
 			// ---- Healing, Shields & Tier II Combat Gear ----
 			{TEXT("Item_Bandage"), TEXT("Linen Bandage"), TEXT("Clean cloth bound over a wound. Mends flesh slowly when out of combat."), 10, 0.2f, {Item_Material}},

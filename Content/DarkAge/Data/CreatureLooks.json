@@ -2160,6 +2160,163 @@
       ]
     },
     {
+      "Id": "Enemy_Barrow_Warrior",
+      "Looks": [
+        {
+          "Weight": 2,
+          "Mesh": "/Game/SKnight_modular/Skeleton/mesh/SK_Skeleton_base.SK_Skeleton_base",
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SWORD_005.SWORD_005", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.1], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/SKnight_modular/Showcase/animations/Anim_Idle.Anim_Idle"
+          ],
+          "WalkAnim": "/Game/SKnight_modular/Showcase/animations/Anim_walk.Anim_walk",
+          "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Jog_F_IPC.MOB1_Jog_F_IPC",
+          "WalkAnimSpeed": 120,
+          "RunAnimSpeed": 320,
+          "AttackAnims": {
+            "*": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Gut_Shot.Deaths_Gut_Shot",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 2,
+          "Mesh": "/Game/SKnight_modular/Skeleton_Knight_07/mesh/SK_SKnight_07_full.SK_SKnight_07_full",
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SWORD_005.SWORD_005", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.1], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/SKnight_modular/Showcase/animations/Anim_Idle.Anim_Idle"
+          ],
+          "WalkAnim": "/Game/SKnight_modular/Showcase/animations/Anim_walk.Anim_walk",
+          "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Jog_F_IPC.MOB1_Jog_F_IPC",
+          "WalkAnimSpeed": 120,
+          "RunAnimSpeed": 320,
+          "AttackAnims": {
+            "*": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Dazed.Deaths_Hit_Dazed",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/SKnight_modular/Skeleton_Knight_02/mesh/SK_SKnigh_02_full.SK_SKnigh_02_full",
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SWORD_005.SWORD_005", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.1], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/SKnight_modular/Showcase/animations/Anim_Idle.Anim_Idle"
+          ],
+          "WalkAnim": "/Game/SKnight_modular/Showcase/animations/Anim_walk.Anim_walk",
+          "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Jog_F_IPC.MOB1_Jog_F_IPC",
+          "WalkAnimSpeed": 120,
+          "RunAnimSpeed": 320,
+          "AttackAnims": {
+            "*": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Mid_Right.Deaths_Hit_Mid_Right",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        },
+        {
+          "Weight": 1,
+          "Mesh": "/Game/SKnight_modular/Skeleton_Knight_06/mesh/SK_SKnight_full_06.SK_SKnight_full_06",
+          "Props": [
+            { "Mesh": "/Game/WeaponsPack02/mesh/SWORD_005.SWORD_005", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.1], "Location": [-9, 3, 0], "Rotation": [0, 0, 0] }
+          ],
+          "IdleAnims": [
+            "/Game/SKnight_modular/Showcase/animations/Anim_Idle.Anim_Idle"
+          ],
+          "WalkAnim": "/Game/SKnight_modular/Showcase/animations/Anim_walk.Anim_walk",
+          "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Jog_F_IPC.MOB1_Jog_F_IPC",
+          "WalkAnimSpeed": 120,
+          "RunAnimSpeed": 320,
+          "AttackAnims": {
+            "*": "/Game/FlexibleCombatSystem/Animations/OneHandShield/AxeAndShield_Attack_A.AxeAndShield_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Left_Chest_Head.Deaths_Hit_Left_Chest_Head",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Enemy_Barrow_Ghoul",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Mesh": "/Game/YI_NPC/Meshes/Draugr_M01_Soldier01/Whole/SK_Draugr_M01_Soldier01_Compiled.SK_Draugr_M01_Soldier01_Compiled",
+          "Props": [],
+          "IdleAnims": [
+            "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Idle_v2_IPC.MOB1_Stand_Relaxed_Idle_v2_IPC",
+            "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Stand_Relaxed_Fgt_v1_IPC.MOB1_Stand_Relaxed_Fgt_v1_IPC"
+          ],
+          "WalkAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Walk_F_IPC.MOB1_Walk_F_IPC",
+          "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Jog_F_IPC.MOB1_Jog_F_IPC",
+          "WalkAnimSpeed": 160,
+          "RunAnimSpeed": 320,
+          "AttackAnims": {
+            "Rake": "/Game/FlexibleCombatSystem/Animations/Fists/Fists_Attack_A.Fists_Attack_A",
+            "Pounce": "/Game/FlexibleCombatSystem/Animations/Fists/Fists_Attack_C.Fists_Attack_C"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Dazed.Deaths_Hit_Dazed",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 900,
+          "Braking": 1000,
+          "TurnRate": 360
+        }
+      ]
+    },
+    {
+      "Id": "Boss_BarrowWight",
+      "Looks": [
+        {
+          "Weight": 1,
+          "Mesh": "/Game/YI_NPC/Meshes/Draugr_M01_Knight02/Whole/SK_Draugr_M01_Knight02_Compiled.SK_Draugr_M01_Knight02_Compiled",
+          "Props": [
+            { "Mesh": "/Game/DarkMedieval/Meshes/SM_Sword02.SM_Sword02", "Socket": "hand_r", "Grip": [0.5, 0.5, 0.16], "Location": [-9, 3, 0], "Rotation": [0, 0, 0], "Scale": 1.1 }
+          ],
+          "IdleAnims": [
+            "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Idle.2H_Idle"
+          ],
+          "WalkAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Walk_F_IPC.MOB1_Walk_F_IPC",
+          "RunAnim": "/Game/MCO_Mocap_Basics/Animation/Mobility_Pro/In_Place/MOB1_Jog_F_IPC.MOB1_Jog_F_IPC",
+          "WalkAnimSpeed": 160,
+          "RunAnimSpeed": 320,
+          "AttackAnims": {
+            "Grave Cleave": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A",
+            "Ground Slam": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_C.2H_Attack_C",
+            "Cold Grasp": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_D.2H_Attack_D",
+            "Barrow Wail": "/Game/FlexibleCombatSystem/Animations/TwoHanded/2H_Attack_A.2H_Attack_A"
+          },
+          "DeathAnim": "/Game/Deaths/Animation/Root_Motion/Deaths_Hit_Slow_Bleedout.Deaths_Hit_Slow_Bleedout",
+          "MeshHeight": -90,
+          "MeshYaw": -90,
+          "Acceleration": 700,
+          "Braking": 800,
+          "TurnRate": 240,
+          "Scale": 1.35
+        }
+      ]
+    },
+    {
       "Id": "Enemy_Rootrot_Runner",
       "Looks": [
         {

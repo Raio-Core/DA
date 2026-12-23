@@ -33,6 +33,8 @@ enum class EDAInteractResult : uint8
 	TooFrequent,
 	/** The player's skill is too low for this. */
 	NotSkilled,
+	/** The target said no and has told the player why itself. */
+	Refused,
 };
 
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))

@@ -1,12 +1,12 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Enemies/DAEnemySpawnRegion.h"
-#include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
 #include "DAEncounters.h"
 #include "Enemies/DAEnemyCharacter.h"
 #include "Enemies/DAEnemyDefinition.h"
 #include "Enemies/DAEnemyPresets.h"
+#include "Enemies/DAEnemySpawning.h"
 #include "Engine/World.h"
 #include "Loot/DADeathDrop.h"
 #include "Enemies/DASpawnRegionSubsystem.h"
@@ -202,46 +202,24 @@ void ADAEnemySpawnRegion::SpawnSlot(int32 SlotIndex)
 	}
 	FSlotState& State = Slots[SlotIndex];
 	const FName EnemyId = State.Slot.EnemyId;
-	const UDAEnemyDefinition* Definition = DAEnemyPresets::FindDefinition(EnemyId);
+	const UDAEnemyDefinition* Definition = FDAEnemySpawning::FindUsable(EnemyId);
 	if (!Definition)
 	{
-		UE_LOG(LogDAEncounters, Error, TEXT("%s: enemy definition '%s' not found; slot %d stays empty"), *GetName(), *EnemyId.ToString(), SlotIndex);
-		return;
-	}
-	const FString Problem = Definition->Validate();
-	if (!Problem.IsEmpty())
-	{
-		UE_LOG(LogDAEncounters, Error, TEXT("%s: enemy '%s' is not valid (%s); not spawned"), *GetName(), *EnemyId.ToString(), *Problem);
+		UE_LOG(LogDAEncounters, Warning, TEXT("%s: slot %d ('%s') stays empty"), *GetName(), SlotIndex, *EnemyId.ToString());
 		return;
 	}
 	// Keep the definition alive for as long as the region exists; enemies refer to it.
 	LoadedDefinitions.AddUnique(const_cast<UDAEnemyDefinition*>(Definition));
 
-	UClass* ActorClass = Definition->ActorClass.IsNull() ? nullptr : Definition->ActorClass.LoadSynchronous();
-	if (!ActorClass)
-	{
-		ActorClass = ADAEnemyCharacter::StaticClass();
-	}
-
 	FVector Location;
 	FindGround(State.Slot.Offset, Location);
-	if (const ACharacter* Default = Cast<ACharacter>(ActorClass->GetDefaultObject()))
-	{
-		Location.Z += Default->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-	}
-
-	const FTransform SpawnTransform(FRotator(0.f, State.Slot.YawDegrees, 0.f), Location);
-	ADAEnemyCharacter* Enemy = GetWorld()->SpawnActorDeferred<ADAEnemyCharacter>(ActorClass, SpawnTransform, this, nullptr,
-		ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+	FDADropRandom SeedSource(MakeSeed(SlotIndex, State.Spawns));
+	ADAEnemyCharacter* Enemy = FDAEnemySpawning::Spawn(*GetWorld(), *Definition, Location, State.Slot.YawDegrees, RegionName, SeedSource.Next(), this,
+		[this](ADAEnemyCharacter& Spawned) { Spawned.OnDiedNative.AddUObject(this, &ADAEnemySpawnRegion::HandleEnemyDied); });
 	if (!Enemy)
 	{
-		UE_LOG(LogDAEncounters, Error, TEXT("%s: could not spawn '%s'"), *GetName(), *EnemyId.ToString());
 		return;
 	}
-	FDADropRandom SeedSource(MakeSeed(SlotIndex, State.Spawns));
-	Enemy->InitFromDefinition(Definition, RegionName, Location, SeedSource.Next());
-	Enemy->OnDiedNative.AddUObject(this, &ADAEnemySpawnRegion::HandleEnemyDied);
-	Enemy->FinishSpawning(SpawnTransform);
 
 	State.Enemy = Enemy;
 	++State.Spawns;

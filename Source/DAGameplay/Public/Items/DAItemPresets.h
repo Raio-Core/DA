@@ -24,6 +24,9 @@ class UDARecipeDefinition;
  *   Seasoned       Item_BlackOakLog/Plank, Item_DeepOre, Item_FineSteelIngot, Item_Moonwort, Item_OakTannedLeather and their goods
  *   Master         Item_BarrowYewLog, Item_YewStave, Item_PaleOre, Item_PaleIngot, Item_Mandrake, Item_BoiledLeather and their goods
  *                  (both tiers need a skill level to gather or make; see "Harder work for practised hands" in 14-Skills.md)
+ *   Catalysts      Item_BarrowAlloy, Item_GhoulTalon (rare, from the dead in barrow dungeons)
+ *   Trophies       Item_WarlordBanner, Item_GraftHeartwood, Item_CompanySeal, Item_PyreBell, Item_RootBoundTorc,
+ *                  Item_WightCrown (one per boss)
  *   Recipes        cooking, salting, tanning (also salt-tanning grey-veined hides), sawing, smelting, fletching, and one recipe per weapon and armour
  */
 namespace DAItemPresets
