@@ -12,7 +12,12 @@ namespace DAQuestPremiseHelpers
 {
 	FString KindToToken(EDAQuestKind Kind)
 	{
-		return Kind == EDAQuestKind::Deliver ? TEXT("Deliver") : TEXT("Hunt");
+		switch (Kind)
+		{
+		case EDAQuestKind::Deliver: return TEXT("Deliver");
+		case EDAQuestKind::Escort: return TEXT("Escort");
+		default: return TEXT("Hunt");
+		}
 	}
 
 	FString ReasonToToken(EDAQuestReason Reason)
@@ -23,6 +28,8 @@ namespace DAQuestPremiseHelpers
 		case EDAQuestReason::Safety: return TEXT("Safety");
 		case EDAQuestReason::Grievance: return TEXT("Grievance");
 		case EDAQuestReason::Work: return TEXT("Work");
+		case EDAQuestReason::Kin: return TEXT("Kin");
+		case EDAQuestReason::Refuge: return TEXT("Refuge");
 		default: return TEXT("None");
 		}
 	}

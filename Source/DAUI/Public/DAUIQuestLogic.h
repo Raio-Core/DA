@@ -19,6 +19,27 @@ namespace DAUIQuestLogic
 	/** What went wrong (or right) with a quest request, in a sentence. */
 	DAUI_API FText QuestResult(EDAQuestResult Result);
 
+	/** True for results that are good news (Ok, an escort setting off or arriving), for the colour of the message. */
+	DAUI_API bool IsGoodResult(EDAQuestResult Result);
+
+	/** True for results about walking an NPC. They can come at any time, so the HUD says them whatever screen is open. */
+	DAUI_API bool IsEscortResult(EDAQuestResult Result);
+
+	/** What to do next in an escort: "Talk to Edda to set off", "Lead Edda to the Great Marsh"... Empty for other quests. */
+	DAUI_API FText EscortStep(const FDAQuestView& Quest);
+
+	/** The escort the HUD should guide: one on the road first, else the first accepted one. Null if there is none to walk. */
+	DAUI_API const FDAQuestView* PickEscort(const TArray<FDAQuestView>& Quests);
+
+	/** Where the player should head: the destination while the NPC follows, else the NPC. NpcLocation is their body here, if any. */
+	DAUI_API FVector EscortTarget(const FDAQuestView& Quest, const FVector* NpcLocation);
+
+	/** Degrees clockwise from where the player looks (ViewYaw) to Target: 0 ahead, 90 right, -90 left. -180..180. */
+	DAUI_API float ArrowDegrees(const FVector& From, const FVector& Target, float ViewYaw);
+
+	/** "240 m", "1.3 km". */
+	DAUI_API FText Distance(double Centimetres);
+
 	/** What went wrong (or right) with a hire request, in a sentence. */
 	DAUI_API FText HireResult(EDAHireResult Result);
 

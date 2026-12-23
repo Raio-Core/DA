@@ -71,6 +71,22 @@ FDADialogueTemplates::FDADialogueTemplates()
 		TEXT("Clear out {Count} of the {Enemies} near {Region}: {Reward} coin."),
 		TEXT("The roads around {Region} won't stay open with {Enemies} prowling. Cull {Count} for {Reward} coin.")
 	};
+	AskEscortVisit = {
+		TEXT("I mean to visit {Kin} in {Destination}, but I won't walk that road alone. See me there and I'll pay {Reward} coin."),
+		TEXT("Are you headed towards {Destination}? {Kin} is expecting me. {Reward} coin if you walk with me.")
+	};
+	AskEscortRefuge = {
+		TEXT("I can't stay here another night. Get me to {Kin} in {Destination} and {Reward} coin is yours."),
+		TEXT("I'm leaving for good. {Kin} will take me in at {Destination}, if I live to reach it. {Reward} coin to see me there.")
+	};
+	EscortSettingOff = {
+		TEXT("Lead on. I'll keep close behind you."),
+		TEXT("I'm ready. Don't get too far ahead of me.")
+	};
+	EscortOnTheRoad = {
+		TEXT("Let's keep moving. I don't like standing still out here."),
+		TEXT("I'm still with you. Which way now?")
+	};
 }
 
 FString FDADialogueBuilder::Render(const FString& Template, const TMap<FString, FString>& Tokens)
@@ -248,6 +264,17 @@ void FDADialogueBuilder::Build(const FDADialogueContext& Context, const FDADialo
 	const bool bNight = Hour < 6.0 || Hour >= 21.0;
 	AddLine(EDADialogueTopic::Greeting, Pick(bNight ? T.GreetingNight : T.GreetingDay, Random));
 
+	// On the road with the listener there is one thing on their mind.
+	if (Context.EscortTalk != EDAEscortTalk::None)
+	{
+		const FString Words = Pick(Context.EscortTalk == EDAEscortTalk::SettingOff ? T.EscortSettingOff : T.EscortOnTheRoad, Random);
+		if (!Words.IsEmpty())
+		{
+			AddLine(EDADialogueTopic::Greeting, Words);
+		}
+		return;
+	}
+
 	// 2. What they believe about the listener themselves: the most salient accusation, the most salient thanks.
 	const FDANpcMemory* Accuse = nullptr;
 	const FDANpcMemory* Thank = nullptr;
@@ -336,8 +363,16 @@ void FDADialogueBuilder::Build(const FDADialogueContext& Context, const FDADialo
 		TMap<FString, FString> Tokens;
 		Tokens.Add(TEXT("Region"), RegionText(Quest.Region));
 		Tokens.Add(TEXT("Reward"), FString::Printf(TEXT("%lld"), Quest.RewardCoins));
-		if (Quest.Kind == EDAQuestKind::Deliver)
+		const TArray<FString>* Ask = &T.AskHunt;
+		if (Quest.Kind == EDAQuestKind::Escort)
 		{
+			Ask = Quest.Reason == EDAQuestReason::Refuge ? &T.AskEscortRefuge : &T.AskEscortVisit;
+			Tokens.Add(TEXT("Kin"), PersonText(Context, FDAPersonRef::FromNpc(Quest.DestinationNpc), true));
+			Tokens.Add(TEXT("Destination"), RegionText(Quest.DestinationRegion));
+		}
+		else if (Quest.Kind == EDAQuestKind::Deliver)
+		{
+			Ask = &T.AskDeliver;
 			Tokens.Add(TEXT("Count"), FString::FromInt(Quest.ItemCount));
 			Tokens.Add(TEXT("Item"), Context.ItemName ? Context.ItemName(Quest.ItemId) : Quest.ItemId.ToString());
 		}
@@ -351,7 +386,7 @@ void FDADialogueBuilder::Build(const FDADialogueContext& Context, const FDADialo
 			Tokens.Add(TEXT("Count"), FString::FromInt(Quest.KillsRequired));
 			Tokens.Add(TEXT("Enemies"), FString::Join(Names, TEXT(", ")));
 		}
-		AddLine(EDADialogueTopic::Quest, Capitalize(Render(Pick(Quest.Kind == EDAQuestKind::Deliver ? T.AskDeliver : T.AskHunt, Random), Tokens)), Quest.SourceFactId);
+		AddLine(EDADialogueTopic::Quest, Capitalize(Render(Pick(*Ask, Random), Tokens)), Quest.SourceFactId);
 		Out.OfferedQuestIds.Add(Quest.QuestId);
 	}
 }

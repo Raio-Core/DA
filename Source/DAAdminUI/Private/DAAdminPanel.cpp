@@ -1,6 +1,8 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DAAdminPanel.h"
+#include "Styling/CoreStyle.h"
+#include "Styling/SlateTypes.h"
 
 #include "Blueprint/WidgetTree.h"
 #include "Components/Border.h"
@@ -128,12 +130,21 @@ UDAAdminCommandButton* UDAAdminPanel::MakeButton(const FString& Label, const FSt
 	return Button;
 }
 
+/** Text boxes come with the engine's large default font; match them to the rest of the panel (hint text included). */
+static void DAAdminStyleField(UEditableTextBox& Field)
+{
+	FEditableTextBoxStyle Style = Field.GetWidgetStyle();
+	Style.SetFont(FCoreStyle::GetDefaultFontStyle("Regular", FMath::Max(6, GetDefault<UDAAdminSettings>()->PanelFontSize)));
+	Field.SetWidgetStyle(Style);
+}
+
 UWidget* UDAAdminPanel::MakeField(const FString& Hint, float Width, TObjectPtr<UEditableTextBox>& OutField)
 {
 	USizeBox* Box = WidgetTree->ConstructWidget<USizeBox>(USizeBox::StaticClass());
 	Box->SetWidthOverride(Width);
 	OutField = WidgetTree->ConstructWidget<UEditableTextBox>(UEditableTextBox::StaticClass());
 	OutField->SetHintText(FText::FromString(Hint));
+	DAAdminStyleField(*OutField);
 	Box->AddChild(OutField);
 	return Box;
 }
@@ -377,6 +388,7 @@ void UDAAdminPanel::Build()
 	UHorizontalBox* CommandRow = WidgetTree->ConstructWidget<UHorizontalBox>(UHorizontalBox::StaticClass());
 	CommandField = WidgetTree->ConstructWidget<UEditableTextBox>(UEditableTextBox::StaticClass());
 	CommandField->SetHintText(FText::FromString(TEXT("Command, e.g. weather storm 0.8 2h")));
+	DAAdminStyleField(*CommandField);
 	CommandField->OnTextCommitted.AddUniqueDynamic(this, &UDAAdminPanel::HandleCommandCommitted);
 	if (UHorizontalBoxSlot* FieldSlot = CommandRow->AddChildToHorizontalBox(CommandField))
 	{

@@ -64,3 +64,30 @@ int64 FDAQuestLogic::WorkReward(const FDAQuestRules& Rules, int32 Count, int64 U
 	const int64 WithPremium = Base * (100 + FMath::Max(0, Rules.WorkPremiumPercent)) / 100;
 	return FMath::Min<int64>(WithPremium, FMath::Max(0, Rules.MaxRewardCoins));
 }
+
+int64 FDAQuestLogic::EscortReward(const FDAQuestRules& Rules, float DistanceCm, bool bRefuge, FName DestinationRegion)
+{
+	const int64 Hundreds = static_cast<int64>(FMath::Max(0.f, DistanceCm) / 10000.f);
+	int64 Reward = FMath::Max(0, Rules.EscortRewardBase) + Hundreds * FMath::Max(0, Rules.EscortRewardPer100m);
+	if (bRefuge)
+	{
+		Reward += Reward * FMath::Max(0, Rules.RefugeBonusPercent) / 100;
+	}
+	double Multiplier = FMath::Max(0.f, bRefuge ? Rules.RefugePayoutMultiplier : Rules.VisitPayoutMultiplier);
+	if (const float* ByRegion = Rules.DestinationPayoutMultipliers.Find(DestinationRegion))
+	{
+		Multiplier *= FMath::Max(0.f, *ByRegion);
+	}
+	const double Cap = FMath::Max(0, Rules.MaxRewardCoins);
+	return FMath::RoundToInt64(FMath::Clamp(static_cast<double>(Reward) * Multiplier, 0.0, Cap));
+}
+
+int64 FDAQuestLogic::EscortAbandonPenalty(const FDAQuestRules& Rules, const FDAQuest& Quest)
+{
+	if (Quest.Kind != EDAQuestKind::Escort || Quest.Status != EDAQuestStatus::Active || Rules.EscortAbandonPenaltyPercent <= 0
+		|| (Rules.bPenaltyOnlyAfterSettingOff && !Quest.bEscortSetOff))
+	{
+		return 0;
+	}
+	return FMath::CeilToInt64(static_cast<double>(FMath::Max<int64>(0, Quest.RewardCoins)) * Rules.EscortAbandonPenaltyPercent / 100.0);
+}

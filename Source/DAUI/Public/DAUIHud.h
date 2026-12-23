@@ -14,6 +14,7 @@ class UDAUIWeatherWidget;
 class UProgressBar;
 class UTextBlock;
 class UVerticalBox;
+class UDAUIEscortMarker;
 
 /**
  * The always-on combat HUD: health (with shield), stamina, how much the carried shield can still take, mana when the character has any, a dodge indicator that
@@ -75,6 +76,8 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UDAUIPartyFrame> PartyFrame;
 	/** Cold, wet and warm signs beside the stamina bar, and frost on the screen edges. */
 	UPROPERTY(Transient) TObjectPtr<UDAUIWeatherWidget> WeatherSigns;
+	/** The next step of an escort, with an arrow to it. Hides itself when there is none. */
+	UPROPERTY(Transient) TObjectPtr<UDAUIEscortMarker> EscortMarker;
 
 	float ToastTimeRemaining = 0.f;
 	float SecondsSinceTrackerUpdate = 1000.f;

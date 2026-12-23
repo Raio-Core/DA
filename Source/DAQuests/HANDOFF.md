@@ -28,6 +28,31 @@ Test: `DA.Quests.Subsystem.GiverDeathEndsOnlyUnfinishedQuests`.
 `ADASimulationNpc` (DASimulation) is the stand-in actor; interacting fires `OnTalkNative`, which this module answers with dialogue.
 Bodies are on by default (Project Settings > DarkAge Simulation > NPC Bodies); see `DASimulationNpcProxySubsystem.h`.
 
-Later: more subsystem turn-in tests (`FTestWorld` in DAQuestPersistenceTests.cpp is the fixture); escort quests (undesigned).
+Later: more subsystem turn-in tests (`FTestWorld` in DAQuestPersistenceTests.cpp is the fixture); more escort content (see below).
 Known gaps: the turn-in distance check (`TurnInRadiusCm`) is off by default; players are not keyed by a persistent character ID;
 a listen-server host logs in before saved sections are registered, so their quest log is kept in the save but not applied.
+
+## Escort quests (runtime on feature/escort-runtime, unbuilt)
+How one goes: an NPC offers it (`TryEscort` in the generator), the player accepts it from the talk window or the job board, talks to
+the NPC again to set off, leads the way, and is paid at the door.
+
+- **Start:** `HandleNpcTalk` calls `UDAQuestSubsystem::StartEscort`. Interacting with the body is already range-checked on the server, so
+  there is no client RPC for it. One escort per player, within `EscortStartRadiusCm`.
+- **Step timer:** runs `StepEscorts` every `EscortStepSeconds` while anyone is walking. `FDAEscortLogic::Step` decides; the body follows
+  the player's trail, waits past the leash, and stops following after `EscortGiveUpSeconds` (the quest stays; talk to them again).
+  The player's view is rebuilt only when the stage or the 5% progress step changes.
+- **Arrival:** `CompleteEscort` pays through `TurnIn` from the reserved reward. With a full purse the quest waits in the log as
+  ReadyToTurnIn. Refuge moves the NPC's home and region; a visitor stands at the door for `VisitStaySeconds`.
+- **Giving up:** `EscortAbandonPenaltyPercent` of the reward goes from the player to the NPC once they have set off.
+- **Ends quietly:** giver dead, expired (not while walking, `bUnderwayNeverExpires`), the player logs out (the quest is saved, the walk is not).
+- **UI:** `UDAUIEscortMarker` (HUD, top centre: arrow, next step, distance), tracker, quest log, toasts. Words in `DAUIQuestLogic`.
+- **Settings:** Project Settings > DarkAge Quests > Rules > Escort (switch, payout multipliers, penalty, timer, distances, speeds) and
+  DarkAge UI > HUD > Escort.
+- **Save format 3** adds whether the escort has set off. Versions 1 and 2 still load.
+
+No settlement gives its founders family links, so nobody in the game world has kin in another region yet. Until something creates them,
+`bVisitsWithoutKin` lets NPCs visit someone of their own faction in the nearest other region. Refuge needs real kin, so it won't appear.
+
+Gaps: the arrow points straight at the destination, not along the road; enemies are not sent after the traveller; a visitor walks home on
+their own once nobody is near (their body is respawned at home); the escort has no marker on the map or minimap.
+Tests: `DA.Quests.Escort.*`, `DA.Quests.Saving.EscortsAndVersionOne`, `DA.UI.Escort.*`.

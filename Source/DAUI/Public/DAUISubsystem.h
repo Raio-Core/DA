@@ -95,6 +95,10 @@ private:
 	UFUNCTION()
 	void HandleDialogue(const FDADialogueResult& Dialogue);
 
+	/** Escort news (they follow, they lost you, they arrived) as a HUD toast, whatever screen is open. */
+	UFUNCTION()
+	void HandleQuestResult(int64 QuestId, EDAQuestResult Result);
+
 	/** A job board answer: hand it to the job board screen and open it. */
 	UFUNCTION()
 	void HandleBoard(FName Region, const TArray<FDAQuestView>& Offers);

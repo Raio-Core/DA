@@ -31,6 +31,7 @@
 #include "Items/DAItemDefinition.h"
 #include "Persistence/DAPersistenceSubsystem.h"
 #include "SimulationNpc/DASimulationNpc.h"
+#include "SimulationNpc/DASimulationNpcProxySubsystem.h"
 #include "TimerManager.h"
 
 namespace
@@ -204,7 +205,9 @@ void UDAQuestSubsystem::Deinitialize()
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(RefreshTimer);
+		World->GetTimerManager().ClearTimer(EscortTimer);
 	}
+	Escorts.Reset();
 	FGameModeEvents::OnGameModePostLoginEvent().Remove(PostLoginHandle);
 	ADAEnemyCharacter::OnEnemyKilledNative.Remove(KilledHandle);
 	ADASimulationNpc::OnTalkNative.Remove(TalkHandle);
@@ -298,7 +301,8 @@ void UDAQuestSubsystem::CollectBusyGivers(TSet<FDANpcId>& OutGivers) const
 
 /**
  * True while the world still needs this quest done. Unfinished quests end with their giver. Hunts otherwise stay until they
- * expire, and a delivery also stops being needed once the giver has been fed or supplied.
+ * expire, a delivery also stops being needed once the giver has been fed or supplied, and an escort once the person they
+ * are going to has died (unless they are already on the road, see bUnderwayNeverExpires).
  */
 bool UDAQuestSubsystem::IsStillNeeded(const FDAQuest& Quest) const
 {
@@ -318,9 +322,22 @@ bool UDAQuestSubsystem::IsStillNeeded(const FDAQuest& Quest) const
 	{
 		return false;
 	}
+	if (Quest.Kind == EDAQuestKind::Escort && GetRules().bUnderwayNeverExpires && FindEscort(Quest.QuestId))
+	{
+		return true;
+	}
 	if (FDAQuestLogic::IsExpired(Quest, Sim->GetSimTimeSeconds()))
 	{
 		return false;
+	}
+	if (Quest.Kind == EDAQuestKind::Escort)
+	{
+		if (Quest.Status == EDAQuestStatus::Offered && !GetRules().bEscorts)
+		{
+			return false; // Escorts were switched off: take the offer down. Accepted ones may still be finished.
+		}
+		const FDANpcRecord* Host = Sim->GetSimulation().FindNpc(Quest.DestinationNpc);
+		return Host && Host->IsAlive();
 	}
 	if (Quest.Kind != EDAQuestKind::Deliver)
 	{
@@ -332,6 +349,30 @@ bool UDAQuestSubsystem::IsStillNeeded(const FDAQuest& Quest) const
 		return Npc->Inventory.CountItem(Quest.ItemId) < Quest.ItemCount;
 	}
 	return Npc->Needs.Hunger < GetRules().HungerQuestBelow;
+}
+
+bool UDAQuestSubsystem::DropUnneededQuests(UDAQuestComponent& Component)
+{
+	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	if (!Sim)
+	{
+		return false;
+	}
+	bool bChanged = false;
+	TArray<FDAQuest>& Active = Component.GetServerQuests();
+	for (int32 Index = Active.Num() - 1; Index >= 0; --Index)
+	{
+		if (!IsStillNeeded(Active[Index]))
+		{
+			const bool bExpired = FDAQuestLogic::IsExpired(Active[Index], Sim->GetSimTimeSeconds());
+			Component.SendResult(Active[Index].QuestId, bExpired ? EDAQuestResult::Expired : EDAQuestResult::GiverUnavailable);
+			StopEscort(Active[Index].QuestId);
+			RefundEscrow(Active[Index]);
+			Active.RemoveAt(Index);
+			bChanged = true;
+		}
+	}
+	return bChanged;
 }
 
 void UDAQuestSubsystem::Refresh()
@@ -359,20 +400,7 @@ void UDAQuestSubsystem::Refresh()
 			{
 				continue;
 			}
-			bool bChanged = false;
-			TArray<FDAQuest>& Active = Component->GetServerQuests();
-			for (int32 Index = Active.Num() - 1; Index >= 0; --Index)
-			{
-				if (!IsStillNeeded(Active[Index]))
-				{
-					const bool bExpired = FDAQuestLogic::IsExpired(Active[Index], Sim->GetSimTimeSeconds());
-					Component->SendResult(Active[Index].QuestId, bExpired ? EDAQuestResult::Expired : EDAQuestResult::GiverUnavailable);
-					RefundEscrow(Active[Index]);
-					Active.RemoveAt(Index);
-					bChanged = true;
-				}
-			}
-			if (bChanged)
+			if (DropUnneededQuests(*Component))
 			{
 				RebuildView(*Component);
 			}
@@ -493,9 +521,9 @@ EDAQuestResult UDAQuestSubsystem::Accept(ADAPlayerState* Player, int64 QuestId)
 	Taken.Status = EDAQuestStatus::Active;
 	Taken.Progress = 0;
 	Component->GetServerQuests().Add(Taken);
-	if (Taken.Kind == EDAQuestKind::Deliver)
+	if (Taken.Kind != EDAQuestKind::Hunt)
 	{
-		// One delivery per need: it leaves the board. Hunts stay up for other players.
+		// One delivery per need, and one guide per traveller: it leaves the board. Hunts stay up for other players.
 		Boards[Region].RemoveAll([QuestId](const FDAQuest& Quest) { return Quest.QuestId == QuestId; });
 	}
 	RebuildView(*Component);
@@ -509,7 +537,16 @@ EDAQuestResult UDAQuestSubsystem::Abandon(ADAPlayerState* Player, int64 QuestId)
 	{
 		return EDAQuestResult::UnknownQuest;
 	}
-	RefundEscrow(*Component->FindServerQuest(QuestId));
+	const FDAQuest GivenUp = *Component->FindServerQuest(QuestId);
+	StopEscort(QuestId);
+	RefundEscrow(GivenUp);
+	// Leaving someone on the road costs coin, paid to them. Never more than the player carries; nothing if they can't take it.
+	UDAWalletComponent* Wallet = Player->GetWalletComponent();
+	const int64 Penalty = Wallet ? FMath::Min(FDAQuestLogic::EscortAbandonPenalty(GetRules(), GivenUp), Wallet->GetCoins()) : 0;
+	if (Penalty > 0 && Purse.IsValid() && Wallet->RemoveCoins(Penalty) && !Purse->Give(GivenUp.Giver, Penalty))
+	{
+		Wallet->AddCoins(Penalty);
+	}
 	Component->GetServerQuests().RemoveAll([QuestId](const FDAQuest& Quest) { return Quest.QuestId == QuestId; });
 	RebuildView(*Component);
 	return EDAQuestResult::Ok;
@@ -550,9 +587,10 @@ EDAQuestResult UDAQuestSubsystem::TurnIn(ADAPlayerState* Player, int64 QuestId)
 	{
 		return EDAQuestResult::GiverUnavailable;
 	}
-	// Optional: the player must be near the giver's home, dead or not. No pawn means not there.
+	// Optional: the player must be near the giver's home, dead or not. No pawn means not there. An escort ends at the
+	// other end of the road, so it never asks the player to walk back for the coin.
 	const float TurnInRadius = GetDefault<UDAQuestSettings>()->TurnInRadiusCm;
-	if (TurnInRadius > 0.f && Giver)
+	if (TurnInRadius > 0.f && Giver && Quest->Kind != EDAQuestKind::Escort)
 	{
 		const APawn* Pawn = Player->GetPawn();
 		if (!Pawn || FVector::DistSquared(Pawn->GetActorLocation(), Giver->HomeLocation) > FMath::Square(static_cast<double>(TurnInRadius)))
@@ -561,7 +599,7 @@ EDAQuestResult UDAQuestSubsystem::TurnIn(ADAPlayerState* Player, int64 QuestId)
 		}
 	}
 
-	if (Quest->Kind == EDAQuestKind::Hunt)
+	if (Quest->Kind != EDAQuestKind::Deliver)
 	{
 		if (Quest->Status != EDAQuestStatus::ReadyToTurnIn)
 		{
@@ -646,6 +684,210 @@ void UDAQuestSubsystem::HandleEnemyKilled(const FDAEnemyKillEvent& Event)
 	}
 }
 
+// ---- Escorts ----
+
+const FDAActiveEscort* UDAQuestSubsystem::FindEscort(int64 QuestId) const
+{
+	return Escorts.FindByPredicate([QuestId](const FDAActiveEscort& Escort) { return Escort.QuestId == QuestId; });
+}
+
+EDAQuestResult UDAQuestSubsystem::StartEscort(ADAPlayerState* Player, FDANpcId Npc)
+{
+	UDAQuestComponent* Component = Player ? Player->FindComponentByClass<UDAQuestComponent>() : nullptr;
+	if (!Component)
+	{
+		return EDAQuestResult::NoAuthority;
+	}
+	FDAQuest* Quest = Component->GetServerQuests().FindByPredicate([Npc](const FDAQuest& Q)
+	{
+		return Q.Kind == EDAQuestKind::Escort && Q.Giver == Npc && Q.Status == EDAQuestStatus::Active;
+	});
+	if (!Quest)
+	{
+		return EDAQuestResult::UnknownQuest;
+	}
+	if (FindEscort(Quest->QuestId))
+	{
+		return EDAQuestResult::AlreadyTaken;
+	}
+	// The next refresh takes a lapsed one out of the log; this covers the gap until then.
+	if (!IsStillNeeded(*Quest))
+	{
+		return EDAQuestResult::GiverUnavailable;
+	}
+	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	const FDANpcRecord* Record = Sim ? Sim->GetSimulation().FindNpc(Npc) : nullptr;
+	const UDASimulationNpcProxySubsystem* Bodies = UDASimulationNpcProxySubsystem::Get(this);
+	ADASimulationNpc* Body = Bodies ? Bodies->GetProxyActor(Npc) : nullptr;
+	const bool bLeadingSomeone = Escorts.ContainsByPredicate([Player](const FDAActiveEscort& Escort) { return Escort.Player.Get() == Player; });
+	if (!Record || !Body || Body->IsDead() || Body->IsEscorted() || bLeadingSomeone)
+	{
+		return EDAQuestResult::EscortUnavailable;
+	}
+	const FDAQuestRules& Rules = GetRules();
+	const APawn* Pawn = Player->GetPawn();
+	if (!Pawn || FVector::DistSquared(Pawn->GetActorLocation(), Body->GetActorLocation()) > FMath::Square(static_cast<double>(Rules.EscortStartRadiusCm)))
+	{
+		return EDAQuestResult::TooFarFromEscort;
+	}
+
+	Quest->bEscortSetOff = true;
+	Body->SetEscortedBy(Player);
+	FDAActiveEscort& Escort = Escorts.AddDefaulted_GetRef();
+	Escort.QuestId = Quest->QuestId;
+	Escort.Player = Player;
+	Escort.Body = Body;
+	Escort.RouteCm = FVector::Dist2D(Record->HomeLocation, Quest->DestinationLocation);
+	Escort.Percent = FDAEscortLogic::ProgressPercent(Escort.RouteCm, Body->GetActorLocation(), Quest->DestinationLocation);
+	Escort.StartedAt = GetWorld()->GetTimeSeconds();
+
+	FTimerManager& Timers = GetWorld()->GetTimerManager();
+	if (!Timers.IsTimerActive(EscortTimer))
+	{
+		const float Step = FMath::Max(0.05f, Rules.EscortStepSeconds);
+		Timers.SetTimer(EscortTimer, FTimerDelegate::CreateUObject(this, &UDAQuestSubsystem::StepEscorts, Step), Step, true);
+	}
+	RebuildView(*Component);
+	return EDAQuestResult::EscortStarted;
+}
+
+void UDAQuestSubsystem::StopEscort(int64 QuestId)
+{
+	const int32 Index = Escorts.IndexOfByPredicate([QuestId](const FDAActiveEscort& Escort) { return Escort.QuestId == QuestId; });
+	if (Index == INDEX_NONE)
+	{
+		return;
+	}
+	ADASimulationNpc* Body = Escorts[Index].Body.Get();
+	Escorts.RemoveAt(Index);
+	if (Body)
+	{
+		Body->SetEscortedBy(nullptr);
+	}
+	if (Escorts.IsEmpty())
+	{
+		GetWorld()->GetTimerManager().ClearTimer(EscortTimer);
+	}
+}
+
+void UDAQuestSubsystem::StepEscorts(float DeltaSeconds)
+{
+	const FDAQuestRules& Rules = GetRules();
+	// By ID: an escort that ends leaves the list, and paying for it reaches other code.
+	TArray<int64> Ids;
+	for (const FDAActiveEscort& Escort : Escorts)
+	{
+		Ids.Add(Escort.QuestId);
+	}
+	for (const int64 QuestId : Ids)
+	{
+		FDAActiveEscort* Escort = Escorts.FindByPredicate([QuestId](const FDAActiveEscort& E) { return E.QuestId == QuestId; });
+		if (!Escort)
+		{
+			continue;
+		}
+		ADAPlayerState* Player = Escort->Player.Get();
+		UDAQuestComponent* Component = Player ? Player->FindComponentByClass<UDAQuestComponent>() : nullptr;
+		const FDAQuest* Quest = Component ? Component->FindServerQuest(QuestId) : nullptr;
+		if (!Quest)
+		{
+			StopEscort(QuestId); // The player left the game: the quest is in their save, the NPC goes home.
+			continue;
+		}
+
+		ADASimulationNpc* Body = Escort->Body.Get();
+		EDAEscortStep Step = EDAEscortStep::GaveUp; // No body, no walk.
+		FDAEscortMove Move;
+		if (Body && !Body->IsDead() && Body->IsEscorted())
+		{
+			const FVector NpcAt = Body->GetActorLocation();
+			// A player with no pawn (dead, respawning) counts as out of reach, so the NPC waits for them.
+			const APawn* Pawn = Player->GetPawn();
+			const FVector PlayerAt = Pawn ? Pawn->GetActorLocation() : NpcAt + FVector(Rules.EscortLeashCm + 100.0, 0.0, 0.0);
+			Step = FDAEscortLogic::Step(Escort->State, NpcAt, PlayerAt, Quest->DestinationLocation, DeltaSeconds, Rules, Move);
+		}
+
+		if (Step == EDAEscortStep::Arrived)
+		{
+			CompleteEscort(*Player, *Component, QuestId);
+			continue;
+		}
+		if (Step == EDAEscortStep::GaveUp)
+		{
+			StopEscort(QuestId);
+			// If they died on the road the quest is over; otherwise it stays, and talking to them starts it again.
+			DropUnneededQuests(*Component);
+			if (Component->FindServerQuest(QuestId))
+			{
+				Component->SendResult(QuestId, EDAQuestResult::EscortStopped);
+			}
+			RebuildView(*Component);
+			continue;
+		}
+
+		if (Move.bMove)
+		{
+			Body->EscortWalkTo(Move.Target, Move.Speed);
+		}
+		else
+		{
+			Body->EscortStand();
+		}
+		const EDAEscortStage Stage = Step == EDAEscortStep::Waiting ? EDAEscortStage::Waiting : EDAEscortStage::Following;
+		const int32 Percent = FDAEscortLogic::ProgressPercent(Escort->RouteCm, Body->GetActorLocation(), Quest->DestinationLocation);
+		if (Stage != Escort->Stage || Percent != Escort->Percent)
+		{
+			Escort->Stage = Stage;
+			Escort->Percent = Percent;
+			RebuildView(*Component);
+		}
+	}
+}
+
+void UDAQuestSubsystem::CompleteEscort(ADAPlayerState& Player, UDAQuestComponent& Component, int64 QuestId)
+{
+	FDAQuest* Quest = Component.FindServerQuest(QuestId);
+	const FDAActiveEscort* Escort = FindEscort(QuestId);
+	if (!Quest || !Escort)
+	{
+		return;
+	}
+	ADASimulationNpc* Body = Escort->Body.Get();
+	Quest->Status = EDAQuestStatus::ReadyToTurnIn;
+
+	const FDAQuestRules& Rules = GetRules();
+	if (Quest->Reason == EDAQuestReason::Refuge)
+	{
+		// They live here now.
+		UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+		if (FDANpcRecord* Record = Sim ? Sim->GetMutableLivingNpc(Quest->Giver) : nullptr)
+		{
+			Record->HomeRegion = Quest->DestinationRegion;
+			Record->HomeLocation = Quest->DestinationLocation;
+			Record->Needs.Safety = FMath::Max(Record->Needs.Safety, Rules.RefugeArrivalSafety);
+			if (Body)
+			{
+				Body->RefreshHome(*Record);
+			}
+		}
+	}
+	else if (Body)
+	{
+		Body->HoldErrands(Rules.VisitStaySeconds);
+	}
+	StopEscort(QuestId);
+
+	// The news first, while the log still holds the quest and its reward. Paid on the spot; with a full purse the reward
+	// waits in the log and the player turns it in later.
+	Component.SendResult(QuestId, EDAQuestResult::EscortArrived);
+	const EDAQuestResult Paid = TurnIn(&Player, QuestId);
+	if (Paid != EDAQuestResult::Ok)
+	{
+		Component.SendResult(QuestId, Paid);
+		RebuildView(Component);
+	}
+}
+
 // ---- Dialogue ----
 
 void UDAQuestSubsystem::HandleNpcTalk(ADAPlayerState& Player, FDANpcId Npc)
@@ -655,6 +897,16 @@ void UDAQuestSubsystem::HandleNpcTalk(ADAPlayerState& Player, FDANpcId Npc)
 	{
 		if (UDAQuestComponent* Component = EnsureComponent(&Player))
 		{
+			// Talking to someone the player has promised to walk is how they set off.
+			const EDAQuestResult Escort = StartEscort(&Player, Npc);
+			if (Escort != EDAQuestResult::UnknownQuest && Escort != EDAQuestResult::AlreadyTaken)
+			{
+				const FDAQuest* Quest = Component->GetServerQuests().FindByPredicate([Npc](const FDAQuest& Q)
+				{
+					return Q.Kind == EDAQuestKind::Escort && Q.Giver == Npc;
+				});
+				Component->SendResult(Quest ? Quest->QuestId : 0, Escort);
+			}
 			Component->RequestTalk(Npc);
 		}
 	}
@@ -680,6 +932,15 @@ bool UDAQuestSubsystem::BuildDialogue(const ADAPlayerState* Player, FDANpcId Npc
 			{
 				Context.Offers.Add(Quest);
 			}
+		}
+	}
+	for (const FDAActiveEscort& Escort : Escorts)
+	{
+		const ADASimulationNpc* Body = Escort.Body.Get();
+		if (Escort.Player.Get() == Player && Body && Body->GetNpcId() == Npc)
+		{
+			// The talk that set them off is answered in the same moment.
+			Context.EscortTalk = GetWorld()->GetTimeSeconds() - Escort.StartedAt < 0.5 ? EDAEscortTalk::SettingOff : EDAEscortTalk::OnTheRoad;
 		}
 	}
 	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
@@ -756,6 +1017,38 @@ FDAQuestView UDAQuestSubsystem::MakeView(const FDAQuest& Quest) const
 		}
 		View.Title = FString::Printf(TEXT("Food for %s"), *View.GiverName);
 		View.Description = FString::Printf(TEXT("%s%s is hungry and has nothing to eat. Bring %d x %s."), *Prefix, *View.GiverName, Quest.ItemCount, *ItemName);
+		return View;
+	}
+
+	if (Quest.Kind == EDAQuestKind::Escort)
+	{
+		const FDANpcRecord* Host = Sim ? Sim->GetSimulation().FindNpc(Quest.DestinationNpc) : nullptr;
+		const FString HostName = (Host && !Host->DisplayName.IsEmpty()) ? Host->DisplayName : TEXT("someone they know");
+		View.DestinationLocation = Quest.DestinationLocation;
+		View.DestinationName = Quest.DestinationRegion.IsNone() ? FString(TEXT("the next town")) : FDAWorldNames::Get().RegionName(Quest.DestinationRegion);
+		View.EscortedNpc = Quest.Giver;
+		View.AbandonPenalty = FDAQuestLogic::EscortAbandonPenalty(GetRules(), Quest);
+		const UDASimulationNpcProxySubsystem* Bodies = UDASimulationNpcProxySubsystem::Get(this);
+		const ADASimulationNpc* Body = Bodies ? Bodies->GetProxyActor(Quest.Giver) : nullptr;
+		View.EscortedLocation = Body ? Body->GetActorLocation() : (Giver ? Giver->HomeLocation : FVector::ZeroVector);
+		if (const FDAActiveEscort* Escort = FindEscort(Quest.QuestId))
+		{
+			View.EscortStage = Escort->Stage;
+			View.Progress = Escort->Percent;
+			View.Required = 100;
+		}
+		if (Quest.Reason == EDAQuestReason::Refuge)
+		{
+			View.Title = FString::Printf(TEXT("See %s safely to %s"), *View.GiverName, *View.DestinationName);
+			View.Description = FString::Printf(TEXT("%s no longer feels safe at home and is leaving for good, to live with %s in %s. Talk to them to set off, then lead the way and stay close."),
+				*View.GiverName, *HostName, *View.DestinationName);
+		}
+		else
+		{
+			View.Title = FString::Printf(TEXT("Walk %s to %s"), *View.GiverName, *View.DestinationName);
+			View.Description = FString::Printf(TEXT("%s wants to visit %s in %s but won't walk the road alone. Talk to them to set off, then lead the way and stay close."),
+				*View.GiverName, *HostName, *View.DestinationName);
+		}
 		return View;
 	}
 

@@ -20,6 +20,7 @@
 #include "DAUIRoot.h"
 #include "DAUIUserPrefs.h"
 #include "DAUISettingsPanel.h"
+#include "DAUIQuestLogic.h"
 #include "DAUIQuestPanel.h"
 #include "DAUIMarketPanel.h"
 #include "DAUIMapPanel.h"
@@ -92,6 +93,7 @@ void UDAUISubsystem::Deinitialize()
 	{
 		Quests->OnDialogueReceived.RemoveDynamic(this, &UDAUISubsystem::HandleDialogue);
 		Quests->OnBoardReceived.RemoveDynamic(this, &UDAUISubsystem::HandleBoard);
+		Quests->OnQuestResult.RemoveDynamic(this, &UDAUISubsystem::HandleQuestResult);
 	}
 	BoundQuests = nullptr;
 	BindStalls(nullptr);
@@ -146,6 +148,7 @@ void UDAUISubsystem::Tick(float DeltaTime)
 		{
 			Quests->OnDialogueReceived.RemoveDynamic(this, &UDAUISubsystem::HandleDialogue);
 			Quests->OnBoardReceived.RemoveDynamic(this, &UDAUISubsystem::HandleBoard);
+			Quests->OnQuestResult.RemoveDynamic(this, &UDAUISubsystem::HandleQuestResult);
 		}
 		BoundQuests = nullptr;
 		BindStalls(nullptr);
@@ -535,6 +538,15 @@ void UDAUISubsystem::HandleBoard(FName Region, const TArray<FDAQuestView>& Offer
 	Board->ReceiveBoard(Region, Offers);
 }
 
+void UDAUISubsystem::HandleQuestResult(int64 QuestId, EDAQuestResult Result)
+{
+	// A purse too full for the reward follows right after an arrival, and is the news that matters then.
+	if (Hud && (DAUIQuestLogic::IsEscortResult(Result) || Result == EDAQuestResult::CannotPayReward))
+	{
+		Hud->PushToast(DAUIQuestLogic::QuestResult(Result), 5.f);
+	}
+}
+
 void UDAUISubsystem::ToggleTab(int32 Index)
 {
 	if (!Root)
@@ -600,6 +612,7 @@ void UDAUISubsystem::BindQuests(APlayerController* PC)
 	{
 		Quests->OnDialogueReceived.AddUniqueDynamic(this, &UDAUISubsystem::HandleDialogue);
 		Quests->OnBoardReceived.AddUniqueDynamic(this, &UDAUISubsystem::HandleBoard);
+		Quests->OnQuestResult.AddUniqueDynamic(this, &UDAUISubsystem::HandleQuestResult);
 		BoundQuests = Quests;
 	}
 }

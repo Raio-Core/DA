@@ -78,6 +78,7 @@ void ADASimulationNpc::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ADASimulationNpc, LookSex);
 	DOREPLIFETIME(ADASimulationNpc, bCanTalk);
 	DOREPLIFETIME(ADASimulationNpc, bKeepsShop);
+	DOREPLIFETIME(ADASimulationNpc, EscortedBy);
 	DOREPLIFETIME(ADASimulationNpc, Errand);
 	DOREPLIFETIME(ADASimulationNpc, bAtSpot);
 	DOREPLIFETIME(ADASimulationNpc, bDead);
@@ -160,6 +161,10 @@ void ADASimulationNpc::Tick(float DeltaSeconds)
 		BeginDeath();
 		return;
 	}
+	if (bEscorted || GetWorld()->GetTimeSeconds() < ErrandsHeldUntil)
+	{
+		return; // The escort leads (or the visitor stands at the door); errands wait until it ends.
+	}
 	SecondsSinceErrandCheck += DeltaSeconds;
 	if (SecondsSinceErrandCheck >= ErrandCheckInterval)
 	{
@@ -181,7 +186,10 @@ void ADASimulationNpc::UpdateErrand(const FDANpcRecord& Record)
 
 	const EDANpcBodyErrand Wanted = FDANpcBodyErrands::Choose(Record.Action, Record.Activity, Now < MarketUntil);
 	if (Wanted != Errand)
+	const EDANpcBodyErrand Wanted = FDANpcBodyErrands::Choose(Record.Action, Now < MarketUntil);
+	if (Wanted != Errand || bResumeErrand)
 	{
+		bResumeErrand = false;
 		// Leave the old spot first, so the new errand's work loop never starts on the way there.
 		SetArrived(false);
 		SetErrand(Wanted);
@@ -289,6 +297,100 @@ void ADASimulationNpc::WalkToErrandSpot()
 	if (Result == EPathFollowingRequestResult::AlreadyAtGoal)
 	{
 		SetArrived(true);
+	}
+}
+
+void ADASimulationNpc::SetEscortedBy(APlayerState* Leader)
+{
+	if (!HasAuthority() || bDead)
+	{
+		return;
+	}
+	const bool bWasEscorted = bEscorted;
+	EscortedBy = Leader;
+	bEscorted = Leader != nullptr;
+	if (bEscorted == bWasEscorted)
+	{
+		return;
+	}
+	if (AAIController* AI = Cast<AAIController>(GetController()))
+	{
+		AI->StopMovement();
+	}
+	if (bEscorted)
+	{
+		SetArrived(false); // Put the work down before setting off.
+		EscortTarget = GetActorLocation();
+	}
+	else
+	{
+		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed * GaitSpeedScale;
+		bResumeErrand = true;
+		SecondsSinceErrandCheck = ErrandCheckInterval; // Pick the errand up on the next tick.
+	}
+}
+
+void ADASimulationNpc::EscortWalkTo(const FVector& Target, float Speed)
+{
+	if (!HasAuthority() || bDead || !bEscorted)
+	{
+		return;
+	}
+	GetCharacterMovement()->MaxWalkSpeed = FMath::Max(50.f, Speed);
+	AAIController* AI = Cast<AAIController>(GetController());
+	if (!AI)
+	{
+		return;
+	}
+	// Asking again every step would restart the path each time: only when the target has moved on or the last walk ended.
+	const bool bWalking = AI->GetMoveStatus() != EPathFollowingStatus::Idle;
+	if (bWalking && FVector::DistSquared2D(Target, EscortTarget) < FMath::Square(50.0))
+	{
+		return;
+	}
+	EscortTarget = Target;
+	const float Acceptance = 50.f;
+	EPathFollowingRequestResult::Type Result = EPathFollowingRequestResult::Failed;
+	if (bUseNavMesh)
+	{
+		Result = AI->MoveToLocation(Target, Acceptance, false, /*bUsePathfinding*/ true, /*bProjectDestinationToNavigation*/ true,
+			/*bCanStrafe*/ false, nullptr, /*bAllowPartialPath*/ true);
+	}
+	if (Result == EPathFollowingRequestResult::Failed)
+	{
+		// No nav mesh here: the target is a point on the player's own path, so a straight walk follows them round walls.
+		AI->MoveToLocation(Target, Acceptance, false, /*bUsePathfinding*/ false, /*bProjectDestinationToNavigation*/ false,
+			/*bCanStrafe*/ false, nullptr, true);
+	}
+}
+
+void ADASimulationNpc::HoldErrands(float Seconds)
+{
+	if (HasAuthority())
+	{
+		ErrandsHeldUntil = GetWorld()->GetTimeSeconds() + FMath::Max(0.f, Seconds);
+	}
+}
+
+void ADASimulationNpc::RefreshHome(const FDANpcRecord& Record)
+{
+	if (HasAuthority() && Record.Id == NpcId)
+	{
+		HomeRegion = Record.HomeRegion;
+		HomeLocation = Record.HomeLocation;
+	}
+}
+
+void ADASimulationNpc::EscortStand()
+{
+	if (!HasAuthority() || !bEscorted)
+	{
+		return;
+	}
+	AAIController* AI = Cast<AAIController>(GetController());
+	if (AI && AI->GetMoveStatus() != EPathFollowingStatus::Idle)
+	{
+		AI->StopMovement();
 	}
 }
 
@@ -432,6 +534,8 @@ void ADASimulationNpc::HandleOutOfHealth(AActor* DamageInstigator, float DamageT
 
 void ADASimulationNpc::BeginDeath()
 {
+	bEscorted = false;
+	EscortedBy = nullptr;
 	bDead = true;
 	OnRep_Dead();
 	SetLifeSpan(DeathLingerSeconds);

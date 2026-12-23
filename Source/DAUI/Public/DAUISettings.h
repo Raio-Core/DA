@@ -74,6 +74,18 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "HUD")
 	TSoftClassPtr<UDAUIPartyFrame> PartyFrameClass;
 
+	/** While the player has someone to escort, show the next step with an arrow and the distance to it at the top of the HUD. */
+	UPROPERTY(Config, EditAnywhere, Category = "HUD|Escort")
+	bool bShowEscortMarker = true;
+
+	/** Where that line sits: pixels from the top centre of the screen. */
+	UPROPERTY(Config, EditAnywhere, Category = "HUD|Escort", meta = (EditCondition = "bShowEscortMarker"))
+	FVector2D EscortMarkerOffset = FVector2D(0.0, 96.0);
+
+	/** Size of its arrow in pixels. */
+	UPROPERTY(Config, EditAnywhere, Category = "HUD|Escort", meta = (ClampMin = "8.0", UIMax = "64.0", EditCondition = "bShowEscortMarker"))
+	float EscortArrowSize = 24.f;
+
 	/** Picture drawn behind the map. Unset draws a flat parchment colour. */
 	UPROPERTY(Config, EditAnywhere, Category = "Map")
 	TSoftObjectPtr<UTexture2D> MapTexture;

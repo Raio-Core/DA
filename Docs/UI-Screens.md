@@ -37,6 +37,9 @@ the hard-coded tab numbers were stale: B opened Quests, M opened Bank, J opened 
   right edge, middle height; toggle in Settings > Interface).
 - **Weather signs:** cold, wet and hot icons and an exposure meter right of the stamina bar, frost on the screen edges
   when cold (toggle in Settings > Interface). Project Settings > DarkAge UI > Weather; see `TDD/11-World-Time-and-Weather.md`.
+- **Escort line:** top centre while you have someone to walk: an arrow, the next step ("Talk to Edda to set off", "Lead Edda
+  to ...", "Edda is waiting") and the distance. Goes with the quest tracker toggle; place, arrow size and an off switch are in
+  Project Settings > DarkAge UI > HUD > Escort.
 - Built-in look (no theme asset): rounded umber panels with a faint gold edge, buttons that light with a gold edge
   on hover, darken when pressed and fade when disabled. A `DA_UITheme` asset still replaces all of it.
 

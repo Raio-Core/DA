@@ -14,4 +14,4 @@
 ## 3. HUD, Minimap & Social (`DAUI` + `DAQuests`)
 - **Corner Minimap & Ground View:** Live top-down corner minimap with ground-view support, dead-marker hiding, and calm-animal color coding.
 - **Parties & Chat:** Party grouping, in-game chat, and `/p` party chat channel.
-- **Quests & Bounties:** Bounty coin adapters, quest tracking, and escort quest groundwork.
+- **Quests & Bounties:** Bounty coin adapters, quest tracking, and escort quests.
