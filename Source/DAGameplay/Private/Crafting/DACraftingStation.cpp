@@ -144,6 +144,7 @@ FGameplayTag FDACraftingRules::GetPresetStation(FName RecipeId)
 		{TEXT("Recipe_SmeltIron"), 3}, {TEXT("Recipe_Dagger"), 3}, {TEXT("Recipe_Sword"), 3}, {TEXT("Recipe_Axe"), 3},
 		{TEXT("Recipe_Pickaxe"), 3}, {TEXT("Recipe_MailShirt"), 3}, {TEXT("Recipe_PlateCuirass"), 3},
 		{TEXT("Recipe_IronShield"), 3}, {TEXT("Recipe_Greataxe"), 3}, {TEXT("Recipe_SteelSword"), 3}, {TEXT("Recipe_SteelPlate"), 3},
+		{TEXT("Recipe_RoastFish"), 0}, {TEXT("Recipe_SmokeFish"), 0}, {TEXT("Recipe_FishingRod"), 2},
 		// Seasoned and master recipes.
 		{TEXT("Recipe_RaisedPie"), 0}, {TEXT("Recipe_MoonwortSalve"), 4}, {TEXT("Recipe_FeastPlatter"), 0}, {TEXT("Recipe_MandrakeDraught"), 4},
 		{TEXT("Recipe_OakTanHide"), 1}, {TEXT("Recipe_BoilLeather"), 1},

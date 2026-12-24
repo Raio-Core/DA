@@ -64,6 +64,14 @@ namespace DAItemPresetsPrivate
 			{TEXT("Item_GoatMilk"), TEXT("Goat Milk"), TEXT("A skin of fresh milk. Turns within a couple of days."), 10, 1.f, {Item_Food}, {}, false, EDAWeaponKind::Unarmed, EDAArmourClass::None, 48.f, nullptr},
 			{TEXT("Item_Bread"), TEXT("Loaf of Bread"), TEXT("Dense, dark and filling. Stale in a few days."), 20, 0.5f, {Item_Food}, {}, false, EDAWeaponKind::Unarmed, EDAArmourClass::None, 24.f * 4.f, nullptr},
 
+			// ---- Fish (see DALivelihoods/Fishing) ----
+			{TEXT("Item_RawFish"), TEXT("Fresh Fish"), TEXT("Gutted on the bank. Cook or smoke it today."), 20, 0.4f, {Item_Food, Item_Food_Meat}, {}, false, EDAWeaponKind::Unarmed, EDAArmourClass::None, 18.f, TEXT("Item_SpoiledMeat")},
+			{TEXT("Item_RoastFish"), TEXT("Roast Fish"), TEXT("Crisp skin and a smell that fills the street."), 20, 0.3f, {Item_Food, Item_Food_Meat}, {}, false, EDAWeaponKind::Unarmed, EDAArmourClass::None, 48.f, TEXT("Item_SpoiledMeat")},
+			{TEXT("Item_SmokedFish"), TEXT("Smoked Fish"), TEXT("Hung a day over oak. Keeps through a winter."), 20, 0.3f, {Item_Food, Item_Food_Meat}, {}, false, EDAWeaponKind::Unarmed, EDAArmourClass::None, 24.f * 60.f, TEXT("Item_SpoiledMeat")},
+			{TEXT("Item_SilverEel"), TEXT("Silver Eel"), TEXT("A rent-eel, fat for its journey to the sea. Some lords still take their dues in these."), 10, 0.8f, {Item_Trophy}},
+			{TEXT("Item_OldPike"), TEXT("Old Pike"), TEXT("Long as an arm, with three broken hooks in its jaw. An alewife will hang it over the door."), 5, 4.f, {Item_Trophy}},
+			{TEXT("Item_KingSalmon"), TEXT("King Salmon"), TEXT("By old law it belongs to the lord of the river. By older custom, to whoever is out of sight."), 5, 5.f, {Item_Trophy}},
+
 			// ---- Gathered ----
 			{TEXT("Item_Log"), TEXT("Log"), TEXT("A length of felled timber."), 20, 4.f, {Item_Material, Item_Material_Wood}},
 			{TEXT("Item_Stone"), TEXT("Stone"), TEXT("Quarried rough stone."), 20, 5.f, {Item_Material, Item_Material_Stone}},
@@ -85,6 +93,7 @@ namespace DAItemPresetsPrivate
 			{TEXT("Item_Spear"), TEXT("Boar Spear"), TEXT("Long reach; finds the gaps in leather and mail."), 1, 3.5f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Spear},
 			{TEXT("Item_Bow"), TEXT("Hunting Bow"), TEXT("Shoots arrows from your pack. The hunter's weapon."), 1, 1.5f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Bow},
 			{TEXT("Item_Pickaxe"), TEXT("Pickaxe"), TEXT("For rock and ore. A poor weapon, but a weapon."), 1, 4.f, {Item_Gear_Weapon, Item_Tool_Mining}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Axe},
+			{TEXT("Item_FishingRod"), TEXT("Fishing Rod"), TEXT("Ash and sinew, with a bone hook. Hold it by the water and be patient."), 1, 1.f, {Item_Gear_Weapon, Item_Tool_Fishing}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Staff},
 			{TEXT("Item_Staff"), TEXT("Quarterstaff"), TEXT("Ash, iron-shod. Blunt blows that ring plate."), 1, 2.5f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Staff},
 
 			// ---- Armour ----
@@ -183,6 +192,9 @@ namespace DAItemPresetsPrivate
 			{TEXT("Recipe_Sword"), TEXT("Forge Arming Sword"), {{TEXT("Item_IronIngot"), 3}, {TEXT("Item_Leather"), 1}}, {{TEXT("Item_Sword"), 1}}, 20.f},
 			{TEXT("Recipe_Axe"), TEXT("Forge Bearded Axe"), {{TEXT("Item_IronIngot"), 2}, {TEXT("Item_Plank"), 1}}, {{TEXT("Item_Axe"), 1}}, 15.f},
 			{TEXT("Recipe_Pickaxe"), TEXT("Forge Pickaxe"), {{TEXT("Item_IronIngot"), 2}, {TEXT("Item_Plank"), 1}}, {{TEXT("Item_Pickaxe"), 1}}, 15.f},
+			{TEXT("Recipe_FishingRod"), TEXT("Make Fishing Rod"), {{TEXT("Item_Plank"), 1}, {TEXT("Item_Sinew"), 2}, {TEXT("Item_Bone"), 1}}, {{TEXT("Item_FishingRod"), 1}}, 8.f},
+			{TEXT("Recipe_RoastFish"), TEXT("Roast Fish"), {{TEXT("Item_RawFish"), 1}}, {{TEXT("Item_RoastFish"), 1}}, 4.f},
+			{TEXT("Recipe_SmokeFish"), TEXT("Smoke Fish"), {{TEXT("Item_RawFish"), 3}, {TEXT("Item_Log"), 1}}, {{TEXT("Item_SmokedFish"), 3}}, 8.f},
 			{TEXT("Recipe_Spear"), TEXT("Make Boar Spear"), {{TEXT("Item_IronIngot"), 1}, {TEXT("Item_Plank"), 2}}, {{TEXT("Item_Spear"), 1}}, 12.f},
 			{TEXT("Recipe_Bow"), TEXT("Make Hunting Bow"), {{TEXT("Item_Plank"), 2}, {TEXT("Item_Sinew"), 2}}, {{TEXT("Item_Bow"), 1}}, 12.f},
 			{TEXT("Recipe_Staff"), TEXT("Make Quarterstaff"), {{TEXT("Item_Plank"), 2}, {TEXT("Item_Antler"), 1}}, {{TEXT("Item_Staff"), 1}}, 8.f},
@@ -285,6 +297,10 @@ UDAItemDefinition* DAItemPresets::CreateItem(FName Id, UObject* Outer)
 			// A tool first: an axe's timing, a point's damage type, less of it.
 			FDADamageRules::SetWeaponTypes(Def->Weapon, FDADamageTypeSettings::Get(), EDADamageType::Pierce);
 			Def->Weapon.BaseDamage = 20.f;
+		}
+		else if (Id == FName(TEXT("Item_FishingRod")))
+		{
+			Def->Weapon.BaseDamage = 5.f;
 		}
 		else if (Id == FName(TEXT("Item_Greataxe")))
 		{

@@ -74,6 +74,14 @@ FTransform FDAPlaceholderArtRules::ComputeDressTransform(const FBox& ShapeBox, c
 	return FTransform(Turn, Location + Art.Offset, FinalScale);
 }
 
+FTransform FDAPlaceholderArtRules::ComputePartTransform(const FBox& ShapeBox, const FVector& ShapeScale, const FDAPlaceholderPart& Part)
+{
+	const FVector AbsShapeScale = ShapeScale.GetAbs();
+	const FBox Shape(ShapeBox.Min * AbsShapeScale, ShapeBox.Max * AbsShapeScale);
+	const FVector Floor(Shape.GetCenter().X, Shape.GetCenter().Y, Shape.Min.Z);
+	return FTransform(Part.Rotation, Floor + Part.Location, Part.Scale);
+}
+
 FTransform FDAPlaceholderArtRules::ToRelative(const FTransform& Dress, const FVector& ShapeScale)
 {
 	using namespace DAPlaceholderArtRulesPrivate;

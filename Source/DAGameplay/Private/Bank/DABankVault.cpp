@@ -3,6 +3,8 @@
 #include "Bank/DABankVault.h"
 #include "Bank/DABankPersistence.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "UObject/ConstructorHelpers.h"
 #include "DAPlayerState.h"
 #include "Economy/DACoinPurse.h"
 #include "Economy/DAWalletComponent.h"
@@ -195,6 +197,13 @@ ADABankVault::ADABankVault()
 	bReplicates = true;
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	SetRootComponent(Mesh);
+	// An engine shape until a pack mesh is drawn over it (DarkAge Placeholder Art). The interaction prompt is a visibility
+	// sweep, so without a shape nobody could use this at all.
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> PlaceholderMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
+	if (PlaceholderMesh.Succeeded())
+	{
+		Mesh->SetStaticMesh(PlaceholderMesh.Object);
+	}
 	VaultName = NSLOCTEXT("DarkAge", "TownBankName", "Town Bank Vault");
 }
 

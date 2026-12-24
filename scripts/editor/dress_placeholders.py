@@ -153,7 +153,7 @@ def dress(shape_lo, shape_hi, shape_scale, mesh_lo, mesh_hi, fit="None", yaw=0.0
 
 
 def _box(lo, hi):
-    """Six quads, outward, UVs in metres so wood and stone tile at their own size."""
+    """Six quads, outward, UVs in metres so wood and stone tile at their own size, U along the longer side."""
     (x0, y0, z0), (x1, y1, z1) = lo, hi
     faces = [
         [(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)],
@@ -167,7 +167,7 @@ def _box(lo, hi):
     for quad in faces:
         nx = [abs(quad[1][i] - quad[0][i]) + abs(quad[2][i] - quad[1][i]) for i in range(3)]
         flat = nx.index(min(nx))              # the axis this face does not run along
-        a, b = [i for i in range(3) if i != flat]
+        a, b = sorted((i for i in range(3) if i != flat), key=lambda i: -nx[i])  # the grain follows the longer side
         out.append([(p[0], p[1], p[2], p[a] / 100.0, p[b] / 100.0) for p in quad])
     return out
 
@@ -186,16 +186,16 @@ def made_stake_tip(sides=8):
 
 
 def made_furrow(steps=8):
-    """A ploughed ridge in the engine sphere's box: runs along X, flat underneath, crest at the top."""
+    """A ploughed ridge in the engine sphere's box: runs along Y, as the fields lay them, flat underneath, crest at the top."""
     faces = []
     arc = [(-50.0 * math.cos(math.pi * i / steps), -50.0 + 100.0 * math.sin(math.pi * i / steps)) for i in range(steps + 1)]
     for i in range(steps):
         (ay, az), (by, bz) = arc[i], arc[i + 1]
         v0, v1 = i / steps, (i + 1) / steps
-        faces.append([(-50, ay, az, 0.0, v0), (50, ay, az, 1.0, v0), (50, by, bz, 1.0, v1), (-50, by, bz, 0.0, v1)])
-    for x in (-50.0, 50.0):
-        cap = [(x, y, z, y / 100 + 0.5, z / 100 + 0.5) for y, z in arc]
-        faces.append(cap if x > 0 else list(reversed(cap)))
+        faces.append([(ay, -50, az, 0.0, v0), (ay, 50, az, 1.0, v0), (by, 50, bz, 1.0, v1), (by, -50, bz, 0.0, v1)])
+    for y in (-50.0, 50.0):
+        cap = [(x, y, z, x / 100 + 0.5, z / 100 + 0.5) for x, z in arc]
+        faces.append(cap if y < 0 else list(reversed(cap)))
     faces.append([(-50, 50, -50, 0, 1), (50, 50, -50, 1, 1), (50, -50, -50, 1, 0), (-50, -50, -50, 0, 0)])
     return faces
 
@@ -210,7 +210,114 @@ def made_notice_board():
     return faces
 
 
-MADE = {"StakeTip": made_stake_tip, "Furrow": made_furrow, "NoticeBoard": made_notice_board}
+def made_papers():
+    """Five notices nailed to the board, a little askew."""
+    faces = []
+    for x, z, w, h, turn in ((-52, 150, 26, 34, 3), (-16, 158, 22, 30, -4), (14, 138, 30, 38, 2), (50, 156, 24, 30, -2), (48, 116, 20, 26, 6)):
+        c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+        corners = [(-w / 2, -h / 2, 0, 1), (w / 2, -h / 2, 1, 1), (w / 2, h / 2, 1, 0), (-w / 2, h / 2, 0, 0)]
+        faces.append([(x + a * c - b * s, -2.6, z + a * s + b * c, u, v) for a, b, u, v in corners])
+    return faces
+
+
+def _loft(rings):
+    """Boxes stacked on each other: (z, x from, x to, half depth) for every level, sides joined, ends capped."""
+    faces = []
+    at = lambda r: [(r[1], -r[3], r[0]), (r[2], -r[3], r[0]), (r[2], r[3], r[0]), (r[1], r[3], r[0])]
+    uv = lambda p: (p[0], p[1], p[2], (p[0] + p[1]) / 60.0, p[2] / 60.0)
+    for low, high in zip(rings, rings[1:]):
+        a, b = at(low), at(high)
+        for i in range(4):
+            j = (i + 1) % 4
+            faces.append([uv(a[i]), uv(a[j]), uv(b[j]), uv(b[i])])
+    flat = lambda p: (p[0], p[1], p[2], p[0] / 60.0, p[1] / 60.0)
+    faces.append([flat(p) for p in reversed(at(rings[0]))])
+    faces.append([flat(p) for p in at(rings[-1])])
+    return faces
+
+
+def made_anvil():
+    """A smith's anvil, 66 cm long with its horn along +X, 28 cm tall, pivot under the middle."""
+    faces = _loft([(0, -19, 19, 13), (4, -19, 19, 13), (8, -11, 11, 8), (15, -10, 10, 7), (20, -24, 20, 7.5), (28, -26, 20, 8)])
+    ring = lambda x, r, z: [(x, r * math.cos(2 * math.pi * i / 10), z + r * 0.8 * math.sin(2 * math.pi * i / 10)) for i in range(10)]
+    steps = [ring(20, 7.0, 21.5), ring(28, 5.6, 22.6), ring(35, 3.6, 24.0), ring(40, 0.6, 25.5)]
+    for a, b in zip(steps, steps[1:]):
+        for i in range(10):
+            j = (i + 1) % 10
+            faces.append([(p[0], p[1], p[2], p[0] / 60.0, k / 10.0) for p, k in ((a[i], i), (b[i], i), (b[j], i + 1), (a[j], i + 1))])
+    return faces
+
+
+def made_anvil_block(sides=12):
+    """The sawn log an anvil stands on: 52 cm tall."""
+    ring = lambda r, z: [(r * (1 + 0.05 * math.sin(3 * a)) * math.cos(a), r * (1 + 0.05 * math.sin(3 * a)) * math.sin(a), z) for a in (2 * math.pi * i / sides for i in range(sides))]
+    a, b, faces = ring(27, 0), ring(24, 52), []
+    for i in range(sides):
+        j = (i + 1) % sides
+        faces.append([a[i] + (i / 4.0, 0.0), a[j] + ((i + 1) / 4.0, 0.0), b[j] + ((i + 1) / 4.0, 0.52), b[i] + (i / 4.0, 0.52)])
+    faces.append([p + (p[0] / 100 + 0.5, p[1] / 100 + 0.5) for p in b])
+    return faces
+
+
+def made_awning_frame():
+    """Four poles and two rails for a stall 3 m wide (along Y) and 2.2 m deep, higher at the front (+X)."""
+    faces = []
+    for y in (-150.0, 150.0):
+        faces += _box((-114, y - 5, 0), (-104, y + 5, 205))
+        faces += _box((104, y - 5, 0), (114, y + 5, 255))
+    faces += _box((-113, -160, 199), (-105, 160, 207))
+    faces += _box((105, -160, 249), (113, 160, 257))
+    return faces
+
+
+def made_awning(across=16, deep=8):
+    """The cloth over the frame: sags between the poles, with a hanging front edge."""
+    def point(i, j):
+        u, v = i / across, j / deep
+        x, y = -122 + 250 * v, -165 + 330 * u
+        z = 208 + 54 * v - 15 * math.sin(math.pi * v) * (0.4 + 0.6 * math.sin(math.pi * u)) - 5 * math.sin(math.pi * u)
+        return (x, y, z, u * 3.0, v * 2.4)
+    faces = [[point(i, j), point(i, j + 1), point(i + 1, j + 1), point(i + 1, j)] for i in range(across) for j in range(deep)]
+    for i in range(across):
+        a, b = point(i, deep), point(i + 1, deep)
+        drop = lambda n: 20 + 5 * math.cos(n * math.pi)
+        faces.append([a, (a[0] + 2, a[1], a[2] - drop(i), a[3], a[4] + 0.2), (b[0] + 2, b[1], b[2] - drop(i + 1), b[3], b[4] + 0.2), b])
+    return faces
+
+
+def made_hide_frame():
+    """A tanner's stretching frame, 1.7 m wide (along Y) and 1.9 m tall, on two feet, with the lacing."""
+    faces = []
+    for y in (-85.0, 85.0):
+        faces += _box((-4, y - 4, 0), (4, y + 4, 190))
+        faces += _box((-35, y - 5, 0), (35, y + 5, 8))
+    for z in (22.0, 176.0):
+        faces += _box((-3.5, -92, z - 3.5), (3.5, 92, z + 3.5))
+    for k in range(6):
+        y = -52 + k * 21
+        faces += _box((-0.6, y - 0.6, 160), (0.6, y + 0.6, 176)) + _box((-0.6, y - 0.6, 22), (0.6, y + 0.6, 40))
+    for k in range(5):
+        z = 50 + k * 25
+        faces += _box((-0.6, -84, z - 0.6), (0.6, -62, z + 0.6)) + _box((-0.6, 62, z - 0.6), (0.6, 84, z + 0.6))
+    return faces
+
+
+def made_hide(steps=40):
+    """The hide itself: neck up, four legs pulled out, belly bowed a little."""
+    edge = []
+    for i in range(steps):
+        a = 2 * math.pi * i / steps
+        pull = 1.0 + 0.16 * math.cos(4 * (a - math.pi / 4)) + 0.05 * math.sin(7 * a)
+        edge.append((62 * pull * math.cos(a), 98 + 64 * pull * math.sin(a)))
+    faces, uv = [], lambda y, z: (y / 130 + 0.5, z / 160)
+    for i in range(steps):
+        (ay, az), (by, bz) = edge[i], edge[(i + 1) % steps]
+        faces.append([(3.0, 0.0, 98.0) + uv(0.0, 98.0), (0.0, ay, az) + uv(ay, az), (0.0, by, bz) + uv(by, bz)])
+    return faces
+
+
+MADE = {"StakeTip": made_stake_tip, "Furrow": made_furrow, "NoticeBoard": made_notice_board, "Papers": made_papers, "Anvil": made_anvil, "AnvilBlock": made_anvil_block,
+        "AwningFrame": made_awning_frame, "Awning": made_awning, "HideFrame": made_hide_frame, "Hide": made_hide}
 
 
 def mesh_bounds(faces):
@@ -302,6 +409,17 @@ def made_path(cfg, name):
     return "%s/SM_DA_%s.SM_DA_%s" % (folder, name, name)
 
 
+def hand_pick(slot):
+    """A pick made by hand in the slots file wins over the scores, on every machine that has the mesh."""
+    path = (slot.get("pick") or {}).get("mesh", "")
+    if not path:
+        return ""
+    if "/SM_DA_" in path or unreal.EditorAssetLibrary.does_asset_exist(path):
+        return path + "." + path.rsplit("/", 1)[-1]
+    warn("the pick %s is not on this machine" % path)
+    return ""
+
+
 def choose(cands, cfg, made=None):
     if cands and cands[0]["score"] >= MIN_SCORE:
         return cands[0]["path"]
@@ -356,13 +474,15 @@ def scan():
         review["actor_slots"].append({
             "slot": s["slot"], "class": s["class"], "class_here": class_named(s["class"]) is not None,
             "match_property": s.get("match_property", ""), "match_value": s.get("match_value", ""),
-            "chosen": choose(cands, cfg, s.get("made_mesh")), "fit": s.get("fit", "None"), "yaw": 0.0, "scale": 1.0,
+            "chosen": hand_pick(s) or choose(cands, cfg, s.get("made_mesh")),
+            **dict({"fit": s.get("fit", "None"), "yaw": 0.0, "roll": 0.0, "scale": 1.0, "offset": [0, 0, 0], "materials": [], "parts": []},
+                   **{k: v for k, v in (s.get("pick") or {}).items() if k != "mesh" and hand_pick(s)}),
             "note": s.get("note", ""), "candidates": cands})
     for kind, s in cfg["discovery_looks"].items():
         if kind == "about":
             continue
         cands = rank(meshes, cfg, s["words"], s.get("avoid", []), s.get("size_cm"))
-        review["discovery_looks"].append({"kind": kind, "chosen": choose(cands, cfg), "candidates": cands})
+        review["discovery_looks"].append({"kind": kind, "chosen": "" if s.get("leave") else hand_pick(s) or choose(cands, cfg), "candidates": cands})
     groups, runtime_count = level_groups(cfg)
     for key, g in sorted(groups.items()):
         hint = next((h for h in cfg["level_hints"] if g["label_prefix"].startswith(h["label_starts"])), {})
@@ -456,7 +576,8 @@ def make_meshes(cfg, only=None):
                 for i in range(1, len(ids) - 1):
                     desc.create_triangle(group, [ids[0], ids[i], ids[i + 1]])
         mesh.build_from_static_mesh_descriptions([desc], True, False)
-        material = find_material(cfg["made_meshes"][name]["material_words"])
+        look = cfg["made_meshes"][name]
+        material = next((m for m in look.get("materials", []) if eal.does_asset_exist(m)), None) or find_material(look.get("material_words", []))
         if material:
             mesh.set_material(0, unreal.load_asset(material))
         eal.save_asset(path, only_if_is_dirty=False)
@@ -480,6 +601,22 @@ def fit_enum(name):
     return getattr(unreal.DAPlaceholderFit, (name or "None").upper(), unreal.DAPlaceholderFit.NONE)
 
 
+def part_of(p):
+    """{"mesh", "at": [x, y, z], "yaw", "pitch", "roll", "scale", "material"} -> FDAPlaceholderPart, or None if the mesh is not here."""
+    mesh = load_mesh(p["mesh"])
+    if not mesh:
+        return None
+    part = unreal.DAPlaceholderPart()
+    part.set_editor_property("mesh", mesh)
+    if p.get("material"):
+        part.set_editor_property("material", unreal.load_asset(p["material"]))
+    part.set_editor_property("location", unreal.Vector(*[float(v) for v in p.get("at", (0, 0, 0))]))
+    part.set_editor_property("rotation", unreal.Rotator(roll=float(p.get("roll", 0)), pitch=float(p.get("pitch", 0)), yaw=float(p.get("yaw", 0))))
+    k = float(p.get("scale", 1.0))
+    part.set_editor_property("scale", unreal.Vector(k, k, k))
+    return part
+
+
 def apply_actor_slots(review):
     swaps = []
     for r in review["actor_slots"]:
@@ -496,7 +633,10 @@ def apply_actor_slots(review):
         s.set_editor_property("match_value", r["match_value"] or "")
         s.set_editor_property("mesh", mesh)
         s.set_editor_property("fit", fit_enum(r["fit"]))
-        s.set_editor_property("rotation", unreal.Rotator(roll=0.0, pitch=0.0, yaw=float(r["yaw"])))
+        s.set_editor_property("rotation", unreal.Rotator(roll=float(r.get("roll", 0.0)), pitch=0.0, yaw=float(r["yaw"])))
+        s.set_editor_property("offset", unreal.Vector(*[float(v) for v in r.get("offset", (0, 0, 0))]))
+        s.set_editor_property("materials", [m for m in map(unreal.load_asset, r.get("materials", [])) if m])
+        s.set_editor_property("parts", [p for p in map(part_of, r.get("parts", [])) if p])
         k = float(r["scale"])
         s.set_editor_property("scale", unreal.Vector(k, k, k))
         swaps.append(s)
@@ -506,7 +646,7 @@ def apply_actor_slots(review):
 
 def apply_discovery_looks(review):
     picks = {r["kind"].upper(): load_mesh(r["chosen"]) for r in review["discovery_looks"] if r["chosen"]}
-    cdo = unreal.get_default_object(unreal.DAExplorationSettings)
+    cdo = unreal.get_default_object(unreal.load_class(None, "/Script/DAExploration.DAExplorationSettings"))
 
     def update(look, mesh):
         lo, _ = box_of(mesh)
@@ -522,7 +662,7 @@ def apply_discovery_looks(review):
             looks[i], changed = update(look, mesh), changed + 1
     cdo.set_editor_property("looks", looks)
     if picks.get("BUILT"):
-        cdo.set_editor_property("built_look", update(cdo.get_editor_property("built_look"), picks["BUILT"]))
+        cdo.set_editor_property("BuiltLook", update(cdo.get_editor_property("BuiltLook"), picks["BUILT"]))
         changed += 1
     ok = unreal.DAPlaceholderArtSettings.save_settings_object(cdo)
     log("%d discovery marker(s) written%s" % (changed, "" if ok else " -- FAILED"))
@@ -571,8 +711,7 @@ def apply_level_groups(review):
                         t = instance_transform(comp, i)
                         s = t.scale3d
                         loc, final = dress(old_lo, old_hi, (s.x, s.y, s.z), new_lo, new_hi, r["fit"], yaw, k)
-                        comp.update_instance_transform(i, compose(t, loc, final, yaw), False, False, True)
-                    comp.mark_render_state_dirty()
+                        comp.update_instance_transform(i, compose(t, loc, final, yaw), False, i == comp.get_instance_count() - 1, True)
                     swapped += comp.get_instance_count()
                 else:
                     t = comp.get_world_transform()
@@ -597,9 +736,10 @@ def apply():
     review = json.load(open(REVIEW_JSON))
     wanted = set()
     for r in review["actor_slots"] + review["discovery_looks"] + review["level_groups"]:
-        m = re.search(r"/SM_DA_(\w+)\.", r.get("chosen") or "")
-        if m:
-            wanted.add(m.group(1))
+        for path in [r.get("chosen") or ""] + [p["mesh"] for p in r.get("parts", [])]:
+            m = re.search(r"/SM_DA_(\w+)", path)
+            if m:
+                wanted.add(m.group(1))
     if wanted:
         make_meshes(cfg, wanted)
     apply_actor_slots(review)

@@ -125,8 +125,12 @@ for name, a, b in town.BRIDGES:
     lips = [top - ground.height(*a), top - ground.height(*b)]
     middle = ground.height((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
     check("bridge " + name, max(lips) <= 0.4 and middle < town.WATER, "%.0f m long, step %.2f / %.2f m, bed at %.1f m" % (math.dist(a, b), *lips, middle))
-depth = [town.WATER - ground.height(*p) for line, _ in town.CHANNELS for p in line]
-check("river wet and wadeable", min(depth) > 0.8 and max(depth) < 1.6, "%.1f to %.1f m deep" % (min(depth), max(depth)))
+depth = [town.WATER - ground.height(*p) for line, _ in town.CHANNELS for p in line if town.OUTLET_NEAR.find(*p)[0] > 86.0]
+check("river and moat deep", min(depth) > 4.0, "%.1f to %.1f m deep" % (min(depth), max(depth)))
+shore = [(math.degrees(math.atan(ground.slope(r, d, 1.0))), round(r), round(d)) for offset in (28.0, 28.7, 29.4, 30.1) for r, d in town._outline(offset, 6.0)
+         if abs(ground.height(r, d) - town.WATER) < 0.8]
+easy = sum(s[0] < 40.0 for s in shore)
+check("moat banks climbable", easy > 0.9 * len(shore), "%d of %d spots at the waterline under 40 degrees, steepest %.0f" % (easy, len(shore), max(shore)[0]))
 tiles = {(math.floor(r / 15), math.floor(d / 15)) for r, d in place.water}
 bare = [(round(r), round(d)) for line, half in town.CHANNELS for r, d in line for s in (-half, 0, half) for r, d in [(r + s, d), (r, d + s)]
         if ground.height(r, d) < town.WATER and (math.floor(r / 15), math.floor(d / 15)) not in tiles]
@@ -138,7 +142,7 @@ for r, d in place.water:                    # a tile's outer edge must be underg
             hanging += math.dist((r, d), town.JOIN) > 60.0 and sum(ground.height(r + ar * 7.5 + ad * t, d + ad * 7.5 + ar * t) < town.WATER for t in (-7, -3.5, 0, 3.5, 7))
 check("no open water edges", hanging == 0, "%d edge points in the air (the Longwater takes over at the lake's outlet)" % hanging)
 
-# Walking: one metre grid, from the player starts to the square; rivers count as closed, so it must use the roads and bridges
+# Walking: one metre grid, from the player starts to the square; deep water counts as closed, so it must use the roads and bridges
 blocked = set()
 for item in place.items:
     if item.key in ("log", "tower", "boulder") or town.ASSETS[item.key][2] == "houses" or item in solid or (item.key == "stone" and item.extent()[2] > 2) or item.key == "pine":

@@ -163,6 +163,28 @@ bool FDACharacterLookTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACharacterStrangerTest, "DA.Gameplay.Character.Look.Stranger", DACharacterCreationTests::TestFlags)
+bool FDACharacterStrangerTest::RunTest(const FString& Parameters)
+{
+	const FDACharacterCreationData& Data = FDACharacterCreation::GetData();
+	bool bFemale = false;
+	bool bMale = false;
+	for (uint32 Seed = 0; Seed < 20; ++Seed)
+	{
+		const FDACharacterLook Look = FDACharacterCreation::MakeStrangerLook(Data, Seed);
+		bFemale |= Look.Sex == EDACharacterSex::Female;
+		bMale |= Look.Sex == EDACharacterSex::Male;
+		TestTrue(TEXT("There is a body for them"), !FDACharacterCreation::FindBodies(Data, Look).IsEmpty());
+		TestTrue(TEXT("Somebody could have chosen it"), Data.Homelands.ContainsByPredicate([&Data, &Look](const FDAHomelandDef& Homeland)
+		{
+			return FDACharacterCreation::IsLookAllowed(Data, Homeland.Id, Look);
+		}));
+	}
+	TestTrue(TEXT("Women and men"), bFemale && bMale);
+	FDACharacterCreation::MakeStrangerLook(FDACharacterCreationData(), 7u);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACharacterBodyTest, "DA.Gameplay.Character.Look.BodiesAndClothes", DACharacterCreationTests::TestFlags)
 bool FDACharacterBodyTest::RunTest(const FString& Parameters)
 {

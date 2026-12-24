@@ -17,9 +17,9 @@
   },
   "slots": [
     {"slot": "Forge", "class": "/Script/DAGameplay.DACraftingStation", "match_property": "StationTag", "match_value": "Station.Forge",
-     "light": {"enabled": true, "color": [1.0, 0.42, 0.12], "intensity": 60, "attenuation_radius": 1000, "source_radius": 25, "flicker": 0.3, "flicker_speed": 7, "anchor": "Middle", "offset": [0, 0, 0]},
+     "light": {"enabled": true, "color": [1.0, 0.42, 0.12], "intensity": 20, "attenuation_radius": 900, "source_radius": 25, "flicker": 0.3, "flicker_speed": 7, "anchor": "Middle", "offset": [-55, 0, 70]},
      "effects": [
-       {"role": "fire", "words": ["forge", "coal", "coals", "ember", "embers", "fire", "flame", "flames", "furnace"], "avoid": ["torch", "candle", "big", "huge", "wildfire", "burning_house"], "anchor": "Middle", "offset": [0, 0, 0], "scale": 0.6},
+       {"role": "fire", "words": ["forge", "coal", "coals", "ember", "embers", "fire", "flame", "flames", "furnace"], "avoid": ["ring", "shield", "candle", "big", "huge", "wildfire", "burning_house"], "anchor": "Middle", "offset": [-55, 0, 25], "scale": 0.6},
        {"role": "smoke", "words": ["smoke", "chimney", "smolder", "smoulder"], "avoid": ["grenade", "bomb", "signal", "thick", "black_smoke_big"], "anchor": "Top", "offset": [0, 0, 40], "scale": 0.7}
      ],
      "sounds": [
@@ -28,9 +28,9 @@
      ],
      "glow_words": ["emissive", "glow", "ember", "heat", "fire", "intensity"]},
     {"slot": "Hearth", "class": "/Script/DAGameplay.DACraftingStation", "match_property": "StationTag", "match_value": "Station.Hearth",
-     "light": {"enabled": true, "color": [1.0, 0.5, 0.18], "intensity": 45, "attenuation_radius": 850, "source_radius": 30, "flicker": 0.4, "flicker_speed": 8, "anchor": "Middle", "offset": [0, 0, 20]},
+     "light": {"enabled": true, "color": [1.0, 0.5, 0.18], "intensity": 16, "attenuation_radius": 800, "source_radius": 30, "flicker": 0.4, "flicker_speed": 8, "anchor": "Middle", "offset": [0, 0, 7]},
      "effects": [
-       {"role": "fire", "words": ["campfire", "camp_fire", "bonfire", "fireplace", "fire", "flame", "flames", "hearth"], "avoid": ["torch", "candle", "huge", "wildfire", "burning_house"], "anchor": "Middle", "offset": [0, 0, 0], "scale": 0.5},
+       {"role": "fire", "words": ["campfire", "camp_fire", "bonfire", "fireplace", "fire", "flame", "flames", "hearth"], "avoid": ["dummy", "candle", "huge", "wildfire", "burning_house"], "anchor": "Middle", "offset": [0, 0, -38], "scale": 0.5},
        {"role": "smoke", "words": ["smoke", "campfire_smoke", "smolder", "smoulder"], "avoid": ["grenade", "bomb", "signal"], "anchor": "Top", "offset": [0, 0, 30], "scale": 0.5}
      ],
      "sounds": [
@@ -50,7 +50,7 @@
        {"role": "flies", "words": ["flies", "fly", "insects", "insect", "swarm", "gnats"], "avoid": ["butterfly", "dragonfly", "firefly"], "anchor": "Top", "offset": [0, 0, 10], "scale": 0.6}
      ],
      "sounds": [
-       {"role": "loop", "words": ["flies", "fly", "buzz", "buzzing", "insects"], "bonus": ["loop", "lp", "amb"], "avoid": ["dragonfly"], "volume": 0.35, "falloff_cm": 900, "every": [0, 0], "anchor": "Top"},
+       {"role": "loop", "words": ["flies", "fly", "buzz", "buzzing", "insects"], "bonus": ["loop", "lp", "amb"], "avoid": ["dragonfly", "lightbulb"], "volume": 0.35, "falloff_cm": 900, "every": [0, 0], "anchor": "Top"},
        {"role": "accent", "words": ["scrape", "scraping", "leather", "hide", "stretch"], "avoid": ["loop", "armor", "armour", "footstep"], "volume": 0.4, "falloff_cm": 1100, "every": [10, 25], "anchor": "Middle"}
      ]}
   ]

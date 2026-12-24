@@ -40,12 +40,20 @@ protected:
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
 private:
+	struct FResolvedPart
+	{
+		FDAPlaceholderPart Part;
+		TWeakObjectPtr<UStaticMesh> Mesh;
+		TWeakObjectPtr<UMaterialInterface> Material;
+	};
+
 	struct FResolvedSwap
 	{
 		FDAPlaceholderArt Art;
 		TWeakObjectPtr<UClass> ActorClass;
 		TWeakObjectPtr<UStaticMesh> Mesh;
 		TArray<TWeakObjectPtr<UMaterialInterface>> Materials;
+		TArray<FResolvedPart> Parts;
 		int32 ClassDepth = 0;
 	};
 

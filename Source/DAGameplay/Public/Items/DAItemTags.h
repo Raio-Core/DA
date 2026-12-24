@@ -34,6 +34,7 @@ namespace DAItemTags
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Tool_Woodcutting);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Tool_Mining);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Contraband);
+	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Tool_Fishing);
 
 	// Put on a damage spec as a dynamic asset tag; UDAExecCalc_Damage reads it.
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Type);

@@ -62,11 +62,14 @@ namespace DAConsumablePrivate
 			{FName(TEXT("Item_Bread")), Food(25.f, 180.f, 0.f, 1.5f)},
 			{FName(TEXT("Item_CookedMeat")), Hot(Food(25.f, 180.f, 5.f), 300.f)},
 			{FName(TEXT("Item_SaltedMeat")), Food(20.f, 120.f, 5.f)},
+			{FName(TEXT("Item_RoastFish")), Hot(Food(22.f, 180.f, 0.f, 1.f), 300.f)},
+			{FName(TEXT("Item_SmokedFish")), Food(18.f, 150.f, 0.f, 1.f)},
 			{FName(TEXT("Item_RaisedPie")), Hot(Food(40.f, 300.f, 10.f, 1.5f), 480.f)},
 			{FName(TEXT("Item_FeastPlatter")), Hot(Food(60.f, 600.f, 15.f, 3.f, 15.f), 900.f)},
 
 			// Tagged as food for the economy, but needs a hearth first.
 			{FName(TEXT("Item_RawMeat")), FDAConsumableStats()},
+			{FName(TEXT("Item_RawFish")), FDAConsumableStats()},
 			{FName(TEXT("Item_Grain")), FDAConsumableStats()},
 		};
 		return Map;

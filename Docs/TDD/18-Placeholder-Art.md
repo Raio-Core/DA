@@ -8,8 +8,9 @@ ourselves, on a machine that has the packs, without committing any pack content.
 
 | Where | Shape | How it is swapped |
 | --- | --- | --- |
-| `ADACraftingStation` (forge, workbench, tannery, hearth) | cube | in play, by station tag |
+| `ADACraftingStation` (forge, workbench, tannery, hearth, alchemy) | cube | in play, by station tag |
 | `ADABarrowChest`, `ADABuriedBell` | cube, sphere | in play |
+| `ADABankVault`, `ADALoreMarker`, `ADARespawnShrine` | cube | in play |
 | `ADAGatherNode` (tree, rock, iron vein, herb patch, salt deposit) | cone, or the shape the placing script set | in play, by `Kind` |
 | `ADAMerchant`, `ADAJobBoard`, `ADATavernDiceTable` | cylinder, cube, cylinder | in play (job board falls back to a made notice board) |
 | `ADAMarketStall` (PR 160), `ADADungeonGate` and `ADADungeonExit` (PRs 150, 155, 167) | cube | in play, once those PRs merge |
@@ -36,7 +37,48 @@ A dedicated server skips it. A machine without the pack, or a row whose class is
 Actors that a Blueprint already gives a real mesh are never touched. Spawned and replicated actors are dressed one frame
 after they appear, once their first property values have arrived.
 
+## Hand picks and parts
+
+Word matching finds a mesh with the right name, not one that looks right, and no pack here has a forge, an anvil or a
+market stall. So a slot in `Data/Art/placeholder_slots.json` may carry a `pick`, which wins over the search:
+
+```json
+"pick": {"mesh": "/Game/.../SM_FirePit_01", "offset": [-55, 0, 0], "yaw": 0, "scale": 1.0,
+         "parts": [{"mesh": "/Game/DarkAge/Art/Meshes/SM_DA_Anvil", "at": [70, 55, 52], "yaw": 70}]}
+```
+
+`parts` are further meshes placed round the first, in centimetres from the middle of the actor's floor, +X towards the
+player (`FDAPlaceholderPart`; `FDAPlaceholderArtRules::ComputePartTransform`). A part whose pack is missing is left out.
+`match_property` rows such as `Station.Alchemy` beat `AnyStation`.
+
+What the packs lack is made by us: `make_own_materials.py` makes the cloth, hide, paper, iron, ore and salt materials
+(no pack textures, so they are committed), and the script builds the anvil, awning, hide frame and notice board.
+
+The bank vault, the milestone and the respawn shrine drew nothing at all. The E prompt looks for something solid, so vaults
+and milestones could not be used in any town; both now have a cube underneath.
+
+## The town square
+
+`UDAWorldPopulatorSubsystem` stands nine things in a ring of 7 m round the shrine, facing it, each on the ground traced
+below it. Market stalls start at 0.8 of the settlement's `MarketAreaRadius`; the populator widens that to 16.5 m, so the
+stalls make their own ring outside.
+
+## People
+
+The clothing pack's bodies come in flat demo colours. `FDAPeopleLooks::DressBody` gives every player and townsperson a
+skin tone, cropped hair, brows and eyes chosen from their seed (Project Settings > Game > **DarkAge People**). The
+women's body keeps its eyes in the head's own material slot, so the skin material paints them there.
+
+## Materials that turn grey in the real game
+
+Scenery is drawn as instances. A pack material without "Used with Instanced Static Meshes" shows as plain grey in the
+game, while the editor mends it on screen and hides the fault. `mark_pack_materials.py` marks them in the packs' own files
+on this PC. Those files are never committed, so run it again after adding or reinstalling a pack, and before packaging.
+
 ## Running it (on the PC with the packs)
+
+Run `make_own_materials.py` first. Run this script again after `build_start_town.py`, which puts the plain stake tips and
+furrows back.
 
 1. Build and run the tests (block below), then open the editor with `Lvl_SunderedReach`.
 2. Output Log, Python:

@@ -34,7 +34,11 @@ struct DA_API FDASkyLightRules
 
 	/** The moon is never weaker than this, even when new or behind storm clouds. Raise it if dark nights are unplayable. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Moon", meta = (ClampMin = "0.0", UIMax = "2.0"))
-	float MinMoonIntensity = 0.15f;
+	float MinMoonIntensity = 0.35f;
+
+	/** The night light never shines from lower than this. On a night without a moon it stands for starlight. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Moon", meta = (ClampMin = "5.0", ClampMax = "80.0", Units = "deg"))
+	float MinNightLightElevation = 35.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Moon")
 	FLinearColor MoonColor = FLinearColor(0.45f, 0.58f, 0.85f);
@@ -42,6 +46,10 @@ struct DA_API FDASkyLightRules
 	/** The light stands in for the moon once daylight (0..1) has fallen this low. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Moon", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float MoonBelowDaylight = 0.05f;
+
+	/** Added to the light at the height of a lightning flash. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Storms", meta = (ClampMin = "0.0", UIMax = "20.0"))
+	float LightningIntensity = 5.f;
 
 	/** Fog density in clear weather. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Fog", meta = (ClampMin = "0.0", UIMax = "0.1"))
@@ -81,6 +89,9 @@ struct DA_API FDASkyMood
 struct DA_API FDASkyLight
 {
 	static bool IsMoonUp(const FDASkyLightRules& Rules, const FDASkyState& Sky);
+
+	/** Towards the sun by day and the moon by night, with the night light kept above MinNightLightElevation. */
+	static FVector TowardsLight(const FDASkyLightRules& Rules, const FDASkyState& Sky);
 
 	/** The look the hour, the moon and the weather give, before any mood. */
 	static FDASkyLook FromWeather(const FDASkyLightRules& Rules, const FDASkyState& Sky, const FDAWeatherLook& Weather);

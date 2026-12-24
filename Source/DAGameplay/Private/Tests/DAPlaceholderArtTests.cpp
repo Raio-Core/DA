@@ -77,6 +77,13 @@ bool FDAPlaceholderArtFitTest::RunTest(const FString& Parameters)
 	const FTransform Relative = FDAPlaceholderArtRules::ToRelative(FTransform(FQuat::Identity, FVector(0.0, 0.0, -30.0), FVector::OneVector), FVector(1.0, 0.6, 0.6));
 	TestTrue(TEXT("Relative scale undoes the parent"), Relative.GetScale3D().Equals(FVector(1.0, 1.0 / 0.6, 1.0 / 0.6), 0.001));
 	TestEqual(TEXT("Relative location undoes the parent"), Relative.GetLocation().Z, -50.0, 0.001);
+
+	// A part is measured from the middle of the shape's floor and keeps its own size, whatever the shape's scale.
+	FDAPlaceholderPart Part;
+	Part.Location = FVector(60.0, 0.0, 45.0);
+	const FTransform Anvil = FDAPlaceholderArtRules::ComputePartTransform(EngineCube, FVector(1.0, 1.0, 3.0), Part);
+	TestTrue(TEXT("Part stands from the floor"), Anvil.GetLocation().Equals(FVector(60.0, 0.0, -105.0)));
+	TestTrue(TEXT("Part keeps its size"), Anvil.GetScale3D().Equals(FVector::OneVector));
 	return true;
 }
 

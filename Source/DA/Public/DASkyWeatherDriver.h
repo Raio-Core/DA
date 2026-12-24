@@ -36,6 +36,10 @@ public:
 private:
 	void CacheSceneActors();
 
+	/** Stars, clouds, rain and snow. Players' machines only. */
+	UPROPERTY(Transient)
+	TObjectPtr<class UDASkyShowComponent> Show;
+
 	FDASkyMood Mood;
 
 	TWeakObjectPtr<ADirectionalLight> SunLight;

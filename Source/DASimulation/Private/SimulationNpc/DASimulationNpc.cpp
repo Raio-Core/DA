@@ -7,6 +7,7 @@
 #include "Animation/DALocomotionAnimInstance.h"
 #include "Animation/DASmoothBodies.h"
 #include "Components/CapsuleComponent.h"
+#include "Character/DAPeopleLooks.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DAAbilitySystemComponent.h"
@@ -616,6 +617,7 @@ void ADASimulationNpc::ApplyVisuals()
 	if (MeshAsset)
 	{
 		Body->SetSkeletalMesh(MeshAsset);
+		FDAPeopleLooks::DressBody(*Body, static_cast<uint32>(NpcId.Value));
 	}
 	if (Look.bSetMeshPlacement)
 	{

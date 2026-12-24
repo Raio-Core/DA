@@ -15,6 +15,7 @@
 #include "Net/UnrealNetwork.h"
 #include "DAAbilitySystemComponent.h"
 #include "DACharacterMovementComponent.h"
+#include "DASwimPose.h"
 #include "DAAttributeSet.h"
 #include "DAGameplayTags.h"
 #include "EngineUtils.h"
@@ -48,7 +49,7 @@ ADAPlayerCharacter::ADAPlayerCharacter(const FObjectInitializer& ObjectInitializ
 
 	LockOnComponent = CreateDefaultSubobject<UDALockOnComponent>(TEXT("LockOnComponent"));
 	BodyComponent = CreateDefaultSubobject<UDACharacterBodyComponent>(TEXT("BodyComponent"));
-	
+
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.0f);
 	// The nav mesh is built around players only; wider than the radius villagers get bodies in.
 	CreateDefaultSubobject<UNavigationInvokerComponent>(TEXT("NavInvoker"))->SetGenerationRadii(7000.f, 9000.f);
@@ -80,14 +81,14 @@ ADAPlayerCharacter::ADAPlayerCharacter(const FObjectInitializer& ObjectInitializ
 	FirstPersonCamera->bUsePawnControlRotation = true;
 	FirstPersonCamera->Activate();
 
-	
+
 }
 
 
 void ADAPlayerCharacter::BeginPlay()
 {
 	Super::BeginPlay();
-	
+
 }
 
 void ADAPlayerCharacter::InitAbilitySystem()
@@ -100,9 +101,32 @@ void ADAPlayerCharacter::InitAbilitySystem()
 	}
 }
 
+void ADAPlayerCharacter::UpdateSwimPose(float DeltaTime)
+{
+	const UCharacterMovementComponent* Movement = GetCharacterMovement();
+	USkeletalMeshComponent* Body = GetMesh();
+	const ACharacter* Defaults = GetClass()->GetDefaultObject<ACharacter>();
+	if (GetNetMode() == NM_DedicatedServer || !Movement || !Body || !Defaults->GetMesh() || Body->IsSimulatingPhysics())
+	{
+		return;
+	}
+	const float Target = FDASwimPose::TargetLean(Movement->IsSwimming(), GetVelocity().Size2D(), Movement->MaxSwimSpeed);
+	if (FMath::IsNearlyEqual(SwimLean, Target, 0.001f))
+	{
+		return;
+	}
+	SwimLean = FMath::FInterpConstantTo(SwimLean, Target, DeltaTime, 1.8f);
+	const FTransform Place = FDASwimPose::MeshTransform(Defaults->GetMesh()->GetRelativeLocation(), Defaults->GetMesh()->GetRelativeRotation().Quaternion(), SwimLean);
+	Body->SetRelativeLocationAndRotation(Place.GetLocation(), Place.GetRotation());
+	// Other players' bodies are smoothed around this offset, which would otherwise stand them up again.
+	CacheInitialMeshOffset(Place.GetLocation(), Place.Rotator());
+}
+
 void ADAPlayerCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+
+	UpdateSwimPose(DeltaTime);
 
 	// The guard covers an arc in front of the body, so a guarding body turns with the camera in third person too.
 	// Server and owning client both have the tag (the ability runs on each); others get the rotation by replication.
@@ -391,7 +415,7 @@ void ADAPlayerCharacter::DADebugWalk(float Seconds)
 void ADAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
-	
+
 	if (APlayerController* PlayerController = Cast<APlayerController>(GetController()))
 	{
 		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PlayerController->GetLocalPlayer()))
@@ -450,7 +474,7 @@ void ADAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 			}
 		}
 	}
-	
+
 	if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent))
 	{
 		EnhancedInputComponent->BindAction(JumpAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::PlayerJump);
@@ -468,7 +492,7 @@ void ADAPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 			EnhancedInputComponent->BindAction(DodgeAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::DodgePressed);
 			EnhancedInputComponent->BindAction(DodgeAction, ETriggerEvent::Completed, this, &ADAPlayerCharacter::DodgeReleased);
 		}
-		
+
 		if (SprintAction)
 		{
 			EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Started, this, &ADAPlayerCharacter::SprintOn);

@@ -125,6 +125,22 @@ void UDAPlaceholderArtSubsystem::ResolveSwaps()
 				KeepLoaded.Add(Material);
 			}
 		}
+		for (const FDAPlaceholderPart& Part : Art.Parts)
+		{
+			UStaticMesh* PartMesh = Part.Mesh.LoadSynchronous();
+			UMaterialInterface* PartMaterial = Part.Material.LoadSynchronous();
+			if (!PartMesh)
+			{
+				UE_LOG(LogDAGameplay, Verbose, TEXT("Placeholder art: part %s of %s is not here"), *Part.Mesh.ToString(), *Art.Slot.ToString());
+				continue;
+			}
+			KeepLoaded.Add(PartMesh);
+			if (PartMaterial)
+			{
+				KeepLoaded.Add(PartMaterial);
+			}
+			Swap.Parts.Add({ Part, PartMesh, PartMaterial });
+		}
 	}
 }
 
@@ -192,14 +208,25 @@ int32 UDAPlaceholderArtSubsystem::DressActor(AActor* Actor)
 	}
 	Dressed.Add(Actor);
 	int32 Swapped = 0;
+	auto AddLook = [Actor](UStaticMeshComponent& Shape, UStaticMesh* LookMesh, const FTransform& Dress)
+	{
+		UStaticMeshComponent* Look = NewObject<UStaticMeshComponent>(Actor, NAME_None, RF_Transient | RF_TextExportTransient | RF_DuplicateTransient);
+		Look->SetStaticMesh(LookMesh);
+		Look->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Look->SetCanEverAffectNavigation(false);
+		Look->SetGenerateOverlapEvents(false);
+		Look->SetMobility(Shape.Mobility);
+		Look->SetupAttachment(&Shape);
+		Look->SetRelativeTransform(FDAPlaceholderArtRules::ToRelative(Dress, Shape.GetComponentScale()));
+		return Look;
+	};
 	for (UStaticMeshComponent* Shape : Shapes)
 	{
 		const FVector ShapeScale = Shape->GetComponentScale();
 		const FTransform Dress = FDAPlaceholderArtRules::ComputeDressTransform(
 			Shape->GetStaticMesh()->GetBoundingBox(), ShapeScale, PackMesh->GetBoundingBox(), Swap->Art);
 
-		UStaticMeshComponent* Look = NewObject<UStaticMeshComponent>(Actor, NAME_None, RF_Transient | RF_TextExportTransient | RF_DuplicateTransient);
-		Look->SetStaticMesh(PackMesh);
+		UStaticMeshComponent* Look = AddLook(*Shape, PackMesh, Dress);
 		for (int32 Index = 0; Index < Swap->Materials.Num(); ++Index)
 		{
 			if (UMaterialInterface* Material = Swap->Materials[Index].Get())
@@ -207,13 +234,27 @@ int32 UDAPlaceholderArtSubsystem::DressActor(AActor* Actor)
 				Look->SetMaterial(Index, Material);
 			}
 		}
-		Look->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Look->SetCanEverAffectNavigation(false);
-		Look->SetGenerateOverlapEvents(false);
-		Look->SetMobility(Shape->Mobility);
-		Look->SetupAttachment(Shape);
-		Look->SetRelativeTransform(FDAPlaceholderArtRules::ToRelative(Dress, ShapeScale));
 		Look->RegisterComponent();
+
+		// The parts go with the first shape only: they are laid out around the whole thing, not around each of its boxes.
+		for (const FResolvedPart& Part : Swapped == 0 ? Swap->Parts : TArray<FResolvedPart>())
+		{
+			UStaticMesh* PartMesh = Part.Mesh.Get();
+			if (!PartMesh)
+			{
+				continue;
+			}
+			UStaticMeshComponent* Extra = AddLook(*Shape, PartMesh,
+				FDAPlaceholderArtRules::ComputePartTransform(Shape->GetStaticMesh()->GetBoundingBox(), ShapeScale, Part.Part));
+			if (UMaterialInterface* Material = Part.Material.Get())
+			{
+				for (int32 Index = 0; Index < PartMesh->GetStaticMaterials().Num(); ++Index)
+				{
+					Extra->SetMaterial(Index, Material);
+				}
+			}
+			Extra->RegisterComponent();
+		}
 
 		// Hidden, not removed: the prompt's visibility sweep and the collision keep using the shape.
 		Shape->SetHiddenInGame(true, false);

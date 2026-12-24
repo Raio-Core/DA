@@ -25,6 +25,30 @@ enum class EDAPlaceholderFit : uint8
 	Stretch,
 };
 
+/** One more mesh that belongs to a swap: the anvil beside the fire, the bread on the stall. */
+USTRUCT(BlueprintType)
+struct FDAPlaceholderPart
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Art")
+	TSoftObjectPtr<UStaticMesh> Mesh;
+
+	/** Optional: worn on every slot of the mesh. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Art")
+	TSoftObjectPtr<UMaterialInterface> Material;
+
+	/** Where the mesh's pivot goes, from the middle of the shape's floor, in the actor's own axes. +X is the side people use. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Art", meta = (Units = "cm"))
+	FVector Location = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Art")
+	FRotator Rotation = FRotator::ZeroRotator;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Art")
+	FVector Scale = FVector::OneVector;
+};
+
 /**
  * One swap: actors of ActorClass (and its children) that still show an engine shape get Mesh drawn in its place.
  * Looks only. The shape stays as an invisible box, so the E prompt, collision and the server see exactly what they saw
@@ -77,6 +101,10 @@ struct FDAPlaceholderArt
 	/** Stand the mesh's lowest point where the shape's lowest point was. Off = pivots meet. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Art")
 	bool bStandOnFloor = true;
+
+	/** Drawn along with Mesh. A part whose mesh is not on this machine is left out. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Art")
+	TArray<FDAPlaceholderPart> Parts;
 };
 
 /**

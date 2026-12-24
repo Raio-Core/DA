@@ -92,7 +92,6 @@ def ground(x, y):
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 if not world_level.open_level(MAP):
     raise RuntimeError("could not open " + MAP)
-els.load_level(MAP)
 kept_switches = {}   # building switches set by hand on a settlement, kept when it is placed again
 for a in eas.get_all_level_actors():
     if a.get_actor_label().startswith("SR_"):

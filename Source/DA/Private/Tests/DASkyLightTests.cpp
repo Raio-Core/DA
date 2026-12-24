@@ -59,6 +59,30 @@ bool FDASkyLightWeatherTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDASkyLightDirectionTest, "DA.Sky.LightFromAbove", DASkyLightTests::Flags)
+bool FDASkyLightDirectionTest::RunTest(const FString& Parameters)
+{
+	using namespace DASkyLightTests;
+	const FDASkyLightRules Rules;
+	const double Lowest = FMath::Sin(FMath::DegreesToRadians(static_cast<double>(Rules.MinNightLightElevation)));
+
+	FDASkyState Noon = Hour(1.f, EDADayPhase::Day);
+	Noon.SunDirection = FVector(0.6, 0.0, 0.8);
+	TestEqual(TEXT("By day the light is the sun"), FDASkyLight::TowardsLight(Rules, Noon), Noon.SunDirection, 0.0001f);
+
+	FDASkyState Night = Hour(0.f, EDADayPhase::Night);
+	Night.MoonDirection = FVector(0.0, 0.6, 0.8);
+	TestEqual(TEXT("A high moon lights from where it is"), FDASkyLight::TowardsLight(Rules, Night), Night.MoonDirection, 0.0001f);
+
+	for (const FVector& Moon : {FVector(0.8, 0.0, -0.6), FVector(0.0, 0.0, -1.0), FVector::ZeroVector})
+	{
+		Night.MoonDirection = Moon;
+		const FVector Light = FDASkyLight::TowardsLight(Rules, Night);
+		TestTrue(TEXT("Without a moon in the sky the light still comes from above"), FMath::IsNearlyEqual(Light.Z, Lowest, 0.0001) && Light.IsNormalized());
+	}
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDASkyLightMoodTest, "DA.Sky.MoodOverWeather", DASkyLightTests::Flags)
 bool FDASkyLightMoodTest::RunTest(const FString& Parameters)
 {

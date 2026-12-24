@@ -77,7 +77,7 @@ bool FDAConsumablePresetTest::RunTest(const FString& Parameters)
 	const TStrongObjectPtr<UPackage> Package(CreatePackage(*PackageName));
 	Package->SetFlags(RF_Transient);
 
-	const TSet<FName> NeedCooking = {FName(TEXT("Item_RawMeat")), FName(TEXT("Item_Grain"))};
+	const TSet<FName> NeedCooking = {FName(TEXT("Item_RawMeat")), FName(TEXT("Item_RawFish")), FName(TEXT("Item_Grain"))};
 	const TSet<FName> Remedies = {FName(TEXT("Item_Bandage")), FName(TEXT("Item_HealingPoultice")), FName(TEXT("Item_MoonwortSalve"))};
 	for (const FName Id : DAItemPresets::GetItemIds())
 	{
