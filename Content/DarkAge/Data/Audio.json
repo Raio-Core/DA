@@ -300,6 +300,15 @@
 			]
 		},
 		{
+			"Mood": "Dungeon",
+			"Volume": 0.9,
+			"Tracks": [
+				"/Game/DarkAge/Audio/DungeonMusicPack/Content/Dungeon_I_RPGAdventure_MusicPack/wavs/GHOSTLY_DUNGEON/Ghostly_Dungeon__w_tail_end_",
+				"/Game/DarkAge/Audio/FreeDungeonsMusicPack/Content/Dungeons_Pack_Music/Wav/4_Descent_into_the_Seabeds",
+				"/Game/DarkAge/Audio/FreeDungeonsMusicPack/Content/Dungeons_Pack_Music/Wav/2_Ice_Mystery"
+			]
+		},
+		{
 			"Mood": "Combat",
 			"Volume": 1.0,
 			"Tracks": [

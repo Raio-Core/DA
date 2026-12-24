@@ -30,6 +30,7 @@
 #include "Items/DAWeaponTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Loot/DALootContainer.h"
+#include "Misc/ScopeExit.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "Sound/SoundBase.h"
 #include "Net/UnrealNetwork.h"
@@ -111,6 +112,7 @@ void ADAEnemyCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(ADAEnemyCharacter, Region);
 	DOREPLIFETIME(ADAEnemyCharacter, Telegraph);
 	DOREPLIFETIME(ADAEnemyCharacter, bStaggered);
+	DOREPLIFETIME(ADAEnemyCharacter, bEngaged);
 	DOREPLIFETIME(ADAEnemyCharacter, bButchered);
 	DOREPLIFETIME(ADAEnemyCharacter, LookSeed);
 }
@@ -363,6 +365,9 @@ void ADAEnemyCharacter::Think()
 		}
 		WakeUp();
 	}
+
+	// However this think ends.
+	ON_SCOPE_EXIT { bEngaged = CurrentTarget.IsValid(); };
 
 	OnThink();
 	GetCharacterMovement()->MaxWalkSpeed = Definition->ChaseSpeed * GetSpeedMultiplier();

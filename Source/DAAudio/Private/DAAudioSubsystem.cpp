@@ -8,6 +8,7 @@
 #include "DAAudioVolumes.h"
 #include "DASkyWeatherDriver.h"
 #include "DASoundLibrary.h"
+#include "Dungeon/DADungeon.h"
 #include "Enemies/DAEnemyCharacter.h"
 #include "Enemies/DAEnemyDefinition.h"
 #include "Engine/AssetManager.h"
@@ -59,6 +60,10 @@ void UDAAudioSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Super::OnWorldBeginPlay(InWorld);
 	Random.Initialize(static_cast<int32>(FPlatformTime::Cycles()));
 	BellHandle = ADATownBell::OnStruckNative.AddUObject(this, &UDAAudioSubsystem::HandleBellStruck);
+#if WITH_EDITOR
+	// Edits to the music set and Audio.json are heard without restarting the editor.
+	FDASoundLibrary::ResetCache();
+#endif
 }
 
 void UDAAudioSubsystem::Deinitialize()
@@ -162,6 +167,11 @@ void UDAAudioSubsystem::GatherSurroundings(const FVector& Listener)
 		Surroundings.Town = FMath::Max(Surroundings.Town, FDASoundscape::TownPresence(Distance, It->GetRadius(), FadeDistance));
 	}
 
+	for (TActorIterator<ADADungeon> It(GetWorld()); It && !Surroundings.bDungeon; ++It)
+	{
+		Surroundings.bDungeon = FDASoundscape::IsInDungeon(It->GetLayout(), It->GetActorTransform().InverseTransformPosition(Listener));
+	}
+
 	if (const UDAZoneRiskSubsystem* Zones = UDAZoneRiskSubsystem::Get(this))
 	{
 		Surroundings.bWilds = Zones->GetTierAt(Listener) == EDAZoneRiskTier::Full;
@@ -171,11 +181,11 @@ void UDAAudioSubsystem::GatherSurroundings(const FVector& Listener)
 void UDAAudioSubsystem::WatchFights(const FVector& Listener)
 {
 	const double Now = GetWorld()->GetTimeSeconds();
-	const float Radius = GetDefault<UDAAudioSettings>()->Music.FightRadius;
+	const FDAMusicRules& Rules = GetDefault<UDAAudioSettings>()->Music;
 	for (TActorIterator<ADAEnemyCharacter> It(GetWorld()); It; ++It)
 	{
 		const ADAEnemyCharacter* Enemy = *It;
-		if (FVector::DistSquared(Enemy->GetActorLocation(), Listener) > FMath::Square(static_cast<double>(Radius)))
+		if (FVector::DistSquared(Enemy->GetActorLocation(), Listener) > FMath::Square(static_cast<double>(Rules.FightRadius)))
 		{
 			continue;
 		}
@@ -184,6 +194,7 @@ void UDAAudioSubsystem::WatchFights(const FVector& Listener)
 		Sighting.Id = Enemy->GetUniqueID();
 		Sighting.TelegraphSerial = Enemy->GetTelegraph().Serial;
 		Sighting.HealthFraction = Enemy->GetHealthFraction();
+		Sighting.bEngaged = Rules.bAggroStartsFight && Enemy->IsEngaged();
 		Sighting.bAnimal = Definition && Definition->IsAnimal();
 		Sighting.bBoss = Enemy->IsA<ADABossCharacter>();
 		Sighting.bDead = Enemy->IsDead();
@@ -247,7 +258,8 @@ bool UDAAudioSubsystem::TickVoice(FVoice& Voice, float DeltaTime, float Loudness
 	{
 		// Never below zero: a negative StopLeft means not stopping.
 		Voice.StopLeft = FMath::Max(0.f, Voice.StopLeft - DeltaTime);
-		Fade *= FMath::Clamp(Voice.StopLeft / FMath::Max(0.01f, Voice.StopSeconds), 0.f, 1.f);
+		// The same curve as Envelope, so a new track fading in over the same time keeps the loudness even.
+		Fade *= FMath::Sin(FMath::Clamp(Voice.StopLeft / FMath::Max(0.01f, Voice.StopSeconds), 0.f, 1.f) * UE_HALF_PI);
 	}
 	// A track that rings out gets a moment more than its length, as playback starts a little after Play.
 	const float Grace = Voice.FadeOut > 0.f ? 0.f : 0.5f;
@@ -434,9 +446,16 @@ void UDAAudioSubsystem::TickMusic(const FDASoundLibrary& Library, float DeltaTim
 	const FDAMusicRules& Rules = Settings->Music;
 	const float Mix = Settings->bMusicEnabled ? Settings->MusicVolume * FDAAudioVolumes::Get(EDAAudioCategory::Music) : 0.f;
 
+	// The old track waits at its loudness until the new one has loaded, so a slow disk leaves no hole in the cross-fade.
+	const bool bNextLoading = MusicVoices.Num() > 0 && MusicVoices.Last().IsLoading() && !MusicVoices.Last().IsStopping();
 	for (int32 Index = MusicVoices.Num() - 1; Index >= 0; --Index)
 	{
-		if (!TickVoice(MusicVoices[Index], DeltaTime, Mix))
+		FVoice& Voice = MusicVoices[Index];
+		if (bNextLoading && Voice.IsStopping())
+		{
+			Voice.StopLeft = FMath::Min(Voice.StopSeconds, Voice.StopLeft + DeltaTime);
+		}
+		if (!TickVoice(Voice, DeltaTime, Mix))
 		{
 			MusicVoices.RemoveAt(Index);
 		}
@@ -460,7 +479,7 @@ void UDAAudioSubsystem::TickMusic(const FDASoundLibrary& Library, float DeltaTim
 	const double Now = GetWorld()->GetTimeSeconds();
 	const EDAMusicMood Wanted = FDAMusicDirector::ChooseMood(
 		Fights.IsBossFight(Now, Rules.FightLingerSeconds), Fights.IsFighting(Now, Rules.FightLingerSeconds),
-		Surroundings.Town, Surroundings.Daylight, Surroundings.bWilds);
+		Surroundings.bDungeon, Surroundings.Town, Surroundings.Daylight, Surroundings.bWilds);
 	const FDAMusicOrder Order = Director.Update(DeltaTime, Wanted, bPlaying, Rules, Random);
 
 	if (Order.bStop)
@@ -484,9 +503,11 @@ void UDAAudioSubsystem::TickMusic(const FDASoundLibrary& Library, float DeltaTim
 		int32& Last = LastTracks.FindOrAdd(Order.Mood, INDEX_NONE);
 		Last = FDASoundscape::PickOther(List->Tracks.Num(), Last, Random);
 		const bool bFight = FDAMusicDirector::IsFight(Order.Mood);
+		// After a silence a calm track starts as recorded; over another one it fades in.
+		const float CalmFadeIn = MusicVoices.Num() > 0 ? Rules.FadeSeconds : 0.5f;
 		FVoice Voice = MakeVoice(List->Tracks[Last]);
 		Voice.Volume = List->Volume;
-		Voice.FadeIn = bFight ? Rules.FightFadeSeconds : 0.5f;
+		Voice.FadeIn = bFight ? Rules.FightFadeSeconds : CalmFadeIn;
 		Voice.FadeOut = bFight ? Rules.FightFadeSeconds : 0.f;
 		MusicVoices.Add(MoveTemp(Voice));
 	}
@@ -498,8 +519,8 @@ void UDAAudioSubsystem::ShowDebug(const FDASoundLibrary& Library) const
 	{
 		return;
 	}
-	FString Text = FString::Printf(TEXT("Audio: daylight %.2f, town %.2f, wilds %d, rain %.2f, snow %.2f, wind %.2f, fog %.2f, lightning %.2f\n"),
-		Surroundings.Daylight, Surroundings.Town, Surroundings.bWilds ? 1 : 0, Surroundings.Rain, Surroundings.Snow, Surroundings.Wind,
+	FString Text = FString::Printf(TEXT("Audio: daylight %.2f, town %.2f, wilds %d, dungeon %d, rain %.2f, snow %.2f, wind %.2f, fog %.2f, lightning %.2f\n"),
+		Surroundings.Daylight, Surroundings.Town, Surroundings.bWilds ? 1 : 0, Surroundings.bDungeon ? 1 : 0, Surroundings.Rain, Surroundings.Snow, Surroundings.Wind,
 		Surroundings.Fog, Surroundings.Lightning);
 	Text += FString::Printf(TEXT("Music mood %s, next track in %.0f s\n"),
 		*StaticEnum<EDAMusicMood>()->GetNameStringByValue(static_cast<int64>(Director.GetMood())), Director.GetQuietLeft());

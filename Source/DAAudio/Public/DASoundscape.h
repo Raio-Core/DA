@@ -6,6 +6,8 @@
 #include "World/DAWorldTime.h"
 #include "DASoundscape.generated.h"
 
+struct FDADungeonLayout;
+
 /** What the player is hearing the world from, boiled down to numbers. Gathered by UDAAudioSubsystem. */
 struct DAAUDIO_API FDASoundscapeInput
 {
@@ -24,6 +26,8 @@ struct DAAUDIO_API FDASoundscapeInput
 	float Town = 0.f;
 	/** Full-loot country. */
 	bool bWilds = false;
+	/** Inside a dungeon's rooms. */
+	bool bDungeon = false;
 };
 
 /** When in the day a sound belongs. */
@@ -95,6 +99,12 @@ struct DAAUDIO_API FDASoundscape
 {
 	/** How strongly Rule's conditions are met, 0..1, before its Volume. */
 	static float Presence(const FDASoundRule& Rule, const FDASoundscapeInput& Input);
+
+	/**
+	 * Whether LocalPoint (relative to the dungeon) is in one of its rooms, walls included. Room by room, as one box around
+	 * them all would also hold the hillside above the lower ones.
+	 */
+	static bool IsInDungeon(const FDADungeonLayout& Layout, const FVector& LocalPoint);
 
 	/** 1 inside Radius, easing to 0 over FadeDistance beyond it. */
 	static float TownPresence(float DistanceFromCentre, float Radius, float FadeDistance);

@@ -10,15 +10,19 @@ sends nothing over the network itself. Creatures, towns at work and interface so
 - daylight and season from `ADAWorldEnvironment`; the weather of the region `ADASkyWeatherDriver` shows;
 - how much "in town" the listener is, from every `ADASettlement`'s radius plus `TownFadeDistance`;
 - whether the zone is full loot (`UDAZoneRiskSubsystem`);
-- fights within `FightRadius`: an enemy starting an attack or losing health. Hunting a deer is not a fight.
+- whether the listener is in a room of an `ADADungeon`;
+- fights within `FightRadius`: an enemy hunting a player (`ADAEnemyCharacter::IsEngaged`, one replicated bit), starting an
+  attack or losing health. Hunting a deer is not a fight.
 
 **Ambience** loops play as loudly as their conditions are met (`FDASoundscape::Presence`), and cross-fade into their own
 next round, so recordings without a clean loop point still work. **One-off sounds** (thunder, crows, songbirds) are tried
 at random intervals; half-met conditions mean half as often.
 
-**Music** is run by `FDAMusicDirector`: moods Explore, ExploreNight, Town, TownNight, Wilds, Combat, Boss. Calm tracks are
-followed by 45 to 120 seconds of quiet. Nightfall lets a track finish, a new place fades it once the player has stayed
-`SettleSeconds`, a fight cuts in at once and lingers `FightLingerSeconds`. A mood with no installed track borrows from the
+**Music** is run by `FDAMusicDirector`: moods Explore, ExploreNight, Town, TownNight, Wilds, Dungeon, Combat, Boss.
+Boss beats combat, combat beats dungeon, dungeon beats town, town beats the wilds and the open country. Calm tracks are
+followed by 45 to 120 seconds of quiet. Nightfall lets a track finish; a new place cross-fades to its own music over
+`FadeSeconds` (2) once the player has stayed `SettleSeconds` (6). Aggro cross-fades into combat at once (2 s), and combat
+crosses back `FightLingerSeconds` (10) after the last threat. A mood with no installed track borrows from the
 nearest calm one; fights never do.
 
 Sounds load in the background. A world with no sound device does nothing.
@@ -82,7 +86,12 @@ plate are steps on metal pitched up; flesh is a body fall and slush pitched down
 - `Content/DarkAge/Data/Audio.json`: which sound plays when. `Time` (Day, Night, Twilight), `Weather` (Rain, Snow, Wind,
   Fog, Lightning), `Place` (Town, Country, Wilds), `Seasons`, `WeatherHush`, `Volume`; one-offs add `IntervalMin/Max` and
   `DistanceMin/Max`. Leave a condition out for "any".
-- Project Settings > Game > DarkAge Audio: the mix, fades, quiet times, fight radius.
+- `DA_MusicSet` (a `UDAMusicSet` data asset, in `Content/DarkAge/Music`): tracks, volume and a silence switch per music
+  state. It wins over the Music part of the JSON; a state it leaves out keeps the JSON's tracks. Make it once with
+  `scripts/editor/build_music_set.py`, or by hand and name it in the project settings. Changes are heard from the next
+  Play In Editor, and so are changes to the JSON.
+- Project Settings > Game > DarkAge Audio: the mix, fades, quiet times, fight radius, `bAggroStartsFight`, and `SwitchQuiet`
+  for a silence between states instead of a cross-fade.
 - `da.Audio.Debug 1` in the console shows the surroundings, the mood and what is playing.
 
 Tracks were matched to moods by name, not by ear. Expect to move some about in the JSON.
@@ -115,15 +124,15 @@ sounds already playing follow at once. Master scales every sound in the game.
 
 ## Tests
 
-`DA.Audio.Soundscape.Presence`, `.Crossfade`, `DA.Audio.Music.Mood`, `.Director`, `.Fights`, `DA.Audio.Library` (parses
-the shipped JSON), `DA.Audio.Volumes`, `DA.Audio.Body.Swings`, `.Surfaces`, `.BreathAndVoices`, `.Library`, and
-`DA.Gameplay.Combat.Cues.Materials` and `.Hits`. No sound device needed.
+`DA.Audio.Soundscape.Presence`, `.Crossfade`, `.Dungeon`, `DA.Audio.Music.Mood`, `.Director`, `.Fights`, `.Set`, `DA.Audio.Library` (parses
+the shipped JSON), `DA.Audio.Volumes`, `DA.Audio.Body.Swings`, `.Surfaces`, `.BreathAndVoices`, `DA.Gameplay.Combat.Cues.Materials` and `.Hits`. No sound device needed.
 
 ## To check in play
 
 1. With `da.Audio.Debug 1`: walk into and out of a settlement; `town` rises and falls and the town loop fades with it.
 2. Change the hour and the weather with the admin commands; crickets, birds, rain and thunder come and go smoothly.
-3. Let a bandit attack: drums at once, calm again about 12 seconds after the last blow. Shoot a deer: no drums.
+3. Let a bandit notice you: drums before its first blow, calm again about 10 seconds after it dies or gives up. Shoot a
+   deer: no drums. Walk into a barrow (`DA.Dungeon.Show`): dungeon music after 6 seconds.
 4. Two clients on a dedicated server: each hears its own surroundings; the server log has no `LogDAAudio` lines.
 5. With `da.Audio.DebugBody 1`, which names each sound as it plays: walk, sprint and jump on grass, a wooden floor and stone;
    then in rain. Steps should match the feet; if not, change the strides.
@@ -134,7 +143,8 @@ the shipped JSON), `DA.Audio.Volumes`, `DA.Audio.Body.Swings`, `.Surfaces`, `.Br
 ## Gaps
 
 - Packaged builds: sounds named only in JSON are not cooked on their own. Add the pack folders to "Additional Asset
-  Directories to Cook" before packaging.
+  Directories to Cook" before packaging. Music named in `DA_MusicSet` is cooked with it.
+- Fights between players start no fight music, and a fight nearby counts even if it is someone else's.
 - No indoor or cave sound, no rivers or coast. Snow only hushes other sounds; no owned snowfall recording was found.
 - Combat and movement: see Stand-ins above. Animals have no footsteps, and no death sounds unless their definition names some.
   A soldier in a town clatters like mail but still sounds like flesh when struck.
