@@ -110,7 +110,6 @@ struct DAGAMEPLAY_API FDAInventory
 	 * Unmarked copies go first, then marked ones from crude to masterwork, so spending "a sword" (a recipe input, a sale)
 	 * never takes the masterwork while a lesser one is there.
 	 */
-	EDAInventoryResult RemoveItem(FName ItemId, int32 Count) { return RemoveMatching(ItemId, Count, false); }
 	/** Removes Count of ItemId from wherever it is held, last slots first, worn or not. All or nothing. */
 	EDAInventoryResult RemoveItem(FName ItemId, int32 Count) { return RemoveMatching(ItemId, Count, {}); }
 

@@ -162,7 +162,7 @@ EDAStallCategory FDAStallGoods::GetCategory(const UDAItemDefinition& Item)
 	{
 		return EDAStallCategory::Food;
 	}
-	if (Item.bIsConsumable)
+	if (Item.Consumable.Kind != EDAConsumableKind::None)
 	{
 		return EDAStallCategory::Remedies;
 	}

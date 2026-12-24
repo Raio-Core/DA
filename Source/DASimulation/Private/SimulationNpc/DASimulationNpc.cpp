@@ -186,7 +186,6 @@ void ADASimulationNpc::UpdateErrand(const FDANpcRecord& Record)
 
 	const EDANpcBodyErrand Wanted = FDANpcBodyErrands::Choose(Record.Action, Record.Activity, Now < MarketUntil);
 	if (Wanted != Errand)
-	const EDANpcBodyErrand Wanted = FDANpcBodyErrands::Choose(Record.Action, Now < MarketUntil);
 	if (Wanted != Errand || bResumeErrand)
 	{
 		bResumeErrand = false;
