@@ -36,7 +36,7 @@ public:
 	float ExposureSampleSeconds = 5.f;
 
 	/** World hours a site keeps collecting weather and traffic (older sites are past reading anyway). */
-	UPROPERTY(Config, EditAnywhere, Category = "Forensics", meta = (ClampMin = "0.5", Units = "h"))
+	UPROPERTY(Config, EditAnywhere, Category = "Forensics", meta = (ClampMin = "0.5", Units = "Hours"))
 	float ExposureMaxAgeHours = 12.f;
 
 	/** Show trail signs to good trackers. */

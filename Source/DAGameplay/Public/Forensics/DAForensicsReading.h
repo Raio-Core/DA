@@ -52,7 +52,7 @@ struct DAGAMEPLAY_API FDATrackingTuning
 	// ---- Age ----
 
 	/** World hours over which age takes AgeWeight off. Older sites keep losing clarity past this, capped at AgeCap. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tracking|Age", meta = (ClampMin = "0.1", Units = "h"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tracking|Age", meta = (ClampMin = "0.1", Units = "Hours"))
 	float AgeHorizonHours = 6.f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tracking|Age", meta = (ClampMin = "0.0", ClampMax = "2.0"))
@@ -62,7 +62,7 @@ struct DAGAMEPLAY_API FDATrackingTuning
 	float AgeCap = 0.6f;
 
 	/** Sites younger than this (world hours) are easier to read and teach more. */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tracking|Age", meta = (ClampMin = "0.0", Units = "h"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tracking|Age", meta = (ClampMin = "0.0", Units = "Hours"))
 	float FreshHours = 0.5f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Tracking|Age", meta = (ClampMin = "0.0", ClampMax = "1.0"))

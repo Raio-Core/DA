@@ -513,7 +513,7 @@ int32 UDAInformationSubsystem::ReadMapsTo(ADAPlayerState& Player, int32 MaxMaps)
 		const FDASurveyMap& Map = (*Held)[Index];
 		const double AgeDays = FMath::Max(0.0, Now - Map.SurveyedAtHours) / 24.0;
 		SendLine(Player, FString(), FString::Printf(TEXT("Your map from %s, drawn by %s %s:"), *Map.PlaceName, *Map.SurveyorName,
-			AgeDays < 1.0 ? TEXT("today") : *FString::Printf(TEXT("%d days ago"), FMath::RoundToInt(AgeDays))));
+			AgeDays < 1.0 ? TEXT("today") : *FString::Printf(TEXT("%d days ago"), FMath::RoundToInt32(AgeDays))));
 		TArray<FDASurveyReading> Readings;
 		FDASurveyMapLibrary::Read(Map, Now, Settings->Survey, Readings);
 		for (const FDASurveyReading& Reading : Readings)

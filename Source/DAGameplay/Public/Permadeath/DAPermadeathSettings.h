@@ -80,7 +80,7 @@ struct DAGAMEPLAY_API FDAWardTraditionRules
 	TArray<FName> Houses;
 
 	/** Real days a helper needs between two wards. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Helpers", meta = (ClampMin = "0.0", Units = "d"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Helpers", meta = (ClampMin = "0.0", Units = "Days"))
 	float DaysBetweenWards = 7.f;
 
 	/** Only on the world day of midsummer or midwinter, once for each helper. */
@@ -88,7 +88,7 @@ struct DAGAMEPLAY_API FDAWardTraditionRules
 	bool bOnlyOnSolstice = false;
 
 	/** Real days until a dead helper's successor can work. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Helpers", meta = (ClampMin = "0.0", Units = "d"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Helpers", meta = (ClampMin = "0.0", Units = "Days"))
 	float SuccessorDays = 28.f;
 
 	/** Pence paid to the house for each ward. The coin leaves the game. */
@@ -140,7 +140,7 @@ public:
 	int32 MaxLives = 3;
 
 	/** Real days for one life to come back, online or not. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lives", meta = (ClampMin = "0.0", Units = "d"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lives", meta = (ClampMin = "0.0", Units = "Days"))
 	float DaysPerLife = 7.f;
 
 	// ---- Wards ----
@@ -178,6 +178,6 @@ public:
 	float RustBiteShare = 0.05f;
 
 	/** Real days the Order's mark lasts. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Price of a Save", meta = (ClampMin = "0.0", Units = "d"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Price of a Save", meta = (ClampMin = "0.0", Units = "Days"))
 	float OrderMarkDays = 7.f;
 };

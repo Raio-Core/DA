@@ -5,7 +5,7 @@
 #include "Engine/World.h"
 #include "GameFramework/RotatingMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
-#include "Particles/ParticleSystemComponent.h"
+#include "FXSystemComponent.h"
 #include "Settlements/DASettlement.h"
 #include "TimerManager.h"
 #include "VillageHealth/DAVillageTellsSubsystem.h"

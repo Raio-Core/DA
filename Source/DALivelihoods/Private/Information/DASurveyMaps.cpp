@@ -276,7 +276,7 @@ FString FDASurveyMapLibrary::FormatReading(const FDASurveyReading& Reading, cons
 	}
 	else if (Metres < 1000.0)
 	{
-		Where = FString::Printf(TEXT("about %d m %s of %s"), FMath::RoundToInt(Metres / 10.0) * 10, Points[Point], *Map.PlaceName);
+		Where = FString::Printf(TEXT("about %d m %s of %s"), FMath::RoundToInt32(Metres / 10.0) * 10, Points[Point], *Map.PlaceName);
 	}
 	else
 	{

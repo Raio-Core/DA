@@ -408,7 +408,7 @@ struct DALIVELIHOODS_API FDAPublicWorkSabotageRepairRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Repair|Urgency", meta = (ClampMin = "0.1"))
 	float UrgencyScale = 1.f;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Repair|Urgency", meta = (ClampMin = "0.1", Units = "h"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Repair|Urgency", meta = (ClampMin = "0.1", Units = "Hours"))
 	float UrgencyHalfLifeWorldHours = 72.f;
 };
 
@@ -637,7 +637,7 @@ struct DALIVELIHOODS_API FDAPublicWorkSabotageRules
 	float AlertnessScale = 2.f;
 
 	/** World hours for a region's alertness to halve. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Contest|Watch", meta = (ClampMin = "0.1", Units = "h"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Contest|Watch", meta = (ClampMin = "0.1", Units = "Hours"))
 	float AlertHalfLifeWorldHours = 48.f;
 
 	/** Points from a work people tend: scaled by its condition (working 1, damaged 0.6, broken 0.1). */
@@ -672,7 +672,7 @@ struct DALIVELIHOODS_API FDAPublicWorkSabotageRules
 	float RecordScale = 3.f;
 
 	/** World hours for a known record to halve (the village forgets slowly). */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Contest|Watch", meta = (ClampMin = "1.0", Units = "h"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Contest|Watch", meta = (ClampMin = "1.0", Units = "Hours"))
 	float RecordHalfLifeWorldHours = 720.f;
 
 	// ---- Curves ----
