@@ -13,10 +13,10 @@ read from the code on 23 December 2026; nothing was played. A PR number means wr
 1. **Two tracks.** *Practice* is what we have: use a sword, get better with swords. *Study* is new: one subject at a time, in real
    time, offline too. Practice makes you **good**. Study opens **what you can do**.
 2. **Study never adds a percentage.** It opens recipes, gear tiers and roles, so years of it make a player broader, not unbeatable.
-3. **The heir should keep the branches and lose the levels.** This changes a decision already made, so it needs Raioix (section 3).
+3. **An heir keeps the branches, less the top rank in each, and loses the practice levels** (section 3).
 4. **Things stay.** Each kind of thing has a stated life, and the player can see it.
 5. **Study time is never sold**, in any form.
-6. **First, a fault to fix: the town bank is not saved today.** Coin and goods put in it are gone after logging out or a restart.
+6. **The town bank wasn't saved** when this was written. That is fixed ([#196]).
 
 ## What we take, and what we leave
 
@@ -39,7 +39,7 @@ So persistence here has a budget and a limit for each kind of thing from the fir
 | Gives | Damage, yield, speed, craft quality | Recipes, gear tiers, techniques, roles |
 | Limit | None; ever slower above 100 | Five ranks a branch, and only so many years |
 | Fades | Above 100, when unused | Never |
-| At final death | Lost | Kept by the heir (proposed) |
+| At final death | Lost | Kept by the heir, less the top rank in each |
 
 **They meet at the door.** Master work asks for both: the pale sword needs Smithing 80 ([#124]) *and* the swordsmith branch at
 rank III. The study alone makes nobody good at it; the practice alone doesn't teach the secret.
@@ -122,7 +122,7 @@ All times are real time. A world day is 6 hours, so 24 hours is four world days.
 | Keeps, and the damage on them | Until taken or destroyed. Damage never heals by itself or at a restart | [#180]; saved as the building's integrity |
 | Where a home or Keep stood | A named trace, for ever: "ruins of" (TDD 21) | Missing |
 | Town purses, stall listings, takings | Always | [#160] |
-| Bank | Always | **Not saved** |
+| Bank | Always | Saved ([#196]) |
 | Rootrot | Where it stands, region by region | Doesn't exist yet |
 | The Record (section 3) | Always | Missing |
 
@@ -183,32 +183,31 @@ and nobody comes back. When someone dies for good the page closes, the bell is r
 - In the game it is the study screen while you live, and the memorial when you don't.
 - **It is one store, not a third.** TDD 20's roll of the dead and TDD 21's Hall of the Fallen are the closed pages of the Record.
 
-### The question for Raioix
+### What the heir keeps
 
-Decided on 23 December 2026: the heir keeps the name, house, plots, bank, stalls and guild place; **skills, renown and everything worn or
-carried are gone**. That was decided before study existed. Should "skills" include branches?
+The heir keeps the name, house, plots, bank, stalls and guild place, and **every study branch less its top rank**. Practice levels, renown and
+everything worn or carried are gone. [TDD 24](24-Death-As-Currency.md) builds on the same rule.
 
 | | Heir keeps | For | Against |
 |---|---|---|---|
 | A | No branches | Simplest; death is total | Wipes up to years that no amount of play can win back |
-| **B (suggested)** | **All finished ranks. Practice levels gone** | Respects time; death still costs a lot | Death weighs less on the richest in time |
-| C | All, less the top rank in each branch | A middle way | Falls hardest on rank V: 45 days or more *for each* master branch |
+| B | All finished ranks | Respects time most | Death weighs less on the richest in time |
+| **C (the rule)** | **All, less the top rank in each branch** | Most of the time is safe, and a master's death still hurts | Falls hardest on rank V: 45 to 135 days *for each* master branch |
 | D | Three branches the player picks | A dramatic choice | Punishes broad characters; a hard choice at the worst moment |
 
-**Why B.** *Time played can be played again. Time waited can't.* A dead master smith's level 100 is about 24,500 crafts, and a sword-hand's
-about 41,000 landed hits, which is 34 hours at one hit every 3 seconds. That hurts, and it can be done again by playing. A
-rank V is 45 to 135 days on the calendar, and nothing the player does brings those days back sooner. EVE dropped the same penalty.
+**Why branches survive at all.** *Time played can be played again. Time waited can't.* A dead master smith's level 100 is about 24,500 crafts, and a
+sword-hand's about 41,000 landed hits, which is 34 hours at one hit every 3 seconds. That hurts, and it can be done again by playing. Ranks come back only
+with the calendar. EVE dropped the same penalty.
 
-**What death still takes under B:** every practice level, renown, all worn and carried gear, and any ward. The heir knows how a pale sword is made and
-can't yet make a good one. Also:
+**In detail** (proposals):
 
-- The unfinished rank keeps its progress, but study stands still for **7 days of mourning**.
-- Seven days and gear is not much for a player who mostly trades from the heartland. That is fine: they can't die there for good.
-- It is told as a story: the heir grew up in that workshop, and the Order hands them the page.
+- A branch at rank III becomes rank II; one at rank I is lost. Progress toward an unfinished rank goes with the top rank.
+- Study stands still for **7 days of mourning**.
+- A death under the novice shield (TDD 24) skips the rank loss.
+- It is told as a story: the heir grew up in that workshop and knows most of what was taught there. The Order hands them the page.
 
-**What we don't know.** We know of no game that pairs permadeath with this kind of training, so B is a reasoned guess. TDD 21's "death to churn" signal will test it. Moving
-from B to a harsher rule later takes something away from players; moving from A to B gives. If in doubt, a playtest may
-start at C. The rule should be one setting (`HeirBranchRule`).
+**What we don't know.** We know of no game that pairs permadeath with this kind of training, so this is a reasoned guess. TDD 21's "death to churn" signal will
+test it. The rule is one setting (`HeirBranchRule`, set to C). If C proves too harsh, moving to B gives players something back, while the other way round would take it.
 
 ---
 
@@ -336,12 +335,12 @@ By Raioix's rule (23 December 2026) the game earns from its price and a subscrip
 
 | # | Missing | Why there | Rests on | Size |
 |---|---|---|---|---|
-| **P0-1** | **Save the bank.** `UDABankComponent` has no save section, so its goods and coin disappear at logout. The heir is promised the bank too | Players lose property today | Persistence (today); marks need [#173] | Small |
+| ~~P0-1~~ | **Done** ([#196]): save the bank | Players lost what they stored | | |
 | **P0-2** | **Save remains,** and lengthen them to 24 h. A restart now deletes a dead player's gear | Same | P0-3's store | Small |
 | **P0-3** | **A store of things on the ground:** heaps with owner, place and expiry, saved with the world, actors only near players. Then the drop command itself | Everything in section 2 uses it | [#157], [#173] for wear and marks | Large |
 | P0-4 | Save where a player stood | No forced return to the start; needed for restarts | Persistence | Small |
 | P1-1 | **Study:** branch assets, queue, save section, rank gates on recipes and gear | The first feature | [#123], [#124], then [#156] | Large |
-| P1-2 | The Record: one store for living and closed pages, and the heir | Heir rule below; shared with [#191] and TDD 21's P0-1 | [#191] step 3 | Medium |
+| P1-2 | The Record: one store for living and closed pages, and the heir | Heir rule in section 3; shared with [#191] and TDD 21's P0-1 | [#191] step 3 | Medium |
 | P1-3 | Study screen | Nobody can use P1-1 without it | P1-1 | Medium |
 | P1-4 | "What will last" view, and the staff list | Makes persistence trustworthy | P0-3 | Medium |
 | P1-5 | Order expiry; saved regrowth of trees and ore | Stale orders pile up; a restart refills the land | Markets, gathering (today) | Small |
@@ -353,7 +352,7 @@ By Raioix's rule (23 December 2026) the game earns from its price and a subscrip
 
 **Risks to watch**
 
-- **Dying to wipe a bad name.** Renown is gone at death, and under B dying costs less, so an outlaw could die on purpose for a clean start. A share of
+- **Dying to wipe a bad name.** Renown is gone at death, and the heir keeps most of the study, so an outlaw could die on purpose for a clean start. A share of
   infamy should pass to the house.
 - **Training instead of playing.** Some will log in once a week only to fill the queue. Ranks do little without practice, which is the
   main guard. If most ranks finish on characters nobody plays, the balance is wrong.
@@ -362,8 +361,7 @@ By Raioix's rule (23 December 2026) the game earns from its price and a subscrip
 
 ## Decisions for Raioix
 
-1. **Does the heir keep the branches?** Suggested: yes, all finished ranks; practice levels, renown and gear are still lost (B).
-2. **About seven years to learn everything at launch:** right, or longer?
+1. **About seven years to learn everything at launch:** right, or longer?
 
 ## Tests
 
@@ -380,5 +378,6 @@ None: this page adds no behaviour.
 [#173]: https://github.com/Raio-Core/DA/pull/173
 [#180]: https://github.com/Raio-Core/DA/pull/180
 [#191]: https://github.com/Raio-Core/DA/pull/191
+[#196]: https://github.com/Raio-Core/DA/pull/196
 [#192]: https://github.com/Raio-Core/DA/pull/192
 [#193]: https://github.com/Raio-Core/DA/pull/193
