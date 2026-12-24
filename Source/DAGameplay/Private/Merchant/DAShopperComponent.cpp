@@ -7,6 +7,7 @@
 #include "DAPlayerState.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
+#include "Loop/DALoopEvents.h"
 #include "Persistence/DAPersistenceSubsystem.h"
 
 UDAShopperComponent::UDAShopperComponent()
@@ -112,5 +113,9 @@ FDAMerchantTradeReport UDAShopperComponent::ServerTrade(AActor* Merchant, int32 
 	Report.Total = Report.Result == EDAMerchantResult::Ok ? Total : 0;
 	UE_LOG(LogDAGameplay, Verbose, TEXT("%s %s %d x line %d at %s: %s (%lld coin)"), *Player->GetPlayerName(), bPlayerBuys ? TEXT("bought") : TEXT("sold"),
 		Count, LineIndex, *Merchant->GetName(), *UEnum::GetValueAsString(Report.Result), Report.Total);
+	if (!bPlayerBuys && Report.Result == EDAMerchantResult::Ok)
+	{
+		FDALoopServerEvents::OnPlayerSold().Broadcast(*Player);
+	}
 	return Report;
 }

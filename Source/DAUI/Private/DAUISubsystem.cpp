@@ -435,6 +435,14 @@ void UDAUISubsystem::PollHotkeys(APlayerController* PC)
 		ToggleBuildMode();
 		return;
 	}
+	if (Pressed(EDAUIHotkey::DismissHint))
+	{
+		if (UDAUIGuideSubsystem* Guide = GetWorld()->GetSubsystem<UDAUIGuideSubsystem>())
+		{
+			Guide->DismissHint();
+		}
+		return;
+	}
 	const TPair<EDAUIHotkey, UClass*> Screens[] = {
 		{ EDAUIHotkey::Character, UDAUICharacterPanel::StaticClass() },
 		{ EDAUIHotkey::Quests, UDAUIQuestPanel::StaticClass() },

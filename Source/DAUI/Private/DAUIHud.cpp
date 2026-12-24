@@ -143,6 +143,27 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 		ToastSlot->SetAlignment(FVector2D(0.5f, 0.5f));
 		ToastSlot->SetAutoSize(true);
 
+		// First-time hint, upper middle, below the discovery banner: one line and the key that puts it away.
+		UBorder* HintPill = WidgetTree->ConstructWidget<UBorder>();
+		HintPill->SetBrushColor(FLinearColor(0.035f, 0.024f, 0.016f, 0.82f));
+		HintPill->SetPadding(FMargin(16.f, 7.f, 10.f, 7.f));
+		UHorizontalBox* HintRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+		HintText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 15);
+		HintRow->AddChildToHorizontalBox(HintText)->SetVerticalAlignment(VAlign_Center);
+		UTextBlock* HintKeyLabel = nullptr;
+		UBorder* HintCap = DAUIBuild::KeyCap(*WidgetTree, FText::GetEmpty(), HintKeyLabel, 11);
+		HintKeyText = HintKeyLabel;
+		UHorizontalBoxSlot* HintCapSlot = HintRow->AddChildToHorizontalBox(HintCap);
+		HintCapSlot->SetVerticalAlignment(VAlign_Center);
+		HintCapSlot->SetPadding(FMargin(14.f, 0.f, 0.f, 0.f));
+		HintPill->AddChild(HintRow);
+		HintPill->SetVisibility(ESlateVisibility::Collapsed);
+		HintBox = HintPill;
+		UCanvasPanelSlot* HintSlot = Canvas->AddChildToCanvas(HintPill);
+		HintSlot->SetAnchors(FAnchors(0.5f, 0.27f, 0.5f, 0.27f));
+		HintSlot->SetAlignment(FVector2D(0.5f, 0.5f));
+		HintSlot->SetAutoSize(true);
+
 		// Compact combat controls legend, bottom right.
 		ControlsText = DAUIBuild::Text(*WidgetTree,
 			LOCTEXT("ControlsLegend", "LMB Light  |  MMB Heavy  |  RMB Block/Parry  |  Alt Dodge  |  X Bandage  |  Tab Lock-On"),
@@ -374,6 +395,22 @@ void UDAUIHud::UpdateShieldDurability(const ADAPlayerState& PlayerState, const U
 	ShieldDurabilityText->SetColorAndOpacity(FSlateColor(bLow ? Settings.ShieldLowColor : DAUIBuild::TextColor()));
 }
 
+void UDAUIHud::UpdateHint(float DeltaSeconds)
+{
+	UDAUIGuideSubsystem* Guide = GetWorld() ? GetWorld()->GetSubsystem<UDAUIGuideSubsystem>() : nullptr;
+	if (!Guide || !HintBox || !HintText || !HintKeyText)
+	{
+		return;
+	}
+	const FText Hint = Guide->TickHint(DeltaSeconds);
+	if (!Hint.IsEmpty())
+	{
+		HintText->SetText(Hint);
+		HintKeyText->SetText(UDAUIUserPrefs::Get().GetHotkey(EDAUIHotkey::DismissHint).GetDisplayName());
+	}
+	HintBox->SetVisibility(Hint.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+}
+
 void UDAUIHud::PushToast(const FText& Message, float DurationSeconds)
 {
 	if (ToastText && ToastBox)
@@ -401,6 +438,8 @@ void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 			ToastBox->SetRenderOpacity(ToastTimeRemaining / 0.75f);
 		}
 	}
+
+	UpdateHint(InDeltaTime);
 
 	SecondsSinceTrackerUpdate += InDeltaTime;
 	if (SecondsSinceTrackerUpdate >= 0.5f)

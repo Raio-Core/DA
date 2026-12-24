@@ -25,6 +25,30 @@ They can be done in any order; the tracker shows the first one left. Doing a lat
 
 Settings > Interface > First steps guide turns all of it off for that player.
 
+## First-time hints (unbuilt)
+
+One line on the HUD the first time something happens, so the loop from gathering to selling explains itself. Each shows once per save. Backspace puts it away (rebindable: Settings > Controls > Put a hint away), otherwise it goes after a few seconds. No time passes while a window is open, so a hint earned at a shop counter is still there afterwards. The same Settings switch turns these off.
+
+| Event | Happens when the server sees |
+| --- | --- |
+| Woke | their first moments in the world |
+| ReachedTown | them inside a town's radius |
+| Harvested | a gathering node give its yield |
+| Crafted | any craft finish |
+| WeaponEquipped | a weapon in hand other than the one they started the session with |
+| DungeonSeen | an `ADADungeon` entrance, or an actor from Dungeon Entrance Classes, within 35 m and in view |
+| HostileSeen | an enemy or aggressive animal within 30 m, in view, nothing in between |
+| HostileKilled | them kill one, or do enough of the work to share the credit |
+| Sold | a merchant, a shopkeeper or a filled market order pay them |
+
+**Words are data.** `Content/DarkAge/Data/GuideHints.json` has a row per hint: event, text, seconds, priority, place in the loop, herald line and trainer line. To edit in Unreal, import that file as a Data Table with row type `DAGuideHintRow` and pick it as Hint Table in Project Settings > DarkAge First Hour Guide (in a folder that is always cooked). `{Map}`, `{Interact}`, `{Character}`, `{Market}`, `{Quests}`, `{Bounties}` and `{Hirelings}` become the player's own keys. A new kind of event needs code: add it before `Count` in `EDAGuideEvent` and call `UDAGuideComponent::ServerNoteEvent`.
+
+**Heralds and trainers** say what to do next in the loop (Loop Order: town, gather, craft, dungeon, kill, sell) in greetings and talk, before the usual step hints. Who they are is set by trade in the same settings. No herald or trainer exists in the simulation, so cooks and soldiers stand in. The dungeon is skipped on a map that has none.
+
+**Saved** in the same `DAGuide` player section, now version 2 (steps, then 16 event bits). Version 1 saves keep their progress and are not told about things they have already done. New code selling goods over a counter should broadcast `FDALoopServerEvents::OnPlayerSold`.
+
+To check in the editor: `DA.Livelihoods.Guide`, `DA.UI.Guide`, then a new save played from spawn to a first sale, a relog (no hint repeats), and Backspace while a hint shows.
+
 ## Code
 
 | Piece | Where |

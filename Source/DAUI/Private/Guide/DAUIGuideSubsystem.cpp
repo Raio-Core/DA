@@ -4,11 +4,13 @@
 
 #include "DADialogue.h"
 #include "DAUIUserPrefs.h"
+#include "Engine/DataTable.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "Guide/DAGuideComponent.h"
+#include "Guide/DAGuideHints.h"
 #include "Guide/DAGuideSettings.h"
 #include "Guide/DAUIGuideText.h"
 #include "Loop/DALoopEvents.h"
@@ -88,8 +90,88 @@ bool UDAUIGuideSubsystem::TakeFinished()
 	return bJustFinished && UDAUIUserPrefs::Get().bShowGuide;
 }
 
+TArray<const FDAGuideHintRow*> UDAUIGuideSubsystem::GetRows()
+{
+	if (!bTableLoaded)
+	{
+		bTableLoaded = true;
+		HintTable = FDAGuideHints::LoadTable(this);
+	}
+	TArray<const FDAGuideHintRow*> Rows;
+	if (HintTable)
+	{
+		for (const TPair<FName, uint8*>& Row : HintTable->GetRowMap())
+		{
+			Rows.Add(reinterpret_cast<const FDAGuideHintRow*>(Row.Value));
+		}
+	}
+	return Rows;
+}
+
+FText UDAUIGuideSubsystem::TickHint(float DeltaSeconds)
+{
+	UDAGuideComponent* Guide = FindGuide();
+	if (!Guide)
+	{
+		return FText::GetEmpty();
+	}
+	const TArray<EDAGuideEvent> NewEvents = Guide->TakeNewEvents();
+	if (!UDAUIUserPrefs::Get().bShowGuide)
+	{
+		Hints.Clear(); // What happens while the guide is off is not brought up later.
+		return FText::GetEmpty();
+	}
+	if (!NewEvents.IsEmpty())
+	{
+		GetRows(); // Makes sure the table is loaded.
+	}
+	for (const EDAGuideEvent Event : NewEvents)
+	{
+		if (!HintTable)
+		{
+			break;
+		}
+		for (const TPair<FName, uint8*>& Pair : HintTable->GetRowMap())
+		{
+			const FDAGuideHintRow* Row = reinterpret_cast<const FDAGuideHintRow*>(Pair.Value);
+			if (Row->Event == Event)
+			{
+				Hints.Add({Pair.Key, Row->Text, Row->Seconds, Row->Priority});
+			}
+		}
+	}
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+	if (!PC || PC->bShowMouseCursor)
+	{
+		return FText::GetEmpty();
+	}
+	const FDAUIGuideHint* Hint = Hints.Tick(DeltaSeconds);
+	return Hint ? DAUIGuideText::WithKeys(Hint->Text) : FText::GetEmpty();
+}
+
+FText UDAUIGuideSubsystem::MakeLoopLine(const ADASimulationNpc* Npc)
+{
+	const UDAGuideSettings* Settings = GetDefault<UDAGuideSettings>();
+	const UDAGuideComponent* Guide = Npc && Settings->bEventHints && UDAUIUserPrefs::Get().bShowGuide ? FindGuide() : nullptr;
+	if (!Guide || !Guide->IsActive())
+	{
+		return FText::GetEmpty();
+	}
+	const bool bHerald = Settings->HeraldRoles.Contains(Npc->GetTradeRole());
+	if (!bHerald && !Settings->TrainerRoles.Contains(Npc->GetTradeRole()))
+	{
+		return FText::GetEmpty();
+	}
+	const FDAGuideHintRow* Next = FDAGuideHints::NextInLoop(GetRows(), Guide->GetEvents(), Guide->GetUnreachable());
+	return Next ? DAUIGuideText::WithKeys(bHerald ? Next->HeraldLine : Next->TrainerLine) : FText::GetEmpty();
+}
+
 FText UDAUIGuideSubsystem::MakeHint(const ADASimulationNpc* Npc)
 {
+	if (const FText LoopLine = MakeLoopLine(Npc); !LoopLine.IsEmpty())
+	{
+		return LoopLine;
+	}
 	const UDAGuideComponent* Guide = FindActiveGuide();
 	if (!Guide)
 	{

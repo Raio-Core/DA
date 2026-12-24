@@ -20,6 +20,8 @@ enum class EDAUIHotkey : uint8
 	Quests,
 	Hirelings,
 	Build,
+	/** Puts away the hint on the HUD. */
+	DismissHint,
 	Count UMETA(Hidden),
 };
 

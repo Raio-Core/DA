@@ -4,6 +4,7 @@
 
 #include "DADialogue.h"
 #include "DAUIMapLogic.h"
+#include "DAUIUserPrefs.h"
 
 #define LOCTEXT_NAMESPACE "DAUIGuide"
 
@@ -104,6 +105,17 @@ FText DAUIGuideText::NpcLineWithWay(EDAGuideStep Step, int32 Variant, const FTex
 {
 	const FText Line = NpcLine(Step, Variant);
 	return Line.IsEmpty() || Where.IsEmpty() ? Line : FText::Format(LOCTEXT("NpcWay", "{0} Look {1}."), Line, Where);
+}
+
+FText DAUIGuideText::WithKeys(const FText& Text)
+{
+	const UDAUIUserPrefs& Prefs = UDAUIUserPrefs::Get();
+	FFormatNamedArguments Keys;
+	for (int32 Index = 0; Index < static_cast<int32>(EDAUIHotkey::Count); ++Index)
+	{
+		Keys.Add(StaticEnum<EDAUIHotkey>()->GetNameStringByValue(Index), Prefs.GetHotkey(static_cast<EDAUIHotkey>(Index)).GetDisplayName());
+	}
+	return FText::Format(Text, Keys);
 }
 
 bool DAUIGuideText::WouldHelp(EDANpcGreeting Greeting)

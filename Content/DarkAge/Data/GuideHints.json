@@ -1,0 +1,92 @@
+[
+	{
+		"Name": "Woke",
+		"Event": "Woke",
+		"Text": "{Map} opens your map. Every road here leads to a town, and every town needs hands.",
+		"Seconds": 10,
+		"Priority": 0,
+		"LoopOrder": 0,
+		"HeraldLine": "",
+		"TrainerLine": ""
+	},
+	{
+		"Name": "ReachedTown",
+		"Event": "ReachedTown",
+		"Text": "People here know where the work is. Walk up to someone and press {Interact}.",
+		"Seconds": 10,
+		"Priority": 0,
+		"LoopOrder": 1,
+		"HeraldLine": "",
+		"TrainerLine": ""
+	},
+	{
+		"Name": "FirstHarvest",
+		"Event": "Harvested",
+		"Text": "It's in your bags: {Character}. A workbench saws logs into planks.",
+		"Seconds": 10,
+		"Priority": 0,
+		"LoopOrder": 2,
+		"HeraldLine": "Everything in this town was a tree or a stone once. Take that axe to the woods and bring something back.",
+		"TrainerLine": "Before you learn to fight, learn to fell. Put that axe to a tree, then come and find me."
+	},
+	{
+		"Name": "FirstCraft",
+		"Event": "Crafted",
+		"Text": "Made things sell for more than raw ones. Better work comes with practice.",
+		"Seconds": 10,
+		"Priority": 0,
+		"LoopOrder": 3,
+		"HeraldLine": "Folk pay for what's made, not for what's dug up. Find a workbench and make something of your haul.",
+		"TrainerLine": "Nobody will hand you a good blade here. Somebody has to make it. Start small, at a workbench."
+	},
+	{
+		"Name": "FirstWeapon",
+		"Event": "WeaponEquipped",
+		"Text": "New weapon in hand. Heavy blows are slower, but they wear down an enemy's guard.",
+		"Seconds": 10,
+		"Priority": 0,
+		"LoopOrder": 0,
+		"HeraldLine": "",
+		"TrainerLine": ""
+	},
+	{
+		"Name": "FirstDungeon",
+		"Event": "DungeonSeen",
+		"Text": "A way underground. Bring food and bandages, and company if you can find it.",
+		"Seconds": 12,
+		"Priority": 5,
+		"LoopOrder": 4,
+		"HeraldLine": "There are doors in the hills that were shut for a reason. If you find one open, tell someone before you go in.",
+		"TrainerLine": "You've got the hands for it now. Go and find a barrow, look at the door, and see if you still want to go in."
+	},
+	{
+		"Name": "FirstHostile",
+		"Event": "HostileSeen",
+		"Text": "Trouble ahead. Block or dodge the first blow, then strike back.",
+		"Seconds": 8,
+		"Priority": 10,
+		"LoopOrder": 0,
+		"HeraldLine": "",
+		"TrainerLine": ""
+	},
+	{
+		"Name": "FirstKill",
+		"Event": "HostileKilled",
+		"Text": "Search what they dropped. Crafters pay for scrap and strange parts.",
+		"Seconds": 10,
+		"Priority": 0,
+		"LoopOrder": 5,
+		"HeraldLine": "The roads aren't safe, and somebody ought to do something about it. You're somebody.",
+		"TrainerLine": "Watch the shoulders, not the blade. Let them swing, then hit back. Go and try it on something that deserves it."
+	},
+	{
+		"Name": "FirstSale",
+		"Event": "Sold",
+		"Text": "Coin well earned. Gather, make, fight, sell: that's a living here.",
+		"Seconds": 10,
+		"Priority": 0,
+		"LoopOrder": 6,
+		"HeraldLine": "A full bag is no good to anyone. Find a shopkeeper who wants what you carry, or try the market.",
+		"TrainerLine": "You'll want better gear, and gear costs coin. Sell what you don't need."
+	}
+]

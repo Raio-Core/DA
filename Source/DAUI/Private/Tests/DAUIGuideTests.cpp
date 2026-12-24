@@ -7,6 +7,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "DADialogue.h"
+#include "Guide/DAUIGuideHintQueue.h"
 #include "Guide/DAUIGuideText.h"
 
 namespace DAUIGuideTests
@@ -60,6 +61,36 @@ bool FDAUIGuideWordsTest::RunTest(const FString& Parameters)
 	FDADialogueResult Angry = DAUIGuideTests::MakeTalk(EDADialogueTopic::Accusation);
 	DAUIGuideText::AddHint(Angry, Hint);
 	TestEqual(TEXT("No help for someone they accuse"), Angry.Lines.Num(), 2);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAUIGuideHintQueueTest, "DA.UI.Guide.Hints", DAUIGuideTests::TestFlags)
+bool FDAUIGuideHintQueueTest::RunTest(const FString& Parameters)
+{
+	auto Make = [](const TCHAR* Id, float Seconds, int32 Priority) { return FDAUIGuideHint{FName(Id), FText::FromString(Id), Seconds, Priority}; };
+	auto Shows = [this](const TCHAR* What, const FDAUIGuideHint* Hint, const TCHAR* Id)
+	{
+		TestEqual(What, Hint ? Hint->Id : FName(NAME_None), FName(Id));
+	};
+
+	FDAUIGuideHintQueue Queue;
+	TestTrue(TEXT("Nothing to show"), Queue.Tick(1.f) == nullptr);
+	Queue.Add(Make(TEXT("First"), 5.f, 0));
+	Queue.Add(Make(TEXT("Second"), 0.f, 0));
+	Queue.Add(Make(TEXT("First"), 5.f, 0));
+	TestEqual(TEXT("The same hint is not queued twice"), Queue.Num(), 2);
+	Shows(TEXT("In the order they came"), Queue.Tick(4.f), TEXT("First"));
+
+	Queue.Add(Make(TEXT("Urgent"), 5.f, 10));
+	Shows(TEXT("An urgent one goes in front"), Queue.Tick(1.f), TEXT("Urgent"));
+	Queue.Dismiss();
+	Shows(TEXT("The other comes back with its full time"), Queue.Tick(4.f), TEXT("First"));
+	Shows(TEXT("Then its time is up"), Queue.Tick(2.f), TEXT("Second"));
+	Shows(TEXT("No time limit"), Queue.Tick(1000.f), TEXT("Second"));
+	Queue.Dismiss();
+	TestTrue(TEXT("Dismissed"), Queue.Tick(1.f) == nullptr);
+
+	TestFalse(TEXT("Key names are filled in"), DAUIGuideText::WithKeys(FText::FromString(TEXT("Press {Map}."))).ToString().Contains(TEXT("{")));
 	return true;
 }
 

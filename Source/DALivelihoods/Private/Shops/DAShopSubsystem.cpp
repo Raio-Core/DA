@@ -17,6 +17,7 @@
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
+#include "Loop/DALoopEvents.h"
 #include "Market/DAMarketSubsystem.h"
 #include "Renown/DARenownSubsystem.h"
 #include "Shops/DAShopComponent.h"
@@ -445,6 +446,7 @@ EDAShopResult UDAShopSubsystem::Sell(ADAPlayerState& Player, FDANpcId NpcId, FNa
 	Ledger.UnitsBoughtFromPlayers += Count;
 	++Ledger.Trades;
 	UE_LOG(LogDALivelihoods, Verbose, TEXT("Shop: %s sold %d %s to NPC %lld for %lld"), *GetNameSafe(&Player), Count, *ItemId.ToString(), NpcId.Value, Total);
+	FDALoopServerEvents::OnPlayerSold().Broadcast(Player);
 	return EDAShopResult::Ok;
 }
 

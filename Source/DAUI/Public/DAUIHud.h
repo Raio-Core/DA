@@ -61,6 +61,9 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> PromptKeyText;
 	UPROPERTY(Transient) TObjectPtr<UWidget> PromptKeyCap;
 	UPROPERTY(Transient) TObjectPtr<UWidget> PromptBox;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> HintText;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> HintKeyText;
+	UPROPERTY(Transient) TObjectPtr<UWidget> HintBox;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> ToastText;
 	UPROPERTY(Transient) TObjectPtr<UWidget> ToastBox;
 	/** Top-right list: the first-hour guide's step while it runs, then the quests the player is working on. */
@@ -86,4 +89,7 @@ private:
 
 	void UpdateTracker();
 	void UpdateShieldDurability(const ADAPlayerState& PlayerState, const UAbilitySystemComponent& AbilitySystem);
+
+	/** The guide's one-line hint, if there is one to show. */
+	void UpdateHint(float DeltaSeconds);
 };

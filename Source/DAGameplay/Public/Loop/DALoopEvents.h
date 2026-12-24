@@ -6,6 +6,7 @@
 #include "Delegates/Delegate.h"
 
 class AActor;
+class ADAPlayerState;
 class APawn;
 
 /**
@@ -31,4 +32,16 @@ struct DAGAMEPLAY_API FDALoopClientEvents
 
 	/** A town bank vault (ADABankVault) was used. */
 	static FOnOpen& OnOpenBank();
+};
+
+/** The server's side: things a player did that systems outside the one that did them may care about. */
+struct DAGAMEPLAY_API FDALoopServerEvents
+{
+	DECLARE_MULTICAST_DELEGATE_OneParam(FOnPlayerSold, ADAPlayerState& /*Player*/);
+
+	/**
+	 * A player was paid for goods over a counter: a merchant's or an NPC shopkeeper's. Market orders have their own event
+	 * (UDAMarketSubsystem::OnTradeExecuted). Filter by the player's world.
+	 */
+	static FOnPlayerSold& OnPlayerSold();
 };
