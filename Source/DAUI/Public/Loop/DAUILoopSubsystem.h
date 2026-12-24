@@ -56,6 +56,7 @@ private:
 	UFUNCTION() void HandleCraftFinished(FName RecipeId, EDAInventoryResult Result);
 	UFUNCTION() void HandleCoinsChanged(int64 NewCoins);
 	UFUNCTION() void HandleInteractResult(AActor* Target, EDAInteractResult Result);
+	UFUNCTION() void HandleInteractNotice(const FText& Text, bool bBad);
 	UFUNCTION() void HandleTrade(const FDAMerchantTradeReport& Report);
 	UFUNCTION() void HandleLootRejected(EDALootResult Reason);
 
@@ -77,4 +78,5 @@ private:
 	FDelegateHandle OpenStationHandle;
 	FDelegateHandle OpenMerchantHandle;
 	FDelegateHandle OpenLootHandle;
+	FDelegateHandle OpenBankHandle;
 };

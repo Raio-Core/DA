@@ -9,6 +9,7 @@
 #include "Enemies/DAEnemyBrain.h"
 #include "Enemies/DAEnemyContribution.h"
 #include "GameFramework/Character.h"
+#include "GameplayTagContainer.h"
 #include "Interaction/DAInteractable.h"
 #include "Interaction/DAServerInteraction.h"
 #include "Loot/DADeathDrop.h"
@@ -20,6 +21,7 @@ class UDAAbilitySystemComponent;
 class UDAAttributeSet;
 class UDACreatureBodyComponent;
 class UDAEnemyDefinition;
+class USoundBase;
 
 /** What a kill looked like, for quests and anything else that cares. Server only. */
 struct DAENCOUNTERS_API FDAEnemyKillEvent
@@ -91,6 +93,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Enemy")
 	float GetHealthFraction() const;
 
+	/** Posture is broken: it can't act, and hits land for the critical window's extra damage. Replicated. */
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	bool IsStaggered() const { return bStaggered; }
+
+	/** Reeling from a parry: shorter than a posture break, and only a riposte does extra damage. Replicated. */
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	bool IsParryStaggered() const;
+
 	/** The telegraph in progress or the last one. */
 	UFUNCTION(BlueprintPure, Category = "Enemy")
 	const FDAAttackTelegraph& GetTelegraph() const { return Telegraph; }
@@ -126,6 +136,14 @@ protected:
 	UFUNCTION(BlueprintImplementableEvent, Category = "Enemy")
 	void OnTelegraphStarted(const FDAAttackTelegraph& NewTelegraph);
 
+	/** Cosmetic: its posture just broke and any attack it was winding up is off. Hide the telegraph, play a stagger. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Enemy")
+	void OnStaggered();
+
+	/** Cosmetic: a parry just staggered it, or that stagger ended. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Enemy")
+	void OnParryStaggerChanged(bool bParryStaggered);
+
 	/** Cosmetic: the enemy died. Ragdoll, fade out, spawn effects. */
 	UFUNCTION(BlueprintImplementableEvent, Category = "Enemy")
 	void OnDeathCosmetic();
@@ -141,6 +159,14 @@ protected:
 	/** Draw the telegraph with debug lines on clients, in non-shipping builds, until the art for it exists. */
 	UPROPERTY(EditDefaultsOnly, Category = "Enemy|Cosmetic")
 	bool bDrawDebugTelegraph = true;
+
+	/** Optional roar/windup sound played on clients when an attack telegraph begins. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Audio")
+	TObjectPtr<USoundBase> TelegraphSound;
+
+	/** Optional death vocalization played on clients when this enemy dies. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Audio")
+	TObjectPtr<USoundBase> DeathSound;
 
 	// ---- Hooks for boss subclasses (server) ----
 
@@ -167,6 +193,8 @@ private:
 	void OnRep_DefinitionId();
 	UFUNCTION()
 	void OnRep_Telegraph();
+	UFUNCTION()
+	void OnRep_Staggered();
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastOnDeath();
 
@@ -180,6 +208,13 @@ private:
 	void StartAttack(int32 AttackIndex, const APawn* Target);
 	void ResolveAttackHit();
 	void FinishAttack();
+	/** Whatever it was winding up never lands. */
+	void CutAttackShort();
+	/** Every machine: State.Staggered came or went. */
+	void OnStaggerTagChanged(const FGameplayTag Tag, int32 NewCount);
+	void HandlePostureBroken(AActor* PostureInstigator);
+	void EndStagger();
+	void SetStaggered(bool bNewStaggered);
 
 	/** Server: grazing and flight for non-aggressive animals. True if it handled this think; false hands over to the enemy brain. */
 	bool ThinkAsAnimal(const UDAEnemyDefinition& Definition, double Now);
@@ -213,6 +248,9 @@ private:
 
 	UPROPERTY(ReplicatedUsing = OnRep_Telegraph)
 	FDAAttackTelegraph Telegraph;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Staggered)
+	bool bStaggered = false;
 
 	/** The carcass has been butchered; replicated so the prompt goes away for everyone. */
 	UPROPERTY(Replicated)
@@ -252,6 +290,7 @@ private:
 	FTimerHandle ThinkTimer;
 	FTimerHandle HitTimer;
 	FTimerHandle FinishTimer;
+	FTimerHandle StaggerTimer;
 	FDelegateHandle DamageHandle;
 	FDelegateHandle OutOfHealthHandle;
 

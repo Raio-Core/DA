@@ -42,6 +42,10 @@ enum class EDAShopResult : uint8
 	/** The price moved past the limit the player sent (someone else traded first). Nothing happened; look again. */
 	PriceChanged,
 	TooFrequent,
+	/** Haggling: the dice went against the customer. Prices stay as they are and the shopkeeper won't hear more for a while. */
+	HaggleLost,
+	/** Haggling: already settled or already refused a little while ago. */
+	HaggleTooSoon,
 };
 
 /** One line of a shop as its customer sees it. Prices are for the next single unit; buying more costs more each unit. */
@@ -102,6 +106,10 @@ struct DALIVELIHOODS_API FDAShopView
 	/** They remember this customer's kindness and take a little off. */
 	UPROPERTY(BlueprintReadOnly, Category = "Shop")
 	bool bFriend = false;
+
+	/** This customer has won a haggle: the prices below already count it, for this many real seconds more. 0 = no bargain. */
+	UPROPERTY(BlueprintReadOnly, Category = "Shop")
+	float BargainSecondsLeft = 0.f;
 
 	/** Coin the NPC can spend on buying from the customer right now. */
 	UPROPERTY(BlueprintReadOnly, Category = "Shop")

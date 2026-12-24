@@ -99,6 +99,10 @@ struct DAGAMEPLAY_API FDAWeaponStats
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (EditCondition = "bRanged"))
 	FName AmmoItemId;
 
+	/** Ballistic projectile speed in cm/s for ranged weapons. 0 uses instant hitscan. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (EditCondition = "bRanged", ClampMin = "0.0", Units = "cm/s"))
+	float ProjectileSpeed = 0.f;
+
 	/** Cosmetic swing or draw. Empty = the ability's own montage. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	TSoftObjectPtr<UAnimMontage> Montage;

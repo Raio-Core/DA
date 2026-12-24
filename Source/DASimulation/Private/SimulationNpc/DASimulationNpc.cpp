@@ -300,6 +300,18 @@ void ADASimulationNpc::OnRep_Errand(EDANpcBodyErrand OldErrand)
 void ADASimulationNpc::SetArrived(bool bInArrived)
 {
 	bArrived = bInArrived;
+	if (bInArrived && HasAuthority() && Errand == EDANpcBodyErrand::Market)
+	{
+		if (const UDASimulationNpcProxySubsystem* Bodies = UDASimulationNpcProxySubsystem::Get(this))
+		{
+			const FDANpcRegionPlaces Places = Bodies->GetRegionPlaces(HomeRegion, HomeLocation);
+			const FVector ToMarket = Places.MarketCentre - GetActorLocation();
+			if (ToMarket.SizeSquared2D() > 1.f)
+			{
+				SetActorRotation(FRotator(0.f, ToMarket.Rotation().Yaw, 0.f));
+			}
+		}
+	}
 	if (bAtSpot != bInArrived)
 	{
 		bAtSpot = bInArrived;

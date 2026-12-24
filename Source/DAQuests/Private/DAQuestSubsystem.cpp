@@ -1,12 +1,15 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DAQuestSubsystem.h"
+#include "DAQuestPremises.h"
+#include "World/DAChronicleSubsystem.h"
 #include "World/DAWorldNames.h"
 #include "DANpcArchetype.h"
 #include "DANpcSimulationSubsystem.h"
 #include "DAPlayerState.h"
 #include "DAQuestComponent.h"
 #include "DAQuestGenerator.h"
+#include "DAQuestHostiles.h"
 #include "DAQuestPersistence.h"
 #include "DAQuestPurse.h"
 #include "DAQuestSettings.h"
@@ -15,6 +18,8 @@
 #include "Enemies/DAEnemyCharacter.h"
 #include "Enemies/DAEnemyDefinition.h"
 #include "Enemies/DAEnemyPresets.h"
+#include "Enemies/DAEnemySpawnRegion.h"
+#include "EngineUtils.h"
 #include "Engine/World.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/GameStateBase.h"
@@ -386,10 +391,38 @@ void UDAQuestSubsystem::Refresh()
 	TSet<FDANpcId> Busy;
 	CollectBusyGivers(Busy);
 	const FSubsystemArchetypes Archetypes(*Sim);
+	const UDAQuestSettings* Settings = GetDefault<UDAQuestSettings>();
+	TArray<FDAQuestNearbySpawn> Spawns;
+	if (Settings->bHostilesFromNearbySpawns)
+	{
+		GatherSpawnRegions(Spawns);
+	}
 	for (const FName Region : Regions)
 	{
 		TArray<FDAQuest>& Board = Boards.FindOrAdd(Region);
-		FDAQuestGenInput Input(Sim->GetSimulation(), Archetypes, Rules);
+		// Hunts ask for what lives near this town, unless the region's hostiles are set by hand.
+		FDAQuestRules RegionRules = Rules;
+		if (Settings->bHostilesFromNearbySpawns && !Spawns.IsEmpty() && !Rules.RegionHostiles.Contains(Region))
+		{
+			FVector Centre = FVector::ZeroVector;
+			int32 Homes = 0;
+			for (const FDANpcRecord& Npc : Sim->GetSimulation().GetNpcs())
+			{
+				if (Npc.IsAlive() && Npc.HomeRegion == Region)
+				{
+					Centre += Npc.HomeLocation;
+					++Homes;
+				}
+			}
+			FDAQuestHostiles Nearby;
+			Nearby.EnemyIds = DAQuestHostiles::Pick(Region, Homes > 0 ? Centre / Homes : FVector::ZeroVector, Homes > 0, Spawns,
+				Settings->NearbyHostileRadiusCm, Settings->MaxHuntKinds, &DAQuestHostiles::IsHuntableEnemy);
+			if (!Nearby.EnemyIds.IsEmpty())
+			{
+				RegionRules.RegionHostiles.Add(Region, MoveTemp(Nearby));
+			}
+		}
+		FDAQuestGenInput Input(Sim->GetSimulation(), Archetypes, RegionRules);
 		Input.Region = Region;
 		Input.BusyGivers = Busy;
 		Input.Purse = Purse.Get();
@@ -402,6 +435,26 @@ void UDAQuestSubsystem::Refresh()
 			Offer.QuestId = NextQuestId++;
 			Busy.Add(Offer.Giver);
 			Board.Add(MoveTemp(Offer));
+		}
+	}
+}
+
+void UDAQuestSubsystem::GatherSpawnRegions(TArray<FDAQuestNearbySpawn>& Out) const
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	for (TActorIterator<ADAEnemySpawnRegion> It(World); It; ++It)
+	{
+		FDAQuestNearbySpawn& Spawn = Out.AddDefaulted_GetRef();
+		Spawn.Location = It->GetActorLocation();
+		Spawn.RegionName = It->RegionName;
+		Spawn.EnemyIds = It->GetEnemyIds();
+		if (Spawn.EnemyIds.IsEmpty())
+		{
+			Out.Pop();
 		}
 	}
 }
@@ -640,6 +693,10 @@ bool UDAQuestSubsystem::BuildDialogue(const ADAPlayerState* Player, FDANpcId Npc
 		const UDAEnemyDefinition* Def = DAEnemyPresets::FindDefinition(Enemy);
 		return (Def && !Def->DisplayName.IsEmpty()) ? Def->DisplayName.ToString() : Enemy.ToString();
 	};
+	if (const UDAChronicleSubsystem* Chronicle = UDAChronicleSubsystem::GetServer(GetWorld()))
+	{
+		Context.ChronicleLines = Chronicle->GetRecentStoriesForNpc(Record->HomeRegion, Record->FactionId, 2);
+	}
 	FDADialogueBuilder::Build(Context, GetDefault<UDAQuestSettings>()->Dialogue, Out);
 	Out.NpcTitle = Sim->GetNpcTitle(Npc).ToString();
 	return true;
@@ -687,16 +744,18 @@ FDAQuestView UDAQuestSubsystem::MakeView(const FDAQuest& Quest) const
 			}
 		}
 		View.Required = Quest.ItemCount;
+		const FString Premise = FDAQuestPremiseCatalog::Get().PickPremise(Quest.Kind, Quest.Reason, static_cast<uint32>(Quest.QuestId));
+		const FString Prefix = Premise.IsEmpty() ? FString() : Premise + TEXT(" ");
 		if (Quest.Reason == EDAQuestReason::Work)
 		{
 			const FText Title = Sim ? Sim->GetNpcTitle(Quest.Giver) : FText::GetEmpty();
 			const FString Who = Title.IsEmpty() ? View.GiverName : Title.ToString();
 			View.Title = FString::Printf(TEXT("Wanted: %d x %s"), Quest.ItemCount, *ItemName);
-			View.Description = FString::Printf(TEXT("%s has run out and cannot work. Bring %d x %s to their door."), *Who, Quest.ItemCount, *ItemName);
+			View.Description = FString::Printf(TEXT("%s%s has run out and cannot work. Bring %d x %s to their door."), *Prefix, *Who, Quest.ItemCount, *ItemName);
 			return View;
 		}
 		View.Title = FString::Printf(TEXT("Food for %s"), *View.GiverName);
-		View.Description = FString::Printf(TEXT("%s is hungry and has nothing to eat. Bring %d x %s."), *View.GiverName, Quest.ItemCount, *ItemName);
+		View.Description = FString::Printf(TEXT("%s%s is hungry and has nothing to eat. Bring %d x %s."), *Prefix, *View.GiverName, Quest.ItemCount, *ItemName);
 		return View;
 	}
 
@@ -707,15 +766,17 @@ FDAQuestView UDAQuestSubsystem::MakeView(const FDAQuest& Quest) const
 		Names.Add(Def && !Def->DisplayName.IsEmpty() ? Def->DisplayName.ToString() : EnemyId.ToString());
 	}
 	View.Required = Quest.KillsRequired;
+	const FString HuntPremise = FDAQuestPremiseCatalog::Get().PickPremise(Quest.Kind, Quest.Reason, static_cast<uint32>(Quest.QuestId));
+	const FString HuntPrefix = HuntPremise.IsEmpty() ? FString() : HuntPremise + TEXT(" ");
 	if (Quest.Reason == EDAQuestReason::Safety)
 	{
 		View.Title = FString::Printf(TEXT("Make %s safer"), *Place);
-		View.Description = FString::Printf(TEXT("%s doesn't feel safe. Defeat %d of: %s."), *View.GiverName, Quest.KillsRequired, *FString::Join(Names, TEXT(", ")));
+		View.Description = FString::Printf(TEXT("%s%s doesn't feel safe. Defeat %d of: %s."), *HuntPrefix, *View.GiverName, Quest.KillsRequired, *FString::Join(Names, TEXT(", ")));
 	}
 	else
 	{
 		View.Title = FString::Printf(TEXT("Answer for the trouble near %s"), *Place);
-		View.Description = FString::Printf(TEXT("%s has been talking about robbers and killers nearby. Defeat %d of: %s."), *View.GiverName, Quest.KillsRequired, *FString::Join(Names, TEXT(", ")));
+		View.Description = FString::Printf(TEXT("%s%s has been talking about robbers and killers nearby. Defeat %d of: %s."), *HuntPrefix, *View.GiverName, Quest.KillsRequired, *FString::Join(Names, TEXT(", ")));
 	}
 	return View;
 }

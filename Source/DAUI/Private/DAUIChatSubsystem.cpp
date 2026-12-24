@@ -6,8 +6,10 @@
 #include "DAPlayerState.h"
 #include "DAUIChatBox.h"
 #include "Engine/World.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "Interaction/DAServerInteraction.h"
 
 bool UDAUIChatSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
@@ -83,6 +85,19 @@ void UDAUIChatSubsystem::TryCreate(APlayerController* PC)
 	// Above the HUD (10), below the main window (50), so the inventory and market cover it.
 	ChatBox->AddToViewport(20);
 	BoundController = PC;
+	if (!SlashHandlers.Contains(TEXT("dowse")))
+	{
+		RegisterSlashCommand(TEXT("dowse"), [WeakThis = TWeakObjectPtr<UDAUIChatSubsystem>(this)](const FString& Args)
+		{
+			const APlayerController* Controller = WeakThis.IsValid() ? WeakThis->BoundController.Get() : nullptr;
+			UDAInteractionComponent* Interaction = UDAInteractionComponent::FindFor(Controller ? Controller->GetPawn() : nullptr);
+			if (Interaction)
+			{
+				Interaction->RequestDowse();
+			}
+			return Interaction != nullptr;
+		});
+	}
 }
 
 void UDAUIChatSubsystem::BindKeys(APlayerController* PC)
