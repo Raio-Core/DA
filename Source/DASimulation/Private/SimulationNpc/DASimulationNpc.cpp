@@ -184,8 +184,12 @@ void ADASimulationNpc::UpdateErrand(const FDANpcRecord& Record)
 	}
 	LastNextTradeSimTime = Record.NextTradeSimTime;
 
-	const EDANpcBodyErrand Wanted = FDANpcBodyErrands::Choose(Record.Action, Record.Activity, Now < MarketUntil);
-	if (Wanted != Errand)
+EDANpcBodyErrand Wanted = FDANpcBodyErrands::Choose(Record.Action, Record.Activity, Now < MarketUntil);
+	const UDASimulationNpcProxySubsystem* Bodies = UDASimulationNpcProxySubsystem::Get(this);
+	if (const FDANpcGathering* Call = Bodies ? Bodies->FindGathering(HomeRegion) : nullptr)
+	{
+		Wanted = FDANpcBodyErrands::AnswerCall(Wanted, *Call, static_cast<uint64>(NpcId.Value));
+	}
 	if (Wanted != Errand || bResumeErrand)
 	{
 		bResumeErrand = false;
@@ -265,6 +269,13 @@ FVector ADASimulationNpc::PickErrandSpot()
 	case EDANpcBodyErrand::Wander:
 		Spot = FDANpcBodyErrands::PointInDisc(Places.WanderCentre, Places.WanderRadius, Seed,
 			2000 + static_cast<uint64>(++WanderCount) + static_cast<uint64>(GetWorld()->GetTimeSeconds()));
+		break;
+	case EDANpcBodyErrand::Gather:
+		if (const FDANpcGathering* Call = Bodies->FindGathering(HomeRegion))
+		{
+			GatherCentre = Call->Centre;
+			Spot = FDANpcBodyErrands::PointInRing(Call->Centre, Call->InnerRadius, Call->OuterRadius, Seed, 4000 + static_cast<uint64>(Call->Serial));
+		}
 		break;
 	case EDANpcBodyErrand::Home:
 	default:
@@ -424,6 +435,11 @@ void ADASimulationNpc::SetArrived(bool bInArrived)
 				SetActorRotation(FRotator(0.f, ToCentre.Rotation().Yaw, 0.f));
 			}
 		}
+	}
+	if (bInArrived && HasAuthority() && Errand == EDANpcBodyErrand::Gather)
+	{
+		// Everyone who came looks at what called them.
+		SetActorRotation(FRotator(0.f, (GatherCentre - GetActorLocation()).Rotation().Yaw, 0.f));
 	}
 	if (bAtSpot != bInArrived)
 	{

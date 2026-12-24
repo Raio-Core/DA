@@ -405,6 +405,7 @@ Each body (server) reads its record every `ErrandCheckInterval` and walks where 
 |---|---|---|
 | `Resting` | Home | its home point |
 | `Working` | Work | its own fixed spot in the settlement's work area |
+| any, while a bell calls | Gather | a ring around the bell, facing it (see below) |
 | `Idle`, just traded | Market | a spot in the market square, for `MarketVisitSeconds` |
 | `Idle`, routine at a meal at home | Home | its home point |
 | `Idle`, routine at the tavern, prayer or a town event | Tavern, Pray, Festival | a spot there, facing the middle |
@@ -415,9 +416,11 @@ Bodies use a plain `AAIController`: through the nav mesh when `bUseNavMesh` and 
 ground. A stalled walk is retried `MaxMoveRetries` times, then the body waits there. The errand replicates and fires
 `OnErrandChanged` on every machine, for work loops and props in a Blueprint body. The body never changes the record.
 
-Places come from the region's `DASettlement` (Settlement > Places: `WorkArea`, `MarketArea`,
-`TavernArea`, `PrayerArea`, `FestivalArea` as draggable diamonds,
-radii, `WanderRadiusFraction`). A region with no settlement does everything within `HomelessWanderRadius` of home.
+`UDASimulationNpcProxySubsystem::CallGathering(Region, FDANpcGathering)` calls a region's bodies together for a while:
+where, how close, until when, what share of them, and whether people at work or resting at home come too
+(`FDANpcBodyErrands::AnswerCall`). `ADATownBell` in `DALivelihoods` uses it; see `16-Starting-Town.md`.
+
+Places come from the region's `DASettlement` (Settlement > Places: `WorkArea`, `MarketArea`, `TavernArea`, `PrayerArea`, `FestivalArea` as draggable diamonds, radii, `WanderRadiusFraction`). A region with no settlement does everything within `HomelessWanderRadius` of home.
 Per-body tuning (walk speed, pauses) is on the body class defaults; make a Blueprint child to change it.
 
 ### Glancing and greeting (client look, server greeting)

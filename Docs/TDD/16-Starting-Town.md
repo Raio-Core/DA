@@ -54,6 +54,30 @@ The log of the last one should show `ST placed` with the same number twice, `0 a
 
 Houses stand on the highest ground under them, on a stone base that reaches below the lowest. Doorways are open (the kit has no door leaves) and upper floors have no stairs.
 
+## The Ashen Bell
+
+The town's signature moment. A bell hangs in a timber frame on the far side of the square (`ST_bell`, class `ADATownBell`), with an incense bowl on each side. It is loud enough to reach the overlook. Three tolls ship with it:
+
+| Toll | Rings | The town |
+| --- | --- | --- |
+| `Dawn` | 7 strikes as the sun comes up | everyone comes, sleepers too, for 2.5 minutes; incense for 3 |
+| `Arrival` | 3 strikes when a player still on the first-hour guide first comes within 45 m of the bell, at most every 5 minutes | everyone awake leaves what they are doing and comes for 1.5 minutes; incense |
+| `Hour` | the hour, 1 to 12, from 7:00 to 20:00 (every 15 real minutes) | four in ten of those not working come for a minute |
+
+People stand in a ring facing the bell; about one in three kneels (`Gather` entries in `NpcLooks.json`). Only bodies move: work, sleep and trade carry on in the simulation. Everyone near hears the same peal, so a second new player arriving during one has heard it too.
+
+**To tune it**, select `ST_bell`:
+
+- **Tolls**: add, remove or switch off. Each has a trigger (an hour, every hour, sunrise, sunset, a player arriving), every how many days, how many free townsfolk it needs (`MinTownsfolk`: an empty town's bell is silent), strikes, who is called and what share of them, how long they stay, incense time and the line players see.
+- **Gathering**: where the crowd stands. **Incense Effects**: any effects in the level. **Sound**: sounds, pitch, how far it carries. **Swing**: how far and how long.
+- The bell, its frame and the smoke are under `bell` in `start_town_buildings.json`. `build_start_town.py` makes the actor anew, so **a rebuild resets Tolls changed on the map**. To keep changes, put them in the constructor of `DATownBell.cpp`, or duplicate the actor without its `ST_` label.
+
+Any town can have one: place a `DA Town Bell`; it calls the nearest settlement's people.
+
+**To see it:** `DA.Bell.Ring Arrival` (or `Dawn`, `Hour`) on the server, or `da time 5.9` and wait for the sun.
+
+**Stand-ins.** None of the packs searched has a bell. The bell is the dungeon kit's iron cauldron turned upside down, and the sound is a gong played lower (`Gong_01`). Swap `mesh` (and `upside_down`) in the data file and `StrikeSounds` on the bell when there is a real one. The incense is the pack's steam effect at half size.
+
 ## Changing it
 
 `SCALE` resizes the whole town. Fields, fences, roads and trees are tables in `start_town_layout.py`. After a change to the terrain, the river or the roads, repeat steps 3 to 5. After a change to meshes only, run `build_start_town.py` alone.

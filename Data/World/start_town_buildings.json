@@ -51,6 +51,13 @@
   "door": {"radius": 650, "draw_distance": 12000}
  },
  "chimney_smoke": ["/Game/Realistic_Starter_VFX_Pack_Vol2/Particles/Smoke/P_Smoke_A", "/Game/Realistic_Starter_VFX_Pack_Vol2/Particles/Smoke/P_Smoke_B"],
+ "bell": {
+  "at": [62, 311], "frame_height": 3.4, "frame_width": 2.4,
+  "mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_Cauldron_01", "mesh_height": 1.05, "upside_down": true,
+  "gather_from": 3.0, "gather_to": 9.0,
+  "incense_gap": 1.0, "incense_size": [0.95, 0.95, 0.95],
+  "incense": ["/Game/Realistic_Starter_VFX_Pack_Vol2/Particles/Smoke/P_Steam_A", "/Game/Realistic_Starter_VFX_Pack_Vol2/Particles/Smoke/P_Smoke_A"], "incense_scale": 0.5
+ },
  "effect_draw_distance": 25000,
  "braziers": [[73.3, 311.3], [73.3, 288.7], [50.7, 288.7]],
  "plots": [

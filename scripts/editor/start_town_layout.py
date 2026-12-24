@@ -480,6 +480,7 @@ ASSETS = {
     "hay":          (MILLS + "SM_Haystack_01", (0.48, 1.0, 0.30), "props"),
     "torch":        (DUNGEON + "SM_Torch_Sconce_01", (0.22, 0.44, 0.86), "props"),
     "brazier":      (DUNGEON + "SM_StandingBrazier_01", (0.54, 0.54, 1.36), "props"),
+    "incense":      (DUNGEON + "SM_FireBowl_01", (2.19, 2.19, 2.18), "props"),
     "lamp":         (DARK + "SM_DM_StreetLamp_01", (1.61, 0.29, 3.46), "props"),
     "well":         (DARK + "SM_Old_Well_01", (1.40, 1.18, 2.10), "props"),
     "barrel":       (DARK + "SM_Wood_Barrel_01", (0.70, 0.70, 0.90), "props"),
@@ -597,6 +598,7 @@ class Town:
             self._bridge(a, b, name != "right")
         self._houses()
         self._square()
+        self._bell()
         self._plots()
         self._fields()
         self._rocks()
@@ -859,6 +861,23 @@ class Town:
         for r, d in BUILDINGS["braziers"]:
             self._brazier(r, d)
         self.put("well", SQUARE[0] + 22, SQUARE[1] + 8, 30, 1.15)
+
+    def _bell(self):
+        """The town bell's timber frame, facing the square, with an incense bowl on each side. The bell itself is an actor (build_bell)."""
+        plan = BUILDINGS["bell"]
+        spot, high, half = tuple(plan["at"]), plan["frame_height"], plan["frame_width"] / 2
+        yaw = yaw_to(spot, SQUARE)
+        (sr, sd), z = along(yaw + 90), self.g.height(*spot)
+        for side in (-1, 1):
+            r, d = spot[0] + sr * side * half, spot[1] + sd * side * half
+            self.put("post", r, d, yaw, size=(0.32, 0.32, high + 0.6), z=self.g.height(r, d) - 0.6)
+        self.put("beam", *spot, yaw=yaw + 90, size=(2 * half + 0.9, 0.34, 0.34), z=z + high - 0.1)
+        self.bell = Placed("post", spot[0], spot[1], z + high - 0.1, yaw)       # where it hangs: under the beam
+        self.incense = []
+        for side in (-1, 1):
+            away = half + plan["incense_gap"]
+            bowl = self.put("incense", spot[0] + sr * side * away, spot[1] + sd * side * away, yaw, size=plan["incense_size"])
+            self.incense.append((bowl.r, bowl.d, bowl.z + plan["incense_size"][2]))
 
     def _plots(self):
         """Staked building ground: corner and middle stakes, with a pile of timber on the ones kept for the town."""

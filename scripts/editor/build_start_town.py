@@ -117,12 +117,12 @@ def build_lights(place):
 
 
 def build_effect(paths, spots, label, scale=1.0):
-    """Puts the first effect of `paths` that is on this machine at every spot; it is not drawn from far away."""
+    """Puts the first effect of `paths` that is on this machine at every spot, not drawn from far away. Returns the actors."""
     path = next((p for p in paths if unreal.EditorAssetLibrary.does_asset_exist(p)), None)
     if path is None:
         unreal.log_warning("ST no %s effect: none of %s is here" % (label, ", ".join(paths)))
-        return
-    asset = unreal.load_asset(path)
+        return []
+    asset, made = unreal.load_asset(path), []
     unreal.log_warning("ST %s uses %s (%d)" % (label, path, len(spots)))
     for r, d, z in spots:
         x, y = town.to_world(r, d)
@@ -132,6 +132,8 @@ def build_effect(paths, spots, label, scale=1.0):
             actor.set_actor_scale3d(unreal.Vector(scale, scale, scale))
             for c in actor.get_components_by_class(unreal.PrimitiveComponent):
                 c.set_editor_property("ld_max_draw_distance", float(town.BUILDINGS["effect_draw_distance"]))
+            made.append(actor)
+    return made
 
 
 def build_effects(place):
@@ -139,6 +141,32 @@ def build_effects(place):
         if look.get("flame"):
             build_effect(look["flame"], [(r, d, z) for r, d, z, k in place.flames if k == kind], "flame_" + kind, look.get("flame_scale", 1.0))
     build_effect(town.BUILDINGS["chimney_smoke"], place.smoke, "smoke")
+
+
+def build_bell(place):
+    """The bell in its frame: hung by its top, pointed at the square, with its incense. When it rings and what the town then does are the
+    Tolls on the actor; a rebuild puts them back to the defaults in DATownBell.cpp."""
+    plan, spot = town.BUILDINGS["bell"], place.bell
+    x, y = town.to_world(spot.r, spot.d)
+    bell = spawn(unreal.load_class(None, "/Script/DALivelihoods.DATownBell"), x, y, spot.z * 100.0, "bell", town.YAW + spot.yaw)
+    bell.set_editor_property("gather_point", unreal.Vector(0.0, 0.0, 100.0 * (place.g.height(spot.r, spot.d) - spot.z)))
+    bell.set_editor_property("gather_inner_radius", 100.0 * plan["gather_from"])
+    bell.set_editor_property("gather_outer_radius", 100.0 * plan["gather_to"])
+    mesh = load(plan["mesh"])
+    if mesh:
+        box, part = mesh.get_bounds(), bell.get_editor_property("bell_mesh")
+        o, half, flip = box.origin, box.box_extent, -1.0 if plan["upside_down"] else 1.0
+        scale = 100.0 * plan["mesh_height"] / max(1.0, 2.0 * half.z)
+        part.set_static_mesh(mesh)
+        # Rolled over, y and z change sign, so what was the bottom is the top it hangs by.
+        part.set_editor_property("relative_rotation", unreal.Rotator(0.0 if flip > 0 else 180.0, 0.0, 0.0))
+        part.set_editor_property("relative_scale3d", unreal.Vector(scale, scale, scale))
+        part.set_editor_property("relative_location", unreal.Vector(-o.x * scale, -flip * o.y * scale, -(flip * o.z + half.z) * scale))
+    smoke = build_effect(plan["incense"], place.incense, "incense", plan["incense_scale"])
+    for actor in smoke:                                             # the bell lights it
+        for c in actor.get_components_by_class(unreal.FXSystemComponent):
+            c.set_editor_property("auto_activate", False)
+    bell.set_editor_property("incense_effects", smoke)
 
 
 def build_plots(place):
@@ -198,6 +226,7 @@ def main():
     build_water(place)
     build_lights(place)
     build_effects(place)
+    build_bell(place)
     build_plots(place)
     build_starts(place)
     build_nav()

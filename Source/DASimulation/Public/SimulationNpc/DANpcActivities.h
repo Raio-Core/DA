@@ -18,7 +18,7 @@ struct DASIMULATION_API FDANpcActivityJson
 {
 	GENERATED_BODY()
 
-	/** Which errand this is for: "Work" (default), "Market", "Home", "Wander", "Tavern", "Pray" or "Festival". */
+/** Which errand this is for: "Work" (default), "Gather", "Market", "Home", "Wander", "Tavern", "Pray" or "Festival". */
 	UPROPERTY() FString Errand = TEXT("Work");
 	/** The NPC's trade ("Labourer", "Smith"...). Empty = anyone on this errand without a trade-specific entry. */
 	UPROPERTY() FString Role;

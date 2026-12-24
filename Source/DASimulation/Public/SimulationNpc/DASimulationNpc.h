@@ -322,6 +322,8 @@ private:
 	// Server-only errand state.
 	FVector HomeLocation = FVector::ZeroVector;
 	FVector ErrandSpot = FVector::ZeroVector;
+	/** What the body faces while gathered. */
+	FVector GatherCentre = FVector::ZeroVector;
 	bool bArrived = false;
 	int32 MoveRetries = 0;
 	int32 WanderCount = 0;

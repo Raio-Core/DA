@@ -75,4 +75,46 @@ bool FDANpcBodyErrandPointsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcBodyGatheringTest, "DA.Simulation.NpcBody.Errands.AnswerCall",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+bool FDANpcBodyGatheringTest::RunTest(const FString& Parameters)
+{
+	FDANpcGathering Call;
+	Call.Serial = 1;
+	TestTrue(TEXT("Strollers come"), FDANpcBodyErrands::AnswerCall(EDANpcBodyErrand::Wander, Call, 5) == EDANpcBodyErrand::Gather);
+	TestTrue(TEXT("So do people at the market"), FDANpcBodyErrands::AnswerCall(EDANpcBodyErrand::Market, Call, 5) == EDANpcBodyErrand::Gather);
+	TestTrue(TEXT("Workers stay unless called"), FDANpcBodyErrands::AnswerCall(EDANpcBodyErrand::Work, Call, 5) == EDANpcBodyErrand::Work);
+	TestTrue(TEXT("Sleepers stay unless called"), FDANpcBodyErrands::AnswerCall(EDANpcBodyErrand::Home, Call, 5) == EDANpcBodyErrand::Home);
+	Call.bFromWork = true;
+	Call.bFromHome = true;
+	TestTrue(TEXT("Workers called"), FDANpcBodyErrands::AnswerCall(EDANpcBodyErrand::Work, Call, 5) == EDANpcBodyErrand::Gather);
+	TestTrue(TEXT("Sleepers called"), FDANpcBodyErrands::AnswerCall(EDANpcBodyErrand::Home, Call, 5) == EDANpcBodyErrand::Gather);
+
+	Call.Share = 0.4f;
+	int32 Came = 0;
+	int32 Changed = 0;
+	FDANpcGathering Next = Call;
+	Next.Serial = 2;
+	for (uint64 Seed = 1; Seed <= 1000; ++Seed)
+	{
+		const EDANpcBodyErrand Answer = FDANpcBodyErrands::AnswerCall(EDANpcBodyErrand::Wander, Call, Seed);
+		Came += Answer == EDANpcBodyErrand::Gather ? 1 : 0;
+		Changed += Answer != FDANpcBodyErrands::AnswerCall(EDANpcBodyErrand::Wander, Next, Seed) ? 1 : 0;
+	}
+	TestTrue(TEXT("About the asked share comes"), Came > 340 && Came < 460);
+	TestTrue(TEXT("Not the same people every time"), Changed > 300);
+	Call.Share = 0.f;
+	TestTrue(TEXT("Nobody"), FDANpcBodyErrands::AnswerCall(EDANpcBodyErrand::Wander, Call, 5) == EDANpcBodyErrand::Wander);
+
+	const FVector Centre(100.0, 200.0, 30.0);
+	bool bInRing = true;
+	for (uint64 Seed = 1; Seed <= 200; ++Seed)
+	{
+		const double Distance = FVector::Dist2D(FDANpcBodyErrands::PointInRing(Centre, 300.f, 900.f, Seed, 1), Centre);
+		bInRing &= Distance >= 299.99 && Distance <= 900.01;
+	}
+	TestTrue(TEXT("Everyone stands in the ring, clear of the middle"), bInRing);
+	return true;
+}
+
 #endif

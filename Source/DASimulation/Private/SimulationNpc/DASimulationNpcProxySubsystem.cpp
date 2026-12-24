@@ -56,6 +56,7 @@ void UDASimulationNpcProxySubsystem::Deinitialize()
 	// The world is going away and takes the actors with it.
 	ActiveProxies.Reset();
 	RegionPlaces.Reset();
+	Gatherings.Reset();
 	LoadedClass = nullptr;
 	Super::Deinitialize();
 }
@@ -238,6 +239,20 @@ void UDASimulationNpcProxySubsystem::SetRegionPlaces(FName Region, const FDANpcR
 	{
 		RegionPlaces.Add(Region, Places);
 	}
+}
+
+void UDASimulationNpcProxySubsystem::CallGathering(FName Region, const FDANpcGathering& Gathering)
+{
+	if (!Region.IsNone())
+	{
+		Gatherings.Add(Region, Gathering);
+	}
+}
+
+const FDANpcGathering* UDASimulationNpcProxySubsystem::FindGathering(FName Region) const
+{
+	const FDANpcGathering* Found = Gatherings.Find(Region);
+	return Found && GetWorld()->GetTimeSeconds() < Found->UntilSeconds ? Found : nullptr;
 }
 
 FDANpcRegionPlaces UDASimulationNpcProxySubsystem::GetRegionPlaces(FName Region, const FVector& Home) const
