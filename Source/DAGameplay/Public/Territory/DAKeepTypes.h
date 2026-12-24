@@ -61,11 +61,11 @@ struct DAGAMEPLAY_API FDAKeepRules
 	bool bNoBuildingDuringSiege = true;
 
 	/** Real hours a Keep may stand on land its guild has not claimed before it falls in. 0 = for ever. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Keep", meta = (ClampMin = "0", Units = "h"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Keep", meta = (ClampMin = "0"))
 	double HoursToClaim = 48.0;
 
 	/** Real hours the ruin of a Keep blocks its ground. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Keep", meta = (ClampMin = "0", Units = "h"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Keep", meta = (ClampMin = "0"))
 	double RuinHours = 24.0;
 
 	// ---- Damage (only in the siege window, only by the attacking guild) ----

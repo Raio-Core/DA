@@ -251,7 +251,7 @@ struct DAGAMEPLAY_API FDAMarketClaims
 	void AddItem(FName ItemId, int64 Count, int32 Wear = 0);
 
 	/** Marks belong to that many of the Count items. */
-	void AddItem(FName ItemId, int64 Count, TConstArrayView<FDAItemProvenance> Marks = TConstArrayView<FDAItemProvenance>());
+	void AddItem(FName ItemId, int64 Count, TConstArrayView<FDAItemProvenance> Marks);
 };
 
 /** Region rules, set in data per region. All coin amounts are in the smallest coin. */

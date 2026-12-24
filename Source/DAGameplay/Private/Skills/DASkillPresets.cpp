@@ -137,7 +137,8 @@ TArray<FDASkillSpec> DASkillPresets::MakeAll()
 		 TEXT("Recipe_SteelSword"), TEXT("Recipe_SteelPlate"),
 		 TEXT("Recipe_FineSteel"), TEXT("Recipe_FineSteelSword"), TEXT("Recipe_PaleIngot"), TEXT("Recipe_PaleSword"), TEXT("Recipe_PalePlate")}));
 	All.Add(Crafting(TEXT("Skill_Leatherworking"), TEXT("Leatherworking"), TEXT("Tanning hides and stitching leather."),
-		{TEXT("Recipe_TanHide"), TEXT("Recipe_TanBlightedHide"), TEXT("Recipe_RetanLeathers"), TEXT("Recipe_LeatherJerkin")}));
+		{TEXT("Recipe_TanHide"), TEXT("Recipe_TanBlightedHide"), TEXT("Recipe_RetanLeathers"), TEXT("Recipe_LeatherJerkin"),
+		 TEXT("Recipe_OakTanHide"), TEXT("Recipe_OakTannedCoat"), TEXT("Recipe_BoilLeather"), TEXT("Recipe_BoiledHarness")}));
 	All.Add(Crafting(TEXT("Skill_Woodworking"), TEXT("Woodworking"), TEXT("Sawing planks and making bows, shields, spears, staves and arrows."),
 		{TEXT("Recipe_SawPlanks"), TEXT("Recipe_FletchArrows"), TEXT("Recipe_Spear"), TEXT("Recipe_Bow"), TEXT("Recipe_WarBow"),
 		 TEXT("Recipe_WoodShield"), TEXT("Recipe_Staff"), TEXT("Recipe_FishingRod"),

@@ -12,7 +12,7 @@
 
 /**
  * How the maker played, as it stood when the item was made. Leanings run 0 to 255 with 128 for no leaning either way;
- * UDASoulRules says how many steps of that range count as different.
+ * UDASoulRulesAsset says how many steps of that range count as different.
  */
 USTRUCT(BlueprintType)
 struct DAGAMEPLAY_API FDAHabitImprint

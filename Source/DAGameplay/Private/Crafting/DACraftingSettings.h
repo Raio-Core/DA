@@ -56,7 +56,7 @@ public:
 
 	/** What crafted gear takes from the way its maker plays. Nothing reads it yet. */
 	UPROPERTY(Config, EditAnywhere, Category = "Soul of the Maker")
-	TSoftObjectPtr<UDASoulRules> SoulRules;
+	TSoftObjectPtr<UDASoulRulesAsset> SoulRules;
 
 	/** The Quality Table's values, or QualityEffects when none is picked or it can't be loaded. */
 	const FDAQualityEffects& ResolveQualityEffects() const;

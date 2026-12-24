@@ -365,7 +365,7 @@ EDAShopResult UDAShopSubsystem::Buy(ADAPlayerState& Player, FDANpcId NpcId, FNam
 	int64 Coins = Wallet->GetCoins();
 	int64 Total = 0;
 	const EDAShopResult Result = FDAShopLogic::PlayerBuys(*Catalog, *Archetype, NpcCopy, BagCopy, Coins, ItemId, Count, Ref, bFriend, MaxTotal, Total,
-		Deal ? Deal->BuyPercent : 0, Copy);
+		BuyPercent(Player, *Npc), Copy);
 	if (Result != EDAShopResult::Ok)
 	{
 		return Result;
@@ -422,7 +422,7 @@ EDAShopResult UDAShopSubsystem::Sell(ADAPlayerState& Player, FDANpcId NpcId, FNa
 	int64 Coins = Wallet->GetCoins();
 	int64 Total = 0;
 	const EDAShopResult Result = FDAShopLogic::PlayerSells(*Catalog, *Archetype, NpcCopy, BagCopy, Coins, Wallet->GetPurse().GetRoom(),
-		ItemId, Count, Ref, MinTotal, Total, Deal ? Deal->SellPercent : 0, Copy);
+		ItemId, Count, Ref, MinTotal, Total, SellPercent(Player, *Npc), Copy);
 	if (Result != EDAShopResult::Ok)
 	{
 		return Result;

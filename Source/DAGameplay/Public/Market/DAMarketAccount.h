@@ -39,7 +39,12 @@ public:
 	virtual int32 CountWornItem(FName ItemId, int32 Wear) const { return Wear == 0 ? CountItem(ItemId) : 0; }
 	virtual EDAInventoryResult CanAddWornItem(FName ItemId, int32 Count, int32 Wear) const { return Wear == 0 ? CanAddItem(ItemId, Count) : EDAInventoryResult::NotEnoughSpace; }
 	virtual EDAInventoryResult AddWornItem(FName ItemId, int32 Count, int32 Wear) { return Wear == 0 ? AddItem(ItemId, Count) : EDAInventoryResult::NotEnoughSpace; }
-	virtual EDAInventoryResult RemoveWornItem(FName ItemId, int32 Count, int32 Wear) { return Wear == 0 ? RemoveItem(ItemId, Count) : EDAInventoryResult::NotEnoughItems; }
+	/** The caller gets no marks back: stalls do not keep them yet. */
+	virtual EDAInventoryResult RemoveWornItem(FName ItemId, int32 Count, int32 Wear)
+	{
+		TArray<FDAItemProvenance> UnusedMarks;
+		return Wear == 0 ? RemoveItem(ItemId, Count, UnusedMarks) : EDAInventoryResult::NotEnoughItems;
+	}
 
 	virtual int64 GetCoins() const = 0;
 	/** How much more coin the account can hold. */

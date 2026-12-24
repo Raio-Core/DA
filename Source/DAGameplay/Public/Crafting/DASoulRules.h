@@ -175,7 +175,7 @@ struct DAGAMEPLAY_API FDASoulRules
  * Settings > DarkAge Crafting > Soul Rules. Nothing reads it yet.
  */
 UCLASS(BlueprintType, meta = (DisplayName = "DarkAge Soul Rules"))
-class DAGAMEPLAY_API UDASoulRules : public UPrimaryDataAsset
+class DAGAMEPLAY_API UDASoulRulesAsset : public UPrimaryDataAsset
 {
 	GENERATED_BODY()
 

@@ -88,6 +88,9 @@ struct DAGAMEPLAY_API FDAInventory
 	/** Total of ItemId worn by exactly Wear (0 = as new). For trade that keeps the wear and shows it. */
 	int32 CountWornItem(FName ItemId, int32 Wear) const { return CountMatching(ItemId, Wear); }
 
+	/** Total of ItemId that is as new and carries no maker's mark. Marked copies are traded one by one, see FindMarkedCopy. */
+	int32 CountPlainItem(FName ItemId) const { return CountMatching(ItemId, EFilter::Plain); }
+
 	/** The slot of the marked item whose mark has this InstanceId, or INDEX_NONE. An invalid ID matches nothing. */
 	int32 FindMarkedCopy(FName ItemId, const FGuid& InstanceId) const;
 
@@ -113,11 +116,16 @@ struct DAGAMEPLAY_API FDAInventory
 	 * Unmarked copies go first, then marked ones from crude to masterwork, so spending "a sword" (a recipe input, a sale)
 	 * never takes the masterwork while a lesser one is there.
 	 */
-/** Removes Count of ItemId from wherever it is held, last slots first, worn or not. All or nothing. */
 	EDAInventoryResult RemoveItem(FName ItemId, int32 Count) { return RemoveMatching(ItemId, Count, TOptional<int32>{}); }
 
-	/** RemoveItem that only takes items that are as new. For anything that keeps the item by ID and count alone. */
-	EDAInventoryResult RemoveUnwornItem(FName ItemId, int32 Count) { return RemoveMatching(ItemId, Count, TOptional<int32>(0)); }
+	/**
+	 * RemoveItem that only takes items that are as new. For anything that keeps the item by ID and count alone.
+	 * The marks of any crafted copies taken are added to OutMarks, if given.
+	 */
+	EDAInventoryResult RemoveUnwornItem(FName ItemId, int32 Count, TArray<FDAItemProvenance>* OutMarks = nullptr) { return RemoveMatching(ItemId, Count, EFilter::Unworn, OutMarks); }
+
+	/** RemoveItem that only takes items that are as new and carry no maker's mark. */
+	EDAInventoryResult RemovePlainItem(FName ItemId, int32 Count) { return RemoveMatching(ItemId, Count, EFilter::Plain); }
 
 	/** RemoveItem that only takes items worn by exactly Wear. The caller must keep Wear with them. */
 	EDAInventoryResult RemoveWornItem(FName ItemId, int32 Count, int32 Wear) { return RemoveMatching(ItemId, Count, Wear); }

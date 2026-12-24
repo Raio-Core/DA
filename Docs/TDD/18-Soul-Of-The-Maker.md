@@ -146,7 +146,7 @@ their own work suits them best, and a buyer looks for a smith who fights as they
 
 ## What designers can change
 
-A `UDASoulRules` asset (Miscellaneous > Data Asset, under `Content/DarkAge`), picked in **Project Settings > Game > DarkAge
+A `UDASoulRulesAsset` asset (Miscellaneous > Data Asset, under `Content/DarkAge`), picked in **Project Settings > Game > DarkAge
 Crafting > Soul Rules**. Every axis has a switch, a number of steps or a list, and a bonus. `bEnabled` starts off. Fewer steps or
 options mean fewer possible items: redo the table above after a change. Never rename the ID of an option that has shipped.
 

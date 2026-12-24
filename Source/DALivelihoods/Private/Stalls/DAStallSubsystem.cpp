@@ -54,7 +54,29 @@ namespace DAStallSubsystemPrivate
 		virtual int32 CountItem(FName ItemId) const override { return Bags.CountUnwornItem(ItemId); }
 		virtual EDAInventoryResult CanAddItem(FName ItemId, int32 Count) const override { return Bags.GetInventory().CanAddItem(Catalog, ItemId, Count); }
 		virtual EDAInventoryResult AddItem(FName ItemId, int32 Count) override { return Bags.AddItem(ItemId, Count); }
-		virtual EDAInventoryResult RemoveItem(FName ItemId, int32 Count) override { return Bags.RemoveUnwornItem(ItemId, Count); }
+		virtual EDAInventoryResult AddMarkedItem(FName ItemId, const FDAItemProvenance& Mark) override
+		{
+			FDAInventorySlot Item(ItemId, 1);
+			Item.Provenance = Mark;
+			FDAInventory Updated = Bags.GetInventory();
+			const EDAInventoryResult Result = Updated.AddStack(Catalog, Item);
+			return Result == EDAInventoryResult::Success ? Bags.CommitServerInventory(Updated) : Result;
+		}
+		virtual EDAInventoryResult RemoveItem(FName ItemId, int32 Count, TArray<FDAItemProvenance>& OutMarks) override
+		{
+			FDAInventory Updated = Bags.GetInventory();
+			TArray<FDAItemProvenance> Marks;
+			EDAInventoryResult Result = Updated.RemoveUnwornItem(ItemId, Count, &Marks);
+			if (Result == EDAInventoryResult::Success)
+			{
+				Result = Bags.CommitServerInventory(Updated);
+			}
+			if (Result == EDAInventoryResult::Success)
+			{
+				OutMarks.Append(Marks);
+			}
+			return Result;
+		}
 
 		virtual int32 CountWornItem(FName ItemId, int32 Wear) const override { return Bags.GetInventory().CountWornItem(ItemId, Wear); }
 		virtual EDAInventoryResult CanAddWornItem(FName ItemId, int32 Count, int32 Wear) const override { return Bags.GetInventory().CanAddItem(Catalog, ItemId, Count, Wear); }
