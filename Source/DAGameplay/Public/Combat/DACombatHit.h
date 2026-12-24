@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Combat/DADamageBreakdown.h"
 #include "Engine/HitResult.h"
 #include "Items/DAWeaponTypes.h"
 #include "Templates/SubclassOf.h"
@@ -51,6 +52,9 @@ struct DAGAMEPLAY_API FDACombatHit
 	/** Physical hit, when a trace or sweep found one. */
 	TOptional<FHitResult> HitResult;
 	const UObject* SourceObject = nullptr;
+	/** For the death replay: who struck and with what move ("Barrow Knight", "Cleave"). Empty = a player and their weapon. */
+	FText AttackerName;
+	FText AttackName;
 	float Level = 1.f;
 	/** A second type dealt by the same blow, and its share of the damage (0 = none). Needs DamageType. */
 	EDADamageType MinorDamageType = EDADamageType::Pierce;
@@ -76,12 +80,13 @@ struct DAGAMEPLAY_API FDACombatHits
 	static void ServerTrainWeaponSkill(const AActor* Wielder, const AActor* Target, FName Activity);
 
 private:
-	/** What got through to the target, for the feedback. */
+	/** What got through to the target and why, for the feedback and the death replay. */
 	struct FDealt
 	{
 		float Damage = 0.f;
 		bool bCritical = false;
 		float CriticalMultiplier = 1.f;
+		FDADamageBreakdown Maths;
 	};
 	static EDACombatHitOutcome Resolve(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FDACombatHit& Hit, FDealt& OutDealt);
 };

@@ -7,6 +7,7 @@
 #include "Combat/DACombatFeedback.h"
 #include "Combat/DACombatTuning.h"
 #include "Combat/DADamageTypes.h"
+#include "Combat/DADeathReplay.h"
 #include "Engine/DeveloperSettings.h"
 #include "Items/DARepair.h"
 #include "Permadeath/DAPermadeathSettings.h"
@@ -50,4 +51,8 @@ public:
 	/** Rules of permanent death and deathwards. Empty = the built-in defaults, with permanent death off. Nothing reads it yet. */
 	UPROPERTY(Config, EditAnywhere, Category = "Permadeath")
 	TSoftObjectPtr<UDAPermadeathSettings> Permadeath;
+
+	/** What the server records of each fight and sends to a player who died. How it plays is in DarkAge UI > Death Replay. */
+	UPROPERTY(Config, EditAnywhere, Category = "Death Replay", meta = (ShowOnlyInnerProperties))
+	FDADeathReplaySettings DeathReplay;
 };

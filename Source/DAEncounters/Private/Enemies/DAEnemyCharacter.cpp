@@ -706,6 +706,8 @@ void ADAEnemyCharacter::ResolveAttackHit()
 		Blow.bHeavy = Attack.bHeavy;
 		Blow.Origin = TelegraphOrigin;
 		Blow.SourceObject = this;
+		Blow.AttackerName = Definition->DisplayName;
+		Blow.AttackName = FText::FromString(FName::NameToDisplayString(Attack.Name.ToString(), false));
 		if (FDACombatHits::Landed(FDACombatHits::ServerApply(*AbilitySystemComponent, *TargetASC, Blow)))
 		{
 			++NumHit;

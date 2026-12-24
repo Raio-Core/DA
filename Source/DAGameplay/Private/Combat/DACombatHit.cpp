@@ -4,6 +4,7 @@
 #include "AbilitySystemComponent.h"
 #include "Combat/DACombatFeedback.h"
 #include "Combat/DACombatCues.h"
+#include "Combat/DACombatRecorderSubsystem.h"
 #include "Combat/DACombatTuning.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
@@ -167,6 +168,8 @@ EDACombatHitOutcome FDACombatHits::Resolve(UAbilitySystemComponent& SourceASC, U
 		const FDAGameplayEffectContext* Result = FDAGameplayEffectContext::Get(Spec.Data->GetContext());
 		OutDealt.bCritical = Result && Result->IsCriticalHit();
 		OutDealt.CriticalMultiplier = Result ? Result->GetCriticalMultiplier() : 1.f;
+		OutDealt.Maths = Result ? Result->GetBreakdown() : FDADamageBreakdown();
+		OutDealt.Maths.Stance = Hit.Damage > 0.f ? Defense.FinalHealthDamage / Hit.Damage : 1.f;
 	}
 
 	if (Defense.bPostureBroken)
@@ -203,8 +206,11 @@ void FDACombatHits::ServerTrainWeaponSkill(const AActor* Wielder, const AActor* 
 EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FDACombatHit& Hit)
 {
 	FDealt Dealt;
+	const FDAFighterVitals Before = FDAFighterVitals::Read(TargetASC);
 	const EDACombatHitOutcome Outcome = Resolve(SourceASC, TargetASC, Hit, Dealt);
 	FDACombatFeedback::ServerSendHit(SourceASC, TargetASC, Hit, Outcome, Dealt.Damage, Dealt.bCritical, Dealt.CriticalMultiplier);
 	UDACombatCueComponent::ServerReportHit(TargetASC, Outcome, Hit);
+	Dealt.Maths.Base = Hit.Damage;
+	UDACombatRecorderSubsystem::ServerReportHit(SourceASC, TargetASC, Hit, Outcome, Before, Dealt.Damage, Dealt.bCritical, Dealt.Maths);
 	return Outcome;
 }

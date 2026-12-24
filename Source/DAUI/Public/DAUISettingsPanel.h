@@ -50,7 +50,7 @@ private:
 		RowQuality, RowCard, RowWindowMode, RowResolution, RowUpscaler, RowResScale, RowVSync, RowFrameLimit,
 		RowViewDistance, RowShadows, RowTextures, RowEffects, RowAntiAliasing, RowPostProcess, RowFoliage, RowShading, RowGlobalIllumination, RowReflections,
 		RowMaster, RowMusic, RowSfx, RowAmbient, RowVoice,
-		RowTracker, RowGuide, RowNameplates, RowGreetings, RowMinimap, RowDamageNumbers, RowCameraShake, RowDice,
+		RowTracker, RowGuide, RowNameplates, RowGreetings, RowMinimap, RowDamageNumbers, RowCameraShake, RowDeathReplay, RowDice,
 		RowSubtitles, RowFrost, RowColorBlind, RowTextScale,
 		RowCount
 	};

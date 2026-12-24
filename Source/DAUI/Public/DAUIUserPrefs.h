@@ -25,6 +25,18 @@ enum class EDAUIHotkey : uint8
 	Count UMETA(Hidden),
 };
 
+/** Which deaths the player wants explained. */
+UENUM()
+enum class EDADeathReplayChoice : uint8
+{
+	Off,
+	/** Deaths to enemies and the world. */
+	AgainstEnemies,
+	/** Deaths to other players too. */
+	Always,
+	Count UMETA(Hidden),
+};
+
 /**
  * The player's own choices for the screens and sound, saved per machine in GameUserSettings.ini (next to the engine's
  * graphics settings). Client only; nothing here reaches the server. Use the class default object:
@@ -72,6 +84,9 @@ public:
 	/** The graphics card to run on, -1 = the engine chooses. The name is kept to notice when another one was used. */
 	UPROPERTY(Config) int32 GraphicsCardIndex = INDEX_NONE;
 	UPROPERTY(Config) FString GraphicsCardName;
+
+	/** Whose killings are played back, where the server's rules send a replay at all. */
+	UPROPERTY(Config) EDADeathReplayChoice DeathReplay = EDADeathReplayChoice::AgainstEnemies;
 
 	/** Hotkeys, indexed by EDAUIHotkey. Missing or invalid entries fall back to the defaults. */
 	UPROPERTY(Config) TArray<FKey> Hotkeys;

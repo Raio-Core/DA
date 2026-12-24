@@ -6,8 +6,11 @@
 #include "DADialogue.h"
 #include "DAQuestComponent.h"
 #include "Combat/DACombatFeedbackSubsystem.h"
+#include "Combat/DADeathReplayComponent.h"
 #include "DAUIDamageNumbers.h"
 #include "DAUIBuildMode.h"
+#include "DAUIDeathReplay.h"
+#include "DAUIDeathReplayLogic.h"
 #include "DAUIDialogueWindow.h"
 #include "DAUINameplates.h"
 #include "EngineUtils.h"
@@ -84,6 +87,7 @@ void UDAUISubsystem::Deinitialize()
 		DamageNumbers->RemoveFromParent();
 		DamageNumbers = nullptr;
 	}
+	ForgetDeathReplay();
 	if (Dialogue)
 	{
 		Dialogue->RemoveFromParent();
@@ -137,6 +141,7 @@ void UDAUISubsystem::Tick(float DeltaTime)
 			DamageNumbers->RemoveFromParent();
 			DamageNumbers = nullptr;
 		}
+		ForgetDeathReplay();
 		if (Dialogue)
 		{
 			Dialogue->NotifyHidden();
@@ -167,6 +172,7 @@ void UDAUISubsystem::Tick(float DeltaTime)
 	if (Root && BoundController.Get() == PC)
 	{
 		PollHotkeys(PC);
+		UpdateDeathReplay(PC);
 	}
 	if (IsBuilding())
 	{
@@ -435,6 +441,21 @@ void UDAUISubsystem::PollHotkeys(APlayerController* PC)
 		ToggleBuildMode();
 		return;
 	}
+	// Before the hint: both use Backspace by default.
+	if (DeathReplay && DeathReplay->IsShowing())
+	{
+		const UDAUISettings* Settings = GetDefault<UDAUISettings>();
+		if (Settings->DeathReplaySkipKey.IsValid() && PC->WasInputKeyJustPressed(Settings->DeathReplaySkipKey))
+		{
+			DeathReplay->Stop();
+			return;
+		}
+		if (Settings->DeathReplayAgainKey.IsValid() && PC->WasInputKeyJustPressed(Settings->DeathReplayAgainKey))
+		{
+			DeathReplay->Restart();
+			return;
+		}
+	}
 	if (Pressed(EDAUIHotkey::DismissHint))
 	{
 		if (UDAUIGuideSubsystem* Guide = GetWorld()->GetSubsystem<UDAUIGuideSubsystem>())
@@ -480,6 +501,11 @@ void UDAUISubsystem::HandleEscape()
 	if (IsBuilding())
 	{
 		BuildMode->Stop();
+		return;
+	}
+	if (DeathReplay && DeathReplay->IsShowing())
+	{
+		DeathReplay->Stop();
 		return;
 	}
 	OpenPanel(UDAUISettingsPanel::StaticClass());
@@ -646,6 +672,69 @@ void UDAUISubsystem::HandleStallOpened(FName Town)
 		Panel->LookIn(Town);
 		OpenPanel(UDAUIStallPanel::StaticClass());
 	}
+}
+
+void UDAUISubsystem::UpdateDeathReplay(APlayerController* PC)
+{
+	if (!BoundReplays.IsValid())
+	{
+		const ADAPlayerState* PlayerState = PC->GetPlayerState<ADAPlayerState>();
+		if (UDADeathReplayComponent* Replays = PlayerState ? PlayerState->GetDeathReplayComponent() : nullptr)
+		{
+			ReplayHandle = Replays->OnReplay.AddUObject(this, &UDAUISubsystem::HandleDeathReplay);
+			BoundReplays = Replays;
+		}
+	}
+	if (!bReplayWaiting)
+	{
+		return;
+	}
+	const APawn* Pawn = PC->GetPawn();
+	if (GetDefault<UDAUISettings>()->bDeathReplayOnWaking && (!Pawn || Pawn == DiedAs.Get()))
+	{
+		return;
+	}
+	bReplayWaiting = false;
+	if (!DeathReplay)
+	{
+		DeathReplay = CreateWidget<UDAUIDeathReplay>(PC, UDAUIDeathReplay::StaticClass());
+		if (DeathReplay)
+		{
+			// Over the HUD, under any screen the player opens.
+			DeathReplay->AddToViewport(40);
+		}
+	}
+	if (DeathReplay && BoundReplays.IsValid())
+	{
+		DeathReplay->Play(BoundReplays->GetLastReplay());
+	}
+}
+
+void UDAUISubsystem::HandleDeathReplay()
+{
+	const UDADeathReplayComponent* Replays = BoundReplays.Get();
+	const APlayerController* PC = BoundController.Get();
+	if (Replays && PC && DAUIDeathReplayLogic::IsWanted(UDAUIUserPrefs::Get().DeathReplay, Replays->GetLastReplay().bKilledByPlayer))
+	{
+		bReplayWaiting = true;
+		DiedAs = PC->GetPawn();
+	}
+}
+
+void UDAUISubsystem::ForgetDeathReplay()
+{
+	if (DeathReplay)
+	{
+		DeathReplay->RemoveFromParent();
+		DeathReplay = nullptr;
+	}
+	if (UDADeathReplayComponent* Replays = BoundReplays.Get())
+	{
+		Replays->OnReplay.Remove(ReplayHandle);
+	}
+	BoundReplays = nullptr;
+	ReplayHandle.Reset();
+	bReplayWaiting = false;
 }
 
 void UDAUISubsystem::SetMenuInput(bool bMenu)

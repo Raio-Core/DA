@@ -177,6 +177,51 @@ public:
 	/** Build mode itself is a player hotkey (G by default). What may be built is in Project Settings > DarkAge Building. */
 	UPROPERTY(Config, EditAnywhere, Category = "Building", meta = (ShowOnlyInnerProperties))
 	FDAUIBuildKeys BuildKeys;
+	// ---- Death replay (what is recorded and sent is in DarkAge Combat > Death Replay) ----
+
+	/** Play once the player is on their feet again. Off = at once, over the body. */
+	UPROPERTY(Config, EditAnywhere, Category = "Death Replay")
+	bool bDeathReplayOnWaking = true;
+
+	/** 1 = as fast as it happened, 0.5 = half speed. */
+	UPROPERTY(Config, EditAnywhere, Category = "Death Replay", meta = (ClampMin = "0.05", ClampMax = "4.0"))
+	float DeathReplaySpeed = 0.5f;
+
+	/** Starts this long before the first blow and skips the quiet before it. */
+	UPROPERTY(Config, EditAnywhere, Category = "Death Replay", meta = (ClampMin = "0.0", Units = "s"))
+	float DeathReplayLeadSeconds = 1.5f;
+
+	/** How long the finished replay stays up before it closes itself. */
+	UPROPERTY(Config, EditAnywhere, Category = "Death Replay", meta = (ClampMin = "0.0", Units = "s"))
+	float DeathReplayHoldSeconds = 8.f;
+
+	/** Show how each blow's damage was worked out: weapon, armour, criticals. Off = only what it cost. */
+	UPROPERTY(Config, EditAnywhere, Category = "Death Replay")
+	bool bDeathReplayShowMaths = true;
+
+	/** End with one sentence on what would have helped, when a rule fits. */
+	UPROPERTY(Config, EditAnywhere, Category = "Death Replay")
+	bool bDeathReplayShowLesson = true;
+
+	/** Close it if the player is hit while watching. */
+	UPROPERTY(Config, EditAnywhere, Category = "Death Replay")
+	bool bDeathReplayClosesWhenHit = true;
+
+	/** Blows listed at once; the newest stay. */
+	UPROPERTY(Config, EditAnywhere, Category = "Death Replay", meta = (ClampMin = "1", ClampMax = "20"))
+	int32 DeathReplayRows = 6;
+
+	/** Most ground the plan shows, from its middle to its edge. Blows from further away come in from the edge. */
+	UPROPERTY(Config, EditAnywhere, Category = "Death Replay", meta = (ClampMin = "300.0", Units = "cm"))
+	float DeathReplayViewRadius = 2500.f;
+
+	/** Closes the replay. Escape does too. */
+	UPROPERTY(Config, EditAnywhere, Category = "Death Replay")
+	FKey DeathReplaySkipKey = EKeys::BackSpace;
+
+	/** Plays it again while it is up. */
+	UPROPERTY(Config, EditAnywhere, Category = "Death Replay")
+	FKey DeathReplayAgainKey = EKeys::R;
 
 	// ---- Accessibility ----
 

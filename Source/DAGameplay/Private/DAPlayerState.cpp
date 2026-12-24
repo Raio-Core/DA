@@ -7,6 +7,7 @@
 #include "Character/DACharacterComponent.h"
 #include "Chat/DAChatComponent.h"
 #include "Combat/DACombatFeedbackComponent.h"
+#include "Combat/DADeathReplayComponent.h"
 #include "Guilds/DAGuildComponent.h"
 #include "Parties/DAPartyComponent.h"
 #include "Infamy/DAInfamyComponent.h"
@@ -47,6 +48,7 @@ ADAPlayerState::ADAPlayerState()
 	SkillComponent = CreateDefaultSubobject<UDASkillComponent>(TEXT("SkillComponent"));
 	CharacterComponent = CreateDefaultSubobject<UDACharacterComponent>(TEXT("CharacterComponent"));
 	CombatFeedbackComponent = CreateDefaultSubobject<UDACombatFeedbackComponent>(TEXT("CombatFeedbackComponent"));
+	DeathReplayComponent = CreateDefaultSubobject<UDADeathReplayComponent>(TEXT("DeathReplayComponent"));
 }
 
 UAbilitySystemComponent* ADAPlayerState::GetAbilitySystemComponent() const

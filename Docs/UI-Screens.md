@@ -41,6 +41,8 @@ the hard-coded tab numbers were stale: B opened Quests, M opened Bank, J opened 
 - **Escort line:** top centre while you have someone to walk: an arrow, the next step ("Talk to Edda to set off", "Lead Edda
   to ...", "Edda is waiting") and the distance. Goes with the quest tracker toggle; place, arrow size and an off switch are in
   Project Settings > DarkAge UI > HUD > Escort.
+- **Death replay:** plays at the left edge after a death, once the player is up again. Backspace or Esc skips, R plays it again
+  (Project Settings > DarkAge UI > Death Replay). On or off in Settings > Interface.
 - Built-in look (no theme asset): rounded umber panels with a faint gold edge, buttons that light with a gold edge
   on hover, darken when pressed and fade when disabled. A `DA_UITheme` asset still replaces all of it.
 
