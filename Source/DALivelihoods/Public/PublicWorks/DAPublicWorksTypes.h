@@ -9,7 +9,7 @@
 
 /**
  * Public works: bridges, fords, watermills, wells and salt trenches that belong to nobody and that anyone can mend.
- * See Docs/TDD/15-Public-Works.md. Everything here is plain data; the rules live in FDAPublicWorks.
+ * See Docs/TDD/17-Public-Works.md. Everything here is plain data; the rules live in FDAPublicWorks.
  */
 
 /** What kind of work a site is. Picks the starting bill and tuning (FDAPublicWorkDefinitionData::MakePreset) and its effect. */
