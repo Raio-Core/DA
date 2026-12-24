@@ -25,6 +25,7 @@
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
 #include "Items/DAEquipmentComponent.h"
+#include "Interaction/DAServerInteraction.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DARepair.h"
 #include "Loop/DAUICraftingPanel.h"
@@ -50,6 +51,7 @@ namespace DAUILoopWindowPrivate
 		Repair = 8,
 		BuyCopy = 9,
 		SellCopy = 10,
+		Inspect = 11,
 	};
 
 	int32 CountKey(int32 RowIndex, int32 Action) { return RowIndex * 16 + Action; }
@@ -537,6 +539,8 @@ void UDAUILoopWindow::DrawLoot()
 	{
 		AddRow(LOCTEXT("Empty", "Nothing is left."), {}, {}, INDEX_NONE, true);
 	}
+	// Read how they died; the answer comes back as a notice and a chat line.
+	AddRow(LOCTEXT("InspectRow", "Look closer at the body."), {TPair<int32, FText>(Inspect, LOCTEXT("Inspect", "Inspect"))}, {true}, INDEX_NONE);
 }
 
 void UDAUILoopWindow::HandleRowButton(UDAUISlotButton* Button)
@@ -609,6 +613,12 @@ void UDAUILoopWindow::HandleRowButton(UDAUISlotButton* Button)
 			{
 				Looter->RequestTakeAll(Container);
 			}
+		}
+		break;
+	case Inspect:
+		if (UDAInteractionComponent* Interaction = PS->GetInteractionComponent())
+		{
+			Interaction->RequestInteract(Actor);
 		}
 		break;
 	default:
