@@ -80,6 +80,8 @@ private:
 		double LastJobSimTime = -1.0;
 		FName Site;
 		FVector Location = FVector::ZeroVector;
+		/** Loads brought home with each tool since it was new (FDACropSpec::ToolWearsOutAfter). */
+		TMap<FName, int32> ToolLoads;
 	};
 
 	void StepChunk(const FDAFarmStepContext& Context, double Dt, TArray<FDAFarmEvent>* OutEvents);

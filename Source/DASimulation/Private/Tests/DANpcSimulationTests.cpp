@@ -191,6 +191,35 @@ bool FDANpcCraftTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcCraftStockCapTest, "DA.Simulation.Work.StopsWhileOutputsGoUnsold", TestFlags)
+bool FDANpcCraftStockCapTest::RunTest(const FString& Parameters)
+{
+	FTestWorldData Data;
+	UDANpcArchetype* Archetype = AddBaker(Data);
+	Archetype->Hunger = FDANeedRule(0.f, 1.f, 0.4f);
+	Archetype->WorkRecipes.Add(FPrimaryAssetId(UDARecipeDefinition::RecipeAssetType, Bake));
+	Archetype->StopWorkAtHeld = 2;
+
+	FDANpcSimulation Sim;
+	const FDANpcId Worker = Sim.AddNpc(Data.Context(), BakerParams({ FDAItemAmount(Flour, 10) }));
+	TArray<FDANpcEvent> Events;
+
+	// Flour for five loaves, but two unsold loaves is enough: the baker stops with flour left.
+	RunSteps(Sim, Data.Context(), 30, &Events);
+	FDANpcRecord* Npc = Sim.GetMutableLivingNpc(Worker);
+	TestEqual(TEXT("Bakes up to the cap"), Npc->Inventory.CountItem(Bread), 2);
+	TestEqual(TEXT("And keeps the rest of the flour"), Npc->Inventory.CountItem(Flour), 6);
+	TestTrue(TEXT("Not baking"), Npc->CurrentRecipeId.IsNone());
+
+	// One loaf sells: baking starts again, back up to the cap.
+	Npc->Inventory.RemoveItem(Bread, 1);
+	RunSteps(Sim, Data.Context(), 30, &Events);
+	TestEqual(TEXT("Bakes again once one sells"), Npc->Inventory.CountItem(Bread), 2);
+	TestEqual(TEXT("Using two more flour"), Npc->Inventory.CountItem(Flour), 4);
+	TestEqual(TEXT("Three loaves baked in all"), CountEvents(Events, EDANpcEventType::Crafted), 3);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcCraftFailTest, "DA.Simulation.Work.CraftRechecksInputsAtTheEnd", TestFlags)
 bool FDANpcCraftFailTest::RunTest(const FString& Parameters)
 {

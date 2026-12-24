@@ -42,6 +42,15 @@ struct DALIVELIHOODS_API FDASettlementPlanner
 	 */
 	static void PlanFarm(FName SettlementRegion, const FVector& Centre, const TArray<FVector>& Homes, float FieldsPerResident, int32 HomesPerHenRun,
 		TArray<FDAFarmPlot>& OutPlots, TArray<FDAAnimalPen>& OutPens);
+
+	/**
+	 * A settlement's village workings, west of the centre: an iron seam (<Region>_OreSeam) if it founds a smith, and a
+	 * woodlot (<Region>_Woodlot) if it founds a carpenter. Its labourers work them with their pickaxes and axes, which gives
+	 * its smith ore and planks to forge tools with when no player brings any. Only a settlement founded with at least
+	 * MinFieldHandsForWorkings labourers and farmers gets any. Pure, for ADASettlement and the year test.
+	 */
+	static constexpr int32 MinFieldHandsForWorkings = 5;
+	static void PlanWorkings(FName SettlementRegion, const FVector& Centre, const TArray<FDASettlementRole>& Roles, TArray<FDAFarmPlot>& OutPlots);
 };
 
 /**
@@ -158,6 +167,10 @@ protected:
 	/** One household hen run of four hens at every this many homes. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Farm", meta = (EditCondition = "bPlanFarm", ClampMin = "1", UIMax = "10"))
 	int32 HomesPerHenRun = 2;
+
+	/** Gives the settlement an iron seam and a woodlot from FDASettlementPlanner::PlanWorkings, worked by its field hands. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Farm")
+	bool bPlanWorkings = true;
 
 	/** Real seconds after begin play before seeding, so a saved world has restored its NPCs first. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement", meta = (ClampMin = "0.0", Units = "s"))

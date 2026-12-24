@@ -189,6 +189,68 @@ bool FDAFarmSeasonTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAFarmWorkingTest, "DA.Simulation.Farming.LabourersWorkTheIronSeamAndWearOutPickaxes", DALivelihoodTests::Flags)
+bool FDAFarmWorkingTest::RunTest(const FString& Parameters)
+{
+	using namespace DAFarmingTests;
+	const FName SeamOre(TEXT("Item_IronOre"));
+	const FName PickaxeItem(TEXT("Item_Pickaxe"));
+	FWorld World;
+	FDANpcSimulation Npcs;
+	const FDANpcId Digger = World.Add(Npcs, TEXT("Labourer"), TEXT("Hob Delver"));
+	const FDANpcId Ploughman = World.Add(Npcs, TEXT("Farmer"), TEXT("Wat Field"));
+	TestEqual(TEXT("A labourer starts with a pickaxe"), Npcs.FindNpc(Digger)->Inventory.CountItem(PickaxeItem), 1);
+	TestEqual(TEXT("A farmer has none"), Npcs.FindNpc(Ploughman)->Inventory.CountItem(PickaxeItem), 0);
+
+	const FDAFarmRules Rules = FDAFarmRules::MakeDefaults();
+	const FDACropSpec* Seam = Rules.FindCrop(TEXT("Working_IronSeam"));
+	if (!TestNotNull(TEXT("The default rules have an iron seam"), Seam))
+	{
+		return false;
+	}
+	FDAFarmSimulation Farms;
+	Farms.AddPlot(MakePlot(TEXT("Seam"), Seam->CropId));
+	// Midwinter: no field can be sown, but a seam can be opened.
+	FDAFarmStepContext Context(World, Npcs, Rules, EDASeason::Winter);
+	TArray<FDAFarmEvent> Events;
+	Farms.Step(Context, Hour, &Events);
+	TestEqual(TEXT("The labourer opens the seam in winter"), CountEvents(Events, EDAFarmEventType::Sowed, Digger), 1);
+	TestEqual(TEXT("The farmer has no pickaxe and leaves it"), CountEvents(Events, EDAFarmEventType::Sowed, Ploughman), 0);
+
+	Events.Reset();
+	Farms.Step(Context, Seam->GrowSimHours * Hour + 3.0 * Hour, &Events);
+	TestEqual(TEXT("A seam needs no tending"), CountEvents(Events, EDAFarmEventType::Tended), 0);
+	TestEqual(TEXT("And gives its full yield to the one who brings it out"), Npcs.FindNpc(Digger)->Inventory.CountItem(SeamOre), Seam->BaseYield);
+	TestEqual(TEXT("Into the labourer's pack only"), Npcs.FindNpc(Ploughman)->Inventory.CountItem(SeamOre), 0);
+
+	// Left ripe, ore waits for someone instead of rotting.
+	FDAFarmSimulation Idle;
+	FDAFarmPlot Ripe = MakePlot(TEXT("Ripe"), Seam->CropId);
+	Ripe.State = EDACropState::Ripe;
+	Idle.AddPlot(Ripe);
+	FDANpcSimulation Nobody;
+	Events.Reset();
+	Idle.Step(FDAFarmStepContext(World, Nobody, Rules, EDASeason::Summer), (Rules.RipeRotSimHours + 24.0) * Hour, &Events);
+	TestEqual(TEXT("SeamOre never rots"), CountEvents(Events, EDAFarmEventType::CropRotted), 0);
+
+	// A pickaxe lasts ToolWearsOutAfter loads, then it is used up and the labourer works the seam no more until they buy one.
+	FDAInventory* Pack = Npcs.GetMutableInventory(Digger);
+	Events.Reset();
+	for (int32 Trip = 0; Trip < 3 * Seam->ToolWearsOutAfter && Pack->CountItem(PickaxeItem) > 0; ++Trip)
+	{
+		Pack->RemoveItem(SeamOre, Pack->CountItem(SeamOre)); // sold at market
+		Farms.Step(Context, (Seam->GrowSimHours + 6.0) * Hour, &Events);
+	}
+	TestEqual(TEXT("The pickaxe wears out once"), CountEvents(Events, EDAFarmEventType::ToolWorn, Digger), 1);
+	TestEqual(TEXT("And is gone"), Pack->CountItem(PickaxeItem), 0);
+	const int32 Opened = CountEvents(Events, EDAFarmEventType::Sowed, Digger);
+	Events.Reset();
+	Farms.Step(Context, 2.0 * Seam->GrowSimHours * Hour, &Events);
+	TestEqual(TEXT("No pickaxe, no more digging"), CountEvents(Events, EDAFarmEventType::Sowed) + CountEvents(Events, EDAFarmEventType::Harvested), 0);
+	TestTrue(TEXT("It was worked until then"), Opened >= Seam->ToolWearsOutAfter - 1);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAFarmHouseholdTest, "DA.Simulation.Farming.HouseholdSharesAndInheritsItsPlot", DALivelihoodTests::Flags)
 bool FDAFarmHouseholdTest::RunTest(const FString& Parameters)
 {

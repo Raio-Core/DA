@@ -334,6 +334,14 @@ public:
 	TArray<FPrimaryAssetId> WorkRecipes;
 
 	/**
+	 * Skips a work recipe while the NPC holds this many of each of its outputs unsold, so a smith with a rack of
+	 * pickaxes nobody has bought forges no more and keeps its purse instead of spending it all on ore. Selling some (to a
+	 * player at the shop, or a field hand whose tool wore out) starts the work again. 0 = no limit.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Work", meta = (ClampMin = "0", UIMin = "0"))
+	int32 StopWorkAtHeld = 0;
+
+	/**
 	 * Multiplies a recipe's CraftSeconds. 1 = the NPC crafts at a player's real-time pace
 	 * (the simulation converts the time into sim seconds with its time ratio).
 	 */

@@ -566,3 +566,23 @@ Winter tuning (same branch, Dec 22). The year now passes and the survival checks
   test, whose failure line now names the settlements with empty runs.
   The year test fails if the flock drops under 90% of its founding size or over 5% of the hen runs stand empty at any
   season's end.
+
+Ore, timber and tools without players (Dec 24, branch `feature/npc-ore-and-timber`). Hens first: the year test in a
+stand-in build of current master keeps every hen run alive all year (2,660 hens founded, 1,900 at year's end, no run
+empty), so PRs 115 and 144 fixed that. Smiths, though, made 56 tools in spring and none after, because ore and logs came
+only from players. Now:
+- Settlements with five or more labourers and farmers get village workings from `FDASettlementPlanner::PlanWorkings`
+  (`ADASettlement::bPlanWorkings`): an iron seam (`Working_IronSeam`, 4 ore every 4 sim days) if they found a smith and a
+  woodlot (`Working_Woodlot`, 2 logs every 4 sim days) if they found a carpenter. They are farm plots whose
+  `FDACropSpec::bWorkedYearRound` lets them be opened in any season, with no tending, full yield and no rot. Holds and
+  hamlets get none: with the seam taking two of a hold's four field hands, its soldiers starved in winter.
+- Working one needs `FDACropSpec::RequiredTool` (pickaxe, axe), which wears out after `ToolWearsOutAfter` loads (10) and
+  is used up (`EDAFarmEventType::ToolWorn`). Labourers start with both, buy a new one from the smith (fixed goods, up to
+  1 each), sell their ore and logs at what the smith and carpenter pay (price hints 6 and 4), and stop digging while they
+  still carry an unsold load. Labourers have 20 slots for it.
+- `UDANpcArchetype::StopWorkAtHeld` (smith 3, carpenter 4): a recipe is skipped while the NPC holds that many of each of
+  its outputs unsold. Without it the smith spent its whole purse on ore for pickaxes nobody bought, coin piled up with the
+  labourers, trade stopped by winter and 16 hen runs of poor households emptied.
+- Year test (stand-in build): tools made 302 / 175 / 68 / 45 by season, ore dug 820 to 984 a season, hens and starving
+  the same as master (12 starving at year's end on both). "Smiths make tools" and "ore is dug" are now failures, not
+  warnings. Players remain the main supply: one iron vein gives a player 5 to 10 ore.

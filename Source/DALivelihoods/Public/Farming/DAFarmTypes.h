@@ -65,8 +65,31 @@ struct DALIVELIHOODS_API FDACropSpec
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming")
 	bool bGrowsInWinter = false;
 
+	/**
+	 * A village working, not a crop: an ore seam or a woodlot that field hands open in any season, winter included.
+	 * Once opened it is worked out over GrowSimHours with no tending, gives its full BaseYield, and waits (it never rots)
+	 * until someone carries the yield home. The NPC economy's own small supply of ore and timber; players remain the main one.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming")
+	bool bWorkedYearRound = false;
+
+	/** Item a worker must carry to open or work the site (a pickaxe for a seam, an axe for a woodlot). None = bare hands. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming")
+	FName RequiredTool;
+
+	/**
+	 * Loads a worker brings home before RequiredTool wears out and is used up, so field hands buy new tools from the smith
+	 * and the coin they earn from ore goes back to the forge. Counted per worker on the server, not saved. 0 = never.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "0"))
+	int32 ToolWearsOutAfter = 0;
+
 	bool CanSowIn(EDASeason Season) const
 	{
+		if (bWorkedYearRound)
+		{
+			return true;
+		}
 		switch (Season)
 		{
 		case EDASeason::Spring: return bSowInSpring;
@@ -222,7 +245,7 @@ struct DALIVELIHOODS_API FDAFarmRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float WinterFlockShare = 0.65f;
 
-	/** The built-in crops, animals and feeds: wheat, turnips, cabbages; chickens, pigs, goats. */
+	/** The built-in crops, workings, animals and feeds: wheat, turnips, cabbages; an iron seam and a woodlot; chickens, pigs, goats. */
 	static FDAFarmRules MakeDefaults();
 
 	const FDACropSpec* FindCrop(FName CropId) const;
@@ -398,6 +421,8 @@ enum class EDAFarmEventType : uint8
 	AnimalDied,
 	/** A household site changed hands (owner died, or it bound to a home for the first time). */
 	OwnerChanged,
+	/** A worker's tool wore out at a working and was used up. Subject is the tool item. */
+	ToolWorn,
 };
 
 /** Something that happened on a farm in a step. Bodies, logs and rumours can be fed from these. */

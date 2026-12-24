@@ -76,6 +76,43 @@ void FDASettlementPlanner::PlanFarm(FName SettlementRegion, const FVector& Centr
 	}
 }
 
+void FDASettlementPlanner::PlanWorkings(FName SettlementRegion, const FVector& Centre, const TArray<FDASettlementRole>& Roles, TArray<FDAFarmPlot>& OutPlots)
+{
+	auto Founds = [&Roles](const TCHAR* RoleName)
+	{
+		int32 Count = 0;
+		for (const FDASettlementRole& Founder : Roles)
+		{
+			Count += Founder.Role == FName(RoleName) ? FMath::Max(0, Founder.Count) : 0;
+		}
+		return Count;
+	};
+	// The fields come first: a settlement short of hands (a hold of soldiers, a hamlet) keeps them all on food, and its
+	// smith buys ore from players. The year test found a hold's two labourers at the seam enough to starve it in winter.
+	if (Founds(TEXT("Labourer")) + Founds(TEXT("Farmer")) < MinFieldHandsForWorkings)
+	{
+		return;
+	}
+	auto AddWorking = [&](const TCHAR* KeySuffix, const TCHAR* WorkingCrop, const FVector& FromCentre)
+	{
+		FDAFarmPlot& Working = OutPlots.AddDefaulted_GetRef();
+		Working.Key = FName(*FString::Printf(TEXT("%s_%s"), *SettlementRegion.ToString(), KeySuffix));
+		Working.Ownership = EDAFarmOwnership::Village;
+		Working.Region = SettlementRegion;
+		// West of the centre, away from the field strips, inside every field hand's work radius.
+		Working.Location = Centre + FromCentre;
+		Working.CropId = WorkingCrop;
+	};
+	if (Founds(TEXT("Smith")) > 0)
+	{
+		AddWorking(TEXT("OreSeam"), TEXT("Working_IronSeam"), FVector(-1800.0, -400.0, 0.0));
+	}
+	if (Founds(TEXT("Carpenter")) > 0)
+	{
+		AddWorking(TEXT("Woodlot"), TEXT("Working_Woodlot"), FVector(-1800.0, 400.0, 0.0));
+	}
+}
+
 ADASettlement::ADASettlement()
 {
 	PrimaryActorTick.bCanEverTick = false;
@@ -135,6 +172,18 @@ void ADASettlement::BeginPlay()
 				for (const FDAAnimalPen& Pen : Pens)
 				{
 					Farms->RegisterPen(Pen);
+				}
+			}
+		}
+		if (bPlanWorkings)
+		{
+			if (UDAFarmSubsystem* Farms = UDAFarmSubsystem::Get(this))
+			{
+				TArray<FDAFarmPlot> Workings;
+				FDASettlementPlanner::PlanWorkings(Region, GetActorLocation(), Roles, Workings);
+				for (const FDAFarmPlot& Plot : Workings)
+				{
+					Farms->RegisterPlot(Plot);
 				}
 			}
 		}

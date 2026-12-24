@@ -73,6 +73,29 @@ FDAFarmRules FDAFarmRules::MakeDefaults()
 	Cabbage.bGrowsInWinter = true;
 	R.Crops.Add(Cabbage);
 
+	// Village workings: the NPC economy's own trickle of ore and timber, so a smith can still forge a pickaxe in a year
+	// with no players (the year test, DA.Simulation.WorldYear, checks it). Deliberately small beside what players bring
+	// to market: about one ore and half a log a day for a settlement, where one iron vein gives a player 5 to 10 ore.
+	FDACropSpec IronSeam;
+	IronSeam.CropId = TEXT("Working_IronSeam");
+	IronSeam.YieldItem = TEXT("Item_IronOre");
+	IronSeam.BaseYield = 4;
+	IronSeam.GrowSimHours = 24.f * 4.f;
+	IronSeam.bWorkedYearRound = true;
+	IronSeam.RequiredTool = TEXT("Item_Pickaxe");
+	IronSeam.ToolWearsOutAfter = 10;
+	R.Crops.Add(IronSeam);
+
+	FDACropSpec Woodlot;
+	Woodlot.CropId = TEXT("Working_Woodlot");
+	Woodlot.YieldItem = TEXT("Item_Log");
+	Woodlot.BaseYield = 2;
+	Woodlot.GrowSimHours = 24.f * 4.f;
+	Woodlot.bWorkedYearRound = true;
+	Woodlot.RequiredTool = TEXT("Item_Axe");
+	Woodlot.ToolWearsOutAfter = 10;
+	R.Crops.Add(Woodlot);
+
 	FDAAnimalSpec Chicken;
 	Chicken.Kind = TEXT("Chicken");
 	Chicken.ProduceItem = TEXT("Item_Egg");
@@ -369,11 +392,12 @@ void FDAFarmSimulation::GrowPlots(const FDAFarmStepContext& Context, double Hour
 		}
 		if (Plot.State == EDACropState::Growing)
 		{
-			if (Context.Season == EDASeason::Winter && !Crop->bGrowsInWinter)
+			if (Context.Season == EDASeason::Winter && !Crop->bGrowsInWinter && !Crop->bWorkedYearRound)
 			{
 				continue; // dormant: no growth, and nobody needs to weed frozen ground
 			}
-			const float CareFactor = FMath::Lerp(Rules.MinCareGrowth, 1.f, FMath::Clamp(Plot.Care, 0.f, 1.f));
+			// A working is cut at one pace whatever the weeding; a crop grows faster for care.
+			const float CareFactor = Crop->bWorkedYearRound ? 1.f : FMath::Lerp(Rules.MinCareGrowth, 1.f, FMath::Clamp(Plot.Care, 0.f, 1.f));
 			Plot.CareSum += Plot.Care * Hours;
 			Plot.CareSamples += Hours;
 			Plot.Growth = FMath::Min(1.f, Plot.Growth + static_cast<float>(Hours / Crop->GrowSimHours) * CareFactor);
@@ -387,7 +411,8 @@ void FDAFarmSimulation::GrowPlots(const FDAFarmStepContext& Context, double Hour
 		else if (Plot.State == EDACropState::Ripe)
 		{
 			Plot.RipeHours += static_cast<float>(Hours);
-			if (Plot.RipeHours >= Rules.RipeRotSimHours)
+			// Ore and cut timber keep until they are carried home; only crops rot.
+			if (!Crop->bWorkedYearRound && Plot.RipeHours >= Rules.RipeRotSimHours)
 			{
 				Emit(OutEvents, EDAFarmEventType::CropRotted, FDANpcId(), Plot.Key, Plot.Location, Crop->YieldItem, 0);
 				Plot.State = EDACropState::Fallow;
@@ -771,19 +796,32 @@ bool FDAFarmSimulation::DoBestJob(const FDAFarmStepContext& Context, const FDANp
 			continue;
 		}
 		const bool bHousehold = Plot.Ownership == EDAFarmOwnership::Household;
+		// Workings come after the food: opening one ranks below sowing a field, and its yield is not a meal.
+		const bool bWorking = Crop->bWorkedYearRound;
+		// A hand still carrying a load from the workings (unsold, because nobody is buying) leaves them be, so ore and logs
+		// never crowd food out of a pack and the workings only run as fast as the smith and carpenter buy.
+		if (bWorking && Npc.Inventory.CountItem(Crop->YieldItem) >= Crop->BaseYield)
+		{
+			continue;
+		}
+		// No pickaxe, no ore: a hand without the tool leaves the working to someone who has one.
+		if (!Crop->RequiredTool.IsNone() && Npc.Inventory.CountItem(Crop->RequiredTool) <= 0)
+		{
+			continue;
+		}
 		switch (Plot.State)
 		{
 		case EDACropState::Ripe:
-			Consider(EJob::Harvest, 3.f, PenCount + i, bHousehold, true);
+			Consider(EJob::Harvest, bWorking ? 2.f : 3.f, PenCount + i, bHousehold, !bWorking);
 			break;
 		case EDACropState::Fallow:
 			if (Crop->CanSowIn(Context.Season))
 			{
-				Consider(EJob::Sow, 1.5f, PenCount + i, bHousehold, false);
+				Consider(EJob::Sow, bWorking ? 1.25f : 1.5f, PenCount + i, bHousehold, false);
 			}
 			break;
 		case EDACropState::Growing:
-			if (Plot.Care < Rules.TendBelowCare && (Context.Season != EDASeason::Winter || Crop->bGrowsInWinter))
+			if (!bWorking && Plot.Care < Rules.TendBelowCare && (Context.Season != EDASeason::Winter || Crop->bGrowsInWinter))
 			{
 				Consider(EJob::Tend, 1.f, PenCount + i, bHousehold, false);
 			}
@@ -905,13 +943,24 @@ bool FDAFarmSimulation::DoBestJob(const FDAFarmStepContext& Context, const FDANp
 			break;
 		case EJob::Harvest:
 		{
-			const float AverageCare = Plot.CareSamples > 0.f ? FMath::Clamp(Plot.CareSum / Plot.CareSamples, 0.f, 1.f) : Plot.Care;
+			const float AverageCare = Crop->bWorkedYearRound ? 1.f
+				: (Plot.CareSamples > 0.f ? FMath::Clamp(Plot.CareSum / Plot.CareSamples, 0.f, 1.f) : Plot.Care);
 			const int32 Yield = FMath::Max(1, FMath::RoundToInt(Crop->BaseYield * FMath::Lerp(Rules.MinCareYield, 1.f, AverageCare)));
 			const int32 Placed = GiveToHousehold(Context, Npc.Id, Plot.Owner, Crop->YieldItem, Yield);
 			if (Placed > 0)
 			{
 				// What does not fit is left in the field for the birds.
 				Emit(OutEvents, EDAFarmEventType::Harvested, Npc.Id, Plot.Key, Plot.Location, Crop->YieldItem, Placed);
+				if (!Crop->RequiredTool.IsNone() && Crop->ToolWearsOutAfter > 0)
+				{
+					int32& Loads = Work.FindOrAdd(Npc.Id).ToolLoads.FindOrAdd(Crop->RequiredTool);
+					FDAInventory* Pack = Context.Npcs.GetMutableInventory(Npc.Id);
+					if (++Loads >= Crop->ToolWearsOutAfter && Pack && Pack->RemoveItem(Crop->RequiredTool, 1) == EDAInventoryResult::Success)
+					{
+						Loads = 0;
+						Emit(OutEvents, EDAFarmEventType::ToolWorn, Npc.Id, Plot.Key, Plot.Location, Crop->RequiredTool, 1);
+					}
+				}
 				Plot.State = EDACropState::Fallow;
 				Plot.Growth = 0.f;
 				Plot.Care = 0.f;
