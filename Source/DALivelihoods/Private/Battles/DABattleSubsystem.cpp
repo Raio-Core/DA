@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Battles/DABattleSubsystem.h"
+#include "Performance/DAServerStats.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "Battles/DABattleSoldier.h"
@@ -27,6 +28,8 @@
 #include "Renown/DATownGuard.h"
 #include "Settlements/DASettlement.h"
 #include "TimerManager.h"
+
+DECLARE_CYCLE_STAT(TEXT("Battles: pass"), STAT_DABattlePass, STATGROUP_DAServer);
 
 namespace
 {
@@ -300,6 +303,7 @@ int64 UDABattleSubsystem::MusterBattle(FName AttackerFaction, FName DefenderFact
 
 void UDABattleSubsystem::Tick()
 {
+	DA_SERVER_SCOPE(STAT_DABattlePass, BattlePass);
 	UWorld* World = GetWorld();
 	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
 	if (!World || !Sim || !Sim->IsSimulationRunning())

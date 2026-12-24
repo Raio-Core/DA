@@ -3,6 +3,7 @@
 #include "Persistence/DAPersistenceSubsystem.h"
 #include "Bank/DABankPersistence.h"
 #include "Bank/DABankVault.h"
+#include "Performance/DAServerStats.h"
 #include "DAGameplay.h"
 #include "Economy/DAWalletComponent.h"
 #include "Engine/Engine.h"
@@ -21,6 +22,8 @@
 #include "Persistence/DAPersistenceCore.h"
 #include "Persistence/DAPersistenceSettings.h"
 #include "TimerManager.h"
+
+DECLARE_CYCLE_STAT(TEXT("Persistence: save"), STAT_DAPersistenceSave, STATGROUP_DAServer);
 
 namespace DAPersistenceSubsystemPrivate
 {
@@ -537,6 +540,7 @@ void UDAPersistenceSubsystem::HandleAutosave()
 
 bool UDAPersistenceSubsystem::SaveNow(const FString& Reason)
 {
+	DA_SERVER_SCOPE(STAT_DAPersistenceSave, PersistenceSave);
 	using namespace DAPersistenceSubsystemPrivate;
 
 	if (State != EDAPersistenceState::Running || !Core.IsValid())

@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "SimulationNpc/DASimulationNpcProxySubsystem.h"
+#include "Performance/DAServerStats.h"
 #include "DANpcSimulationSubsystem.h"
 #include "DASimulation.h"
 #include "DASimulationSettings.h"
@@ -9,6 +10,8 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "SimulationNpc/DASimulationNpc.h"
+
+DECLARE_CYCLE_STAT(TEXT("NPC bodies: relevance check"), STAT_DANpcBodyRelevance, STATGROUP_DAServer);
 
 UDASimulationNpcProxySubsystem* UDASimulationNpcProxySubsystem::Get(const UObject* WorldContextObject)
 {
@@ -85,6 +88,7 @@ void UDASimulationNpcProxySubsystem::Tick(float DeltaTime)
 
 void UDASimulationNpcProxySubsystem::UpdateRelevance()
 {
+	DA_SERVER_SCOPE(STAT_DANpcBodyRelevance, NpcBodyRelevance);
 	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
 	if (!Sim || !Sim->IsSimulationRunning())
 	{
@@ -116,9 +120,10 @@ void UDASimulationNpcProxySubsystem::UpdateRelevance()
 		DespawnProxy(NpcId);
 	}
 
+	// One list for every viewer: GatherAliveNpcsNear empties it first, so it keeps its memory instead of allocating per player.
+	TArray<FDANpcId> Near;
 	for (const FVector& Viewer : Viewers)
 	{
-		TArray<FDANpcId> Near;
 		Sim->GetSimulation().GatherAliveNpcsNear(Viewer, RelevanceRadius, Near);
 		for (const FDANpcId NpcId : Near)
 		{

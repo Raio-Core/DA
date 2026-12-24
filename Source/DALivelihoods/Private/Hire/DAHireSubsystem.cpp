@@ -16,10 +16,23 @@
 #include "Hire/DAHireComponent.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
+#include "Performance/DAServerStats.h"
 #include "Persistence/DAPersistenceSubsystem.h"
 #include "SimulationNpc/DASimulationNpc.h"
 #include "SimulationNpc/DASimulationNpcProxySubsystem.h"
 #include "TimerManager.h"
+
+DECLARE_CYCLE_STAT(TEXT("Hire: pass"), STAT_DAHirePass, STATGROUP_DAServer);
+
+namespace DAHireSubsystemPerf
+{
+	/** Same answer as GetNpc() + IsAlive(), without copying the whole record (inventory, memories) to ask. */
+	bool IsNpcAlive(const UDANpcSimulationSubsystem& Sim, FDANpcId Id)
+	{
+		const FDANpcRecord* Record = Sim.IsSimulationRunning() ? Sim.GetSimulation().FindNpc(Id) : nullptr;
+		return Record && Record->IsAlive();
+	}
+}
 
 UDAHireSubsystem* UDAHireSubsystem::Get(const UObject* WorldContextObject)
 {
@@ -315,9 +328,8 @@ TArray<FDANpcId> UDAHireSubsystem::GetActiveGuards(FName EmployerKey) const
 	const double Now = Sim->GetSimTimeSeconds();
 	for (const FDAHireContract& Contract : Contracts)
 	{
-		FDANpcRecord Npc;
 		if (Contract.EmployerKey == EmployerKey && Contract.Task == EDAHireTask::Guard && Contract.IsActive(Now)
-			&& Sim->GetNpc(Contract.Npc, Npc) && Npc.IsAlive())
+			&& DAHireSubsystemPerf::IsNpcAlive(*Sim, Contract.Npc))
 		{
 			Guards.Add(Contract.Npc);
 		}
@@ -327,6 +339,7 @@ TArray<FDANpcId> UDAHireSubsystem::GetActiveGuards(FName EmployerKey) const
 
 void UDAHireSubsystem::Tick()
 {
+	DA_SERVER_SCOPE(STAT_DAHirePass, HirePass);
 	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
 	if (!Sim || !Sim->IsSimulationRunning())
 	{
@@ -338,8 +351,7 @@ void UDAHireSubsystem::Tick()
 	for (int32 Index = Contracts.Num() - 1; Index >= 0; --Index)
 	{
 		FDAHireContract& Contract = Contracts[Index];
-		FDANpcRecord Npc;
-		const bool bAlive = Sim->GetNpc(Contract.Npc, Npc) && Npc.IsAlive();
+		const bool bAlive = DAHireSubsystemPerf::IsNpcAlive(*Sim, Contract.Npc);
 		if (bAlive)
 		{
 			if (const FDAHireRoleTerms* Terms = Rules.FindRole(Contract.Role))
