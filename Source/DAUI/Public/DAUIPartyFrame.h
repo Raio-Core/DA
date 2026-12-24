@@ -82,6 +82,13 @@ private:
 
 	void Bind();
 	void Unbind();
+	/** /invite <name>, /accept, /decline and /leaveparty in chat. */
+	void RegisterChatCommands();
+	void UnregisterChatCommands();
+	void InviteByName(const FString& Name);
+	void AnswerInviteFromChat(bool bAccept);
+	/** A line in the player's own chat box (only they see it). */
+	void ChatNotice(const FText& Text) const;
 	void RebuildRows();
 	void RefreshHealth();
 	void RefreshInvite();

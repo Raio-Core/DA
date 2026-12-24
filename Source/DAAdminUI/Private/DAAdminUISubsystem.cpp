@@ -84,6 +84,7 @@ void UDAAdminUISubsystem::SetPanelOpen(bool bOpen)
 		}
 		Panel->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 		Panel->OnShown();
+		bCursorWasShown = PC->bShowMouseCursor;
 		FInputModeGameAndUI Mode;
 		Mode.SetHideCursorDuringCapture(false);
 		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
@@ -96,8 +97,20 @@ void UDAAdminUISubsystem::SetPanelOpen(bool bOpen)
 		{
 			Panel->SetVisibility(ESlateVisibility::Collapsed);
 		}
-		PC->SetInputMode(FInputModeGameOnly());
-		PC->bShowMouseCursor = false;
+		// Hand the cursor back only if nothing else had it out before the panel opened.
+		if (bCursorWasShown)
+		{
+			FInputModeGameAndUI Mode;
+			Mode.SetHideCursorDuringCapture(false);
+			Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+			PC->SetInputMode(Mode);
+		}
+		else
+		{
+			PC->SetInputMode(FInputModeGameOnly());
+			PC->bShowMouseCursor = false;
+		}
+		bCursorWasShown = false;
 	}
 	bPanelOpen = bOpen;
 }

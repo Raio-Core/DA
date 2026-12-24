@@ -15,6 +15,8 @@
 #include "Components/VerticalBoxSlot.h"
 #include "DAAttributeSet.h"
 #include "DAPlayerState.h"
+#include "Chat/DAChatComponent.h"
+#include "DAUIChatSubsystem.h"
 #include "DAUIHudLogic.h"
 #include "DAUIPartyLogic.h"
 #include "DAUIWidgets.h"
@@ -95,12 +97,146 @@ void UDAUIPartyFrame::NativeConstruct()
 	if (DeclineButton) { DeclineButton->OnClicked.AddUniqueDynamic(this, &UDAUIPartyFrame::HandleDeclineClicked); }
 	if (LeaveButton) { LeaveButton->OnClicked.AddUniqueDynamic(this, &UDAUIPartyFrame::HandleLeaveClicked); }
 	bDirty = true;
+	RegisterChatCommands();
 }
 
 void UDAUIPartyFrame::NativeDestruct()
 {
+	UnregisterChatCommands();
 	Unbind();
 	Super::NativeDestruct();
+}
+
+void UDAUIPartyFrame::RegisterChatCommands()
+{
+	UDAUIChatSubsystem* ChatUI = GetWorld() ? GetWorld()->GetSubsystem<UDAUIChatSubsystem>() : nullptr;
+	if (!ChatUI)
+	{
+		return;
+	}
+	// Typed party commands, so inviting and answering an invite don't need the mouse (the cursor is hidden in play).
+	const TWeakObjectPtr<UDAUIPartyFrame> WeakThis(this);
+	ChatUI->RegisterSlashCommand(TEXT("invite"), [WeakThis](const FString& Args)
+	{
+		UDAUIPartyFrame* Self = WeakThis.Get();
+		if (Self)
+		{
+			Self->InviteByName(Args.TrimStartAndEnd());
+		}
+		return Self != nullptr;
+	});
+	ChatUI->RegisterSlashCommand(TEXT("accept"), [WeakThis](const FString&)
+	{
+		UDAUIPartyFrame* Self = WeakThis.Get();
+		if (Self)
+		{
+			Self->AnswerInviteFromChat(true);
+		}
+		return Self != nullptr;
+	});
+	ChatUI->RegisterSlashCommand(TEXT("decline"), [WeakThis](const FString&)
+	{
+		UDAUIPartyFrame* Self = WeakThis.Get();
+		if (Self)
+		{
+			Self->AnswerInviteFromChat(false);
+		}
+		return Self != nullptr;
+	});
+	ChatUI->RegisterSlashCommand(TEXT("leaveparty"), [WeakThis](const FString&)
+	{
+		UDAUIPartyFrame* Self = WeakThis.Get();
+		if (Self)
+		{
+			Self->LeaveParty();
+		}
+		return Self != nullptr;
+	});
+}
+
+void UDAUIPartyFrame::UnregisterChatCommands()
+{
+	if (UDAUIChatSubsystem* ChatUI = GetWorld() ? GetWorld()->GetSubsystem<UDAUIChatSubsystem>() : nullptr)
+	{
+		for (const TCHAR* Command : {TEXT("invite"), TEXT("accept"), TEXT("decline"), TEXT("leaveparty")})
+		{
+			ChatUI->UnregisterSlashCommand(Command);
+		}
+	}
+}
+
+void UDAUIPartyFrame::ChatNotice(const FText& Text) const
+{
+	const ADAPlayerState* PS = GetOwningPlayerState<ADAPlayerState>();
+	if (UDAChatComponent* Chat = PS ? PS->GetChatComponent() : nullptr)
+	{
+		Chat->AddLocalNotice(Text.ToString());
+	}
+}
+
+void UDAUIPartyFrame::InviteByName(const FString& Name)
+{
+	UDAPartyComponent* Party = GetPartyComponent();
+	const AGameStateBase* GameState = GetWorld() ? GetWorld()->GetGameState() : nullptr;
+	if (Name.IsEmpty())
+	{
+		ChatNotice(LOCTEXT("InviteUsage", "Type /invite and a player's name."));
+		return;
+	}
+	if (!Party || !GameState)
+	{
+		return;
+	}
+	// An exact name wins; otherwise exactly one name that starts with what was typed.
+	APlayerState* Exact = nullptr;
+	APlayerState* Partial = nullptr;
+	int32 PartialCount = 0;
+	for (APlayerState* Other : GameState->PlayerArray)
+	{
+		if (!IsValid(Other) || Other == GetOwningPlayerState())
+		{
+			continue;
+		}
+		const FString OtherName = Other->GetPlayerName();
+		if (OtherName.Equals(Name, ESearchCase::IgnoreCase))
+		{
+			Exact = Other;
+			break;
+		}
+		if (OtherName.StartsWith(Name, ESearchCase::IgnoreCase))
+		{
+			Partial = Other;
+			++PartialCount;
+		}
+	}
+	APlayerState* Target = Exact ? Exact : (PartialCount == 1 ? Partial : nullptr);
+	if (!Target)
+	{
+		ChatNotice(PartialCount > 1
+			? FText::Format(LOCTEXT("InviteMany", "More than one player starts with \"{0}\". Type more of the name."), FText::FromString(Name))
+			: FText::Format(LOCTEXT("InviteNobody", "No one online is called \"{0}\"."), FText::FromString(Name)));
+		return;
+	}
+	Party->RequestInvite(Target);
+	ChatNotice(FText::Format(LOCTEXT("InviteSent", "Party invite sent to {0}."), FText::FromString(Target->GetPlayerName())));
+}
+
+void UDAUIPartyFrame::AnswerInviteFromChat(bool bAccept)
+{
+	const UDAPartyComponent* Party = GetPartyComponent();
+	if (!Party || Party->GetInvites().IsEmpty())
+	{
+		ChatNotice(LOCTEXT("NoInviteWaiting", "You have no party invite waiting."));
+		return;
+	}
+	if (bAccept)
+	{
+		AcceptInvite();
+	}
+	else
+	{
+		DeclineInvite();
+	}
 }
 
 UDAPartyComponent* UDAUIPartyFrame::GetPartyComponent() const
@@ -143,11 +279,17 @@ void UDAUIPartyFrame::HandleViewChanged()
 
 void UDAUIPartyFrame::HandleResult(EDAPartyAction Action, EDAPartyResult Result)
 {
-	if (FeedbackText && Result != EDAPartyResult::Ok)
+	if (Result == EDAPartyResult::Ok)
+	{
+		return;
+	}
+	if (FeedbackText)
 	{
 		FeedbackText->SetText(DAUIPartyFramePrivate::ResultText(Result));
 		FeedbackSecondsLeft = 4.f;
 	}
+	// The frame is hidden until you're in a party, so an inviter would never see why an invite was refused.
+	ChatNotice(DAUIPartyFramePrivate::ResultText(Result));
 }
 
 void UDAUIPartyFrame::AcceptInvite()
@@ -248,6 +390,7 @@ void UDAUIPartyFrame::RefreshHealth()
 			continue;
 		}
 		float Fraction = 0.f;
+		bool bOnline = false;
 		for (APlayerState* PlayerState : GameState->PlayerArray)
 		{
 			const ADAPlayerState* Member = Cast<ADAPlayerState>(PlayerState);
@@ -255,6 +398,7 @@ void UDAUIPartyFrame::RefreshHealth()
 			{
 				continue;
 			}
+			bOnline = true;
 			if (const UAbilitySystemComponent* ASC = Member->GetAbilitySystemComponent())
 			{
 				bool bFound = false;
@@ -264,6 +408,8 @@ void UDAUIPartyFrame::RefreshHealth()
 			}
 			break;
 		}
+		// An offline partymate has no player state to read. An empty bar would read as dead, so hide it instead.
+		Bar->SetVisibility(bOnline ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Hidden);
 		Bar->SetPercent(Fraction);
 	}
 }

@@ -33,4 +33,6 @@ private:
 	TObjectPtr<UDAAdminPanel> Panel;
 
 	bool bPanelOpen = false;
+	/** The cursor was already out (inventory, dialogue) when the panel opened, so closing the panel keeps it. */
+	bool bCursorWasShown = false;
 };

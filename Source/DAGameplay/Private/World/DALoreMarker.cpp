@@ -30,7 +30,7 @@ FText ADALoreMarker::FormatInscription() const
 
 FText ADALoreMarker::GetInteractionPrompt(const APawn* Interactor) const
 {
-	return FText::Format(NSLOCTEXT("DarkAge", "ReadLorePrompt", "[E] Read {0}"), MarkerTitle);
+	return FText::Format(NSLOCTEXT("DarkAge", "ReadLorePrompt", "Read {0}"), MarkerTitle);
 }
 
 void ADALoreMarker::OnInteractLocal(APawn* Interactor)

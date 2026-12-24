@@ -190,12 +190,18 @@ void UDAUIChatBox::OpenInput(const FString& Prefill)
 	}
 	Input->SetText(FText::FromString(Prefill));
 	bSwallowSlash = Prefill == TEXT("/");
+	const bool bWasOpen = bInputOpen;
 	bInputOpen = true;
 	UpdateChannelHint();
 	ApplyOpacity();
 
 	if (APlayerController* PC = GetOwningPlayer())
 	{
+		// Opening twice in a row (Enter, then /) must not forget what the cursor was doing before chat.
+		if (!bWasOpen)
+		{
+			bCursorWasShown = PC->bShowMouseCursor;
+		}
 		FInputModeGameAndUI Mode;
 		Mode.SetWidgetToFocus(Input->TakeWidget());
 		Mode.SetHideCursorDuringCapture(false);
@@ -225,14 +231,26 @@ void UDAUIChatBox::CloseInput()
 	}
 	ApplyOpacity();
 
-	// Give the game its input back, unless the main window is open and still wants the cursor.
+	// Give the game its input back, unless something under chat still wants the cursor: the main window, a
+	// conversation with an NPC, or whatever had the cursor out when chat opened (minimap layout, admin panel).
 	APlayerController* PC = GetOwningPlayer();
 	const UDAUISubsystem* Screens = GetWorld() ? GetWorld()->GetSubsystem<UDAUISubsystem>() : nullptr;
-	if (PC && !(Screens && Screens->IsWindowOpen()))
+	const bool bCursorStillWanted = bCursorWasShown || (Screens && (Screens->IsWindowOpen() || Screens->IsDialogueOpen()));
+	if (PC && !bCursorStillWanted)
 	{
 		PC->SetInputMode(FInputModeGameOnly());
 		PC->bShowMouseCursor = false;
 	}
+	else if (PC)
+	{
+		// Keep the cursor, but take keyboard focus off the hidden chat line so clicks reach the window under it.
+		FInputModeGameAndUI Mode;
+		Mode.SetHideCursorDuringCapture(false);
+		Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		PC->SetInputMode(Mode);
+		PC->bShowMouseCursor = true;
+	}
+	bCursorWasShown = false;
 	OnInputClosed();
 }
 
