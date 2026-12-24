@@ -51,16 +51,34 @@ struct FDAKnownCrime
 	float Infamy = 0.f;
 	/** How the law heard: Witnessed for crimes seen at the time. */
 	EDACrimeReportSource Source = EDACrimeReportSource::Witnessed;
+	/** The offender, when they are online (faction standing and quests need the player state). */
+	TWeakObjectPtr<const APlayerState> OffenderState;
+	/** Where it happened, when known (zero for crimes reported later). */
+	FVector Location = FVector::ZeroVector;
+};
+
+/** A sentence starting or ending, with who and where, for the world to react to. */
+struct FDASentenceNews
+{
+	FDASentence Sentence;
+	TWeakObjectPtr<const APlayerState> Player;
+	/** Where they stood: the town that locked them up, or where they were released. */
+	FDALawContext Law;
+	FVector Location = FVector::ZeroVector;
 };
 
 /** Answers "whose land is this spot, and is it in a town on market day?" (the settlements). May be empty. */
 using FDALawLocationQuery = TFunction<FDALawContext(const FVector& Location)>;
 
-/** One player kill for the witness source to look at. */
+/** One crime for the witness source to look at: a player kill, or any other crime (Kind). Killer is the offender. */
 struct FDACrimeWitnessRequest
 {
 	const ADAPlayerState* Killer = nullptr;
+	/** The player wronged; null when it was an NPC (VictimNpcId) or no one in particular. */
 	const ADAPlayerState* Victim = nullptr;
+	EDACrimeKind Kind = EDACrimeKind::Murder;
+	/** The NPC wronged, as the simulation's id; 0 when none. */
+	int64 VictimNpcId = 0;
 	FVector Location = FVector::ZeroVector;
 	FDALawContext Law;
 	/** Weakest memory that counts as believing it (FDAInfamyRules::MinRumourConfidence). */
@@ -102,9 +120,11 @@ DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnTownCrimeNative, const FDAPlayerKey&
 /** A crime of any kind reached the law. The hook for world reactions by crime type (see FDAKnownCrime). */
 DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnCrimeKnownNative, const FDAKnownCrime& /*Crime*/);
 /** A sentence began: Sentence.Kind says jail, prison or hindered, Sentence.Crime what for. Guards, gossip and quests listen. */
-DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnSentenceStartedNative, const FDASentence& /*Sentence*/);
+DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnSentenceStartedNative, const FDASentenceNews& /*News*/);
 /** A sentence was served to the end. History already includes it (release quests, underworld contacts, arcs). */
-DECLARE_MULTICAST_DELEGATE_TwoParams(FDAOnSentenceEndedNative, const FDASentence& /*Served*/, const FDACriminalHistory& /*History*/);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FDAOnSentenceEndedNative, const FDASentenceNews& /*News*/, const FDACriminalHistory& /*History*/);
+/** A player's record newly opened an arc hook (fence offers, victims' families...). Quests and NPC offers listen. */
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnArcHookOpenedNative, const FDAPlayerKey& /*Player*/, EDAJusticeArcHook /*Hook*/, const APlayerState* /*PlayerState*/);
 
 /**
  * Infamy and bounties for one world, on the server only.
@@ -254,13 +274,22 @@ public:
 	// ---- Justice (server) ----
 
 	/**
-	 * Server, C++: Offender committed a crime that isn't a kill (theft, assault, trespass) at Location. Systems that
-	 * detect crimes call this; never reachable from a client. Towns always see; elsewhere pass Unwitnessed when nobody
-	 * saw, and the infamy waits for a report like an unseen kill (NotChecked counts as seen). Victim may be empty (an
-	 * NPC or a shop).
+	 * Server, C++: Offender committed a crime that isn't a kill (theft, assault, trespass) at Location against a player
+	 * (VictimPlayer) or an NPC (VictimNpcId, the simulation's id), or no one in particular (both empty). Systems that
+	 * detect crimes call this; never reachable from a client. Towns always see; elsewhere the witness source (the NPC
+	 * simulation) decides who saw, exactly as for kills, and an unseen crime waits for a report.
 	 */
-	FDACrimeResolution RecordCrime(const APlayerState* Offender, const FDAPlayerKey& Victim, EDACrimeKind Kind, float Magnitude, const FVector& Location,
-		EDAKillWitnessing Witnessing = EDAKillWitnessing::NotChecked);
+	FDACrimeResolution RecordCrime(const APlayerState* Offender, const APlayerState* VictimPlayer, int64 VictimNpcId, EDACrimeKind Kind, float Magnitude,
+		const FVector& Location);
+
+	/**
+	 * Server, C++: Looter took StacksTaken stacks from Victim's remains at Location. Inside a town that is theft, unless
+	 * the looter is the victim, the killer (their window) or on either one's side. Called by the loot container.
+	 */
+	void NoteRemainsTaken(const APlayerState* Looter, const APlayerState* Victim, const APlayerState* Killer, const FVector& Location, int32 StacksTaken);
+
+	/** The arc hooks Player's record opens now. */
+	TArray<EDAJusticeArcHook> GetArcHooks(const APlayerState* Player) const;
 
 	/**
 	 * Server: a prisoner starts doing an activity (None stops). The server times it, and it counts only online and in
@@ -304,6 +333,7 @@ public:
 	FDAOnCrimeKnownNative OnCrimeKnownNative;
 	FDAOnSentenceStartedNative OnSentenceStartedNative;
 	FDAOnSentenceEndedNative OnSentenceEndedNative;
+	FDAOnArcHookOpenedNative OnArcHookOpenedNative;
 
 protected:
 	/** Tuning. Unset uses the built-in defaults. */
@@ -343,6 +373,21 @@ private:
 	void RefreshNameplate(const FDAPlayerKey& Player);
 	void RefreshNameplate(ADAPlayerState& PlayerState, const FDAPlayerKey& Key);
 	ADAPlayerState* FindOnlinePlayer(const FDAPlayerKey& Player) const;
+
+	/** Asks the witness source about a crime of any kind and fills Report's witnessing (towns always see). */
+	void FillWitnessing(FDACrimeReport& Report, const ADAPlayerState* OffenderState, const ADAPlayerState* VictimState, int64 VictimNpcId,
+		const FVector& Location) const;
+
+	/** Runs a non-kill crime through the ledger and announces it (logs, events, bounties, nameplate). */
+	FDACrimeResolution ApplyCrime(const FDACrimeReport& Report, const FVector& Location);
+
+	/** Broadcasts a crime the law now knows of, then any arc hooks it newly opened (HooksBefore = the record's before). */
+	void AnnounceKnownCrime(const FDAKnownCrime& Known, const TArray<EDAJusticeArcHook>& HooksBefore);
+
+	/** Broadcasts arc hooks Player has now but didn't have in HooksBefore. */
+	void AnnounceNewArcHooks(const FDAPlayerKey& Player, const TArray<EDAJusticeArcHook>& HooksBefore);
+
+	TArray<EDAJusticeArcHook> GetArcHooksOf(const FDAPlayerKey& Player) const;
 	/** The main provider and every extra one, combined; empty when there are none. */
 	FDAPlayerAssociationQuery MakeAssociationQuery() const;
 	/** The law where Player's body stands; empty when they have no body. */

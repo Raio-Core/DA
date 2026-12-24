@@ -95,6 +95,10 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Battles")
 	FDAKillStandingRules KillStanding;
 
+	/** Standing lost with a faction for crimes in its land (by crime severity), and part won back by serving the sentence. */
+	UPROPERTY(Config, EditAnywhere, Category = "Battles")
+	FDACrimeStandingRules CrimeStanding;
+
 	/**
 	 * Who is at war with whom, set in Config/DefaultGame.ini. A proposal until Raioix settles the politics. The Free
 	 * Companies are neutral by design and any pair naming them is ignored.

@@ -227,6 +227,11 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 		FDAPlayerKey Defender;
 		double StartedAt = 0.0;
 		double LastHitAt = 0.0;
+		/** Set when the fight started where hurting someone is a crime: if it goes quiet without a kill, it was assault. */
+		bool bAssaultIfNoKill = false;
+		/** Where the first hit landed, for that assault. */
+		FDALawContext Law;
+		FVector Location = FVector::ZeroVector;
 
 		bool IsBetween(const FDAPlayerKey& A, const FDAPlayerKey& B) const
 		{
@@ -318,6 +323,12 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	TArray<int64> FindCrimesDiscoverableBy(const FDAPlayerKey& Finder, const FDAPlayerKey& Victim, const FDAPlayerAssociationQuery& Association) const;
 
 	/**
+	 * Whether starting a fight here is assault if nobody dies: assault is on, the defender isn't an outlaw (Wanted or
+	 * worse; hunting outlaws is never a crime), and it is in a town or outside the wilds (or the wilds count too).
+	 */
+	static bool IsAssaultHere(const FDAInfamyRules& Rules, const FDALawContext& Law, EDAZoneRiskTier Zone, EDAInfamyTier DefenderTier);
+
+	/**
 	 * Seconds a sentence of Kind lasts for Infamy points, for crimes no worse than Crime: jail and hindered are capped by
 	 * MaxSentenceSeconds; prison uses the justice rules' rate, minimum and cap. Locked-up time is scaled by the crime's
 	 * SentenceMultiplier (the Unknown entry's, which is 1 by default, when Crime is Unknown).
@@ -352,6 +363,9 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	 * never makes the defender the aggressor. Returns true when this hit started a new fight.
 	 */
 	bool NoteHostileHit(const FDAPlayerKey& Attacker, const FDAPlayerKey& Defender, double Now, const FDAInfamyRules& Rules);
+
+	/** The live fight Attacker just started with Defender is assault if it ends without a kill (see IsAssaultHere). */
+	void MarkFightAsAssault(const FDAPlayerKey& Attacker, const FDAPlayerKey& Defender, const FDALawContext& Law, const FVector& Location);
 
 	/**
 	 * A player killed another: claims eligible bounties on the victim (and cuts the victim's infamy), then gives the
@@ -436,8 +450,11 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	/**
 	 * Removes expired player bounties (for refunds), forgets kills, claims and fights too old to matter, and drops
 	 * pending crimes whose trail went cold (they never give infamy). OutColdCrimes, when given, receives those.
+	 * OutAssaults, when given, receives fights marked as assault that went quiet without a kill (a kill ends its fight
+	 * first, so it is murder instead, never both).
 	 */
-	void Expire(double Now, const FDAInfamyRules& Rules, TArray<FDABounty>& OutExpired, TArray<FDAPendingCrime>* OutColdCrimes = nullptr);
+	void Expire(double Now, const FDAInfamyRules& Rules, TArray<FDABounty>& OutExpired, TArray<FDAPendingCrime>* OutColdCrimes = nullptr,
+		TArray<FAggressionEntry>* OutAssaults = nullptr);
 
 private:
 	static bool AreAssociated(const FDAPlayerAssociationQuery& Association, const FDAPlayerKey& A, const FDAPlayerKey& B);

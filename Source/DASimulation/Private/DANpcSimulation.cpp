@@ -703,6 +703,18 @@ FDAInventory* FDANpcSimulation::GetMutableInventory(FDANpcId Id)
 	return Npc && Npc->IsAlive() ? &Npc->Inventory : nullptr;
 }
 
+int64 FDANpcSimulation::TakeCoins(FDANpcId Id, int64 Amount)
+{
+	FDANpcRecord* Npc = FindMutableNpc(Id);
+	if (!Npc || !Npc->IsAlive() || Amount <= 0)
+	{
+		return 0;
+	}
+	const int64 Taken = FMath::Min(Amount, FMath::Max<int64>(0, Npc->Coins));
+	Npc->Coins -= Taken;
+	return Taken;
+}
+
 bool FDANpcSimulation::RestoreState(TArray<FDANpcRecord>&& Records, double InSimTimeSeconds, int64 InNextNpcId, FString& OutError)
 {
 	if (!Npcs.IsEmpty())

@@ -358,4 +358,95 @@ bool FDAJusticePersistenceTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAJusticeAssaultTest, "DA.Gameplay.Justice.Crimes.FightsWithoutAKillAreAssault", DAJusticeTests::JusticeFlags)
+bool FDAJusticeAssaultTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R;
+	const FDAPlayerKey Bully = DAJusticeTests::PlayerKey(TEXT("Bully"));
+	const FDAPlayerKey Mark = DAJusticeTests::PlayerKey(TEXT("Mark"));
+	const FDAPlayerKey Brute = DAJusticeTests::PlayerKey(TEXT("Brute"));
+	const FDAPlayerKey Prey = DAJusticeTests::PlayerKey(TEXT("Prey"));
+	FDALawContext Town;
+	Town.Jurisdiction = DAJusticeTests::CrownLand;
+	Town.bInTown = true;
+
+	TestTrue(TEXT("Town: assault"), FDAInfamyLedger::IsAssaultHere(R, Town, EDAZoneRiskTier::Full, EDAInfamyTier::Clean));
+	TestTrue(TEXT("Borderland: assault"), FDAInfamyLedger::IsAssaultHere(R, FDALawContext(), EDAZoneRiskTier::Partial, EDAInfamyTier::Clean));
+	TestFalse(TEXT("Wilds: no crime"), FDAInfamyLedger::IsAssaultHere(R, FDALawContext(), EDAZoneRiskTier::Full, EDAInfamyTier::Clean));
+	TestFalse(TEXT("Hitting an outlaw: no crime"), FDAInfamyLedger::IsAssaultHere(R, Town, EDAZoneRiskTier::Safe, EDAInfamyTier::Wanted));
+
+	FDAInfamyLedger Ledger;
+	// A beating in town that ends with both alive.
+	TestTrue(TEXT("Bully starts a fight"), Ledger.NoteHostileHit(Bully, Mark, 0.0, R));
+	Ledger.MarkFightAsAssault(Bully, Mark, Town, FVector(100.0, 0.0, 0.0));
+	Ledger.NoteHostileHit(Mark, Bully, 5.0, R);
+	// A fight that ends in a kill.
+	Ledger.NoteHostileHit(Brute, Prey, 0.0, R);
+	Ledger.MarkFightAsAssault(Brute, Prey, Town, FVector::ZeroVector);
+	FDAKillReport Kill;
+	Kill.Killer = Brute;
+	Kill.Victim = Prey;
+	Kill.ZoneTier = EDAZoneRiskTier::Partial;
+	Kill.Time = 10.0;
+	Kill.Law = Town;
+	Ledger.ResolveKill(Kill, R, DAJusticeTests::NoSeason, DAJusticeTests::NotAssociated);
+
+	TArray<FDABounty> Expired;
+	TArray<FDAInfamyLedger::FAggressionEntry> Assaults;
+	Ledger.Expire(100.0, R, Expired, nullptr, &Assaults);
+	TestEqual(TEXT("Still going: nothing yet"), Assaults.Num(), 0);
+	Ledger.Expire(5.0 + R.AggressionExpirySeconds + 1.0, R, Expired, nullptr, &Assaults);
+	if (!TestEqual(TEXT("One assault once it went quiet (the kill was murder instead)"), Assaults.Num(), 1))
+	{
+		return false;
+	}
+	TestTrue(TEXT("The one who started it, against the one they hit, in town"), Assaults[0].Aggressor == Bully && Assaults[0].Defender == Mark
+		&& Assaults[0].Law.bInTown && Assaults[0].Location.X == 100.0);
+
+	// The subsystem turns it into a crime like this: assault infamy in the crown's land.
+	FDACrimeReport Report;
+	Report.Offender = Assaults[0].Aggressor;
+	Report.Victim = Assaults[0].Defender;
+	Report.Kind = EDACrimeKind::Assault;
+	Report.Law = Assaults[0].Law;
+	const FDACrimeResolution Result = Ledger.ResolveCrime(Report, R, DAJusticeTests::NoSeason, DAJusticeTests::NotAssociated);
+	TestEqual(TEXT("25 x 1.5 in town"), Result.InfamyGained, 37.5f, DAJusticeTests::JusticeTolerance);
+	TestTrue(TEXT("Assault on the record"), Ledger.GetWorstCrimeInLand(Bully, DAJusticeTests::CrownLand) == EDACrimeKind::Assault);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAJusticeArcHookTest, "DA.Gameplay.Justice.History.RecordsOpenArcHooks", DAJusticeTests::JusticeFlags)
+bool FDAJusticeArcHookTest::RunTest(const FString& Parameters)
+{
+	const FDAJusticeRules Rules;
+	FDACriminalHistory History;
+	TestEqual(TEXT("Clean: nothing"), History.GetArcHooks(Rules).Num(), 0);
+	History.CrimesKnown.Add(EDACrimeKind::Theft, 1);
+	TestFalse(TEXT("One theft: no fence yet"), History.GetArcHooks(Rules).Contains(EDAJusticeArcHook::FenceOffers));
+	History.CrimesKnown.Add(EDACrimeKind::Theft, 2);
+	TestTrue(TEXT("Two thefts: fences"), History.GetArcHooks(Rules).Contains(EDAJusticeArcHook::FenceOffers));
+	History.SentencesServed.Add(EDACrimeKind::Theft, 1);
+	TestTrue(TEXT("Served for theft: restitution"), History.GetArcHooks(Rules).Contains(EDAJusticeArcHook::Restitution));
+	History.CrimesKnown.Add(EDACrimeKind::Murder, 1);
+	TArray<EDAJusticeArcHook> Hooks = History.GetArcHooks(Rules);
+	TestTrue(TEXT("A killing: the victims' families"), Hooks.Contains(EDAJusticeArcHook::VictimsFamilies));
+	TestFalse(TEXT("One killing: no bounty hunters yet"), Hooks.Contains(EDAJusticeArcHook::BountyHunterInterest));
+	History.CrimesKnown.Add(EDACrimeKind::Murder, 2);
+	History.PrisonTerms = 1;
+	History.UnderworldStanding = 6.f;
+	Hooks = History.GetArcHooks(Rules);
+	TestTrue(TEXT("Two killings: bounty hunters"), Hooks.Contains(EDAJusticeArcHook::BountyHunterInterest));
+	TestTrue(TEXT("Prison: ex-prisoner"), Hooks.Contains(EDAJusticeArcHook::ExPrisoner));
+	TestTrue(TEXT("Standing: underworld work"), Hooks.Contains(EDAJusticeArcHook::UnderworldWork));
+
+	// A killer's ledger opens the families' hook through the kill itself.
+	const FDAInfamyRules R;
+	FDAInfamyLedger Ledger;
+	Ledger.ResolveKill(DAJusticeTests::WeakVictimKill(DAJusticeTests::PlayerKey(TEXT("Killer")), DAJusticeTests::PlayerKey(TEXT("Victim")),
+		DAJusticeTests::CrownLand), R, DAJusticeTests::NoSeason, DAJusticeTests::NotAssociated);
+	const FDACriminalHistory* Killer = Ledger.FindHistory(DAJusticeTests::PlayerKey(TEXT("Killer")));
+	TestTrue(TEXT("Kill on the record opens the families"), Killer && Killer->GetArcHooks(R.Justice).Contains(EDAJusticeArcHook::VictimsFamilies));
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

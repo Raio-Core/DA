@@ -150,6 +150,8 @@ public:
 
 	// IDAServerInteractable
 	virtual EDAInteractResult ServerInteract(ADAPlayerState& Player, APawn& Pawn) override;
+	/** Pick this villager's pocket (UDANpcSimulationSubsystem::TryPickpocket). */
+	virtual EDAInteractResult ServerSteal(ADAPlayerState& Player, APawn& Pawn) override;
 
 protected:
 	virtual void BeginPlay() override;

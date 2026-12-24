@@ -100,6 +100,8 @@ struct DAQUESTS_API FDADialogueTemplates
 	UPROPERTY(EditAnywhere, Category = "Memory|Body") TArray<FString> Helped;
 	UPROPERTY(EditAnywhere, Category = "Memory|Body") TArray<FString> Traded;
 	UPROPERTY(EditAnywhere, Category = "Memory|Body") TArray<FString> Died;
+	UPROPERTY(EditAnywhere, Category = "Memory|Body") TArray<FString> Jailed;
+	UPROPERTY(EditAnywhere, Category = "Memory|Body") TArray<FString> Imprisoned;
 
 	UPROPERTY(EditAnywhere, Category = "Memory|Outro") FString Unsure;
 	UPROPERTY(EditAnywhere, Category = "Memory|Outro") FString SeverityLow;
@@ -110,6 +112,9 @@ struct DAQUESTS_API FDADialogueTemplates
 	UPROPERTY(EditAnywhere, Category = "Listener") TArray<FString> AccuseAssaulted;
 	UPROPERTY(EditAnywhere, Category = "Listener") TArray<FString> AccuseRobbed;
 	UPROPERTY(EditAnywhere, Category = "Listener") TArray<FString> ThanksHelped;
+	/** The NPC heard the listener was locked up (and believes nothing worse of them). */
+	UPROPERTY(EditAnywhere, Category = "Listener") TArray<FString> KnowsJailed;
+	UPROPERTY(EditAnywhere, Category = "Listener") TArray<FString> KnowsImprisoned;
 
 	UPROPERTY(EditAnywhere, Category = "Quest") TArray<FString> AskDeliver;
 	UPROPERTY(EditAnywhere, Category = "Quest") TArray<FString> AskHunt;

@@ -51,6 +51,8 @@ FDADialogueTemplates::FDADialogueTemplates()
 	Helped = { TEXT("{Actor} helped {Target} {Place}, {When}."), TEXT("{Target} was helped {Place}, {When}, by {Actor}.") };
 	Traded = { TEXT("{Actor} struck a fair deal with {Target} {Place}, {When}.") };
 	Died = { TEXT("{Target} died {Place}, {When}."), TEXT("{Target} is dead. It happened {Place}, {When}.") };
+	Jailed = { TEXT("{Actor} was thrown in the cells {Place}, {When}."), TEXT("They locked {Actor} up {Place}, {When}.") };
+	Imprisoned = { TEXT("{Actor} was sent to prison {Place}, {When}."), TEXT("They put {Actor} away {Place}, {When}. Prison, not the cells.") };
 
 	Unsure = TEXT(" I wouldn't swear to it.");
 	SeverityLow = TEXT(" It was hardly more than a scuffle.");
@@ -60,6 +62,8 @@ FDADialogueTemplates::FDADialogueTemplates()
 	AccuseAssaulted = { TEXT("You're the one who attacked {Target}. I remember."), TEXT("I've heard what you did to {Target}.") };
 	AccuseRobbed = { TEXT("You robbed {Target}. Don't think we've forgotten."), TEXT("So you're the thief who robbed {Target}.") };
 	ThanksHelped = { TEXT("You helped {Target}. I won't forget that."), TEXT("They say you helped {Target}. Thank you.") };
+	KnowsJailed = { TEXT("Out of the cells already? Keep your hands to yourself."), TEXT("I know you've seen the inside of a cell. Mind yourself here.") };
+	KnowsImprisoned = { TEXT("I heard where you've been. Prison leaves a mark."), TEXT("You did your time in prison, they say. I'll be watching all the same.") };
 
 	AskDeliver = {
 		TEXT("Could you bring me {Count} {Item}? I'll pay {Reward} coin."),
@@ -176,6 +180,8 @@ namespace
 		case EDAFactKind::Robbed:    return T.Robbed;
 		case EDAFactKind::Helped:    return T.Helped;
 		case EDAFactKind::Traded:    return T.Traded;
+		case EDAFactKind::Jailed:    return T.Jailed;
+		case EDAFactKind::Imprisoned: return T.Imprisoned;
 		default:                     return T.Died;
 		}
 	}
@@ -278,10 +284,22 @@ void FDADialogueBuilder::Build(const FDADialogueContext& Context, const FDADialo
 	// 2. What they believe about the listener themselves: the most salient accusation, the most salient thanks.
 	const FDANpcMemory* Accuse = nullptr;
 	const FDANpcMemory* Thank = nullptr;
+	const FDANpcMemory* LockedUpMemory = nullptr;
 	for (const FDANpcMemory& Memory : Npc->Memories)
 	{
 		if (!Memory.BelievesActor(Context.Listener))
 		{
+			continue;
+		}
+		const bool bRecord = Memory.Fact.Kind == EDAFactKind::Jailed || Memory.Fact.Kind == EDAFactKind::Imprisoned;
+		if (bRecord)
+		{
+			// Prison outranks the cells: it says more about who they are.
+			if (!LockedUpMemory || (Memory.Fact.Kind == EDAFactKind::Imprisoned && LockedUpMemory->Fact.Kind != EDAFactKind::Imprisoned)
+				|| (Memory.Fact.Kind == LockedUpMemory->Fact.Kind && Rank(Memory) > Rank(*LockedUpMemory)))
+			{
+				LockedUpMemory = &Memory;
+			}
 			continue;
 		}
 		const FDANpcMemory*& Slot = IsBadKind(Memory.Fact.Kind) ? Accuse : Thank;
@@ -304,6 +322,11 @@ void FDADialogueBuilder::Build(const FDADialogueContext& Context, const FDADialo
 		const TArray<FString>& Options = Accuse->Fact.Kind == EDAFactKind::Killed ? T.AccuseKilled
 			: Accuse->Fact.Kind == EDAFactKind::Assaulted ? T.AccuseAssaulted : T.AccuseRobbed;
 		SayAboutListener(*Accuse, EDADialogueTopic::Accusation, Options);
+	}
+	else if (LockedUpMemory)
+	{
+		// Nothing worse believed of them: the NPC still knows they were locked up.
+		SayAboutListener(*LockedUpMemory, EDADialogueTopic::Accusation, LockedUpMemory->Fact.Kind == EDAFactKind::Imprisoned ? T.KnowsImprisoned : T.KnowsJailed);
 	}
 	if (Thank)
 	{

@@ -820,7 +820,8 @@ int64 FDAInfamyLedger::AddPlayerBounty(const FDAPlayerKey& Funder, const FDAPlay
 	return Board.AddPlayerBounty(Funder, Target, EscrowedCoins, Now, ExpiresAt);
 }
 
-void FDAInfamyLedger::Expire(double Now, const FDAInfamyRules& Rules, TArray<FDABounty>& OutExpired, TArray<FDAPendingCrime>* OutColdCrimes)
+void FDAInfamyLedger::Expire(double Now, const FDAInfamyRules& Rules, TArray<FDABounty>& OutExpired, TArray<FDAPendingCrime>* OutColdCrimes,
+	TArray<FAggressionEntry>* OutAssaults)
 {
 	Board.RemoveExpired(Now, OutExpired);
 
@@ -841,7 +842,38 @@ void FDAInfamyLedger::Expire(double Now, const FDAInfamyRules& Rules, TArray<FDA
 	RecentClaims.RemoveAll([Now, ClaimHorizon](const FClaimEntry& Entry) { return Now - Entry.Time >= ClaimHorizon; });
 
 	const double FightHorizon = DAInfamyLedgerPrivate::AggressionExpiry(Rules);
-	Aggressions.RemoveAll([Now, FightHorizon](const FAggressionEntry& Entry) { return Now - Entry.LastHitAt >= FightHorizon; });
+	Aggressions.RemoveAll([Now, FightHorizon, OutAssaults](const FAggressionEntry& Entry)
+	{
+		const bool bOver = Now - Entry.LastHitAt >= FightHorizon;
+		if (bOver && Entry.bAssaultIfNoKill && OutAssaults)
+		{
+			OutAssaults->Add(Entry);
+		}
+		return bOver;
+	});
+}
+
+bool FDAInfamyLedger::IsAssaultHere(const FDAInfamyRules& Rules, const FDALawContext& Law, EDAZoneRiskTier Zone, EDAInfamyTier DefenderTier)
+{
+	if (!Rules.Justice.bAssaultEnabled || DefenderTier >= EDAInfamyTier::Wanted)
+	{
+		return false;
+	}
+	return Law.bInTown || Zone != EDAZoneRiskTier::Full || Rules.Justice.bAssaultInWilds;
+}
+
+void FDAInfamyLedger::MarkFightAsAssault(const FDAPlayerKey& Attacker, const FDAPlayerKey& Defender, const FDALawContext& Law, const FVector& Location)
+{
+	FAggressionEntry* Entry = Aggressions.FindByPredicate([&Attacker, &Defender](const FAggressionEntry& Each)
+	{
+		return Each.Aggressor == Attacker && Each.Defender == Defender;
+	});
+	if (Entry)
+	{
+		Entry->bAssaultIfNoKill = true;
+		Entry->Law = Law;
+		Entry->Location = Location;
+	}
 }
 
 // ---- Self-defence ----
@@ -888,5 +920,8 @@ bool FDAInfamyLedger::NoteHostileHit(const FDAPlayerKey& Attacker, const FDAPlay
 	Entry->Defender = Defender;
 	Entry->StartedAt = Now;
 	Entry->LastHitAt = Now;
+	Entry->bAssaultIfNoKill = false;
+	Entry->Law = FDALawContext();
+	Entry->Location = FVector::ZeroVector;
 	return true;
 }

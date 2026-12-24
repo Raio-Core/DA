@@ -363,6 +363,43 @@ bool FDADialogueListenerTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDADialogueLockedUpTest, "DA.Quests.Dialogue.RemembersWhoWasLockedUp", DAQuestTests::Flags)
+bool FDADialogueLockedUpTest::RunTest(const FString& Parameters)
+{
+	FWorldData Data;
+	FDANpcSimulation Sim;
+	const FName Calm = Data.AddArchetype(TEXT("Npc_Witness"), 1.f, 1.f);
+	const FDANpcId Hild = Data.Spawn(Sim, Calm, TEXT("Hild"), FVector(100, 0, 0));
+
+	FDANpcSocialSystem Social;
+	FDANpcFact Jailed;
+	Jailed.Kind = EDAFactKind::Jailed;
+	Jailed.Region = Dale;
+	Jailed.Actor = FDAPersonRef::FromPlayer(7);
+	Social.ReportIncident(Sim, FDANpcSocialRules(), Jailed);
+
+	const FDADialogueTemplates Templates;
+	FDADialogueResult Ex;
+	FDADialogueBuilder::Build(FDADialogueContext(Sim, Hild, FDAPersonRef::FromPlayer(7)), Templates, Ex);
+	bool bRemarked = false;
+	for (const FDADialogueLine& Line : Ex.Lines)
+	{
+		bRemarked |= Line.Topic == EDADialogueTopic::Accusation && Line.Text.Contains(TEXT("cell"));
+	}
+	TestTrue(TEXT("The one who was jailed hears about it"), bRemarked);
+
+	FDADialogueResult Other;
+	FDADialogueBuilder::Build(FDADialogueContext(Sim, Hild, FDAPersonRef::FromPlayer(9)), Templates, Other);
+	bool bGossip = false;
+	for (const FDADialogueLine& Line : Other.Lines)
+	{
+		TestTrue(TEXT("Someone else is not taken for the prisoner"), Line.Topic != EDADialogueTopic::Accusation);
+		bGossip |= Line.Topic == EDADialogueTopic::Memory && (Line.Text.Contains(TEXT("cells")) || Line.Text.Contains(TEXT("locked")));
+	}
+	TestTrue(TEXT("Others hear it as gossip"), bGossip);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDADialogueNeedAndQuestTest, "DA.Quests.Dialogue.NeedsAndOffers", DAQuestTests::Flags)
 bool FDADialogueNeedAndQuestTest::RunTest(const FString& Parameters)
 {

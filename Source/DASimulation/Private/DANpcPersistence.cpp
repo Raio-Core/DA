@@ -154,7 +154,7 @@ namespace DANpcPersistenceInternal
 		{
 			return false;
 		}
-		if (F.FactId < 1 || FactKind > static_cast<uint8>(EDAFactKind::Traded) || Source > static_cast<uint8>(EDAMemorySource::Rumour)
+		if (F.FactId < 1 || FactKind > static_cast<uint8>(EDAFactKind::Imprisoned) || Source > static_cast<uint8>(EDAMemorySource::Rumour)
 			|| !FMath::IsFinite(F.Severity) || F.Severity < 0.f || M.Hops < 0 || M.ToldBy.Value < 0 || !FiniteUnit(M.Confidence)
 			|| !FiniteUnit(M.Salience) || !FiniteNonNegative(M.TimeUncertaintySeconds) || Flags > 63)
 		{

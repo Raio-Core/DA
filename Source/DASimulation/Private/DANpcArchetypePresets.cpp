@@ -86,6 +86,8 @@ namespace DANpcArchetypePresetsPrivate
 		else if (Role == TEXT("Smith"))
 		{
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleSmith", "smith");
+			// A smith knows the worth of what hangs at their belt.
+			A.Vigilance = 0.2f;
 			// A day or so of materials to start with; after that they buy inputs at the market like anyone.
 			A.StartingItems.Append({FDAItemAmount(TEXT("Item_IronOre"), 8)});
 			Trade.StartingCoins = 600;
@@ -121,6 +123,7 @@ namespace DANpcArchetypePresetsPrivate
 			A.bWorksShifts = false;
 			// Works village fields and pens (DALivelihoods farming); sells what the household does not eat.
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleFarmer", "farmer");
+			A.Vigilance = -0.2f;
 			Trade.StartingCoins = 80;
 			A.StartingItems.Add(FDAItemAmount(TEXT("Item_Grain"), 6));
 			// Harvests are sold through trading for needs (with PriceHints), so the household keeps a store and lists only
@@ -129,6 +132,8 @@ namespace DANpcArchetypePresetsPrivate
 		else if (Role == TEXT("Soldier"))
 		{
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleSoldier", "soldier");
+			// Watching people is the job.
+			A.Vigilance = 0.8f;
 			// The watch: soldiers stand guard from early morning into the evening.
 			A.ShiftStartHour = 6.f;
 			A.ShiftEndHour = 20.f;
@@ -138,6 +143,7 @@ namespace DANpcArchetypePresetsPrivate
 		else
 		{
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleLabourer", "labourer");
+			A.Vigilance = -0.3f;
 			// Labourers are village field hands (FDAFarmRules::FieldWorkerRoles): their work is farm jobs, not shift blocks.
 			A.bWorksShifts = false;
 			Trade.StartingCoins = 60;

@@ -42,6 +42,22 @@ void UDAInteractionComponent::Server_Interact_Implementation(AActor* Target)
 	Client_InteractResult(Target, ServerTryInteract(Target));
 }
 
+void UDAInteractionComponent::RequestSteal(AActor* Target)
+{
+	if (GetOwner() && GetOwner()->HasAuthority())
+	{
+		const EDAInteractResult Result = ServerTrySteal(Target);
+		OnInteractResult.Broadcast(Target, Result);
+		return;
+	}
+	Server_Steal(Target);
+}
+
+void UDAInteractionComponent::Server_Steal_Implementation(AActor* Target)
+{
+	Client_InteractResult(Target, ServerTrySteal(Target));
+}
+
 void UDAInteractionComponent::Client_InteractResult_Implementation(AActor* Target, EDAInteractResult Result)
 {
 	OnInteractResult.Broadcast(Target, Result);
@@ -149,6 +165,16 @@ void UDAInteractionComponent::ServerTryDowse()
 
 EDAInteractResult UDAInteractionComponent::ServerTryInteract(AActor* Target)
 {
+	return ServerTryUse(Target, false);
+}
+
+EDAInteractResult UDAInteractionComponent::ServerTrySteal(AActor* Target)
+{
+	return ServerTryUse(Target, true);
+}
+
+EDAInteractResult UDAInteractionComponent::ServerTryUse(AActor* Target, bool bSteal)
+{
 	ADAPlayerState* Player = Cast<ADAPlayerState>(GetOwner());
 	const UWorld* World = GetWorld();
 	if (!Player || !World || !Player->HasAuthority())
@@ -181,8 +207,13 @@ EDAInteractResult UDAInteractionComponent::ServerTryInteract(AActor* Target)
 		return EDAInteractResult::OutOfRange;
 	}
 
-	const EDAInteractResult Result = Interactable->ServerInteract(*Player, *Pawn);
-	UE_LOG(LogDAGameplay, Verbose, TEXT("%s used %s: %s"), *Player->GetPlayerName(), *Target->GetName(), *UEnum::GetValueAsString(Result));
-	OnServerInteractedNative.Broadcast(*Player, *Target, Result);
+	const EDAInteractResult Result = bSteal ? Interactable->ServerSteal(*Player, *Pawn) : Interactable->ServerInteract(*Player, *Pawn);
+	UE_LOG(LogDAGameplay, Verbose, TEXT("%s %s %s: %s"), *Player->GetPlayerName(), bSteal ? TEXT("tried to steal from") : TEXT("used"), *Target->GetName(),
+		*UEnum::GetValueAsString(Result));
+	if (!bSteal)
+	{
+		// Listeners (the guide, quests) count uses; a theft is not a use.
+		OnServerInteractedNative.Broadcast(*Player, *Target, Result);
+	}
 	return Result;
 }

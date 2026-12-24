@@ -253,6 +253,10 @@ enum class EDAFactKind : uint8
 	Helped,
 	/** Actor and Target traded fairly. */
 	Traded,
+	/** Actor was locked up in jail (a lesser crime). Target is empty. */
+	Jailed,
+	/** Actor was sent to prison (a serious crime). Target is empty. */
+	Imprisoned,
 };
 
 /**

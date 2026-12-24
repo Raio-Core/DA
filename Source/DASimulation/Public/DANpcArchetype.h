@@ -293,6 +293,13 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Identity")
 	FText RoleTitle;
 
+	/**
+	 * How closely NPCs of this kind watch the people around them, -1 (dreamy field hand) to 1 (soldier on watch).
+	 * Pickpockets face it, and a watchful bystander makes every lift nearby harder.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Identity", meta = (ClampMin = "-1.0", ClampMax = "1.0"))
+	float Vigilance = 0.f;
+
 	// ---- Needs ----
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Needs")

@@ -25,6 +25,8 @@ namespace DANpcGreetingPrivate
 		case EDAFactKind::Robbed:    return Tuning.RobbedWeight;
 		case EDAFactKind::Helped:    return Tuning.HelpedWeight;
 		case EDAFactKind::Traded:    return Tuning.TradedWeight;
+		case EDAFactKind::Jailed:    return Tuning.JailedWeight;
+		case EDAFactKind::Imprisoned: return Tuning.ImprisonedWeight;
 		default:                     return 0.f;
 		}
 	}
@@ -115,6 +117,10 @@ FDANpcPlayerOpinion FDANpcGreetingRules::OpinionOf(const FDANpcRecord& Npc, cons
 		}
 		Opinion.Score += WeightOf(Memory.Fact.Kind, Tuning) * Memory.Confidence * Memory.Salience * Multiplier;
 		Opinion.bHarmedSelfOrKin |= bCloseToHome && IsHarm(Memory.Fact.Kind);
+		Opinion.bBelievesKiller |= Memory.Fact.Kind == EDAFactKind::Killed && Memory.Fact.Target.IsValid();
+		Opinion.bBelievesViolent |= Memory.Fact.Kind == EDAFactKind::Assaulted;
+		Opinion.bBelievesThief |= Memory.Fact.Kind == EDAFactKind::Robbed;
+		Opinion.bBelievesServedTime |= Memory.Fact.Kind == EDAFactKind::Jailed || Memory.Fact.Kind == EDAFactKind::Imprisoned;
 	}
 	return Opinion;
 }
@@ -149,13 +155,27 @@ EDANpcGreeting FDANpcGreetingRules::ChooseKind(const FDANpcGreetingContext& Cont
 	{
 		return bUnsafe ? EDANpcGreeting::Fearful : EDANpcGreeting::Hostile;
 	}
-	if (Context.Infamy >= Tuning.FearfulFromTier)
+	if (RefusesToTalk(Context.Opinion, Tuning))
+	{
+		return bUnsafe ? EDANpcGreeting::Fearful : EDANpcGreeting::Shunning;
+	}
+	if (Context.Infamy >= Tuning.FearfulFromTier || (Context.Opinion.bBelievesKiller && Score < Tuning.WarmAbove))
 	{
 		return EDANpcGreeting::Fearful;
 	}
-	if (Score <= Tuning.WaryBelow || Context.Infamy >= Tuning.WaryFromTier)
+	if (Score <= Tuning.WaryBelow || Context.Infamy >= Tuning.WaryFromTier || Context.Opinion.bBelievesViolent)
 	{
-		return EDANpcGreeting::Wary;
+		// A known thief who isn't feared is watched rather than warned off.
+		return Context.Opinion.bBelievesThief && !Context.Opinion.bBelievesViolent && Context.Infamy < Tuning.WaryFromTier
+			? EDANpcGreeting::Watchful : EDANpcGreeting::Wary;
+	}
+	if (Context.Opinion.bBelievesThief)
+	{
+		return EDANpcGreeting::Watchful;
+	}
+	if (Context.Opinion.bBelievesServedTime && Score < Tuning.WarmAbove)
+	{
+		return EDANpcGreeting::Released;
 	}
 	if (Context.bGrieving)
 	{
@@ -205,10 +225,18 @@ int32 FDANpcGreetingRules::NumLines(EDANpcGreeting Kind)
 	case EDANpcGreeting::Wary:
 	case EDANpcGreeting::Fearful:
 	case EDANpcGreeting::Hostile:
+	case EDANpcGreeting::Watchful:
+	case EDANpcGreeting::Released:
+	case EDANpcGreeting::Shunning:
 		return 3;
 	default:
 		return 0;
 	}
+}
+
+bool FDANpcGreetingRules::RefusesToTalk(const FDANpcPlayerOpinion& Opinion, const FDANpcGreetingTuning& Tuning)
+{
+	return Tuning.bShunKillers && Opinion.bBelievesKiller && Opinion.Score < Tuning.WarmAbove;
 }
 
 uint32 FDANpcGreetingRules::MakeSeed(int64 A, int64 B, int64 C)
