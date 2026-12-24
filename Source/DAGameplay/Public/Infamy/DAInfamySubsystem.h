@@ -127,6 +127,10 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnSentenceStartedNative, const FDASentenc
 DECLARE_MULTICAST_DELEGATE_TwoParams(FDAOnSentenceEndedNative, const FDASentenceNews& /*News*/, const FDACriminalHistory& /*History*/);
 /** A prisoner broke out (the sentence as it was, and where). Bounty hunters, guards and rumour listen. */
 DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnEscapedNative, const FDASentenceNews& /*News*/);
+/** Someone was arrested (by a player hunter, or a guard when Arrester is null) and their sentence began. */
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnArrestedNative, const FDASentenceNews& /*News*/, const APlayerState* /*Arrester*/, bool /*bSurrendered*/);
+/** Keepers sold off an unclaimed locker: Land's treasury (or the market) can take its stacks' worth. */
+DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnLockerAuctionedNative, const FDAGearLocker& /*Locker*/);
 /** A player's record newly opened an arc hook (fence offers, victims' families...). Quests and NPC offers listen. */
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnArcHookOpenedNative, const FDAPlayerKey& /*Player*/, EDAJusticeArcHook /*Hook*/, const APlayerState* /*PlayerState*/);
 
@@ -365,6 +369,50 @@ public:
 	FDAOnSentenceEndedNative OnSentenceEndedNative;
 	FDAOnArcHookOpenedNative OnArcHookOpenedNative;
 	FDAOnEscapedNative OnEscapedNative;
+	FDAOnArrestedNative OnArrestedNative;
+	FDAOnLockerAuctionedNative OnLockerAuctionedNative;
+
+	// ---- Designer options: sites, gear, arrest ----
+
+	/** Placed jails and prisons register here (ADAPrisonSite, server). */
+	void RegisterPrisonSite(const FDAPrisonSiteInfo& Site);
+	void UnregisterPrisonSite(FName SiteId);
+	const TArray<FDAPrisonSiteInfo>& GetPrisonSites() const { return PrisonSites; }
+	const FDAPrisonSiteInfo* FindPrisonSite(FName SiteId) const;
+
+	/** Server: Player's gear held by the keepers (empty when none), and what it costs to claim. */
+	const FDAGearLocker* GetLocker(const APlayerState* Player) const;
+
+	/**
+	 * Server: a released prisoner pays the fee and takes their locker back (what fits; the rest stays). Returns false
+	 * if there's nothing to claim, they're still serving, or they can't pay.
+	 */
+	bool ReclaimGear(ADAPlayerState* Player);
+
+	/**
+	 * Server: a prisoner offers Coins to the keepers for their gear back now. Skill, the keepers' corruption, the offer
+	 * against what they expect, the guards' alertness and infamy decide; a refusal can be reported as bribery. Returns
+	 * true if accepted (coins gone, gear back).
+	 */
+	bool BribeForGear(ADAPlayerState* Player, int64 Coins);
+
+	/** What the law here is inclined to do about Target (for guard AI): weights over ignore, warn, arrest, kill. */
+	FDALawResponseWeights GetLawResponse(const ADAPlayerState* Target, FName Land, bool bWarned) const;
+
+	/** The terms on bounties for Player now (dead or alive, alive only, dead only). */
+	EDABountyTerms GetBountyTerms(const APlayerState* Player) const;
+
+	/**
+	 * Server: Arrester (a player hunter, or null for a guard with GuardBrawling) tries to take Target in, with Helpers
+	 * beside them. Only once Target is worn down (or has surrendered); then skill, helpers, the target's health,
+	 * stamina, skills and weapon decide. Held: a sentence begins for Target's crimes where they stand (prison if the
+	 * crimes say so), bounties that allow a capture pay the hunter (with the land's alive bonus). Broke free: resisting
+	 * arrest is a crime. Returns true when Target was taken.
+	 */
+	bool TryArrest(APlayerState* Arrester, ADAPlayerState* Target, int32 GuardBrawling = 1, int32 Helpers = 0);
+
+	/** Server: Player gives themselves up where the law can take them: a sentence with the land's surrender discount. */
+	bool Surrender(ADAPlayerState* Player);
 
 	/** The loaded dice item, for the gambling bonus. */
 	static const FName LoadedDiceItemId;
@@ -436,6 +484,27 @@ private:
 	void ServeSentences(const TArray<TPair<ADAPlayerState*, FDAPlayerKey>>& Online, float Delta);
 	/** Applies or removes the hindered-stats effect to match Player's sentence. */
 	void RefreshHindrance(ADAPlayerState& Player, const FDAPlayerKey& Key);
+
+	/** Starts a sentence in Land and does what follows: the site, the gear, the news. ShareOff for surrender. */
+	EDARedemptionResult BeginSentence(ADAPlayerState* Player, FName Land, EDASentenceKind Kind, float ShareOff, float& OutSeconds);
+
+	/** Chooses and records the site for Key's sentence. */
+	void AssignSite(const FDAPlayerKey& Key, const FVector& From);
+
+	/** Takes the gear the land's (or site's) policy takes into Key's locker. */
+	void TakeGear(ADAPlayerState& Player, const FDAPlayerKey& Key, const FDASentence& Sentence);
+
+	/** Gives back what fits from Locker; what doesn't stays. Returns true if everything went back. */
+	bool ReturnGear(ADAPlayerState& Player, const FDAPlayerKey& Key);
+
+	/** The sentence ended: fee, then return now or hold for claiming. */
+	void ReleaseGear(ADAPlayerState& Player, const FDAPlayerKey& Key, const FDASentence& Served);
+
+	/** Whether Player stands where Sentence must be served. */
+	bool IsInPlace(const ADAPlayerState* Player, const FDASentence& Sentence) const;
+
+	/** The gear policy for a sentence or locker. */
+	const FDAGearPolicy& GearPolicyFor(FName Land, FName SiteId) const;
 	/** Reports one pending crime and does the logging, events and nameplate refresh. */
 	bool ApplyCrimeReport(int64 CrimeId, EDACrimeReportSource Source);
 	/** Asks the rumour source about a batch of unreported crimes. */
@@ -453,6 +522,11 @@ private:
 	FDACrimeWitnessQuery WitnessProvider;
 	FDACrimeRumourQuery RumourProvider;
 	FDAPrisonSceneQuery PrisonSceneProvider;
+	TArray<FDAPrisonSiteInfo> PrisonSites;
+	/** Target -> world time of the last arrest try, for the spam guard. Not saved. */
+	TMap<FDAPlayerKey, double> LastArrestTry;
+	/** Target -> times they broke free of an arrest this session (resisting weighs on the law's choice). Not saved. */
+	TMap<FDAPlayerKey, int32> TimesResisted;
 	/** Player -> world time of the last escape try, for the spam guard. Not saved. */
 	TMap<FDAPlayerKey, double> LastEscapeTry;
 	/** Player -> online seconds at their activity since the last skill lesson. Not saved. */

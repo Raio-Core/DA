@@ -234,6 +234,8 @@ struct DAGAMEPLAY_API FDAEscapeContext
 	/** 0 dark .. 1 bright; 0 clear .. 1 thickest weather. */
 	float Light = 1.f;
 	float WeatherCover = 0.f;
+	/** The placed site's own security, on top of the kind's walls. */
+	float SiteSecurity = 0.f;
 };
 
 UENUM(BlueprintType)

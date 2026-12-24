@@ -272,6 +272,42 @@ are pure (`FDAPrisonLife`, `Source/DAGameplay/Public/Infamy/DAPrisonLife.h`); ev
 - `DAInfamy` section version 5 keeps the guards' alertness, time at the current activity, the streak and escape
   counts; version 4 saves still load.
 
+## Fourth slice: designer options (sites, gear, arrest)
+
+The open questions on prison places, prisoners' gear and arrest are not answered in code: each is a set of choices in
+data, per land and per site, with smooth curves wherever chance is involved (`FDAJusticeOptions`,
+`Source/DAGameplay/Public/Infamy/DAJusticeOptions.h`; tuning under the infamy rules' `PrisonSites`, `Gear` and
+`Arrest`).
+
+- **Prison sites:** drop an `ADAPrisonSite` in a level. Each has a land (or none, for a shared or regional prison),
+  jail and/or prison, capital flag, capacity, security, radius, its own list of activities and its own gear policy.
+  A sentence picks a site by fallbacks in order (`SiteOfLand`, `CapitalOfLand`, `AnySite`, `TownOfLand`, any order
+  or subset), and among fitting sites by a smooth score: distance, crowding against capacity (never a hard refusal),
+  how well its security fits the crime, and own land over shared. Time counts only inside the site; its security
+  adds to the walls an escape must beat; it can offer fewer activities. With no site, a town of the land works as
+  before. Sentences remember their site (`DAInfamy` v6).
+- **Prisoners' gear:** named policies (Standard, Lenient, Strict and Crooked ship as examples), chosen per land with
+  a per-site override. Each sets what is taken (nothing, contraband only, weapons and contraband, everything but the
+  Tether slots), whether contraband is destroyed or kept, whether gear comes back on release, the release fee (base,
+  per stack, rising smoothly with infamy and with the crime's severity), what happens to unclaimed lockers (kept
+  forever, sold off with an event for the land's treasury, destroyed) and after how long, whether a locker can be
+  stolen back during an escape (Lockpicking or quick hands against locker security, the guards' alertness and
+  infamy), and bribes (Haggling, the keepers' corruption and the offer against what they expect, against alertness
+  and infamy; a refusal can be reported as Bribery). Items only ever move between bags and the locker; what doesn't
+  fit stays held. Requests: `RequestReclaimGear`, `RequestBribeForGear`.
+- **Arrest instead of kill:** per land, the law's choice between ignoring, warning, arresting and killing is a
+  softmax over scores from the crime's severity, infamy tier, times resisted, a drawn weapon and the land's mercy
+  (`GetLawResponse`, for guard AI). Taking someone in (`RequestArrest`, or `TryArrest` for guards) works only once
+  they are worn down (health, stamina) or have surrendered, then Brawling and helpers against their Brawling,
+  Acrobatics, health, stamina and weapon. Held: a sentence begins (site, gear and all) and bounties that allow a
+  capture pay the hunter with the land's alive bonus. Broke free: Resisting arrest, a new crime. Surrender
+  (`RequestSurrender`) takes a share off the sentence, less the more infamous. Bounty terms per land by crime (dead or
+  alive, alive only, dead only; by default thieves and bribers are wanted alive): a kill can't claim an alive-only
+  bounty, nor a capture a dead-only one.
+- New crimes: Resisting arrest (severity 3), Bribery (2).
+- Not yet: NPC guards don't fight or arrest on their own (no guard combat AI yet); `GetLawResponse` and `TryArrest`
+  are ready for it.
+
 ## Open design questions
 
 1. **Prison sites.** Where are the prisons, one per faction or shared? Until they exist, prison counts in a town of

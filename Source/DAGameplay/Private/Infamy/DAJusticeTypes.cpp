@@ -34,6 +34,8 @@ FDAJusticeRules::FDAJusticeRules()
 	Crimes.Add(EDACrimeKind::Assault, FDACrimeKindRules(5, 25.f, 1.25f));
 	Crimes.Add(EDACrimeKind::Murder, FDACrimeKindRules(8, 40.f, 1.5f));
 	Crimes.Add(EDACrimeKind::Escape, FDACrimeKindRules(5, 30.f, 1.25f));
+	Crimes.Add(EDACrimeKind::ResistingArrest, FDACrimeKindRules(3, 15.f, 1.f));
+	Crimes.Add(EDACrimeKind::Bribery, FDACrimeKindRules(2, 10.f, 0.75f));
 
 	// Jail: little to do, and only honest work shortens it.
 	Activities.Add(DAJusticePrivate::MakeActivity(TEXT("Jail_Chores"), NSLOCTEXT("DAJustice", "JailChores", "Scrub the cells"),

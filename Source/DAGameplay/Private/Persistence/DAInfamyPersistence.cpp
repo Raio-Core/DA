@@ -281,6 +281,40 @@ void DAInfamyPersistence::WriteAsVersion(const FDAInfamyLedger& Ledger, const FD
 		W.WriteI32(History.FailedEscapes);
 	}
 
+	// ---- Sites and lockers (version 6): sentences in the same order; lockers sorted by player ----
+	if (Version < 6)
+	{
+		OutData = W.GetBuffer();
+		return;
+	}
+	W.WriteU32(Ledger.Sentences.Num());
+	for (const FDASentence& Sentence : Ledger.Sentences)
+	{
+		W.WriteString(Sentence.SiteId.IsNone() ? FString() : Sentence.SiteId.ToString());
+	}
+	TArray<FDAPlayerKey> LockerKeys;
+	Ledger.Lockers.GetKeys(LockerKeys);
+	LockerKeys.Sort([](const FDAPlayerKey& A, const FDAPlayerKey& B) { return A.Id < B.Id; });
+	W.WriteU32(LockerKeys.Num());
+	for (const FDAPlayerKey& Key : LockerKeys)
+	{
+		const FDAGearLocker& Locker = Ledger.Lockers[Key];
+		W.WriteString(Key.Id);
+		W.WriteString(Locker.Land.IsNone() ? FString() : Locker.Land.ToString());
+		W.WriteString(Locker.SiteId.IsNone() ? FString() : Locker.SiteId.ToString());
+		W.WriteString(Locker.Policy.IsNone() ? FString() : Locker.Policy.ToString());
+		W.WriteI64(ToOffsetMs(Locker.TakenAt, Now));
+		W.WriteU8(Locker.ReleasedAt > 0.0 ? 1 : 0);
+		W.WriteI64(Locker.ReleasedAt > 0.0 ? ToOffsetMs(Locker.ReleasedAt, Now) : 0);
+		W.WriteI64(Locker.Fee);
+		W.WriteU32(Locker.Items.Num());
+		for (const FDALockedItem& Item : Locker.Items)
+		{
+			W.WriteString(Item.ItemId.ToString());
+			W.WriteI32(Item.Count);
+		}
+	}
+
 	OutData = W.GetBuffer();
 }
 
@@ -738,6 +772,69 @@ bool DAInfamyPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, d
 			{
 				return Fail(OutError, TEXT("escape counts are damaged"));
 			}
+		}
+	}
+
+	// ---- Sites and lockers (version 6) ----
+	if (SavedVersion >= 6)
+	{
+		const auto ReadName = [&R](FName& Out)
+		{
+			FString Text;
+			if (!R.ReadString(Text))
+			{
+				return false;
+			}
+			Out = Text.IsEmpty() ? NAME_None : FName(*Text);
+			return true;
+		};
+		int32 SiteCount = 0;
+		if (!R.ReadCount(SiteCount, 4) || SiteCount != Ledger.Sentences.Num())
+		{
+			return Fail(OutError, TEXT("prison sites don't match the sentences"));
+		}
+		for (FDASentence& Sentence : Ledger.Sentences)
+		{
+			if (!ReadName(Sentence.SiteId))
+			{
+				return Fail(OutError, TEXT("prison site is damaged"));
+			}
+		}
+		int32 LockerCount = 0;
+		if (!R.ReadCount(LockerCount, 4 * 4 + 8 + 1 + 8 + 8 + 4) || LockerCount > MaxEntries)
+		{
+			return Fail(OutError, TEXT("gear lockers are damaged"));
+		}
+		for (int32 Index = 0; Index < LockerCount; ++Index)
+		{
+			FDAGearLocker Locker;
+			uint8 bReleased = 0;
+			int64 ReleasedOffset = 0;
+			if (!ReadKey(R, Locker.Player) || !Locker.Player.IsValid() || Ledger.Lockers.Contains(Locker.Player) || !ReadName(Locker.Land)
+				|| !ReadName(Locker.SiteId) || !ReadName(Locker.Policy) || !ReadTime(R, Now, Locker.TakenAt) || !R.ReadU8(bReleased)
+				|| bReleased > 1 || !R.ReadI64(ReleasedOffset) || !R.ReadI64(Locker.Fee) || Locker.Fee < 0)
+			{
+				return Fail(OutError, TEXT("gear locker is damaged"));
+			}
+			if (bReleased && !FromOffsetMs(ReleasedOffset, Now, Locker.ReleasedAt))
+			{
+				return Fail(OutError, TEXT("gear locker release time is damaged"));
+			}
+			int32 ItemCount = 0;
+			if (!R.ReadCount(ItemCount, 4 + 4) || ItemCount > MaxEntries)
+			{
+				return Fail(OutError, TEXT("gear locker items are damaged"));
+			}
+			for (int32 ItemIndex = 0; ItemIndex < ItemCount; ++ItemIndex)
+			{
+				FDALockedItem Item;
+				if (!ReadName(Item.ItemId) || Item.ItemId.IsNone() || !R.ReadI32(Item.Count) || Item.Count <= 0)
+				{
+					return Fail(OutError, TEXT("gear locker item is damaged"));
+				}
+				Locker.Items.Add(Item);
+			}
+			Ledger.Lockers.Add(Locker.Player, MoveTemp(Locker));
 		}
 	}
 

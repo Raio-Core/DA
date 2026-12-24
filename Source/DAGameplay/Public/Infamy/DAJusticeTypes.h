@@ -26,10 +26,14 @@ enum class EDACrimeKind : uint8
 	Murder UMETA(DisplayName = "Murder"),
 	/** Breaking out of jail or prison, or being caught trying. */
 	Escape UMETA(DisplayName = "Escape"),
+	/** Breaking free from someone arresting you. */
+	ResistingArrest UMETA(DisplayName = "Resisting arrest"),
+	/** Offering a keeper or guard a bribe, and being reported. */
+	Bribery UMETA(DisplayName = "Bribery"),
 };
 
 /** The last crime kind, for loops and save checks. */
-constexpr EDACrimeKind DALastCrimeKind = EDACrimeKind::Escape;
+constexpr EDACrimeKind DALastCrimeKind = EDACrimeKind::Bribery;
 
 /** What kind of thing a prisoner can spend their time on. UI, quests and the underworld read it; the rules read the numbers. */
 UENUM(BlueprintType)

@@ -32,6 +32,8 @@ enum class EDABountyClaimBlock : uint8
 	RepeatKills,
 	/** This hunter claimed on this target too recently. */
 	ClaimCooldown,
+	/** The bounty's terms don't allow this (a kill on an alive-only bounty, a capture on a dead-only one). */
+	Terms,
 };
 
 /** Result of asking to post a player-funded bounty. */
@@ -157,6 +159,10 @@ enum class EDABountyCoinReason : uint8
 	PrisonWager,
 	/** New coins -> prisoner: a stake back and as much again on a win. The tables stay a net sink (see FDAJusticeRules). */
 	PrisonWinnings,
+	/** Released prisoner -> keepers: the fee to have their gear back. A sink. */
+	GearFee,
+	/** Prisoner -> a keeper's pocket: a bribe for their gear. A sink. */
+	GearBribe,
 };
 
 /**

@@ -9,6 +9,8 @@
 #include "Infamy/DABountyListing.h"
 #include "DAInfamyComponent.generated.h"
 
+class APlayerState;
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnInfamyNameplateChanged, EDAInfamyTier, Tier, bool, bHasBounty);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnBountyBoard, const TArray<FDABountyListing>&, Listings);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnBountyPostResult, EDAPostBountyResult, Result);
@@ -18,6 +20,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FDAOnSentenceResult, EDARedemptio
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnSettleResult, EDARedemptionResult, Result, int64, CoinsPaid);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnSentenceActivityResult, EDASentenceActivityResult, Result, FName, ActivityId);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnEscapeResult, EDAEscapeResult, Result);
+/** What = Surrender, Arrest, ReclaimGear or BribeForGear; bOk = the server did it. */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnJusticeRequestResult, FName, What, bool, bOk);
 /** Payout is the coins paid back (0 = lost); -1 = refused (not at the tables, too much, or not enough coin). */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnWagerResult, int64, Stake, int64, Payout);
 
@@ -115,6 +119,25 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Infamy|Requests")
 	void RequestWager(int64 Coins);
 
+	/** Give yourself up where the law can take you (a shorter sentence for it). */
+	UFUNCTION(BlueprintCallable, Category = "Infamy|Requests")
+	void RequestSurrender();
+
+	/** As a hunter: take the worn-down (or surrendering) wanted player Target in. The server checks range and odds. */
+	UFUNCTION(BlueprintCallable, Category = "Infamy|Requests")
+	void RequestArrest(APlayerState* Target);
+
+	/** Pay the keepers' fee and take your held gear back. */
+	UFUNCTION(BlueprintCallable, Category = "Infamy|Requests")
+	void RequestReclaimGear();
+
+	/** Offer Coins to the keepers for your gear back now. */
+	UFUNCTION(BlueprintCallable, Category = "Infamy|Requests")
+	void RequestBribeForGear(int64 Coins);
+
+	UPROPERTY(BlueprintAssignable, Category = "Infamy")
+	FDAOnJusticeRequestResult OnJusticeRequestResult;
+
 	UPROPERTY(BlueprintAssignable, Category = "Infamy")
 	FDAOnEscapeResult OnEscapeResult;
 
@@ -172,6 +195,21 @@ private:
 
 	UFUNCTION(Server, Reliable)
 	void ServerWager(int64 Coins);
+
+	UFUNCTION(Server, Reliable)
+	void ServerSurrender();
+
+	UFUNCTION(Server, Reliable)
+	void ServerArrest(APlayerState* Target);
+
+	UFUNCTION(Server, Reliable)
+	void ServerReclaimGear();
+
+	UFUNCTION(Server, Reliable)
+	void ServerBribeForGear(int64 Coins);
+
+	UFUNCTION(Client, Reliable)
+	void ClientJusticeRequestResult(FName What, bool bOk);
 
 	UFUNCTION(Client, Reliable)
 	void ClientEscapeResult(EDAEscapeResult Result);
