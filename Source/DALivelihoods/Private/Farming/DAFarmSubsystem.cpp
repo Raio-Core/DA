@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Farming/DAFarmSubsystem.h"
+#include "Performance/DAServerStats.h"
 #include "DALivelihoodTime.h"
 #include "DALivelihoods.h"
 #include "DANpcSimulationSubsystem.h"
@@ -13,6 +14,8 @@
 #include "World/DAWorldEnvironment.h"
 #include "World/DAWorldEnvironmentSettings.h"
 #include "World/DAWorldTime.h"
+
+DECLARE_CYCLE_STAT(TEXT("Farms: pass"), STAT_DAFarmPass, STATGROUP_DAServer);
 
 namespace DAFarmSubsystemPrivate
 {
@@ -106,6 +109,7 @@ EDASeason UDAFarmSubsystem::GetSeason() const
 
 void UDAFarmSubsystem::RunPass()
 {
+	DA_SERVER_SCOPE(STAT_DAFarmPass, FarmPass);
 	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
 	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
 	if (!Sim || !Sim->IsSimulationRunning() || !Catalog)

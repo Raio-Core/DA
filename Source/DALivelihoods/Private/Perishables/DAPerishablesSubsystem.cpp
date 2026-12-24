@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Perishables/DAPerishablesSubsystem.h"
+#include "Performance/DAServerStats.h"
 #include "DALivelihoodPersistence.h"
 #include "DALivelihoodSettings.h"
 #include "DALivelihoodTime.h"
@@ -15,6 +16,8 @@
 #include "Items/DAItemDefinition.h"
 #include "Persistence/DAPersistenceSubsystem.h"
 #include "TimerManager.h"
+
+DECLARE_CYCLE_STAT(TEXT("Perishables: pass"), STAT_DAPerishablesPass, STATGROUP_DAServer);
 
 UDAPerishablesSubsystem* UDAPerishablesSubsystem::Get(const UObject* WorldContextObject)
 {
@@ -124,6 +127,7 @@ double UDAPerishablesSubsystem::GetWorldHours() const
 
 void UDAPerishablesSubsystem::RunPass()
 {
+	DA_SERVER_SCOPE(STAT_DAPerishablesPass, PerishablesPass);
 	UWorld* World = GetWorld();
 	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
 	if (!World || !Catalog)

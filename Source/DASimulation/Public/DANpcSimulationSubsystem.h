@@ -19,6 +19,19 @@ class UDANpcArchetype;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDANpcEventSignature, const FDANpcEvent&, Event);
 
+/** What the simulation cost on the game thread lately. Measured for da.Perf.Budgets and the slow-frame warning only. */
+struct FDANpcSimFrameCost
+{
+	/** Whole simulation frame (steps, food sharing, market visits) of the last frame that ran at least one step. */
+	double LastFrameMs = 0.0;
+	/** Steps that frame ran (more than one after a hitch). */
+	int32 LastSteps = 0;
+	/** Mean time of one step (needs, actions, gossip), smoothed over recent frames. */
+	double AverageStepMs = 0.0;
+	/** Frames since the server started whose simulation work went past UDAServerBudgetSettings::NpcSimFrameWarnMs. */
+	int32 FramesOverBudget = 0;
+};
+
 /**
  * Runs the living NPC world on the server. Owns the FDANpcSimulation, feeds it fixed steps from an
  * FDASimClock (default 4 sim seconds per real second), and loads every UDANpcArchetype at begin play.
@@ -179,6 +192,9 @@ public:
 
 	const FDAPlayerPersonRegistry& GetPlayerPersons() const { return PlayerPersons; }
 
+	/** Game-thread cost of recent simulation frames. See Docs/TDD/26-Server-Budgets-and-Profiling.md. */
+	const FDANpcSimFrameCost& GetFrameCost() const { return FrameCost; }
+
 private:
 	void LoadArchetypes();
 	/** Adds DANpcArchetypePresets for every preset ID no asset claimed. */
@@ -219,6 +235,13 @@ private:
 
 	/** Events from the current frame's steps, broadcast and cleared at the end of Tick. */
 	TArray<FDANpcEvent> PendingEvents;
+
+	/** See GetFrameCost. */
+	FDANpcSimFrameCost FrameCost;
+	/** Real time (FPlatformTime::Seconds) of the last slow-frame warning, so a slow server logs once a minute, not every step. */
+	double LastSlowFrameWarnSeconds = -1.0e9;
+	/** Measures the frame and warns when it is over budget. Changes nothing in the simulation. */
+	void RecordFrameCost(double FrameStartSeconds, double StepsSeconds, int32 Steps);
 
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UDANpcArchetype>> Archetypes;

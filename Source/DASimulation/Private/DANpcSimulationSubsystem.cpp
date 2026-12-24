@@ -18,9 +18,18 @@
 #include "GameFramework/PlayerState.h"
 #include "Market/DAMarketComponent.h"
 #include "Market/DAMarketSubsystem.h"
+#include "Performance/DAServerBudgetSettings.h"
+#include "Performance/DAServerStats.h"
 #include "Persistence/DAPersistenceSubsystem.h"
 #include "UObject/Class.h"
 #include "World/DAWorldEnvironmentSettings.h"
+
+DECLARE_CYCLE_STAT(TEXT("NPC sim: frame"), STAT_DANpcSimFrame, STATGROUP_DAServer);
+DECLARE_CYCLE_STAT(TEXT("NPC sim: steps (needs, actions)"), STAT_DANpcSimSteps, STATGROUP_DAServer);
+DECLARE_CYCLE_STAT(TEXT("NPC sim: memories and gossip"), STAT_DANpcSimSocial, STATGROUP_DAServer);
+DECLARE_CYCLE_STAT(TEXT("NPC sim: food sharing"), STAT_DANpcSimSharing, STATGROUP_DAServer);
+DECLARE_CYCLE_STAT(TEXT("NPC sim: market visits"), STAT_DANpcSimMarket, STATGROUP_DAServer);
+DECLARE_CYCLE_STAT(TEXT("NPC sim: event broadcast"), STAT_DANpcSimEvents, STATGROUP_DAServer);
 
 namespace DANpcSimulationSubsystemPrivate
 {
@@ -280,29 +289,40 @@ void UDANpcSimulationSubsystem::Tick(float DeltaTime)
 		return;
 	}
 
+	DA_SERVER_SCOPE(STAT_DANpcSimFrame, NpcSimFrame);
+	const double FrameStartSeconds = FPlatformTime::Seconds();
 	const DANpcSimulationSubsystemPrivate::FSubsystemArchetypes ArchetypeSource(*this);
 	const FDANpcSimContext Context = MakeContext(*Catalog, ArchetypeSource);
 	for (int32 Step = 0; Step < Steps; ++Step)
 	{
 		const int32 FirstEvent = PendingEvents.Num();
-		Simulation.Step(Context, Clock.GetStepSimSeconds(), &PendingEvents);
+		{
+			DA_SERVER_SCOPE(STAT_DANpcSimSteps, NpcSimSteps);
+			Simulation.Step(Context, Clock.GetStepSimSeconds(), &PendingEvents);
+		}
 		// Deaths become memories in the same step; gossip runs on its own, slower clock.
+		DA_SERVER_SCOPE(STAT_DANpcSimSocial, NpcSimSocial);
 		Social.HandleEvents(Simulation, SocialRules, PendingEvents, FirstEvent);
 		Social.Advance(Simulation, SocialRules, Clock.GetStepSimSeconds());
 	}
+	const double StepsSeconds = FPlatformTime::Seconds() - FrameStartSeconds;
 	// Once per frame is often enough: a hungry NPC has hours before its hunger runs out.
 	if (bNpcFoodSharing)
 	{
+		DA_SERVER_SCOPE(STAT_DANpcSimSharing, NpcSimSharing);
 		FDANpcSharing::ShareFood(*Catalog, ArchetypeSource, Simulation);
 	}
 
 	if (bNpcTrading)
 	{
+		DA_SERVER_SCOPE(STAT_DANpcSimMarket, NpcSimMarket);
 		RunMarketVisits(*Catalog, ArchetypeSource);
 	}
+	RecordFrameCost(FrameStartSeconds, StepsSeconds, Steps);
 
 	if (OnNpcEvent.IsBound())
 	{
+		DA_SERVER_SCOPE(STAT_DANpcSimEvents, NpcSimEvents);
 		// Copy first: a listener may call back into the subsystem.
 		const TArray<FDANpcEvent> Events = MoveTemp(PendingEvents);
 		PendingEvents.Reset();
@@ -312,6 +332,32 @@ void UDANpcSimulationSubsystem::Tick(float DeltaTime)
 		}
 	}
 	PendingEvents.Reset();
+}
+
+void UDANpcSimulationSubsystem::RecordFrameCost(double FrameStartSeconds, double StepsSeconds, int32 Steps)
+{
+	const double NowSeconds = FPlatformTime::Seconds();
+	FrameCost.LastFrameMs = (NowSeconds - FrameStartSeconds) * 1000.0;
+	FrameCost.LastSteps = Steps;
+	const double StepMs = Steps > 0 ? StepsSeconds * 1000.0 / Steps : 0.0;
+	// Smoothed over roughly the last ten frames that stepped (two and a half real minutes at 4:1).
+	FrameCost.AverageStepMs = FrameCost.AverageStepMs > 0.0 ? FMath::Lerp(FrameCost.AverageStepMs, StepMs, 0.1) : StepMs;
+
+	const UDAServerBudgetSettings* Budgets = GetDefault<UDAServerBudgetSettings>();
+	if (FrameCost.LastFrameMs <= Budgets->NpcSimFrameWarnMs)
+	{
+		return;
+	}
+	++FrameCost.FramesOverBudget;
+	if (NowSeconds - LastSlowFrameWarnSeconds >= 60.0)
+	{
+		LastSlowFrameWarnSeconds = NowSeconds;
+		const int32 Alive = Simulation.NumAlive();
+		UE_LOG(LogDASimulation, Warning,
+			TEXT("NPC simulation frame took %.2f ms (budget %.2f ms): %d step(s) of %.2f ms for %d living NPCs (budget %.2f ms per step). %d slow frame(s) so far. See Docs/TDD/26."),
+			FrameCost.LastFrameMs, Budgets->NpcSimFrameWarnMs, Steps, StepMs, Alive, Budgets->GetNpcSimStepBudgetMs(Alive),
+			FrameCost.FramesOverBudget);
+	}
 }
 
 FDANpcId UDANpcSimulationSubsystem::AddNpc(const FDANpcSpawnParams& Params)
@@ -644,6 +690,32 @@ namespace DANpcSimulationSubsystemPrivate
 				Stats.Conversations, Stats.StoriesTold, Stats.Learned, Stats.Reinforced, Stats.Evicted, Stats.Forgotten);
 		}
 	}
+
+	void LogBudgets(const TArray<FString>& Args, UWorld* World)
+	{
+		const UDAServerBudgetSettings* Budgets = GetDefault<UDAServerBudgetSettings>();
+		UE_LOG(LogDASimulation, Display, TEXT("Server budgets (Project Settings > DarkAge Server Budgets, Docs/TDD/26):"));
+		UE_LOG(LogDASimulation, Display, TEXT("  Target load: %d players, %d sim NPCs, %d Hz (frame ceiling %.1f ms, budget %.1f ms)"),
+			Budgets->TargetPlayers, Budgets->TargetSimNpcs, Budgets->ServerTickRate, Budgets->GetServerFrameCeilingMs(), Budgets->ServerFrameBudgetMs);
+		UE_LOG(LogDASimulation, Display, TEXT("  NPC step %.2f ms per 1000 NPCs (%.2f ms at target), sim frame warning %.1f ms, body relevance %.2f ms"),
+			Budgets->NpcSimStepMsPer1000Npcs, Budgets->GetNpcSimStepBudgetMs(Budgets->TargetSimNpcs), Budgets->NpcSimFrameWarnMs, Budgets->NpcBodyRelevanceMs);
+		UE_LOG(LogDASimulation, Display, TEXT("  Livelihood pass %.1f ms, autosave hitch %.0f ms, replication %d B/s per player (peak %d B/s)"),
+			Budgets->LivelihoodPassMs, Budgets->AutosaveHitchMs, Budgets->ReplicationBytesPerSecondPerPlayer, Budgets->ReplicationPeakBytesPerSecondPerPlayer);
+		const UDANpcSimulationSubsystem* Sim = FindRunningSimulation(World);
+		if (!Sim)
+		{
+			return;
+		}
+		const FDANpcSimFrameCost& Cost = Sim->GetFrameCost();
+		const int32 Alive = Sim->NumAliveNpcs();
+		UE_LOG(LogDASimulation, Display, TEXT("  Now: %d living NPCs; step %.2f ms on average (budget %.2f ms); last sim frame %.2f ms over %d step(s); %d slow frame(s)."),
+			Alive, Cost.AverageStepMs, Budgets->GetNpcSimStepBudgetMs(Alive), Cost.LastFrameMs, Cost.LastSteps, Cost.FramesOverBudget);
+		UE_LOG(LogDASimulation, Display, TEXT("  Per-system times: stat DAServer. Recording: csvprofile start / stop, or Unreal Insights (Docs/TDD/26)."));
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs BudgetsCommand(
+		TEXT("da.Perf.Budgets"), TEXT("da.Perf.Budgets: logs the server cost budgets and what the NPC simulation costs now. Run it on the server."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&LogBudgets));
 
 	FAutoConsoleCommandWithWorldAndArgs DumpCommand(
 		TEXT("DA.Sim.Dump"), TEXT("Logs every simulated NPC: needs, action and inventory."),
