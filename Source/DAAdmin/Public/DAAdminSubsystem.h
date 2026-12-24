@@ -81,7 +81,7 @@ public:
 	void Ban(const FString& PlayerId, const FString& Name, const FString& Reason, const FString& By, FDateTime Until);
 	bool Unban(const FString& PlayerIdOrName);
 
-	/** Mutes stop a player's chat once chat exists; IsMuted is the hook for it. */
+	/** Mutes are saved here and pushed to chat, which refuses the player's lines until the mute runs out. */
 	void Mute(const FString& PlayerId, const FString& Name, const FString& Reason, const FString& By, FDateTime Until);
 	bool Unmute(const FString& PlayerIdOrName);
 	bool IsMuted(const FString& PlayerId) const;
@@ -101,6 +101,8 @@ protected:
 private:
 	void HandlePostLogin(AGameModeBase* GameMode, APlayerController* NewPlayer);
 	void EnsureAdminComponent(APlayerController* PlayerController);
+	/** Tells chat how long PlayerId stays muted (0 lifts it), from the saved mutes. */
+	void PushMuteToChat(const FString& PlayerId);
 	void WriteAudit(APlayerController* Caller, EDAAdminRole Role, const FString& Line, const FDAAdminResult& Result) const;
 
 	/** Roles given in game with "da role", keyed by player ID. Not saved. */

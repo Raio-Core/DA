@@ -3,6 +3,7 @@
 #include "DAAdminSubsystem.h"
 
 #include "DAAdmin.h"
+#include "Chat/DAChatSubsystem.h"
 #include "DAAdminComponent.h"
 #include "DAAdminSaveTypes.h"
 #include "JsonObjectConverter.h"
@@ -15,6 +16,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "HAL/FileManager.h"
+#include "Infamy/DAInfamyTypes.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Net/DataChannel.h"
@@ -96,6 +98,8 @@ void UDAAdminSubsystem::EnsureAdminComponent(APlayerController* PlayerController
 	}
 	const EDAAdminRole NewRole = ResolveRole(PlayerController);
 	Admin->SetRole(NewRole);
+	// Chat keeps mutes in memory only; a muted player who rejoins (or a server restart) gets theirs back from the save.
+	PushMuteToChat(GetPlayerId(PlayerController));
 	if (NewRole > EDAAdminRole::None)
 	{
 		UE_LOG(LogDAAdmin, Log, TEXT("%s (%s) joined as %s"),
@@ -343,6 +347,33 @@ namespace
 	}
 }
 
+void UDAAdminSubsystem::PushMuteToChat(const FString& PlayerId)
+{
+	UDAChatSubsystem* Chat = UDAChatSubsystem::Get(this);
+	if (!Chat || PlayerId.IsEmpty())
+	{
+		return;
+	}
+	LoadModeration();
+	// A permanent mute is ten years on chat's clock, which is far longer than any server stays up.
+	constexpr float PermanentSeconds = 10.f * 365.f * 24.f * 3600.f;
+	const FDateTime UtcNow = FDateTime::UtcNow();
+	float Seconds = 0.f;
+	for (const FDAAdminSanction& S : Moderation->Mutes)
+	{
+		if (S.PlayerId != PlayerId || !IsLive(S, UtcNow))
+		{
+			continue;
+		}
+		FDateTime MuteEnds;
+		Seconds = (S.Until.IsEmpty() || !FDateTime::ParseIso8601(*S.Until, MuteEnds))
+			? PermanentSeconds
+			: static_cast<float>(FMath::Max(1.0, (MuteEnds - UtcNow).GetTotalSeconds()));
+	}
+	// Zero lifts any mute chat still holds for them.
+	Chat->MutePlayer(FDAPlayerKey(PlayerId), Seconds);
+}
+
 FString UDAAdminSubsystem::ModerationPath() const
 {
 	return FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("DAAdmin"), TEXT("Moderation.json"));
@@ -480,15 +511,28 @@ void UDAAdminSubsystem::Mute(const FString& PlayerId, const FString& Name, const
 	LoadModeration();
 	AddSanction(Moderation->Mutes, PlayerId, Name, Reason, By, Until);
 	SaveModeration();
+	PushMuteToChat(PlayerId);
 }
 
 bool UDAAdminSubsystem::Unmute(const FString& PlayerIdOrName)
 {
 	LoadModeration();
+	TArray<FString> Lifted;
+	for (const FDAAdminSanction& S : Moderation->Mutes)
+	{
+		if (Matches(S, PlayerIdOrName))
+		{
+			Lifted.AddUnique(S.PlayerId);
+		}
+	}
 	const int32 Removed = Moderation->Mutes.RemoveAll([&PlayerIdOrName](const FDAAdminSanction& S) { return Matches(S, PlayerIdOrName); });
 	if (Removed > 0)
 	{
 		SaveModeration();
+	}
+	for (const FString& LiftedId : Lifted)
+	{
+		PushMuteToChat(LiftedId);
 	}
 	return Removed > 0;
 }

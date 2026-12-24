@@ -420,6 +420,15 @@ TArray<FDAChatIgnoreEntry> FDAChatRouter::GetIgnored(const FDAPlayerKey& Owner) 
 	return List ? *List : TArray<FDAChatIgnoreEntry>();
 }
 
+void FDAChatRouter::ReplaceAllIgnored(const TMap<FDAPlayerKey, TArray<FDAChatIgnoreEntry>>& Lists)
+{
+	Ignores.Reset();
+	for (const TPair<FDAPlayerKey, TArray<FDAChatIgnoreEntry>>& Pair : Lists)
+	{
+		SetIgnored(Pair.Key, Pair.Value);
+	}
+}
+
 void FDAChatRouter::SetIgnored(const FDAPlayerKey& Owner, const TArray<FDAChatIgnoreEntry>& Entries)
 {
 	if (!Owner.IsValid())
