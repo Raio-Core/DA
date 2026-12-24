@@ -153,6 +153,38 @@ int32 FDACriminalHistory::CountServed(EDACrimeKind Kind) const
 	return Count ? *Count : 0;
 }
 
+TArray<EDAJusticeArcHook> FDACriminalHistory::GetArcHooks(const FDAJusticeRules& Rules) const
+{
+	TArray<EDAJusticeArcHook> Hooks;
+	const int32 Thefts = CountKnown(EDACrimeKind::Theft);
+	const int32 Murders = CountKnown(EDACrimeKind::Murder);
+	if (Thefts >= FMath::Max(1, Rules.FenceOfferThefts) || (UnderworldStanding > 0.f && UnderworldStanding >= Rules.FenceOfferStanding))
+	{
+		Hooks.Add(EDAJusticeArcHook::FenceOffers);
+	}
+	if (CountServed(EDACrimeKind::Theft) + CountServed(EDACrimeKind::Trespass) > 0)
+	{
+		Hooks.Add(EDAJusticeArcHook::Restitution);
+	}
+	if (UnderworldStanding > 0.f && UnderworldStanding >= Rules.UnderworldWorkStanding)
+	{
+		Hooks.Add(EDAJusticeArcHook::UnderworldWork);
+	}
+	if (Murders > 0)
+	{
+		Hooks.Add(EDAJusticeArcHook::VictimsFamilies);
+	}
+	if (Murders >= FMath::Max(1, Rules.BountyHunterMurders))
+	{
+		Hooks.Add(EDAJusticeArcHook::BountyHunterInterest);
+	}
+	if (PrisonTerms > 0)
+	{
+		Hooks.Add(EDAJusticeArcHook::ExPrisoner);
+	}
+	return Hooks;
+}
+
 EDACrimeKind FDACriminalHistory::GetKnownFor(const FDAJusticeRules& Rules) const
 {
 	EDACrimeKind Best = EDACrimeKind::Unknown;

@@ -39,6 +39,12 @@ enum class EDANpcGreeting : uint8
 	Fearful,
 	/** The NPC believes the player hurt it or its family, and stands its ground. */
 	Hostile,
+	/** Has heard the player is a thief: watches its purse and its stall. */
+	Watchful,
+	/** Has heard the player was locked up (jail or prison) and believes nothing worse. */
+	Released,
+	/** Believes the player is a killer and won't speak or trade with them. Also the line when they refuse to talk. */
+	Shunning,
 };
 
 /** An animation a body plays when it greets this way: the gesture hook. Empty by default; fill it once clips exist. */
@@ -147,6 +153,20 @@ struct DASIMULATION_API FDANpcGreetingTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Greetings|Opinion")
 	float TradedWeight = 0.3f;
 
+	/** Weight of hearing the player was locked up in jail, or sent to prison. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Greetings|Opinion")
+	float JailedWeight = -0.2f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Greetings|Opinion")
+	float ImprisonedWeight = -0.5f;
+
+	/**
+	 * Villagers who believe the player killed someone (anyone, not only kin) won't talk or trade with them, unless
+	 * they think well of them overall. Off = only greetings change.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Greetings|Opinion")
+	bool bShunKillers = true;
+
 	/** Done to the NPC itself counts this many times over... */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Greetings|Opinion", meta = (ClampMin = "0.0"))
 	float SelfMultiplier = 2.f;
@@ -189,6 +209,12 @@ struct DASIMULATION_API FDANpcPlayerOpinion
 	bool bKnown = false;
 	/** The NPC believes the player killed, hurt or robbed it or a relative. */
 	bool bHarmedSelfOrKin = false;
+	/** What the NPC believes the player did to anyone, at MinConfidence or more: the kind of person it takes them for. */
+	bool bBelievesKiller = false;
+	bool bBelievesViolent = false;
+	bool bBelievesThief = false;
+	/** The NPC heard the player was locked up (jail or prison). */
+	bool bBelievesServedTime = false;
 };
 
 /** Everything a greeting is chosen from. Built on the server; never from anything a client sends. */
@@ -243,6 +269,9 @@ struct DASIMULATION_API FDANpcGreetingRules
 
 	/** Lines each kind has (0 for None and Nod, which say nothing). */
 	static int32 NumLines(EDANpcGreeting Kind);
+
+	/** Whether an NPC with this opinion refuses to talk or trade (believes a killer and doesn't think well of them). */
+	static bool RefusesToTalk(const FDANpcPlayerOpinion& Opinion, const FDANpcGreetingTuning& Tuning);
 
 	static bool IsSpoken(EDANpcGreeting Kind) { return NumLines(Kind) > 0; }
 

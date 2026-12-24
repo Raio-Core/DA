@@ -181,7 +181,7 @@ EDALootResult ADALootContainer::ServerTakeSlot(ADAPlayerState* Looter, int32 Slo
 	}
 	UE_LOG(LogDAGameplay, Log, TEXT("%s looted %s x%d from %s"), *GetNameSafe(Looter),
 		*Contents.Slots[SlotIndex].ItemId.ToString(), Contents.Slots[SlotIndex].Count, *GetName());
-	NoteRemainsFound(Looter);
+	NoteRemainsFound(Looter, 1);
 	CommitContents(WorkingContents);
 	return EDALootResult::Success;
 }
@@ -213,7 +213,7 @@ EDALootResult ADALootContainer::ServerTakeAll(ADAPlayerState* Looter)
 		return EDALootResult::NotEnoughSpace;
 	}
 	UE_LOG(LogDAGameplay, Log, TEXT("%s looted %d stacks from %s"), *GetNameSafe(Looter), StacksTaken, *GetName());
-	NoteRemainsFound(Looter);
+	NoteRemainsFound(Looter, StacksTaken);
 	CommitContents(WorkingContents);
 	return EDALootResult::Success;
 }
@@ -253,12 +253,14 @@ void ADALootContainer::OnInteractLocal(APawn* Interactor)
 	FDALoopClientEvents::OnOpenLoot().Broadcast(this, Interactor);
 }
 
-void ADALootContainer::NoteRemainsFound(const ADAPlayerState* Looter) const
+void ADALootContainer::NoteRemainsFound(const ADAPlayerState* Looter, int32 StacksTaken) const
 {
 	// Someone else going through the remains is how an unseen killing comes to light. The infamy subsystem leaves out
 	// the victim, the killer and the killer's side; a killer who strips the body leaves nothing for anyone to find.
 	if (UDAInfamySubsystem* Infamy = UDAInfamySubsystem::Get(this))
 	{
 		Infamy->ReportRemainsFound(Looter, Victim.Get());
+		// Going through someone else's remains inside a town is theft (the subsystem exempts both sides).
+		Infamy->NoteRemainsTaken(Looter, Victim.Get(), Killer.Get(), GetActorLocation(), StacksTaken);
 	}
 }

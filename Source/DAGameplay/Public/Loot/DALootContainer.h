@@ -104,8 +104,11 @@ private:
 
 	double GetServerNow() const;
 
-	/** Server: tells the law that Looter came upon these remains (an unseen killing may come to light). */
-	void NoteRemainsFound(const ADAPlayerState* Looter) const;
+	/**
+	 * Server: tells the law that Looter came upon these remains (an unseen killing may come to light) and took
+	 * StacksTaken stacks (theft, inside a town).
+	 */
+	void NoteRemainsFound(const ADAPlayerState* Looter, int32 StacksTaken) const;
 
 	/** Authoritative on the server; replicated to clients the container is relevant to. */
 	UPROPERTY(ReplicatedUsing = OnRep_Contents)

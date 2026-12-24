@@ -360,6 +360,17 @@ void UDAInfamySubsystem::ReportHostileHit(const ADAPlayerState* Attacker, const 
 	if (Ledger.NoteHostileHit(AttackerKey, DefenderKey, World->GetTimeSeconds(), Rules))
 	{
 		UE_LOG(LogDAGameplay, Verbose, TEXT("Infamy: %s started a fight with %s"), *AttackerKey.ToString(), *DefenderKey.ToString());
+		// Starting a fight where people live is assault if nobody dies (a kill makes it murder instead).
+		const APawn* DefenderPawn = Defender->GetPawn();
+		const FVector Where = DefenderPawn ? DefenderPawn->GetActorLocation() : FVector::ZeroVector;
+		const FDALawContext Law = GetLawAt(Where);
+		const UDAZoneRiskSubsystem* Zones = UDAZoneRiskSubsystem::Get(this);
+		const EDAZoneRiskTier Zone = Zones ? Zones->GetTierAt(Where) : EDAZoneRiskTier::Safe;
+		const bool bSanctioned = SanctionedKillProvider && SanctionedKillProvider(AttackerKey, DefenderKey, Where);
+		if (DefenderPawn && !bSanctioned && FDAInfamyLedger::IsAssaultHere(Rules, Law, Zone, Ledger.GetTier(DefenderKey, Rules)))
+		{
+			Ledger.MarkFightAsAssault(AttackerKey, DefenderKey, Law, Where);
+		}
 	}
 }
 
@@ -417,6 +428,7 @@ void UDAInfamySubsystem::HandlePlayerDied(const FDAPlayerDeathEvent& Event)
 		}
 	}
 
+	const TArray<EDAJusticeArcHook> HooksBefore = GetArcHooksOf(Report.Killer);
 	const FDAKillResolution Result = Ledger.ResolveKill(Report, Rules, Season, MakeAssociationQuery());
 	if (Result.bSanctionedWar)
 	{
@@ -439,7 +451,9 @@ void UDAInfamySubsystem::HandlePlayerDied(const FDAPlayerDeathEvent& Event)
 		Known.Kind = EDACrimeKind::Murder;
 		Known.Law = Report.Law;
 		Known.Infamy = Result.InfamyGained;
-		OnCrimeKnownNative.Broadcast(Known);
+		Known.OffenderState = Event.Killer.Get();
+		Known.Location = Event.Location;
+		AnnounceKnownCrime(Known, HooksBefore);
 	}
 
 	// Pay the claims (escrow, minted reward, and the forfeit with the first automatic bounty). Anything a wallet
@@ -545,7 +559,20 @@ void UDAInfamySubsystem::TickInfamy()
 
 	TArray<FDABounty> Expired;
 	TArray<FDAPendingCrime> ColdCrimes;
-	Ledger.Expire(Now, Rules, Expired, &ColdCrimes);
+	TArray<FDAInfamyLedger::FAggressionEntry> Assaults;
+	Ledger.Expire(Now, Rules, Expired, &ColdCrimes, &Assaults);
+	for (const FDAInfamyLedger::FAggressionEntry& Fight : Assaults)
+	{
+		// The fight went quiet and nobody died: it was assault.
+		FDACrimeReport Report;
+		Report.Offender = Fight.Aggressor;
+		Report.Victim = Fight.Defender;
+		Report.Kind = EDACrimeKind::Assault;
+		Report.Law = Fight.Law;
+		Report.Time = Now;
+		FillWitnessing(Report, FindOnlinePlayer(Fight.Aggressor), FindOnlinePlayer(Fight.Defender), 0, Fight.Location);
+		ApplyCrime(Report, Fight.Location);
+	}
 	for (const FDABounty& Bounty : Expired)
 	{
 		UE_LOG(LogDAGameplay, Log, TEXT("Bounty %lld on %s expired; refunding %lld coins to %s"), Bounty.BountyId, *Bounty.Target.ToString(),
@@ -644,6 +671,8 @@ bool UDAInfamySubsystem::ApplyCrimeReport(int64 CrimeId, EDACrimeReportSource So
 	{
 		return false;
 	}
+	const FDAPendingCrime* Pending = Ledger.FindPendingCrime(CrimeId);
+	const TArray<EDAJusticeArcHook> HooksBefore = Pending ? GetArcHooksOf(Pending->Killer) : TArray<EDAJusticeArcHook>();
 	FDACrimeReportResult Result;
 	if (!Ledger.ReportCrime(CrimeId, Source, World->GetTimeSeconds(), Rules, Season, Result))
 	{
@@ -662,7 +691,8 @@ bool UDAInfamySubsystem::ApplyCrimeReport(int64 CrimeId, EDACrimeReportSource So
 		Known.Law = Result.Law;
 		Known.Infamy = Result.InfamyGained;
 		Known.Source = Source;
-		OnCrimeKnownNative.Broadcast(Known);
+		Known.OffenderState = FindOnlinePlayer(Result.Killer);
+		AnnounceKnownCrime(Known, HooksBefore);
 	}
 	if (Result.PostedOrRaisedBountyId != 0)
 	{
@@ -933,7 +963,12 @@ EDARedemptionResult UDAInfamySubsystem::StartSentence(ADAPlayerState* Player, ED
 		{
 			UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s began a %s sentence for %s in %s land: %.0f s"), *Key.ToString(),
 				*UEnum::GetValueAsString(Started->Kind), *UEnum::GetValueAsString(Started->Crime), *Land.ToString(), OutSeconds);
-			OnSentenceStartedNative.Broadcast(*Started);
+			FDASentenceNews News;
+			News.Sentence = *Started;
+			News.Player = Player;
+			News.Law = GetLawAtPlayer(Player);
+			News.Location = Player->GetPawn() ? Player->GetPawn()->GetActorLocation() : FVector::ZeroVector;
+			OnSentenceStartedNative.Broadcast(News);
 		}
 		RefreshHindrance(*Player, Key);
 	}
@@ -956,39 +991,57 @@ EDASentenceActivityResult UDAInfamySubsystem::SetSentenceActivity(ADAPlayerState
 	return Result;
 }
 
-FDACrimeResolution UDAInfamySubsystem::RecordCrime(const APlayerState* Offender, const FDAPlayerKey& Victim, EDACrimeKind Kind, float Magnitude,
-	const FVector& Location, EDAKillWitnessing Witnessing)
+void UDAInfamySubsystem::FillWitnessing(FDACrimeReport& Report, const ADAPlayerState* OffenderState, const ADAPlayerState* VictimState,
+	int64 VictimNpcId, const FVector& Location) const
 {
-	const UWorld* World = GetWorld();
-	if (!Offender || !World || !IsServerWorld())
+	if (Report.Law.bInTown)
 	{
-		return FDACrimeResolution();
+		Report.Witnessing = EDAKillWitnessing::Witnessed;
+		// Still let the NPCs see it, so it lives on in memory and rumour, but the law already knows.
 	}
-	FDACrimeReport Report;
-	Report.Offender = FDAPlayerKey::FromPlayerState(Offender);
-	Report.Victim = Victim;
-	Report.Kind = Kind;
-	Report.Magnitude = Magnitude;
-	Report.Law = GetLawAt(Location);
-	Report.Witnessing = Report.Law.bInTown ? EDAKillWitnessing::Witnessed : Witnessing;
-	Report.Time = World->GetTimeSeconds();
+	if (!WitnessProvider || !OffenderState)
+	{
+		return;
+	}
+	FDACrimeWitnessRequest Request;
+	Request.Killer = OffenderState;
+	Request.Victim = VictimState;
+	Request.Kind = Report.Kind;
+	Request.VictimNpcId = VictimNpcId;
+	Request.Location = Location;
+	Request.Law = Report.Law;
+	Request.MinConfidence = Rules.MinRumourConfidence;
+	const FDACrimeWitnessReport Seen = WitnessProvider(Request);
+	if (Seen.bAvailable && !Report.Law.bInTown)
+	{
+		Report.Witnessing = Seen.Believers >= FMath::Max(1, Rules.BelieversToReport) ? EDAKillWitnessing::Witnessed : EDAKillWitnessing::Unwitnessed;
+		Report.WitnessFactId = Seen.FactId;
+		Report.OffenderPersonId = Seen.KillerPersonId;
+	}
+}
+
+FDACrimeResolution UDAInfamySubsystem::ApplyCrime(const FDACrimeReport& Report, const FVector& Location)
+{
+	const TArray<EDAJusticeArcHook> HooksBefore = GetArcHooksOf(Report.Offender);
 	const FDACrimeResolution Result = Ledger.ResolveCrime(Report, Rules, Season, MakeAssociationQuery());
 	if (Result.PendingCrimeId != 0)
 	{
 		UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s committed %s unseen; crime %lld (%.1f infamy) waits for a report"), *Report.Offender.ToString(),
-			*UEnum::GetValueAsString(Kind), Result.PendingCrimeId, Result.PendingInfamy);
+			*UEnum::GetValueAsString(Report.Kind), Result.PendingCrimeId, Result.PendingInfamy);
 	}
 	if (Result.InfamyGained > 0.f)
 	{
 		UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s +%.1f (now %.1f) for %s"), *Report.Offender.ToString(), Result.InfamyGained,
-			Ledger.GetInfamy(Report.Offender), *UEnum::GetValueAsString(Kind));
+			Ledger.GetInfamy(Report.Offender), *UEnum::GetValueAsString(Report.Kind));
 		FDAKnownCrime Known;
 		Known.Offender = Report.Offender;
-		Known.Victim = Victim;
-		Known.Kind = Kind;
+		Known.Victim = Report.Victim;
+		Known.Kind = Report.Kind;
 		Known.Law = Report.Law;
 		Known.Infamy = Result.InfamyGained;
-		OnCrimeKnownNative.Broadcast(Known);
+		Known.OffenderState = FindOnlinePlayer(Report.Offender);
+		Known.Location = Location;
+		AnnounceKnownCrime(Known, HooksBefore);
 	}
 	if (Result.PostedOrRaisedBountyId != 0)
 	{
@@ -1003,6 +1056,85 @@ FDACrimeResolution UDAInfamySubsystem::RecordCrime(const APlayerState* Offender,
 	}
 	RefreshNameplate(Report.Offender);
 	return Result;
+}
+
+FDACrimeResolution UDAInfamySubsystem::RecordCrime(const APlayerState* Offender, const APlayerState* VictimPlayer, int64 VictimNpcId, EDACrimeKind Kind,
+	float Magnitude, const FVector& Location)
+{
+	const UWorld* World = GetWorld();
+	if (!Offender || !World || !IsServerWorld())
+	{
+		return FDACrimeResolution();
+	}
+	FDACrimeReport Report;
+	Report.Offender = FDAPlayerKey::FromPlayerState(Offender);
+	Report.Victim = VictimPlayer ? FDAPlayerKey::FromPlayerState(VictimPlayer) : FDAPlayerKey();
+	Report.Kind = Kind;
+	Report.Magnitude = Magnitude;
+	Report.Law = GetLawAt(Location);
+	Report.Time = World->GetTimeSeconds();
+	FillWitnessing(Report, Cast<ADAPlayerState>(Offender), Cast<ADAPlayerState>(VictimPlayer), VictimNpcId, Location);
+	return ApplyCrime(Report, Location);
+}
+
+void UDAInfamySubsystem::NoteRemainsTaken(const APlayerState* Looter, const APlayerState* Victim, const APlayerState* Killer, const FVector& Location,
+	int32 StacksTaken)
+{
+	if (!Looter || StacksTaken <= 0 || !Rules.Justice.bTheftFromRemainsInTown || !IsServerWorld() || Looter == Victim || Looter == Killer)
+	{
+		return;
+	}
+	if (!GetLawAt(Location).bInTown)
+	{
+		return;
+	}
+	const FDAPlayerKey LooterKey = FDAPlayerKey::FromPlayerState(Looter);
+	const FDAPlayerAssociationQuery Association = MakeAssociationQuery();
+	// The killer's side shares the killer's window; the victim's side is looking after their own.
+	if (Association && ((Killer && Association(LooterKey, FDAPlayerKey::FromPlayerState(Killer)))
+		|| (Victim && Association(LooterKey, FDAPlayerKey::FromPlayerState(Victim)))))
+	{
+		return;
+	}
+	RecordCrime(Looter, Victim, 0, EDACrimeKind::Theft, static_cast<float>(StacksTaken), Location);
+}
+
+TArray<EDAJusticeArcHook> UDAInfamySubsystem::GetArcHooksOf(const FDAPlayerKey& Player) const
+{
+	const FDACriminalHistory* History = Ledger.FindHistory(Player);
+	return History ? History->GetArcHooks(Rules.Justice) : TArray<EDAJusticeArcHook>();
+}
+
+TArray<EDAJusticeArcHook> UDAInfamySubsystem::GetArcHooks(const APlayerState* Player) const
+{
+	return Player ? GetArcHooksOf(FDAPlayerKey::FromPlayerState(Player)) : TArray<EDAJusticeArcHook>();
+}
+
+void UDAInfamySubsystem::AnnounceKnownCrime(const FDAKnownCrime& Known, const TArray<EDAJusticeArcHook>& HooksBefore)
+{
+	OnCrimeKnownNative.Broadcast(Known);
+	AnnounceNewArcHooks(Known.Offender, HooksBefore);
+}
+
+void UDAInfamySubsystem::AnnounceNewArcHooks(const FDAPlayerKey& Player, const TArray<EDAJusticeArcHook>& HooksBefore)
+{
+	const TArray<EDAJusticeArcHook> HooksNow = GetArcHooksOf(Player);
+	const ADAPlayerState* PlayerState = nullptr;
+	bool bLookedUp = false;
+	for (const EDAJusticeArcHook Hook : HooksNow)
+	{
+		if (HooksBefore.Contains(Hook))
+		{
+			continue;
+		}
+		if (!bLookedUp)
+		{
+			PlayerState = FindOnlinePlayer(Player);
+			bLookedUp = true;
+		}
+		UE_LOG(LogDAGameplay, Log, TEXT("Justice: %s opened %s"), *Player.ToString(), *UEnum::GetValueAsString(Hook));
+		OnArcHookOpenedNative.Broadcast(Player, Hook, PlayerState);
+	}
 }
 
 const FDACriminalHistory* UDAInfamySubsystem::GetCriminalHistory(const APlayerState* Player) const
@@ -1037,19 +1169,20 @@ void UDAInfamySubsystem::ServeSentences(const TArray<TPair<ADAPlayerState*, FDAP
 		const EDAInfamyTier Before = Ledger.GetTier(Entry.Value, Rules);
 		bool bEnded = false;
 		FDASentence Served;
+		const TArray<EDAJusticeArcHook> HooksBefore = GetArcHooksOf(Entry.Value);
 		const float Cleared = Ledger.ServeSentence(Entry.Value, Delta, bInPlace, Rules, &bEnded, &Served);
 		if (bEnded)
 		{
 			UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s finished their %s sentence"), *Entry.Value.ToString(), *UEnum::GetValueAsString(Served.Kind));
 			AfterRedemption(Entry.Value, Before, Cleared, TEXT("serving a sentence"));
-			if (const FDACriminalHistory* History = Ledger.FindHistory(Entry.Value))
-			{
-				OnSentenceEndedNative.Broadcast(Served, *History);
-			}
-			else
-			{
-				OnSentenceEndedNative.Broadcast(Served, FDACriminalHistory());
-			}
+			FDASentenceNews News;
+			News.Sentence = Served;
+			News.Player = Entry.Key;
+			News.Law = GetLawAtPlayer(Entry.Key);
+			News.Location = Entry.Key->GetPawn() ? Entry.Key->GetPawn()->GetActorLocation() : FVector::ZeroVector;
+			const FDACriminalHistory* History = Ledger.FindHistory(Entry.Value);
+			OnSentenceEndedNative.Broadcast(News, History ? *History : FDACriminalHistory());
+			AnnounceNewArcHooks(Entry.Value, HooksBefore);
 		}
 		RefreshHindrance(*Entry.Key, Entry.Value);
 	}

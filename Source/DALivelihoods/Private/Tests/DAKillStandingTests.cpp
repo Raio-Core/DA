@@ -63,4 +63,20 @@ bool FDAKillStandingTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDACrimeStandingTest, "DA.Livelihoods.KillStanding.CrimesCostStandingAndTimeWinsSomeBack", DAKillStandingTests::Flags)
+bool FDACrimeStandingTest::RunTest(const FString& Parameters)
+{
+	const FDACrimeStandingRules Rules;
+	const FName CrownFaction(TEXT("Faction_EmberCrown"));
+	TestEqual(TEXT("Theft (3) out of town"), FDACrimeStandingRules::ForCrime(Rules, CrownFaction, 3, false), -3.f, 0.001f);
+	TestEqual(TEXT("Murder (8) in town"), FDACrimeStandingRules::ForCrime(Rules, CrownFaction, 8, true), -12.f, 0.001f);
+	TestEqual(TEXT("Capped"), FDACrimeStandingRules::ForCrime(Rules, CrownFaction, 10, true), -Rules.MaxLossPerCrime, 0.001f);
+	TestEqual(TEXT("No one's land: no one to lose standing with"), FDACrimeStandingRules::ForCrime(Rules, NAME_None, 8, true), 0.f, 0.001f);
+	TestEqual(TEXT("Serving time for murder wins some back"), FDACrimeStandingRules::ForServedSentence(Rules, CrownFaction, 8), 4.f, 0.001f);
+	FDACrimeStandingRules Off;
+	Off.bEnabled = false;
+	TestEqual(TEXT("Off"), FDACrimeStandingRules::ForCrime(Off, CrownFaction, 8, true), 0.f, 0.001f);
+	return true;
+}
+
 #endif

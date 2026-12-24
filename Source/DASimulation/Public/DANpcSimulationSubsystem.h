@@ -4,7 +4,9 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "DANpcJustice.h"
 #include "DANpcMarketEconomy.h"
+#include "Interaction/DAServerInteraction.h"
 #include "DANpcNaming.h"
 #include "DAPlayerPersons.h"
 #include "DANpcSimulation.h"
@@ -14,6 +16,9 @@
 #include "DANpcSimulationSubsystem.generated.h"
 
 class APlayerState;
+class ADAPlayerState;
+class AActor;
+struct FDASentenceNews;
 
 class UDANpcArchetype;
 
@@ -77,6 +82,13 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Memory")
 	int64 ReportIncident(const FDANpcFact& Fact);
+
+	/**
+	 * Server: Player tries to pick Npc's purse at Location (the villager's body). A clean lift moves coins into the
+	 * player's wallet; a noticed one takes nothing and is a theft for the law and the village (FDAPickpocketRules).
+	 * Called from the body's steal interaction; the client only names the body.
+	 */
+	EDAInteractResult TryPickpocket(ADAPlayerState& Player, FDANpcId Npc, const FVector& Location);
 
 	/**
 	 * What the living NPCs whose home is in Region believe about Person: the hook for infamy and bounties.
@@ -183,6 +195,10 @@ private:
 	void LoadArchetypes();
 	/** Server: gives infamy NPC eyes and gossip (who saw a player kill, how far word has spread). */
 	void InstallCrimeWitnesses();
+	/** A sentence began: the village where it happened remembers who was locked up (jail or prison). */
+	void HandleSentenceStarted(const FDASentenceNews& News);
+	/** Any hit: a player hitting a villager is assault (once per cooldown per pair). */
+	void HandleDamageTaken(AActor* Victim, AActor* InstigatorActor, float Damage);
 	/** Adds DANpcArchetypePresets for every preset ID no asset claimed. */
 	void AddPresetArchetypes();
 	FDANpcSimContext MakeContext(const FDAItemCatalog& Catalog, const FDANpcArchetypeSource& ArchetypeSource) const;
@@ -202,6 +218,15 @@ private:
 	bool bRunning = false;
 	/** Player key -> person number, saved as its own world section. */
 	FDAPlayerPersonRegistry PlayerPersons;
+
+	/** Copied from UDASimulationSettings at Initialize. */
+	FDANpcJusticeRules JusticeRules;
+	/** Villager -> world time their hand stays on their purse until (pickpocketing). Not saved. */
+	TMap<int64, double> PurseWaryUntil;
+	/** (Villager, player person) -> world time more hits stop counting as another assault until. Not saved. */
+	TMap<TPair<int64, int64>, double> AssaultCooldowns;
+	FDelegateHandle SentenceStartedHandle;
+	FDelegateHandle DamageHandle;
 
 	/** Copied from UDASimulationSettings at Initialize. */
 	bool bNpcTrading = false;

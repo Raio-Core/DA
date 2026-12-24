@@ -16,8 +16,13 @@
 #include "HAL/IConsoleManager.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "GameFramework/PlayerState.h"
+#include "DAAttributeSet.h"
 #include "DAPlayerState.h"
+#include "Economy/DAWalletComponent.h"
+#include "GameFramework/Pawn.h"
 #include "Infamy/DAInfamySubsystem.h"
+#include "SimulationNpc/DASimulationNpc.h"
+#include "Zones/DAZoneRiskSubsystem.h"
 #include "Market/DAMarketComponent.h"
 #include "Market/DAMarketSubsystem.h"
 #include "Persistence/DAPersistenceSubsystem.h"
@@ -103,6 +108,7 @@ void UDANpcSimulationSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	bNpcTrading = Settings->bNpcTradingEnabled;
 	bNpcFoodSharing = Settings->bNpcFoodSharing;
 	NpcMarketLimits = Settings->NpcMarketLimits;
+	JusticeRules = Settings->Justice;
 	WorldSeed = static_cast<uint64>(Settings->WorldSeed);
 	// World content names all ten factions; Project Settings can still replace any one of them.
 	NamingOverrides = FDANpcNaming::MergeProfiles(FDANpcNaming::LoadDataProfiles(), Settings->NamingProfiles);
@@ -115,8 +121,10 @@ void UDANpcSimulationSubsystem::Deinitialize()
 		if (UDAInfamySubsystem* Infamy = UDAInfamySubsystem::Get(this))
 		{
 			Infamy->SetCrimeWitnessProviders(nullptr, nullptr);
+			Infamy->OnSentenceStartedNative.Remove(SentenceStartedHandle);
 		}
 	}
+	UDAAttributeSet::OnAnyDamageTakenNative.Remove(DamageHandle);
 	bRunning = false;
 	PendingEvents.Reset();
 	Archetypes.Reset();
@@ -199,6 +207,11 @@ void UDANpcSimulationSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 	bRunning = true;
 	InstallCrimeWitnesses();
+	if (UDAInfamySubsystem* Infamy = UDAInfamySubsystem::Get(this))
+	{
+		SentenceStartedHandle = Infamy->OnSentenceStartedNative.AddUObject(this, &UDANpcSimulationSubsystem::HandleSentenceStarted);
+	}
+	DamageHandle = UDAAttributeSet::OnAnyDamageTakenNative.AddUObject(this, &UDANpcSimulationSubsystem::HandleDamageTaken);
 	UE_LOG(LogDASimulation, Log, TEXT("NPC simulation running: %d archetypes, ratio %.2f, step %.0f sim s."),
 		Archetypes.Num(), Clock.GetTimeRatio(), Clock.GetStepSimSeconds());
 }
@@ -773,6 +786,95 @@ void UDANpcSimulationSubsystem::SetTimeRatio(double NewRatio)
 	UE_LOG(LogDASimulation, Log, TEXT("Simulation time ratio set to %.2f."), Clock.GetTimeRatio());
 }
 
+void UDANpcSimulationSubsystem::HandleSentenceStarted(const FDASentenceNews& News)
+{
+	const EDAFactKind Kind = FDANpcJustice::FactKindForSentence(News.Sentence.Kind);
+	if (!bRunning || !JusticeRules.bSentencesAreNews || Kind == EDAFactKind::None || News.Law.Region.IsNone() || !News.Player.IsValid())
+	{
+		return;
+	}
+	// The town that locked them up saw it; gossip carries it from there, bending it as rumour does.
+	FDANpcFact Fact;
+	Fact.Kind = Kind;
+	Fact.Actor = GetPlayerPerson(News.Player.Get());
+	Fact.Region = News.Law.Region;
+	Fact.Location = News.Location;
+	if (const UDAInfamySubsystem* Infamy = UDAInfamySubsystem::Get(this))
+	{
+		Fact.Severity = FMath::Max(1.f, static_cast<float>(Infamy->GetRules().Justice.GetSeverity(News.Sentence.Crime)) / 3.f);
+	}
+	ReportIncident(Fact);
+}
+
+void UDANpcSimulationSubsystem::HandleDamageTaken(AActor* Victim, AActor* InstigatorActor, float Damage)
+{
+	// The hook is shared by every world (PIE runs several): only this world's villagers count.
+	const ADASimulationNpc* Npc = Cast<ADASimulationNpc>(Victim);
+	if (!bRunning || !JusticeRules.bVillagerAssault || !Npc || Npc->GetWorld() != GetWorld() || Damage <= 0.f)
+	{
+		return;
+	}
+	ADAPlayerState* Attacker = UDAZoneRiskSubsystem::ResolvePlayerState(InstigatorActor);
+	const UWorld* World = GetWorld();
+	if (!Attacker || !World || !Npc->GetNpcId().IsValid())
+	{
+		return;
+	}
+	const FDAPersonRef Person = GetPlayerPerson(Attacker);
+	const TPair<int64, int64> Pair(Npc->GetNpcId().Value, Person.Id);
+	const double Now = World->GetTimeSeconds();
+	if (const double* Until = AssaultCooldowns.Find(Pair); Until && Now < *Until)
+	{
+		return;
+	}
+	AssaultCooldowns.Add(Pair, Now + FMath::Max(0.f, JusticeRules.AssaultCooldownSeconds));
+	if (UDAInfamySubsystem* Infamy = UDAInfamySubsystem::Get(this))
+	{
+		Infamy->RecordCrime(Attacker, nullptr, Npc->GetNpcId().Value, EDACrimeKind::Assault, 1.f, Npc->GetActorLocation());
+	}
+}
+
+EDAInteractResult UDANpcSimulationSubsystem::TryPickpocket(ADAPlayerState& Player, FDANpcId Npc, const FVector& Location)
+{
+	const UWorld* World = GetWorld();
+	const FDANpcRecord* Record = bRunning ? Simulation.FindNpc(Npc) : nullptr;
+	UDAWalletComponent* Wallet = Player.GetWalletComponent();
+	if (!World || !Record || !Record->IsAlive() || !Wallet || !JusticeRules.Pickpocket.bEnabled)
+	{
+		return EDAInteractResult::NotAvailable;
+	}
+	const double Now = World->GetTimeSeconds();
+	if (const double* Until = PurseWaryUntil.Find(Npc.Value); Until && Now < *Until)
+	{
+		return EDAInteractResult::NotAvailable;
+	}
+	if (Record->Coins <= 0)
+	{
+		return EDAInteractResult::NotAvailable;
+	}
+	PurseWaryUntil.Add(Npc.Value, Now + FMath::Max(0.f, JusticeRules.Pickpocket.WarySeconds));
+
+	const FDAPickpocketOutcome Outcome = FDANpcJustice::Pickpocket(Record->Coins, FMath::FRand(), JusticeRules.Pickpocket);
+	if (Outcome.bNoticed)
+	{
+		// Caught in the act: the villager (and anyone near) remembers a robbery, and the law hears of it.
+		UE_LOG(LogDASimulation, Log, TEXT("%s was caught picking the pocket of NPC %lld"), *Player.GetPlayerName(), Npc.Value);
+		if (UDAInfamySubsystem* Infamy = UDAInfamySubsystem::Get(this))
+		{
+			Infamy->RecordCrime(&Player, nullptr, Npc.Value, EDACrimeKind::Theft, 1.f, Location);
+		}
+		return EDAInteractResult::CheckFailed;
+	}
+	if (Outcome.Taken <= 0 || !Wallet->AddCoins(Outcome.Taken))
+	{
+		return EDAInteractResult::NoRoom;
+	}
+	// Checked just above that the purse holds this much, so the coins only move, never appear.
+	Simulation.TakeCoins(Npc, Outcome.Taken);
+	UE_LOG(LogDASimulation, Log, TEXT("%s lifted %lld coins from NPC %lld unseen"), *Player.GetPlayerName(), Outcome.Taken, Npc.Value);
+	return EDAInteractResult::Ok;
+}
+
 void UDANpcSimulationSubsystem::InstallCrimeWitnesses()
 {
 	UDAInfamySubsystem* Infamy = UDAInfamySubsystem::Get(this);
@@ -794,20 +896,22 @@ void UDANpcSimulationSubsystem::InstallCrimeWitnesses()
 			Seen.bAvailable = true;
 			const FDAPersonRef Killer = Self->GetPlayerPerson(Request.Killer);
 			Seen.KillerPersonId = Killer.IsPlayer() ? Killer.Id : 0;
-			if (!Killer.IsPlayer() || Request.Law.Region.IsNone())
+			// Each kind of crime is its own story: a theft is remembered as a robbery, a beating as an assault.
+			const EDAFactKind Kind = FDANpcJustice::FactKindFor(Request.Kind);
+			if (!Killer.IsPlayer() || Request.Law.Region.IsNone() || Kind == EDAFactKind::None)
 			{
-				// No one's land: no village to see it or tell of it.
+				// No one's land (no village to see it or tell of it), or nothing NPCs keep a story of.
 				return Seen;
 			}
 			FDANpcFact Fact;
-			Fact.Kind = EDAFactKind::Killed;
+			Fact.Kind = Kind;
 			Fact.Actor = Killer;
-			Fact.Target = Self->GetPlayerPerson(Request.Victim);
+			Fact.Target = Request.Victim ? Self->GetPlayerPerson(Request.Victim)
+				: (Request.VictimNpcId > 0 ? FDAPersonRef::FromNpc(FDANpcId(Request.VictimNpcId)) : FDAPersonRef());
 			Fact.Region = Request.Law.Region;
 			Fact.Location = Request.Location;
 			Seen.FactId = Self->ReportIncident(Fact);
-			Seen.Believers = FDANpcSocialSystem::CountBelieversOfFact(Self->Simulation, Fact.Region, Killer, Seen.FactId, EDAFactKind::Killed,
-				Request.MinConfidence);
+			Seen.Believers = FDANpcSocialSystem::CountBelieversOfFact(Self->Simulation, Fact.Region, Killer, Seen.FactId, Kind, Request.MinConfidence);
 			return Seen;
 		},
 		[WeakThis](const FDAPendingCrime& Crime, float MinConfidence)
@@ -818,6 +922,6 @@ void UDANpcSimulationSubsystem::InstallCrimeWitnesses()
 				return 0;
 			}
 			return FDANpcSocialSystem::CountBelieversOfFact(Self->Simulation, Crime.Law.Region, FDAPersonRef::FromPlayer(Crime.KillerPersonId),
-				Crime.WitnessFactId, EDAFactKind::Killed, MinConfidence);
+				Crime.WitnessFactId, FDANpcJustice::FactKindFor(Crime.Kind), MinConfidence);
 		});
 }

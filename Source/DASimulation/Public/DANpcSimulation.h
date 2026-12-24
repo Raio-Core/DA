@@ -113,6 +113,9 @@ public:
 	 */
 	FDAInventory* GetMutableInventory(FDANpcId Id);
 
+	/** Server only: removes up to Amount coins from a living NPC's purse (a theft). Returns the coins removed. */
+	int64 TakeCoins(FDANpcId Id, int64 Amount);
+
 	/**
 	 * Server-only access to a living NPC's whole record, for the market visit (inventory, coin and next visit time
 	 * change together). Null for unknown or dead NPCs.

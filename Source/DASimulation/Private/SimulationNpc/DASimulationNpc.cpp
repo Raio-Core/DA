@@ -678,6 +678,30 @@ EDAInteractResult ADASimulationNpc::ServerInteract(ADAPlayerState& Player, APawn
 	{
 		return EDAInteractResult::NotAvailable;
 	}
+	// A villager who believes this player is a killer won't talk or trade with them.
+	if (UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this); Sim && Sim->IsSimulationRunning())
+	{
+		const FDANpcRecord* Record = Sim->GetSimulation().FindNpc(NpcId);
+		const FDANpcGreetingTuning& Tuning = GetDefault<UDASimulationSettings>()->Greetings;
+		if (Record && FDANpcGreetingRules::RefusesToTalk(FDANpcGreetingRules::OpinionOf(*Record, Sim->GetPlayerPerson(&Player), Tuning), Tuning))
+		{
+			if (UDAInteractionComponent* Interaction = Player.FindComponentByClass<UDAInteractionComponent>())
+			{
+				Interaction->ServerNotify(FDANpcGreetingRules::GetLine(EDANpcGreeting::Shunning, 0), true);
+			}
+			return EDAInteractResult::NotAvailable;
+		}
+	}
 	OnTalkNative.Broadcast(Player, NpcId);
 	return EDAInteractResult::Ok;
+}
+
+EDAInteractResult ADASimulationNpc::ServerSteal(ADAPlayerState& Player, APawn& Pawn)
+{
+	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	if (bDead || !Sim)
+	{
+		return EDAInteractResult::NotAvailable;
+	}
+	return Sim->TryPickpocket(Player, NpcId, GetActorLocation());
 }

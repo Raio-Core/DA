@@ -96,6 +96,33 @@ FText FDANpcGreetingRules::GetLine(EDANpcGreeting Kind, uint8 Line)
 		};
 		return Lines[Line];
 	}
+	case EDANpcGreeting::Watchful:
+	{
+		const FText Lines[] = {
+			LOCTEXT("Watchful0", "I know you. Hands off my things."),
+			LOCTEXT("Watchful1", "I'm counting my coin while you're here."),
+			LOCTEXT("Watchful2", "Thief. I've got my eye on you."),
+		};
+		return Lines[Line];
+	}
+	case EDANpcGreeting::Released:
+	{
+		const FText Lines[] = {
+			LOCTEXT("Released0", "Out already? Keep your nose clean."),
+			LOCTEXT("Released1", "Did your time, did you? We'll see."),
+			LOCTEXT("Released2", "Back from behind bars. Mind yourself here."),
+		};
+		return Lines[Line];
+	}
+	case EDANpcGreeting::Shunning:
+	{
+		const FText Lines[] = {
+			LOCTEXT("Shunning0", "They turn away. They won't speak to a killer."),
+			LOCTEXT("Shunning1", "Not a word for you. Not after what you did."),
+			LOCTEXT("Shunning2", "Go. I'll have no dealings with a murderer."),
+		};
+		return Lines[Line];
+	}
 	default:
 		return FText::GetEmpty();
 	}

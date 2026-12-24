@@ -184,6 +184,43 @@ Underworld standing (built, it only grows for now) is the thread between prison 
 Tests: `DA.Gameplay.Justice` (rules, crime kinds, jail or prison, activities and the cap, known-for, saving and old
 saves).
 
+## Second slice: crimes in play and the world reacting
+
+**Built** (unbuilt in Unreal, like the first slice):
+
+- **Assault between players:** the first hostile hit starts a fight (as self-defence already tracked). Where hurting
+  someone is a crime (a town, or outside the full-loot wilds, never on an outlaw or in a siege), the fight is marked,
+  and if it goes quiet without a kill (`AggressionExpirySeconds`, 5 minutes) it becomes assault. A kill ends the fight
+  first, so it is murder instead, never both. `FDAJusticeRules::bAssaultEnabled`, `bAssaultInWilds`.
+- **Assault on villagers:** a player's hit on a simulation NPC is assault against that NPC, once per pair every
+  `AssaultCooldownSeconds` (2 minutes). Killing villagers is not a crime yet.
+- **Theft from remains in town:** taking from someone else's remains inside a town is theft, a magnitude per stack.
+  The victim, the killer's window and either side's party or guild are exempt. `bTheftFromRemainsInTown`.
+- **Pickpocketing villagers:** `UDAInteractionComponent::RequestSteal(Target)` (its own input; no key or screen yet).
+  The server checks range and liveness as for any use, then the villager's purse: a clean lift takes a quarter (at most
+  40 coins) into the wallet; 40% of the time they notice, nothing is taken and it is a theft. A villager keeps a hand on
+  their purse for 10 minutes after any try. `FDAPickpocketRules` in DarkAge Simulation settings.
+- **Every crime goes through the witnesses:** the NPC witness source now takes the crime kind, so a theft is
+  remembered and gossiped as a robbery, an assault as an attack, a killing as a killing, against a player or an NPC.
+  Rumour checks for unreported crimes use the same kind.
+- **Sentences are village news:** when someone is locked up, the town that did it remembers (`Jailed` or `Imprisoned`
+  facts) and gossip spreads it.
+- **Greetings by crime type:** villagers who believe the player robbed someone are **Watchful**; who believe an attack,
+  Wary; who believe a killing, **Shunning** (or Fearful when unsafe), and they refuse to talk or trade with a killer
+  unless they think well of the player overall (`bShunKillers`). Someone known to have done time is greeted
+  **Released**. Infamy tiers still apply on top.
+- **Gossip and accusations:** dialogue has stories for being jailed or imprisoned, and remarks to the person
+  themselves ("Out of the cells already?").
+- **Faction standing:** a known crime in a faction's land costs standing by severity (x1.5 in town, at most 15);
+  serving the sentence there wins half the severity back (`FDACrimeStandingRules` in Livelihood settings).
+- **Arc hooks:** `EDAJusticeArcHook` from the history: fence offers (2 thefts or underworld standing), restitution
+  (served for theft), underworld work (standing 5), the victims' families (a killing), bounty-hunter interest (2
+  killings) and ex-prisoner (a prison term). `OnArcHookOpenedNative` announces each newly opened one.
+
+**Later:** the quest generator and NPC offers reading the arc hooks (a fence NPC, restitution quests, family
+vengeance), theft from NPC stalls and farms once they are actors, NPC killings as murder, guards reacting in town, a
+UI for the steal action and the sentence activities.
+
 ## Open design questions
 
 1. **Prison sites.** Where are the prisons, one per faction or shared? Until they exist, prison counts in a town of

@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
 #include "DANpcMarketEconomy.h"
+#include "DANpcJustice.h"
 #include "DANpcMemory.h"
 #include "DANpcNaming.h"
 #include "SimulationNpc/DANpcGlance.h"
@@ -286,6 +287,10 @@ public:
 	/** Bodies greet players passing by, chosen on the server from mood, needs, memories and infamy. */
 	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies|Greetings", meta = (ShowOnlyInnerProperties))
 	FDANpcGreetingTuning Greetings;
+
+	/** Pickpocketing villagers, assaulting them, and sentences as village news. */
+	UPROPERTY(Config, EditAnywhere, Category = "Justice", meta = (ShowOnlyInnerProperties))
+	FDANpcJusticeRules Justice;
 
 	/** The look for an NPC with this ID from DefaultBodyLooks, or null if there are none. */
 	const FDANpcBodyLook* PickDefaultBodyLook(int64 NpcIdValue) const;

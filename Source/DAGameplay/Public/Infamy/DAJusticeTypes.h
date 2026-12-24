@@ -173,6 +173,43 @@ struct DAGAMEPLAY_API FDAJusticeRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Prison")
 	bool bAllowHinderedForPrisonCrimes = false;
 
+	// ---- Crimes in play ----
+
+	/**
+	 * Starting a fight with a player who isn't an outlaw is assault when it ends without a kill (the fight goes quiet
+	 * for the infamy rules' AggressionExpirySeconds). A kill makes it murder instead. Needs self-defence on.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Crimes in play")
+	bool bAssaultEnabled = true;
+
+	/** Off = attacking someone out in the wilds (full-loot zones) is no crime, like killing there; towns always count. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Crimes in play")
+	bool bAssaultInWilds = false;
+
+	/**
+	 * Taking from someone else's remains inside a town is theft (grave robbing where people can see). The victim, the
+	 * killer's window and anyone on the victim's side are exempt. Out of town, remains are fair game as before.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Crimes in play")
+	bool bTheftFromRemainsInTown = true;
+
+	// ---- What a record opens (quest and arc hooks) ----
+
+	/** Known thefts (or underworld standing) at which fences start making offers. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Arcs", meta = (ClampMin = "1", UIMin = "1"))
+	int32 FenceOfferThefts = 2;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Arcs", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float FenceOfferStanding = 2.f;
+
+	/** Underworld standing at which smugglers and gangs offer work. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Arcs", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float UnderworldWorkStanding = 5.f;
+
+	/** Known murders at which bounty hunters take an interest beyond posted bounties. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Arcs", meta = (ClampMin = "1", UIMin = "1"))
+	int32 BountyHunterMurders = 2;
+
 	/** Most of a sentence that activities can take off, 0..1. 0.5 = at least half is always served in full. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Activities", meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
 	float MaxActivityReductionShare = 0.5f;
@@ -192,6 +229,27 @@ struct DAGAMEPLAY_API FDAJusticeRules
 
 	/** False with a reason when the numbers can't work (duplicate or empty activity IDs, negative times). */
 	bool Validate(FString& OutError) const;
+};
+
+/**
+ * Doors a criminal record opens or closes: what quests, NPC offers and arcs can key off. Read with
+ * FDACriminalHistory::GetArcHooks; UDAInfamySubsystem announces each newly opened one.
+ */
+UENUM(BlueprintType)
+enum class EDAJusticeArcHook : uint8
+{
+	/** A known thief: fences will buy what honest shops won't. */
+	FenceOffers UMETA(DisplayName = "Fence offers"),
+	/** Served a jail term for theft or trespass: the wronged can be paid back (restitution). */
+	Restitution UMETA(DisplayName = "Restitution"),
+	/** Enough standing with the underworld: smugglers and gangs offer work. */
+	UnderworldWork UMETA(DisplayName = "Underworld work"),
+	/** A known killer: families of the dead may seek vengeance or blood-price. */
+	VictimsFamilies UMETA(DisplayName = "Victims' families"),
+	/** A repeat killer: bounty hunters take an interest beyond posted bounties. */
+	BountyHunterInterest UMETA(DisplayName = "Bounty hunter interest"),
+	/** Has served prison time: an ex-prisoner's welcome (contacts on the outside, suspicion everywhere). */
+	ExPrisoner UMETA(DisplayName = "Ex-prisoner"),
 };
 
 /**
@@ -222,4 +280,7 @@ struct DAGAMEPLAY_API FDACriminalHistory
 	 * and each counts its severity (one murder outweighs a few thefts). Unknown when there is nothing to know.
 	 */
 	EDACrimeKind GetKnownFor(const FDAJusticeRules& Rules) const;
+
+	/** The arc hooks this record opens now, in enum order. */
+	TArray<EDAJusticeArcHook> GetArcHooks(const FDAJusticeRules& Rules) const;
 };
