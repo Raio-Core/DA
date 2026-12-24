@@ -22,11 +22,13 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDANpcEventSignature, const FDANpcEv
 /** What the simulation cost on the game thread lately. Measured for da.Perf.Budgets and the slow-frame warning only. */
 struct FDANpcSimFrameCost
 {
-	/** Whole simulation frame (steps, food sharing, market visits) of the last frame that ran at least one step. */
+	/** Whole simulation frame (step slices, food sharing, market visits) of the last frame that did simulation work. */
 	double LastFrameMs = 0.0;
-	/** Steps that frame ran (more than one after a hitch). */
+	/** Steps that frame finished (0 while a step is spread over frames, more than one after a hitch). */
 	int32 LastSteps = 0;
-	/** Mean time of one step (needs, actions, gossip), smoothed over recent frames. */
+	/** NPC records that frame ran. With StepSliceFrames above 1 this is about 1/N of all records. */
+	int32 LastFrameNpcs = 0;
+	/** Mean time of one whole step (needs, actions, gossip), added up over its slices and smoothed over recent steps. */
 	double AverageStepMs = 0.0;
 	/** Frames since the server started whose simulation work went past UDAServerBudgetSettings::NpcSimFrameWarnMs. */
 	int32 FramesOverBudget = 0;
@@ -241,7 +243,23 @@ private:
 	/** Real time (FPlatformTime::Seconds) of the last slow-frame warning, so a slow server logs once a minute, not every step. */
 	double LastSlowFrameWarnSeconds = -1.0e9;
 	/** Measures the frame and warns when it is over budget. Changes nothing in the simulation. */
-	void RecordFrameCost(double FrameStartSeconds, double StepsSeconds, int32 Steps);
+	void RecordFrameCost(double FrameStartSeconds, double CompletedStepsSeconds, int32 Steps, int32 NpcsRun);
+
+	/** Steps the clock has handed out that have not begun yet. Capped at MaxStepsPerFrame, as the clock caps a hitch. */
+	int32 PendingSteps = 0;
+	/** Copied from UDASimulationSettings at Initialize. */
+	int32 StepSliceFrames = 1;
+	/** Events of the step in progress, kept until the step finishes so memories and gossip see the whole step at once. */
+	TArray<FDANpcEvent> StepEvents;
+	/** Real seconds spent so far on the step in progress, across its slices. */
+	double InProgressStepSeconds = 0.0;
+
+	/** Records to run this frame: all of them when StepSliceFrames is 1, otherwise about 1/StepSliceFrames of them. */
+	int32 GetSliceBudget() const;
+	/** After the last slice of a step: memories and gossip for the step, then its events join this frame's broadcast. */
+	void CompleteStep();
+	/** Runs the rest of a step in progress now, so a save never holds a half-stepped world. Server only. */
+	void FinishStepInProgress();
 
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UDANpcArchetype>> Archetypes;

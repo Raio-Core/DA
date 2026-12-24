@@ -14,8 +14,10 @@
 #include "DANpcSharing.h"
 #include "DANpcSimTestData.h"
 #include "DANpcSocial.h"
+#include "DASimulationSettings.h"
 #include "HAL/PlatformTime.h"
 #include "Performance/DAServerBudgetSettings.h"
+#include "Templates/Function.h"
 
 namespace DAServerPerfTests
 {
@@ -106,6 +108,44 @@ namespace DAServerPerfTests
 			FDANpcSharing::ShareFood(Data, Data, Sim);
 		}
 
+		/**
+		 * The same server step spread over slices of SliceSize records, as UDANpcSimulationSubsystem runs it when
+		 * StepSliceFrames is above 1: memories, gossip and sharing wait until the last slice. Optionally times each slice,
+		 * and calls AfterSlice(slice number) after each one, as other server code may run between frames.
+		 */
+		void RunSlicedServerStep(int32 SliceSize, TArray<double>* OutSliceMs = nullptr, TFunctionRef<void(int32)> AfterSlice = [](int32) {})
+		{
+			Events.Reset();
+			if (!Sim.BeginStep(DANpcSimulationTests::Step))
+			{
+				return;
+			}
+			for (int32 SliceNumber = 0; Sim.IsStepInProgress(); ++SliceNumber)
+			{
+				const double SliceStart = FPlatformTime::Seconds();
+				Sim.ContinueStep(SimContext, SliceSize, &Events);
+				if (OutSliceMs)
+				{
+					OutSliceMs->Add((FPlatformTime::Seconds() - SliceStart) * 1000.0);
+				}
+				AfterSlice(SliceNumber);
+			}
+			Social.HandleEvents(Sim, Rules, Events);
+			Social.Advance(Sim, Rules, DANpcSimulationTests::Step);
+			FDANpcSharing::ShareFood(Data, Data, Sim);
+		}
+
+		/** A newcomer to the first village, as a birth or an admin spawn would add one. */
+		FDANpcId AddNewcomer(int32 Number)
+		{
+			FDANpcSpawnParams Params = DANpcSimulationTests::BakerParams({ FDAItemAmount(DANpcSimulationTests::Flour, 3) });
+			Params.HomeRegion = MakeVillageRegion(0);
+			Params.DisplayName = FString::Printf(TEXT("Newcomer %d"), Number);
+			const FDANpcId Id = Sim.AddNpc(SimContext, Params);
+			Ids.Add(Id);
+			return Id;
+		}
+
 		/** A death in every village, as a raid or a hunt would cause: grief and a fact for the relatives. */
 		void KillOnePerVillage(int32 Offset)
 		{
@@ -128,6 +168,102 @@ namespace DAServerPerfTests
 		const int32 At = FMath::Clamp(FMath::CeilToInt32(Share * SortedMs.Num()) - 1, 0, SortedMs.Num() - 1);
 		return SortedMs[At];
 	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDASlicedStepMatchesTest, "DA.Perf.SlicedStepMatchesWholeStep", DAServerPerfTests::PerfFlags)
+bool FDASlicedStepMatchesTest::RunTest(const FString& Parameters)
+{
+	// No timing: spreading a step over frames must give exactly the world a whole step gives, or slicing changed gameplay.
+	// Odd slice sizes on purpose, so slices end mid-family and mid-village.
+	constexpr int32 SameNpcs = 400;
+	constexpr int32 SameSteps = 90;
+	DAServerPerfTests::FPerfWorld Whole(SameNpcs);
+	DAServerPerfTests::FPerfWorld Sliced(SameNpcs);
+	int32 Newcomers = 0;
+	for (int32 StepNumber = 0; StepNumber < SameSteps; ++StepNumber)
+	{
+		if (StepNumber == 30 || StepNumber == 60)
+		{
+			Whole.KillOnePerVillage(StepNumber / 30);
+			Sliced.KillOnePerVillage(StepNumber / 30);
+		}
+		if (StepNumber == 45)
+		{
+			// A newcomer arrives during the step: after all its records in one world, after the first slice of 37 in the
+			// other. Either way the newcomer is not stepped until the next step.
+			const auto AddAfterFirstSlice = [&Newcomers](DAServerPerfTests::FPerfWorld& Target, int32 SliceNumber)
+			{
+				if (SliceNumber == 0)
+				{
+					Target.AddNewcomer(Newcomers);
+				}
+			};
+			Whole.RunSlicedServerStep(MAX_int32, nullptr, [&Whole, &AddAfterFirstSlice](int32 SliceNumber) { AddAfterFirstSlice(Whole, SliceNumber); });
+			Sliced.RunSlicedServerStep(37, nullptr, [&Sliced, &AddAfterFirstSlice](int32 SliceNumber) { AddAfterFirstSlice(Sliced, SliceNumber); });
+			++Newcomers;
+			continue;
+		}
+		Whole.RunServerStep();
+		Sliced.RunSlicedServerStep(StepNumber % 2 == 0 ? 37 : 113);
+	}
+
+	TestEqual(TEXT("Same sim time"), Sliced.Sim.GetSimTimeSeconds(), Whole.Sim.GetSimTimeSeconds());
+	if (!TestEqual(TEXT("Same number of records"), Sliced.Sim.GetNpcs().Num(), Whole.Sim.GetNpcs().Num()))
+	{
+		return false;
+	}
+	int32 Different = 0;
+	for (int32 RecordIndex = 0; RecordIndex < Whole.Sim.GetNpcs().Num(); ++RecordIndex)
+	{
+		Different += DANpcSimulationTests::SameRecord(Whole.Sim.GetNpcs()[RecordIndex], Sliced.Sim.GetNpcs()[RecordIndex]) ? 0 : 1;
+	}
+	TestEqual(TEXT("Every record is the same, needs, inventory, actions, deaths, family and memories"), Different, 0);
+	TestEqual(TEXT("Same number alive"), Sliced.Sim.NumAlive(), Whole.Sim.NumAlive());
+	TestFalse(TEXT("No step is left half done"), Sliced.Sim.IsStepInProgress());
+
+	// A whole Step() on top of a half-done sliced one finishes the sliced one first, so steps never overlap.
+	DAServerPerfTests::FPerfWorld Overlap(120);
+	DAServerPerfTests::FPerfWorld TwoWhole(120);
+	TestTrue(TEXT("A sliced step begins"), Overlap.Sim.BeginStep(DANpcSimulationTests::Step));
+	TestFalse(TEXT("A second step cannot begin while one is in progress"), Overlap.Sim.BeginStep(DANpcSimulationTests::Step));
+	TestEqual(TEXT("A slice runs the records asked for"), Overlap.Sim.ContinueStep(Overlap.SimContext, 50), 50);
+	TestEqual(TEXT("The rest are still queued"), Overlap.Sim.GetStepRecordsLeft(), 70);
+	Overlap.Sim.Step(Overlap.SimContext, DANpcSimulationTests::Step);
+	TwoWhole.Sim.Step(TwoWhole.SimContext, DANpcSimulationTests::Step);
+	TwoWhole.Sim.Step(TwoWhole.SimContext, DANpcSimulationTests::Step);
+	bool bSameAfterOverlap = Overlap.Sim.GetSimTimeSeconds() == TwoWhole.Sim.GetSimTimeSeconds();
+	for (int32 RecordIndex = 0; bSameAfterOverlap && RecordIndex < TwoWhole.Sim.GetNpcs().Num(); ++RecordIndex)
+	{
+		bSameAfterOverlap = DANpcSimulationTests::SameRecord(TwoWhole.Sim.GetNpcs()[RecordIndex], Overlap.Sim.GetNpcs()[RecordIndex]);
+	}
+	TestTrue(TEXT("Half a sliced step then a whole step is two whole steps"), bSameAfterOverlap);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAPlayerStateNetRateTest, "DA.Perf.PlayerStateNetRate", DAServerPerfTests::PerfFlags)
+bool FDAPlayerStateNetRateTest::RunTest(const FString& Parameters)
+{
+	// The rule UDAPlayerNetRateSubsystem applies, on a copy of the settings so the test does not depend on the project's.
+	UDAServerBudgetSettings* Rules = NewObject<UDAServerBudgetSettings>(GetTransientPackage());
+	Rules->bAdaptPlayerStateRate = true;
+	Rules->PlayerStateActiveRate = 30.f;
+	Rules->PlayerStateIdleRate = 10.f;
+	Rules->PlayerStateIdleAfterSeconds = 5.f;
+	TestEqual(TEXT("Just active: active rate"), Rules->GetPlayerStateNetRate(0.0), 30.f);
+	TestEqual(TEXT("Quiet but not long enough: still active"), Rules->GetPlayerStateNetRate(4.9), 30.f);
+	TestEqual(TEXT("Quiet long enough: idle rate"), Rules->GetPlayerStateNetRate(5.0), 10.f);
+	Rules->PlayerStateIdleRate = 60.f;
+	TestEqual(TEXT("Idle never sends more often than active"), Rules->GetPlayerStateNetRate(60.0), 30.f);
+	Rules->PlayerStateIdleRate = 0.f;
+	TestEqual(TEXT("Idle still sends at least once a second"), Rules->GetPlayerStateNetRate(60.0), 1.f);
+	Rules->bAdaptPlayerStateRate = false;
+	TestEqual(TEXT("Switched off: always the active rate"), Rules->GetPlayerStateNetRate(600.0), 30.f);
+
+	const UDAServerBudgetSettings* Shipped = GetDefault<UDAServerBudgetSettings>();
+	TestTrue(TEXT("Shipped active rate is at least the 30 Hz server tick, so active players are sent every frame as before"),
+		Shipped->PlayerStateActiveRate >= static_cast<float>(Shipped->ServerTickRate));
+	TestTrue(TEXT("Shipped idle rate is below the active rate"), Shipped->PlayerStateIdleRate < Shipped->PlayerStateActiveRate);
+	return true;
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAServerBudgetsConsistentTest, "DA.Perf.BudgetsAreConsistent", DAServerPerfTests::PerfFlags)
@@ -209,6 +345,61 @@ bool FDAServerSimBudgetTest::RunTest(const FString& Parameters)
 
 	TestTrue(TEXT("Most NPCs are still alive, so the run timed a working world, not a graveyard"), Alive >= NpcCount * 9 / 10);
 	TestTrue(*FString::Printf(TEXT("Mean NPC step %.3f ms is within %.3f ms (budget x slack)"), MeanMs, AllowedMs), MeanMs <= AllowedMs);
+	return true;
+#endif
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDASlicedStepBudgetTest, "DA.Perf.SlicedStepSpreadsWork", DAServerPerfTests::PerfFlags)
+bool FDASlicedStepBudgetTest::RunTest(const FString& Parameters)
+{
+	const UDAServerBudgetSettings* Budgets = GetDefault<UDAServerBudgetSettings>();
+	if (!Budgets->ShouldRunPerfTests())
+	{
+		AddInfo(TEXT("Skipped: perf tests are off (-DANoPerfTests or Project Settings > DarkAge Server Budgets)."));
+		return true;
+	}
+#if UE_BUILD_DEBUG
+	AddInfo(TEXT("Skipped: Debug build, timings would mean nothing. Run it in Development."));
+	return true;
+#else
+	// The server's own split: StepSliceFrames from Project Settings > DarkAge Simulation.
+	const int32 SliceFrames = FMath::Clamp(GetDefault<UDASimulationSettings>()->StepSliceFrames, 1, 60);
+	const int32 NpcCount = FMath::Max(10, Budgets->PerfTestNpcs);
+	const int32 TimedSteps = FMath::Max(10, Budgets->PerfTestSteps / 2);
+	const int32 SliceSize = SliceFrames <= 1 ? NpcCount : FMath::Max(1, FMath::DivideAndRoundUp(NpcCount, SliceFrames));
+
+	DAServerPerfTests::FPerfWorld World(NpcCount);
+	for (int32 Warm = 0; Warm < 10; ++Warm)
+	{
+		World.RunSlicedServerStep(SliceSize);
+	}
+	TArray<double> SliceMs;
+	SliceMs.Reserve(TimedSteps * (SliceFrames + 1));
+	for (int32 Timed = 0; Timed < TimedSteps; ++Timed)
+	{
+		World.RunSlicedServerStep(SliceSize, &SliceMs);
+	}
+
+	double TotalMs = 0.0;
+	for (const double Ms : SliceMs)
+	{
+		TotalMs += Ms;
+	}
+	const double MeanSliceMs = SliceMs.IsEmpty() ? 0.0 : TotalMs / SliceMs.Num();
+	SliceMs.Sort();
+	const double P95SliceMs = DAServerPerfTests::Percentile(SliceMs, 0.95);
+	const double SlicesPerStep = static_cast<double>(SliceMs.Num()) / TimedSteps;
+	const double StepBudgetMs = Budgets->GetNpcSimStepBudgetMs(NpcCount);
+	const double SliceBudgetMs = StepBudgetMs / FMath::Max(1, SliceFrames);
+	const double AllowedMs = SliceBudgetMs * FMath::Max(1.f, Budgets->PerfTestSlack);
+
+	AddInfo(FString::Printf(TEXT("%d NPCs, step spread over %d frames (%d records a frame): %.1f slices per step."),
+		NpcCount, SliceFrames, SliceSize, SlicesPerStep));
+	AddInfo(FString::Printf(TEXT("Slice: mean %.3f ms, p95 %.3f ms, worst %.3f ms. Budget %.3f ms (step budget %.3f ms / %d), allowed %.3f ms."),
+		MeanSliceMs, P95SliceMs, SliceMs.IsEmpty() ? 0.0 : SliceMs.Last(), SliceBudgetMs, StepBudgetMs, SliceFrames, AllowedMs));
+
+	TestTrue(*FString::Printf(TEXT("A step takes at most %d frames (%.1f)"), SliceFrames, SlicesPerStep), SlicesPerStep <= SliceFrames + 0.001);
+	TestTrue(*FString::Printf(TEXT("Mean slice %.3f ms is within %.3f ms (budget x slack)"), MeanSliceMs, AllowedMs), MeanSliceMs <= AllowedMs);
 	return true;
 #endif
 }

@@ -106,6 +106,7 @@ void UDANpcSimulationSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 	const UDASimulationSettings* Settings = GetDefault<UDASimulationSettings>();
 	Clock.Configure(Settings->TimeRatio, Settings->StepSimSeconds, Settings->MaxStepsPerFrame);
+	StepSliceFrames = FMath::Clamp(Settings->StepSliceFrames, 1, 60);
 	SocialRules = Settings->Social;
 	bNpcTrading = Settings->bNpcTradingEnabled;
 	bNpcFoodSharing = Settings->bNpcFoodSharing;
@@ -119,6 +120,7 @@ void UDANpcSimulationSubsystem::Deinitialize()
 {
 	bRunning = false;
 	PendingEvents.Reset();
+	StepEvents.Reset();
 	Archetypes.Reset();
 	RegionTrade.Reset();
 	Super::Deinitialize();
@@ -146,8 +148,14 @@ void UDANpcSimulationSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		Persistence->RegisterWorldSection(DANpcPersistence::SectionId, DANpcPersistence::SectionVersion,
 			[WeakThis](TArray<uint8>& OutData)
 			{
-				const UDANpcSimulationSubsystem* Self = WeakThis.Get();
-				return Self && Self->ExportSaved(OutData);
+				UDANpcSimulationSubsystem* Self = WeakThis.Get();
+				if (!Self)
+				{
+					return false;
+				}
+				// A save never holds a half-stepped world: run the rest of a sliced step first.
+				Self->FinishStepInProgress();
+				return Self->ExportSaved(OutData);
 			},
 			[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
 			{
@@ -283,8 +291,9 @@ void UDANpcSimulationSubsystem::Tick(float DeltaTime)
 		return;
 	}
 
-	const int32 Steps = Clock.Advance(DeltaTime);
-	if (Steps <= 0)
+	// A hitch's backlog past MaxStepsPerFrame is dropped, not queued, as the clock alone did before steps were sliced.
+	PendingSteps = FMath::Min(PendingSteps + Clock.Advance(DeltaTime), FMath::Max(1, Clock.GetMaxStepsPerAdvance()));
+	if (PendingSteps <= 0 && !Simulation.IsStepInProgress())
 	{
 		return;
 	}
@@ -293,32 +302,57 @@ void UDANpcSimulationSubsystem::Tick(float DeltaTime)
 	const double FrameStartSeconds = FPlatformTime::Seconds();
 	const DANpcSimulationSubsystemPrivate::FSubsystemArchetypes ArchetypeSource(*this);
 	const FDANpcSimContext Context = MakeContext(*Catalog, ArchetypeSource);
-	for (int32 Step = 0; Step < Steps; ++Step)
+	// Spread each step over StepSliceFrames frames: run this frame's share of records, starting the next pending step
+	// when one finishes. Each NPC's step reads only its own record, so the split never changes the result.
+	int32 Budget = GetSliceBudget();
+	int32 StepsDone = 0;
+	int32 NpcsRun = 0;
+	double CompletedStepsSeconds = 0.0;
+	while (Budget > 0)
 	{
-		const int32 FirstEvent = PendingEvents.Num();
+		if (!Simulation.IsStepInProgress())
+		{
+			if (PendingSteps <= 0 || !Simulation.BeginStep(Clock.GetStepSimSeconds()))
+			{
+				break;
+			}
+			--PendingSteps;
+			InProgressStepSeconds = 0.0;
+		}
+		const double SliceStart = FPlatformTime::Seconds();
+		int32 Ran = 0;
 		{
 			DA_SERVER_SCOPE(STAT_DANpcSimSteps, NpcSimSteps);
-			Simulation.Step(Context, Clock.GetStepSimSeconds(), &PendingEvents);
+			Ran = Simulation.ContinueStep(Context, Budget, &StepEvents);
 		}
-		// Deaths become memories in the same step; gossip runs on its own, slower clock.
-		DA_SERVER_SCOPE(STAT_DANpcSimSocial, NpcSimSocial);
-		Social.HandleEvents(Simulation, SocialRules, PendingEvents, FirstEvent);
-		Social.Advance(Simulation, SocialRules, Clock.GetStepSimSeconds());
+		Budget -= Ran;
+		NpcsRun += Ran;
+		if (!Simulation.IsStepInProgress())
+		{
+			CompleteStep();
+			++StepsDone;
+			InProgressStepSeconds += FPlatformTime::Seconds() - SliceStart;
+			CompletedStepsSeconds += InProgressStepSeconds;
+			InProgressStepSeconds = 0.0;
+		}
+		else
+		{
+			InProgressStepSeconds += FPlatformTime::Seconds() - SliceStart;
+		}
 	}
-	const double StepsSeconds = FPlatformTime::Seconds() - FrameStartSeconds;
-	// Once per frame is often enough: a hungry NPC has hours before its hunger runs out.
-	if (bNpcFoodSharing)
+	// Once per frame that finished a step is often enough: a hungry NPC has hours before its hunger runs out.
+	if (StepsDone > 0 && bNpcFoodSharing)
 	{
 		DA_SERVER_SCOPE(STAT_DANpcSimSharing, NpcSimSharing);
 		FDANpcSharing::ShareFood(*Catalog, ArchetypeSource, Simulation);
 	}
 
-	if (bNpcTrading)
+	if (StepsDone > 0 && bNpcTrading)
 	{
 		DA_SERVER_SCOPE(STAT_DANpcSimMarket, NpcSimMarket);
 		RunMarketVisits(*Catalog, ArchetypeSource);
 	}
-	RecordFrameCost(FrameStartSeconds, StepsSeconds, Steps);
+	RecordFrameCost(FrameStartSeconds, CompletedStepsSeconds, StepsDone, NpcsRun);
 
 	if (OnNpcEvent.IsBound())
 	{
@@ -334,14 +368,51 @@ void UDANpcSimulationSubsystem::Tick(float DeltaTime)
 	PendingEvents.Reset();
 }
 
-void UDANpcSimulationSubsystem::RecordFrameCost(double FrameStartSeconds, double StepsSeconds, int32 Steps)
+int32 UDANpcSimulationSubsystem::GetSliceBudget() const
+{
+	if (StepSliceFrames <= 1)
+	{
+		return MAX_int32;
+	}
+	// At least one record, so a tiny world still moves; ceil so N frames always cover a whole step.
+	return FMath::Max(1, FMath::DivideAndRoundUp(Simulation.NumNpcs(), StepSliceFrames));
+}
+
+void UDANpcSimulationSubsystem::CompleteStep()
+{
+	// Deaths become memories in the same step; gossip runs on its own, slower clock.
+	DA_SERVER_SCOPE(STAT_DANpcSimSocial, NpcSimSocial);
+	Social.HandleEvents(Simulation, SocialRules, StepEvents);
+	Social.Advance(Simulation, SocialRules, Clock.GetStepSimSeconds());
+	PendingEvents.Append(MoveTemp(StepEvents));
+	StepEvents.Reset();
+}
+
+void UDANpcSimulationSubsystem::FinishStepInProgress()
+{
+	const UDAItemCatalogSubsystem* Catalog = bRunning && Simulation.IsStepInProgress() ? UDAItemCatalogSubsystem::Get(this) : nullptr;
+	if (!Catalog)
+	{
+		return;
+	}
+	const DANpcSimulationSubsystemPrivate::FSubsystemArchetypes ArchetypeSource(*this);
+	Simulation.ContinueStep(MakeContext(*Catalog, ArchetypeSource), MAX_int32, &StepEvents);
+	CompleteStep();
+	InProgressStepSeconds = 0.0;
+}
+
+void UDANpcSimulationSubsystem::RecordFrameCost(double FrameStartSeconds, double CompletedStepsSeconds, int32 Steps, int32 NpcsRun)
 {
 	const double NowSeconds = FPlatformTime::Seconds();
 	FrameCost.LastFrameMs = (NowSeconds - FrameStartSeconds) * 1000.0;
 	FrameCost.LastSteps = Steps;
-	const double StepMs = Steps > 0 ? StepsSeconds * 1000.0 / Steps : 0.0;
-	// Smoothed over roughly the last ten frames that stepped (two and a half real minutes at 4:1).
-	FrameCost.AverageStepMs = FrameCost.AverageStepMs > 0.0 ? FMath::Lerp(FrameCost.AverageStepMs, StepMs, 0.1) : StepMs;
+	FrameCost.LastFrameNpcs = NpcsRun;
+	const double StepMs = Steps > 0 ? CompletedStepsSeconds * 1000.0 / Steps : 0.0;
+	if (Steps > 0)
+	{
+		// Smoothed over roughly the last ten steps (two and a half real minutes at 4:1).
+		FrameCost.AverageStepMs = FrameCost.AverageStepMs > 0.0 ? FMath::Lerp(FrameCost.AverageStepMs, StepMs, 0.1) : StepMs;
+	}
 
 	const UDAServerBudgetSettings* Budgets = GetDefault<UDAServerBudgetSettings>();
 	if (FrameCost.LastFrameMs <= Budgets->NpcSimFrameWarnMs)
@@ -354,8 +425,8 @@ void UDANpcSimulationSubsystem::RecordFrameCost(double FrameStartSeconds, double
 		LastSlowFrameWarnSeconds = NowSeconds;
 		const int32 Alive = Simulation.NumAlive();
 		UE_LOG(LogDASimulation, Warning,
-			TEXT("NPC simulation frame took %.2f ms (budget %.2f ms): %d step(s) of %.2f ms for %d living NPCs (budget %.2f ms per step). %d slow frame(s) so far. See Docs/TDD/27."),
-			FrameCost.LastFrameMs, Budgets->NpcSimFrameWarnMs, Steps, StepMs, Alive, Budgets->GetNpcSimStepBudgetMs(Alive),
+			TEXT("NPC simulation frame took %.2f ms (budget %.2f ms): %d records run, %d step(s) finished, a step averages %.2f ms for %d living NPCs (budget %.2f ms per step). %d slow frame(s) so far. See Docs/TDD/27."),
+			FrameCost.LastFrameMs, Budgets->NpcSimFrameWarnMs, NpcsRun, Steps, FrameCost.AverageStepMs, Alive, Budgets->GetNpcSimStepBudgetMs(Alive),
 			FrameCost.FramesOverBudget);
 	}
 }
@@ -708,8 +779,8 @@ namespace DANpcSimulationSubsystemPrivate
 		}
 		const FDANpcSimFrameCost& Cost = Sim->GetFrameCost();
 		const int32 Alive = Sim->NumAliveNpcs();
-		UE_LOG(LogDASimulation, Display, TEXT("  Now: %d living NPCs; step %.2f ms on average (budget %.2f ms); last sim frame %.2f ms over %d step(s); %d slow frame(s)."),
-			Alive, Cost.AverageStepMs, Budgets->GetNpcSimStepBudgetMs(Alive), Cost.LastFrameMs, Cost.LastSteps, Cost.FramesOverBudget);
+		UE_LOG(LogDASimulation, Display, TEXT("  Now: %d living NPCs; step %.2f ms on average (budget %.2f ms); last sim frame %.2f ms, %d records, %d step(s) finished; %d slow frame(s)."),
+			Alive, Cost.AverageStepMs, Budgets->GetNpcSimStepBudgetMs(Alive), Cost.LastFrameMs, Cost.LastFrameNpcs, Cost.LastSteps, Cost.FramesOverBudget);
 		UE_LOG(LogDASimulation, Display, TEXT("  Per-system times: stat DAServer. Recording: csvprofile start / stop, or Unreal Insights (Docs/TDD/27)."));
 	}
 
@@ -815,6 +886,9 @@ bool UDANpcSimulationSubsystem::ImportSaved(uint32 SavedVersion, const TArray<ui
 	{
 		return false;
 	}
+	// The saved world was whole (saves finish any sliced step first), so nothing half-done carries over.
+	StepEvents.Reset();
+	InProgressStepSeconds = 0.0;
 	Social.RestoreClocks(State.NextFactId, State.PendingGossipSeconds, State.GossipTicks, State.LastSpeakerId);
 	UE_LOG(LogDASimulation, Log, TEXT("NPC simulation: restored %d NPCs from the save"), Simulation.NumNpcs());
 	return true;
