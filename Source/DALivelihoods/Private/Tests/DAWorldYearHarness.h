@@ -87,6 +87,8 @@ namespace DAWorldYear
 		/** ADASettlement's defaults. */
 		float FieldsPerResident = 2.f;
 		int32 HomesPerHenRun = 2;
+		/** Each settlement gets the iron seam and woodlot ADASettlement plans (FDASettlementPlanner::PlanWorkings). */
+		bool bPlanWorkings = true;
 		/** Neighbours share food after every step (FDANpcSharing), as UDASimulationSettings::bNpcFoodSharing does. */
 		bool bFoodSharing = true;
 		/** Daily routines as shipped. Off here so the older runs keep their baseline; the server has them on. */
@@ -128,6 +130,11 @@ namespace DAWorldYear
 		int32 PensEmpty = 0;
 		/** Where the empty pens are: "Region_x 7, Region_y 2". Names the settlements when the check fails. */
 		FString PensEmptyWhere;
+		/** Ore and logs NPCs brought out of the village workings this season. */
+		int64 OreWorked = 0;
+		int64 LogsWorked = 0;
+		/** Pickaxes and axes field hands wore out at the workings this season (they buy new ones from the smith). */
+		int64 ToolsWorn = 0;
 		/** Tools (pickaxes, axes) and weapons crafted this season. */
 		int64 ToolsMade = 0;
 		int64 WeaponsMade = 0;
@@ -160,7 +167,7 @@ namespace DAWorldYear
 		int32 StarvationDeaths = 0;
 		/** Every coin is in a purse, an escrow, a claim, or was taken as a fee or tax, all year. */
 		bool bCoinConserved = true;
-		/** Items change only by crafting and eating in NPC steps, and never in market visits. */
+		/** Items change only by crafting and eating in NPC steps and by farm work, and never in market visits. */
 		bool bItemsConserved = true;
 		FString ConservationError;
 		/** Hash of every NPC record at the end, for determinism checks. */

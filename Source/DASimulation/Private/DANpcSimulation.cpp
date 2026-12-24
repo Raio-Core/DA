@@ -355,6 +355,18 @@ void FDANpcSimulation::ChooseAction(const FDANpcSimContext& Context, FDANpcRecor
 		{
 			continue;
 		}
+		if (Archetype.StopWorkAtHeld > 0 && !Recipe->Outputs.IsEmpty())
+		{
+			bool bStocked = true;
+			for (const FDAItemAmount& Made : Recipe->Outputs)
+			{
+				bStocked &= Npc.Inventory.CountItem(Made.GetItemId()) >= Archetype.StopWorkAtHeld;
+			}
+			if (bStocked)
+			{
+				continue; // enough of it unsold already
+			}
+		}
 		Npc.Action = EDANpcAction::Working;
 		Npc.CurrentRecipeId = RecipeAssetId.PrimaryAssetName;
 		Npc.ActionRemainingSeconds = CraftDurationSimSeconds(Context, Archetype, *Recipe);

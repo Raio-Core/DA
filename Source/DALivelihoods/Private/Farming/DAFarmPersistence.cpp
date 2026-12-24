@@ -35,6 +35,17 @@ namespace DAFarmPersistencePrivate
 
 void DAFarmPersistence::Write(const TArray<FDAFarmPlot>& Plots, const TArray<FDAAnimalPen>& Pens, TArray<uint8>& OutData)
 {
+	Write(Plots, Pens, TArray<FDAFarmWorker>(), OutData);
+}
+
+bool DAFarmPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, TArray<FDAFarmPlot>& OutPlots, TArray<FDAAnimalPen>& OutPens, FString& OutError)
+{
+	TArray<FDAFarmWorker> Workers;
+	return Read(SavedVersion, Data, OutPlots, OutPens, Workers, OutError);
+}
+
+void DAFarmPersistence::Write(const TArray<FDAFarmPlot>& Plots, const TArray<FDAAnimalPen>& Pens, const TArray<FDAFarmWorker>& Workers, TArray<uint8>& OutData)
+{
 	using namespace DAFarmPersistencePrivate;
 	FDASaveWriter W;
 	W.WriteI32(Plots.Num());
@@ -52,6 +63,7 @@ void DAFarmPersistence::Write(const TArray<FDAFarmPlot>& Plots, const TArray<FDA
 		W.WriteFloat(P.CareSum);
 		W.WriteFloat(P.CareSamples);
 		W.WriteFloat(P.RipeHours);
+		W.WriteFloat(P.Richness);
 	}
 	W.WriteI32(Pens.Num());
 	for (const FDAAnimalPen& P : Pens)
@@ -79,13 +91,28 @@ void DAFarmPersistence::Write(const TArray<FDAFarmPlot>& Plots, const TArray<FDA
 			W.WriteI32(S.Count);
 		}
 	}
+	W.WriteI32(Workers.Num());
+	for (const FDAFarmWorker& Worker : Workers)
+	{
+		W.WriteI64(Worker.Npc.Value);
+		for (const TArray<FDAFarmWorkerValue>* Values : {&Worker.Skills, &Worker.Tools})
+		{
+			W.WriteI32(Values->Num());
+			for (const FDAFarmWorkerValue& V : *Values)
+			{
+				W.WriteName(V.Id);
+				W.WriteFloat(V.Value);
+			}
+		}
+	}
 	OutData = W.GetBuffer();
 }
 
-bool DAFarmPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, TArray<FDAFarmPlot>& OutPlots, TArray<FDAAnimalPen>& OutPens, FString& OutError)
+bool DAFarmPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, TArray<FDAFarmPlot>& OutPlots, TArray<FDAAnimalPen>& OutPens,
+	TArray<FDAFarmWorker>& OutWorkers, FString& OutError)
 {
 	using namespace DAFarmPersistencePrivate;
-	if (SavedVersion != SectionVersion)
+	if (SavedVersion < 1 || SavedVersion > SectionVersion)
 	{
 		return Fail(OutError, TEXT("farm section is from an unknown version"));
 	}
@@ -106,9 +133,13 @@ bool DAFarmPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, TAr
 		int64 Owner = 0;
 		if (!R.ReadName(P.Key) || !R.ReadU8(Ownership) || !R.ReadName(P.Region) || !ReadVector(R, P.Location) || !R.ReadI64(Owner)
 			|| !R.ReadName(P.CropId) || !R.ReadU8(State) || !R.ReadFloat(P.Growth) || !R.ReadFloat(P.Care) || !R.ReadFloat(P.CareSum)
-			|| !R.ReadFloat(P.CareSamples) || !R.ReadFloat(P.RipeHours))
+			|| !R.ReadFloat(P.CareSamples) || !R.ReadFloat(P.RipeHours) || (SavedVersion >= 2 && !R.ReadFloat(P.Richness)))
 		{
 			return Fail(OutError, TEXT("farm section is too short (plot)"));
+		}
+		if (!Finite01(P.Richness))
+		{
+			return Fail(OutError, TEXT("farm section has a bad plot"));
 		}
 		if (P.Key.IsNone() || Keys.Contains(P.Key) || Ownership > static_cast<uint8>(EDAFarmOwnership::Household)
 			|| State > static_cast<uint8>(EDACropState::Ripe) || Owner < 0 || !Finite01(P.Growth) || !Finite01(P.Care)
@@ -184,11 +215,55 @@ bool DAFarmPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, TAr
 		}
 		Pens.Add(MoveTemp(P));
 	}
+	TArray<FDAFarmWorker> Workers;
+	if (SavedVersion >= 2)
+	{
+		int32 NumWorkers = 0;
+		if (!R.ReadI32(NumWorkers) || NumWorkers < 0 || NumWorkers > MaxWorkers)
+		{
+			return Fail(OutError, TEXT("farm section has a bad worker count"));
+		}
+		TSet<int64> Seen;
+		for (int32 WorkerIndex = 0; WorkerIndex < NumWorkers; ++WorkerIndex)
+		{
+			FDAFarmWorker Worker;
+			int64 Npc = 0;
+			if (!R.ReadI64(Npc) || Npc <= 0 || Seen.Contains(Npc))
+			{
+				return Fail(OutError, TEXT("farm section has a bad worker"));
+			}
+			Seen.Add(Npc);
+			Worker.Npc = FDANpcId(Npc);
+			for (int32 Part = 0; Part < 2; ++Part)
+			{
+				// Skills are 0..100; tool condition is 0..1.
+				TArray<FDAFarmWorkerValue>& Values = Part == 0 ? Worker.Skills : Worker.Tools;
+				const float Most = Part == 0 ? 100.f : 1.f;
+				int32 NumValues = 0;
+				if (!R.ReadI32(NumValues) || NumValues < 0 || NumValues > MaxValuesPerWorker)
+				{
+					return Fail(OutError, TEXT("farm section has a bad worker"));
+				}
+				for (int32 v = 0; v < NumValues; ++v)
+				{
+					FDAFarmWorkerValue Value;
+					if (!R.ReadName(Value.Id) || !R.ReadFloat(Value.Value) || Value.Id.IsNone() || !FMath::IsFinite(Value.Value)
+						|| Value.Value < 0.f || Value.Value > Most || FDAFarmWorker::Find(Values, Value.Id))
+					{
+						return Fail(OutError, TEXT("farm section has a bad worker value"));
+					}
+					Values.Add(Value);
+				}
+			}
+			Workers.Add(MoveTemp(Worker));
+		}
+	}
 	if (!R.IsAtEnd())
 	{
 		return Fail(OutError, TEXT("farm section has extra bytes"));
 	}
 	OutPlots = MoveTemp(Plots);
 	OutPens = MoveTemp(Pens);
+	OutWorkers = MoveTemp(Workers);
 	return true;
 }
