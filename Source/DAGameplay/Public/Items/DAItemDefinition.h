@@ -6,7 +6,6 @@
 #include "Engine/DataAsset.h"
 #include "GameplayTagContainer.h"
 #include "Items/DAConsumable.h"
-#include "Items/DAConsumableTypes.h"
 #include "Items/DAItemTypes.h"
 #include "Items/DAWeaponTypes.h"
 #include "DAItemDefinition.generated.h"
@@ -133,13 +132,4 @@ public:
 	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Equipment", meta = (EditCondition = "MaxDurability > 0"))
 	TArray<FDAItemAmount> RepairMaterials;
-
-	// ---- Consumable ----
-
-	/** True when this item can be consumed from the inventory (food buff, potion, bandage). */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Consumable")
-	bool bIsConsumable = false;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Consumable", meta = (EditCondition = "bIsConsumable"))
-	FDAConsumableStats Consumable;
 };

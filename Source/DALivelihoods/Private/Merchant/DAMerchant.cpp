@@ -247,9 +247,16 @@ TArray<FDAMerchantLine> FDAMerchantPresets::MakeGeneralStore()
 		FDAMerchantLine(TEXT("Item_Leather"), 13, 22, 0, 20),
 		// Dug up by explorers; paid for out of the merchant's own purse like everything else.
 		FDAMerchantLine(TEXT("Item_OldKingsSilver"), 8, 14, 0, 40),
+		// From the water. The great fish go to whoever wants to be seen serving them.
+		FDAMerchantLine(TEXT("Item_RawFish"), 1, 3, 0, 20),
+		FDAMerchantLine(TEXT("Item_SmokedFish"), 3, 6, 0, 40),
+		FDAMerchantLine(TEXT("Item_SilverEel"), 8, 14, 0, 10),
+		FDAMerchantLine(TEXT("Item_OldPike"), 22, 38, 0, 4),
+		FDAMerchantLine(TEXT("Item_KingSalmon"), 26, 45, 0, 4),
 		// Tools that open the loop. A few on the shelf, slowly restocked.
 		FDAMerchantLine(TEXT("Item_Axe"), 20, 45, 2, 6, 2, 0.5f),
 		FDAMerchantLine(TEXT("Item_Pickaxe"), 20, 45, 2, 6, 2, 0.5f),
+		FDAMerchantLine(TEXT("Item_FishingRod"), 8, 20, 2, 6, 2, 0.5f),
 		FDAMerchantLine(TEXT("Item_Dagger"), 15, 35, 1, 6, 1, 0.25f),
 		FDAMerchantLine(TEXT("Item_Spear"), 18, 40, 0, 6),
 		FDAMerchantLine(TEXT("Item_LeatherJerkin"), 40, 85, 0, 4),

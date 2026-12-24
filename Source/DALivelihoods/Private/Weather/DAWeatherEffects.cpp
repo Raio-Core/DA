@@ -102,7 +102,7 @@ FDAWeatherEffectRules::FDAWeatherEffectRules()
 	Exposure.HeatStations.Add(MakeHeatStation(DACraftingTags::Station_Forge, 500.f, 10.f));
 
 	static const TCHAR* const PreservedDefaults[] = {
-		TEXT("Item_SaltedMeat"), TEXT("Item_CaskOfSaltedHerring"),
+		TEXT("Item_SaltedMeat"), TEXT("Item_SmokedFish"), TEXT("Item_CaskOfSaltedHerring"),
 		TEXT("Item_NorthernDriedFishBundle"), TEXT("Item_NorthernSmokedHam"),
 		TEXT("Item_RiverPortDriedFishBundle"), TEXT("Item_RiverPortSmokedHam"),
 		TEXT("Item_HighlandDriedFishBundle"), TEXT("Item_HighlandSmokedHam"),

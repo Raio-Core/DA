@@ -96,6 +96,15 @@ TArray<FDASkillSpec> DASkillPresets::MakeAll()
 	}
 
 	{
+		FDASkillSpec Spec = Make(TEXT("Skill_Fishing"), TEXT("Fishing"), TEXT("Knowing where fish lie and when to strike. Trained by landing them."), EDASkillCategory::Gathering);
+		AddActivity(Spec, GatherPrefix, TEXT("FishSmall"), 80.f, 10.f);
+		AddActivity(Spec, GatherPrefix, TEXT("FishGood"), 150.f, 50.f);
+		AddActivity(Spec, GatherPrefix, TEXT("FishPrize"), 240.f, 100.f);
+		AddEffect(Spec, EDASkillEffect::GatherYield, 1.f);
+		All.Add(Spec);
+	}
+
+	{
 		// Challenge comes from the lock itself; the level adds to the d20 rather than scaling anything.
 		FDASkillSpec Spec = Make(TEXT("Skill_Lockpicking"), TEXT("Lockpicking"), TEXT("Feeling out old locks. Trained by trying them, open or not."), EDASkillCategory::Other);
 		AddActivity(Spec, CheckPrefix, TEXT("Lockpick"), 90.f);
@@ -117,10 +126,10 @@ TArray<FDASkillSpec> DASkillPresets::MakeAll()
 		 TEXT("Recipe_OakTanHide"), TEXT("Recipe_OakTannedCoat"), TEXT("Recipe_BoilLeather"), TEXT("Recipe_BoiledHarness")}));
 	All.Add(Crafting(TEXT("Skill_Woodworking"), TEXT("Woodworking"), TEXT("Sawing planks and making bows, shields, spears, staves and arrows."),
 		{TEXT("Recipe_SawPlanks"), TEXT("Recipe_FletchArrows"), TEXT("Recipe_Spear"), TEXT("Recipe_Bow"), TEXT("Recipe_WarBow"),
-		 TEXT("Recipe_WoodShield"), TEXT("Recipe_Staff"),
+		 TEXT("Recipe_WoodShield"), TEXT("Recipe_Staff"), TEXT("Recipe_FishingRod"),
 		 TEXT("Recipe_BlackOakPlanks"), TEXT("Recipe_BlackOakShield"), TEXT("Recipe_BlackOakSpear"), TEXT("Recipe_YewStaves"), TEXT("Recipe_MasterLongbow")}));
 	All.Add(Crafting(TEXT("Skill_Cooking"), TEXT("Cooking"), TEXT("Roasting and salting meat, baking bread, and preparing field remedies."),
-		{TEXT("Recipe_CookMeat"), TEXT("Recipe_SaltMeat"), TEXT("Recipe_BakeBread"), TEXT("Recipe_Bandage"), TEXT("Recipe_HealingPoultice"),
+		{TEXT("Recipe_CookMeat"), TEXT("Recipe_SaltMeat"), TEXT("Recipe_RoastFish"), TEXT("Recipe_SmokeFish"), TEXT("Recipe_BakeBread"), TEXT("Recipe_Bandage"), TEXT("Recipe_HealingPoultice"),
 		 TEXT("Recipe_RaisedPie"), TEXT("Recipe_MoonwortSalve"), TEXT("Recipe_FeastPlatter"), TEXT("Recipe_MandrakeDraught")}));
 	{
 		FDASkillSpec Spec = Make(TEXT("Skill_Acrobatics"), TEXT("Acrobatics"),
