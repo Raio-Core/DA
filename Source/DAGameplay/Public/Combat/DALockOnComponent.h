@@ -6,6 +6,8 @@
 #include "Components/ActorComponent.h"
 #include "DALockOnComponent.generated.h"
 
+class UWorld;
+
 /**
  * Soft-target / lock-on tracker for first and third person combat (Stage 1 Combat).
  * Selects the highest-scoring living actor with an AbilitySystemComponent inside the camera cone
@@ -47,6 +49,8 @@ public:
 private:
 	AActor* FindBestCandidate() const;
 	static bool IsValidCombatTarget(const AActor* Candidate, const AActor* Owner);
+	/** True when a wall, rock or the ground stands between ViewLoc and Candidate (other fighters don't count). */
+	static bool IsViewBlocked(const UWorld& World, const FVector& ViewLoc, const AActor& Owner, const AActor& Candidate);
 
 	TWeakObjectPtr<AActor> LockedTarget;
 };

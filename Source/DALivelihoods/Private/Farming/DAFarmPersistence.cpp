@@ -141,7 +141,7 @@ bool DAFarmPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, TAr
 		}
 		if (P.Key.IsNone() || Keys.Contains(P.Key) || Ownership > static_cast<uint8>(EDAFarmOwnership::Household) || Owner < 0
 			|| P.Capacity < 1 || P.Capacity > MaxAnimalsPerPen || !FiniteNonNeg(P.Feed) || !FiniteNonNeg(P.BreedHours)
-			|| NumAnimals < 0 || NumAnimals > P.Capacity)
+			|| NumAnimals < 0 || NumAnimals > MaxAnimalsPerPen)
 		{
 			return Fail(OutError, TEXT("farm section has a bad pen"));
 		}
@@ -160,6 +160,12 @@ bool DAFarmPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, TAr
 				return Fail(OutError, TEXT("farm section has a bad animal"));
 			}
 			P.Animals.Add(A);
+		}
+		// A designer may lower a pen marker's capacity after a save was made. Keep the oldest animals that fit rather
+		// than refusing the whole farm section (which would reset every field and pen on every restart).
+		if (P.Animals.Num() > P.Capacity)
+		{
+			P.Animals.SetNum(P.Capacity);
 		}
 		int32 NumStored = 0;
 		if (!R.ReadI32(NumStored) || NumStored < 0 || NumStored > 64)

@@ -69,6 +69,15 @@ bool UDALockOnComponent::IsValidCombatTarget(const AActor* Candidate, const AAct
 	return ASC && !ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dead);
 }
 
+bool UDALockOnComponent::IsViewBlocked(const UWorld& World, const FVector& ViewLoc, const AActor& Owner, const AActor& Candidate)
+{
+	// Only walls, rocks and the ground count: another fighter standing in the way shouldn't stop you locking on.
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DALockOnSight), /*bTraceComplex*/ false, &Owner);
+	Params.AddIgnoredActor(&Candidate);
+	const FVector TargetPoint = Candidate.GetActorLocation() + FVector(0.f, 0.f, 45.f);
+	return World.LineTraceTestByObjectType(ViewLoc, TargetPoint, FCollisionObjectQueryParams(ECC_WorldStatic), Params);
+}
+
 AActor* UDALockOnComponent::FindBestCandidate() const
 {
 	AActor* Owner = GetOwner();
@@ -101,7 +110,7 @@ AActor* UDALockOnComponent::FindBestCandidate() const
 		}
 		const float Dot = FVector::DotProduct(ViewForward, ToCandidate / Dist);
 		const float Score = FDACombatRules::ScoreLockOnCandidate(Dist, Dot, MaxLockOnRange, MinDot);
-		if (Score > BestScore)
+		if (Score > BestScore && !IsViewBlocked(*World, ViewLoc, *Owner, *Candidate))
 		{
 			BestScore = Score;
 			Best = Candidate;
