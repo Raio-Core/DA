@@ -5,16 +5,30 @@
 #include "CoreMinimal.h"
 #include "Engine/TimerHandle.h"
 #include "Infamy/DABountyPayouts.h"
+#include "GameplayEffectTypes.h"
 #include "Infamy/DAInfamyLedger.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DAInfamySubsystem.generated.h"
 
 class ADAPlayerState;
+class UAbilitySystemComponent;
 class APlayerState;
 struct FDAPlayerDeathEvent;
 
 /** Answers "was this kill part of a sanctioned war at this spot?" (a guild siege). May be empty. */
 using FDASanctionedKillQuery = TFunction<bool(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, const FVector& Location)>;
+
+/** How a player could settle up where they stand, for the infamy they earned in that faction's land. */
+struct FDARedemptionQuote
+{
+	/** Infamy earned in this faction's land, which is all that can be settled here. */
+	float Infamy = 0.f;
+	/** Coins a fine or blood-price would cost to clear it all; 0 for other paths. */
+	int64 CoinsToClearAll = 0;
+	/** Seconds online each kind of sentence would take. */
+	float JailSeconds = 0.f;
+	float HinderedSeconds = 0.f;
+};
 
 /** Answers "whose land is this spot, and is it in a town on market day?" (the settlements). May be empty. */
 using FDALawLocationQuery = TFunction<FDALawContext(const FVector& Location)>;
@@ -170,21 +184,30 @@ public:
 
 	/**
 	 * Server: how this player could settle up where they stand: the local faction's path (none outside towns, or the
-	 * default path anywhere on a server with no towns) and the coins a fine or blood-price would cost to clear all of
-	 * their infamy (0 for other paths).
+	 * default path anywhere on a server with no towns) and, for the infamy they earned in that faction's land only,
+	 * what a fine or blood-price would cost (0 for other paths) and how long each sentence would take.
 	 */
-	EDARedemptionPath QuoteRedemption(const ADAPlayerState* Player, int64& OutCoinsToClearAll) const;
+	EDARedemptionPath QuoteRedemption(const ADAPlayerState* Player, FDARedemptionQuote& OutQuote) const;
 
 	/**
 	 * Server: Player pays up to MaxCoins in a town whose faction takes a fine (coins destroyed) or blood-price (coins
-	 * split between their recent victims, kept owed to any the bank can't pay now). Clears the infamy the coins cover.
+	 * split between their recent victims, kept owed to any the bank can't pay now). Clears the infamy the coins cover,
+	 * from crimes in that faction's land only.
 	 * Clients reach it only through UDAInfamyComponent::RequestSettleInfamy.
 	 */
 	EDARedemptionResult SettleInfamy(ADAPlayerState* Player, int64 MaxCoins, int64& OutCoinsPaid);
 
 	/**
+	 * Server: instead of paying, Player begins a sentence in this town for the infamy they earned in its faction's land:
+	 * jail (stay inside a town of that land) or hindered stats (less stamina, slower recovery, anywhere). Only online
+	 * time counts, the sentence is saved, and when it is served that land's infamy (as it stood at the start) is cleared.
+	 * Clients reach it only through UDAInfamyComponent::RequestServeSentence.
+	 */
+	EDARedemptionResult StartSentence(ADAPlayerState* Player, EDASentenceKind Kind, float& OutSeconds);
+
+	/**
 	 * Server, C++: Player finished Units of penance labour while standing in a town whose faction sets penance (the
-	 * Order of the Ashen Bell). Clears PenanceInfamyPerUnit per unit. Returns the infamy cleared. Labour sources
+	 * Order of the Ashen Bell). Clears PenanceInfamyPerUnit per unit from that land's infamy. Returns the infamy cleared. Labour sources
 	 * (hauling salt, clearing Rootrot) call this; never reachable from a client.
 	 */
 	float CreditPenanceLabour(const ADAPlayerState* Player, int32 Units);
@@ -257,10 +280,16 @@ private:
 	FDAPlayerAssociationQuery MakeAssociationQuery() const;
 	/** The law where Player's body stands; empty when they have no body. */
 	FDALawContext GetLawAtPlayer(const ADAPlayerState* Player) const;
-	/** The redemption path where Player stands, or the default anywhere on a server with no towns. */
-	EDARedemptionPath GetPathAtPlayer(const ADAPlayerState* Player) const;
-	/** Clears Amount of Player's infamy and does the events and nameplate refresh. */
-	float ApplyRedemption(const FDAPlayerKey& Player, float Amount, const TCHAR* How);
+	/** The redemption path where Player stands (and, in OutLand, whose land), or the default anywhere on a server with no towns. */
+	EDARedemptionPath GetPathAtPlayer(const ADAPlayerState* Player, FName* OutLand = nullptr) const;
+	/** Clears Amount of the infamy Player earned in Land and does the events and nameplate refresh. */
+	float ApplyRedemption(const FDAPlayerKey& Player, FName Land, float Amount, const TCHAR* How);
+	/** Logging, tier event and nameplate after infamy was cleared. */
+	void AfterRedemption(const FDAPlayerKey& Player, EDAInfamyTier Before, float Cleared, const TCHAR* How);
+	/** Moves every online player's sentence on by Delta seconds. */
+	void ServeSentences(const TArray<TPair<ADAPlayerState*, FDAPlayerKey>>& Online, float Delta);
+	/** Applies or removes the hindered-stats effect to match Player's sentence. */
+	void RefreshHindrance(ADAPlayerState& Player, const FDAPlayerKey& Key);
 	/** Reports one pending crime and does the logging, events and nameplate refresh. */
 	bool ApplyCrimeReport(int64 CrimeId, EDACrimeReportSource Source);
 	/** Asks the rumour source about a batch of unreported crimes. */
@@ -279,6 +308,13 @@ private:
 	FDACrimeRumourQuery RumourProvider;
 	FDABountyPayouts Payouts;
 	double LastRumourCheckTime = 0.0;
+	/** The hindered-stats effect on each sentenced player's ability component. */
+	struct FDAHindranceHandle
+	{
+		TWeakObjectPtr<UAbilitySystemComponent> Component;
+		FActiveGameplayEffectHandle Handle;
+	};
+	TMap<FDAPlayerKey, FDAHindranceHandle> Hindrances;
 	/** Where the next rumour check starts in the pending list, so a long list is covered in turns. */
 	int32 RumourCursor = 0;
 

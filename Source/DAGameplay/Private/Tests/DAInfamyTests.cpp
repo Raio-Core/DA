@@ -993,30 +993,86 @@ bool FDAInfamyRedemptionTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("50 coins of fine clear 25 points"), FDAInfamyLedger::InfamyCoveredBy(R, EDARedemptionPath::Fine, 50), 25.f, DAInfamyTests::Tolerance);
 	TestEqual(TEXT("Coins buy nothing on penance"), FDAInfamyLedger::InfamyCoveredBy(R, EDARedemptionPath::Penance, 50), 0.f, DAInfamyTests::Tolerance);
 
-	// An outlaw at 360 (Notorious) with an automatic bounty settles in steps.
+	// An outlaw at 360 (Notorious) with an automatic bounty: two kills in Hearthcrown land, one in Barrow land.
 	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Outlaw"));
 	FDAInfamyLedger Ledger;
 	for (int32 Index = 0; Index < 3; ++Index)
 	{
 		const FDAPlayerKey Victim = DAInfamyTests::Key(Index == 0 ? TEXT("V0") : Index == 1 ? TEXT("V1") : TEXT("V2"));
-		Ledger.ResolveKill(DAInfamyTests::Kill(K, Victim, EDAZoneRiskTier::Partial, 20.f, 10.f, Index * 10.0), R, DAInfamyTests::NeutralSeason,
-			DAInfamyTests::NoAssociation);
+		FDAKillReport Report = DAInfamyTests::Kill(K, Victim, EDAZoneRiskTier::Partial, 20.f, 10.f, Index * 10.0);
+		Report.Law.Jurisdiction = Index < 2 ? Crown : Clans;
+		Ledger.ResolveKill(Report, R, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
 	}
 	DAInfamyTests::ExpectTier(*this, TEXT("Notorious after three"), Ledger.GetTier(K, R), EDAInfamyTier::Notorious);
+	TestEqual(TEXT("240 earned in Hearthcrown land"), Ledger.GetInfamyInLand(K, Crown), 240.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("120 earned in Barrow land"), Ledger.GetInfamyInLand(K, Clans), 120.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("None in Ashen Bell land"), Ledger.GetInfamyInLand(K, Bell), 0.f, DAInfamyTests::Tolerance);
 	TestTrue(TEXT("Hearthcrown gates are shut"), Ledger.IsLockedOut(K, Crown, R));
 	TestFalse(TEXT("Clan gates are not"), Ledger.IsLockedOut(K, Clans, R));
 	TestTrue(TEXT("A bounty stands"), Ledger.Board.FindSystemBounty(K) != nullptr);
 
-	TestEqual(TEXT("Clears what was asked"), Ledger.ReduceInfamy(K, 100.f, R), 100.f, DAInfamyTests::Tolerance);
+	// Own land only: the clans clear the clan share and nothing more.
+	TestEqual(TEXT("The clans clear only their 120"), Ledger.ReduceInfamyInLand(K, Clans, 1000.f, R), 120.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Hearthcrown share untouched"), Ledger.GetInfamyInLand(K, Crown), 240.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Nothing left in Barrow land"), Ledger.ReduceInfamyInLand(K, Clans, 10.f, R), 0.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Ashen Bell can't clear crimes it didn't see"), Ledger.ReduceInfamyInLand(K, Bell, 10.f, R), 0.f, DAInfamyTests::Tolerance);
 	DAInfamyTests::ExpectTier(*this, TEXT("Down to Wanted"), Ledger.GetTier(K, R), EDAInfamyTier::Wanted);
 	TestFalse(TEXT("Gates open again"), Ledger.IsLockedOut(K, Crown, R));
 	TestTrue(TEXT("The bounty stays above the clear level"), Ledger.Board.FindSystemBounty(K) != nullptr);
 
-	TestEqual(TEXT("Never clears more than there is"), Ledger.ReduceInfamy(K, 1000.f, R), 260.f, DAInfamyTests::Tolerance);
+	// Decay shrinks every share in proportion.
+	Ledger.AdvanceTime(K, R.DecayDelaySeconds + 3600.f * 6.f, R, DAInfamyTests::NeutralSeason);
+	TestEqual(TEXT("Six hours of decay: 240 - 120"), Ledger.GetInfamy(K), 120.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("The land share follows"), Ledger.GetInfamyInLand(K, Crown), 120.f, DAInfamyTests::Tolerance);
+
+	TestEqual(TEXT("The crown clears the rest"), Ledger.ReduceInfamyInLand(K, Crown, 1000.f, R), 120.f, DAInfamyTests::Tolerance);
 	TestNull(TEXT("Paid in full: the bounty is withdrawn"), Ledger.Board.FindSystemBounty(K));
 	TestNull(TEXT("And the record forgotten"), Ledger.FindRecord(K));
-	TestEqual(TEXT("Nothing left to clear"), Ledger.ReduceInfamy(K, 10.f, R), 0.f, DAInfamyTests::Tolerance);
-	TestEqual(TEXT("Bad amounts clear nothing"), Ledger.ReduceInfamy(K, -5.f, R), 0.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Bad amounts clear nothing"), Ledger.ReduceInfamyInLand(K, Crown, -5.f, R), 0.f, DAInfamyTests::Tolerance);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamySentenceTest, "DA.Gameplay.Infamy.Redemption.SentencesClearTheirOwnLandWhenServed", DAInfamyTests::TestFlags)
+bool FDAInfamySentenceTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FName Crown(TEXT("Faction_EmberCrown"));
+	const FName Clans(TEXT("Faction_Wyrdkin"));
+
+	TestEqual(TEXT("Jail: 6 s a point"), FDAInfamyLedger::GetSentenceSeconds(R, EDASentenceKind::Jail, 100.f), 600.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Hindered: 30 s a point"), FDAInfamyLedger::GetSentenceSeconds(R, EDASentenceKind::Hindered, 100.f), 3000.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Capped at four hours"), FDAInfamyLedger::GetSentenceSeconds(R, EDASentenceKind::Hindered, 1000.f), 14400.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("No infamy, no time"), FDAInfamyLedger::GetSentenceSeconds(R, EDASentenceKind::Jail, 0.f), 0.f, DAInfamyTests::Tolerance);
+
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Outlaw"));
+	FDAInfamyLedger Ledger;
+	FDAKillReport InCrown = DAInfamyTests::Kill(K, DAInfamyTests::Key(TEXT("V0")), EDAZoneRiskTier::Partial, 20.f, 10.f);
+	InCrown.Law.Jurisdiction = Crown;
+	FDAKillReport InClans = DAInfamyTests::Kill(K, DAInfamyTests::Key(TEXT("V1")), EDAZoneRiskTier::Partial, 20.f, 10.f, 5.0);
+	InClans.Law.Jurisdiction = Clans;
+	Ledger.ResolveKill(InCrown, R, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	Ledger.ResolveKill(InClans, R, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+
+	float Seconds = 0.f;
+	TestTrue(TEXT("Nothing from Ashen Bell land to serve for"), Ledger.StartSentence(K, TEXT("Faction_GreyCloister"), EDASentenceKind::Jail, R, Seconds)
+		== EDARedemptionResult::NothingToSettle);
+	TestTrue(TEXT("Jail for the crown's 120"), Ledger.StartSentence(K, Crown, EDASentenceKind::Jail, R, Seconds) == EDARedemptionResult::Success);
+	TestEqual(TEXT("720 seconds"), Seconds, 720.f, DAInfamyTests::Tolerance);
+	TestTrue(TEXT("One sentence at a time"), Ledger.StartSentence(K, Clans, EDASentenceKind::Hindered, R, Seconds) == EDARedemptionResult::AlreadySentenced);
+
+	bool bEnded = false;
+	TestEqual(TEXT("Time out of town doesn't count"), Ledger.ServeSentence(K, 10000.f, false, R, &bEnded), 0.f, DAInfamyTests::Tolerance);
+	TestFalse(TEXT("Still serving"), bEnded);
+	TestEqual(TEXT("Half served in town"), Ledger.ServeSentence(K, 360.f, true, R, &bEnded), 0.f, DAInfamyTests::Tolerance);
+	const FDASentence* Running = Ledger.FindSentence(K);
+	TestTrue(TEXT("360 seconds left"), Running && FMath::IsNearlyEqual(Running->SecondsLeft, 360.f, 0.01f));
+	TestEqual(TEXT("Served: the crown's share is cleared"), Ledger.ServeSentence(K, 400.f, true, R, &bEnded), 120.f, DAInfamyTests::Tolerance);
+	TestTrue(TEXT("It ended"), bEnded && Ledger.FindSentence(K) == nullptr);
+	TestEqual(TEXT("Barrow share still owed"), Ledger.GetInfamyInLand(K, Clans), 120.f, DAInfamyTests::Tolerance);
+
+	TestTrue(TEXT("Hindered for the clans' share"), Ledger.StartSentence(K, Clans, EDASentenceKind::Hindered, R, Seconds) == EDARedemptionResult::Success);
+	TestEqual(TEXT("Hindered counts anywhere"), Ledger.ServeSentence(K, Seconds, false, R, &bEnded), 120.f, DAInfamyTests::Tolerance);
+	TestNull(TEXT("All settled: forgotten"), Ledger.FindRecord(K));
 	return true;
 }
 

@@ -333,9 +333,7 @@ bool FDAInfamyPersistenceV1Test::RunTest(const FString& Parameters)
 	FDABountyPayouts Payouts;
 	DAInfamyPersistenceTests::MakeState(Ledger, Payouts);
 	TArray<uint8> Bytes;
-	DAInfamyPersistence::Write(Ledger, Payouts, 1000.0, Bytes);
-	// Version 1 is version 2 without its tail: the next crime id (8 bytes) and an empty crime list's count (4 bytes).
-	Bytes.SetNum(Bytes.Num() - 12);
+	DAInfamyPersistence::WriteAsVersion(Ledger, Payouts, 1000.0, 1, Bytes);
 
 	FDAInfamyLedger Loaded;
 	FDABountyPayouts LoadedPayouts;
@@ -345,6 +343,64 @@ bool FDAInfamyPersistenceV1Test::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Bounties kept"), Loaded.Board.Bounties.Num(), 2);
 	TestEqual(TEXT("No pending crimes"), Loaded.PendingCrimes.Num(), 0);
 	TestEqual(TEXT("Crime ids start at 1"), Loaded.NextCrimeId, (int64)1);
+	for (const TPair<FDAPlayerKey, FDAInfamyRecord>& Pair : Loaded.Records)
+	{
+		TestEqual(TEXT("Old infamy counts as no one's land"), Pair.Value.GetInfamyInLand(NAME_None), Pair.Value.Infamy, 0.001f);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyPersistenceLandsTest, "DA.Gameplay.Persistence.Infamy.LandsAndSentencesSurviveRestart", DAInfamyPersistenceTests::Flags)
+bool FDAInfamyPersistenceLandsTest::RunTest(const FString& Parameters)
+{
+	FDAInfamyLedger Ledger;
+	FDABountyPayouts Payouts;
+	DAInfamyPersistenceTests::MakeState(Ledger, Payouts);
+	const FName Crown(TEXT("Faction_EmberCrown"));
+	const FName Clans(TEXT("Faction_Wyrdkin"));
+	TArray<FDAPlayerKey> Keys;
+	Ledger.Records.GetKeys(Keys);
+	Keys.Sort([](const FDAPlayerKey& A, const FDAPlayerKey& B) { return A.Id < B.Id; });
+	if (!TestTrue(TEXT("State has a record"), Keys.Num() > 0))
+	{
+		return false;
+	}
+	FDAInfamyRecord& Record = Ledger.Records[Keys[0]];
+	Record.InfamyByLand.Reset();
+	Record.InfamyByLand.Add(Crown, Record.Infamy * 0.25f);
+	Record.InfamyByLand.Add(Clans, Record.Infamy * 0.75f);
+	FDASentence& Sentence = Ledger.Sentences.AddDefaulted_GetRef();
+	Sentence.Player = Keys[0];
+	Sentence.Land = Clans;
+	Sentence.Kind = EDASentenceKind::Hindered;
+	Sentence.InfamyToClear = 12.5f;
+	Sentence.SecondsLeft = 375.f;
+
+	TArray<uint8> Bytes;
+	DAInfamyPersistence::Write(Ledger, Payouts, 1000.0, Bytes);
+	FDAInfamyLedger Loaded;
+	FDABountyPayouts LoadedPayouts;
+	FString Error;
+	if (!TestTrue(TEXT("Loads"), DAInfamyPersistence::Read(DAInfamyPersistence::SectionVersion, Bytes, 5.0, Loaded, LoadedPayouts, Error)))
+	{
+		return false;
+	}
+	const FDAInfamyRecord* Back = Loaded.FindRecord(Keys[0]);
+	if (!TestNotNull(TEXT("Record back"), Back))
+	{
+		return false;
+	}
+	TestEqual(TEXT("Crown share kept"), Back->GetInfamyInLand(Crown), Record.Infamy * 0.25f, 0.001f);
+	TestEqual(TEXT("Clan share kept"), Back->GetInfamyInLand(Clans), Record.Infamy * 0.75f, 0.001f);
+	const FDASentence* BackSentence = Loaded.FindSentence(Keys[0]);
+	TestTrue(TEXT("Sentence kept, time left and all"), BackSentence && BackSentence->Land == Clans && BackSentence->Kind == EDASentenceKind::Hindered
+		&& FMath::IsNearlyEqual(BackSentence->SecondsLeft, 375.f) && FMath::IsNearlyEqual(BackSentence->InfamyToClear, 12.5f));
+
+	// A second sentence for the same player is refused.
+	Ledger.Sentences.Add(Sentence);
+	DAInfamyPersistence::Write(Ledger, Payouts, 1000.0, Bytes);
+	TestFalse(TEXT("Two sentences for one player refused"), DAInfamyPersistence::Read(DAInfamyPersistence::SectionVersion, Bytes, 5.0, Loaded,
+		LoadedPayouts, Error));
 	return true;
 }
 

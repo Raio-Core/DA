@@ -90,6 +90,16 @@ enum class EDARedemptionPath : uint8
 	Penance UMETA(DisplayName = "Penance labour"),
 };
 
+/** A sentence an outlaw can serve instead of paying. Either way only the time spent online counts. */
+UENUM(BlueprintType)
+enum class EDASentenceKind : uint8
+{
+	/** Stay inside a town of that faction's land; time away from it doesn't count. Shorter. */
+	Jail UMETA(DisplayName = "Jail"),
+	/** Go anywhere, but with less stamina and slower stamina recovery. Longer. */
+	Hindered UMETA(DisplayName = "Hindered"),
+};
+
 /** The answer to a request to settle infamy. */
 UENUM(BlueprintType)
 enum class EDARedemptionResult : uint8
@@ -99,8 +109,10 @@ enum class EDARedemptionResult : uint8
 	NotInTown,
 	/** This town's faction takes no payment (no path, or penance only). */
 	WrongPath,
-	/** No infamy to settle. */
+	/** No infamy earned in this faction's land to settle. */
 	NothingToSettle,
+	/** Already serving a sentence; finish it first. */
+	AlreadySentenced,
 	/** Not enough coins for even one point of infamy, or the coins couldn't be taken. */
 	NotEnoughCoins,
 	NoAuthority,
@@ -366,6 +378,26 @@ struct DAGAMEPLAY_API FDAInfamyRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption", meta = (ClampMin = "0.0", UIMin = "0.0"))
 	float PenanceInfamyPerUnit = 10.f;
 
+	/** Seconds online in jail (inside a town of that land) per point of infamy: 100 infamy = 10 minutes. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption|Sentence", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
+	float JailSecondsPerInfamy = 6.f;
+
+	/** Seconds online with hindered stats per point of infamy: 100 infamy = 50 minutes. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption|Sentence", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
+	float HinderedSecondsPerInfamy = 30.f;
+
+	/** Longest sentence of either kind, so a huge record doesn't mean days. 0 = no cap. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption|Sentence", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
+	float MaxSentenceSeconds = 4.f * 3600.f;
+
+	/** While hindered, max stamina is multiplied by this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption|Sentence", meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
+	float HinderedMaxStaminaScale = 0.75f;
+
+	/** While hindered, stamina recovery is multiplied by this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption|Sentence", meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
+	float HinderedStaminaRegenScale = 0.5f;
+
 	/** Factions that shut their gates on outlaws at LockoutTier or worse (built-in: the Hearthcrown). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption")
 	TArray<FName> LockoutFactions;
@@ -515,5 +547,19 @@ struct DAGAMEPLAY_API FDAInfamyRecord
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Infamy")
 	TArray<FDAPlayerKey> RecentVictims;
 
+	/**
+	 * How much of Infamy was earned in each faction's land (by settlement faction ID; None = no one's land, and
+	 * everything from saves made before lands were kept). A faction settles only its own share. Shrinks in proportion
+	 * whenever Infamy goes down for any other reason (decay, a claimed bounty), so the shares never add up to more.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Infamy")
+	TMap<FName, float> InfamyByLand;
+
 	void NoteVictim(const FDAPlayerKey& Victim);
+
+	/** Infamy earned in Land that is still on the record (never more than Infamy). */
+	float GetInfamyInLand(FName Land) const;
+
+	/** Infamy went from OldInfamy to Infamy for a reason that isn't tied to one land: scale every share to match. */
+	void ScaleLandsFrom(float OldInfamy);
 };

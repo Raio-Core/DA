@@ -84,6 +84,19 @@ struct DAGAMEPLAY_API FDAPendingCrime
 	int64 KillerPersonId = 0;
 };
 
+/** A sentence being served: when its time is up, InfamyToClear of the infamy earned in Land is cleared. */
+struct DAGAMEPLAY_API FDASentence
+{
+	FDAPlayerKey Player;
+	/** The faction land whose infamy it clears. */
+	FName Land;
+	EDASentenceKind Kind = EDASentenceKind::Jail;
+	/** The land's share of infamy when the sentence began. Crimes after that are not covered. */
+	float InfamyToClear = 0.f;
+	/** Seconds still to serve (online, and in place for jail). */
+	float SecondsLeft = 0.f;
+};
+
 /** What reporting one pending crime changed. */
 struct DAGAMEPLAY_API FDACrimeReportResult
 {
@@ -184,6 +197,8 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	TArray<FClaimEntry> RecentClaims;
 	/** Live fights. Small: entries go when a fight goes quiet past AggressionExpirySeconds or ends in a kill. */
 	TArray<FAggressionEntry> Aggressions;
+	/** Sentences being served, at most one per player. */
+	TArray<FDASentence> Sentences;
 	/** Kills nobody has reported yet, oldest first. */
 	TArray<FDAPendingCrime> PendingCrimes;
 	int64 NextCrimeId = 1;
@@ -248,6 +263,11 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	/** Pending crimes against Victim that Finder's finding the remains would report: not Victim, not the killer or their side. */
 	TArray<int64> FindCrimesDiscoverableBy(const FDAPlayerKey& Finder, const FDAPlayerKey& Victim, const FDAPlayerAssociationQuery& Association) const;
 
+	/** Seconds a sentence of Kind lasts for Infamy points (capped by MaxSentenceSeconds). */
+	static float GetSentenceSeconds(const FDAInfamyRules& Rules, EDASentenceKind Kind, float Infamy);
+
+	const FDASentence* FindSentence(const FDAPlayerKey& Player) const;
+
 	/** True when Player's tier is at or past LockoutTier and Jurisdiction is one of the LockoutFactions (gates closed). */
 	bool IsLockedOut(const FDAPlayerKey& Player, FName Jurisdiction, const FDAInfamyRules& Rules) const;
 
@@ -281,10 +301,28 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 		FDACrimeReportResult& OutResult);
 
 	/**
-	 * Player settled Amount of infamy (a fine, blood-price or penance). Removes up to Amount, withdraws the automatic
-	 * bounty below the clear level and forgets the player at zero, as decay does. Returns the infamy removed.
+	 * Player settled Amount of the infamy they earned in Land (a fine, blood-price or penance with that land's faction).
+	 * Removes up to Amount, never more than their share from Land, withdraws the automatic bounty below the clear level
+	 * and forgets the player at zero, as decay does. Returns the infamy removed.
 	 */
-	float ReduceInfamy(const FDAPlayerKey& Player, float Amount, const FDAInfamyRules& Rules);
+	float ReduceInfamyInLand(const FDAPlayerKey& Player, FName Land, float Amount, const FDAInfamyRules& Rules);
+
+	/** Infamy Player earned in Land that is still on their record. */
+	float GetInfamyInLand(const FDAPlayerKey& Player, FName Land) const;
+
+	/**
+	 * Player begins a sentence of Kind for the infamy they earned in Land. Refused when they already serve one or have
+	 * no infamy from Land. Success sets OutSeconds to the time to serve.
+	 */
+	EDARedemptionResult StartSentence(const FDAPlayerKey& Player, FName Land, EDASentenceKind Kind, const FDAInfamyRules& Rules, float& OutSeconds);
+
+	/**
+	 * Seconds of online time passed for a player serving a sentence; bInPlace says whether they were where it must be
+	 * served (in a town of its land, for jail; hindered sentences count anywhere). When the time is up the sentence
+	 * ends and its infamy is cleared from its land. Returns the infamy cleared (0 while it runs). OutEnded, when given,
+	 * says whether it ended.
+	 */
+	float ServeSentence(const FDAPlayerKey& Player, float Seconds, bool bInPlace, const FDAInfamyRules& Rules, bool* OutEnded = nullptr);
 
 	/**
 	 * DecayingSeconds of time passed for Player (online time unless offline decay is on). Uses up the decay delay
@@ -312,7 +350,7 @@ private:
 	/** After a record's infamy went down: withdraw the automatic bounty below the clear level, reset the bounty tier, forget at zero. */
 	void SettleAfterReduction(const FDAPlayerKey& Player, const FDAInfamyRules& Rules);
 
-	/** Gives Killer Gain infamy now and posts or raises their automatic bounty on a tier climb. Returns the infamy really added. */
-	float ApplyInfamyGain(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, float Gain, double Now, const FDAInfamyRules& Rules,
+	/** Gives Killer Gain infamy now, earned in Land, and posts or raises their automatic bounty on a tier climb. Returns the infamy really added. */
+	float ApplyInfamyGain(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, FName Land, float Gain, double Now, const FDAInfamyRules& Rules,
 		const FDAPvPSeasonModifiers& Season, EDAInfamyTier& OutTierAfter, int64& OutBountyId);
 };

@@ -187,6 +187,34 @@ void FDAInfamyRecord::NoteVictim(const FDAPlayerKey& Victim)
 	}
 }
 
+float FDAInfamyRecord::GetInfamyInLand(FName Land) const
+{
+	const float* Share = InfamyByLand.Find(Land);
+	return Share && FMath::IsFinite(*Share) ? FMath::Clamp(*Share, 0.f, FMath::Max(0.f, Infamy)) : 0.f;
+}
+
+void FDAInfamyRecord::ScaleLandsFrom(float OldInfamy)
+{
+	if (!FMath::IsFinite(Infamy) || Infamy <= 0.f || !FMath::IsFinite(OldInfamy) || OldInfamy <= 0.f)
+	{
+		InfamyByLand.Reset();
+		return;
+	}
+	if (Infamy >= OldInfamy)
+	{
+		return;
+	}
+	const float Ratio = Infamy / OldInfamy;
+	for (auto It = InfamyByLand.CreateIterator(); It; ++It)
+	{
+		It.Value() *= Ratio;
+		if (!FMath::IsFinite(It.Value()) || It.Value() <= UE_KINDA_SMALL_NUMBER)
+		{
+			It.RemoveCurrent();
+		}
+	}
+}
+
 // ---- Assets ----
 
 #if WITH_EDITOR

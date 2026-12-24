@@ -215,7 +215,9 @@ FDAKillResolution FDAInfamyLedger::ResolveKill(const FDAKillReport& Report, cons
 		if (FDAInfamyRecord* VictimRecord = Records.Find(Report.Victim))
 		{
 			const float Keep = 1.f - FMath::Clamp(Rules.ClaimInfamyReductionShare, 0.f, 1.f);
+			const float VictimBefore = VictimRecord->Infamy;
 			VictimRecord->Infamy = DAInfamyLedgerPrivate::SafeNonNegative(VictimRecord->Infamy * Keep);
+			VictimRecord->ScaleLandsFrom(VictimBefore);
 			// A new automatic bounty needs a new climb past the tier they are left at.
 			VictimRecord->BountyTier = Board.FindSystemBounty(Report.Victim) ? VictimRecord->BountyTier : Rules.GetTierFor(VictimRecord->Infamy);
 		}
@@ -267,13 +269,13 @@ FDAKillResolution FDAInfamyLedger::ResolveKill(const FDAKillReport& Report, cons
 		return Result;
 	}
 
-	Result.InfamyGained = ApplyInfamyGain(Report.Killer, Report.Victim, Gain, Report.Time, Rules, Season, Result.KillerTierAfter,
+	Result.InfamyGained = ApplyInfamyGain(Report.Killer, Report.Victim, Report.Law.Jurisdiction, Gain, Report.Time, Rules, Season, Result.KillerTierAfter,
 		Result.PostedOrRaisedBountyId);
 	return Result;
 }
 
-float FDAInfamyLedger::ApplyInfamyGain(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, float Gain, double Now, const FDAInfamyRules& Rules,
-	const FDAPvPSeasonModifiers& Season, EDAInfamyTier& OutTierAfter, int64& OutBountyId)
+float FDAInfamyLedger::ApplyInfamyGain(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, FName Land, float Gain, double Now,
+	const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season, EDAInfamyTier& OutTierAfter, int64& OutBountyId)
 {
 	OutBountyId = 0;
 	OutTierAfter = GetTier(Killer, Rules);
@@ -286,6 +288,11 @@ float FDAInfamyLedger::ApplyInfamyGain(const FDAPlayerKey& Killer, const FDAPlay
 	KillerRecord.Infamy = FMath::Min(FMath::Max(1.f, Rules.MaxInfamy), Before + Gain);
 	KillerRecord.SecondsUntilDecay = FMath::Max(0.f, Rules.DecayDelaySeconds);
 	KillerRecord.NoteVictim(Victim);
+	// Remember whose land it was, so only that faction can settle it.
+	if (KillerRecord.Infamy > Before)
+	{
+		KillerRecord.InfamyByLand.FindOrAdd(Land) += KillerRecord.Infamy - Before;
+	}
 	OutTierAfter = Rules.GetTierFor(KillerRecord.Infamy);
 
 	// Automatic bounty when the killer climbed past the tier their last one was posted for.
@@ -368,7 +375,7 @@ bool FDAInfamyLedger::ReportCrime(int64 CrimeId, EDACrimeReportSource Source, do
 	OutResult.KillerTierBefore = GetTier(Crime.Killer, Rules);
 	OutResult.KillerTierAfter = OutResult.KillerTierBefore;
 	const float Gain = DAInfamyLedgerPrivate::SafeNonNegative(Crime.Infamy) * GetReportShare(Rules, Source);
-	OutResult.InfamyGained = ApplyInfamyGain(Crime.Killer, Crime.Victim, Gain, Now, Rules, Season, OutResult.KillerTierAfter,
+	OutResult.InfamyGained = ApplyInfamyGain(Crime.Killer, Crime.Victim, Crime.Law.Jurisdiction, Gain, Now, Rules, Season, OutResult.KillerTierAfter,
 		OutResult.PostedOrRaisedBountyId);
 	return true;
 }
@@ -395,7 +402,9 @@ bool FDAInfamyLedger::AdvanceTime(const FDAPlayerKey& Player, float DecayingSeco
 	{
 		const float PerSecond = DAInfamyLedgerPrivate::SafeNonNegative(Rules.DecayPerHour)
 			* DAInfamyLedgerPrivate::SafeNonNegative(Season.DecayMultiplier) / 3600.f;
+		const float BeforeDecay = Record->Infamy;
 		Record->Infamy = FMath::Max(0.f, Record->Infamy - PerSecond * Remaining);
+		Record->ScaleLandsFrom(BeforeDecay);
 	}
 
 	const EDAInfamyTier TierAfter = Rules.GetTierFor(Record->Infamy);
@@ -432,21 +441,112 @@ void FDAInfamyLedger::SettleAfterReduction(const FDAPlayerKey& Player, const FDA
 	}
 }
 
-float FDAInfamyLedger::ReduceInfamy(const FDAPlayerKey& Player, float Amount, const FDAInfamyRules& Rules)
+float FDAInfamyLedger::ReduceInfamyInLand(const FDAPlayerKey& Player, FName Land, float Amount, const FDAInfamyRules& Rules)
 {
 	FDAInfamyRecord* Record = Records.Find(Player);
 	if (!Record || !FMath::IsFinite(Amount) || Amount <= 0.f)
 	{
 		return 0.f;
 	}
-	const float Before = Record->Infamy;
-	Record->Infamy = FMath::Max(0.f, Before - Amount);
-	const float Removed = Before - Record->Infamy;
+	const float Removed = FMath::Min(Amount, Record->GetInfamyInLand(Land));
+	if (Removed <= 0.f)
+	{
+		return 0.f;
+	}
+	Record->Infamy = FMath::Max(0.f, Record->Infamy - Removed);
+	float& Share = Record->InfamyByLand.FindOrAdd(Land);
+	Share = FMath::Max(0.f, Share - Removed);
+	if (Share <= UE_KINDA_SMALL_NUMBER || Record->Infamy <= 0.f)
+	{
+		Record->InfamyByLand.Remove(Land);
+	}
+	if (Record->Infamy <= 0.f)
+	{
+		Record->InfamyByLand.Reset();
+	}
 	SettleAfterReduction(Player, Rules);
 	return Removed;
 }
 
+float FDAInfamyLedger::GetInfamyInLand(const FDAPlayerKey& Player, FName Land) const
+{
+	const FDAInfamyRecord* Record = Records.Find(Player);
+	return Record ? Record->GetInfamyInLand(Land) : 0.f;
+}
+
 // ---- Redemption ----
+
+float FDAInfamyLedger::GetSentenceSeconds(const FDAInfamyRules& Rules, EDASentenceKind Kind, float Infamy)
+{
+	if (!FMath::IsFinite(Infamy) || Infamy <= 0.f)
+	{
+		return 0.f;
+	}
+	const float PerPoint = DAInfamyLedgerPrivate::SafeNonNegative(Kind == EDASentenceKind::Jail ? Rules.JailSecondsPerInfamy : Rules.HinderedSecondsPerInfamy);
+	const float Seconds = Infamy * PerPoint;
+	return Rules.MaxSentenceSeconds > 0.f ? FMath::Min(Seconds, Rules.MaxSentenceSeconds) : Seconds;
+}
+
+const FDASentence* FDAInfamyLedger::FindSentence(const FDAPlayerKey& Player) const
+{
+	return Sentences.FindByPredicate([&Player](const FDASentence& Sentence) { return Sentence.Player == Player; });
+}
+
+EDARedemptionResult FDAInfamyLedger::StartSentence(const FDAPlayerKey& Player, FName Land, EDASentenceKind Kind, const FDAInfamyRules& Rules,
+	float& OutSeconds)
+{
+	OutSeconds = 0.f;
+	if (!Player.IsValid())
+	{
+		return EDARedemptionResult::NoAuthority;
+	}
+	if (FindSentence(Player))
+	{
+		return EDARedemptionResult::AlreadySentenced;
+	}
+	const float Owed = GetInfamyInLand(Player, Land);
+	if (Owed <= 0.f)
+	{
+		return EDARedemptionResult::NothingToSettle;
+	}
+	FDASentence& Sentence = Sentences.AddDefaulted_GetRef();
+	Sentence.Player = Player;
+	Sentence.Land = Land;
+	Sentence.Kind = Kind;
+	Sentence.InfamyToClear = Owed;
+	Sentence.SecondsLeft = GetSentenceSeconds(Rules, Kind, Owed);
+	OutSeconds = Sentence.SecondsLeft;
+	return EDARedemptionResult::Success;
+}
+
+float FDAInfamyLedger::ServeSentence(const FDAPlayerKey& Player, float Seconds, bool bInPlace, const FDAInfamyRules& Rules, bool* OutEnded)
+{
+	if (OutEnded)
+	{
+		*OutEnded = false;
+	}
+	const int32 Index = Sentences.IndexOfByPredicate([&Player](const FDASentence& Sentence) { return Sentence.Player == Player; });
+	if (Index == INDEX_NONE || !FMath::IsFinite(Seconds) || Seconds <= 0.f)
+	{
+		return 0.f;
+	}
+	FDASentence& Sentence = Sentences[Index];
+	if (Sentence.Kind == EDASentenceKind::Hindered || bInPlace)
+	{
+		Sentence.SecondsLeft = FMath::Max(0.f, Sentence.SecondsLeft - Seconds);
+	}
+	if (Sentence.SecondsLeft > 0.f)
+	{
+		return 0.f;
+	}
+	const FDASentence Served = Sentence;
+	Sentences.RemoveAt(Index);
+	if (OutEnded)
+	{
+		*OutEnded = true;
+	}
+	return ReduceInfamyInLand(Served.Player, Served.Land, Served.InfamyToClear, Rules);
+}
 
 EDARedemptionPath FDAInfamyLedger::GetRedemptionPath(const FDAInfamyRules& Rules, FName Jurisdiction)
 {

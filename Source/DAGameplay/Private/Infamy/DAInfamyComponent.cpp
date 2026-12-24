@@ -207,9 +207,33 @@ void UDAInfamyComponent::ServerRedemptionQuote_Implementation()
 	{
 		return;
 	}
-	int64 Coins = 0;
-	const EDARedemptionPath Path = Subsystem->QuoteRedemption(Me, Coins);
-	ClientRedemptionQuote(Path, Coins);
+	FDARedemptionQuote Quote;
+	const EDARedemptionPath Path = Subsystem->QuoteRedemption(Me, Quote);
+	ClientRedemptionQuote(Path, Quote.CoinsToClearAll, Quote.JailSeconds, Quote.HinderedSeconds);
+}
+
+void UDAInfamyComponent::RequestServeSentence(EDASentenceKind Kind)
+{
+	ServerServeSentence(Kind);
+}
+
+void UDAInfamyComponent::ServerServeSentence_Implementation(EDASentenceKind Kind)
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (!Me || !Subsystem || !PassRateLimit())
+	{
+		return;
+	}
+	// Intent only: which kind. A value outside the enum is refused; the subsystem checks the town and the infamy.
+	if (Kind != EDASentenceKind::Jail && Kind != EDASentenceKind::Hindered)
+	{
+		ClientSentenceResult(EDARedemptionResult::WrongPath, EDASentenceKind::Jail, 0.f);
+		return;
+	}
+	float Seconds = 0.f;
+	const EDARedemptionResult Result = Subsystem->StartSentence(Me, Kind, Seconds);
+	ClientSentenceResult(Result, Kind, Seconds);
 }
 
 void UDAInfamyComponent::ServerSettleInfamy_Implementation(int64 MaxCoins)
@@ -231,9 +255,14 @@ void UDAInfamyComponent::ServerSettleInfamy_Implementation(int64 MaxCoins)
 	ClientSettleResult(Result, Paid);
 }
 
-void UDAInfamyComponent::ClientRedemptionQuote_Implementation(EDARedemptionPath Path, int64 CoinsToClearAll)
+void UDAInfamyComponent::ClientRedemptionQuote_Implementation(EDARedemptionPath Path, int64 CoinsToClearAll, float JailSeconds, float HinderedSeconds)
 {
-	OnRedemptionQuote.Broadcast(Path, CoinsToClearAll);
+	OnRedemptionQuote.Broadcast(Path, CoinsToClearAll, JailSeconds, HinderedSeconds);
+}
+
+void UDAInfamyComponent::ClientSentenceResult_Implementation(EDARedemptionResult Result, EDASentenceKind Kind, float Seconds)
+{
+	OnSentenceResult.Broadcast(Result, Kind, Seconds);
 }
 
 void UDAInfamyComponent::ClientSettleResult_Implementation(EDARedemptionResult Result, int64 CoinsPaid)
