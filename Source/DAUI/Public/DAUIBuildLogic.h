@@ -22,4 +22,7 @@ namespace DAUIBuildLogic
 
 	/** "Paid for 5 more days", or how much is owed. Empty if there is no upkeep. */
 	DAUI_API FText Upkeep(const FDAPlotView& Plot, int64 WeeklyUpkeep, int64 UtcNow);
+
+	/** The walls' health and any deadline of a guild's Keep. FullHealth 0 = nothing stands yet. */
+	DAUI_API FText Keep(const FDAPlotView& Plot, int32 Health, int32 FullHealth, int64 UtcNow);
 }

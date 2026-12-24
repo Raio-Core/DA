@@ -13,7 +13,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAUIBuildLogicTest, "DA.UI.Build.Logic", EAuto
 bool FDAUIBuildLogicTest::RunTest(const FString& Parameters)
 {
 	bool bAllWorded = true;
-	for (uint8 Value = 1; Value <= static_cast<uint8>(EDABuildResult::Refused); ++Value)
+	for (uint8 Value = 1; Value < static_cast<uint8>(EDABuildResult::Count); ++Value)
 	{
 		bAllWorded &= !DAUIBuildLogic::Result(static_cast<EDABuildResult>(Value)).IsEmpty();
 	}
@@ -44,6 +44,13 @@ bool FDAUIBuildLogicTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Days left"), DAUIBuildLogic::Upkeep(Plot, 25, 1000).ToString().Contains(TEXT("5")));
 	Plot.WeeksOwed = 3;
 	TestTrue(TEXT("What is owed"), DAUIBuildLogic::Upkeep(Plot, 25, 1000).ToString().Contains(TEXT("6s 3d")));
+
+	FDAPlotView Keep;
+	Keep.TerritoryId = TEXT("Ashford");
+	TestTrue(TEXT("A bare plot on claimed land has nothing to say"), DAUIBuildLogic::Keep(Keep, 0, 0, 1000).IsEmpty());
+	TestTrue(TEXT("Health of the walls"), DAUIBuildLogic::Keep(Keep, 150, 777, 1000).ToString().Contains(TEXT("777")));
+	Keep.ClaimBy = 1000 + 5 * 3600 - 60;
+	TestTrue(TEXT("Time left to claim, rounded up"), DAUIBuildLogic::Keep(Keep, 0, 0, 1000).ToString().Contains(TEXT("5 hours")));
 
 	TestEqual(TEXT("Build mode key"), UDAUIUserPrefs::DefaultHotkey(EDAUIHotkey::Build), EKeys::G);
 	return true;

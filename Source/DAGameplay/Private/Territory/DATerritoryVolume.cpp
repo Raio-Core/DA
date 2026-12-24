@@ -58,6 +58,8 @@ void ADATerritoryVolume::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	DOREPLIFETIME(ADATerritoryVolume, SiegeStartsAt);
 	DOREPLIFETIME(ADATerritoryVolume, SiegeEndsAt);
 	DOREPLIFETIME(ADATerritoryVolume, AttackerGuildTag);
+	DOREPLIFETIME(ADATerritoryVolume, KeepHealth);
+	DOREPLIFETIME(ADATerritoryVolume, KeepMaxHealth);
 }
 
 FName ADATerritoryVolume::GetTerritoryId() const
@@ -93,6 +95,18 @@ void ADATerritoryVolume::SetServerStatus(const FDAGuildId& OwnerGuild, const FSt
 	ForceNetUpdate();
 	// The server gets no OnRep.
 	OnStatusChanged.Broadcast(this);
+}
+
+void ADATerritoryVolume::SetServerKeep(int32 Health, int32 MaxHealth)
+{
+	if (HasAuthority() && (KeepHealth != Health || KeepMaxHealth != MaxHealth))
+	{
+		KeepHealth = Health;
+		KeepMaxHealth = MaxHealth;
+		ForceNetUpdate();
+		// The server gets no OnRep.
+		OnStatusChanged.Broadcast(this);
+	}
 }
 
 void ADATerritoryVolume::OnRep_Status()

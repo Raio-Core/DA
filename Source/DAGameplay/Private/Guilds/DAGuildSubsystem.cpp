@@ -10,6 +10,7 @@
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/Pawn.h"
 #include "Guilds/DAGuildComponent.h"
+#include "Guilds/DAGuildSettings.h"
 #include "Guilds/DAGuildTreasury.h"
 #include "HAL/IConsoleManager.h"
 #include "Infamy/DAInfamySubsystem.h"
@@ -40,14 +41,16 @@ namespace DAGuildSubsystemPrivate
 		case EDATerritoryEventType::SiegeWonByAttackers: return TEXT("siege won by attackers");
 		case EDATerritoryEventType::SiegeWonByDefenders: return TEXT("siege held by defenders");
 		case EDATerritoryEventType::SiegeCancelled: return TEXT("siege cancelled");
+		case EDATerritoryEventType::KeepBroken: return TEXT("keep broken");
+		case EDATerritoryEventType::TaxCollected: return TEXT("tax collected");
 		default: return TEXT("event");
 		}
 	}
 
 	template <typename TAsset, typename TRules>
-	TRules LoadRules(const TSoftObjectPtr<TAsset>& Asset, const TCHAR* What)
+	TRules LoadRules(const TSoftObjectPtr<TAsset>& Asset, const TRules& FromSettings, const TCHAR* What)
 	{
-		TRules Rules;
+		TRules Rules = FromSettings;
 		if (!Asset.IsNull())
 		{
 			if (const TAsset* Loaded = Asset.LoadSynchronous())
@@ -56,7 +59,7 @@ namespace DAGuildSubsystemPrivate
 			}
 			else
 			{
-				UE_LOG(LogDAGameplay, Warning, TEXT("Guilds: %s %s did not load; using built-in rules"), What, *Asset.ToString());
+				UE_LOG(LogDAGameplay, Warning, TEXT("Guilds: %s %s did not load; using Project Settings"), What, *Asset.ToString());
 			}
 		}
 		FString Error;
@@ -86,8 +89,10 @@ void UDAGuildSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Collection.InitializeDependency<UDAInfamySubsystem>();
 	Super::Initialize(Collection);
 
-	GuildRules = DAGuildSubsystemPrivate::LoadRules<UDAGuildRulesAsset, FDAGuildRules>(GuildRulesAsset, TEXT("guild rules"));
-	TerritoryRules = DAGuildSubsystemPrivate::LoadRules<UDATerritoryRulesAsset, FDATerritoryRules>(TerritoryRulesAsset, TEXT("territory rules"));
+	const UDAGuildSettings* Settings = GetDefault<UDAGuildSettings>();
+	GuildRules = DAGuildSubsystemPrivate::LoadRules<UDAGuildRulesAsset, FDAGuildRules>(GuildRulesAsset, Settings->Guilds, TEXT("guild rules"));
+	TerritoryRules = DAGuildSubsystemPrivate::LoadRules<UDATerritoryRulesAsset, FDATerritoryRules>(TerritoryRulesAsset, Settings->Territory, TEXT("territory rules"));
+	TaxRules = Settings->Taxes;
 
 	// The roster asks the map before letting a guild in a siege disband. Both live and die with this subsystem.
 	Roster.IsSiegeLocked = [this](const FDAGuildId& Guild) { return Map.IsSiegeLocked(Guild); };
@@ -99,6 +104,7 @@ bool UDAGuildSubsystem::ImportSaved(uint32 SavedVersion, const TArray<uint8>& Da
 	FDATerritoryMap LoadedMap;
 	if (!DAGuildPersistence::Read(SavedVersion, Data, LoadedRoster, LoadedMap, OutError))
 	{
+		bSaveRefused = true;
 		return false;
 	}
 	// Volumes may have registered their territories already. Keep their real definitions, and keep any territory
@@ -204,6 +210,8 @@ void UDAGuildSubsystem::Deinitialize()
 	}
 	Roster.IsSiegeLocked = nullptr;
 	CoinBank.Reset();
+	TaxSource.Reset();
+	KeepHooks = FDAKeepHooks();
 	OnTerritoryEventNative.Clear();
 	Super::Deinitialize();
 }
@@ -312,6 +320,36 @@ bool UDAGuildSubsystem::IsSanctionedKillAt(const FDAPlayerKey& Killer, const FDA
 {
 	const FName TerritoryId = GetTerritoryIdAt(Location);
 	return !TerritoryId.IsNone() && Map.IsSanctionedKill(Killer, Victim, TerritoryId, Roster);
+}
+
+EDASiegeSide UDAGuildSubsystem::GetSideInSiege(const FDAPlayerKey& Player, FName TerritoryId) const
+{
+	const FDASiege* Siege = Map.FindActiveSiegeAt(TerritoryId);
+	return Siege ? Map.GetSiegeSide(*Siege, Player, Roster) : EDASiegeSide::None;
+}
+
+EDATerritoryResult UDAGuildSubsystem::BreakKeep(FName TerritoryId)
+{
+	if (!IsServerWorld())
+	{
+		return EDATerritoryResult::ServerError;
+	}
+	TArray<FDATerritoryEvent> Events;
+	const EDATerritoryResult Result = Map.BreakKeep(TerritoryId, GetNow(), Roster, TerritoryRules, &Events);
+	HandleEvents(Events);
+	return Result;
+}
+
+void UDAGuildSubsystem::ShowKeeps(const TMap<FName, FIntPoint>& Keeps)
+{
+	for (const TWeakObjectPtr<ADATerritoryVolume>& Weak : TerritoryVolumes)
+	{
+		if (ADATerritoryVolume* Volume = Weak.Get())
+		{
+			const FIntPoint Health = Keeps.FindRef(Volume->GetTerritoryId());
+			Volume->SetServerKeep(Health.X, Health.Y);
+		}
+	}
 }
 
 FDAPlayerKey UDAGuildSubsystem::KeyOf(const ADAPlayerState* PlayerState)
@@ -544,6 +582,13 @@ EDATerritoryResult UDAGuildSubsystem::ClaimTerritory(ADAPlayerState* Actor, ADAT
 		return EDATerritoryResult::NotInTerritory;
 	}
 	FlushPendingTerritories();
+	// Taken land answers AlreadyOwned below, whether or not the claimer has a Keep.
+	const FDAGuildId Guild = Roster.GetGuildOf(KeyOf(Actor));
+	if (FDAKeepRules::Get().bKeepsEnabled && Guild.IsValid() && !Map.GetOwner(Volume->GetTerritoryId()).IsValid()
+		&& !(KeepHooks.CanClaimWith && KeepHooks.CanClaimWith(Volume->GetTerritoryId(), Guild)))
+	{
+		return EDATerritoryResult::NoKeep;
+	}
 	TArray<FDATerritoryEvent> Events;
 	const EDATerritoryResult Result = Map.Claim(KeyOf(Actor), Volume->GetTerritoryId(), GetNow(), Roster, GuildRules, TerritoryRules, &Events);
 	HandleEvents(Events);
@@ -623,6 +668,7 @@ void UDAGuildSubsystem::TickGuilds()
 	TArray<FDATerritoryEvent> Events;
 	Map.Advance(Now, Roster, TerritoryRules, &Events);
 
+	AttackersPresent.Reset();
 	TArray<int64> Active;
 	for (const auto& Pair : Map.Sieges)
 	{
@@ -642,12 +688,26 @@ void UDAGuildSubsystem::TickGuilds()
 				continue;
 			}
 			const TArray<FDASiegePresence> Presence = CountPresence(*Siege, Online);
-			Map.StepSiege(SiegeId, Presence, Delta, Now, Roster, TerritoryRules, &Events);
+			const FDAKeepRules& Keeps = FDAKeepRules::Get();
+			const bool bAboutKeep = Keeps.bKeepsEnabled && !Keeps.bCapturePointsAlsoWin && KeepHooks.IsStanding && KeepHooks.IsStanding(Siege->TerritoryId);
+			Map.StepSiege(SiegeId, Presence, Delta, Now, Roster, TerritoryRules, &Events, !bAboutKeep);
 		}
 	}
+	CollectTaxes(Now, Events);
 	HandleEvents(Events);
 	// Cheap when nothing changed (every setter compares first), and catches players who just logged in.
 	RefreshViews();
+}
+
+void UDAGuildSubsystem::CollectTaxes(int64 Now, TArray<FDATerritoryEvent>& OutEvents)
+{
+	const int64 Period = Now / FMath::Max<int64>(60, TaxRules.IntervalSeconds);
+	const bool bDue = LastTaxPeriod >= 0 && Period > LastTaxPeriod;
+	LastTaxPeriod = Period;
+	if (bDue && TaxRules.bTaxes && TaxSource)
+	{
+		FDATerritoryTax::Collect(*TaxSource, Map, Roster, TaxRules, &OutEvents);
+	}
 }
 
 TArray<FDASiegePresence> UDAGuildSubsystem::CountPresence(const FDASiege& Siege, const TMap<FDAPlayerKey, ADAPlayerState*>& Online)
@@ -680,6 +740,10 @@ TArray<FDASiegePresence> UDAGuildSubsystem::CountPresence(const FDASiege& Siege,
 			continue;
 		}
 		const FVector Location = Pair.Value->GetPawn()->GetActorLocation();
+		if (Side == EDASiegeSide::Attacker && GetTerritoryIdAt(Location) == Siege.TerritoryId)
+		{
+			++AttackersPresent.FindOrAdd(Siege.TerritoryId);
+		}
 		for (int32 Index = 0; Index < Points.Num(); ++Index)
 		{
 			if (Points[Index] && Points[Index]->IsWithinRadius(Location))
@@ -696,8 +760,8 @@ void UDAGuildSubsystem::HandleEvents(const TArray<FDATerritoryEvent>& Events)
 {
 	for (const FDATerritoryEvent& Event : Events)
 	{
-		// Upkeep is paid every day by every holder; only the changes are worth a log line.
-		if (Event.Type != EDATerritoryEventType::UpkeepPaid)
+		// Upkeep and taxes come round for every holder; only the changes are worth a log line.
+		if (Event.Type != EDATerritoryEventType::UpkeepPaid && Event.Type != EDATerritoryEventType::TaxCollected)
 		{
 			UE_LOG(LogDAGameplay, Log, TEXT("Territory %s: %s (guild %s, other %s, siege %lld, coins %lld)"), *Event.TerritoryId.ToString(),
 				DAGuildSubsystemPrivate::EventName(Event.Type), *Event.Guild.ToString(), *Event.OtherGuild.ToString(), Event.SiegeId, Event.Coins);

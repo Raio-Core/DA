@@ -3,6 +3,7 @@
 #include "DAStructureActor.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/SceneComponent.h"
+#include "DAKeepSubsystem.h"
 #include "DAPartShape.h"
 #include "DAStructureSettings.h"
 #include "Engine/AssetManager.h"
@@ -40,6 +41,12 @@ namespace DAStructureActorPrivate
 	{
 		return FTransform(Box.Rotation, Box.Middle, Box.Size / CubeSize) * Place;
 	}
+}
+
+bool ADAStructureActor::ServerTakeSiegeHit(AActor* Attacker, const FDACombatHit& Hit)
+{
+	UDAKeepSubsystem* Keeps = HasAuthority() ? UDAKeepSubsystem::GetServer(this) : nullptr;
+	return Keeps && Keeps->TakeHit(FDAStructureId(Looks.Id), Attacker, Hit);
 }
 
 ADAStructureActor::ADAStructureActor()

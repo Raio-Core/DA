@@ -54,6 +54,7 @@ namespace DATerritoryTests
 		R.MaxSiegesPerAttacker = 1;
 		R.MinNoticeSeconds = Day;
 		R.RedeclareCooldownSeconds = 7 * Day;
+		R.WindowCycle = EDASiegeWindowCycle::Weekly;
 		R.WindowDurationSeconds = 2 * Hour;
 		R.WindowChangeCooldownSeconds = 7 * Day;
 		R.CaptureSeconds = 120.f;

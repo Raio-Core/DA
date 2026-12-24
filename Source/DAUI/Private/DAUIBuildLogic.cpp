@@ -41,6 +41,15 @@ FText DAUIBuildLogic::Result(EDABuildResult Result)
 	case EDABuildResult::Abandoned: return LOCTEXT("Abandoned", "Upkeep went unpaid. Pay what is owed first; a ruin can only be given up.");
 	case EDABuildResult::NothingToPay: return LOCTEXT("NothingToPay", "There is nothing to pay for now.");
 	case EDABuildResult::NotEmpty: return LOCTEXT("NotEmpty", "Take the building down before giving up the plot.");
+	case EDABuildResult::NoGuild: return LOCTEXT("NoGuild", "Only a guild can raise a Keep.");
+	case EDABuildResult::RankTooLow: return LOCTEXT("RankTooLow", "Your rank in the guild does not allow that.");
+	case EDABuildResult::NotGuildLand: return LOCTEXT("NotGuildLand", "A Keep must stand wholly inside a region that guilds can claim.");
+	case EDABuildResult::OthersRegion: return LOCTEXT("OthersRegion", "Another guild holds this region. Lay siege to it first.");
+	case EDABuildResult::HasKeep: return LOCTEXT("HasKeep", "This region already has a Keep.");
+	case EDABuildResult::KeepNeeded: return LOCTEXT("KeepNeeded", "Your guild holds this region with this Keep. It cannot be made any smaller.");
+	case EDABuildResult::UnderSiege: return LOCTEXT("UnderSiege", "Not while the region is under siege.");
+	case EDABuildResult::NothingToRepair: return LOCTEXT("NothingToRepair", "There is nothing to repair.");
+	case EDABuildResult::RepairTooSoon: return LOCTEXT("RepairTooSoon", "Catch your breath before the next repair.");
 	default: return LOCTEXT("Refused", "That cannot be done right now.");
 	}
 }
@@ -127,6 +136,22 @@ FText DAUIBuildLogic::Upkeep(const FDAPlotView& Plot, int64 WeeklyUpkeep, int64 
 	return Hours >= 48
 		? FText::Format(LOCTEXT("PaidDays", "Upkeep paid for {0} more days ({1} a week)"), FText::AsNumber(Hours / 24), DAUIFormat::Coins(WeeklyUpkeep))
 		: FText::Format(LOCTEXT("PaidHours", "Upkeep paid for {0} more {0}|plural(one=hour,other=hours) ({1} a week)"), Hours, DAUIFormat::Coins(WeeklyUpkeep));
+}
+
+FText DAUIBuildLogic::Keep(const FDAPlotView& Plot, int32 Health, int32 FullHealth, int64 UtcNow)
+{
+	const FText Walls = FullHealth > 0
+		? FText::Format(LOCTEXT("KeepHealth", "Walls {0} of {1}"), FText::AsNumber(Health), FText::AsNumber(FullHealth)) : FText::GetEmpty();
+	if (Plot.ClaimBy <= 0)
+	{
+		return Walls;
+	}
+	// Rounded up, so it never says 0 while there is time.
+	const int64 Hours = (FMath::Max<int64>(0, Plot.ClaimBy - UtcNow) + 3599) / 3600;
+	const FText Deadline = Plot.State == EDAStructureState::Ruined
+		? FText::Format(LOCTEXT("RuinHours", "The ruin is cleared in {0} {0}|plural(one=hour,other=hours)"), Hours)
+		: FText::Format(LOCTEXT("ClaimHours", "Claim the region within {0} {0}|plural(one=hour,other=hours) or it falls in"), Hours);
+	return Walls.IsEmpty() ? Deadline : FText::Format(LOCTEXT("KeepLine", "{0}.  {1}"), Walls, Deadline);
 }
 
 #undef LOCTEXT_NAMESPACE

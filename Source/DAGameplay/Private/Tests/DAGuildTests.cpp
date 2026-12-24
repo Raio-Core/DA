@@ -31,7 +31,7 @@ namespace DAGuildTests
 		R.MaxNameLength = 24;
 		R.MinTagLength = 2;
 		R.MaxTagLength = 4;
-		R.MaxMembers = 100;
+		R.MaxMembers = 200;
 		R.InviteLifetimeSeconds = 600;
 		R.MaxOpenInvitesPerGuild = 20;
 		R.JoinCooldownSeconds = 86400;
@@ -131,7 +131,7 @@ bool FDAGuildInviteTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Full"), Roster.Invite(Key(TEXT("lead")), Key(TEXT("fourth")), T0, R), EDAGuildResult::GuildFull);
 
 	// Open invite cap.
-	R.MaxMembers = 100;
+	R.MaxMembers = 200;
 	R.MaxOpenInvitesPerGuild = 2;
 	Roster.Invite(Key(TEXT("lead")), Key(TEXT("i1")), T0, R);
 	Roster.Invite(Key(TEXT("lead")), Key(TEXT("i2")), T0, R);
@@ -146,6 +146,31 @@ bool FDAGuildInviteTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Still four"), Roster.FindGuild(Id)->NumMembers(), 4);
 	Roster.Expire(T0 + 600);
 	TestEqual(TEXT("Expire drops old invites"), Roster.Invites.Num(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAGuildMemberCapTest, "DA.Gameplay.Guild.MemberCap", DAGuildTests::TestFlags)
+bool FDAGuildMemberCapTest::RunTest(const FString& Parameters)
+{
+	using namespace DAGuildTests;
+	const FDAGuildRules Defaults; // The shipped cap, not the spelled-out copy above.
+	TestEqual(TEXT("Shipped member cap"), Defaults.MaxMembers, 200);
+
+	FDAGuildRoster Roster;
+	FDAGuildId Id;
+	Roster.CreateGuild(Key(TEXT("lead")), TEXT("Iron Oath"), TEXT("IRN"), T0, Defaults, &Id);
+	for (int32 Index = 2; Index <= 200; ++Index)
+	{
+		const FDAPlayerKey Joiner(FString::Printf(TEXT("p%d"), Index));
+		Roster.Invite(Key(TEXT("lead")), Joiner, T0, Defaults);
+		if (Roster.AcceptInvite(Joiner, Id, T0 + 1, Defaults) != EDAGuildResult::Ok)
+		{
+			AddError(FString::Printf(TEXT("Member %d could not join"), Index));
+			return false;
+		}
+	}
+	TestEqual(TEXT("200 members"), Roster.FindGuild(Id)->NumMembers(), 200);
+	TestEqual(TEXT("The 201st is refused"), Roster.Invite(Key(TEXT("lead")), Key(TEXT("p201")), T0 + 2, Defaults), EDAGuildResult::GuildFull);
 	return true;
 }
 

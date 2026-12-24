@@ -84,6 +84,13 @@ By default a homestead is 32 x 32 m, one per player, in any zone but not on land
 start, 150 m from a settlement, 30 m from a shrine and 3 m from anything that can be gathered. "Allowed Zones" can limit it
 to borderland and wilds once the maps have risk zones.
 
+### Guild Keeps
+
+"Keep for your guild" is a second kind of plot: 48 x 48 m, up to 1,500 pieces, owned by the guild and built by its members.
+It must stand wholly inside a region that guilds can claim, and it is what a siege there breaks. `UDAKeepSubsystem` holds
+its rules; the numbers are in Project Settings > DarkAge Guilds. See [Guild Territory and Sieges](10-Guild-Territory-and-Sieges.md).
+Any plot kind can be made a Keep with "Guild Keep". Keeps pay no plot upkeep.
+
 ### Upkeep
 
 These are PR 99's housing rules, moved here: 25 pence a week, trouble after two missed weeks. Weeks are real ones. What is
@@ -147,11 +154,12 @@ is sent more than 64 KB at once.
 - Wall corners: walls end at the corner of the cell, so thick stone walls leave a small notch outside. Gable ends are open.
 - The existing houses on the map are not structures, so plots do not avoid them.
 - Player building: friends or guild mates building on your plot, delivering materials to a frame, hirelings hauling, town
-  plots, guild castles, furniture (PR 99's cap of 30), undo.
+  plots, furniture (PR 99's cap of 30), undo.
 - Plots avoid ground below sea level, but not rivers and lakes above it (`Data/World/sundered_reach_water.json`). Put a
   `DA Keep Clear Marker` over those until the server reads that file.
 - Doors are openings: they do not open, close or lock.
 - NPC castles, sieges. NPCs moving into the house they own, adding rooms, and walking to the site to work on it.
+- Generated NPC plans and castles.
 
 ## Checking it
 

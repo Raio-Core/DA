@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "Combat/DASiegeTarget.h"
 #include "CoreMinimal.h"
 #include "DAPartList.h"
 #include "DAPieceCopies.h"
@@ -32,7 +33,7 @@ struct FDAStructureDrawStats
  * hand: the record in UDAStructureSubsystem is the truth.
  */
 UCLASS(NotPlaceable, NotBlueprintable, Transient)
-class DABUILDING_API ADAStructureActor : public AActor
+class DABUILDING_API ADAStructureActor : public AActor, public IDASiegeTarget
 {
 	GENERATED_BODY()
 
@@ -40,6 +41,9 @@ public:
 	ADAStructureActor();
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	/** Only a guild's Keep in a siege takes any: see UDAKeepSubsystem. */
+	virtual bool ServerTakeSiegeHit(AActor* Attacker, const FDACombatHit& Hit) override;
 
 	/** Server only. NewParts is null if the pieces are the same as before. Does nothing if the looks are too. */
 	void SetStructure(const FDAStructureLooks& NewLooks, const TArray<FDAStructurePart>* NewParts);

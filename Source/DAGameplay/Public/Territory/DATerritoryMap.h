@@ -36,8 +36,8 @@ struct DAGAMEPLAY_API FDATerritoryMap
 	/** UTC hour of the week, Monday 00:00 = 0. Unix time 0 was a Thursday. */
 	static int32 HourOfWeek(int64 UnixSeconds);
 
-	/** The first start of a weekly window at WindowHourOfWeek that is at or after UnixSeconds. */
-	static int64 NextWindowStart(int64 UnixSeconds, int32 WindowHourOfWeek);
+	/** The first start of a window at WindowHourOfWeek that is at or after UnixSeconds. Daily windows use only its hour of the day. */
+	static int64 NextWindowStart(int64 UnixSeconds, int32 WindowHourOfWeek, EDASiegeWindowCycle Cycle = EDASiegeWindowCycle::Weekly);
 
 	// ---- Setup ----
 
@@ -103,10 +103,14 @@ struct DAGAMEPLAY_API FDATerritoryMap
 	 * One step of a running siege. Presence has one entry per objective: the eligible attackers and defenders the
 	 * server counted on it. Attackers alone push progress up, defenders alone push it down, both or neither hold it.
 	 * The step is capped at MaxObjectiveStepSeconds. Attackers win once they hold every objective for
-	 * HoldAllSecondsToWin in a row.
+	 * HoldAllSecondsToWin in a row, unless bHoldingWins is off because the siege is about breaking a Keep.
 	 */
 	EDATerritoryResult StepSiege(int64 SiegeId, const TArray<FDASiegePresence>& Presence, float DeltaSeconds, int64 Now,
-		FDAGuildRoster& Roster, const FDATerritoryRules& Rules, TArray<FDATerritoryEvent>* OutEvents = nullptr);
+		FDAGuildRoster& Roster, const FDATerritoryRules& Rules, TArray<FDATerritoryEvent>* OutEvents = nullptr, bool bHoldingWins = true);
+
+	/** The Keep of a territory fell: the attackers of the siege running there win it. Refused outside a running siege. */
+	EDATerritoryResult BreakKeep(FName TerritoryId, int64 Now, FDAGuildRoster& Roster, const FDATerritoryRules& Rules,
+		TArray<FDATerritoryEvent>* OutEvents = nullptr);
 
 	/**
 	 * The clock: starts sieges whose window opened, ends running sieges whose window closed (defenders win), charges
