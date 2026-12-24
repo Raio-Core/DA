@@ -42,6 +42,11 @@ bool FDANpcGraveRecordTest::RunTest(const FString& Parameters)
 	Npc.DeathCause = EDANpcDeathCause::OldAge;
 	Died.Instigator = FDAPersonRef();
 	TestTrue(TEXT("Old age"), UDANpcDeathSiteRecorder::MakeGraveRecord(Npc, Died, FString()).Cause == EDAForensicCause::OldAge);
+
+	// World weather onto death-site weather.
+	TestTrue(TEXT("Storm"), UDANpcDeathSiteRecorder::MapWeather(EDAWeatherState::Storm) == EDAForensicWeather::Storm);
+	TestTrue(TEXT("Snow"), UDANpcDeathSiteRecorder::MapWeather(EDAWeatherState::Snow) == EDAForensicWeather::Snow);
+	TestTrue(TEXT("Overcast is dry"), UDANpcDeathSiteRecorder::MapWeather(EDAWeatherState::Overcast) == EDAForensicWeather::Dry);
 	return true;
 }
 

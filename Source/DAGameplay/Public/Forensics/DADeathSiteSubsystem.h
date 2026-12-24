@@ -11,6 +11,7 @@
 
 class ADADeathMarker;
 class ADALootContainer;
+class ADATrailSign;
 class ADAPlayerState;
 class APawn;
 struct FDAPlayerDeathEvent;
@@ -24,6 +25,12 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnDeathRecordedNative, const FDADeathReco
 using FDAKillerDescriber = TFunction<bool(const AActor& /*Killer*/, FDADeathRecord& /*InOutRecord*/)>;
 
 /**
+ * Server: the weather and light at a place right now (DASimulation provides it from the world environment).
+ * Return false when unknown: the site counts as dry and in daylight.
+ */
+using FDASiteEnvironmentProvider = TFunction<bool(const FVector& /*Location*/, EDAForensicWeather& /*OutWeather*/, float& /*OutLight*/)>;
+
+/**
  * Death sites for one world: where people died, how, and which way the killer went, kept on the server so a player
  * can inspect remains, a grave or a bloodied spot and read what happened.
  *
@@ -34,8 +41,11 @@ using FDAKillerDescriber = TFunction<bool(const AActor& /*Killer*/, FDADeathReco
  *   - The killer is watched for a short while after the kill; the first time they are MinTrackDistance away, the
  *     bearing from the site is kept as "which way the tracks lead". The killer's identity is never stored.
  *
- * Reading: ServerInspect builds fuzzed text (FDAForensics::Describe) for one player and sends it to them alone, as an
- * interaction notice and a system chat line. Precision comes from PrecisionSkillId when set, else BasePrecision.
+ * Reading: ServerInspect works out how clearly this player can read this site from many factors at once (their
+ * Tracking skill, the site's age, rain and snow since, the ground, people who walked over it, the light, the killer's
+ * heft and stealth, the Rootrot; FDAForensicReading::Compute) and sends them fuzzed text (FDAForensics::DescribeReading)
+ * alone, as an interaction notice and a system chat line. A first look at a site trains Tracking, harder and fresher
+ * sites most; good trackers also get trail signs only they can see. All tuning: Project Settings > DarkAge Forensics.
  *
  * Markers: an ADADeathMarker stands at every site that has no loot container (NPC graves, deaths that dropped
  * nothing, remains that were emptied or crumbled), so there is always something to walk up to and inspect.
@@ -45,7 +55,7 @@ using FDAKillerDescriber = TFunction<bool(const AActor& /*Killer*/, FDADeathReco
  * Config (DefaultGame.ini):
  *   [/Script/DAGameplay.DADeathSiteSubsystem]
  *   MarkerClass=/Game/DarkAge/Forensics/BP_DeathMarker.BP_DeathMarker_C
- *   PrecisionSkillId=
+ *   TrailSignClass=/Game/DarkAge/Forensics/BP_TrailSign.BP_TrailSign_C
  */
 UCLASS(Config = Game)
 class DAGAMEPLAY_API UDADeathSiteSubsystem : public UWorldSubsystem
@@ -80,6 +90,9 @@ public:
 	 */
 	void SetWorldClockProvider(TFunction<double()> Provider) { WorldClockProvider = MoveTemp(Provider); }
 
+	/** Server, C++: weather and light at a place (see FDASiteEnvironmentProvider). Pass nullptr to remove. */
+	void SetEnvironmentProvider(FDASiteEnvironmentProvider Provider) { EnvironmentProvider = MoveTemp(Provider); }
+
 	/** World seconds now. */
 	double GetWorldNow() const;
 
@@ -94,8 +107,14 @@ public:
 	/** Server: the text Player would read for RecordId, without sending it. Empty when the record is gone. */
 	FText DescribeFor(const ADAPlayerState& Player, int64 RecordId) const;
 
-	/** Server: how sharp Player's eye is (0..1). */
+	/** Server: how sharp Player's eye is (0..1), for the old single-precision reading. */
 	float GetPrecisionFor(const ADAPlayerState& Player) const;
+
+	/** Server: how clearly Player reads Record right now, from every factor. */
+	FDAForensicReading ReadFor(const ADAPlayerState& Player, const FDADeathRecord& Record) const;
+
+	/** Server: Player's Tracking level (0 when untrained or no skill is set). */
+	int32 GetTrackingLevel(const ADAPlayerState& Player) const;
 
 	const FDADeathSiteLedger& GetLedger() const { return Ledger; }
 	const FDAForensicRules& GetRules() const { return Rules; }
@@ -108,10 +127,11 @@ protected:
 	UPROPERTY(Config)
 	TSoftClassPtr<ADADeathMarker> MarkerClass;
 
-	/** Skill that sharpens the eye. None until a tracking skill exists; everyone then reads at BasePrecision. */
+	/** Trail sign actor to spawn. Unset means the bare ADATrailSign (a point with no look). */
 	UPROPERTY(Config)
-	FName PrecisionSkillId;
+	TSoftClassPtr<ADATrailSign> TrailSignClass;
 
+	/** Precision for the old single-precision reading (DarkAge Forensics > bUseFactorReading off), untrained. */
 	UPROPERTY(Config)
 	float BasePrecision = 0.5f;
 
@@ -133,10 +153,6 @@ protected:
 	UPROPERTY(Config)
 	float MinTrackDistance = 600.f;
 
-	/** Real seconds between looks at where the killer went (three looks). */
-	UPROPERTY(Config)
-	float TrackSampleIntervalSeconds = 15.f;
-
 	UPROPERTY(Config)
 	int32 MaxRecords = 2048;
 
@@ -152,6 +168,14 @@ private:
 	AActor* DescribeKiller(AActor* Killer, FDADeathRecord& InOutRecord) const;
 
 	void SampleTrack(int64 RecordId, int32 Attempt);
+	void SampleExposure();
+	void HandleDamageTaken(AActor* Victim, AActor* Instigator, float Damage);
+	int32 CountRecentAttackers(const AActor* Victim) const;
+	void FillConditions(FDADeathRecord& InOutRecord, AActor* KillerOrTrail, const AActor* KillerState) const;
+	void TrainTracking(ADAPlayerState& Player, const FDADeathRecord& Record, const FDAForensicReading& Reading);
+	void ShowTrailSigns(ADAPlayerState& Player, const FDADeathRecord& Record);
+	/** Who counts as one person: a player's state, else the actor itself. */
+	static const AActor* PersonOf(AActor* Actor);
 	void PruneExpired();
 	void SpawnMarker(const FDADeathRecord& Record);
 	void RemoveMarker(int64 RecordId);
@@ -168,6 +192,22 @@ private:
 	FDAForensicRules Rules;
 
 	TFunction<double()> WorldClockProvider;
+	FDASiteEnvironmentProvider EnvironmentProvider;
+
+	/** Recent hits per victim (their ability system's owner): who and when (real seconds). */
+	struct FRecentHit
+	{
+		TWeakObjectPtr<const AActor> Attacker;
+		double Time = 0.0;
+	};
+	TMap<TWeakObjectPtr<const AActor>, TArray<FRecentHit>> RecentHits;
+
+	/** People already counted as walking over each site (and those there when it happened). */
+	TMap<int64, TSet<TWeakObjectPtr<const AActor>>> Passers;
+	/** Players who already learned from a site, so a second look teaches nothing. */
+	TMap<int64, TSet<int32>> TrainedBy;
+	/** Real time until which a player's trail signs for a site are still up. */
+	TMap<int64, TMap<int32, double>> SignsUntil;
 	TMap<int32, FDAKillerDescriber> KillerDescribers;
 	int32 NextDescriberHandle = 1;
 
@@ -179,6 +219,11 @@ private:
 	UPROPERTY(Transient)
 	TSubclassOf<ADADeathMarker> LoadedMarkerClass;
 
+	UPROPERTY(Transient)
+	TSubclassOf<ADATrailSign> LoadedTrailSignClass;
+
 	FDelegateHandle DeathHandle;
+	FDelegateHandle DamageHandle;
 	FTimerHandle PruneHandle;
+	FTimerHandle ExposureHandle;
 };

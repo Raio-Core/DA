@@ -8,6 +8,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Forensics/DAForensicsPersistence.h"
+#include "Forensics/DAForensicsReading.h"
 #include "Forensics/DAForensicsTypes.h"
 #include "Items/DAWeaponTypes.h"
 
@@ -232,6 +233,160 @@ bool FDAForensicsSaveTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Truncated section refused"), DAForensicsPersistence::Read(DAForensicsPersistence::SectionVersion, Cut, 0.0, Untouched, LoadedNextId, Error));
 	TestEqual(TEXT("Nothing handed back on failure"), Untouched.Num(), 0);
 	TestFalse(TEXT("Unknown version refused"), DAForensicsPersistence::Read(DAForensicsPersistence::SectionVersion + 1, Bytes, 0.0, Untouched, LoadedNextId, Error));
+	return true;
+}
+
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDATrackingFactorsTest, "DA.Gameplay.Forensics.Tracking.EveryFactorCounts", DAForensicsTests::TestFlags)
+bool FDATrackingFactorsTest::RunTest(const FString& Parameters)
+{
+	const FDATrackingTuning Tuning;
+	FDAForensicReadInput Fresh;
+	Fresh.SkillLevel = 50;
+	Fresh.ElapsedSeconds = 2.0 * 3600.0;
+	const float Baseline = FDAForensicReading::Compute(Tuning, Fresh).Clarity;
+
+	auto ClarityWith = [&Tuning, &Fresh](TFunctionRef<void(FDAForensicReadInput&)> Change)
+	{
+		FDAForensicReadInput Changed = Fresh;
+		Change(Changed);
+		return FDAForensicReading::Compute(Tuning, Changed).Clarity;
+	};
+
+	TestTrue(TEXT("Skill helps"), ClarityWith([](FDAForensicReadInput& In) { In.SkillLevel = 100; }) > Baseline);
+	TestTrue(TEXT("Age hurts"), ClarityWith([](FDAForensicReadInput& In) { In.ElapsedSeconds = 10.0 * 3600.0; }) < Baseline);
+	TestTrue(TEXT("A fresh site is easier"), ClarityWith([](FDAForensicReadInput& In) { In.ElapsedSeconds = 600.0; }) > Baseline);
+	TestTrue(TEXT("Rain washes tracks"), ClarityWith([](FDAForensicReadInput& In) { In.Washout = 2.f; }) < Baseline);
+	TestTrue(TEXT("Traffic tramples them"), ClarityWith([](FDAForensicReadInput& In) { In.Traffic = 4; }) < Baseline);
+	TestTrue(TEXT("Darkness hides them"), ClarityWith([](FDAForensicReadInput& In) { In.Light = 0.f; }) < Baseline);
+	TestTrue(TEXT("Soft ground keeps them"), ClarityWith([](FDAForensicReadInput& In) { In.Softness = 1.f; }) > Baseline);
+	TestTrue(TEXT("Stone loses them"), ClarityWith([](FDAForensicReadInput& In) { In.Softness = 0.f; }) < Baseline);
+	TestTrue(TEXT("A heavy killer sinks in"), ClarityWith([](FDAForensicReadInput& In) { In.Heft = 1.f; }) > Baseline);
+	TestTrue(TEXT("A careful killer hides"), ClarityWith([](FDAForensicReadInput& In) { In.Stealth = 1.f; }) < Baseline);
+	TestTrue(TEXT("The Rootrot muddles"), ClarityWith([](FDAForensicReadInput& In) { In.bRootrot = true; }) < Baseline);
+
+	// Caps: a storm of rain can't take more than WashoutCap.
+	const float Drowned = ClarityWith([](FDAForensicReadInput& In) { In.Washout = 1000.f; });
+	TestTrue(TEXT("Washout is capped"), Drowned >= FMath::Max(0.f, Baseline - Tuning.WashoutCap) - 0.001f);
+
+	// Harder sites read as harder, for training.
+	FDAForensicReadInput Hard = Fresh;
+	Hard.Washout = 3.f;
+	Hard.Traffic = 5;
+	TestTrue(TEXT("Difficulty rises with penalties"), FDAForensicReading::Compute(Tuning, Hard).Difficulty > FDAForensicReading::Compute(Tuning, Fresh).Difficulty);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDATrackingRevealsTest, "DA.Gameplay.Forensics.Tracking.DesignerThresholds", DAForensicsTests::TestFlags)
+bool FDATrackingRevealsTest::RunTest(const FString& Parameters)
+{
+	FDATrackingTuning Tuning;
+	FDAForensicReadInput Master;
+	Master.SkillLevel = 100;
+	Master.ElapsedSeconds = 300.0;
+	Master.Softness = 0.8f;
+	const FDAForensicReading Sharp = FDAForensicReading::Compute(Tuning, Master);
+	TestTrue(TEXT("A master on a fresh site reads it all"), Sharp.bExactTime && Sharp.WoundDetail == 2 && Sharp.AttackerDetail == 2
+		&& Sharp.DirectionPoints == 8 && Sharp.bDistance && Sharp.bTrailSigns);
+
+	FDAForensicReadInput Novice;
+	Novice.SkillLevel = 0;
+	Novice.ElapsedSeconds = 20.0 * 3600.0;
+	Novice.Washout = 4.f;
+	Novice.Light = 0.f;
+	const FDAForensicReading Dim = FDAForensicReading::Compute(Tuning, Novice);
+	TestTrue(TEXT("A novice on an old, rained-on site at night reads little"), !Dim.bExactTime && Dim.WoundDetail == 0
+		&& Dim.AttackerDetail == 0 && Dim.DirectionPoints == 0 && !Dim.bTrailSigns);
+	TestTrue(TEXT("Age fuzz shrinks with clarity"), Dim.AgeFuzz > Sharp.AgeFuzz);
+
+	// Every threshold is the designer's: above 1 means never.
+	Tuning.TrailSignsAt = 1.1f;
+	Tuning.AttackersExactAt = 1.1f;
+	Tuning.FineDirectionAt = 1.1f;
+	const FDAForensicReading Limited = FDAForensicReading::Compute(Tuning, Master);
+	TestFalse(TEXT("No trail signs when switched off"), Limited.bTrailSigns);
+	TestEqual(TEXT("Attackers only roughly"), Limited.AttackerDetail, 1);
+	TestEqual(TEXT("Four points only"), Limited.DirectionPoints, 4);
+
+	// Tables.
+	TestEqual(TEXT("Mud is soft"), Tuning.SoftnessFor(TEXT("PM_WetMud_01")), 0.9f, 0.001f);
+	TestEqual(TEXT("Unknown ground is the default"), Tuning.SoftnessFor(TEXT("PM_Marble")), Tuning.DefaultSoftness, 0.001f);
+	TestTrue(TEXT("Plate is heavier than cloth"), Tuning.HeftFor(EDAArmourClass::Plate) > Tuning.HeftFor(EDAArmourClass::Cloth));
+	TestTrue(TEXT("Storms wash more than rain, dry washes nothing"),
+		Tuning.WashPerHour(EDAForensicWeather::Storm) > Tuning.WashPerHour(EDAForensicWeather::Rain) && Tuning.WashPerHour(EDAForensicWeather::Dry) == 0.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDATrackingWordsTest, "DA.Gameplay.Forensics.Tracking.WordsFollowTheReading", DAForensicsTests::TestFlags)
+bool FDATrackingWordsTest::RunTest(const FString& Parameters)
+{
+	using namespace DAForensicsTests;
+	const FDAForensicRules ForensicRules;
+	FDADeathRecord Kill = MakeArrowKill(1000.0, 45.f);
+	Kill.AttackerCount = 3;
+	Kill.TrackDistance = 3000.f;
+	Kill.TrailPoints = {FVector(1500.0, 2500.0, 50.0), FVector(2000.0, 3000.0, 50.0)};
+
+	FDAForensicReading Full = FDAForensicReading::FromPrecision(1.f);
+	Full.AttackerDetail = 2;
+	Full.bDistance = true;
+	Full.bTrailSigns = true;
+	const FString Sharp = FDAForensics::DescribeReading(Kill, 1600.0, Full, 5, ForensicRules).ToString();
+	TestTrue(TEXT("Exact attackers"), Sharp.Contains(TEXT("There were 3 attackers.")));
+	TestTrue(TEXT("Distance in paces"), Sharp.Contains(TEXT("Footprints lead northeast for some 40 paces.")));
+	TestTrue(TEXT("Trail signs"), Sharp.Contains(TEXT("follow it")));
+
+	FDAForensicReading Rough = Full;
+	Rough.AttackerDetail = 1;
+	Rough.bDistance = false;
+	Rough.bTrailSigns = false;
+	const FString Partly = FDAForensics::DescribeReading(Kill, 1600.0, Rough, 5, ForensicRules).ToString();
+	TestTrue(TEXT("Rough attackers"), Partly.Contains(TEXT("more than one attacker")));
+	TestFalse(TEXT("No distance"), Partly.Contains(TEXT("paces")));
+
+	FDAForensicReading Cold = Full;
+	Cold.DirectionPoints = 0;
+	TestTrue(TEXT("Below the direction threshold the tracks are cold"),
+		FDAForensics::DescribeReading(Kill, 1600.0, Cold, 5, ForensicRules).ToString().Contains(TEXT("gone cold")));
+
+	// The old single-precision path reads exactly as before.
+	TestEqual(TEXT("Legacy describe unchanged"), FDAForensics::Describe(Kill, 1600.0, 0.6f, 5, ForensicRules).ToString(),
+		FDAForensics::DescribeReading(Kill, 1600.0, FDAForensicReading::FromPrecision(0.6f), 5, ForensicRules).ToString());
+	TestEqual(TEXT("Paces round to fives, then tens"), FDAForensics::PacesFor(600.f), 10);
+	TestEqual(TEXT("Paces round to tens far out"), FDAForensics::PacesFor(7500.f), 100);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDATrackingSaveTest, "DA.Gameplay.Forensics.Tracking.SaveKeepsFactors", DAForensicsTests::TestFlags)
+bool FDATrackingSaveTest::RunTest(const FString& Parameters)
+{
+	using namespace DAForensicsTests;
+	FDADeathSiteLedger Ledger;
+	FDADeathRecord Kill = MakeArrowKill(100.0, 90.f);
+	Kill.AttackerCount = 2;
+	Kill.Softness = 0.9f;
+	Kill.Heft = 0.7f;
+	Kill.Stealth = 0.25f;
+	Kill.Washout = 1.5f;
+	Kill.Traffic = 3;
+	Kill.TrackDistance = 1200.f;
+	Kill.TrailPoints = {FVector(1.0, 2.0, 3.0), FVector(4.0, 5.0, 6.0)};
+	Ledger.Add(Kill, 10);
+
+	TArray<uint8> Bytes;
+	DAForensicsPersistence::Write(Ledger, 200.0, Bytes);
+	TArray<FDADeathRecord> Loaded;
+	int64 LoadedNextId = 0;
+	FString Error;
+	TestTrue(TEXT("Reads back"), DAForensicsPersistence::Read(DAForensicsPersistence::SectionVersion, Bytes, 200.0, Loaded, LoadedNextId, Error));
+	if (TestEqual(TEXT("One site"), Loaded.Num(), 1))
+	{
+		const FDADeathRecord& Back = Loaded[0];
+		TestTrue(TEXT("Factors kept"), Back.AttackerCount == 2 && Back.Traffic == 3 && FMath::IsNearlyEqual(Back.Softness, 0.9f)
+			&& FMath::IsNearlyEqual(Back.Heft, 0.7f) && FMath::IsNearlyEqual(Back.Stealth, 0.25f) && FMath::IsNearlyEqual(Back.Washout, 1.5f)
+			&& FMath::IsNearlyEqual(Back.TrackDistance, 1200.f));
+		TestTrue(TEXT("Trail kept"), Back.TrailPoints.Num() == 2 && Back.TrailPoints[1].Equals(FVector(4.0, 5.0, 6.0)));
+	}
 	return true;
 }
 

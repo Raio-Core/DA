@@ -7,6 +7,7 @@
 #include "Forensics/DAForensicsTypes.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerState.h"
+#include "World/DAWorldEnvironment.h"
 
 bool UDANpcDeathSiteRecorder::DoesSupportWorldType(const EWorldType::Type WorldType) const
 {
@@ -34,6 +35,41 @@ void UDANpcDeathSiteRecorder::Initialize(FSubsystemCollectionBase& Collection)
 		}
 		return FMath::Max(0.0, Sim->GetSimTimeSeconds() + Sim->GetWorldClockOffset());
 	});
+	// Rain and snow wash tracks; darkness hides them.
+	Sites->SetEnvironmentProvider([WeakThis](const FVector& Location, EDAForensicWeather& OutWeather, float& OutLight) -> bool
+	{
+		const UDANpcDeathSiteRecorder* Self = WeakThis.Get();
+		const UDAWorldEnvironmentSubsystem* EnvSub = Self ? UDAWorldEnvironmentSubsystem::Get(Self) : nullptr;
+		ADAWorldEnvironment* Env = EnvSub ? EnvSub->GetEnvironment() : nullptr;
+		if (!Env)
+		{
+			return false;
+		}
+		OutLight = FMath::Clamp(Env->GetSkyState().Daylight, 0.f, 1.f);
+		FName Region = Self->WeatherRegion;
+		if (Region.IsNone())
+		{
+			const TArray<FName> Regions = Env->GetWeatherRegions();
+			Region = Regions.IsEmpty() ? NAME_None : Regions[0];
+		}
+		FDAWeatherReport Report;
+		OutWeather = (!Region.IsNone() && Env->GetWeather(Region, Report)) ? MapWeather(Report.State) : EDAForensicWeather::Dry;
+		return true;
+	});
+}
+
+EDAForensicWeather UDANpcDeathSiteRecorder::MapWeather(EDAWeatherState State)
+{
+	switch (State)
+	{
+	case EDAWeatherState::Rain: return EDAForensicWeather::Rain;
+	case EDAWeatherState::Storm: return EDAForensicWeather::Storm;
+	case EDAWeatherState::Fog: return EDAForensicWeather::Fog;
+	case EDAWeatherState::Snow: return EDAForensicWeather::Snow;
+	case EDAWeatherState::Clear:
+	case EDAWeatherState::Overcast:
+	default: return EDAForensicWeather::Dry;
+	}
 }
 
 void UDANpcDeathSiteRecorder::OnWorldBeginPlay(UWorld& InWorld)
@@ -60,6 +96,7 @@ void UDANpcDeathSiteRecorder::Deinitialize()
 		if (UDADeathSiteSubsystem* Sites = World->GetSubsystem<UDADeathSiteSubsystem>())
 		{
 			Sites->SetWorldClockProvider(nullptr);
+			Sites->SetEnvironmentProvider(nullptr);
 		}
 	}
 	Super::Deinitialize();

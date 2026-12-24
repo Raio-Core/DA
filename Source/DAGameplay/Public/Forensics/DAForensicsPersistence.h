@@ -16,11 +16,13 @@
 namespace DAForensicsPersistence
 {
 	inline const FName SectionId = TEXT("DADeathSites");
-	constexpr uint32 SectionVersion = 1;
+	/** 2 added the tracking factors (attackers, ground, heft, stealth, washout, traffic, trail). 1 still reads. */
+	constexpr uint32 SectionVersion = 2;
 
 	/** Longest list and label accepted when reading. */
 	constexpr int32 MaxSavedRecords = 100000;
 	constexpr int32 MaxLabelChars = 256;
+	constexpr int32 MaxTrailPoints = 16;
 
 	DAGAMEPLAY_API void Write(const FDADeathSiteLedger& Ledger, double WorldNow, TArray<uint8>& OutData);
 
