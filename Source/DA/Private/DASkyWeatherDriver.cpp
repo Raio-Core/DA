@@ -4,6 +4,7 @@
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "DASkySettings.h"
+#include "DASkyShowComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/World.h"
@@ -82,13 +83,25 @@ void ADASkyWeatherDriver::Tick(float DeltaSeconds)
 	Env->GetWeather(WeatherRegion, Weather);
 
 	const FDASkyLightRules& Rules = GetDefault<UDASkySettings>()->Light;
-	const FDASkyLook Look = FDASkyLight::ApplyMood(Rules, Sky.Daylight, FDASkyLight::FromWeather(Rules, Sky, Weather.Look), Mood);
+	FDASkyLook Look = FDASkyLight::ApplyMood(Rules, Sky.Daylight, FDASkyLight::FromWeather(Rules, Sky, Weather.Look), Mood);
+
+	if (!Show)
+	{
+		Show = NewObject<UDASkyShowComponent>(this, NAME_None, RF_Transient);
+		Show->RegisterComponent();
+	}
+	Show->Show(*Env, Sky, Weather.Look);
+	if (const float Flash = Show->GetLightning(); Flash > 0.f)
+	{
+		Look.LightColor = FMath::Lerp(Look.LightColor, FLinearColor(0.72f, 0.8f, 1.f), Flash);
+		Look.LightIntensity += Flash * Rules.LightningIntensity;
+	}
 
 	if (ADirectionalLight* Light = SunLight.Get())
 	{
 		if (UDirectionalLightComponent* LightComp = Cast<UDirectionalLightComponent>(Light->GetLightComponent()))
 		{
-			const FVector LightDir = FDASkyLight::IsMoonUp(Rules, Sky) ? -Sky.MoonDirection : -Sky.SunDirection;
+			const FVector LightDir = -FDASkyLight::TowardsLight(Rules, Sky);
 			if (!LightDir.IsNearlyZero())
 			{
 				if (LightComp->Mobility != EComponentMobility::Movable)

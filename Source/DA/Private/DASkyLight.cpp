@@ -32,6 +32,22 @@ bool FDASkyLight::IsMoonUp(const FDASkyLightRules& Rules, const FDASkyState& Sky
 	return Sky.Daylight <= Rules.MoonBelowDaylight;
 }
 
+FVector FDASkyLight::TowardsLight(const FDASkyLightRules& Rules, const FDASkyState& Sky)
+{
+	if (!IsMoonUp(Rules, Sky))
+	{
+		return Sky.SunDirection;
+	}
+	const double Lowest = FMath::DegreesToRadians(static_cast<double>(FMath::Clamp(Rules.MinNightLightElevation, 5.f, 80.f)));
+	const FVector Moon = Sky.MoonDirection.GetSafeNormal();
+	if (Moon.Z >= FMath::Sin(Lowest))
+	{
+		return Moon;
+	}
+	const FVector Level = FVector(Moon.X, Moon.Y, 0.0).GetSafeNormal(UE_SMALL_NUMBER, FVector::ForwardVector);
+	return Level * FMath::Cos(Lowest) + FVector::UpVector * FMath::Sin(Lowest);
+}
+
 FDASkyLook FDASkyLight::FromWeather(const FDASkyLightRules& Rules, const FDASkyState& Sky, const FDAWeatherLook& Weather)
 {
 	FDASkyLook Out;
