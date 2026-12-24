@@ -12,9 +12,9 @@ RIPPLES = ["/Game/WaterMaterials/Textures/" + n for n in ("T_Water_Normal", "T_W
 
 # Per cm of water: what is scattered back (the water's own colour) and what is absorbed; then ripple strength.
 KINDS = {
-    "river": ("MI_SR_River", (0.00030, 0.00034, 0.00020), (0.0062, 0.0040, 0.0066), 0.22),
-    "lake": ("MI_SR_Lake", (0.00010, 0.00026, 0.00027), (0.0068, 0.0030, 0.0040), 0.20),
-    "sea": ("MI_SR_Sea", (0.00006, 0.00026, 0.00040), (0.0080, 0.0026, 0.0020), 0.45),
+    "river": ("MI_SR_River", (0.00013, 0.00026, 0.00021), (0.0058, 0.0032, 0.0038), 0.22),        # cool green, clear at the edges
+    "lake": ("MI_SR_Lake", (0.00009, 0.00025, 0.00027), (0.0060, 0.0027, 0.0029), 0.20),
+    "sea": ("MI_SR_Sea", (0.00005, 0.00040, 0.00058), (0.0034, 0.00042, 0.00026), 0.32),          # a warm lagoon: bright and clear to 15 m
 }
 KINDS["pan"] = KINDS["lake"]
 
@@ -164,17 +164,21 @@ def build_underwater():
     code = lib.create_material_expression(mat, unreal.MaterialExpressionCustom, -450, 0)
     code.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
     pins = []
-    for name in ("Seen", "Depth", "Day"):
+    sea = lib.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -900, 700)
+    sea.set_editor_property("parameter_name", "Sea")
+    sea.set_editor_property("default_value", 0.0)
+    for name in ("Seen", "Depth", "Day", "Sea"):
         pin = unreal.CustomInput()
         pin.set_editor_property("input_name", name)
         pins.append(pin)
     code.set_editor_property("inputs", pins)
     code.set_editor_property("code", """float far = max(Depth.r, 0.0);
-float3 through = exp(-far * float3(0.0026, 0.0012, 0.0016));     // red goes first
-float3 murk = lerp(float3(0.004, 0.010, 0.014), float3(0.055, 0.135, 0.115), saturate(Day));
-return Seen.rgb * through * float3(0.72, 0.95, 0.88) + murk * (1.0 - through);""")
+float3 through = exp(-far * lerp(float3(0.0026, 0.0012, 0.0014), float3(0.0011, 0.00036, 0.00028), Sea));     // red goes first
+float3 lit = lerp(float3(0.050, 0.150, 0.140), float3(0.030, 0.400, 0.560), Sea);
+float3 murk = lerp(float3(0.004, 0.010, 0.014), lit, saturate(Day));
+return Seen.rgb * through * lerp(float3(0.72, 0.95, 0.90), float3(0.80, 1.0, 1.0), Sea) + murk * (1.0 - through);""")
     ok = all([lib.connect_material_expressions(seen, "Color", code, "Seen"), lib.connect_material_expressions(depth, "Color", code, "Depth"),
-              lib.connect_material_expressions(day, "", code, "Day"),
+              lib.connect_material_expressions(day, "", code, "Day"), lib.connect_material_expressions(sea, "", code, "Sea"),
               lib.connect_material_property(code, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)])
     lib.recompile_material(mat)
     unreal.log_warning("WM underwater connected=%s save=%s" % (ok, assets.save_asset(full, only_if_is_dirty=False)))

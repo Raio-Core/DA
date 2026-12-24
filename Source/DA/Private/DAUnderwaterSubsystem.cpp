@@ -35,6 +35,14 @@ APhysicsVolume* UDAUnderwaterSubsystem::FindWater(const UWorld& World, const FVe
 	return nullptr;
 }
 
+bool UDAUnderwaterSubsystem::IsSea(double SurfaceHeight)
+{
+	// Every lake stands at least 1.5 m above the sea; a river is only this low where it runs out into it.
+	constexpr double SeaLevel = 0.0;
+	constexpr double Slack = 50.0;
+	return SurfaceHeight < SeaLevel + Slack;
+}
+
 void UDAUnderwaterSubsystem::Build()
 {
 	bBuilt = true;
@@ -89,5 +97,6 @@ void UDAUnderwaterSubsystem::Tick(float DeltaTime)
 		const UDAWorldEnvironmentSubsystem* Subsystem = UDAWorldEnvironmentSubsystem::Get(this);
 		const ADAWorldEnvironment* Environment = Subsystem ? Subsystem->GetEnvironment() : nullptr;
 		Material->SetScalarParameterValue(TEXT("Daylight"), Environment ? Environment->GetSkyState().Daylight : 1.f);
+		Material->SetScalarParameterValue(TEXT("Sea"), IsSea(Under->GetBounds().GetBox().Max.Z) ? 1.f : 0.f);
 	}
 }

@@ -26,6 +26,7 @@ SEA_TILE = 9600.0
 RIVER_SPARE = 500.0                     # sheets run on under the bank, so the ground makes the edge and never the sheet
 SEA_REACH = 600000.0                    # the sea goes on this far past the edge of the land
 SWIM_DEPTH = 1000.0                     # the volumes go this far below the surface
+SEA_DEPTH = 3500.0                      # and in the sea below its deepest bed
 N, STEP, HALF = town.N, town.SCALE_XY, town.HALF
 
 Tile = collections.namedtuple("Tile", "x y z yaw pitch long wide")      # a flat sheet; pitch in degrees, positive where it climbs along yaw
@@ -199,8 +200,9 @@ def build():
         actor.add_instances(mesh, [material] if material else [], moves, False, 0.0)
     for t in plan.swim:
         turn = unreal.Rotator(roll=0.0, pitch=t.pitch, yaw=t.yaw)
-        volume = spawn(unreal.PhysicsVolume, t.x, t.y, t.z - 5.0 - SWIM_DEPTH / 2, "swim", turn)
-        volume.set_actor_scale3d(unreal.Vector(t.long / 200.0, t.wide / 200.0, SWIM_DEPTH / 200.0))      # the default brush is 2 m a side
+        deep = SEA_DEPTH if t.z == 0.0 and t.pitch == 0.0 and t.yaw == 0.0 else SWIM_DEPTH
+        volume = spawn(unreal.PhysicsVolume, t.x, t.y, t.z - 5.0 - deep / 2, "swim", turn)
+        volume.set_actor_scale3d(unreal.Vector(t.long / 200.0, t.wide / 200.0, deep / 200.0))      # the default brush is 2 m a side
         volume.set_editor_property("water_volume", True)
         volume.set_editor_property("priority", 10)
         volume.set_editor_property("fluid_friction", 0.6)

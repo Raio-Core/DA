@@ -422,6 +422,8 @@ def build_material():
     lib.connect_material_property(rough_wet, "", unreal.MaterialProperty.MP_ROUGHNESS)
     import grow_grass
     grow_grass.add_to(mat, lib)
+    import sea_sand
+    sea_sand.add_to(mat, lib)
     lib.recompile_material(mat)
     unreal.EditorAssetLibrary.save_asset(full)
     return mat

@@ -44,3 +44,10 @@ With the starting town, follow the steps in `16-Starting-Town.md` instead: it ad
 `dress_world.py` now follows curved roads and keeps plants, houses and walls out of water.
 
 The same scripts work once the map streams in chunks; then rebuild the distant scenery afterwards, see `17-World-Streaming.md`.
+
+## The sea and its sand
+
+`scripts/editor/sea_sand.py` paints pale sand on the sea bed and beaches (mask `T_SR_SeaMask`) and remakes the water. Run it after
+`place_water.py` whenever the terrain changes. The sea's colour comes from clear water over a pale bed, so without the sand it looks
+dull. Water colours are in `KINDS` in `water_material.py`. Underwater, `UDAUnderwaterSubsystem` tells sea from fresh water by the
+height of the surface.

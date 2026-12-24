@@ -12,7 +12,7 @@ class UPostProcessComponent;
 
 /**
  * Makes water look like water from inside: while the player's eye is in a water volume, the view closes in to a murk that is
- * green by day and near black by night. Players' machines only. The material is made by scripts/editor/water_material.py and
+ * green in rivers and lakes and bright blue in the sea by day, and near black by night. Players' machines only. The material is made by scripts/editor/water_material.py and
  * named in Project Settings > DarkAge Sky; without it nothing changes.
  */
 UCLASS()
@@ -30,6 +30,9 @@ public:
 
 	/** The water volume Point is in, or null. */
 	static APhysicsVolume* FindWater(const UWorld& World, const FVector& Point);
+
+	/** True if water whose surface is this high belongs to the sea, which is clear and blue. */
+	static bool IsSea(double SurfaceHeight);
 
 private:
 	void Build();
