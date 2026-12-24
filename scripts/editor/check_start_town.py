@@ -63,13 +63,55 @@ check("gates clear", gates[0] >= 7.0, "%.1f m from the %s gate to house %d" % ga
 clash = [(i.key, k) for i in solid for k, s in enumerate(shapes) if apart(corners(i), s) < 0.0]
 check("props clear of houses", not clash, clash or "none inside a house")
 
+doors = []
+for n, (inner, outer, floor) in enumerate(place.doors):
+    step = floor - ground.height(*outer)
+    shut = [i.key for i in solid if math.dist((i.r, i.d), outer) < 0.7 + 0.4 * max(i.extent()[:2])] + [k for k, s in enumerate(shapes) if k != n and town.inside(s, *outer)]
+    if step > 0.42 or shut:
+        doors.append((n, round(step, 2), shut))
+check("doors reachable", not doors, doors or "%d doors, highest step %.2f m" % (len(place.doors), max(f - ground.height(*o) for _, o, f in place.doors)))
+buried = [(n, round(min(h.z - ground.height(*c) for c in corners(h)), 2)) for n, h in enumerate(place.homes) if min(h.z - ground.height(*c) for c in corners(h)) < 0.0]
+check("no ground through a floor", not buried, buried or "every floor is above the ground under it")
+
+# Bell
+spot, plan = place.bell, town.BUILDINGS["bell"]
+hang = spot.z - ground.height(spot.r, spot.d) - plan["mesh_height"]
+near = min(town.nearest(s, spot.r, spot.d, closed=True)[0] for s in shapes)
+check("bell clear of the ground", 0.9 <= hang <= 2.6, "%.1f m under it" % hang)
+check("room to gather at the bell", near >= plan["gather_to"] and not town.in_garden(spot.r, spot.d, 100.0 * plan["gather_from"]), "nearest house %.1f m away, people stand up to %.0f m out" % (near, plan["gather_to"]))
+kit = [(0, 0), (0, -350), (400, 0), (-400, 0), (0, 400), (250, 250), (-250, -250), (-250, 250), (220, 220)]     # SpawnSettlementKit and the job board, cm from the square
+(cx, cy), (bx, by) = town.to_world(*town.SQUARE), town.to_world(spot.r, spot.d)
+free = min(math.hypot(cx + x - bx, cy + y - by) / 100.0 for x, y in kit) - plan["frame_width"] / 2 - plan["incense_gap"]
+check("bell clear of the square's stations", free >= 2.0, "%.1f m between them" % free)
+
+# Plots
+grounds = [corners(p) for p in place.plots]
+crossed = [(town.PLOTS[a]["id"], what) for a, p in enumerate(grounds) for what, others in (("house", shapes), ("plot", grounds[:a])) for o in others if apart(p, o) < 1.5]
+check("plots apart", not crossed, crossed or "%d plots clear of houses and each other" % len(grounds))
+spots = [(plot, [(p.r + a * p.extent()[0] / 8 * c[0] + b * p.extent()[1] / 8 * s[0], p.d + a * p.extent()[0] / 8 * c[1] + b * p.extent()[1] / 8 * s[1])
+                 for c, s in [(town.along(p.yaw), town.along(p.yaw + 90))] for a in range(-4, 5) for b in range(-4, 5)]) for plot, p in zip(town.PLOTS, place.plots)]
+poor = [plot["id"] for plot, at in spots if any(town.road_gap(*q) < 2 or town.Terrain._water(*q) < 4 or town.in_field(*q) or town.in_garden(*q)
+                                                or (plot["for"] == "npc") != town.inside(town.WALL, *q) for q in at)
+        or max(ground.height(*q) for q in at) - min(ground.height(*q) for q in at) > 1.5]
+check("plots buildable", not poor, poor or "level, dry and off the roads")
+near_home = [plot["id"] for plot in town.PLOTS if plot["for"] == "player" and (math.dist(plot["at"], town.SQUARE) < 150 or min(math.dist(plot["at"], s) for s in place.starts) < 300)]
+check("homesteads where the rules allow them", not near_home, near_home or "150 m from the town, 300 m from the player starts")
+
 # Wall
 holes = []
+solids = [place.tower] + place.piers
 for a, b in zip(place.logs, place.logs[1:] + place.logs[:1]):
-    m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-    if math.dist(a, b) > town.LOG * 1.2 and min(math.dist(m, p) for p in [town.TOWER] + [g for _, g, _ in town.GATES]) > 1.5:
-        holes.append((round(math.dist(a, b), 1), round(m[0]), round(m[1])))
-check("wall closed", not holes, holes or "%d logs, openings only at the tower and %d gates" % (len(place.logs), len(town.GATES)))
+    steps = max(1, round(math.dist(a, b) / 0.1))
+    open_run = longest = 0
+    for k in range(1, steps):
+        p = (a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps)
+        shut = min(math.dist(p, a), math.dist(p, b)) < town.LOG * 0.6 or any(town.covers(s, *p) for s in solids)
+        open_run = 0 if shut else open_run + 0.1
+        longest = max(longest, open_run)
+    gate = min(math.dist(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), g) for _, g, _ in town.GATES) < 3.0
+    if longest > (town.GATE_WIDTH + 0.3 if gate else 0.15):
+        holes.append((round(longest, 1), round(a[0]), round(a[1])))
+check("wall closed", not holes, holes or "%d logs, open only between the piers of the %d gates" % (len(place.logs), len(town.GATES)))
 
 # Roads, bridges, water
 wet = [(n, round(r), round(d)) for n, (_, line) in town.ROADS.items() for r, d in line if ground.height(r, d) < town.WATER + 0.5 and town.bridge_gap(r, d) > 0
@@ -83,8 +125,12 @@ for name, a, b in town.BRIDGES:
     lips = [top - ground.height(*a), top - ground.height(*b)]
     middle = ground.height((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
     check("bridge " + name, max(lips) <= 0.4 and middle < town.WATER, "%.0f m long, step %.2f / %.2f m, bed at %.1f m" % (math.dist(a, b), *lips, middle))
-depth = [town.WATER - ground.height(*p) for line, _ in town.CHANNELS for p in line]
-check("river wet and wadeable", min(depth) > 0.8 and max(depth) < 1.6, "%.1f to %.1f m deep" % (min(depth), max(depth)))
+depth = [town.WATER - ground.height(*p) for line, _ in town.CHANNELS for p in line if town.OUTLET_NEAR.find(*p)[0] > 86.0]
+check("river and moat deep", min(depth) > 4.0, "%.1f to %.1f m deep" % (min(depth), max(depth)))
+shore = [(math.degrees(math.atan(ground.slope(r, d, 1.0))), round(r), round(d)) for offset in (28.0, 28.7, 29.4, 30.1) for r, d in town._outline(offset, 6.0)
+         if abs(ground.height(r, d) - town.WATER) < 0.8]
+easy = sum(s[0] < 40.0 for s in shore)
+check("moat banks climbable", easy > 0.9 * len(shore), "%d of %d spots at the waterline under 40 degrees, steepest %.0f" % (easy, len(shore), max(shore)[0]))
 tiles = {(math.floor(r / 15), math.floor(d / 15)) for r, d in place.water}
 bare = [(round(r), round(d)) for line, half in town.CHANNELS for r, d in line for s in (-half, 0, half) for r, d in [(r + s, d), (r, d + s)]
         if ground.height(r, d) < town.WATER and (math.floor(r / 15), math.floor(d / 15)) not in tiles]
@@ -96,7 +142,7 @@ for r, d in place.water:                    # a tile's outer edge must be underg
             hanging += math.dist((r, d), town.JOIN) > 60.0 and sum(ground.height(r + ar * 7.5 + ad * t, d + ad * 7.5 + ar * t) < town.WATER for t in (-7, -3.5, 0, 3.5, 7))
 check("no open water edges", hanging == 0, "%d edge points in the air (the Longwater takes over at the lake's outlet)" % hanging)
 
-# Walking: one metre grid, from the player starts to the square; rivers count as closed, so it must use the roads and bridges
+# Walking: one metre grid, from the player starts to the square; deep water counts as closed, so it must use the roads and bridges
 blocked = set()
 for item in place.items:
     if item.key in ("log", "tower", "boulder") or town.ASSETS[item.key][2] == "houses" or item in solid or (item.key == "stone" and item.extent()[2] > 2) or item.key == "pine":

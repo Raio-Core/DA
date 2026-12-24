@@ -6,7 +6,8 @@ New players start on an overlook and see Raioix's reference picture: a palisaded
 
 | File | Does |
 | --- | --- |
-| `scripts/editor/start_town_layout.py` | the whole layout: terrain shape, roads, river, every mesh, player starts. Plain Python |
+| `Data/World/start_town_buildings.json` | what designers edit: house designs, where houses stand, building plots, watchtower, lights, flames and smoke |
+| `scripts/editor/start_town_layout.py` | the rest of the layout: terrain shape, roads, river, palisade, gates, plants, player starts. Plain Python |
 | `scripts/editor/stamp_start_town.py` | writes the valley into `sundered_reach.r16`, and the town into the site plan and names. Plain Python |
 | `scripts/editor/build_start_town.py` | places it all in the map as `ST_` actors. Editor |
 | `scripts/editor/check_start_town.py` | checks the layout without the editor (about 45 seconds) |
@@ -17,18 +18,7 @@ New players start on an overlook and see Raioix's reference picture: a palisaded
 
 Editor closed. Run plain Python steps from the project folder. Copy the editor scripts to a folder without spaces first, shown as `C:/sr/`.
 
-1. Copy the art the town needs. Only new files are copied, and none of them may be committed:
-
-```
-set PM=D:\Work Station\Projects\UE\PreMade
-set M=Medieval_Environment/Asset/Meshes
-python scripts/tools/migrate_assets.py "%PM%\Medieval Castle (Castle, Medieval Village, Town, Medieval Castle, Medieval Town)-31235bb2\Content" Content %M%/sm_village_tower_A %M%/sm_house_A %M%/sm_house_B %M%/sm_house_C %M%/sm_wood_market_A %M%/sm_wood_market_B %M%/sm_hay_A %M%/sm_hen_house_A
-set K=Medieval_Environment/Medieval_Houses_Vol2/Meshes
-python scripts/tools/migrate_assets.py "%PM%\Medieval Houses Modular Vol 2-a84ffa65\Content" Content %K%/Merged/SM_MH_02_House_02 %K%/Merged/SM_MH_02_House_03 %K%/SM_MH_02_Wood_Pillar_01 %K%/SM_MH_02_Wood_Pillar_03 %K%/SM_MH_02_Wood_Beam_01 %K%/SM_MH_02_Stone_Foundation_01 %K%/SM_MH_02_Slate_Roof_Top_01 %K%/SM_MH_02_Wood_Bridge_Floor_01 %K%/SM_MH_02_Wood_GuardRail_01
-python scripts/tools/migrate_assets.py "%PM%\Medieval Village Megascans Sample-2e11a225\Content" Content Megascans/3D_Assets/StoneWall/SM_StoneWall
-python scripts/tools/migrate_assets.py "%PM%\Medieval Village-f89fe420\Content" Content MedievalVillage/Meshes/Props/SM_Torch_01
-```
-
+1. The town uses only art the PC checkout already has: the modular house kit (`Medieval_Environment/Medieval_Houses_Vol2`), `DarkMedieval`, `Dungeon_Modular_V1`, `Windmills`, `Megascans`, `MedievalVillage` and `Real_Landscape`; flames and smoke come from `MixedVFX` and `Realistic_Starter_VFX_Pack_Vol2`. None of it may be committed. A checkout without a pack shows holes instead of its meshes; the log says `ST missing`.
 2. `python scripts/editor/shape_world.py`
 3. `python scripts/editor/stamp_start_town.py`
 4. `python scripts/editor/check_start_town.py` must end with `0 checks failed`.
@@ -42,17 +32,54 @@ UnrealEditor.exe DA.uproject -ExecCmds="py C:/sr/place_wildlife.py"
 UnrealEditor.exe DA.uproject -ExecCmds="py C:/sr/build_start_town.py"
 ```
 
-The log of the last one should show `ST placed ... 0 assets missing` and `ST save=True`. Leave out `move_player_start.py`.
+If the map already has the town's terrain and roads (it does since PR 140), only the last command is needed, after steps 2 to 4 (they write files the build compares the ground with).
+
+The log of the last one should show `ST placed` with the same number twice, `0 assets missing` and `ST save=True`. Leave out `move_player_start.py`.
 
 ## What to tune in the editor
 
-- **House doors.** The castle houses' door side is a guess. If doors face away from the square, change the last number of `house_a`, `house_b`, `house_c` or `tower` in `ASSETS` (degrees) and run `build_start_town.py` again.
-- **Gate roofs.** The ridge should run along the wall. If it runs across, add 90 to the `roof` yaw in `Town._gate`.
-- **Chimney smoke.** The first particle system in the project with "chimney" or "smoke" in its name is used. The log says which.
+- **Torches.** Which way the wall torches (`torch`) and street lamps (`lamp`) face is a guess. If they face the wall, change the yaw in `Town._house`, `Town._gate` or `Town._lamp`.
+- **Stretching.** Kit panels are stretched to fit. If a texture looks pulled (chimneys, gate piers), change the sizes there.
+- **Flames and smoke.** Size and effect are in the data file; it takes the first effect in each list that is on the machine.
 - **Water.** `WATER_MATERIALS` in `build_start_town.py` picks the river material.
+
+## The buildings file
+
+`Data/World/start_town_buildings.json`. Places are `[r, d]`: metres to the right of the overlook and away from it. After an edit run `check_start_town.py`, then `build_start_town.py`.
+
+- **designs**: `cells` is length and depth in 3 m kit cells, `storeys` lists the wall of each floor (`stone` or `wood`), `door` is the front cell with the door, `windows` are `[side, floor, cell]` with side 0 front, 1 and 3 the gable ends, 2 back. `pitch` is roof height over run, `overhang` the eaves, `jetty` how far upper floors lean out, `chimney` on or off.
+- **houses**: a design, a place, `turn` in degrees away from facing the square, `smoke` for a smoking chimney. The first eight are the picture's.
+- **plots**: staked ground, `for` `npc` (11 x 10 m, the size growing towns use) inside the walls or `player` (32 x 32 m homesteads) up the valley, where the homestead rules allow them. Each gets an `ST_plot_` target point tagged `DA.Plot`, `DA.Plot.npc` or `DA.Plot.player`, `Id=` and `Size=` in cm. They are markers only: no game code reads them yet, and NPC building (PR 149) keeps the starting town on its list of towns that never build.
+- **tower**, **lights**, **braziers**, **chimney_smoke**: sizes, light radius and draw distance, flames.
+
+Houses stand on the highest ground under them, on a stone base that reaches below the lowest. Doorways are open (the kit has no door leaves) and upper floors have no stairs.
+
+## The Ashen Bell
+
+The town's signature moment. A bell hangs in a timber frame on the far side of the square (`ST_bell`, class `ADATownBell`), with an incense bowl on each side. It is loud enough to reach the overlook. Three tolls ship with it:
+
+| Toll | Rings | The town |
+| --- | --- | --- |
+| `Dawn` | 7 strikes as the sun comes up | everyone comes, sleepers too, for 2.5 minutes; incense for 3 |
+| `Arrival` | 3 strikes when a player still on the first-hour guide first comes within 45 m of the bell, at most every 5 minutes | everyone awake leaves what they are doing and comes for 1.5 minutes; incense |
+| `Hour` | the hour, 1 to 12, from 7:00 to 20:00 (every 15 real minutes) | four in ten of those not working come for a minute |
+
+People stand in a ring facing the bell; about one in three kneels (`Gather` entries in `NpcLooks.json`). Only bodies move: work, sleep and trade carry on in the simulation. Everyone near hears the same peal, so a second new player arriving during one has heard it too.
+
+**To tune it**, select `ST_bell`:
+
+- **Tolls**: add, remove or switch off. Each has a trigger (an hour, every hour, sunrise, sunset, a player arriving), every how many days, how many free townsfolk it needs (`MinTownsfolk`: an empty town's bell is silent), strikes, who is called and what share of them, how long they stay, incense time and the line players see.
+- **Gathering**: where the crowd stands. **Incense Effects**: any effects in the level. **Sound**: sounds, pitch, how far it carries. **Swing**: how far and how long.
+- The bell, its frame and the smoke are under `bell` in `start_town_buildings.json`. `build_start_town.py` makes the actor anew, so **a rebuild resets Tolls changed on the map**. To keep changes, put them in the constructor of `DATownBell.cpp`, or duplicate the actor without its `ST_` label.
+
+Any town can have one: place a `DA Town Bell`; it calls the nearest settlement's people.
+
+**To see it:** `DA.Bell.Ring Arrival` (or `Dawn`, `Hour`) on the server, or `da time 5.9` and wait for the sun.
+
+**Stand-ins.** None of the packs searched has a bell. The bell is the dungeon kit's iron cauldron turned upside down, and the sound is a gong played lower (`Gong_01`). Swap `mesh` (and `upside_down`) in the data file and `StrikeSounds` on the bell when there is a real one. The incense is the pack's steam effect at half size.
 
 ## Changing it
 
-`SCALE` resizes the whole town. Houses, fields, fences, roads and trees are tables in `start_town_layout.py`. After a change to the terrain, the river or the roads, repeat steps 3 to 5. After a change to meshes only, run `build_start_town.py` alone.
+`SCALE` resizes the whole town. Fields, fences, roads and trees are tables in `start_town_layout.py`. After a change to the terrain, the river or the roads, repeat steps 3 to 5. After a change to meshes only, run `build_start_town.py` alone.
 
 The river's surface is 1.5 m above sea level and it drains through a lake into the River Longwater. The Longwater's own water is not drawn yet, so for now the water stops in an open edge at the lake's southern outlet.

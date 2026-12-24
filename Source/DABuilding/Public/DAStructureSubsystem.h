@@ -12,7 +12,7 @@ class ADAStructureActor;
 
 /**
  * Every structure in the world, whoever owns it. Server only: never created on a client, and nothing here can be reached
- * from an RPC. Saved as the "DAStructures" world section. Showing structures to players happens inside this module, so
+ * from an RPC (players build through UDAPlayerBuildSubsystem, which checks them first). Saved as the "DAStructures" world section. Showing structures to players happens inside this module, so
  * callers only change records.
  */
 UCLASS()
@@ -51,6 +51,14 @@ public:
 
 	/** Gives a staked structure its pieces. Checked, saved, and sent to every nearby player. */
 	EDAStructureResult SetParts(FDAStructureId Id, const TArray<FDAStructurePart>& Parts, FString* OutReason = nullptr);
+
+	/** Building by hand, one piece at a time: see FDAStructureLedger. Only the pieces that changed are sent and redrawn. */
+	EDAStructureResult AddPart(FDAStructureId Id, const FDAStructurePart& NewPart, EDAPartProblem* OutProblem = nullptr);
+	EDAStructureResult RemovePart(FDAStructureId Id, uint32 PackedPart, EDAPartProblem* OutProblem = nullptr);
+
+	/** UTC unix seconds. 0 = no upkeep. The rules for player plots are UDAPlayerBuildSubsystem's. */
+	EDAStructureResult SetUpkeepPaidUntil(FDAStructureId Id, int64 PaidUntil);
+	void AdvanceUpkeepClock(int64 Now, int64 MaxGap);
 
 	bool Find(FDAStructureId Id, FDAStructureView& OutView) const;
 	bool FindByKey(FName CallerKey, FDAStructureView& OutView) const;

@@ -10,16 +10,18 @@ It saves only if the landscape's heights match the file, then quits. Look for "S
 """
 import array
 import os
+import sys
 import unreal
 
 ROOT = "D:/Work Station/Projects/UE/DA"
+sys.path.insert(0, ROOT + "/scripts/editor")
+import world_level
 MAP = "/Game/DarkAge/Maps/Lvl_SunderedReach"
 R16 = ROOT + "/Saved/Terrain/sundered_reach.r16"
 N = 1009
 TICKS = 240             # frames to wait for the bake
 ALLOWED = 2             # stored units (1/64 m) the baked heights may differ by
 
-els = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 les = unreal.get_editor_subsystem(unreal.LandscapeEditorSubsystem)
 
@@ -28,7 +30,7 @@ def main():
     if not os.path.exists(R16) or os.path.getsize(R16) != N * N * 2:
         unreal.log_error("SR terrain: run shape_world.py first, %s is missing or the wrong size" % R16)
         return False
-    if not els.load_level(MAP):
+    if not world_level.open_level(MAP):
         unreal.log_error("SR terrain: could not open %s" % MAP)
         return False
     found = [a for a in eas.get_all_level_actors() if a.get_class().get_name() == "Landscape"]
@@ -57,7 +59,7 @@ def main():
             if wrong > N * N // 1000:
                 unreal.log_error("SR terrain: the landscape does not match the file. NOT saved")
             else:
-                unreal.log_warning("SR terrain: save=%s" % els.save_current_level())
+                unreal.log_warning("SR terrain: save=%s" % world_level.save())
                 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
         unreal.SystemLibrary.quit_editor()
 

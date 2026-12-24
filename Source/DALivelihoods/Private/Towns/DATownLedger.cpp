@@ -46,12 +46,33 @@ bool FDATownLedger::MarkFounded(FName TownRegion, int32 People)
 	Fresh.Region = Town->Region;
 	Fresh.FactionId = Town->FactionId;
 	Fresh.Land = Town->Land;
+	// Left in the shed by whoever lived here before.
+	Fresh.Store = Town->Store;
 	// Kept so the day's count is not taken twice and old deaths are not counted against the new town.
 	Fresh.LastCountDay = Town->LastCountDay;
 	Fresh.LastCountSimSeconds = Town->LastCountSimSeconds;
 	Fresh.bFounded = true;
 	Fresh.FoundedPeople = People;
 	*Town = MoveTemp(Fresh);
+	return true;
+}
+
+bool FDATownLedger::SetStore(FName TownRegion, const TMap<FName, int32>& Store)
+{
+	FDATownState* Town = FindMutable(TownRegion);
+	if (!Town)
+	{
+		return false;
+	}
+	TMap<FName, int32> Kept;
+	for (const TPair<FName, int32>& Item : Store)
+	{
+		if (!Item.Key.IsNone() && Item.Value > 0)
+		{
+			Kept.Add(Item.Key, Item.Value);
+		}
+	}
+	Town->Store = MoveTemp(Kept);
 	return true;
 }
 

@@ -364,6 +364,7 @@ Each body (server) reads its record every `ErrandCheckInterval` and walks where 
 |---|---|---|
 | `Resting` | Home | its home point |
 | `Working` | Work | its own fixed spot in the settlement's work area |
+| any, while a bell calls | Gather | a ring around the bell, facing it (see below) |
 | `Idle`, just traded | Market | a spot in the market square, for `MarketVisitSeconds` |
 | `Idle` | Wander | random points around the settlement, pausing `WanderPauseMin`-`WanderPauseMax` at each |
 
@@ -371,6 +372,10 @@ A market visit is noticed when the record's `NextTradeSimTime` moves on, so it n
 Bodies use a plain `AAIController`: through the nav mesh when `bUseNavMesh` and one exists, else straight over the
 ground. A stalled walk is retried `MaxMoveRetries` times, then the body waits there. The errand replicates and fires
 `OnErrandChanged` on every machine, for work loops and props in a Blueprint body. The body never changes the record.
+
+`UDASimulationNpcProxySubsystem::CallGathering(Region, FDANpcGathering)` calls a region's bodies together for a while:
+where, how close, until when, what share of them, and whether people at work or resting at home come too
+(`FDANpcBodyErrands::AnswerCall`). `ADATownBell` in `DALivelihoods` uses it; see `16-Starting-Town.md`.
 
 Places come from the region's `DASettlement` (Settlement > Places: `WorkArea`, `MarketArea` as draggable diamonds,
 radii, `WanderRadiusFraction`). A region with no settlement does everything within `HomelessWanderRadius` of home.

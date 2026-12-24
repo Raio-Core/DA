@@ -2,6 +2,7 @@
 
 #include "DAStructureSettings.h"
 #include "Engine/StaticMesh.h"
+#include "GameFramework/Actor.h"
 #include "Materials/MaterialInterface.h"
 
 UDAStructureSettings::UDAStructureSettings()
@@ -47,4 +48,33 @@ UDAStructureSettings::UDAStructureSettings()
 	Mesh(EDAPartKind::Roof, EDAPartMaterial::Stone, TEXT("Slate_Roof_01"));
 	Mesh(EDAPartKind::Roof, EDAPartMaterial::Timber, TEXT("Slate_Roof_01"));
 	Mesh(EDAPartKind::Roof, EDAPartMaterial::Thatch, TEXT("Thatch_Roof_01"));
+
+	FDAPlotKind& Homestead = Players.Plots.AddDefaulted_GetRef();
+	Homestead.DisplayName = NSLOCTEXT("DABuilding", "Homestead", "Homestead");
+
+	// Every piece the house kit has a mesh for, timber first.
+	for (const EDAPartMaterial Material : { EDAPartMaterial::Timber, EDAPartMaterial::Stone, EDAPartMaterial::Thatch })
+	{
+		for (const EDAPartKind Kind : { EDAPartKind::Foundation, EDAPartKind::Wall, EDAPartKind::Doorway, EDAPartKind::Window, EDAPartKind::Floor,
+			EDAPartKind::Stairs, EDAPartKind::Roof, EDAPartKind::Pillar, EDAPartKind::Fence })
+		{
+			if (Kit.ContainsByPredicate([Kind, Material](const FDAKitMesh& Entry) { return Entry.Kind == Kind && Entry.Material == Material; }))
+			{
+				FDAPaletteEntry& Entry = Players.Palette.AddDefaulted_GetRef();
+				Entry.Kind = Kind;
+				Entry.Material = Material;
+			}
+		}
+	}
+
+	const auto KeepAway = [this](const TCHAR* ClassPath, double Distance)
+	{
+		FDANoBuildNear& Rule = Players.NoBuildNear.AddDefaulted_GetRef();
+		Rule.ActorClass = TSoftClassPtr<AActor>(FSoftObjectPath(ClassPath));
+		Rule.Distance = Distance;
+	};
+	KeepAway(TEXT("/Script/Engine.PlayerStart"), 30000.0);
+	KeepAway(TEXT("/Script/DALivelihoods.DASettlement"), 15000.0);
+	KeepAway(TEXT("/Script/DAGameplay.DARespawnShrine"), 3000.0);
+	KeepAway(TEXT("/Script/DALivelihoods.DAGatherNode"), 300.0);
 }

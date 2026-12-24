@@ -100,6 +100,66 @@ uint64 FDAStructureParts::GetSlot(const FDAStructurePart& Part)
 	}
 }
 
+EDAPartProblem FDAStructureParts::CheckPlace(const FDAStructurePart& Part, const FVector2D& PlotHalfExtent, const FDAPartRules& Rules)
+{
+	if (Part.Kind >= EDAPartKind::Count || Part.Material >= EDAPartMaterial::Count || Part.Turn > 3 || Part.Health > 100)
+	{
+		return EDAPartProblem::BadPiece;
+	}
+	if (Part.Z < 0 || Part.Z > Rules.MaxStorey || (Part.Kind == EDAPartKind::Foundation && Part.Z != 0))
+	{
+		return EDAPartProblem::BadStorey;
+	}
+	// A cell is centred on its number, so it covers half a cell to each side. 1 cm of slack for rounding.
+	if ((FMath::Abs(static_cast<double>(Part.X)) + 0.5) * Rules.CellSize > PlotHalfExtent.X + 1.0
+		|| (FMath::Abs(static_cast<double>(Part.Y)) + 0.5) * Rules.CellSize > PlotHalfExtent.Y + 1.0)
+	{
+		return EDAPartProblem::OutsidePlot;
+	}
+	return EDAPartProblem::None;
+}
+
+EDAPartProblem FDAStructureParts::CheckAdd(const TArray<FDAStructurePart>& Parts, const FDAStructurePart& NewPart, const FVector2D& PlotHalfExtent,
+	const FDAPartRules& Rules)
+{
+	if (const EDAPartProblem Problem = CheckPlace(NewPart, PlotHalfExtent, Rules); Problem != EDAPartProblem::None)
+	{
+		return Problem;
+	}
+	const uint64 NewSlot = GetSlot(NewPart);
+	if (Parts.ContainsByPredicate([NewSlot](const FDAStructurePart& Part) { return GetSlot(Part) == NewSlot; }))
+	{
+		return EDAPartProblem::Taken;
+	}
+	TArray<FDAStructurePart> With = Parts;
+	With.Add(NewPart);
+	TArray<int32> Unsupported;
+	FindUnsupported(With, Rules, Unsupported);
+	return Unsupported.Contains(Parts.Num()) ? EDAPartProblem::NoSupport : EDAPartProblem::None;
+}
+
+EDAPartProblem FDAStructureParts::CheckRemove(const TArray<FDAStructurePart>& Parts, int32 Index, const FDAPartRules& Rules)
+{
+	if (!Parts.IsValidIndex(Index))
+	{
+		return EDAPartProblem::NotFound;
+	}
+	// Compared with before, so that a building which rules changed since would call unsound can still be taken apart.
+	TArray<int32> Before;
+	FindUnsupported(Parts, Rules, Before);
+	Before.Remove(Index);
+	TArray<FDAStructurePart> Without = Parts;
+	Without.RemoveAt(Index);
+	TArray<int32> After;
+	FindUnsupported(Without, Rules, After);
+	return After.Num() > Before.Num() ? EDAPartProblem::HoldsOthers : EDAPartProblem::None;
+}
+
+void FDAStructureParts::SortByBuildOrder(TArray<FDAStructurePart>& Parts)
+{
+	Parts.StableSort([](const FDAStructurePart& A, const FDAStructurePart& B) { return A.BuildOrder < B.BuildOrder; });
+}
+
 bool FDAStructureParts::Validate(const TArray<FDAStructurePart>& Parts, const FVector2D& PlotHalfExtent, const FDAPartRules& Rules, FString* OutReason)
 {
 	using namespace DAStructurePartsPrivate;
@@ -107,19 +167,12 @@ bool FDAStructureParts::Validate(const TArray<FDAStructurePart>& Parts, const FV
 	Slots.Reserve(Parts.Num());
 	for (const FDAStructurePart& Part : Parts)
 	{
-		if (Part.Kind >= EDAPartKind::Count || Part.Material >= EDAPartMaterial::Count || Part.Turn > 3 || Part.Health > 100)
+		switch (CheckPlace(Part, PlotHalfExtent, Rules))
 		{
-			return Refuse(OutReason, TEXT("a piece has an unknown kind, material, turn or health"));
-		}
-		if (Part.Z < 0 || Part.Z > Rules.MaxStorey || (Part.Kind == EDAPartKind::Foundation && Part.Z != 0))
-		{
-			return Refuse(OutReason, TEXT("a piece is on a storey it cannot be on"));
-		}
-		// A cell is centred on its number, so it covers half a cell to each side. 1 cm of slack for rounding.
-		if ((FMath::Abs(static_cast<double>(Part.X)) + 0.5) * Rules.CellSize > PlotHalfExtent.X + 1.0
-			|| (FMath::Abs(static_cast<double>(Part.Y)) + 0.5) * Rules.CellSize > PlotHalfExtent.Y + 1.0)
-		{
-			return Refuse(OutReason, TEXT("a piece is outside the plot"));
+		case EDAPartProblem::None: break;
+		case EDAPartProblem::BadStorey: return Refuse(OutReason, TEXT("a piece is on a storey it cannot be on"));
+		case EDAPartProblem::OutsidePlot: return Refuse(OutReason, TEXT("a piece is outside the plot"));
+		default: return Refuse(OutReason, TEXT("a piece has an unknown kind, material, turn or health"));
 		}
 		bool bTaken = false;
 		Slots.Add(GetSlot(Part), &bTaken);

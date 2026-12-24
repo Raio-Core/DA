@@ -11,7 +11,10 @@ import unreal
 
 ROOT = "D:/Work Station/Projects/UE/DA"
 sys.path.insert(0, ROOT + "/scripts/editor")
+import beautify_world
+import shore
 import start_town_layout as start_town
+import world_level
 MAP = "/Game/DarkAge/Maps/Lvl_SunderedReach"
 STAGES = {"ground", "foliage", "houses", "mood"}          # add "houses" to swap the grey boxes and walls for the house kit
 MAT_PATH, MAT_NAME = "/Game/DarkAge/World", "M_SR_Ground"
@@ -20,6 +23,8 @@ HALF = (N - 1) * SCALE_XY / 2.0
 PLANTS = "/Game/Megascans/3D_Plants/"
 ROCKS = "/Game/Megascans/3D_Assets/"
 SURF = "/Game/Megascans/Surfaces/"
+CLIFFS = ["/Game/Ancient_Temple/Textures/Cliff/T_Cliff_Rocky_Mud_AlbedoA",
+          "/Game/DarkAge/Environment/AncientTemple/Content/Ancient_Temple/Textures/Cliff/T_Cliff_Rocky_Mud_AlbedoA"]
 HOUSES = "/Game/Medieval_Environment/Medieval_Houses_Vol2/"
 
 # Grass and ferns are the ready-made ones from the Medieval Houses kit's landscape; Megascans only for low ground cover.
@@ -29,7 +34,7 @@ LOW = [KIT_PLANTS + "SM_Fern_01", PLANTS + "LeafyDandelions/SM_LeafyDandelions_0
        PLANTS + "GroundCoverA/SM_GroundCover_02", PLANTS + "GroundCoverA/SM_GroundCover_06"]
 OAKS = ["/Game/Medieval_Environment/Real_Landscape/Default/Meshes/Trees/SM_White_Oak_01",
         "/Game/Medieval_Environment/Real_Landscape/Default/Meshes/Trees/SM_White_Oak_02"]
-PINES = ["/Game/MedievalVillage/Meshes/Scatter/SM_Pine_01"]
+PINES = ["/Game/MedievalVillage/Meshes/Scatter/SM_Pine_01"] + ["/Game/PN_interactiveSpruceForest/Meshes/full/low/spruce_full_0%d_low" % n for n in (1, 2, 3)] * 9        # full spruces; the pine is nearly bare, so only a few
 BOULDERS = [ROCKS + "IcelandicBoulder/SM_IcelandicBoulder", ROCKS + "MossyRock/SM_MossyRock"]
 DMM = "/Game/DarkMedieval/Meshes/"
 HOUSE_MAPS = {"small": ["02"], "house": ["01", "02", "03"], "hall": ["04"]}
@@ -126,8 +131,9 @@ MASK_N, MASK_REACH = 2048, 2000.0       # road paint mask: pixels per side; how 
 
 
 def build_road_mask():
-    """Red = closeness to a road centre line (1 on it, 0 at MASK_REACH), green = inside a town or city (cobbles)."""
-    red, green = bytearray(MASK_N * MASK_N), bytearray(MASK_N * MASK_N)
+    """Red = closeness to a road centre line (1 on it, 0 at MASK_REACH), green = inside a town or city (cobbles),
+    blue = the waterside (1 at the water and under it, 0 a metre or so above it)."""
+    red, green, blue = bytearray(MASK_N * MASK_N), bytearray(MASK_N * MASK_N), bytearray(MASK_N * MASK_N)
     texel = 2 * HALF / MASK_N
 
     def pixels(x0, y0, x1, y1):
@@ -146,23 +152,49 @@ def build_road_mask():
                 v = int(255 * max(0.0, 1.0 - math.hypot(x - ax - t * dx, y - ay - t * dy) / MASK_REACH))
                 if v > red[k]:
                     red[k] = v
-    # The starting town's roads, trodden yard and ploughed fields (all earth, no cobbles).
+    # The starting town's roads, trodden yard and ploughed fields (earth), and its cobbled square.
     spots = [start_town.to_world(*p) for _, line in start_town.ROADS.values() for p in line if start_town.in_zone(*start_town.to_world(*p))]
     spots += [start_town.to_world(*p) for p in start_town.WALL]
     for k, x, y in pixels(min(p[0] for p in spots) - 2000, min(p[1] for p in spots) - 2000, max(p[0] for p in spots) + 2000, max(p[1] for p in spots) + 2000):
         if start_town.in_zone(x, y):
-            red[k] = max(red[k], int(255 * start_town.dirt(*start_town.to_local(x, y))))
+            r, d = start_town.to_local(x, y)
+            red[k] = max(red[k], int(255 * start_town.bare(r, d)))
+            if math.dist((r, d), start_town.SQUARE) < start_town.SQUARE_CLEAR + 3.0 + 5.0 * start_town.noise(r, d, 5.0, 71) and not start_town.in_garden(r, d, 80.0):
+                green[k] = 255
+    for hx, hy, hr in {c for circles in house_circles.values() for c in circles}:            # trodden earth round every house
+        for k, x, y in pixels(hx - hr - 900, hy - hr - 900, hx + hr + 900, hy + hr + 900):
+            worn = 1.0 - (math.hypot(x - hx, y - hy) - hr * 0.75) / 700.0 - 0.9 * start_town.noise(x / 100.0, y / 100.0, 9.0, 72)
+            red[k] = max(red[k], int(255 * max(0.0, min(1.0, 0.75 + 0.25 * worn)))) if worn > 0.0 else red[k]
     for site in dressed_sites:
         if site["kind"] in ("town", "city", "hold"):
             reach = 6000.0 if site["kind"] == "city" else 4500.0
             for k, x, y in pixels(site["x"] - reach, site["y"] - reach, site["x"] + reach, site["y"] + reach):
                 if math.hypot(x - site["x"], y - site["y"]) < reach:
                     green[k] = 255
+    shores, n, step = shore.Shores(), start_town.N, start_town.SCALE_XY
+    raw = start_town.load_raw(ROOT + "/Saved/Terrain/sundered_reach.r16")
+    level = lambda i, j: (raw[j * n + i] - 32768) * start_town.SCALE_Z / 128.0
+    for j in range(n - 1):
+        for i in range(n - 1):
+            corner = [level(i, j), level(i + 1, j), level(i, j + 1), level(i + 1, j + 1)]
+            x, y = -HALF + (i + 0.5) * step, -HALF + (j + 0.5) * step
+            if start_town.in_zone(x, y):
+                water_at = start_town.WATER * 100.0 if start_town.Terrain._water(*start_town.to_local(x, y)) < 14.0 else None
+            else:
+                spot = shores.at(x, y)
+                water_at = spot.z if spot and spot.gap > -1800.0 else 0.0 if spot is None and min(corner) < 150.0 else None
+            if water_at is None or min(corner) > water_at + 140.0:
+                continue
+            for k, px, py in pixels(x - step / 2, y - step / 2, x + step / 2 - texel, y + step / 2 - texel):
+                a, b = max(0.0, min(1.0, (px - x) / step + 0.5)), max(0.0, min(1.0, (py - y) / step + 0.5))
+                h = (corner[0] * (1 - a) + corner[1] * a) * (1 - b) + (corner[2] * (1 - a) + corner[3] * a) * b
+                blue[k] = max(blue[k], int(255 * max(0.0, min(1.0, 1.0 - (h - water_at) / 130.0))))
     rows = bytearray()
     for j in range(MASK_N):
         line = bytearray(MASK_N * 3)
         line[0::3] = red[j * MASK_N:(j + 1) * MASK_N]
         line[1::3] = green[j * MASK_N:(j + 1) * MASK_N]
+        line[2::3] = blue[j * MASK_N:(j + 1) * MASK_N]
         rows.append(0)
         rows += line
     chunk = lambda tag, body: struct.pack(">I", len(body)) + tag + body + struct.pack(">I", zlib.crc32(tag + body))
@@ -214,6 +246,7 @@ def build_material():
 
     def tex(path, coords, y, normal=False):
         t = node(unreal.MaterialExpressionTextureSample, -900, y, texture=unreal.load_asset(path))
+        t.set_editor_property("sampler_source", unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)      # there are only 16 of its own
         t.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL if normal
                               else unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
         link(coords, t, "UVs")
@@ -223,22 +256,96 @@ def build_material():
     forest = tex(SURF + "ForestGround/T_ForestGround_A", near, -500)
     moss = tex(SURF + "MossyGround/T_MossyGround_A", near, -250)
     macro = tex(SURF + "MossyGround/T_MossyGround_A", far, 0)        # large-scale patches break up the tiling
-    steep = tex(SURF + "HeavyMud/T_HeavyMud_A", near, 250)
+    forest_wide = tex(SURF + "ForestGround/T_ForestGround_A", uv(1370.0, -700), -700)        # the same ground at another size
+    tint = tex(SURF + "MossyGround/T_MossyGround_A", uv(21000.0, 150), 150)                 # light and dark country, seen from afar
     patch = node(unreal.MaterialExpressionComponentMask, -650, 0, r=False, g=True, b=False, a=False)
     link(macro, patch, "", "RGB")
     sharp = node(unreal.MaterialExpressionSmoothStep, -500, 0, const_min=0.08, const_max=0.22)
     link(patch, sharp, "Value")
-    flat = node(unreal.MaterialExpressionLinearInterpolate, -300, -350)
-    link(forest, flat, "A", "RGB"); link(moss, flat, "B", "RGB"); link(sharp, flat, "Alpha")
+    def tone(source, out, drain, colour, y):
+        """A texture with some of its own colour taken out and another put in."""
+        d = node(unreal.MaterialExpressionDesaturation, -350, y)
+        link(source, d, "", out); link(node(unreal.MaterialExpressionConstant, -450, y + 40, r=drain), d, "Fraction")
+        m = node(unreal.MaterialExpressionMultiply, -200, y)
+        link(d, m, "A"); link(node(unreal.MaterialExpressionConstant3Vector, -350, y + 80, constant=unreal.LinearColor(*colour, 1.0)), m, "B")
+        return m
+
+    turf = node(unreal.MaterialExpressionLinearInterpolate, -300, -350)
+    mixed = node(unreal.MaterialExpressionLinearInterpolate, -450, -550, const_alpha=0.45)
+    link(forest, mixed, "A", "RGB"); link(forest_wide, mixed, "B", "RGB")
+    link(mixed, turf, "A"); link(moss, turf, "B", "RGB"); link(sharp, turf, "Alpha")
+    green_land = tone(turf, "", 0.25, (0.66, 0.92, 0.50), -450)             # the scans are autumn brown: this is green country
+    # The year and the weather, which the game writes into MPC_DA_Sky (DASkyShowComponent): the grass turns, rain darkens it, snow settles.
+    sky = unreal.load_asset("/Game/DarkAge/World/Sky/MPC_DA_Sky")
+    if sky is None:
+        unreal.log_warning("SR no MPC_DA_Sky: run make_sky_assets.py first; the ground will not follow the seasons")
+
+    def from_sky(name, y, usual):
+        if sky is None:
+            return node(unreal.MaterialExpressionConstant4Vector, -900, y, constant=unreal.LinearColor(*usual)) if isinstance(usual, tuple) else node(unreal.MaterialExpressionConstant, -900, y, r=usual)
+        return node(unreal.MaterialExpressionCollectionParameter, -900, y, collection=sky, parameter_name=name)
+
+    seasons, wet_now, snow_now = from_sky("Seasons", 3000, (0.0, 1.0, 0.0, 0.0)), from_sky("Wet", 3500, 0.0), from_sky("Snow", 3600, 0.0)
+    turned = None
+    for i, look in enumerate(((0.92, 1.12, 0.85), (1.0, 1.0, 1.0), (1.45, 0.95, 0.62), (1.05, 0.86, 0.80))):          # spring, summer, autumn, winter
+        share = node(unreal.MaterialExpressionComponentMask, -700, 3000 + i * 100, r=i == 0, g=i == 1, b=i == 2, a=i == 3)
+        link(seasons, share, "")
+        part = node(unreal.MaterialExpressionMultiply, -550, 3000 + i * 100)
+        link(share, part, "A"); link(node(unreal.MaterialExpressionConstant3Vector, -700, 3050 + i * 100, constant=unreal.LinearColor(*look, 1.0)), part, "B")
+        if turned is None:
+            turned = part
+        else:
+            total = node(unreal.MaterialExpressionAdd, -400, 3000 + i * 100)
+            link(turned, total, "A"); link(part, total, "B")
+            turned = total
+    flat = node(unreal.MaterialExpressionMultiply, -150, -450)
+    link(green_land, flat, "A"); link(turned, flat, "B")
     vn = node(unreal.MaterialExpressionVertexNormalWS, -900, 550)
     up = node(unreal.MaterialExpressionComponentMask, -750, 550, r=False, g=False, b=True, a=False)
     link(vn, up, "")
     rocky = node(unreal.MaterialExpressionSmoothStep, -550, 550, const_min=0.93, const_max=0.80)
     link(up, rocky, "Value")
+    # Cliffs: rock laid on from the side (along x or y, whichever the slope faces), so it does not smear down steep ground.
+    cliff = next((p for p in CLIFFS if unreal.EditorAssetLibrary.does_asset_exist(p) and unreal.load_asset(p)), SURF + "HeavyMud/T_HeavyMud_A")
+    unreal.log_warning("SR cliffs use " + cliff)
+
+    away = node(unreal.MaterialExpressionPixelDepth, -900, 2200)
+    far_off = node(unreal.MaterialExpressionSmoothStep, -750, 2200, const_min=6000.0, const_max=45000.0)
+    link(away, far_off, "Value")
+
+    def side(r, g, y):
+        m = node(unreal.MaterialExpressionComponentMask, -1450, y, r=r, g=g, b=True, a=False)
+        link(wp, m, "")
+        both = []
+        for size, drop in ((2100.0, 0), (17300.0, 100)):                # near: detail; far: great slabs, so no grid shows on the hillsides
+            d = node(unreal.MaterialExpressionDivide, -1250, y + drop, const_b=size)
+            link(m, d, "A")
+            both.append(tex(cliff, d, y + drop))
+        mix = node(unreal.MaterialExpressionLinearInterpolate, -700, y)
+        link(both[0], mix, "A", "RGB"); link(both[1], mix, "B", "RGB"); link(far_off, mix, "Alpha")
+        return mix
+
+    facing = node(unreal.MaterialExpressionComponentMask, -750, 650, r=True, g=False, b=False, a=False)
+    link(vn, facing, "")
+    facing_x = node(unreal.MaterialExpressionAbs, -650, 650)
+    link(facing, facing_x, "")
+    facing_edge = node(unreal.MaterialExpressionSmoothStep, -550, 650, const_min=0.15, const_max=0.40)
+    link(facing_x, facing_edge, "Value")
+    rock = node(unreal.MaterialExpressionLinearInterpolate, -650, 300)
+    link(side(True, False, 1800), rock, "A"); link(side(False, True, 2000), rock, "B"); link(facing_edge, rock, "Alpha")
     grey = node(unreal.MaterialExpressionDesaturation, -500, 250)
-    link(steep, grey, "", "RGB")
+    how_grey = node(unreal.MaterialExpressionConstant, -600, 380, r=0.45)
+    link(rock, grey, ""); link(how_grey, grey, "Fraction")
     colour = node(unreal.MaterialExpressionLinearInterpolate, -100, -100)
     link(flat, colour, "A"); link(grey, colour, "B"); link(rocky, colour, "Alpha")
+    tint_g = node(unreal.MaterialExpressionComponentMask, -650, 150, r=False, g=True, b=False, a=False)
+    link(tint, tint_g, "", "RGB")
+    tint_s = node(unreal.MaterialExpressionSmoothStep, -500, 150, const_min=0.05, const_max=0.25)
+    link(tint_g, tint_s, "Value")
+    shade = node(unreal.MaterialExpressionLinearInterpolate, -350, 150, const_a=0.72, const_b=1.18)
+    link(tint_s, shade, "Alpha")
+    shaded = node(unreal.MaterialExpressionMultiply, 0, -100)
+    link(colour, shaded, "A"); link(shade, shaded, "B")
     # Roads painted over the ground: packed mud in the country, cobbles inside towns, with a ragged edge.
     shift = node(unreal.MaterialExpressionAdd, -1250, 900, const_b=HALF)
     link(xy, shift, "A")
@@ -264,29 +371,108 @@ def build_material():
     cobble_files = [a for a in unreal.EditorAssetLibrary.list_assets(SURF + "Cobblestone") if a.split(".")[0].endswith("_A")]
     cobbles = tex(cobble_files[0].split(".")[0], uv(300.0, 1600), 1600)
     road_colour = node(unreal.MaterialExpressionLinearInterpolate, 0, 1100)
-    link(mud, road_colour, "A", "RGB"); link(cobbles, road_colour, "B", "RGB"); link(in_town_paint, road_colour, "Alpha")
+    trodden = tone(mud, "RGB", 0.8, (0.43, 0.39, 0.32), 1300)               # dark, damp earth rather than red sand
+    setts = tone(cobbles, "RGB", 0.35, (0.42, 0.41, 0.39), 1700)
+    link(trodden, road_colour, "A"); link(setts, road_colour, "B"); link(in_town_paint, road_colour, "Alpha")
+    # The waterside: pebbles and wet mud in patches, darkest at the water, with a ragged edge where the grass begins.
+    by_water = node(unreal.MaterialExpressionComponentMask, -700, 2500, r=False, g=False, b=True, a=False)
+    link(mask, by_water, "", "RGB")
+    ragged_wet = node(unreal.MaterialExpressionAdd, -500, 2500)
+    link(by_water, ragged_wet, "A"); link(nudge, ragged_wet, "B")
+    on_shore = node(unreal.MaterialExpressionSmoothStep, -350, 2500, const_min=0.45, const_max=0.85)
+    link(ragged_wet, on_shore, "Value")
+    pebbles = tex("/Game/A_Surface_Footstep/Environment_Assets/Textures/T_Ground_Gravel_D", uv(260.0, 2650), 2650)
+    muddy = tone(mud, "RGB", 0.85, (0.29, 0.27, 0.22), 2800)
+    stony = tone(pebbles, "RGB", 0.4, (0.24, 0.23, 0.20), 2650)
+    bank = node(unreal.MaterialExpressionLinearInterpolate, -200, 2700)
+    link(muddy, bank, "A"); link(stony, bank, "B"); link(sharp, bank, "Alpha")
+    shore_colour = node(unreal.MaterialExpressionLinearInterpolate, 0, 2500)
+    link(shaded, shore_colour, "A"); link(bank, shore_colour, "B"); link(on_shore, shore_colour, "Alpha")
     painted = node(unreal.MaterialExpressionLinearInterpolate, 100, -100)
-    link(colour, painted, "A"); link(road_colour, painted, "B"); link(on_road, painted, "Alpha")
-    lib.connect_material_property(painted, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    link(shore_colour, painted, "A"); link(road_colour, painted, "B"); link(on_road, painted, "Alpha")
+    soaked = node(unreal.MaterialExpressionLinearInterpolate, 150, 3500, const_a=1.0, const_b=0.58)
+    link(wet_now, soaked, "Alpha")
+    rained_on = node(unreal.MaterialExpressionMultiply, 300, 0)
+    link(painted, rained_on, "A"); link(soaked, rained_on, "B")
+    level_ground = node(unreal.MaterialExpressionSmoothStep, -550, 3700, const_min=0.62, const_max=0.88)            # snow slides off the cliffs
+    link(up, level_ground, "Value")
+    patchy = node(unreal.MaterialExpressionAdd, -550, 3800)                 # and lies in patches as it comes and goes
+    link(snow_now, patchy, "A"); link(nudge, patchy, "B")
+    settled = node(unreal.MaterialExpressionSmoothStep, -400, 3800, const_min=0.22, const_max=0.75)
+    link(patchy, settled, "Value")
+    lying = node(unreal.MaterialExpressionMultiply, -250, 3750)
+    link(level_ground, lying, "A"); link(settled, lying, "B")
+    any_snow = node(unreal.MaterialExpressionSmoothStep, -400, 3950, const_min=0.0, const_max=0.10)
+    link(snow_now, any_snow, "Value")
+    white = node(unreal.MaterialExpressionMultiply, -100, 3800)
+    link(lying, white, "A"); link(any_snow, white, "B")
+    snowed_on = node(unreal.MaterialExpressionLinearInterpolate, 450, 0)
+    link(rained_on, snowed_on, "A"); link(white, snowed_on, "Alpha")
+    link(node(unreal.MaterialExpressionConstant3Vector, 300, 150, constant=unreal.LinearColor(0.72, 0.76, 0.82, 1.0)), snowed_on, "B")
+    lib.connect_material_property(snowed_on, "", unreal.MaterialProperty.MP_BASE_COLOR)
     nrm = tex(SURF + "ForestGround/T_ForestGround_N", near, 750, normal=True)
     lib.connect_material_property(nrm, "RGB", unreal.MaterialProperty.MP_NORMAL)
-    rough = node(unreal.MaterialExpressionConstant, -200, 400, r=0.9)
-    lib.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    rough = node(unreal.MaterialExpressionLinearInterpolate, -200, 400, const_a=0.9, const_b=0.66)          # wet ground shines a little
+    link(on_shore, rough, "Alpha")
+    shiny = node(unreal.MaterialExpressionMultiply, -50, 3500, const_b=0.8)
+    link(wet_now, shiny, "A")
+    rough_wet = node(unreal.MaterialExpressionLinearInterpolate, 100, 400, const_b=0.35)
+    link(rough, rough_wet, "A"); link(shiny, rough_wet, "Alpha")
+    lib.connect_material_property(node(unreal.MaterialExpressionConstant, 100, 550, r=0.22), "", unreal.MaterialProperty.MP_SPECULAR)       # soil and grass do not glare
+    lib.connect_material_property(rough_wet, "", unreal.MaterialProperty.MP_ROUGHNESS)
     lib.recompile_material(mat)
     unreal.EditorAssetLibrary.save_asset(full)
     return mat
 
 
-els = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-els.load_level(MAP)
-material = build_material()
+if not world_level.open_level(MAP):
+    raise RuntimeError("SR could not open " + MAP)
+
+
+def cool_spruces():
+    """Our own darker, greener versions of the spruce pack's yellow needles: mesh path -> its materials in slot order."""
+    lib, assets, looks = unreal.MaterialEditingLibrary, unreal.EditorAssetLibrary, {}
+    green = unreal.LinearColor(0.42, 0.66, 0.42, 1.0)
+    for path in sorted(set(PINES)):
+        mesh = unreal.load_asset(path) if "spruce" in path else None
+        if mesh is None:
+            continue
+        slots = []
+        for slot in mesh.get_editor_property("static_materials"):
+            source = slot.material_interface
+            if source is None:
+                slots = []
+                break
+            name = source.get_path_name().split(".")[0]
+            tint = "Tint" if "imposter" in name else "Leaf Tint" if name.endswith(("_leaf", "_branch")) else None
+            if tint:
+                ours = "MI_SR_" + name.split("/")[-1]
+                full = MAT_PATH + "/" + ours
+                inst = unreal.load_asset(full) if assets.does_asset_exist(full) else unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+                    ours, MAT_PATH, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+                lib.set_material_instance_parent(inst, source)
+                lib.set_material_instance_vector_parameter_value(inst, tint, green)
+                if tint == "Leaf Tint":                              # needles thin out with distance and left the trees bare: keep them
+                    keep = inst.get_editor_property("base_property_overrides")
+                    keep.set_editor_property("override_opacity_mask_clip_value", True)
+                    keep.set_editor_property("opacity_mask_clip_value", 0.08)
+                    inst.set_editor_property("base_property_overrides", keep)
+                lib.update_material_instance(inst)
+                assets.save_asset(full, False)
+                name = full
+            slots.append(name)
+        if slots:
+            looks[path] = slots
+    unreal.log_warning("SR spruce looks: %d meshes" % len(looks))
+    return looks
+
+
+SPRUCE_LOOKS = cool_spruces()
 for a in eas.get_all_level_actors():
     label = a.get_actor_label()
     if label.startswith("SR_dress_") or ("houses" in STAGES and label.startswith(("SR_house_", "SR_hall_", "SR_wall_", "SR_tower_", "SR_road_"))):
         eas.destroy_actor(a)
-    elif a.get_class().get_name() == "Landscape":
-        a.set_editor_property("landscape_material", material)
 
 # mesh path -> list of transforms, and per mesh material overrides
 batches, mats = {}, {}
@@ -302,11 +488,18 @@ def in_house(x, y, pad=0.0):
                for i in (ci - 1, ci, ci + 1) for j in (cj - 1, cj, cj + 1) for hx, hy, hr in house_circles.get((i, j), ()))
 
 
+walls = []                  # square curtain walls: (centre x, centre y, half side)
+
+
+def on_wall(x, y, pad=400.0):
+    return any(abs(max(abs(x - cx), abs(y - cy)) - r) < pad for cx, cy, r in walls)
+
+
 def add(path, x, y, z, yaw=0.0, scale=(1, 1, 1), roll=0.0, pitch=0.0, materials=None):
-    plant = path.startswith((PLANTS, KIT_PLANTS, ROCKS, DMM)) or path in OAKS + PINES
-    if plant and (start_town.in_zone(x, y) or in_house(x, y, 100.0) or near_road(x, y, 320.0) or wet(x, y)):
+    plant = path.startswith((PLANTS, KIT_PLANTS, ROCKS, DMM, "/Game/Abandoned_Cathedral/Foliage/")) or path in OAKS + PINES
+    if plant and (start_town.in_zone(x, y) or in_house(x, y, 100.0) or near_road(x, y, 320.0) or wet(x, y) or on_wall(x, y)):
         return False
-    key = (path, tuple(materials or ()))
+    key = (path, tuple(materials or SPRUCE_LOOKS.get(path, ())))
     batches.setdefault(key, []).append(unreal.Transform(unreal.Vector(x, y, z), unreal.Rotator(roll, pitch, yaw), unreal.Vector(*scale)))
     return True
 
@@ -335,13 +528,13 @@ def house(name, x, y, yaw):
 
 footprints = []
 for s in dressed_sites:
-    cx, cy, n = s["x"], s["y"], s["buildings"]
-    spacing = 2600 if s["kind"] in ("city", "town") else 2800
+    cx, cy, n = s["x"], s["y"], round(s["buildings"] * {"city": 1.7, "town": 1.35, "hold": 1.3}.get(s["kind"], 1.0))
+    spacing = {"city": 2050, "town": 2250, "hold": 2350}.get(s["kind"], 2600)
     side = int(math.ceil(math.sqrt(n)))
     # Grid places from the middle outwards, with spare rings for the ones a road runs through.
     cells = sorted(((gi - side / 2.0 + 0.5, gj - side / 2.0 + 0.5) for gi in range(-2, side + 2) for gj in range(-2, side + 2)),
-                   key=lambda c: (max(abs(c[0]), abs(c[1])), c))
-    placed = 0
+                   key=lambda c: (max(abs(c[0]), abs(c[1])) if s["kind"] in ("hold", "city") else math.hypot(*c), c))      # square inside walls, else round
+    placed, spread = 0, 0.0           # spread: how far the outermost house reaches from the middle, along x or y
     for u, v in cells:
         if placed >= n:
             break
@@ -359,13 +552,30 @@ for s in dressed_sites:
             continue
         house(name, bx, by, yaw)
         house_circles.setdefault((int(bx // HOUSE_CELL), int(by // HOUSE_CELL)), []).append((bx, by, reach))
+        spread = max(spread, abs(bx - cx) + reach, abs(by - cy) + reach)
         placed += 1
     if placed < n:
         unreal.log_warning("SR %s: room for %d of %d houses" % (s["id"], placed, n))
     radius = spacing * side / 2.0 + 800
+    if s["kind"] in ("hold", "city"):       # houses pushed outwards by a road must still be inside the wall
+        radius = max(radius, spread)
+    if "houses" in STAGES and s["kind"] in ("city", "town"):               # cottages in the gaps, so there are lanes and not lawns
+        ox, oy, _, kit = templates["02"]
+        reach = math.hypot(max(abs(p["t"][0] - ox) for p in kit), max(abs(p["t"][1] - oy) for p in kit)) + 60
+        more = round(n * 0.45)
+        for _ in range(more * 25):
+            bx, by = cx + rng.uniform(-1, 1) * (radius - reach), cy + rng.uniform(-1, 1) * (radius - reach)
+            if more <= 0:
+                break
+            if math.dist((bx, by), (cx, cy)) < 2300 or (s["kind"] == "town" and math.dist((bx, by), (cx, cy)) > radius) or near_road(bx, by, reach + 300) or in_house(bx, by, reach) or wet(bx, by, reach):
+                continue
+            house("02", bx, by, rng.uniform(0, 360))
+            house_circles.setdefault((int(bx // HOUSE_CELL), int(by // HOUSE_CELL)), []).append((bx, by, reach))
+            more -= 1
     footprints.append((cx, cy, radius))
     if "houses" in STAGES and s["kind"] in ("hold", "city"):   # curtain wall of stone pieces, 4 m each
         r = radius + 900
+        walls.append((cx, cy, r))
         wall = unreal.load_asset(WALL_MESH)
         ext = wall.get_bounds().box_extent
         along_x = ext.x >= ext.y
@@ -412,7 +622,7 @@ def noise(x, y, cell):
 
 
 # ---------------------------------------------------------------- biomes: trees, bushes, rocks (whole map)
-SHRUBS = [DMM + "SM_Tall_Bush_0%d" % n for n in (1, 2, 3, 4)]
+SHRUBS = ["/Game/Abandoned_Cathedral/Foliage/Nanite_Foliage/Bush_1-2/Static_Mesh/SM_Bush_0%d" % n for n in (1, 2)]     # leafy, and still green far off
 DEAD_TREES = [DMM + "SM_Tree01_new", DMM + "SM_Tree02_New", DMM + "SM_Tree03_new"]
 DRY = [PLANTS + "DryPlant/SM_DryPlant00_V%d" % n for n in (1, 2, 3)] + [PLANTS + "DeadBroomBush/SM_DeadBroomBush_V%d" % n for n in (1, 2, 3)]
 FERN = [KIT_PLANTS + "SM_Fern_01", KIT_PLANTS + "SM_Fern_01_Var01"]
@@ -449,8 +659,20 @@ def place(mesh, x, y, lo, hi, sink):
     add(mesh, x, y, ground(x, y) - sink * k, rng.uniform(0, 360), (k, k, k))
 
 
+landmarks = beautify_world.landmark_circles() + [(x, y, 3000.0) for x, y, _ in beautify_world.Plan().farms]
+landmark_grid = {}
+for circle in landmarks:
+    for i in range(int((circle[0] - circle[2]) // BUCKET), int((circle[0] + circle[2]) // BUCKET) + 1):
+        for j in range(int((circle[1] - circle[2]) // BUCKET), int((circle[1] + circle[2]) // BUCKET) + 1):
+            landmark_grid.setdefault((i, j), []).append(circle)
+
+
+def on_landmark(x, y, pad=300.0):
+    return any((x - cx) ** 2 + (y - cy) ** 2 < (r + pad) ** 2 for cx, cy, r in landmark_grid.get((int(x // BUCKET), int(y // BUCKET)), ()))
+
+
 def clear(x, y, road=600, town=300):
-    return ground(x, y) > 100 and not start_town.in_zone(x, y) and not in_town(x, y, town) and not near_road(x, y, road) and (x - start[0]) ** 2 + (y - start[1]) ** 2 > 900 ** 2
+    return ground(x, y) > 100 and not on_landmark(x, y) and not start_town.in_zone(x, y) and not in_town(x, y, town) and not near_road(x, y, road) and (x - start[0]) ** 2 + (y - start[1]) ** 2 > 900 ** 2
 
 
 step = 1600.0
@@ -525,6 +747,39 @@ PROPS = [DM + n for n in ("SM_DM_Barrel_01", "SM_Wood_Barrel_01", "SM_Crate_01",
                           "SM_Table01", "SM_WoodCart01", "SM_HorseCart01")]
 LANTERNS = {"hamlet": 2, "village": 4, "town": 8, "city": 14, "hold": 6}
 lamp_spots = []
+MARKET = {"city": 14, "town": 8, "hold": 5}
+fit = {}
+
+
+def stand(key, x, y, z, yaw, size=None):
+    """One of the starting town's pieces by the middle of its base, stretched to size (metres) if given."""
+    path = start_town.ASSETS[key][0]
+    if path not in fit:
+        box = unreal.load_asset(path).get_bounds()
+        fit[path] = ((box.origin.x, box.origin.y, box.origin.z), (box.box_extent.x, box.box_extent.y, box.box_extent.z))
+    o, h = fit[path]
+    k = [50.0 * want / max(1.0, have) for want, have in zip(size, h)] if size else (1.0, 1.0, 1.0)
+    c, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    add(path, x - (o[0] * k[0] * c - o[1] * k[1] * s_), y - (o[0] * k[0] * s_ + o[1] * k[1] * c), z - (o[2] - h[2]) * k[2], yaw, tuple(k))
+
+
+def stall(x, y, yaw):
+    """A market stall: a thatched awning on four posts, a table and the goods."""
+    c, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    at = lambda a, b: (x + a * c - b * s_, y + a * s_ + b * c)
+    z = ground(x, y)
+    for a in (-150, 150):
+        for b in (-110, 110):
+            px, py = at(a, b)
+            foot = min(z, ground(px, py)) - 10
+            stand("post", px, py, foot, yaw, (0.16, 0.16, (z + 235 - foot) / 100.0))
+    stand("awning", x, y, z + 225, yaw, (3.7, 2.9, 0.9))
+    stand("table", *at(0, 30), z, yaw)
+    for _ in range(rng.randint(2, 4)):
+        px, py = at(rng.uniform(-190, 190), rng.choice((-1, 1)) * rng.uniform(150, 210))
+        add(rng.choice(PROPS[:5]), px, py, ground(px, py), rng.uniform(0, 360))
+
+
 if "mood" in STAGES:
     for s, (cx, cy, r) in zip(dressed_sites, footprints):
         for i in range(LANTERNS[s["kind"]]):                      # lamps on a ring round the middle
@@ -533,9 +788,37 @@ if "mood" in STAGES:
             x, y = cx + d * math.cos(a), cy + d * math.sin(a)
             if add(LAMP, x, y, ground(x, y), math.degrees(a)):
                 lamp_spots.append((x, y, ground(x, y)))
-        for i in range(s["buildings"] * 2):                       # clutter between the houses
-            x, y = cx + rng.uniform(-r, r) * 0.8, cy + rng.uniform(-r, r) * 0.8
-            add(rng.choice(PROPS), x, y, ground(x, y), rng.uniform(0, 360))
+        homes = [c for i in range(int((cx - r) // HOUSE_CELL), int((cx + r) // HOUSE_CELL) + 1) for j in range(int((cy - r) // HOUSE_CELL), int((cy + r) // HOUSE_CELL) + 1)
+                 for c in house_circles.get((i, j), ()) if math.dist(c[:2], (cx, cy)) < r * 1.45]
+        for hx, hy, hr in homes:                                  # what a household keeps by its wall, a croft fence, a bush or a tree
+            for _ in range(rng.randint(1, 4)):
+                a = rng.uniform(0, 2 * math.pi)
+                x, y = hx + math.cos(a) * (hr + 120), hy + math.sin(a) * (hr + 120)
+                if not near_road(x, y, 330):
+                    add(rng.choice(PROPS), x, y, ground(x, y) - 3, rng.uniform(0, 360))
+            if rng.random() < 0.45:
+                far, facing = hr + rng.uniform(150, 350), math.atan2(hy - cy, hx - cx) + rng.uniform(-0.4, 0.4)       # behind the house
+                pieces = int(math.radians(170) * far / 212.0)
+                for k in range(pieces):
+                    a = facing + math.radians(170) * ((k + 0.5) / pieces - 0.5)
+                    x, y = hx + math.cos(a) * far, hy + math.sin(a) * far
+                    if not (near_road(x, y, 420) or in_house(x, y, 30) or wet(x, y) or on_wall(x, y)):
+                        add(DM + "SM_Fence_AA", x, y, ground(x, y) - 8, math.degrees(a) + 90 + rng.uniform(-3, 3))
+            a = rng.uniform(0, 2 * math.pi)
+            x, y = hx + math.cos(a) * (hr + 330), hy + math.sin(a) * (hr + 330)
+            if rng.random() < 0.30 and not near_road(x, y, 700) and not in_house(x, y, 250):
+                place(rng.choice(OAKS), x, y, 0.5, 0.95, 20)
+            elif rng.random() < 0.6:
+                place(rng.choice(SHRUBS), x, y, 0.5, 1.0, 8)
+        if s["kind"] in ("city", "town", "hold"):                 # a market round the middle
+            stalls = 0
+            for ring in (1250, 1900, 2600):
+                for i in range(12):
+                    a = 2 * math.pi * (i + 0.5 * (ring == 1900)) / 12
+                    x, y = cx + math.cos(a) * ring, cy + math.sin(a) * ring
+                    if stalls < MARKET[s["kind"]] and not near_road(x, y, 560) and not in_house(x, y, 260) and not wet(x, y, 300):
+                        stall(x, y, math.degrees(a) + 90)
+                        stalls += 1
         add(DM + "SM_Old_Well_01", cx + 350, cy - 350, ground(cx + 350, cy - 350), rng.uniform(0, 360))
     for x, y, z in lamp_spots:
         lamp = eas.spawn_actor_from_class(unreal.PointLight, unreal.Vector(x, y, z + 320))
@@ -553,6 +836,12 @@ if "mood" in STAGES:
     area = unreal.DAMoodArea()
     area.center, area.radius = unreal.Vector(60000, 20000, 0), 45000.0     # one Rootrot patch, about 1 km north-east
     mood.set_editor_property("rootrot_areas", [area])
+
+# ---------------------------------------------------------------- the ground, now that the houses' yards are known
+material = build_material()
+for a in eas.get_all_level_actors():
+    if a.get_class().get_name() == "Landscape":
+        a.set_editor_property("landscape_material", material)
 
 # ---------------------------------------------------------------- spawn one instanced actor per category
 groups = {"houses": [], "trees": [], "rocks": [], "grass": [], "props": [], "shrubs": []}
@@ -578,6 +867,6 @@ for g, items in groups.items():
     unreal.log_warning("SR dress %s: %d instances of %d meshes" % (g, count, len(items)))
 unreal.log_warning("SR dress total %d" % total)
 unreal.log_warning("SR lamp materials %s" % [m.material_interface.get_path_name() if m.material_interface else None for m in unreal.load_asset(LAMP).get_editor_property("static_materials")])
-unreal.log_warning("SR save=%s" % els.save_current_level())
+unreal.log_warning("SR save=%s" % world_level.save())
 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
 unreal.SystemLibrary.quit_editor()

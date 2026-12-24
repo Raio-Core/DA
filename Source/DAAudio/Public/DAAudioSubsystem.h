@@ -8,6 +8,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "DAAudioSubsystem.generated.h"
 
+class ADATownBell;
 class UAudioComponent;
 class USoundAttenuation;
 class USoundBase;
@@ -74,6 +75,9 @@ private:
 		TArray<FVoice> Voices;
 	};
 
+	/** A town bell was struck somewhere in this world. */
+	void HandleBellStruck(const ADATownBell& Bell);
+
 	void GatherSurroundings(const FVector& Listener);
 	void WatchFights(const FVector& Listener);
 	void TickAmbience(const FDASoundLibrary& Library, float DeltaTime);
@@ -93,6 +97,10 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<USoundAttenuation> OneShotAttenuation;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USoundAttenuation> BellAttenuation;
+	FDelegateHandle BellHandle;
 
 	/** Same order as the library's Ambience. */
 	TArray<FLayer> Layers;

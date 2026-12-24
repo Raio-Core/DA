@@ -32,16 +32,13 @@ namespace DAStructureActorPrivate
 		return Known.Add(Package, FPackageName::DoesPackageExist(Package.ToString()));
 	}
 
-	void Fill(UInstancedStaticMeshComponent& Mesh, const TArray<FTransform>& Copies)
+	constexpr int32 NumLooks = static_cast<int32>(EDAShapeLook::Count);
+	/** Number of the unseen boxes, see GetDrawn. Kit meshes follow. */
+	constexpr int32 SolidMesh = NumLooks;
+
+	FTransform PlaceCube(const FDAShapeBox& Box, const FTransform& Place)
 	{
-		if (Mesh.GetInstanceCount() > 0)
-		{
-			Mesh.ClearInstances();
-		}
-		if (Copies.Num() > 0)
-		{
-			Mesh.AddInstances(Copies, /*bShouldReturnIndices*/ false);
-		}
+		return FTransform(Box.Rotation, Box.Middle, Box.Size / CubeSize) * Place;
 	}
 }
 
@@ -96,8 +93,10 @@ void ADAStructureActor::SetStructure(const FDAStructureLooks& NewLooks, const TA
 	if (NewParts)
 	{
 		Parts = *NewParts;
+		// Only the entries that differ from the last list are sent.
 		FDAPartList::Pack(Parts, PartChunks);
 	}
+	ForceNetUpdate();
 	Rebuild();
 }
 
@@ -121,108 +120,203 @@ void ADAStructureActor::Rebuild()
 		return;
 	}
 	const double Start = FPlatformTime::Seconds();
-	const UDAStructureSettings* Settings = GetDefault<UDAStructureSettings>();
-	DrawStats = FDAStructureDrawStats();
-	bWaitingForKit = false;
-
-	TArray<FTransform> Plain[static_cast<int32>(EDAShapeLook::Count)];
-	TArray<FTransform> Unseen;
-	TMap<UStaticMesh*, TArray<FTransform>> Kit;
-	const auto AddBox = [](const FDAShapeBox& Box, const FTransform& Place, TArray<FTransform>& Into)
+	if (Parts.Num() == 0 || Looks.State == EDAStructureState::Staked || Looks.ProgressStep == 0)
 	{
-		Into.Add(FTransform(Box.Rotation, Box.Middle, Box.Size / CubeSize) * Place);
-	};
-
-	TArray<FDAShapeBox> Boxes;
-	if (Parts.Num() == 0)
-	{
-		FDAStructureShape::MakeHouse(Looks, Settings->House, Boxes);
-	}
-	else if (Looks.State == EDAStructureState::Staked || Looks.ProgressStep == 0)
-	{
-		FDAStructureShape::MakePlotStakes(Looks, Boxes);
+		DrawBoxes();
 	}
 	else
 	{
-		LoadKit();
-		const bool bDraws = GetNetMode() != NM_DedicatedServer;
-		const FDAKitMesh* Entries[static_cast<int32>(EDAPartKind::Count)][static_cast<int32>(EDAPartMaterial::Count)] = {};
-		for (const FDAKitMesh& Entry : Settings->Kit)
-		{
-			if (bDraws && Entry.Kind < EDAPartKind::Count && Entry.Material < EDAPartMaterial::Count)
-			{
-				const FDAKitMesh*& First = Entries[static_cast<int32>(Entry.Kind)][static_cast<int32>(Entry.Material)];
-				First = First ? First : &Entry;
-			}
-		}
-
-		TArray<FDAShapeBox> PartBoxes;
-		for (int32 Index = 0; Index < Parts.Num(); ++Index)
-		{
-			const FDAStructurePart& Part = Parts[Index];
-			if (!FDAPartShape::IsShown(Part, Index, Looks))
-			{
-				continue;
-			}
-			const FTransform Place = FDAPartShape::GetPlace(Part, Settings->Parts);
-			const FDAKitMesh* Entry = Entries[static_cast<int32>(Part.Kind)][static_cast<int32>(Part.Material)];
-			UStaticMesh* Mesh = Entry ? Entry->Mesh.Get() : nullptr;
-			++DrawStats.Shown;
-			if (Mesh)
-			{
-				TArray<FTransform>& Copies = Kit.FindOrAdd(Mesh);
-				const int32 FirstCopy = Copies.Num();
-				FDAPartShape::AddMeshes(Part, Settings->Parts, Entry->Fit, Mesh->GetBoundingBox(), Copies);
-				for (int32 Copy = FirstCopy; Copy < Copies.Num(); ++Copy)
-				{
-					Copies[Copy] = Copies[Copy] * Place;
-				}
-			}
-			else
-			{
-				++DrawStats.WithoutMesh;
-				bWaitingForKit |= Entry != nullptr;
-			}
-
-			PartBoxes.Reset();
-			FDAPartShape::AddBoxes(Part, Settings->Parts, PartBoxes);
-			for (const FDAShapeBox& Box : PartBoxes)
-			{
-				AddBox(Box, Place, Mesh ? Unseen : Plain[static_cast<int32>(Box.Look)]);
-			}
-		}
-	}
-	for (const FDAShapeBox& Box : Boxes)
-	{
-		AddBox(Box, FTransform::Identity, Plain[static_cast<int32>(Box.Look)]);
+		UpdatePieces();
 	}
 
 	// People walk through a plot that is only marked out.
 	const ECollisionEnabled::Type Collision = Looks.State == EDAStructureState::Staked ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics;
-	for (int32 Look = 0; Look < Meshes.Num(); ++Look)
+	DrawStats = FDAStructureDrawStats();
+	for (int32 Mesh = 0; Mesh < SolidMesh + 1 + KitMeshes.Num(); ++Mesh)
 	{
-		Meshes[Look]->SetCollisionEnabled(Collision);
-		Fill(*Meshes[Look], Plain[Look]);
-		DrawStats.Boxes += Plain[Look].Num();
+		UInstancedStaticMeshComponent* Component = GetDrawn(Mesh);
+		(Mesh <= SolidMesh ? DrawStats.Boxes : DrawStats.MeshCopies) += Component->GetInstanceCount();
+		if (Mesh < SolidMesh && Component->GetCollisionEnabled() != Collision)
+		{
+			Component->SetCollisionEnabled(Collision);
+		}
 	}
-	Fill(*Solid, Unseen);
-	DrawStats.Boxes += Unseen.Num();
-	for (const TPair<UStaticMesh*, TArray<FTransform>>& Pair : Kit)
-	{
-		FindOrAddKitMesh(Pair.Key);
-	}
-	for (const TPair<TObjectPtr<UStaticMesh>, TObjectPtr<UInstancedStaticMeshComponent>>& Pair : KitMeshes)
-	{
-		// Empty for a mesh that is no longer used, which clears it.
-		const TArray<FTransform>& Copies = Kit.FindOrAdd(Pair.Key.Get());
-		Fill(*Pair.Value, Copies);
-		DrawStats.MeshCopies += Copies.Num();
-	}
+	DrawStats.Shown = Copies.NumPieces();
+	DrawStats.WithoutMesh = WithoutMesh.Num();
 	if (!bPainted && GetNetMode() != NM_DedicatedServer)
 	{
 		PaintMeshes();
 	}
 	DrawStats.Milliseconds = (FPlatformTime::Seconds() - Start) * 1000.0;
+}
+
+UInstancedStaticMeshComponent* ADAStructureActor::GetDrawn(int32 Mesh) const
+{
+	using namespace DAStructureActorPrivate;
+	return Mesh < SolidMesh ? Meshes[Mesh] : (Mesh == SolidMesh ? Solid : KitMeshes[Mesh - SolidMesh - 1]);
+}
+
+void ADAStructureActor::ClearDrawn()
+{
+	for (int32 Mesh = 0; Mesh < DAStructureActorPrivate::SolidMesh + 1 + KitMeshes.Num(); ++Mesh)
+	{
+		if (UInstancedStaticMeshComponent* Component = GetDrawn(Mesh); Component->GetInstanceCount() > 0)
+		{
+			Component->ClearInstances();
+		}
+	}
+	Copies.Reset();
+	WithoutMesh.Reset();
+}
+
+void ADAStructureActor::DrawBoxes()
+{
+	using namespace DAStructureActorPrivate;
+	const UDAStructureSettings* Settings = GetDefault<UDAStructureSettings>();
+	ClearDrawn();
+	TArray<FDAShapeBox> Boxes;
+	// A player's plot is staked out whole, because nobody knows yet what will stand on it.
+	const bool bWholePlot = Parts.Num() > 0 || (Looks.State == EDAStructureState::Staked && Settings->Players.FindPlot(Looks.Purpose));
+	if (bWholePlot)
+	{
+		FDAStructureShape::MakePlotStakes(Looks, Boxes);
+	}
+	else
+	{
+		FDAStructureShape::MakeHouse(Looks, Settings->House, Boxes);
+	}
+	TArray<FTransform> Cubes[NumLooks];
+	for (const FDAShapeBox& Box : Boxes)
+	{
+		Cubes[static_cast<int32>(Box.Look)].Add(PlaceCube(Box, FTransform::Identity));
+	}
+	for (int32 Look = 0; Look < NumLooks; ++Look)
+	{
+		if (Cubes[Look].Num() > 0)
+		{
+			Meshes[Look]->AddInstances(Cubes[Look], /*bShouldReturnIndices*/ false);
+		}
+	}
+}
+
+void ADAStructureActor::TakeOutPiece(uint32 Piece)
+{
+	Copies.Remove(Piece, [this](int32 Mesh, int32 Index, int32 Last)
+	{
+		UInstancedStaticMeshComponent* Component = GetDrawn(Mesh);
+		if (Index != Last)
+		{
+			FTransform Mover;
+			Component->GetInstanceTransform(Last, Mover, /*bWorldSpace*/ false);
+			Component->UpdateInstanceTransform(Index, Mover, /*bWorldSpace*/ false, /*bMarkRenderStateDirty*/ true, /*bTeleport*/ true);
+		}
+		Component->RemoveInstance(Last);
+	});
+	WithoutMesh.Remove(Piece);
+}
+
+void ADAStructureActor::UpdatePieces()
+{
+	using namespace DAStructureActorPrivate;
+	const UDAStructureSettings* Settings = GetDefault<UDAStructureSettings>();
+	LoadKit();
+	if (Copies.NumPieces() == 0)
+	{
+		// Stakes or a plain house may be standing here.
+		ClearDrawn();
+	}
+
+	const FDAKitMesh* Entries[static_cast<int32>(EDAPartKind::Count)][static_cast<int32>(EDAPartMaterial::Count)] = {};
+	if (GetNetMode() != NM_DedicatedServer)
+	{
+		for (const FDAKitMesh& Entry : Settings->Kit)
+		{
+			if (Entry.Kind < EDAPartKind::Count && Entry.Material < EDAPartMaterial::Count)
+			{
+				const FDAKitMesh*& First = Entries[static_cast<int32>(Entry.Kind)][static_cast<int32>(Entry.Material)];
+				First = First ? First : &Entry;
+			}
+		}
+	}
+	const auto FindEntry = [&Entries](const FDAStructurePart& Part) { return Entries[static_cast<int32>(Part.Kind)][static_cast<int32>(Part.Material)]; };
+
+	// What should be there. A piece drawn as boxes whose mesh has arrived since is drawn again.
+	TMap<uint32, int32> Wanted;
+	Wanted.Reserve(Parts.Num());
+	for (int32 Index = 0; Index < Parts.Num(); ++Index)
+	{
+		if (FDAPartShape::IsShown(Parts[Index], Index, Looks))
+		{
+			Wanted.Add(FDAPartList::Pack(Parts[Index]), Index);
+		}
+	}
+	TArray<uint32> Drawn;
+	Copies.GetPieces(Drawn);
+	TArray<uint32> Gone;
+	for (const uint32 Piece : Drawn)
+	{
+		const int32* Index = Wanted.Find(Piece);
+		const FDAKitMesh* Entry = Index && WithoutMesh.Contains(Piece) ? FindEntry(Parts[*Index]) : nullptr;
+		if (!Index || (Entry && Entry->Mesh.Get()))
+		{
+			Gone.Add(Piece);
+		}
+	}
+	if (Gone.Num() > Drawn.Num() / 2)
+	{
+		ClearDrawn();
+	}
+	else
+	{
+		for (const uint32 Piece : Gone)
+		{
+			TakeOutPiece(Piece);
+		}
+	}
+
+	TMap<int32, TArray<FTransform>> Added;
+	TArray<FDAShapeBox> Boxes;
+	TArray<FTransform> KitCopies;
+	for (const TPair<uint32, int32>& Pair : Wanted)
+	{
+		const uint32 Piece = Pair.Key;
+		if (Copies.Contains(Piece))
+		{
+			continue;
+		}
+		const FDAStructurePart& Part = Parts[Pair.Value];
+		const FTransform Place = FDAPartShape::GetPlace(Part, Settings->Parts);
+		const FDAKitMesh* Entry = FindEntry(Part);
+		UStaticMesh* KitMesh = Entry ? Entry->Mesh.Get() : nullptr;
+		if (KitMesh)
+		{
+			const int32 Mesh = FindOrAddKitMesh(KitMesh);
+			KitCopies.Reset();
+			FDAPartShape::AddMeshes(Part, Settings->Parts, Entry->Fit, KitMesh->GetBoundingBox(), KitCopies);
+			TArray<FTransform>& Into = Added.FindOrAdd(Mesh);
+			for (const FTransform& Copy : KitCopies)
+			{
+				Into.Add(Copy * Place);
+			}
+			Copies.Add(Piece, Mesh, KitCopies.Num());
+		}
+		else
+		{
+			WithoutMesh.Add(Piece);
+		}
+		Boxes.Reset();
+		FDAPartShape::AddBoxes(Part, Settings->Parts, Boxes);
+		for (const FDAShapeBox& Box : Boxes)
+		{
+			const int32 Mesh = KitMesh ? SolidMesh : static_cast<int32>(Box.Look);
+			Added.FindOrAdd(Mesh).Add(PlaceCube(Box, Place));
+			Copies.Add(Piece, Mesh);
+		}
+	}
+	for (const TPair<int32, TArray<FTransform>>& Pair : Added)
+	{
+		GetDrawn(Pair.Key)->AddInstances(Pair.Value, /*bShouldReturnIndices*/ false);
+	}
 }
 
 void ADAStructureActor::LoadKit()
@@ -250,17 +344,19 @@ void ADAStructureActor::LoadKit()
 
 void ADAStructureActor::OnKitLoaded()
 {
-	if (bWaitingForKit)
+	if (WithoutMesh.Num() > 0)
 	{
 		Rebuild();
 	}
 }
 
-UInstancedStaticMeshComponent* ADAStructureActor::FindOrAddKitMesh(UStaticMesh* Mesh)
+int32 ADAStructureActor::FindOrAddKitMesh(UStaticMesh* Mesh)
 {
-	if (const TObjectPtr<UInstancedStaticMeshComponent>* Known = KitMeshes.Find(Mesh))
+	const int32 First = DAStructureActorPrivate::SolidMesh + 1;
+	const int32 Known = KitMeshes.IndexOfByPredicate([Mesh](const TObjectPtr<UInstancedStaticMeshComponent>& Kit) { return Kit->GetStaticMesh() == Mesh; });
+	if (Known != INDEX_NONE)
 	{
-		return *Known;
+		return First + Known;
 	}
 	UInstancedStaticMeshComponent* Added = NewObject<UInstancedStaticMeshComponent>(this, NAME_None, RF_Transient);
 	Added->SetStaticMesh(Mesh);
@@ -268,8 +364,7 @@ UInstancedStaticMeshComponent* ADAStructureActor::FindOrAddKitMesh(UStaticMesh* 
 	Added->SetCanEverAffectNavigation(false);
 	Added->SetupAttachment(GetRootComponent());
 	Added->RegisterComponent();
-	KitMeshes.Add(Mesh, Added);
-	return Added;
+	return First + KitMeshes.Add(Added);
 }
 
 void ADAStructureActor::PaintMeshes()

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DABuildTypes.h"
 #include "DAPartShape.h"
 #include "DAStructureLedger.h"
 #include "DAStructureShape.h"
@@ -72,6 +73,25 @@ public:
 	 */
 	UPROPERTY(Config, EditAnywhere, Category = "Pieces")
 	TArray<FDAKitMesh> Kit;
+
+	/** What players may build by hand, where, and what it costs them to keep. */
+	UPROPERTY(Config, EditAnywhere, Category = "Player building", meta = (ShowOnlyInnerProperties))
+	FDAPlayerBuildRules Players;
+
+	/** Colour of the outline when a piece or plot may go there, and when it may not. */
+	UPROPERTY(Config, EditAnywhere, Category = "Preview")
+	FLinearColor PreviewGoodColor = FLinearColor(0.1f, 0.8f, 0.2f);
+
+	UPROPERTY(Config, EditAnywhere, Category = "Preview")
+	FLinearColor PreviewBadColor = FLinearColor(0.9f, 0.08f, 0.05f);
+
+	/** Cm. */
+	UPROPERTY(Config, EditAnywhere, Category = "Preview", meta = (ClampMin = "0.5"))
+	double PreviewLineWidth = 4.0;
+
+	/** Optional: a see-through material with a vector parameter called Color, to fill the outline. Empty = outline only. */
+	UPROPERTY(Config, EditAnywhere, Category = "Preview")
+	TSoftObjectPtr<UMaterialInterface> PreviewMaterial;
 
 	/** Shape of the plain house. Server and clients must agree on it, because collision is built on both. */
 	UPROPERTY(Config, EditAnywhere, Category = "House", meta = (ShowOnlyInnerProperties))

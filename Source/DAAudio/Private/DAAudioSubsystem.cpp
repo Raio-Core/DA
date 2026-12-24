@@ -21,6 +21,7 @@
 #include "Settlements/DASettlement.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
+#include "Towns/DATownBell.h"
 #include "World/DAWorldEnvironment.h"
 #include "Zones/DAZoneRiskSubsystem.h"
 
@@ -57,12 +58,35 @@ void UDAAudioSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	Random.Initialize(static_cast<int32>(FPlatformTime::Cycles()));
+	BellHandle = ADATownBell::OnStruckNative.AddUObject(this, &UDAAudioSubsystem::HandleBellStruck);
 }
 
 void UDAAudioSubsystem::Deinitialize()
 {
+	ADATownBell::OnStruckNative.Remove(BellHandle);
 	StopAll();
 	Super::Deinitialize();
+}
+
+void UDAAudioSubsystem::HandleBellStruck(const ADATownBell& Bell)
+{
+	const float Volume = Bell.GetStrikeVolume() * FDAAudioVolumes::Get(EDAAudioCategory::Effects);
+	USoundBase* Sound = Bell.GetWorld() == GetWorld() && Volume > 0.f ? Bell.PickStrikeSound() : nullptr;
+	if (!Sound)
+	{
+		return;
+	}
+	if (!BellAttenuation)
+	{
+		BellAttenuation = NewObject<USoundAttenuation>(this);
+	}
+	FSoundAttenuationSettings& Attenuation = BellAttenuation->Attenuation;
+	Attenuation.bAttenuate = true;
+	Attenuation.bSpatialize = true;
+	Attenuation.AttenuationShape = EAttenuationShape::Sphere;
+	Attenuation.AttenuationShapeExtents = FVector(Bell.GetFullVolumeRadius());
+	Attenuation.FalloffDistance = FMath::Max(1.f, Bell.GetHearingDistance() - Bell.GetFullVolumeRadius());
+	UGameplayStatics::PlaySoundAtLocation(this, Sound, Bell.GetSoundLocation(), FRotator::ZeroRotator, Volume, Bell.GetStrikePitch(), 0.f, BellAttenuation);
 }
 
 void UDAAudioSubsystem::Tick(float DeltaTime)

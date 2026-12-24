@@ -19,6 +19,9 @@ ROOT = "D:/Work Station/Projects/UE/DA"
 if unreal is None and len(sys.argv) > 2:
     ROOT = sys.argv[2]
 MAP = "/Game/DarkAge/Maps/Lvl_SunderedReach"
+if unreal is not None:
+    sys.path.insert(0, ROOT + "/scripts/editor")
+    import world_level
 N, SCALE_XY, SCALE_Z = 1009, 800.0, 200.0
 HALF = (N - 1) * SCALE_XY / 2.0
 SEED = 84
@@ -142,9 +145,8 @@ def make_plan():
 
 
 def place(chests, bells):
-    els = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-    if not els.load_level(MAP):
+    if not world_level.open_level(MAP):
         unreal.log_error("TR could not load %s; nothing placed" % MAP)
         return
     for a in eas.get_all_level_actors():
@@ -167,7 +169,7 @@ def place(chests, bells):
         bell = spawn(unreal.DABuriedBell, "TR_Bell_%s" % site_id, x, y, yaw, BELL_SHAPE, 40.0)
         bell.set_editor_property("bell_name", BELL_NAMES[n % len(BELL_NAMES)])
     unreal.log_warning("TR placed %d chests and %d bells" % (len(chests), len(bells)))
-    unreal.log_warning("TR save=%s" % els.save_current_level())
+    unreal.log_warning("TR save=%s" % world_level.save())
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
 
 

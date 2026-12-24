@@ -86,6 +86,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Settlement")
 	const FDATownLand& GetLand() const { return Land; }
 
+	bool DoNpcsBuild() const { return bNpcsBuild; }
+	int32 GetMaxBuilds() const { return MaxBuilds; }
+	const TArray<FName>& GetBuildTemplates() const { return BuildTemplates; }
+
 	/** Server/populator setup before FinishSpawning so BeginPlay seeds the right region and faction. */
 	void ConfigureSettlement(FName InRegion, FName InFactionId) { Region = InRegion; FactionId = InFactionId; }
 
@@ -140,6 +144,18 @@ protected:
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement", meta = (ClampMin = "0"))
 	int32 FoundingBuildings = 0;
+
+	/** Off = nothing new goes up here, and work under way stops. Houses can still be moved back into, boarded up and fall in. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Building")
+	bool bNpcsBuild = true;
+
+	/** Buildings under way here at once. -1 = the number in Project Settings > DarkAge Towns > NPC building. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Building", meta = (EditCondition = "bNpcsBuild", ClampMin = "-1"))
+	int32 MaxBuilds = -1;
+
+	/** Only these templates (their IDs in DarkAge Towns > NPC building) are built here. Empty = any. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Building", meta = (EditCondition = "bNpcsBuild"))
+	TArray<FName> BuildTemplates;
 
 	/** What the ground around gives. place_settlements.py copies it from Data/World/sundered_reach_land.json. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Land", meta = (ShowOnlyInnerProperties))

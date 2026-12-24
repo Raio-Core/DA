@@ -20,5 +20,13 @@ public class DABuilding : ModuleRules
 			"DeveloperSettings",
 			"DAGameplay",
 		});
+
+		PrivateDependencyModuleNames.AddRange(new string[]
+		{
+			// Player building: is the builder alive (ability tags), and telling the ground from what stands on it.
+			"GameplayAbilities",
+			"GameplayTags",
+			"Landscape",
+		});
 	}
 }

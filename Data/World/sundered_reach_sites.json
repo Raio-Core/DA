@@ -736,7 +736,7 @@
    "y": 235945,
    "z": 400,
    "faction": "Faction_EmberCrown",
-   "buildings": 24,
+   "buildings": 34,
    "name": "Lower Brant",
    "layout": "start_town",
    "water_m": 45
