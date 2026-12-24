@@ -67,6 +67,12 @@ def build_meshes(place):
         by_group.setdefault(town.ASSETS[item.key][2], {}).setdefault(item.key, []).append(item)
     log_mesh = load(town.ASSETS["log"][0])
     materials = {"tip": [log_mesh.get_material(0)] if log_mesh else [], "furrow": [load(town.GROUND_MATERIAL)]}
+    for key in ("spruce1", "spruce2", "spruce3"):                       # dress_world.py's greener needles, slot by slot
+        mesh = load(town.ASSETS[key][0])
+        if mesh:
+            slots = [s.material_interface for s in mesh.get_editor_property("static_materials")]
+            ours = ["/Game/DarkAge/World/MI_SR_" + s.get_name() if s else "" for s in slots]
+            materials[key] = [unreal.load_asset(o) if o and unreal.EditorAssetLibrary.does_asset_exist(o) else s for o, s in zip(ours, slots)]
     total = 0
     for group, keys in by_group.items():
         collision, cull = town.GROUPS[group]
@@ -87,7 +93,8 @@ def build_meshes(place):
 
 
 def build_water(place):
-    mesh, material = load(WATER_MESH), next((m for m in map(load, WATER_MATERIALS) if m), None)
+    import water_material
+    mesh, material = load(WATER_MESH), water_material.get("river") or next((m for m in map(load, WATER_MATERIALS) if m), None)
     if mesh is None:
         return
     box = mesh.get_bounds()
@@ -101,6 +108,40 @@ def build_water(place):
                                       unreal.Rotator(0, 0, town.YAW), unreal.Vector(sx, sy, 1.0)))
     actor = spawn(unreal.load_class(None, "/Script/DA.DAInstancedScatter"), 0, 0, 0, "water")
     actor.add_instances(mesh, [material] if material else [], tiles, False, 0.0)
+
+
+def water_boxes(place):
+    """The water tiles merged into few big rectangles: (middle r, middle d, size r, size d) in metres."""
+    size, left, boxes = WATER_TILE / 100.0, {(math.floor(r / 15.0), math.floor(d / 15.0)) for r, d in place.water}, []
+    while left:
+        a, b = min(left, key=lambda t: (t[1], t[0]))
+        wide = tall = 1
+        while (a + wide, b) in left:
+            wide += 1
+        while all((a + i, b + tall) in left for i in range(wide)):
+            tall += 1
+        left -= {(a + i, b + j) for i in range(wide) for j in range(tall)}
+        boxes.append(((a + wide / 2.0) * size, (b + tall / 2.0) * size, wide * size, tall * size))
+    return boxes
+
+
+def build_swimming(place):
+    """Water that players swim in, in the river, moat and lake, and that townsfolk do not path through (they use the bridges)."""
+    top, bottom = town.WATER - 0.05, town.BED - 3.0
+    boxes = water_boxes(place)
+    for r, d, wide, tall in boxes:
+        x, y = town.to_world(r, d)
+        for cls, label in ((unreal.PhysicsVolume, "swim"), (unreal.NavModifierVolume, "nowalk")):
+            volume = spawn(cls, x, y, (top + bottom) * 50.0, label, town.YAW)
+            volume.set_actor_scale3d(unreal.Vector(tall / 2.0, wide / 2.0, (top - bottom) / 2.0))     # the default brush is 2 m a side; its x is d
+            if label == "swim":
+                volume.set_editor_property("water_volume", True)
+                volume.set_editor_property("priority", 10)
+                volume.set_editor_property("fluid_friction", 0.6)
+                volume.set_editor_property("terminal_velocity", 400.0)
+            else:
+                volume.set_editor_property("area_class", unreal.NavArea_Null)
+    unreal.log_warning("ST %d swimming volumes over %d water tiles" % (len(boxes), len(place.water)))
 
 
 def build_lights(place):
@@ -224,6 +265,7 @@ def main():
     place = town.Town(ground)
     total = build_meshes(place)
     build_water(place)
+    build_swimming(place)
     build_lights(place)
     build_effects(place)
     build_bell(place)
@@ -233,4 +275,8 @@ def main():
     unreal.log_warning("ST placed %d of %d meshes, %d houses, %d plots, %d water tiles, %d lights, %d player starts; %d assets missing"
                         % (total, len(place.items), len(place.homes), len(place.plots), len(place.water), len(place.lights), len(place.starts), len(missing)))
     unreal.log_warning("ST save=%s" % world_level.save())
+
+
+main()
+if not KEEP_OPEN:
     unreal.SystemLibrary.quit_editor()

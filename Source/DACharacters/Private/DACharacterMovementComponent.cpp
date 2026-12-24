@@ -25,6 +25,14 @@ UDACharacterMovementComponent::UDACharacterMovementComponent()
 	BrakingDecelerationWalking = 2048.f;
 	AirControl = 0.35f;
 	RotationRate = FRotator(0.f, 540.f, 0.f);
+
+	// Deep water (a physics volume with bWaterVolume, such as the starting town's river): slower than a walk, drifting to
+	// a stop, floating gently up to the surface, with enough push to climb out over a bank or a jetty.
+	NavAgentProps.bCanSwim = true;
+	MaxSwimSpeed = 220.f;
+	BrakingDecelerationSwimming = 250.f;
+	Buoyancy = 1.08f;
+	OutofWaterZ = 450.f;
 }
 
 float UDACharacterMovementComponent::ReadStamina() const

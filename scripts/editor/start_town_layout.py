@@ -14,7 +14,8 @@ import array, json, math, os, random
 SCALE = 1.6                         # town size compared with the picture (1.0 = as drawn)
 ORIGIN = (-83200.0, 206400.0)       # world cm of the overlook
 YAW = 63.0                          # world yaw the overlook faces; the dawn sun then comes up on the right, as in the picture
-PLAIN, WATER, BED = 4.0, 1.5, 0.1   # valley floor, water surface, river bed (1.4 m deep: wadeable)
+PLAIN, WATER, BED = 4.0, 1.5, -5.0  # valley floor, water surface, bed of the river, moat and lake (6 m deep: players swim, see build_swimming)
+JOIN_BED = -3.3                     # bed where it runs out into the Longwater, see deepen_water.py
 WALL_HEIGHT, LOG = 4.4, 0.42        # palisade height and log thickness
 GATE_WIDTH, BRIDGE_WIDTH = 6.0, 6.0
 STARTS = (12, 10, 3.0)              # player starts: columns, rows, spacing
@@ -270,6 +271,7 @@ def bridge_gap(r, d):
 
 # ---------------------------------------------------------------- terrain
 CHANNEL_NEAR = Near([line for line, _ in BEDS], 60.0)
+OUTLET_NEAR = Near([OUTLET_BED], 90.0)
 # d, middle of the valley floor (r), half width of the floor, height of the floor
 VALLEY = [(60, 20, 150, PLAIN), (150, 25, 165, PLAIN), (330, 25, 165, PLAIN), (600, 20, 135, PLAIN), (900, 40, 105, PLAIN), (1250, 85, 80, PLAIN),
           (1500, 105, 60, 14), (1900, 118, 50, 78), (2300, 130, 50, 100)]
@@ -390,8 +392,17 @@ class Terrain:
         if k is not None:
             h += (self.grade[k][i] - h) * (1.0 - smooth(ROAD_WIDTHS[k] + 3.0, ROAD_WIDTHS[k] + 15.0, dist))
         h = ground + (h - ground) * weight
-        gap = self._water(r, d)
-        return min(h, BED + (PLAIN - 0.4 - BED) * smooth(-5.0, 5.0, gap)) if gap < 5.0 else h
+        dist, k, _ = CHANNEL_NEAR.find(r, d)
+        pool = lake_distance(r, d) - 10.0
+        if min(pool, 60.0 if k is None else dist - BEDS[k][1]) >= 9.0:
+            return h
+        deep = smooth(20.0, 85.0, OUTLET_NEAR.find(r, d)[0])             # 1 everywhere but at the Longwater
+        depth = WATER - (JOIN_BED + (BED - JOIN_BED) * deep)
+        # An even slope through the waterline, so the edge of the water is a clean curve and not the steps of the height grid.
+        for gap, run in ([] if k is None else [(dist - BEDS[k][1], 0.8 * BEDS[k][1])]) + [(pool, 30.0)]:
+            fall = depth / run
+            h = min(h, WATER - min(depth, fall * -gap) if gap < 0.0 else WATER + max(fall, 0.30) * gap)
+        return h
 
     def stamp(self):
         """A copy of the raw heights with the starting valley in it."""
@@ -432,6 +443,8 @@ class Ground:
 KIT = "/Game/Medieval_Environment/Medieval_Houses_Vol2/Meshes/SM_MH_02_"             # "Medieval Houses Modular Vol 2"
 LANDSCAPE = "/Game/Medieval_Environment/Real_Landscape/Default/Meshes/"
 DARK, SCANS, VILLAGE = "/Game/DarkMedieval/Meshes/", "/Game/Megascans/", "/Game/MedievalVillage/Meshes/"
+SPRUCES = "/Game/PN_interactiveSpruceForest/Meshes/full/low/"
+LEAFY = "/Game/Abandoned_Cathedral/Foliage/Nanite_Foliage/Bush_1-2/Static_Mesh/"
 DUNGEON, MILLS = "/Game/Dungeon_Modular_V1/Meshes/", "/Game/Windmills/Meshes/"
 GROUND_MATERIAL = "/Game/DarkAge/World/M_SR_Ground"
 
@@ -490,11 +503,16 @@ ASSETS = {
     "fence":        (DARK + "SM_Fence_AA", (2.19, 0.11, 1.11), "fences"),
     "furrow":       ("/Engine/BasicShapes/Sphere", (1.0, 1.0, 1.0), "fields"),
     "boulder":      (SCANS + "3D_Assets/IcelandicBoulder/SM_IcelandicBoulder", (1.87, 2.69, 1.59), "rocks"),
+    "reeds":        (DARK + "SM_Reeds01", (1.0, 1.0, 1.5), "grass"),
+    "reeds2":       (DARK + "SM_Reeds03", (1.0, 1.0, 1.5), "grass"),
     "stones":       (SCANS + "3D_Assets/MossyRock/SM_MossyRock", (1.0, 1.0, 0.6), "rocks"),
     "pine":         (VILLAGE + "Scatter/SM_Pine_01", (7.90, 7.92, 13.55), "trees"),
+    "spruce1":      (SPRUCES + "spruce_full_01_low", (4.9, 5.3, 9.8), "trees"),
+    "spruce2":      (SPRUCES + "spruce_full_02_low", (7.0, 6.8, 11.6), "trees"),
+    "spruce3":      (SPRUCES + "spruce_full_03_low", (6.5, 7.4, 12.4), "trees"),
     "oak":          (LANDSCAPE + "Trees/SM_White_Oak_01", (9.0, 9.0, 11.0), "trees"),
-    "bush":         (DARK + "SM_Tall_Bush_01", (2.0, 2.0, 1.6), "shrubs"),
-    "bush2":        (DARK + "SM_Tall_Bush_03", (2.0, 2.0, 1.6), "shrubs"),
+    "bush":         (LEAFY + "SM_Bush_01", (1.8, 1.7, 1.6), "shrubs"),
+    "bush2":        (LEAFY + "SM_Bush_02", (2.4, 2.5, 2.4), "shrubs"),
     "fern":         (LANDSCAPE + "Plants/SM_Fern_01", (1.0, 1.0, 0.6), "shrubs"),
     "grass":        (LANDSCAPE + "Plants/SM_Grass_01", (0.8, 0.8, 0.5), "grass"),
     "grass_long":   (LANDSCAPE + "Plants/SM_Grass_Long_01", (0.8, 0.8, 0.9), "grass"),
@@ -573,6 +591,15 @@ def dirt(r, d):
         return 1.0
     dist, k, _ = ROAD_NEAR.find(r, d)
     return 0.0 if k is None else max(0.0, min(1.0, 1.0 - (dist - ROAD_WIDTHS[k] + 2.4) / 20.0))
+
+
+def bare(r, d):
+    """dirt() for painting: the edge of the yards and fields is eased over a few metres, so it does not show the mask's squares."""
+    spots = [(r + a, d + b) for a in (-4.0, 0.0, 4.0) for b in (-4.0, 0.0, 4.0)]
+    share = sum(1.0 for p in spots if packed(*p) or in_field(*p)) / 9.0
+    dist, k, _ = ROAD_NEAR.find(r, d)
+    road = 0.0 if k is None else max(0.0, min(1.0, 1.0 - (dist - ROAD_WIDTHS[k] + 2.4) / 20.0))
+    return max(road, max(0.0, min(1.0, 0.88 + 0.5 * (share - 0.5)))) if share > 0.0 else road
 
 
 def in_zone(x, y, pad=0.0):
@@ -926,19 +953,36 @@ class Town:
             spot = self.g.hit(u, v)
             size = wide / FOCAL * spot[1]
             self.put("boulder", *spot, yaw=rng.uniform(0, 360), scale=size / 2.4, lift=-0.28 * size / 2.4 * 1.59)
-        for offset, chance, low, high in ((5.0, 0.30, 0.35, 0.8), (8.5, 0.42, 0.45, 1.2), (11.5, 0.30, 0.4, 0.9)):       # the island's rocky banks
-            for i in range(0, len(WALL), 2):
-                r, d = _push(i, offset + rng.uniform(-1.4, 1.4))
-                if rng.random() < chance and bridge_gap(r, d) > 1.8:
-                    k = rng.uniform(low, high)
-                    self.put("boulder", r, d, rng.uniform(0, 360), k, lift=-0.5 * k)
-        for line, half in CHANNELS:                                       # far bank and river sides
-            for r, d in line:
-                angle, away = rng.uniform(0, 360), half + rng.uniform(1.0, 5.0)
-                r, d = r + along(angle)[0] * away, d + along(angle)[1] * away
-                if rng.random() < 0.45 and -4.5 < Terrain._water(r, d) < 6 and bridge_gap(r, d) > 1.8 and road_gap(r, d) > 1.5 and not inside(WALL, r, d):
-                    k = rng.uniform(0.3, 0.9)
-                    self.put("boulder", r, d, rng.uniform(0, 360), k, lift=-0.45 * k)
+        # The banks' boulders lie where the water has washed them out: in loose groups on the waterline, bedded in, some all but drowned.
+        for i in range(0, len(WALL)):
+            self._washed(_push(i, 5.0), _push(i, 6.0), 0.36)
+        for line, half in CHANNELS[1:]:
+            for (ar, ad), (br, bd) in zip(line, line[1:]):
+                long = max(0.01, math.dist((ar, ad), (br, bd)))
+                for side in (-1, 1):
+                    nr, nd = (bd - ad) / long * side, -(br - ar) / long * side
+                    far = half + 9.0
+                    self._washed((ar - nr * far, ad - nd * far), (ar - nr * (far - 1.0), ad - nd * (far - 1.0)), 0.22)
+
+    def _washed(self, start, step, chance):
+        """Perhaps a boulder and some reeds on the waterline met by walking from start (on land) a metre at a time towards the water."""
+        rng, (r, d) = self.rng, start
+        nr, nd = step[0] - r, step[1] - d
+        out = next((m / 4.0 for m in range(0, 72) if self.g.height(r + nr * m / 4.0, d + nd * m / 4.0) < WATER), None)
+        if out in (None, 0.0):
+            return
+        wr, wd = r + nr * out, d + nd * out
+        if bridge_gap(wr, wd) < 3.0 or road_gap(wr, wd) < 2.5:
+            return
+        stony = smooth(0.45, 0.70, noise(wr, wd, 26.0, 621))
+        if rng.random() < chance * stony:
+            k = 0.3 + 0.9 * rng.random() ** 2
+            away = rng.uniform(-0.5, 1.3)
+            self.put("boulder", wr + nr * away, wd + nd * away, rng.uniform(0, 360), k, lift=-rng.uniform(0.45, 0.75) * k, tilt=rng.uniform(-8, 8))
+        if stony < 0.3 and noise(wr, wd, 19.0, 622) > 0.5:
+            for _ in range(rng.randint(1, 3)):
+                away = rng.uniform(-0.3, 1.2)
+                self.put(rng.choice(("reeds", "reeds2")), wr + nr * away + rng.uniform(-1, 1), wd + nd * away + rng.uniform(-1, 1), rng.uniform(0, 360), rng.uniform(0.7, 1.1), lift=-0.06)
 
     def open_ground(self, r, d, road=2.5, water=4.0):
         """True where plants may stand: off roads, water, bridges, fields, the town and the player starts."""
@@ -949,9 +993,9 @@ class Town:
         rng, g = self.rng, self.g
         for u, d, tall in FRAME_TREES:
             r = (u - CENTRE) / FOCAL * d
-            self.put("pine", r, d, rng.uniform(0, 360), tall / 13.55, lift=-0.2)
+            self.put(rng.choice(("spruce2", "spruce3")), r, d, rng.uniform(0, 360), tall / 12.0, lift=-0.2)
         for key, spot, k in LONE_TREES:
-            self.put(key, *spot, yaw=rng.uniform(0, 360), scale=k, lift=-0.2)
+            self.put("spruce3" if key == "pine" else key, *spot, yaw=rng.uniform(0, 360), scale=k, lift=-0.2)
         lo, hi = -900, 2300
         step = 9.5
         for a in range(int(lo / step), int(hi / step)):
@@ -975,7 +1019,9 @@ class Town:
                 h = g.height(r, d)
                 if h < 2.6 or h > 175 + 60 * (noise(r, d, 60.0, 13) - 0.5) or not self.open_ground(r, d, 4.0, 6.0) or g.slope(r, d) > 0.75:
                     continue
-                self.put("pine", r, d, rng.uniform(0, 360), rng.uniform(0.75, 1.45), lift=-0.35)
+                # Full green spruces, and here and there an old bare pine.
+                key = "pine" if rng.random() < 0.03 else rng.choice(("spruce1", "spruce2", "spruce3"))
+                self.put(key, r, d, rng.uniform(0, 360), rng.uniform(0.75, 1.55), lift=-0.35)
 
     def _meadow(self):
         """Grass, ferns, bushes and stones near the overlook, the roads and the town."""
