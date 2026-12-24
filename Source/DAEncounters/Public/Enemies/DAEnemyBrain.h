@@ -15,7 +15,7 @@ enum class EDAEnemyBrainState : uint8
 	Chasing,
 	/** Committed to an attack until the actor reports it finished. */
 	Attacking,
-	/** Gave up or was leashed: walking home, ignoring everyone. */
+	/** Gave up or was leashed: walking home, ignoring everyone. Hit on the way, it resets (heals) on the spot. */
 	Returning,
 	Dead,
 };
@@ -65,6 +65,9 @@ public:
 	/** How close to home counts as arrived, in cm. */
 	static constexpr double HomeArrivedRadius = 150.0;
 
+	/** An idle enemy hurt this recently (s) chases whoever hurt it, however far away they stand. */
+	static constexpr double HurtAggroSeconds = 2.0;
+
 	EDAEnemyBrainState GetState() const { return State; }
 
 	FDAEnemyBrainDecision Think(const FDAAggroRules& Rules, const FDAEnemyBrainInput& Input);
@@ -77,9 +80,12 @@ public:
 
 private:
 	static double FlatDistance(const FVector& A, const FVector& B);
+	void EnterReturning(double Now);
 
 	EDAEnemyBrainState State = EDAEnemyBrainState::Idle;
 	double LastEngagedTime = 0.0;
+	/** When it last started walking home (or last reset on the way). Damage after this resets it. */
+	double ReturnStartedTime = 0.0;
 };
 
 /** Picks which attack to start. Pure, so cooldown, range and weighting are testable. */

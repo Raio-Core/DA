@@ -97,6 +97,57 @@ bool FDABrainTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDABrainRangedTest, "DA.Encounters.Brain.ShotFromRangeAndLeashReset", DAEncounterTests::Flags)
+bool FDABrainRangedTest::RunTest(const FString& Parameters)
+{
+	FDAAggroRules Rules;
+	Rules.AggroRadius = 1000.f;
+	Rules.LeashRadius = 2000.f;
+	Rules.GiveUpSeconds = 5.f;
+
+	// An archer far outside aggro range: ignored until the arrow lands, then chased.
+	FDAEnemyBrain Brain;
+	FDAEnemyBrainInput In;
+	In.bHasTarget = true;
+	In.Target = FVector(4000, 0, 0);
+	In.Now = 1.0;
+	TestEqual(TEXT("Unhurt and out of range: stays idle"), Brain.Think(Rules, In).State, EDAEnemyBrainState::Idle);
+	In.Now = 2.0;
+	In.LastHurtTime = 1.9;
+	FDAEnemyBrainDecision D = Brain.Think(Rules, In);
+	TestEqual(TEXT("Hurt from range: chases"), D.State, EDAEnemyBrainState::Chasing);
+	TestTrue(TEXT("Walks at the archer"), D.bMoveToTarget);
+
+	// An old hit doesn't wake a fresh idle enemy.
+	FDAEnemyBrain Calm;
+	In.Now = 30.0;
+	In.LastHurtTime = 2.0;
+	TestEqual(TEXT("Long-ago hit: stays idle"), Calm.Think(Rules, In).State, EDAEnemyBrainState::Idle);
+
+	// Leashed, then shot on the walk home: resets on the spot instead of dying for free, and keeps walking home.
+	In.Now = 40.0;
+	In.Self = FVector(2500, 0, 0);
+	In.Target = FVector(3000, 0, 0);
+	In.LastHurtTime = 39.9;
+	D = Brain.Think(Rules, In);
+	TestEqual(TEXT("Leashed"), D.State, EDAEnemyBrainState::Returning);
+	In.Now = 41.0;
+	In.Self = FVector(2300, 0, 0);
+	D = Brain.Think(Rules, In);
+	TestFalse(TEXT("Not hit since the leash: no reset yet"), D.bResetCompleted);
+	TestTrue(TEXT("Walking home"), D.bMoveHome);
+	In.Now = 42.0;
+	In.LastHurtTime = 41.5;
+	D = Brain.Think(Rules, In);
+	TestTrue(TEXT("Hit on the way home: resets (heals)"), D.bResetCompleted);
+	TestEqual(TEXT("Still returning"), D.State, EDAEnemyBrainState::Returning);
+	In.Now = 42.2;
+	D = Brain.Think(Rules, In);
+	TestFalse(TEXT("The same hit doesn't reset it twice"), D.bResetCompleted);
+	TestTrue(TEXT("Keeps walking home"), D.bMoveHome);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDASelectorTest, "DA.Encounters.Attacks.Selector", DAEncounterTests::Flags)
 bool FDASelectorTest::RunTest(const FString& Parameters)
 {
