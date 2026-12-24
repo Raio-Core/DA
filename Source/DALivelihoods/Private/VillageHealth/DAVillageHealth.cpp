@@ -7,9 +7,9 @@
 
 namespace DAVillageHealthPrivate
 {
-	float Share(int32 Part, int32 Whole)
+	float Share(int32 Part, int32 OutOf)
 	{
-		return Whole > 0 ? FMath::Clamp(static_cast<float>(Part) / static_cast<float>(Whole), 0.f, 1.f) : 0.f;
+		return OutOf > 0 ? FMath::Clamp(static_cast<float>(Part) / static_cast<float>(OutOf), 0.f, 1.f) : 0.f;
 	}
 
 	int32 MarkerOrder(EDAVillageMarkerKind Kind)

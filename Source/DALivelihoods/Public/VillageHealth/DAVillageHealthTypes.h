@@ -9,7 +9,7 @@
  * Village health: how a settlement is doing, read from the server simulation and shown in the world (chimney smoke,
  * the smithy, the mill, the parish bell, white crosses, salt rings, crows) instead of in a UI panel.
  * Everything in this file is plain data and pure rules, so it is unit-testable without a world.
- * See Docs/TDD/15-Village-Health-Tells.md.
+ * See Docs/TDD/17-Village-Health-Tells.md.
  */
 
 /** A thing placed in the world to mark trouble at a settlement. Cosmetic; clients spawn them. */
