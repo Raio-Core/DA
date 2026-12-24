@@ -189,9 +189,15 @@ FDAKillResolution FDAInfamyLedger::ResolveKill(const FDAKillReport& Report, cons
 
 	// 1. Bounties on the victim. Checked before this kill is recorded, so it doesn't count against itself.
 	bool bClaimedSystemBounty = false;
+	const bool bKillAllowed = FDAJusticeOptions::KillClaims(GetBountyTerms(Report.Victim, Rules));
 	for (const FDABounty& Bounty : Board.GetBountiesOn(Report.Victim))
 	{
-		const EDABountyClaimBlock Block = CheckClaim(Bounty, Report.Killer, Report.Time, Rules, Association);
+		EDABountyClaimBlock Block = CheckClaim(Bounty, Report.Killer, Report.Time, Rules, Association);
+		if (Block == EDABountyClaimBlock::None && !bKillAllowed)
+		{
+			// Wanted alive only: a kill claims nothing.
+			Block = EDABountyClaimBlock::Terms;
+		}
 		if (Block != EDABountyClaimBlock::None)
 		{
 			FDABlockedClaim& Blocked = Result.Blocked.AddDefaulted_GetRef();
@@ -620,6 +626,173 @@ EDARedemptionResult FDAInfamyLedger::StartSentence(const FDAPlayerKey& Player, F
 	Sentence.OriginalSeconds = Sentence.SecondsLeft;
 	OutSeconds = Sentence.SecondsLeft;
 	return EDARedemptionResult::Success;
+}
+
+namespace DAInfamyLedgerOptions
+{
+	/** The land holding most of a record's infamy (where the law most wants them). */
+	FName MostInfamousLand(const FDAInfamyRecord& Record)
+	{
+		FName Land;
+		float Most = -1.f;
+		for (const TPair<FName, float>& Share : Record.InfamyByLand)
+		{
+			if (Share.Value > Most)
+			{
+				Most = Share.Value;
+				Land = Share.Key;
+			}
+		}
+		return Land;
+	}
+}
+
+bool FDAInfamyLedger::SetSentenceSite(const FDAPlayerKey& Player, FName SiteId)
+{
+	FDASentence* Sentence = Sentences.FindByPredicate([&Player](const FDASentence& Each) { return Each.Player == Player; });
+	if (!Sentence)
+	{
+		return false;
+	}
+	Sentence->SiteId = SiteId;
+	return true;
+}
+
+void FDAInfamyLedger::DiscountSentence(const FDAPlayerKey& Player, float ShareOff)
+{
+	FDASentence* Sentence = Sentences.FindByPredicate([&Player](const FDASentence& Each) { return Each.Player == Player; });
+	if (!Sentence || !FMath::IsFinite(ShareOff) || ShareOff <= 0.f)
+	{
+		return;
+	}
+	const float Keep = 1.f - FMath::Clamp(ShareOff, 0.f, 0.9f);
+	Sentence->SecondsLeft *= Keep;
+	Sentence->OriginalSeconds *= Keep;
+}
+
+void FDAInfamyLedger::StoreInLocker(const FDAPlayerKey& Player, FName Land, FName SiteId, FName Policy, TConstArrayView<FDALockedItem> Items,
+	double Now)
+{
+	if (!Player.IsValid() || Items.Num() == 0)
+	{
+		return;
+	}
+	FDAGearLocker& Locker = Lockers.FindOrAdd(Player);
+	if (Locker.Items.Num() == 0)
+	{
+		Locker.TakenAt = Now;
+	}
+	Locker.Player = Player;
+	Locker.Land = Land;
+	Locker.SiteId = SiteId;
+	Locker.Policy = Policy;
+	Locker.ReleasedAt = 0.0;
+	Locker.Fee = 0;
+	for (const FDALockedItem& Item : Items)
+	{
+		if (Item.ItemId.IsNone() || Item.Count <= 0)
+		{
+			continue;
+		}
+		if (FDALockedItem* Same = Locker.Items.FindByPredicate([&Item](const FDALockedItem& Each) { return Each.ItemId == Item.ItemId; }))
+		{
+			Same->Count += Item.Count;
+		}
+		else
+		{
+			Locker.Items.Add(Item);
+		}
+	}
+}
+
+void FDAInfamyLedger::ReleaseLocker(const FDAPlayerKey& Player, int64 Fee, double Now)
+{
+	if (FDAGearLocker* Locker = Lockers.Find(Player))
+	{
+		Locker->ReleasedAt = FMath::Max(Now, 1e-3);
+		Locker->Fee = FMath::Max<int64>(0, Fee);
+	}
+}
+
+bool FDAInfamyLedger::TakeLocker(const FDAPlayerKey& Player, FDAGearLocker& Out)
+{
+	return Lockers.RemoveAndCopyValue(Player, Out);
+}
+
+void FDAInfamyLedger::ExpireLockers(double Now, const FDAInfamyRules& Rules, TArray<FDAGearLocker>& OutUnclaimed)
+{
+	TArray<FDAPlayerKey> Gone;
+	for (const TPair<FDAPlayerKey, FDAGearLocker>& Entry : Lockers)
+	{
+		const FDAGearLocker& Locker = Entry.Value;
+		const FDAGearPolicy* Policy = Rules.Gear.Policies.Find(Locker.Policy);
+		const FDAGearPolicy& Used = Policy ? *Policy : Rules.Gear.PolicyFor(Locker.Land, NAME_None);
+		if (Locker.ReleasedAt > 0.0 && Used.Unclaimed != EDAUnclaimedGear::KeptForever && Now - Locker.ReleasedAt >= Used.UnclaimedSeconds)
+		{
+			Gone.Add(Entry.Key);
+		}
+	}
+	for (const FDAPlayerKey& Key : Gone)
+	{
+		FDAGearLocker Locker;
+		if (Lockers.RemoveAndCopyValue(Key, Locker))
+		{
+			OutUnclaimed.Add(MoveTemp(Locker));
+		}
+	}
+}
+
+EDABountyTerms FDAInfamyLedger::GetBountyTerms(const FDAPlayerKey& Target, const FDAInfamyRules& Rules) const
+{
+	const FDAInfamyRecord* Record = Records.Find(Target);
+	if (!Record)
+	{
+		return Rules.Arrest.Default.DefaultTerms;
+	}
+	const FName Land = DAInfamyLedgerOptions::MostInfamousLand(*Record);
+	return FDAJusticeOptions::TermsFor(Rules.Arrest.PolicyFor(Land), Record->GetWorstCrimeInLand(Land));
+}
+
+FDAKillResolution FDAInfamyLedger::CaptureBounties(const FDAPlayerKey& Target, const FDAPlayerKey& Hunter, double Now, const FDAInfamyRules& Rules,
+	const FDAPlayerAssociationQuery& Association)
+{
+	FDAKillResolution Result;
+	if (!Target.IsValid() || !Hunter.IsValid() || Target == Hunter)
+	{
+		return Result;
+	}
+	const EDABountyTerms Terms = GetBountyTerms(Target, Rules);
+	const FDAInfamyRecord* Record = Records.Find(Target);
+	const FName Land = Record ? DAInfamyLedgerOptions::MostInfamousLand(*Record) : NAME_None;
+	const float Bonus = FMath::Max(0.f, Rules.Arrest.PolicyFor(Land).AliveBonus);
+	for (const FDABounty& Bounty : Board.GetBountiesOn(Target))
+	{
+		EDABountyClaimBlock Block = CheckClaim(Bounty, Hunter, Now, Rules, Association);
+		if (Block == EDABountyClaimBlock::None && !FDAJusticeOptions::CaptureClaims(Terms))
+		{
+			Block = EDABountyClaimBlock::Terms;
+		}
+		if (Block != EDABountyClaimBlock::None)
+		{
+			FDABlockedClaim& Blocked = Result.Blocked.AddDefaulted_GetRef();
+			Blocked.BountyId = Bounty.BountyId;
+			Blocked.Reason = Block;
+			continue;
+		}
+		FDABountyClaim& Claim = Result.Claims.AddDefaulted_GetRef();
+		Board.Remove(Bounty.BountyId, &Claim.Bounty);
+		Claim.Hunter = Hunter;
+		// Brought in alive: the land's bonus on the reward it mints (never on another player's escrow).
+		Claim.Bounty.MintedReward += static_cast<int64>(FMath::FloorToDouble(static_cast<double>(Claim.Bounty.MintedReward) * Bonus));
+	}
+	if (Result.Claims.Num() > 0)
+	{
+		FClaimEntry& Entry = RecentClaims.AddDefaulted_GetRef();
+		Entry.Hunter = Hunter;
+		Entry.Target = Target;
+		Entry.Time = Now;
+	}
+	return Result;
 }
 
 bool FDAInfamyLedger::FillEscapeContext(const FDAPlayerKey& Player, FDAEscapeContext& Context) const

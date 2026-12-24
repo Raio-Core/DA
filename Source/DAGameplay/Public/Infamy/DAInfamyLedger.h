@@ -140,6 +140,8 @@ struct DAGAMEPLAY_API FDASentence
 	FName ActivityId;
 	/** Underworld standing earned during this sentence; added to the history when it is served. */
 	float UnderworldEarned = 0.f;
+	/** The placed jail or prison holding them (ADAPrisonSite); None = a town of the land. */
+	FName SiteId;
 	/** How watchful the guards are after recent escape tries; halves every Escape.AlertnessHalfLifeSeconds online. */
 	float GuardAlertness = 0.f;
 	/** Unbroken online seconds at the current activity (for fatigue); back to 0 when the activity changes. */
@@ -148,6 +150,31 @@ struct DAGAMEPLAY_API FDASentence
 	float WinStreak = 0.f;
 
 	bool IsLockedUp() const { return Kind == EDASentenceKind::Jail || Kind == EDASentenceKind::Prison; }
+};
+
+/** One stack in a locker. */
+struct DAGAMEPLAY_API FDALockedItem
+{
+	FName ItemId;
+	int32 Count = 0;
+};
+
+/** A prisoner's gear in the keepers' hands. Items moved here left the player's bags; nothing is ever made here. */
+struct DAGAMEPLAY_API FDAGearLocker
+{
+	FDAPlayerKey Player;
+	FName Land;
+	FName SiteId;
+	/** The gear policy it was taken under (FDAGearRules::Policies). */
+	FName Policy;
+	TArray<FDALockedItem> Items;
+	/** World time it was taken, and when the sentence ended (0 while still serving). */
+	double TakenAt = 0.0;
+	double ReleasedAt = 0.0;
+	/** What the keepers ask to hand it back, set at release. */
+	int64 Fee = 0;
+
+	int32 NumStacks() const { return Items.Num(); }
 };
 
 /** What one escape attempt changed. */
@@ -277,6 +304,9 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 
 	/** What the law remembers of each player's crimes, kept after their infamy is gone (NPC reactions, quests, arcs). */
 	TMap<FDAPlayerKey, FDACriminalHistory> Histories;
+
+	/** Gear held for prisoners and released prisoners who haven't claimed it. */
+	TMap<FDAPlayerKey, FDAGearLocker> Lockers;
 	int64 NextCrimeId = 1;
 
 	// ---- Pure rules ----
@@ -437,6 +467,38 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	 * seen, assault for a violent one caught).
 	 */
 	FDAEscapeOutcome AttemptEscape(const FDAPlayerKey& Player, FDAEscapeContext Context, float Roll, const FDAInfamyRules& Rules);
+
+	// ---- Designer options: sites, gear, arrest ----
+
+	/** Which site holds Player's sentence (None = a town). False if they aren't serving. */
+	bool SetSentenceSite(const FDAPlayerKey& Player, FName SiteId);
+
+	/** Takes ShareOff (0..0.9) off a sentence just started, as for surrendering. */
+	void DiscountSentence(const FDAPlayerKey& Player, float ShareOff);
+
+	/** Puts Items in Player's locker (adding to any already held). */
+	void StoreInLocker(const FDAPlayerKey& Player, FName Land, FName SiteId, FName Policy, TConstArrayView<FDALockedItem> Items, double Now);
+
+	const FDAGearLocker* FindLocker(const FDAPlayerKey& Player) const { return Lockers.Find(Player); }
+
+	/** Marks Player's locker released (the sentence ended) with the fee to claim it. */
+	void ReleaseLocker(const FDAPlayerKey& Player, int64 Fee, double Now);
+
+	/** Takes Player's locker out (to hand back). False if none. */
+	bool TakeLocker(const FDAPlayerKey& Player, FDAGearLocker& Out);
+
+	/** Lockers released longer ago than their policy waits; removed and handed out for the caller to dispose of. */
+	void ExpireLockers(double Now, const FDAInfamyRules& Rules, TArray<FDAGearLocker>& OutUnclaimed);
+
+	/** The terms on bounties for Target now: their land with the most infamy, its arrest policy and their worst crime there. */
+	EDABountyTerms GetBountyTerms(const FDAPlayerKey& Target, const FDAInfamyRules& Rules) const;
+
+	/**
+	 * Hunter brought Target in alive: claims every bounty on Target whose terms allow a capture and that CheckClaim
+	 * allows, with the land's alive bonus on minted rewards. Same anti-abuse checks as a kill.
+	 */
+	FDAKillResolution CaptureBounties(const FDAPlayerKey& Target, const FDAPlayerKey& Hunter, double Now, const FDAInfamyRules& Rules,
+		const FDAPlayerAssociationQuery& Association);
 
 	/** Fills the parts of an escape context the ledger keeps. False if Player isn't locked up. */
 	bool FillEscapeContext(const FDAPlayerKey& Player, FDAEscapeContext& Context) const;

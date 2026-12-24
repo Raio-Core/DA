@@ -117,7 +117,7 @@ FDAEscapeOdds FDAPrisonLife::JudgeEscape(const FDAEscapeContext& C, const FDAEsc
 	O.Body = -R.InjuryPoints * (1.f - Unit(C.HealthFraction)) - R.LoadPoints * Saturate(C.CarriedWeight, R.HeavyLoad);
 	O.Cover = Method.DarknessScale * (R.DarknessPoints * (1.f - Unit(C.Light)) + R.WeatherPoints * Unit(C.WeatherCover))
 		+ Method.CrowdScale * R.CrowdPoints * Saturate(static_cast<float>(C.PrisonersNearby), R.CrowdScale);
-	O.Walls = (C.bPrison ? R.PrisonSecurity : R.JailSecurity) + Method.Difficulty;
+	O.Walls = (C.bPrison ? R.PrisonSecurity : R.JailSecurity) + Method.Difficulty + Finite(C.SiteSecurity);
 	O.Guards = R.GuardsPoints * Saturate(static_cast<float>(C.GuardsNearby), 1.f) + R.AlertnessPoints * Saturate(C.GuardAlertness, 1.f);
 	O.Watched = R.InfamyTierPoints * static_cast<float>(FMath::Max(0, C.InfamyTier))
 		+ R.RecordPoints * Saturate(static_cast<float>(FMath::Max(0, C.PastEscapes) + FMath::Max(0, C.PastFailedEscapes)), R.RecordScale);

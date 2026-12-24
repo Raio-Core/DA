@@ -25,6 +25,57 @@
 #include "TimerManager.h"
 #include "Zones/DAZoneRiskSubsystem.h"
 
+namespace DAInfamySubsystemPrison
+{
+	float HealthFractionOf(const ADAPlayerState& Player)
+	{
+		const UAbilitySystemComponent* ASC = Player.GetAbilitySystemComponent();
+		const UDAAttributeSet* Set = ASC ? ASC->GetSet<UDAAttributeSet>() : nullptr;
+		if (!Set || Set->GetMaxHealth() <= 0.f)
+		{
+			return 1.f;
+		}
+		return FMath::Clamp(Set->GetHealth() / Set->GetMaxHealth(), 0.f, 1.f);
+	}
+
+	int32 SkillLevelOf(const ADAPlayerState& Player, FName SkillId)
+	{
+		const UDASkillComponent* Skills = Player.GetSkillComponent();
+		return Skills && !SkillId.IsNone() ? Skills->GetSkillLevel(SkillId) : 1;
+	}
+
+	bool CarriesContraband(const ADAPlayerState& Player, const UDAItemCatalogSubsystem* Items)
+	{
+		const UDAInventoryComponent* Bags = Player.GetInventoryComponent();
+		if (!Bags || !Items)
+		{
+			return false;
+		}
+		for (const FDAInventorySlot& Slot : Bags->GetInventory().Slots)
+		{
+			const UDAItemDefinition* Item = Slot.Count > 0 ? Items->FindItemDefinition(Slot.ItemId) : nullptr;
+			if (Item && Item->ItemTags.HasTag(DAItemTags::Item_Contraband))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** One lesson for SkillId's activity Key, at Challenge (-1 = fair) and Weight. */
+	void Teach(ADAPlayerState& Player, const FString& Key, float Challenge, float Weight, FName Source)
+	{
+		UDASkillComponent* Skills = Player.GetSkillComponent();
+		if (!Skills || Weight <= 0.f)
+		{
+			return;
+		}
+		const FName Activity = FDASkillLogic::MakeActivity(DASkillPresets::CheckPrefix, Key);
+		Skills->ServerRecordUse(MakeArrayView(&Activity, 1), Challenge, Weight, Source);
+	}
+}
+
+
 namespace DAInfamySubsystemPrivate
 {
 	const TCHAR* BlockToString(EDABountyClaimBlock Block)
@@ -567,6 +618,19 @@ void UDAInfamySubsystem::TickInfamy()
 	TArray<FDAPendingCrime> ColdCrimes;
 	TArray<FDAInfamyLedger::FAggressionEntry> Assaults;
 	Ledger.Expire(Now, Rules, Expired, &ColdCrimes, &Assaults);
+	// Lockers nobody came back for: sold off, destroyed or kept, as each policy says.
+	TArray<FDAGearLocker> Unclaimed;
+	Ledger.ExpireLockers(Now, Rules, Unclaimed);
+	for (const FDAGearLocker& Locker : Unclaimed)
+	{
+		const FDAGearPolicy& Policy = GearPolicyFor(Locker.Land, Locker.SiteId);
+		UE_LOG(LogDAGameplay, Log, TEXT("Justice: %s's unclaimed gear (%d stacks) was %s"), *Locker.Player.ToString(), Locker.NumStacks(),
+			Policy.Unclaimed == EDAUnclaimedGear::Auctioned ? TEXT("sold off") : TEXT("destroyed"));
+		if (Policy.Unclaimed == EDAUnclaimedGear::Auctioned)
+		{
+			OnLockerAuctionedNative.Broadcast(Locker);
+		}
+	}
 	for (const FDAInfamyLedger::FAggressionEntry& Fight : Assaults)
 	{
 		// The fight went quiet and nobody died: it was assault.
@@ -952,33 +1016,463 @@ EDARedemptionResult UDAInfamySubsystem::StartSentence(ADAPlayerState* Player, ED
 	{
 		return EDARedemptionResult::NoAuthority;
 	}
-	if (LawLocationProvider && !GetLawAtPlayer(Player).bInTown)
-	{
-		return EDARedemptionResult::NotInTown;
-	}
 	FName Land;
 	if (GetPathAtPlayer(Player, &Land) == EDARedemptionPath::None)
 	{
 		return EDARedemptionResult::WrongPath;
 	}
+	// Turning yourself in: in a town, or at a placed jail or prison of that land.
+	const APawn* Pawn = Player->GetPawn();
+	const bool bAtSite = Pawn && PrisonSites.ContainsByPredicate([&](const FDAPrisonSiteInfo& Site)
+	{
+		return (Site.Land == Land || Site.Land.IsNone()) && Site.IsInside(Pawn->GetActorLocation());
+	});
+	if (LawLocationProvider && !GetLawAtPlayer(Player).bInTown && !bAtSite)
+	{
+		return EDARedemptionResult::NotInTown;
+	}
+	return BeginSentence(Player, Land, Kind, 0.f, OutSeconds);
+}
+
+EDARedemptionResult UDAInfamySubsystem::BeginSentence(ADAPlayerState* Player, FName Land, EDASentenceKind Kind, float ShareOff, float& OutSeconds)
+{
 	const FDAPlayerKey Key = FDAPlayerKey::FromPlayerState(Player);
 	const EDARedemptionResult Result = Ledger.StartSentence(Key, Land, Kind, Rules, OutSeconds);
-	if (Result == EDARedemptionResult::Success)
+	if (Result != EDARedemptionResult::Success)
 	{
-		if (const FDASentence* Started = Ledger.FindSentence(Key))
-		{
-			UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s began a %s sentence for %s in %s land: %.0f s"), *Key.ToString(),
-				*UEnum::GetValueAsString(Started->Kind), *UEnum::GetValueAsString(Started->Crime), *Land.ToString(), OutSeconds);
-			FDASentenceNews News;
-			News.Sentence = *Started;
-			News.Player = Player;
-			News.Law = GetLawAtPlayer(Player);
-			News.Location = Player->GetPawn() ? Player->GetPawn()->GetActorLocation() : FVector::ZeroVector;
-			OnSentenceStartedNative.Broadcast(News);
-		}
-		RefreshHindrance(*Player, Key);
+		return Result;
 	}
+	if (ShareOff > 0.f)
+	{
+		Ledger.DiscountSentence(Key, ShareOff);
+	}
+	const FVector Where = Player->GetPawn() ? Player->GetPawn()->GetActorLocation() : FVector::ZeroVector;
+	if (const FDASentence* Started = Ledger.FindSentence(Key))
+	{
+		OutSeconds = Started->SecondsLeft;
+		if (Started->IsLockedUp())
+		{
+			AssignSite(Key, Where);
+			TakeGear(*Player, Key, *Ledger.FindSentence(Key));
+		}
+		Started = Ledger.FindSentence(Key);
+		UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s began a %s sentence for %s in %s land at %s: %.0f s"), *Key.ToString(),
+			*UEnum::GetValueAsString(Started->Kind), *UEnum::GetValueAsString(Started->Crime), *Land.ToString(),
+			Started->SiteId.IsNone() ? TEXT("a town") : *Started->SiteId.ToString(), OutSeconds);
+		FDASentenceNews News;
+		News.Sentence = *Started;
+		News.Player = Player;
+		News.Law = GetLawAtPlayer(Player);
+		News.Location = Where;
+		OnSentenceStartedNative.Broadcast(News);
+	}
+	RefreshHindrance(*Player, Key);
 	return Result;
+}
+
+const FDAPrisonSiteInfo* UDAInfamySubsystem::FindPrisonSite(FName SiteId) const
+{
+	return SiteId.IsNone() ? nullptr : PrisonSites.FindByPredicate([SiteId](const FDAPrisonSiteInfo& Site) { return Site.Id == SiteId; });
+}
+
+void UDAInfamySubsystem::RegisterPrisonSite(const FDAPrisonSiteInfo& Site)
+{
+	if (Site.Id.IsNone())
+	{
+		return;
+	}
+	UnregisterPrisonSite(Site.Id);
+	PrisonSites.Add(Site);
+}
+
+void UDAInfamySubsystem::UnregisterPrisonSite(FName SiteId)
+{
+	PrisonSites.RemoveAll([SiteId](const FDAPrisonSiteInfo& Site) { return Site.Id == SiteId; });
+}
+
+void UDAInfamySubsystem::AssignSite(const FDAPlayerKey& Key, const FVector& From)
+{
+	const FDASentence* Sentence = Ledger.FindSentence(Key);
+	if (!Sentence)
+	{
+		return;
+	}
+	TArray<int32> Occupancy;
+	Occupancy.Init(0, PrisonSites.Num());
+	for (const FDASentence& Other : Ledger.Sentences)
+	{
+		const int32 Index = PrisonSites.IndexOfByPredicate([&Other](const FDAPrisonSiteInfo& Site) { return Site.Id == Other.SiteId; });
+		if (Index != INDEX_NONE)
+		{
+			++Occupancy[Index];
+		}
+	}
+	const FDAPrisonSiteChoice Choice = FDAJusticeOptions::ChooseSite(PrisonSites, Occupancy, Sentence->Land,
+		Sentence->Kind == EDASentenceKind::Prison, Rules.Justice.GetSeverity(Sentence->Crime), From, Rules.PrisonSites);
+	Ledger.SetSentenceSite(Key, PrisonSites.IsValidIndex(Choice.Index) ? PrisonSites[Choice.Index].Id : NAME_None);
+}
+
+bool UDAInfamySubsystem::IsInPlace(const ADAPlayerState* Player, const FDASentence& Sentence) const
+{
+	if (!Sentence.IsLockedUp())
+	{
+		return true;
+	}
+	if (const FDAPrisonSiteInfo* Site = FindPrisonSite(Sentence.SiteId))
+	{
+		const APawn* Pawn = Player ? Player->GetPawn() : nullptr;
+		return Pawn && Site->IsInside(Pawn->GetActorLocation());
+	}
+	// No site (or it was removed from the level): a town of the sentence's land, as before sites.
+	if (!LawLocationProvider)
+	{
+		return true;
+	}
+	const FDALawContext Here = GetLawAtPlayer(Player);
+	return Here.bInTown && Here.Jurisdiction == Sentence.Land;
+}
+
+const FDAGearPolicy& UDAInfamySubsystem::GearPolicyFor(FName Land, FName SiteId) const
+{
+	const FDAPrisonSiteInfo* Site = FindPrisonSite(SiteId);
+	return Rules.Gear.PolicyFor(Land, Site ? Site->GearPolicy : NAME_None);
+}
+
+const FDAGearLocker* UDAInfamySubsystem::GetLocker(const APlayerState* Player) const
+{
+	return Player ? Ledger.FindLocker(FDAPlayerKey::FromPlayerState(Player)) : nullptr;
+}
+
+void UDAInfamySubsystem::TakeGear(ADAPlayerState& Player, const FDAPlayerKey& Key, const FDASentence& Sentence)
+{
+	const FDAGearPolicy& Policy = GearPolicyFor(Sentence.Land, Sentence.SiteId);
+	const UDAItemCatalogSubsystem* Items = UDAItemCatalogSubsystem::Get(this);
+	UDAInventoryComponent* Bags = Player.GetInventoryComponent();
+	if (Policy.Custody == EDAGearCustody::Nothing || !Items || !Bags)
+	{
+		return;
+	}
+	const auto FactsOf = [Items](FName ItemId)
+	{
+		FDAGearItemFacts Facts;
+		if (const UDAItemDefinition* Item = Items->FindItemDefinition(ItemId))
+		{
+			Facts.bContraband = Item->ItemTags.HasTag(DAItemTags::Item_Contraband);
+			Facts.bWeapon = Item->bIsWeapon;
+			Facts.bArmour = Item->ArmourClass != EDAArmourClass::None;
+		}
+		return Facts;
+	};
+	// Worn things come off into the bags first (Tether slots never), then the bags are searched.
+	if (UDAEquipmentComponent* Worn = Player.GetEquipmentComponent())
+	{
+		for (int32 Slot = 0; Slot < Worn->NumSlots(); ++Slot)
+		{
+			const FName ItemId = Worn->GetEquippedItem(Slot);
+			FDAGearItemFacts Facts = FactsOf(ItemId);
+			Facts.bTether = Worn->IsTetherSlot(Slot);
+			if (!ItemId.IsNone() && FDAJusticeOptions::TakesItem(Policy.Custody, Facts))
+			{
+				Worn->UnequipToInventory(Slot);
+			}
+		}
+	}
+	TArray<FDALockedItem> Taken;
+	TMap<FName, int32> Counts;
+	for (const FDAInventorySlot& Slot : Bags->GetInventory().Slots)
+	{
+		if (!Slot.ItemId.IsNone() && Slot.Count > 0)
+		{
+			Counts.FindOrAdd(Slot.ItemId) += Slot.Count;
+		}
+	}
+	int32 Destroyed = 0;
+	for (const TPair<FName, int32>& Entry : Counts)
+	{
+		const FDAGearItemFacts Facts = FactsOf(Entry.Key);
+		if (!FDAJusticeOptions::TakesItem(Policy.Custody, Facts) || Bags->RemoveItem(Entry.Key, Entry.Value) != EDAInventoryResult::Success)
+		{
+			continue;
+		}
+		// Moved out of the bags: into the locker, or gone for good if contraband is destroyed here.
+		if (Facts.bContraband && Policy.Contraband == EDAContrabandFate::Destroyed)
+		{
+			Destroyed += Entry.Value;
+			continue;
+		}
+		FDALockedItem& Item = Taken.AddDefaulted_GetRef();
+		Item.ItemId = Entry.Key;
+		Item.Count = Entry.Value;
+	}
+	const UWorld* World = GetWorld();
+	// The policy's name goes on the locker, so unclaimed rules follow the policy it was taken under.
+	FName PolicyName = Rules.Gear.DefaultPolicy;
+	if (const FName* ForLand = Rules.Gear.ByLand.Find(Sentence.Land))
+	{
+		PolicyName = *ForLand;
+	}
+	if (const FDAPrisonSiteInfo* Site = FindPrisonSite(Sentence.SiteId); Site && !Site->GearPolicy.IsNone())
+	{
+		PolicyName = Site->GearPolicy;
+	}
+	Ledger.StoreInLocker(Key, Sentence.Land, Sentence.SiteId, PolicyName, Taken, World ? World->GetTimeSeconds() : 0.0);
+	UE_LOG(LogDAGameplay, Log, TEXT("Justice: keepers took %d stacks from %s (%d contraband destroyed)"), Taken.Num(), *Key.ToString(), Destroyed);
+}
+
+bool UDAInfamySubsystem::ReturnGear(ADAPlayerState& Player, const FDAPlayerKey& Key)
+{
+	FDAGearLocker Locker;
+	UDAInventoryComponent* Bags = Player.GetInventoryComponent();
+	if (!Bags || !Ledger.TakeLocker(Key, Locker))
+	{
+		return false;
+	}
+	// What fits goes back; anything that doesn't stays held, so nothing is lost or made.
+	TArray<FDALockedItem> Left;
+	for (const FDALockedItem& Item : Locker.Items)
+	{
+		if (Bags->AddItem(Item.ItemId, Item.Count) != EDAInventoryResult::Success)
+		{
+			Left.Add(Item);
+		}
+	}
+	if (Left.Num() > 0)
+	{
+		Ledger.StoreInLocker(Key, Locker.Land, Locker.SiteId, Locker.Policy, Left, Locker.TakenAt);
+		Ledger.ReleaseLocker(Key, 0, Locker.ReleasedAt > 0.0 ? Locker.ReleasedAt : (GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0));
+		return false;
+	}
+	return true;
+}
+
+void UDAInfamySubsystem::ReleaseGear(ADAPlayerState& Player, const FDAPlayerKey& Key, const FDASentence& Served)
+{
+	const FDAGearLocker* Locker = Ledger.FindLocker(Key);
+	if (!Locker)
+	{
+		return;
+	}
+	const FDAGearPolicy& Policy = GearPolicyFor(Locker->Land, Locker->SiteId);
+	const int64 Fee = FDAJusticeOptions::ReleaseFee(Policy, Locker->NumStacks(), Served.InfamyToClear, Rules.Justice.GetSeverity(Served.Crime));
+	Ledger.ReleaseLocker(Key, Fee, GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0);
+	if (Policy.bReturnOnRelease && Fee <= 0)
+	{
+		ReturnGear(Player, Key);
+	}
+	else if (Policy.bReturnOnRelease && CoinBank && CoinBank->GetCoins(Key) >= Fee && CoinBank->TakeCoins(Key, Fee, EDABountyCoinReason::GearFee))
+	{
+		ReturnGear(Player, Key);
+	}
+}
+
+bool UDAInfamySubsystem::ReclaimGear(ADAPlayerState* Player)
+{
+	if (!Player || !Player->HasAuthority() || !IsServerWorld())
+	{
+		return false;
+	}
+	const FDAPlayerKey Key = FDAPlayerKey::FromPlayerState(Player);
+	const FDAGearLocker* Locker = Ledger.FindLocker(Key);
+	if (!Locker || Locker->ReleasedAt <= 0.0 || Ledger.FindSentence(Key))
+	{
+		return false;
+	}
+	if (Locker->Fee > 0 && (!CoinBank || !CoinBank->TakeCoins(Key, Locker->Fee, EDABountyCoinReason::GearFee)))
+	{
+		return false;
+	}
+	return ReturnGear(*Player, Key);
+}
+
+bool UDAInfamySubsystem::BribeForGear(ADAPlayerState* Player, int64 Coins)
+{
+	if (!Player || !Player->HasAuthority() || !IsServerWorld() || !CoinBank || Coins <= 0)
+	{
+		return false;
+	}
+	const FDAPlayerKey Key = FDAPlayerKey::FromPlayerState(Player);
+	const FDAGearLocker* Locker = Ledger.FindLocker(Key);
+	const FDASentence* Serving = Ledger.FindSentence(Key);
+	if (!Locker || Locker->Items.Num() == 0 || CoinBank->GetCoins(Key) < Coins)
+	{
+		return false;
+	}
+	const FDAGearPolicy& Policy = GearPolicyFor(Locker->Land, Locker->SiteId);
+	FDAGearBribeContext Context;
+	Context.Offer = Coins;
+	Context.Fee = FDAJusticeOptions::ReleaseFee(Policy, Locker->NumStacks(), Serving ? Serving->InfamyToClear : 0.f,
+		Serving ? Rules.Justice.GetSeverity(Serving->Crime) : 1);
+	Context.HagglingLevel = DAInfamySubsystemPrison::SkillLevelOf(*Player, TEXT("Skill_Haggling"));
+	Context.GuardAlertness = Serving ? Serving->GuardAlertness : 0.f;
+	Context.InfamyTier = static_cast<int32>(GetInfamyTier(Player));
+	const FDAGearBribeOdds Odds = FDAJusticeOptions::JudgeBribe(Context, Policy, Rules.Gear);
+	const float Roll = FMath::FRand();
+	DAInfamySubsystemPrison::Teach(*Player, TEXT("Haggle"), -1.f, 0.5f, Locker->Land);
+	if (Roll < Odds.AcceptChance)
+	{
+		// Paid and handed over: the coins leave the world (a keeper's pocket), the gear comes back.
+		if (!CoinBank->TakeCoins(Key, Coins, EDABountyCoinReason::GearBribe))
+		{
+			return false;
+		}
+		return ReturnGear(*Player, Key);
+	}
+	if (Roll >= 1.f - Odds.ReportChance)
+	{
+		const FName Land = Locker->Land;
+		RecordCrime(Player, nullptr, 0, EDACrimeKind::Bribery, FMath::Max(1.f, static_cast<float>(Coins) / FMath::Max<float>(1.f, Context.Fee)),
+			Player->GetPawn() ? Player->GetPawn()->GetActorLocation() : FVector::ZeroVector);
+		UE_LOG(LogDAGameplay, Log, TEXT("Justice: %s's bribe was refused and reported in %s"), *Key.ToString(), *Land.ToString());
+	}
+	return false;
+}
+
+EDABountyTerms UDAInfamySubsystem::GetBountyTerms(const APlayerState* Player) const
+{
+	return Player ? Ledger.GetBountyTerms(FDAPlayerKey::FromPlayerState(Player), Rules) : Rules.Arrest.Default.DefaultTerms;
+}
+
+FDALawResponseWeights UDAInfamySubsystem::GetLawResponse(const ADAPlayerState* Target, FName Land, bool bWarned) const
+{
+	FDALawResponseContext Context;
+	if (Target)
+	{
+		const FDAPlayerKey Key = FDAPlayerKey::FromPlayerState(Target);
+		Context.WorstSeverity = Rules.Justice.GetSeverity(Ledger.GetWorstCrimeInLand(Key, Land));
+		Context.InfamyTier = static_cast<int32>(GetInfamyTier(Target));
+		const int32* Resisted = TimesResisted.Find(Key);
+		Context.TimesResisted = Resisted ? *Resisted : 0;
+		if (const UDAEquipmentComponent* Worn = Target->GetEquipmentComponent())
+		{
+			Context.bWeaponOut = !Worn->GetWieldedWeaponItem().IsNone();
+		}
+	}
+	Context.bWarned = bWarned;
+	return FDAJusticeOptions::JudgeResponse(Context, Rules.Arrest.PolicyFor(Land));
+}
+
+bool UDAInfamySubsystem::TryArrest(APlayerState* Arrester, ADAPlayerState* Target, int32 GuardBrawling, int32 Helpers)
+{
+	using namespace DAInfamySubsystemPrison;
+	const UWorld* World = GetWorld();
+	if (!Target || !Target->HasAuthority() || !World || !IsServerWorld() || Arrester == Target)
+	{
+		return false;
+	}
+	const FDAPlayerKey Key = FDAPlayerKey::FromPlayerState(Target);
+	if (Ledger.FindSentence(Key))
+	{
+		return false;
+	}
+	FName Land;
+	if (GetPathAtPlayer(Target, &Land) == EDARedemptionPath::None && Land.IsNone())
+	{
+		// Arrested where no land claims the ground: the land that wants them most.
+		const FDAInfamyRecord* Record = Ledger.FindRecord(Key);
+		float Most = 0.f;
+		for (const TPair<FName, float>& Share : Record ? Record->InfamyByLand : TMap<FName, float>())
+		{
+			if (Share.Value > Most)
+			{
+				Most = Share.Value;
+				Land = Share.Key;
+			}
+		}
+	}
+	if (Ledger.GetInfamyInLand(Key, Land) <= 0.f)
+	{
+		return false;
+	}
+	const double Now = World->GetTimeSeconds();
+	if (const double* Last = LastArrestTry.Find(Key); Last && Now - *Last < Rules.Arrest.MinSecondsBetweenTries)
+	{
+		return false;
+	}
+	LastArrestTry.Add(Key, Now);
+
+	const ADAPlayerState* Hunter = Cast<ADAPlayerState>(Arrester);
+	FDAArrestContext Context;
+	Context.ArresterBrawling = Hunter ? SkillLevelOf(*Hunter, TEXT("Skill_Brawling")) : FMath::Max(1, GuardBrawling);
+	Context.Helpers = FMath::Max(0, Helpers);
+	Context.TargetBrawling = SkillLevelOf(*Target, TEXT("Skill_Brawling"));
+	Context.TargetAcrobatics = SkillLevelOf(*Target, TEXT("Skill_Acrobatics"));
+	Context.TargetHealth = HealthFractionOf(*Target);
+	if (const UAbilitySystemComponent* ASC = Target->GetAbilitySystemComponent())
+	{
+		const UDAAttributeSet* Set = ASC->GetSet<UDAAttributeSet>();
+		Context.TargetStamina = Set && Set->GetMaxStamina() > 0.f ? FMath::Clamp(Set->GetStamina() / Set->GetMaxStamina(), 0.f, 1.f) : 1.f;
+	}
+	if (const UDAEquipmentComponent* Worn = Target->GetEquipmentComponent())
+	{
+		Context.bTargetArmed = !Worn->GetWieldedWeaponItem().IsNone();
+	}
+	const FDAArrestOdds Odds = FDAJusticeOptions::JudgeArrest(Context, Rules.Arrest);
+	if (!Odds.bCanTry)
+	{
+		return false;
+	}
+	const FVector Where = Target->GetPawn() ? Target->GetPawn()->GetActorLocation() : FVector::ZeroVector;
+	if (FMath::FRand() >= Odds.HoldChance)
+	{
+		// Broke free: resisting arrest, and the law remembers it next time.
+		++TimesResisted.FindOrAdd(Key);
+		RecordCrime(Target, Hunter, 0, EDACrimeKind::ResistingArrest, Rules.Arrest.PolicyFor(Land).ResistingCharge, Where);
+		Teach(*Target, TEXT("Escape_Force"), -1.f, 0.5f, Land);
+		return false;
+	}
+	// Taken: bounties that allow a capture pay the hunter, then the sentence begins.
+	if (Hunter)
+	{
+		const FDAKillResolution Captured = Ledger.CaptureBounties(Key, FDAPlayerKey::FromPlayerState(Hunter), Now, Rules, MakeAssociationQuery());
+		Payouts.PayClaims(Captured, Key, CoinBank.Get());
+	}
+	float Seconds = 0.f;
+	if (BeginSentence(Target, Land, EDASentenceKind::Prison, 0.f, Seconds) != EDARedemptionResult::Success)
+	{
+		return false;
+	}
+	TimesResisted.Remove(Key);
+	if (const FDASentence* Started = Ledger.FindSentence(Key))
+	{
+		FDASentenceNews News;
+		News.Sentence = *Started;
+		News.Player = Target;
+		News.Law = GetLawAtPlayer(Target);
+		News.Location = Where;
+		OnArrestedNative.Broadcast(News, Arrester, false);
+	}
+	return true;
+}
+
+bool UDAInfamySubsystem::Surrender(ADAPlayerState* Player)
+{
+	if (!Player || !Player->HasAuthority() || !IsServerWorld())
+	{
+		return false;
+	}
+	const FDAPlayerKey Key = FDAPlayerKey::FromPlayerState(Player);
+	FName Land;
+	GetPathAtPlayer(Player, &Land);
+	if (Land.IsNone() || Ledger.FindSentence(Key) || Ledger.GetInfamyInLand(Key, Land) <= 0.f)
+	{
+		return false;
+	}
+	const float ShareOff = FDAJusticeOptions::SurrenderShare(Rules.Arrest.PolicyFor(Land), static_cast<int32>(GetInfamyTier(Player)));
+	float Seconds = 0.f;
+	if (BeginSentence(Player, Land, EDASentenceKind::Prison, ShareOff, Seconds) != EDARedemptionResult::Success)
+	{
+		return false;
+	}
+	if (const FDASentence* Started = Ledger.FindSentence(Key))
+	{
+		FDASentenceNews News;
+		News.Sentence = *Started;
+		News.Player = Player;
+		News.Law = GetLawAtPlayer(Player);
+		News.Location = Player->GetPawn() ? Player->GetPawn()->GetActorLocation() : FVector::ZeroVector;
+		OnArrestedNative.Broadcast(News, nullptr, true);
+	}
+	return true;
 }
 
 EDASentenceActivityResult UDAInfamySubsystem::SetSentenceActivity(ADAPlayerState* Player, FName ActivityId)
@@ -988,6 +1482,13 @@ EDASentenceActivityResult UDAInfamySubsystem::SetSentenceActivity(ADAPlayerState
 		return EDASentenceActivityResult::NoAuthority;
 	}
 	const FDAPlayerKey Key = FDAPlayerKey::FromPlayerState(Player);
+	// A placed site can offer fewer activities than its kind.
+	const FDASentence* Serving = Ledger.FindSentence(Key);
+	const FDAPrisonSiteInfo* Site = Serving ? FindPrisonSite(Serving->SiteId) : nullptr;
+	if (Site && !ActivityId.IsNone() && !Site->Offers(ActivityId))
+	{
+		return EDASentenceActivityResult::NotAllowedHere;
+	}
 	const EDASentenceActivityResult Result = Ledger.SetSentenceActivity(Key, ActivityId, Rules);
 	if (Result == EDASentenceActivityResult::Success)
 	{
@@ -1107,56 +1608,6 @@ void UDAInfamySubsystem::NoteRemainsTaken(const APlayerState* Looter, const APla
 
 const FName UDAInfamySubsystem::LoadedDiceItemId(TEXT("Item_LoadedDice"));
 
-namespace DAInfamySubsystemPrison
-{
-	float HealthFractionOf(const ADAPlayerState& Player)
-	{
-		const UAbilitySystemComponent* ASC = Player.GetAbilitySystemComponent();
-		const UDAAttributeSet* Set = ASC ? ASC->GetSet<UDAAttributeSet>() : nullptr;
-		if (!Set || Set->GetMaxHealth() <= 0.f)
-		{
-			return 1.f;
-		}
-		return FMath::Clamp(Set->GetHealth() / Set->GetMaxHealth(), 0.f, 1.f);
-	}
-
-	int32 SkillLevelOf(const ADAPlayerState& Player, FName SkillId)
-	{
-		const UDASkillComponent* Skills = Player.GetSkillComponent();
-		return Skills && !SkillId.IsNone() ? Skills->GetSkillLevel(SkillId) : 1;
-	}
-
-	bool CarriesContraband(const ADAPlayerState& Player, const UDAItemCatalogSubsystem* Items)
-	{
-		const UDAInventoryComponent* Bags = Player.GetInventoryComponent();
-		if (!Bags || !Items)
-		{
-			return false;
-		}
-		for (const FDAInventorySlot& Slot : Bags->GetInventory().Slots)
-		{
-			const UDAItemDefinition* Item = Slot.Count > 0 ? Items->FindItemDefinition(Slot.ItemId) : nullptr;
-			if (Item && Item->ItemTags.HasTag(DAItemTags::Item_Contraband))
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/** One lesson for SkillId's activity Key, at Challenge (-1 = fair) and Weight. */
-	void Teach(ADAPlayerState& Player, const FString& Key, float Challenge, float Weight, FName Source)
-	{
-		UDASkillComponent* Skills = Player.GetSkillComponent();
-		if (!Skills || Weight <= 0.f)
-		{
-			return;
-		}
-		const FName Activity = FDASkillLogic::MakeActivity(DASkillPresets::CheckPrefix, Key);
-		Skills->ServerRecordUse(MakeArrayView(&Activity, 1), Challenge, Weight, Source);
-	}
-}
-
 bool UDAInfamySubsystem::IsLockedUp(const APlayerState* Player) const
 {
 	const FDASentence* Sentence = Player ? Ledger.FindSentence(FDAPlayerKey::FromPlayerState(Player)) : nullptr;
@@ -1199,12 +1650,13 @@ EDAEscapeResult UDAInfamySubsystem::AttemptEscape(ADAPlayerState* Player, EDAEsc
 	{
 		return EDAEscapeResult::NotServing;
 	}
-	// A break starts from inside the walls: the town of the sentence's land.
+	// A break starts from inside the walls: their jail or prison, or the town of the sentence's land.
 	const FDALawContext Here = GetLawAtPlayer(Player);
-	if (LawLocationProvider && !(Here.bInTown && Here.Jurisdiction == Serving->Land))
+	if (!IsInPlace(Player, *Serving))
 	{
 		return EDAEscapeResult::NotServing;
 	}
+	const FDAPrisonSiteInfo* Site = FindPrisonSite(Serving->SiteId);
 	const FDAEscapeMethodRules* MethodRules = Rules.Justice.Escape.FindMethod(Method);
 	const double Now = World->GetTimeSeconds();
 	if (const double* Last = LastEscapeTry.Find(Key); !MethodRules || (Last && Now - *Last < Rules.Justice.Escape.MinSecondsBetweenTries))
@@ -1229,6 +1681,7 @@ EDAEscapeResult UDAInfamySubsystem::AttemptEscape(ADAPlayerState* Player, EDAEsc
 	Context.WeatherCover = Scene.WeatherCover;
 	Context.GuardsNearby = Scene.Guards;
 	Context.PrisonersNearby = Scene.Prisoners;
+	Context.SiteSecurity = Site ? Site->Security : 0.f;
 
 	const TArray<EDAJusticeArcHook> HooksBefore = GetArcHooksOf(Key);
 	const FDAEscapeOutcome Outcome = Ledger.AttemptEscape(Key, Context, FMath::FRand(), Rules);
@@ -1266,6 +1719,26 @@ EDAEscapeResult UDAInfamySubsystem::AttemptEscape(ADAPlayerState* Player, EDAEsc
 	}
 	if (Outcome.Result == EDAEscapeResult::Escaped)
 	{
+		// On the way out, a try at the gear lockers (where the keepers allow it to be stolen back).
+		if (const FDAGearLocker* Locker = Ledger.FindLocker(Key))
+		{
+			FDALockerContext Grab;
+			Grab.LockpickingLevel = SkillLevelOf(*Player, TEXT("Skill_Lockpicking"));
+			Grab.PickpocketLevel = SkillLevelOf(*Player, TEXT("Skill_Pickpocketing"));
+			Grab.GuardAlertness = Outcome.Sentence.GuardAlertness;
+			Grab.InfamyTier = Context.InfamyTier;
+			const float Chance = FDAJusticeOptions::LockerChance(Grab, GearPolicyFor(Locker->Land, Locker->SiteId), Rules.Gear);
+			if (FMath::FRand() < Chance)
+			{
+				ReturnGear(*Player, Key);
+			}
+			else
+			{
+				// Left behind: it waits for them like any released prisoner's, fee and all.
+				Ledger.ReleaseLocker(Key, FDAJusticeOptions::ReleaseFee(GearPolicyFor(Locker->Land, Locker->SiteId), Locker->NumStacks(),
+					Outcome.Sentence.InfamyToClear, Rules.Justice.GetSeverity(Outcome.Sentence.Crime)), World->GetTimeSeconds());
+			}
+		}
 		FDASentenceNews News;
 		News.Sentence = Outcome.Sentence;
 		News.Player = Player;
@@ -1293,13 +1766,9 @@ int64 UDAInfamySubsystem::PlaceWager(ADAPlayerState* Player, int64 Coins)
 	{
 		return -1;
 	}
-	if (LawLocationProvider)
+	if (!IsInPlace(Player, *Serving))
 	{
-		const FDALawContext Here = GetLawAtPlayer(Player);
-		if (!Here.bInTown || Here.Jurisdiction != Serving->Land)
-		{
-			return -1;
-		}
+		return -1;
 	}
 	FDAWagerContext Context;
 	Ledger.FillWagerContext(Key, Context);
@@ -1396,12 +1865,8 @@ void UDAInfamySubsystem::ServeSentences(const TArray<TPair<ADAPlayerState*, FDAP
 		}
 		// Jail and prison count only inside a town of the sentence's own land (anywhere on a server with no towns).
 		// Prison sites will replace the town check for prison once they are placed.
-		bool bInPlace = true;
-		if (Sentence->IsLockedUp() && LawLocationProvider)
-		{
-			const FDALawContext Here = GetLawAtPlayer(Entry.Key);
-			bInPlace = Here.bInTown && Here.Jurisdiction == Sentence->Land;
-		}
+		// At their placed jail or prison when they have one; otherwise a town of the sentence's land.
+		const bool bInPlace = IsInPlace(Entry.Key, *Sentence);
 		// How much this stretch of work is worth, and a lesson in its skill now and then.
 		float Output = 1.f;
 		const FDASentenceActivity* Activity = Sentence->IsLockedUp() ? Rules.Justice.FindActivity(Sentence->ActivityId) : nullptr;
@@ -1440,6 +1905,7 @@ void UDAInfamySubsystem::ServeSentences(const TArray<TPair<ADAPlayerState*, FDAP
 			News.Location = Entry.Key->GetPawn() ? Entry.Key->GetPawn()->GetActorLocation() : FVector::ZeroVector;
 			const FDACriminalHistory* History = Ledger.FindHistory(Entry.Value);
 			OnSentenceEndedNative.Broadcast(News, History ? *History : FDACriminalHistory());
+			ReleaseGear(*Entry.Key, Entry.Value, Served);
 			AnnounceNewArcHooks(Entry.Value, HooksBefore);
 		}
 		RefreshHindrance(*Entry.Key, Entry.Value);

@@ -7,6 +7,8 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerState.h"
 #include "Infamy/DAInfamySubsystem.h"
 #include "Net/UnrealNetwork.h"
 
@@ -276,6 +278,78 @@ void UDAInfamyComponent::ServerEscape_Implementation(EDAEscapeMethod Method)
 	}
 	// Intent only (which way out): the server checks the sentence and the place, judges the odds and rolls.
 	ClientEscapeResult(Subsystem->AttemptEscape(Me, Method));
+}
+
+void UDAInfamyComponent::RequestSurrender()
+{
+	ServerSurrender();
+}
+
+void UDAInfamyComponent::ServerSurrender_Implementation()
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (Me && Subsystem && PassRateLimit())
+	{
+		ClientJusticeRequestResult(TEXT("Surrender"), Subsystem->Surrender(Me));
+	}
+}
+
+void UDAInfamyComponent::RequestArrest(APlayerState* Target)
+{
+	ServerArrest(Target);
+}
+
+void UDAInfamyComponent::ServerArrest_Implementation(APlayerState* Target)
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	ADAPlayerState* Wanted = Cast<ADAPlayerState>(Target);
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (!Me || !Wanted || !Subsystem || !PassRateLimit())
+	{
+		return;
+	}
+	// Intent only (who): the server measures the distance itself, then judges the odds.
+	const APawn* MyPawn = Me->GetPawn();
+	const APawn* TheirPawn = Wanted->GetPawn();
+	const float Range = Subsystem->GetRules().Arrest.ArrestRange;
+	const bool bClose = MyPawn && TheirPawn && FVector::DistSquared(MyPawn->GetActorLocation(), TheirPawn->GetActorLocation()) <= FMath::Square(Range);
+	ClientJusticeRequestResult(TEXT("Arrest"), bClose && Subsystem->TryArrest(Me, Wanted));
+}
+
+void UDAInfamyComponent::RequestReclaimGear()
+{
+	ServerReclaimGear();
+}
+
+void UDAInfamyComponent::ServerReclaimGear_Implementation()
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (Me && Subsystem && PassRateLimit())
+	{
+		ClientJusticeRequestResult(TEXT("ReclaimGear"), Subsystem->ReclaimGear(Me));
+	}
+}
+
+void UDAInfamyComponent::RequestBribeForGear(int64 Coins)
+{
+	ServerBribeForGear(Coins);
+}
+
+void UDAInfamyComponent::ServerBribeForGear_Implementation(int64 Coins)
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (Me && Subsystem && PassRateLimit())
+	{
+		ClientJusticeRequestResult(TEXT("BribeForGear"), Subsystem->BribeForGear(Me, Coins));
+	}
+}
+
+void UDAInfamyComponent::ClientJusticeRequestResult_Implementation(FName What, bool bOk)
+{
+	OnJusticeRequestResult.Broadcast(What, bOk);
 }
 
 void UDAInfamyComponent::RequestWager(int64 Coins)

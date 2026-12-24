@@ -9,6 +9,7 @@
 #include "Zones/DAZoneRiskTypes.h"
 #include "Infamy/DAPowerRating.h"
 #include "Infamy/DAJusticeTypes.h"
+#include "Infamy/DAJusticeOptions.h"
 #include "DAInfamyTypes.generated.h"
 
 class APlayerState;
@@ -422,6 +423,18 @@ struct DAGAMEPLAY_API FDAInfamyRules
 	/** How crimes are classed (theft, assault, murder), when a locked-up sentence is prison, and what prisoners can do. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Justice")
 	FDAJusticeRules Justice;
+
+	/** Where jails and prisons are (placed sites), and where to hold someone when none fits. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Justice|Options")
+	FDAPrisonSiteRules PrisonSites;
+
+	/** What keepers do with prisoners' gear: policies, and which land uses which. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Justice|Options")
+	FDAGearRules Gear;
+
+	/** When the law arrests instead of killing, bounty terms, surrender and resisting arrest, per land. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Justice|Options")
+	FDAArrestRules Arrest;
 
 	// ---- Helpers ----
 
