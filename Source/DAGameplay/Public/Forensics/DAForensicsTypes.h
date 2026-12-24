@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Forensics/DAForensicsReading.h"
 #include "Items/DAWeaponTypes.h"
 #include "DAForensicsTypes.generated.h"
 
@@ -100,6 +101,27 @@ struct DAGAMEPLAY_API FDADeathRecord
 	/** Player remains: the loot container is gone (emptied, crumbled, or lost to a restart). */
 	bool bRemainsGone = false;
 
+	// ---- Tracking factors (see FDATrackingTuning) ----
+
+	/** Different attackers who hurt the victim just before the end. 0 = unknown. */
+	int32 AttackerCount = 0;
+	/** Ground softness at the site 0..1. */
+	float Softness = 0.5f;
+	/** How heavy the killer was 0..1. */
+	float Heft = 0.5f;
+	/** How careful the killer was 0..1. */
+	float Stealth = 0.f;
+	/** Rain hours over the site since the death. */
+	float Washout = 0.f;
+	/** Different people who walked over the site since. */
+	int32 Traffic = 0;
+	/** Where the killer went, oldest first (a few points, a few seconds apart). */
+	TArray<FVector> TrailPoints;
+	/** How far from the site the trail was last seen, in cm. */
+	float TrackDistance = 0.f;
+	/** World seconds of the last weather and traffic look. Server bookkeeping, not saved. */
+	double LastExposureWorldTime = 0.0;
+
 	bool IsExpired(double WorldNow) const { return WorldNow >= ExpiresWorldTime; }
 };
 
@@ -171,8 +193,20 @@ struct DAGAMEPLAY_API FDAForensics
 	/** "about 40 minutes ago", "a few hours ago"... ElapsedSeconds is world seconds. FuzzRoll in [0,1) adds the fuzz. */
 	static FText AgePhrase(double ElapsedSeconds, float Precision, float FuzzRoll);
 
+	/** The same, from a reading's own detail: exact or rough, and how far off it may be (0.3 = 30%). */
+	static FText AgePhraseFor(double ElapsedSeconds, bool bExact, float MaxFuzz, float FuzzRoll);
+
 	/** "arrows", "an edged blade", "a sword"... Finer with precision. Empty for no wound. */
 	static FText WoundPhrase(const FDADeathRecord& Record, float Precision);
+
+	/** The same at a reading's wound detail: 0 rough, 1 class, 2 family. */
+	static FText WoundPhraseAt(const FDADeathRecord& Record, int32 Detail);
+
+	/** "one attacker", "more than one attacker", "three attackers". Empty when unknown or not read. */
+	static FText AttackerPhrase(int32 AttackerCount, int32 Detail);
+
+	/** Paces (75 cm) for a distance in cm, rounded to a readable number. */
+	static int32 PacesFor(float DistanceCm);
 
 	/** How long tracks stay readable for this precision, in world seconds. */
 	static double TrackLifetimeFor(const FDAForensicRules& Rules, float Precision);
@@ -182,6 +216,10 @@ struct DAGAMEPLAY_API FDAForensics
 	 * Seed fixes the fuzz, so asking again gives the same answer (pass something stable per inspector and record).
 	 */
 	static FText Describe(const FDADeathRecord& Record, double WorldNow, float Precision, uint64 Seed, const FDAForensicRules& Rules);
+
+	/** The description for a full reading (FDAForensicReading::Compute). Describe is this with FromPrecision. */
+	static FText DescribeReading(const FDADeathRecord& Record, double WorldNow, const FDAForensicReading& Reading, uint64 Seed,
+		const FDAForensicRules& Rules);
 
 	/** Stable seed for one inspector looking at one record. */
 	static uint64 MakeSeed(int64 RecordId, int64 InspectorKey);

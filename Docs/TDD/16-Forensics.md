@@ -23,8 +23,14 @@ the killer went. The killer is never named. Everything is decided on the server;
   are "neither man nor beast". A Rootrot-touched killer marks the body.
 - NPC deaths: every `Died` event from the NPC simulation, with the NPC's name and calling, and the cause (killed,
   starved, old age). A player killer is found through the persistent person registry.
-- Tracks: the killer is checked 15, 30 and 45 real seconds after the kill. The first time they are 6 m away, the
-  bearing from the site is kept (north = +X, east = +Y, matching the minimap). If they stayed close: "no clear trail".
+- Tracks: the killer is followed for a few points (`TrailPoints`, every `TrailPointIntervalSeconds`). The first time
+  they are 6 m away, the bearing from the site is kept (north = +X, east = +Y, matching the minimap), and each point
+  becomes a possible trail sign. If they stayed close: "no clear trail".
+- Attackers: everyone who hurt the victim in the last `AttackerWindowSeconds` before a player death (NPC graves: unknown).
+- Conditions at the time: the ground's softness (the physical material under the site), the killer's heft (heaviest
+  armour worn; creatures a set value) and stealth (a skill, when one is set).
+- Afterwards, every few seconds while a site is young: rain, storm and snow add washout, and each different person
+  who walks within `TrafficRadius` adds traffic (players only, or every pawn).
 
 ## Reading
 
@@ -32,17 +38,42 @@ the killer went. The killer is never named. Everything is decided on the server;
 the text and sends it to that player alone as an interaction notice and a system chat line. Same inspector and same
 site always read the same words, so asking again never re-rolls the fuzz.
 
-Precision (0..1) decides the detail:
+### Tracking
 
-| Precision | Age | Wound | Tracks |
-|---|---|---|---|
-| below 0.4 | "within the hour", "some days ago" | "deep cuts", "heavy blows" | four points |
-| 0.4 to 0.5 | same | "an edged blade" | four points |
-| 0.5 to 0.75 | "about 40 minutes ago" | "an edged blade" | eight points |
-| 0.75 and up | same | "an axe", "a sword", "arrows, loosed from some way off" | eight points |
+`Skill_Tracking` (activity `Check.Track`) reads sites. A player's first look at a site trains it; harder sites count
+as a bigger challenge and fresh ones teach more. Looking again at the same site teaches nothing.
 
-Ages are fuzzed by up to 30% at precision 0 and not at all at 1. Tracks stay readable for 3 world hours at precision
-0.5 (1.5 to 4.5 hours across the range), then read as "gone cold".
+Clarity (0..1) comes from all the factors at once (`FDAForensicReading::Compute`):
+
+    Clarity = BaseClarity + SkillWeight x level/100 + FreshBonus
+            - min(AgeCap, AgeWeight x age/AgeHorizon) - min(WashoutCap, WashoutWeight x rain hours)
+            - min(TrafficCap, TrafficWeightPerPasser x passers) - DarknessWeight x (1 - light)
+            - StealthWeight x stealth - RootrotWeight
+            + SoftnessWeight x (2 x softness - 1) + HeftWeight x (2 x heft - 1)
+
+Each detail appears from its own threshold (all designer settings; above 1 = never):
+
+| Detail | Setting | Default |
+|---|---|---|
+| Exact time ("about 40 minutes ago") | `ExactTimeAt` | 0.5 |
+| Weapon class ("an edged blade") | `WeaponClassAt` | 0.4 |
+| Weapon family ("an axe") | `WeaponKindAt` | 0.75 |
+| One attacker or more than one | `AttackersRoughAt` | 0.45 |
+| Exact number of attackers | `AttackersExactAt` | 0.7 |
+| Direction, four points (below: gone cold) | `DirectionAt` | 0.3 |
+| Eight points | `FineDirectionAt` | 0.55 |
+| How far the trail runs, in paces | `DistanceAt` | 0.6 |
+| Trail signs only the reader sees | `TrailSignsAt` | 0.8 |
+
+The age reads off by up to `MaxAgeFuzz` (30%) at clarity 0 and not at all at 1. Ground softness comes from a table of
+physical-material names (`SurfaceSoftness`, default snow, mud, sand, dirt, grass, wood, gravel, stone, rock); heft
+from a value per armour class. Weather wash per world hour: fog 0, rain 1, storm 2.5, snow 1.5. Light has a floor
+(`LightFloor`) so night is hard, not blind.
+
+Trail signs (`ADATrailSign`) spawn at the trail points for that reader alone (owner-only relevance) and vanish after
+`TrailSignLifetimeSeconds`. Give a Blueprint a mesh or decal and set `TrailSignClass`.
+
+Turning `bUseFactorReading` off goes back to the single precision from PR 70 (level only).
 
 ## Lifetimes and markers
 
@@ -53,12 +84,20 @@ so every loaded player site reads as remains gone.
 
 ## Config
 
-`[/Script/DAGameplay.DADeathSiteSubsystem]`: `MarkerClass` (give a Blueprint a mesh), `PrecisionSkillId` (empty),
-`BasePrecision` (0.5), `PlayerSiteLifetimeSeconds`, `NpcGraveLifetimeSeconds`, `TrackLifetimeSeconds`,
-`InspectRadius`, `MinTrackDistance`, `TrackSampleIntervalSeconds`, `MaxRecords`, `FallbackTimeRatio`.
+Project Settings > Game > DarkAge Forensics (`UDAForensicsSettings`): `bUseFactorReading`, `TrackingSkillId`
+(`Skill_Tracking`), `AttackerWindowSeconds`, `ExposureSampleSeconds`, `ExposureMaxAgeHours`, `bTrailSigns`, and every
+weight, cap, threshold and table above (`Tuning`).
+
+`[/Script/DAGameplay.DADeathSiteSubsystem]`: `MarkerClass`, `TrailSignClass`, `BasePrecision` (old reading only),
+`PlayerSiteLifetimeSeconds`, `NpcGraveLifetimeSeconds`, `TrackLifetimeSeconds` (old reading only), `InspectRadius`,
+`MinTrackDistance`, `MaxRecords`, `FallbackTimeRatio`.
+
+`[/Script/DASimulation.DANpcDeathSiteRecorder]`: `WeatherRegion` (None = the first region with weather).
 
 ## Open questions
 
-- No skill fits precision yet, so everyone reads at 0.5. A Tracking skill trained by inspecting fresh sites would fit.
+- Weather comes from one region (`WeatherRegion`, or the first one) for every site, until sites know their region.
+- No stealth skill exists yet, so `StealthSkillId` is empty and killers count as not stealthy.
+- NPC graves don't know their attackers (the NPC simulation reports only the killer).
 - Graves can't be rebuilt from NPC records if the section is lost: records don't keep where an NPC died.
 - Markers have no mesh until a Blueprint is set; the bare marker is an invisible sphere the prompt finds.

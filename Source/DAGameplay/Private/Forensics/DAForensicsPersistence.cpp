@@ -63,6 +63,22 @@ void DAForensicsPersistence::Write(const FDADeathSiteLedger& Ledger, double Worl
 		W.WriteU8(static_cast<uint8>(Entry->TrackMaker));
 		W.WriteFloat(Entry->HeadingDegrees);
 		W.WriteString(Entry->VictimLabel.Left(MaxLabelChars));
+		// Version 2: tracking factors.
+		W.WriteI32(FMath::Max(0, Entry->AttackerCount));
+		W.WriteFloat(Entry->Softness);
+		W.WriteFloat(Entry->Heft);
+		W.WriteFloat(Entry->Stealth);
+		W.WriteFloat(Entry->Washout);
+		W.WriteI32(FMath::Max(0, Entry->Traffic));
+		W.WriteFloat(Entry->TrackDistance);
+		const int32 Points = FMath::Min(Entry->TrailPoints.Num(), MaxTrailPoints);
+		W.WriteI32(Points);
+		for (int32 Point = 0; Point < Points; ++Point)
+		{
+			W.WriteFloat(static_cast<float>(Entry->TrailPoints[Point].X));
+			W.WriteFloat(static_cast<float>(Entry->TrailPoints[Point].Y));
+			W.WriteFloat(static_cast<float>(Entry->TrailPoints[Point].Z));
+		}
 	}
 	OutData = W.GetBuffer();
 }
@@ -71,7 +87,7 @@ bool DAForensicsPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data
 	int64& OutNextId, FString& OutError)
 {
 	using namespace DAForensicsPersistenceInternal;
-	if (SavedVersion != SectionVersion)
+	if (SavedVersion != 1 && SavedVersion != SectionVersion)
 	{
 		return FailWith(OutError, TEXT("death-site section is a different version and no migration exists"));
 	}
@@ -108,6 +124,34 @@ bool DAForensicsPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data
 		{
 			return FailWith(OutError, TEXT("death-site record has a bad value"));
 		}
+		if (SavedVersion >= 2)
+		{
+			int32 Points = 0;
+			if (!R.ReadI32(Entry.AttackerCount) || !R.ReadFloat(Entry.Softness) || !R.ReadFloat(Entry.Heft) || !R.ReadFloat(Entry.Stealth)
+				|| !R.ReadFloat(Entry.Washout) || !R.ReadI32(Entry.Traffic) || !R.ReadFloat(Entry.TrackDistance) || !R.ReadCount(Points, 12))
+			{
+				return FailWith(OutError, TEXT("death-site tracking data is damaged"));
+			}
+			const bool bFactorsOk = Entry.AttackerCount >= 0 && Entry.Traffic >= 0 && Points <= MaxTrailPoints
+				&& FMath::IsFinite(Entry.Softness) && FMath::IsFinite(Entry.Heft) && FMath::IsFinite(Entry.Stealth)
+				&& FMath::IsFinite(Entry.Washout) && FMath::IsFinite(Entry.TrackDistance) && Entry.Washout >= 0.f && Entry.TrackDistance >= 0.f;
+			if (!bFactorsOk)
+			{
+				return FailWith(OutError, TEXT("death-site tracking data has a bad value"));
+			}
+			Entry.Softness = FMath::Clamp(Entry.Softness, 0.f, 1.f);
+			Entry.Heft = FMath::Clamp(Entry.Heft, 0.f, 1.f);
+			Entry.Stealth = FMath::Clamp(Entry.Stealth, 0.f, 1.f);
+			for (int32 Point = 0; Point < Points; ++Point)
+			{
+				float PX = 0.f, PY = 0.f, PZ = 0.f;
+				if (!R.ReadFloat(PX) || !R.ReadFloat(PY) || !R.ReadFloat(PZ) || !FMath::IsFinite(PX) || !FMath::IsFinite(PY) || !FMath::IsFinite(PZ))
+				{
+					return FailWith(OutError, TEXT("death-site trail point is damaged"));
+				}
+				Entry.TrailPoints.Add(FVector(PX, PY, PZ));
+			}
+		}
 		SeenIds.Add(Entry.Id);
 		if (Left <= 0.f)
 		{
@@ -116,6 +160,7 @@ bool DAForensicsPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data
 		Entry.Kind = static_cast<EDADeathSiteKind>(Kind);
 		Entry.Location = FVector(X, Y, Z);
 		Entry.DeathWorldTime = WorldNow - Age;
+		Entry.LastExposureWorldTime = WorldNow;
 		Entry.ExpiresWorldTime = WorldNow + Left;
 		Entry.Cause = static_cast<EDAForensicCause>(Cause);
 		Entry.Wound = static_cast<EDAForensicWound>(Wound);

@@ -701,6 +701,10 @@ bool FDASkillPresetTest::RunTest(const FString& Parameters)
 		const TArray<FName> Use = {FDASkillLogic::MakeActivity(DASkillPresets::WeaponPrefix, FString(Kind))};
 		TestEqual(FString::Printf(TEXT("One skill for %s"), Kind), Catalog.FindMatches(Use).Num(), 1);
 	}
+	{
+		const TArray<FName> Track = {FDASkillLogic::MakeActivity(DASkillPresets::CheckPrefix, TEXT("Track"))};
+		TestEqual(TEXT("One skill for reading death sites"), Catalog.FindMatches(Track).Num(), 1);
+	}
 	const TCHAR* Nodes[] = {TEXT("Tree"), TEXT("Rock"), TEXT("IronVein"), TEXT("HerbPatch"), TEXT("SaltDeposit"),
 		TEXT("BlackOak"), TEXT("BarrowYew"), TEXT("DeepVein"), TEXT("PaleVein"), TEXT("MoonwortPatch"), TEXT("MandrakePatch")};
 	for (const TCHAR* Node : Nodes)

@@ -176,10 +176,15 @@ FText FDAForensics::AgePhrase(double ElapsedSeconds, float Precision, float Fuzz
 	using namespace DAForensicsPrivate;
 	const float Clamped = FMath::Clamp(Precision, 0.f, 1.f);
 	// Up to +/-30% error at precision 0, none at 1.
-	const double Error = (static_cast<double>(FMath::Clamp(FuzzRoll, 0.f, 1.f)) * 2.0 - 1.0) * (1.0 - Clamped) * 0.3;
+	return AgePhraseFor(ElapsedSeconds, Clamped >= ExactLimit, (1.f - Clamped) * 0.3f, FuzzRoll);
+}
+
+FText FDAForensics::AgePhraseFor(double ElapsedSeconds, bool bExact, float MaxFuzz, float FuzzRoll)
+{
+	const double Error = (static_cast<double>(FMath::Clamp(FuzzRoll, 0.f, 1.f)) * 2.0 - 1.0) * FMath::Clamp(static_cast<double>(MaxFuzz), 0.0, 1.0);
 	const double Seen = FMath::Max(0.0, ElapsedSeconds * (1.0 + Error));
 
-	if (Clamped >= ExactLimit)
+	if (bExact)
 	{
 		if (Seen < 10.0 * 60.0)
 		{
@@ -227,8 +232,13 @@ FText FDAForensics::AgePhrase(double ElapsedSeconds, float Precision, float Fuzz
 FText FDAForensics::WoundPhrase(const FDADeathRecord& Record, float Precision)
 {
 	using namespace DAForensicsPrivate;
-	const bool bFine = Precision >= FineLimit;
-	const bool bCoarse = Precision < CoarseLimit;
+	return WoundPhraseAt(Record, Precision >= FineLimit ? 2 : (Precision < CoarseLimit ? 0 : 1));
+}
+
+FText FDAForensics::WoundPhraseAt(const FDADeathRecord& Record, int32 Detail)
+{
+	const bool bFine = Detail >= 2;
+	const bool bCoarse = Detail <= 0;
 	const bool bKind = bFine && Record.bWeaponKindKnown;
 
 	switch (Record.Wound)
@@ -301,12 +311,43 @@ float FDAForensics::Roll(uint64 Seed, uint32 Salt)
 	return static_cast<float>(Mixed >> 40) / static_cast<float>(1u << 24);
 }
 
+FText FDAForensics::AttackerPhrase(int32 AttackerCount, int32 Detail)
+{
+	if (AttackerCount <= 0 || Detail <= 0)
+	{
+		return FText::GetEmpty();
+	}
+	if (AttackerCount == 1)
+	{
+		return LOCTEXT("OneAttacker", "There was one attacker.");
+	}
+	if (Detail == 1)
+	{
+		return LOCTEXT("SeveralAttackers", "There was more than one attacker.");
+	}
+	return FText::Format(LOCTEXT("NAttackers", "There were {0} attackers."), FText::AsNumber(AttackerCount));
+}
+
+int32 FDAForensics::PacesFor(float DistanceCm)
+{
+	const float Paces = FMath::Max(0.f, DistanceCm) / 75.f;
+	if (Paces < 20.f)
+	{
+		return FMath::Max(1, FMath::RoundToInt(Paces / 5.f) * 5);
+	}
+	return FMath::RoundToInt(Paces / 10.f) * 10;
+}
+
 FText FDAForensics::Describe(const FDADeathRecord& Record, double WorldNow, float Precision, uint64 Seed, const FDAForensicRules& Rules)
 {
-	using namespace DAForensicsPrivate;
-	const float Clamped = FMath::Clamp(Precision, 0.f, 1.f);
+	return DescribeReading(Record, WorldNow, FDAForensicReading::FromPrecision(Precision), Seed, Rules);
+}
+
+FText FDAForensics::DescribeReading(const FDADeathRecord& Record, double WorldNow, const FDAForensicReading& Reading, uint64 Seed,
+	const FDAForensicRules& Rules)
+{
 	const double Elapsed = FMath::Max(0.0, WorldNow - Record.DeathWorldTime);
-	const FText Age = AgePhrase(Elapsed, Clamped, Roll(Seed, 1));
+	const FText Age = AgePhraseFor(Elapsed, Reading.bExactTime, Reading.AgeFuzz, Roll(Seed, 1));
 
 	TArray<FText> Sentences;
 
@@ -327,9 +368,14 @@ FText FDAForensics::Describe(const FDADeathRecord& Record, double WorldNow, floa
 	{
 	case EDAForensicCause::Violence:
 	{
-		const FText Wound = WoundPhrase(Record, Clamped);
+		const FText Wound = WoundPhraseAt(Record, Reading.WoundDetail);
 		Sentences.Add(Wound.IsEmpty() ? FText::Format(LOCTEXT("SlainUnknown", "Slain {0}, by what is hard to say."), Age)
 			: FText::Format(LOCTEXT("SlainBy", "Slain {0} by {1}."), Age, Wound));
+		const FText Attackers = AttackerPhrase(Record.AttackerCount, Reading.AttackerDetail);
+		if (!Attackers.IsEmpty())
+		{
+			Sentences.Add(Attackers);
+		}
 		break;
 	}
 	case EDAForensicCause::Starvation:
@@ -353,20 +399,30 @@ FText FDAForensics::Describe(const FDADeathRecord& Record, double WorldNow, floa
 	// Tracks.
 	if (Record.bHadKiller)
 	{
-		if (Record.bHasHeading && Elapsed <= TrackLifetimeFor(Rules, Clamped))
+		const bool bLegacyFresh = Reading.TrackLifetimeScale < 0.0
+			|| Elapsed <= FMath::Max(0.0, Rules.TrackLifetime) * Reading.TrackLifetimeScale;
+		if (Record.bHasHeading && Reading.DirectionPoints > 0 && bLegacyFresh)
 		{
-			const FText Direction = CompassPoint(Record.HeadingDegrees, Clamped >= ExactLimit);
+			const FText Direction = CompassPoint(Record.HeadingDegrees, Reading.DirectionPoints >= 8);
+			FText Prints;
 			switch (Record.TrackMaker)
 			{
-			case EDAForensicTrackMaker::Person:
-				Sentences.Add(FText::Format(LOCTEXT("TracksPerson", "Footprints lead {0}."), Direction));
-				break;
-			case EDAForensicTrackMaker::Beast:
-				Sentences.Add(FText::Format(LOCTEXT("TracksBeast", "Paw prints lead {0}."), Direction));
-				break;
-			default:
-				Sentences.Add(FText::Format(LOCTEXT("TracksAny", "Tracks lead {0}."), Direction));
-				break;
+			case EDAForensicTrackMaker::Person: Prints = LOCTEXT("PrintsPerson", "Footprints"); break;
+			case EDAForensicTrackMaker::Beast: Prints = LOCTEXT("PrintsBeast", "Paw prints"); break;
+			default: Prints = LOCTEXT("PrintsAny", "Tracks"); break;
+			}
+			if (Reading.bDistance && Record.TrackDistance > 0.f)
+			{
+				Sentences.Add(FText::Format(LOCTEXT("TracksFar", "{0} lead {1} for some {2} paces."), Prints, Direction,
+					FText::AsNumber(PacesFor(Record.TrackDistance))));
+			}
+			else
+			{
+				Sentences.Add(FText::Format(LOCTEXT("TracksLead", "{0} lead {1}."), Prints, Direction));
+			}
+			if (Reading.bTrailSigns && Record.TrailPoints.Num() > 0)
+			{
+				Sentences.Add(LOCTEXT("TrailSigns", "You mark the trail so you can follow it."));
 			}
 		}
 		else if (Record.bHasHeading)

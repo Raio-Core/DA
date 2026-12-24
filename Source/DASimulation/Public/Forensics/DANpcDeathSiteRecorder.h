@@ -4,6 +4,8 @@
 
 #include "CoreMinimal.h"
 #include "DANpcTypes.h"
+#include "Forensics/DAForensicsReading.h"
+#include "World/DAWeather.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DANpcDeathSiteRecorder.generated.h"
 
@@ -14,8 +16,9 @@ struct FDADeathRecord;
  *
  * Server only. Listens to UDANpcSimulationSubsystem::OnNpcEvent; each Died event becomes a grave record with the NPC's
  * name and calling, the cause (killed, starved, old age) and, when a player did it, that player's weapon and trail.
+ * Also tells the death sites the weather (rain and snow wash tracks away) and the daylight, from the world environment.
  */
-UCLASS()
+UCLASS(Config = Game)
 class DASIMULATION_API UDANpcDeathSiteRecorder : public UWorldSubsystem
 {
 	GENERATED_BODY()
@@ -28,6 +31,17 @@ public:
 
 	/** The record for an NPC death, before killer details. Pure, for tests. */
 	static FDADeathRecord MakeGraveRecord(const FDANpcRecord& Npc, const FDANpcEvent& Event, const FString& Title);
+
+	/** The death-site weather for a world weather state. Pure, for tests. */
+	static EDAForensicWeather MapWeather(EDAWeatherState State);
+
+protected:
+	/**
+	 * Weather region that death sites read rain and snow from. None = the first region with weather. Config:
+	 * [/Script/DASimulation.DANpcDeathSiteRecorder] WeatherRegion=...
+	 */
+	UPROPERTY(Config)
+	FName WeatherRegion;
 
 private:
 	UFUNCTION()

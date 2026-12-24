@@ -102,6 +102,14 @@ TArray<FDASkillSpec> DASkillPresets::MakeAll()
 		All.Add(Spec);
 	}
 	{
+		// Challenge comes from how hard the site was to read (age, weather, ground, traffic, light, the killer).
+		FDASkillSpec Spec = Make(TEXT("Skill_Tracking"), TEXT("Tracking"),
+			TEXT("Reading remains, graves and ground: how long ago, by what, and which way they went. Trained by inspecting death sites, fresh and hard ones most."),
+			EDASkillCategory::Other);
+		AddActivity(Spec, CheckPrefix, TEXT("Track"), 70.f);
+		All.Add(Spec);
+	}
+	{
 		FDASkillSpec Spec = Make(TEXT("Skill_Haggling"), TEXT("Haggling"), TEXT("Talking a shopkeeper round. Trained by trying, won or lost."), EDASkillCategory::Other);
 		AddActivity(Spec, CheckPrefix, TEXT("Haggle"), 90.f);
 		All.Add(Spec);
