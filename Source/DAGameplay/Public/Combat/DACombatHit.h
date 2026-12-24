@@ -37,7 +37,7 @@ struct DAGAMEPLAY_API FDACombatHit
 {
 	/** Damage before the guard, crits, armour and damage reduction. */
 	float Damage = 0.f;
-	/** Unset = no damage type, so armour class changes nothing. */
+	/** Unset = no damage type, so armour and resistances change nothing. */
 	TOptional<EDADamageType> DamageType;
 	/** What struck, which decides how fast it wears down a shield. Unset = no weapon class (enemies, animals). */
 	TOptional<EDAWeaponKind> WeaponKind;
@@ -52,6 +52,9 @@ struct DAGAMEPLAY_API FDACombatHit
 	TOptional<FHitResult> HitResult;
 	const UObject* SourceObject = nullptr;
 	float Level = 1.f;
+	/** A second type dealt by the same blow, and its share of the damage (0 = none). Needs DamageType. */
+	EDADamageType MinorDamageType = EDADamageType::Pierce;
+	float MinorDamageShare = 0.f;
 	/** Defaults to UDAGE_Damage. */
 	TSubclassOf<UGameplayEffect> DamageEffect;
 	/** Tuning of the attacking class, if it has its own. */

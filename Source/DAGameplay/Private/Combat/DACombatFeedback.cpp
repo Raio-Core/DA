@@ -136,6 +136,9 @@ const FDADamageNumberStyle& FDACombatFeedbackSettings::GetNumberStyle(const TOpt
 	case EDADamageType::Pierce: return PierceNumber;
 	case EDADamageType::Blunt: return BluntNumber;
 	case EDADamageType::Arcane: return ArcaneNumber;
+	case EDADamageType::Fire:
+	case EDADamageType::Cold:
+	case EDADamageType::Rot: return OtherNumber;
 	}
 	return OtherNumber;
 }

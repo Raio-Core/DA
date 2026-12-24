@@ -21,5 +21,9 @@ FString FDAEnemyAttack::Validate() const
 	{
 		return FString::Printf(TEXT("Attack '%s': Damage is negative."), *Name.ToString());
 	}
+	if (MinorDamageShare < 0.f || MinorDamageShare > FDAWeaponStats::MaxMinorDamageShare)
+	{
+		return FString::Printf(TEXT("Attack '%s': MinorDamageShare must be between 0 and 0.5."), *Name.ToString());
+	}
 	return FString();
 }

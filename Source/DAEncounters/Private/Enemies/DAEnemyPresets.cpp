@@ -4,6 +4,7 @@
 #include "Boss/DABossDefinition.h"
 #include "Engine/AssetManager.h"
 #include "Enemies/DAEnemyCombatWeight.h"
+#include "Enemies/DAEnemyDamageTypes.h"
 #include "Enemies/DAEnemyDefinition.h"
 #include "Enemies/DAEnemyLorePresets.h"
 #include "Enemies/DAEnemyPresetBuilders.h"
@@ -223,6 +224,7 @@ namespace DAEnemyPresets
 		UDAEnemyDefinition* Def = NewObject<UDAEnemyDefinition>(DAEnemyPresetBuilders::OuterForPreset(Outer, Id), Class, Id, RF_Transient);
 		Build(*Def, Id);
 		DAEnemyCombatWeight::Apply(*Def, Id);
+		DAEnemyDamageTypes::Apply(*Def);
 		return Def;
 	}
 

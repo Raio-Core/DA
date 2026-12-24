@@ -29,6 +29,9 @@ namespace DAItemTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_Type_Pierce, "Damage.Type.Pierce", "Points and arrows");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_Type_Blunt, "Damage.Type.Blunt", "Staves, clubs, hooves");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_Type_Arcane, "Damage.Type.Arcane", "Workings; ignores armour");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_Type_Fire, "Damage.Type.Fire", "Torches, pyres, pitch");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_Type_Cold, "Damage.Type.Cold", "Winter and the barrow dead");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_Type_Rot, "Damage.Type.Rot", "The Rootrot and other necrotic harm");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Armour_Class_Cloth, "Armour.Class.Cloth", "Heaviest worn armour is cloth");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Armour_Class_Leather, "Armour.Class.Leather", "Heaviest worn armour is leather or hide");

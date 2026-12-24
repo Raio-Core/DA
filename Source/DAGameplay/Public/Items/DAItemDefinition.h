@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "Combat/DADamageTypes.h"
 #include "GameplayTagContainer.h"
 #include "Items/DAItemTypes.h"
 #include "Items/DAConsumable.h"
@@ -118,9 +119,16 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Weapon", meta = (EditCondition = "bIsWeapon"))
 	FDAWeaponStats Weapon;
 
-	/** Worn, this item counts as armour of this class. The wearer's heaviest piece decides how blows land on them. */
+	/**
+	 * Worn, this item counts as armour of this class. The class sets what it resists over the part of the body it covers
+	 * (Project Settings > DarkAge Combat > Damage Types); the wearer's heaviest piece sets their speed and dodge cost.
+	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Armour")
 	EDAArmourClass ArmourClass = EDAArmourClass::None;
+
+	/** This item's own resistances, on top of its armour class. They count in full whatever slot it is worn in, rings too. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Armour")
+	FDADamageResistances Resistances;
 
 	/** Maximum durability when worn (0 = indestructible). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Equipment", meta = (ClampMin = "0", UIMin = "0"))

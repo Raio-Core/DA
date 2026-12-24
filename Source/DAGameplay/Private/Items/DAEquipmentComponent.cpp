@@ -10,6 +10,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerState.h"
 #include "GameplayEffect.h"
+#include "DAAbilitySystemComponent.h"
 #include "Items/DAInventory.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
@@ -556,6 +557,13 @@ void UDAEquipmentComponent::UpdateArmourTag()
 	for (const EDAArmourClass Armour : {EDAArmourClass::Cloth, EDAArmourClass::Leather, EDAArmourClass::Mail, EDAArmourClass::Plate})
 	{
 		ASC->SetLooseGameplayTagCount(FDAWeaponRules::ArmourClassTag(Armour), Armour == Heaviest ? 1 : 0, EGameplayTagReplicationState::TagOnly);
+	}
+	if (UDAAbilitySystemComponent* Fighter = Cast<UDAAbilitySystemComponent>(ASC))
+	{
+		const FDADamageTypeSettings& TypeSettings = FDADamageTypeSettings::Get();
+		FDADamageResistances Resistances = FDADamageRules::WornResistances(*Catalog, Worn, TypeSettings);
+		Resistances.Add(TypeSettings.GetBody(Fighter->GetBodySurface()));
+		Fighter->SetDamageResistances(Resistances);
 	}
 }
 

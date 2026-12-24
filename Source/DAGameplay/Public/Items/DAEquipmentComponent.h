@@ -258,7 +258,7 @@ private:
 	/** Server: removes the given gear effects. */
 	void RemoveEffectHandles(TArray<FActiveGameplayEffectHandle>& Handles);
 
-	/** Server: sets the wearer's Armour.Class.* loose tag to the heaviest armour in the stat-granting slots. */
+	/** Server: sets the wearer's Armour.Class.* loose tag to the heaviest armour in the stat-granting slots, and what they resist. */
 	void UpdateArmourTag();
 
 	/** Server: removes every gear effect this component granted. */

@@ -146,6 +146,11 @@ EDACombatHitOutcome FDACombatHits::Resolve(UAbilitySystemComponent& SourceASC, U
 		if (Hit.DamageType.IsSet())
 		{
 			Spec.Data->AddDynamicAssetTag(FDAWeaponRules::DamageTypeTag(Hit.DamageType.GetValue()));
+			if (Hit.MinorDamageShare > 0.f)
+			{
+				// The primary type is a tag; the minor type travels as a magnitude under its tag, which is its share.
+				Spec.Data->SetSetByCallerMagnitude(FDAWeaponRules::DamageTypeTag(Hit.MinorDamageType), Hit.MinorDamageShare);
+			}
 		}
 		// Listen for what gets through armour and the rest: health alone would hide shields and overkill.
 		const AActor* Victim = TargetASC.GetOwnerActor();

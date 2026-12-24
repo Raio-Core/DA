@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Combat/DAAttackShape.h"
+#include "Items/DAWeaponTypes.h"
 #include "DAEnemyAttack.generated.h"
 
 class UAnimMontage;
@@ -34,6 +35,18 @@ struct DAENCOUNTERS_API FDAEnemyAttack
 	/** Base damage before the target's reduction. Lands through FDACombatHits, so players can dodge, block or parry it. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack", meta = (ClampMin = "0.0"))
 	float Damage = 15.f;
+
+	/** What kind of harm it does, against the target's armour and resistances. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack")
+	EDADamageType DamageType = EDADamageType::Blunt;
+
+	/** A second type dealt by the same blow. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack", meta = (EditCondition = "MinorDamageShare > 0"))
+	EDADamageType MinorDamageType = EDADamageType::Pierce;
+
+	/** Share of the damage dealt as the minor type. 0 = no minor type. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack", meta = (ClampMin = "0.0", ClampMax = "0.5"))
+	float MinorDamageShare = 0.f;
 
 	/** A slam or a charge: wears down a guard as fast as a player's heavy attack does. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Attack")

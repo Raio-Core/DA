@@ -1,0 +1,6 @@
+---,Slash,Pierce,Blunt,Arcane,Fire,Cold,Rot,Notes
+Bare,-15,0,10,0,0,-10,0,"Bare skin, and any part of the body with no armour on it"
+Cloth,-10,-5,5,0,-10,20,5,"Warm, and burns"
+Leather,0,-10,0,0,10,15,10,"Leather, and the hides of most animals"
+Mail,30,0,-10,0,5,-5,10,"Turns edges; weight goes through it. Bears count as mail"
+Plate,50,30,-20,0,10,-15,20,"Turns edges and points; hammers are the answer"

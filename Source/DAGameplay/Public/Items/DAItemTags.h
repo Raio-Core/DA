@@ -40,6 +40,9 @@ namespace DAItemTags
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Type_Pierce);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Type_Blunt);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Type_Arcane);
+	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Type_Fire);
+	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Type_Cold);
+	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Type_Rot);
 
 	// Loose tags on the wearer's ability system, set by the server from worn gear (or an enemy's definition).
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Armour_Class_Cloth);

@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Combat/DACombatCues.h"
+#include "Combat/DADamageTypes.h"
 #include "Combat/DAEnemyAttack.h"
 #include "Enemies/DAAnimalBrain.h"
 #include "Engine/DataAsset.h"
@@ -155,6 +156,16 @@ public:
 	/** Walking speed while chasing, in cm/s. Players run at about 600. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats", meta = (ClampMin = "50.0", Units = "cm/s"))
 	float ChaseSpeed = 450.f;
+
+	/**
+	 * Its own resistances, on top of its armour class, its body and its row in the creature table (by enemy ID or faction,
+	 * DT_CreatureResistances).
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats")
+	FDADamageResistances Resistances;
+
+	/** Everything it resists: armour class, body, creature table and its own. */
+	FDADamageResistances GetTotalResistances() const;
 
 	// ---- Behaviour ----
 

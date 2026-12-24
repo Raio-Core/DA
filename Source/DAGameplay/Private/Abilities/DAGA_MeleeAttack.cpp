@@ -172,6 +172,8 @@ bool UDAGA_MeleeAttack::ApplyHit(UAbilitySystemComponent& SourceASC, UAbilitySys
 	Blow.HitResult = Hit;
 	Blow.SourceObject = this;
 	Blow.Level = GetAbilityLevel();
+	Blow.MinorDamageType = ActiveWeapon.MinorDamageType;
+	Blow.MinorDamageShare = ActiveWeapon.MinorDamageShare;
 	Blow.DamageEffect = DamageEffect;
 	Blow.Tuning = CombatTuning;
 
@@ -306,6 +308,8 @@ void UDAGA_MeleeAttack::ServerShootAndApplyDamage()
 			Shot.bHeavy = bHeavyAttack;
 			Shot.bMelee = false;
 			Shot.Level = GetAbilityLevel();
+			Shot.MinorDamageType = ActiveWeapon.MinorDamageType;
+			Shot.MinorDamageShare = ActiveWeapon.MinorDamageShare;
 			Shot.DamageEffect = DamageEffect;
 			Shot.Tuning = CombatTuning;
 			Projectile->InitializeShot(SourceASC, Shot, DASkillActivities::ForWeapon(ActiveWeapon.Kind), AimPoint, ActiveWeapon.ProjectileSpeed * Senses.ProjectileSpeed);
