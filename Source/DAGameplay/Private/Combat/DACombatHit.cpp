@@ -17,14 +17,6 @@
 #include "Skills/DASkillComponent.h"
 #include "Skills/DASkillSubsystem.h"
 
-static EDACombatHitOutcome ResolveHit(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FDACombatHit& Hit)
-{
-	FDealt Dealt;
-	const EDACombatHitOutcome Outcome = Resolve(SourceASC, TargetASC, Hit, Dealt);
-	FDACombatFeedback::ServerSendHit(SourceASC, TargetASC, Hit, Outcome, Dealt.Damage, Dealt.bCritical);
-	return Outcome;
-}
-
 EDACombatHitOutcome FDACombatHits::Resolve(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FDACombatHit& Hit, FDealt& OutDealt)
 {
 	AActor* Target = TargetASC.GetAvatarActor();
@@ -200,7 +192,9 @@ void FDACombatHits::ServerTrainWeaponSkill(const AActor* Wielder, const AActor* 
 
 EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FDACombatHit& Hit)
 {
-	const EDACombatHitOutcome Outcome = ResolveHit(SourceASC, TargetASC, Hit);
+	FDealt Dealt;
+	const EDACombatHitOutcome Outcome = Resolve(SourceASC, TargetASC, Hit, Dealt);
+	FDACombatFeedback::ServerSendHit(SourceASC, TargetASC, Hit, Outcome, Dealt.Damage, Dealt.bCritical);
 	UDACombatCueComponent::ServerReportHit(TargetASC, Outcome, Hit);
 	return Outcome;
 }
