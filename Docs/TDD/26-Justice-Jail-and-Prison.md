@@ -1,0 +1,205 @@
+# Justice: Crimes, Jail and Prison
+
+[← Infamy and Bounties](09-Infamy-and-Bounties.md) | [TDD Overview](00-Overview.md)
+
+The law in DarkAge should feel like part of the world, not a timer. A thief and a killer are different people to a
+town, so the world remembers **what kind of crime** someone committed, locks them up in **jail** for lesser crimes or
+**prison** for serious ones, gives prisoners **plenty to do**, and lets prison open the door to the **underworld**.
+
+Raioix's rules for it (Dec 24):
+
+- A sentence is served **online only**. Logging out never serves time.
+- The world reacts to the **kind** of crime: being jailed for theft leads to different reactions, quests and character
+  arcs than being imprisoned for murder.
+- **Jail** is for lesser crimes, with short sentences and a little to do. **Prison** is for serious crimes, with longer
+  sentences and far more to do.
+- Prisoners should never be bored, and prison ties into the underworld.
+
+This page covers the whole design and marks what the first slice builds (**Built**) and what comes later (**Later**).
+Open questions are collected at the end.
+
+## Crime kinds
+
+| Kind | Severity | Infamy for one ordinary crime | Locked up in | Sentence x | Examples |
+| --- | --- | --- | --- | --- | --- |
+| Trespass | 1 | 5 | Jail | 0.75 | Through a shut gate, into a private house or field |
+| Theft | 3 | 15 | Jail | 1.0 | A stall, a house, a pocket, a player's pack |
+| Assault | 5 | 25 | Prison | 1.25 | Hurting someone who lived |
+| Murder | 8 | (kill rules) | Prison | 1.5 | Every player kill that earns infamy |
+| Unknown | 3 | 10 | Jail | 1.0 | Crimes from saves made before kinds were kept |
+
+**Built.** `EDACrimeKind` and `FDAJusticeRules::Crimes` (in `FDAInfamyRules::Justice`, so the same rules asset tunes all
+of the law). Kills keep the existing weaker-victim and zone infamy and are recorded as Murder. Other crimes use the
+kind's `BaseInfamy` times a magnitude (a fortune stolen counts as at most `MaxMagnitude` ordinary thefts), scaled by town
+(x1.5), market day (x2) and the season, exactly like kills.
+
+**Where crimes come from.** Systems that see a crime call `UDAInfamySubsystem::RecordCrime(Offender, Victim, Kind,
+Magnitude, Location, Witnessing)` on the server. Nothing a client sends becomes a crime. A crime in a town is always
+seen. Elsewhere the caller says whether anyone saw it; unseen crimes wait as pending crimes and need a report, exactly
+like unseen kills. The victim can be empty (an NPC or a shop).
+
+**Later.** Hook the sources: theft from player remains in safe zones (`DALootContainer`), from NPC stalls and homes, and
+from guild stores; trespass at gates that `IsLockedOutOf` shuts; assault from hostile hits that don't end in a kill. Add
+kinds as they come up (arson, poaching, smuggling, desertion), each new kind at the end of the enum.
+
+## What the law remembers
+
+Three records, all saved in the `DAInfamy` world section (version 4; versions 1 to 3 still load):
+
+1. **Per land, the worst crime still owed** (`FDAInfamyRecord::WorstCrimeByLand`). It sits beside the per-land infamy
+   shares from PR 68 and is forgotten when that land's share is paid off. It decides jail or prison and what the
+   sentence is for.
+2. **Pending crimes keep their kind**, so a theft reported later is still a theft. Old pending crimes load as murder,
+   because before this only kills were crimes.
+3. **The criminal history** (`FDACriminalHistory`, `FDAInfamyLedger::Histories`): crimes of each kind the law learned
+   of, sentences served by kind, jail and prison terms, time served and **underworld standing**. Unlike infamy it is
+   **never forgotten** when infamy reaches zero. A town remembers the thief it locked up.
+   `GetKnownFor` says what someone is known as: each kind weighs its severity, and a served sentence counts twice a known
+   crime, so one murder outweighs a couple of thefts but ten thefts still make you a thief.
+
+## Jail or prison
+
+Asking to be locked up gets whichever the crimes call for (`FDAInfamyLedger::ChooseConfinement`):
+
+- **Prison** when the worst crime owed in that land is at least `PrisonMinSeverity` (5, assault) or the infamy is at
+  least `PrisonMinInfamy` (300, many small crimes add up).
+- **Jail** otherwise.
+
+| | Jail | Prison |
+| --- | --- | --- |
+| Rate | 6 s a point (`JailSecondsPerInfamy`) | 18 s a point (`PrisonSecondsPerInfamy`) |
+| Crime multiplier | Yes | Yes |
+| Shortest | none | 30 min (`MinPrisonSeconds`) |
+| Longest | 4 h (`MaxSentenceSeconds`) | 12 h (`MaxPrisonSeconds`) |
+| Example: 60 infamy of theft | 6 min | (theft isn't prison) |
+| Example: 120 infamy of murder | (murder isn't jail) | 54 min |
+| Hindered instead | Allowed | Refused (`bAllowHinderedForPrisonCrimes` off) |
+
+Time counts only **online** and **in place**: the server serves sentences only for players who are connected, and only
+while they stand inside a town of the sentence's land. Logging out stops the clock. This was already true in PR 68 and is
+kept for prison.
+
+**Built.** `EDASentenceKind::Prison`, `ChooseConfinement`, the rates, floor and cap, `TooSeriousForHindered`, and the
+redemption quote now says where they would be locked up and for how long. `bEnablePrison` off goes back to jail only.
+
+**Later.** Prisons as places. Until prison sites are placed in the editor, prison counts in the same place as jail (a
+town of that land). Then: a prison site per faction (Hearthcrown fortress gaol, Barrow pit, Ashen Bell penitent cells),
+the prisoner moved there when the sentence starts, kept inside its walls, and their gear held by the keepers. Jail cells
+in each town with a lockup.
+
+## Things to do inside
+
+Activities are data (`FDASentenceActivity` in `FDAJusticeRules::Activities`), so designers add more without code. The
+client only asks to start or stop one (`UDAInfamyComponent::RequestSentenceActivity`). The server measures every second
+spent at it, online and in place, inside `ServeSentence`. Each activity can:
+
+- take **extra time off** per second (`ExtraSecondsPerSecond`); across the whole sentence activities can cut at most
+  `MaxActivityReductionShare` (half), so part of every sentence is always served in full;
+- earn **underworld standing** per hour (`UnderworldPerHour`), kept on the criminal history after release.
+
+| Activity | Jail | Prison | Time off | Underworld | Notes |
+| --- | --- | --- | --- | --- | --- |
+| Scrub the cells (`Jail_Chores`) | Yes | | +0.25 s/s | | Honest work, a little faster |
+| Dice with the drunks (`Jail_Dice`) | Yes | | | 0.5/h | A first taste |
+| Break stone in the quarry (`Prison_Quarry`) | | Yes | +0.5 s/s | | Hard labour, the fastest way out |
+| Work the prison workshop (`Prison_Workshop`) | | Yes | +0.25 s/s | 0.5/h | Later: real crafting with prison-only recipes |
+| Play cards for scrip (`Prison_Cards`) | | Yes | | 2/h | Later: a scrip economy and wagers |
+| Fight in the yard (`Prison_YardFights`) | | Yes | | 3/h | Later: real fights, standing, wagers |
+| Run goods past the guards (`Prison_Smuggling`) | | Yes | | 5/h | Later: risk of being caught (time added) |
+| Keep company with the right people (`Prison_Contacts`) | | Yes | | 4/h | Later: named contacts who give underworld quests |
+
+**Built.** The framework: activities as data, start and stop requests, server timing, the time-off cap, underworld
+standing, and the jail and prison lists above with placeholder numbers.
+
+**Later.**
+
+- **Crafting.** Prison-only recipes at a prison workbench (each with a station and a skill, as every recipe must have).
+  Items made inside stay inside unless smuggled out.
+- **Gambling.** Prison scrip as a currency that exists only inside; dice and cards against NPC prisoners and other
+  players. Scrip never turns into coin except through the underworld.
+- **Fights.** Unarmed yard fights against NPC prisoners and other players, ranked; winning raises standing, losing costs
+  scrip. No infamy for yard fights.
+- **Smuggling.** Moving goods for gangs; a guard check each run that can add time or put you in solitary.
+- **Gangs.** Two or three prison gangs per prison with their own standing. Joining one opens its jobs and closes the
+  rival's.
+- **Escape.** Long, risky multi-step jobs (a tool, a guard bribed, a night). Success sets the prisoner free with the rest
+  of the sentence still owed, a raised bounty and an escaped-prisoner tag; failure adds time.
+- **Visitors and letters.** Friends and guildmates can visit and pass small things in, at a risk.
+- **Solitary.** A punishment cell with nothing to do, for being caught smuggling or fighting a guard.
+
+## The world reacts
+
+Three server events carry the kind of crime to every system that cares:
+
+| Event | When | Carries |
+| --- | --- | --- |
+| `OnCrimeKnownNative` | A crime of any kind reaches the law (seen, reported or found out) | Offender, victim, kind, land, infamy, how the law heard |
+| `OnSentenceStartedNative` | A sentence starts | Jail, prison or hindered, and what for |
+| `OnSentenceEndedNative` | A sentence is served | The sentence and the history including it |
+
+Plus `UDAInfamySubsystem::GetKnownFor(Player)` and `GetCriminalHistory(Player)` for anything that asks later.
+
+**Built.** The events, `GetKnownFor` and the history. No listeners yet.
+
+**Later**, by system:
+
+- **NPC memory and rumour** (`FDANpcSocialSystem`): `OnSentenceStarted` puts a fact into the region's memory ("jailed
+  for theft", "sent to prison for murder"), so gossip spreads it and degrades it like any rumour: a thief jailed twice
+  may be retold as a killer. Needs an `Imprisoned` fact kind with the crime kind on it. `EDAFactKind` already has
+  Killed, Assaulted and Robbed for the crimes themselves.
+- **Greetings and prices** (`DANpcAttentionComponent`, shops): known thieves are watched in shops, may be refused or pay
+  more; known killers get fear or hatred, guards follow them; someone who served their time in jail is "the one who did
+  their time"; a released murderer is still a murderer.
+- **Faction standing:** a crime in a faction's land lowers standing with that faction by its severity; serving the
+  sentence there restores part of it, escaping lowers it further.
+- **Quests and arcs:** theft opens a path of restitution (pay back the victim, work for the merchant you robbed, or go
+  further into the thieves' world); murder opens the victim's family (vengeance, blood-price, forgiveness), and a
+  released prisoner who made contacts gets underworld work. Quests read `GetKnownFor`, the history counts and
+  underworld standing.
+- **Bounty hunters** treat escaped prisoners as fair game.
+
+## Prison and the underworld
+
+Underworld standing (built, it only grows for now) is the thread between prison and the criminal side of the world:
+
+1. Standing from prison activities opens **contacts**: named NPCs who remember you from inside.
+2. Contacts give **underworld jobs** after release: fencing stolen goods, smuggling, safehouses, forged papers that
+   lower lockout, and work for the gangs met in prison.
+3. The underworld has its own **economy**: fences buy what honest shops won't, scrip turns into coin there, and
+   smuggled prison goods sell outside.
+4. High standing could open **thieves' guild** membership, hideouts in towns and a place to lie low while wanted.
+
+## Server pieces (first slice)
+
+| Piece | Where | Job |
+| --- | --- | --- |
+| `EDACrimeKind`, `FDACrimeKindRules`, `FDASentenceActivity`, `FDAJusticeRules`, `FDACriminalHistory` | `Infamy/DAJusticeTypes.h` | Crime kinds, sentencing rules, activities, history |
+| `FDAInfamyRules::Justice` | `Infamy/DAInfamyTypes.h` | All justice tuning in the infamy rules asset |
+| `FDAInfamyRecord::WorstCrimeByLand` | `Infamy/DAInfamyTypes.h` | Worst crime behind each land's share |
+| `FDACrimeReport`, `ResolveCrime`, `ChooseConfinement`, `SetSentenceActivity`, `Histories` | `Infamy/DAInfamyLedger.h` | Pure rules |
+| `RecordCrime`, `SetSentenceActivity`, `GetKnownFor`, the three events | `Infamy/DAInfamySubsystem.h` | Server entry points |
+| `RequestSentenceActivity` | `Infamy/DAInfamyComponent.h` | Client request (intent only) |
+| `DAInfamy` section version 4 | `Persistence/DAInfamyPersistence.*` | Saves kinds, sentence details and histories |
+
+Tests: `DA.Gameplay.Justice` (rules, crime kinds, jail or prison, activities and the cap, known-for, saving and old
+saves).
+
+## Open design questions
+
+1. **Prison sites.** Where are the prisons, one per faction or shared? Until they exist, prison counts in a town of
+   that land like jail. Should a prisoner be moved there and kept inside automatically?
+2. **Gear in prison.** Do keepers hold a prisoner's gear and Tether slots, or only weapons? Is anything lost if they
+   escape?
+3. **Turning yourself in versus being caught.** Today a sentence is only ever chosen by the outlaw in town. Should
+   guards or bounty hunters be able to arrest someone and send them to jail or prison instead of killing them?
+4. **Assault as a crime.** Hostile hits are already tracked for self-defence. Should a fight the aggressor starts and
+   the defender survives count as assault, and from what damage?
+5. **How long is too long.** Prison caps at 12 hours of online time. Is that right for a murderer, and should repeat
+   offenders get more (the history knows)?
+6. **Can players be guards?** A faction job guarding a prison, catching smugglers and stopping escapes would give
+   prison a player side.
+7. **Underworld standing going down.** Should it decay, drop when you inform on someone, or only ever grow?
+8. **Logging out in prison.** Time stops. Should a prisoner who logs out reappear in their cell, and should repeated
+   logouts mid-sentence add anything?
+
+[← Infamy and Bounties](09-Infamy-and-Bounties.md) | [TDD Overview](00-Overview.md)

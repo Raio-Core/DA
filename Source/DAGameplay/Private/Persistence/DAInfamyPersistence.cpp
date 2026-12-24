@@ -185,6 +185,81 @@ void DAInfamyPersistence::WriteAsVersion(const FDAInfamyLedger& Ledger, const FD
 		W.WriteFloat(Sentence.SecondsLeft);
 	}
 
+	// ---- Justice (version 4): kinds of crime, sentence details and criminal histories ----
+	if (Version < 4)
+	{
+		OutData = W.GetBuffer();
+		return;
+	}
+	// Worst crime per land, for records that have any (same key order as the records).
+	TArray<FDAPlayerKey> KindKeys;
+	for (const FDAPlayerKey& Key : Keys)
+	{
+		if (Ledger.Records[Key].WorstCrimeByLand.Num() > 0)
+		{
+			KindKeys.Add(Key);
+		}
+	}
+	W.WriteU32(KindKeys.Num());
+	for (const FDAPlayerKey& Key : KindKeys)
+	{
+		const FDAInfamyRecord& Record = Ledger.Records[Key];
+		TArray<FName> KindLands;
+		Record.WorstCrimeByLand.GetKeys(KindLands);
+		KindLands.Sort([](const FName& A, const FName& B) { return A.ToString() < B.ToString(); });
+		W.WriteString(Key.Id);
+		W.WriteU32(KindLands.Num());
+		for (const FName& Land : KindLands)
+		{
+			W.WriteString(Land.IsNone() ? FString() : Land.ToString());
+			W.WriteU8(static_cast<uint8>(Record.WorstCrimeByLand[Land]));
+		}
+	}
+	// One kind per pending crime, in the same order as above.
+	W.WriteU32(Ledger.PendingCrimes.Num());
+	for (const FDAPendingCrime& Crime : Ledger.PendingCrimes)
+	{
+		W.WriteU8(static_cast<uint8>(Crime.Kind));
+	}
+	// Sentence details, in the same order as the sentences above.
+	W.WriteU32(Ledger.Sentences.Num());
+	for (const FDASentence& Sentence : Ledger.Sentences)
+	{
+		W.WriteU8(static_cast<uint8>(Sentence.Crime));
+		W.WriteFloat(Sentence.OriginalSeconds);
+		W.WriteFloat(Sentence.SecondsCutByActivities);
+		W.WriteString(Sentence.ActivityId.IsNone() ? FString() : Sentence.ActivityId.ToString());
+		W.WriteFloat(Sentence.UnderworldEarned);
+	}
+	// Criminal histories, sorted by key; each count list sorted by kind.
+	TArray<FDAPlayerKey> HistoryKeys;
+	Ledger.Histories.GetKeys(HistoryKeys);
+	HistoryKeys.Sort([](const FDAPlayerKey& A, const FDAPlayerKey& B) { return A.Id < B.Id; });
+	auto WriteCounts = [&W](const TMap<EDACrimeKind, int32>& Counts)
+	{
+		TArray<EDACrimeKind> Kinds;
+		Counts.GetKeys(Kinds);
+		Kinds.Sort([](EDACrimeKind A, EDACrimeKind B) { return static_cast<uint8>(A) < static_cast<uint8>(B); });
+		W.WriteU32(Kinds.Num());
+		for (EDACrimeKind Kind : Kinds)
+		{
+			W.WriteU8(static_cast<uint8>(Kind));
+			W.WriteI32(Counts[Kind]);
+		}
+	};
+	W.WriteU32(HistoryKeys.Num());
+	for (const FDAPlayerKey& Key : HistoryKeys)
+	{
+		const FDACriminalHistory& History = Ledger.Histories[Key];
+		W.WriteString(Key.Id);
+		WriteCounts(History.CrimesKnown);
+		WriteCounts(History.SentencesServed);
+		W.WriteI32(History.JailTerms);
+		W.WriteI32(History.PrisonTerms);
+		W.WriteFloat(History.SecondsServed);
+		W.WriteFloat(History.UnderworldStanding);
+	}
+
 	OutData = W.GetBuffer();
 }
 
@@ -429,7 +504,8 @@ bool DAInfamyPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, d
 			{
 				return Fail(OutError, TEXT("pending crime id is invalid, duplicated or not below NextCrimeId"));
 			}
-			if (!Crime.Killer.IsValid() || !Crime.Victim.IsValid() || Crime.Killer == Crime.Victim || !FMath::IsFinite(Crime.Infamy)
+			// Crimes against an NPC or a shop (version 4) have no player victim.
+			if (!Crime.Killer.IsValid() || Crime.Killer == Crime.Victim || !FMath::IsFinite(Crime.Infamy)
 				|| Crime.Infamy < 0.f || Crime.WitnessFactId < 0 || Crime.KillerPersonId < 0)
 			{
 				return Fail(OutError, TEXT("pending crime has a bad killer, victim, infamy or handle"));
@@ -473,7 +549,7 @@ bool DAInfamyPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, d
 			{
 				return Fail(OutError, TEXT("sentence is damaged"));
 			}
-			if (!Sentence.Player.IsValid() || Ledger.FindSentence(Sentence.Player) || Kind > static_cast<uint8>(EDASentenceKind::Hindered)
+			if (!Sentence.Player.IsValid() || Ledger.FindSentence(Sentence.Player) || Kind > static_cast<uint8>(EDASentenceKind::Prison)
 				|| !FMath::IsFinite(Sentence.InfamyToClear) || Sentence.InfamyToClear < 0.f || !FMath::IsFinite(Sentence.SecondsLeft)
 				|| Sentence.SecondsLeft < 0.f)
 			{
@@ -481,7 +557,131 @@ bool DAInfamyPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, d
 			}
 			Sentence.Land = Land.IsEmpty() ? NAME_None : FName(*Land);
 			Sentence.Kind = static_cast<EDASentenceKind>(Kind);
+			// Before version 4 the full time wasn't kept: the time left is the best stand-in for the activity cap.
+			Sentence.OriginalSeconds = Sentence.SecondsLeft;
 			Ledger.Sentences.Add(Sentence);
+		}
+	}
+
+	// ---- Justice (version 4) ----
+	if (SavedVersion >= 4)
+	{
+		const uint8 MaxKind = static_cast<uint8>(EDACrimeKind::Murder);
+		int32 KindRecordCount = 0;
+		if (!R.ReadCount(KindRecordCount, 4 + 4) || KindRecordCount > MaxEntries)
+		{
+			return Fail(OutError, TEXT("crime kind list is damaged"));
+		}
+		for (int32 i = 0; i < KindRecordCount; ++i)
+		{
+			FDAPlayerKey Key;
+			int32 LandCount = 0;
+			if (!ReadKey(R, Key) || !R.ReadCount(LandCount, 4 + 1))
+			{
+				return Fail(OutError, TEXT("crime kind entry is damaged"));
+			}
+			FDAInfamyRecord* Record = Ledger.Records.Find(Key);
+			if (!Record)
+			{
+				return Fail(OutError, TEXT("crime kinds name a player with no infamy record"));
+			}
+			for (int32 l = 0; l < LandCount; ++l)
+			{
+				FString Land;
+				uint8 Kind = 0;
+				if (!R.ReadString(Land) || !R.ReadU8(Kind) || Kind > MaxKind)
+				{
+					return Fail(OutError, TEXT("crime kind entry has a bad land or kind"));
+				}
+				const FName LandName = Land.IsEmpty() ? NAME_None : FName(*Land);
+				if (Record->WorstCrimeByLand.Contains(LandName))
+				{
+					return Fail(OutError, TEXT("crime kind entry names a land twice"));
+				}
+				Record->WorstCrimeByLand.Add(LandName, static_cast<EDACrimeKind>(Kind));
+			}
+			Record->PruneCrimeKinds();
+		}
+
+		int32 PendingKindCount = 0;
+		if (!R.ReadCount(PendingKindCount, 1) || PendingKindCount != Ledger.PendingCrimes.Num())
+		{
+			return Fail(OutError, TEXT("pending crime kinds don't match the pending crimes"));
+		}
+		for (FDAPendingCrime& Crime : Ledger.PendingCrimes)
+		{
+			uint8 Kind = 0;
+			if (!R.ReadU8(Kind) || Kind > MaxKind)
+			{
+				return Fail(OutError, TEXT("pending crime has a bad kind"));
+			}
+			Crime.Kind = static_cast<EDACrimeKind>(Kind);
+		}
+
+		int32 SentenceDetailCount = 0;
+		if (!R.ReadCount(SentenceDetailCount, 1 + 4 + 4 + 4 + 4) || SentenceDetailCount != Ledger.Sentences.Num())
+		{
+			return Fail(OutError, TEXT("sentence details don't match the sentences"));
+		}
+		for (FDASentence& Sentence : Ledger.Sentences)
+		{
+			uint8 Kind = 0;
+			FString Activity;
+			if (!R.ReadU8(Kind) || !R.ReadFloat(Sentence.OriginalSeconds) || !R.ReadFloat(Sentence.SecondsCutByActivities) || !R.ReadString(Activity)
+				|| !R.ReadFloat(Sentence.UnderworldEarned))
+			{
+				return Fail(OutError, TEXT("sentence details are damaged"));
+			}
+			if (Kind > MaxKind || !FMath::IsFinite(Sentence.OriginalSeconds) || Sentence.OriginalSeconds < 0.f
+				|| !FMath::IsFinite(Sentence.SecondsCutByActivities) || Sentence.SecondsCutByActivities < 0.f
+				|| !FMath::IsFinite(Sentence.UnderworldEarned) || Sentence.UnderworldEarned < 0.f)
+			{
+				return Fail(OutError, TEXT("sentence details have a bad kind or number"));
+			}
+			Sentence.Crime = static_cast<EDACrimeKind>(Kind);
+			Sentence.ActivityId = Activity.IsEmpty() ? NAME_None : FName(*Activity);
+		}
+
+		auto ReadCounts = [&R, MaxKind](TMap<EDACrimeKind, int32>& OutCounts)
+		{
+			int32 KindCount = 0;
+			if (!R.ReadCount(KindCount, 1 + 4) || KindCount > MaxKind + 1)
+			{
+				return false;
+			}
+			for (int32 k = 0; k < KindCount; ++k)
+			{
+				uint8 Kind = 0;
+				int32 Count = 0;
+				if (!R.ReadU8(Kind) || !R.ReadI32(Count) || Kind > MaxKind || Count < 0 || OutCounts.Contains(static_cast<EDACrimeKind>(Kind)))
+				{
+					return false;
+				}
+				OutCounts.Add(static_cast<EDACrimeKind>(Kind), Count);
+			}
+			return true;
+		};
+		int32 HistoryCount = 0;
+		if (!R.ReadCount(HistoryCount, 4 + 4 + 4 + 4 + 4 + 4 + 4) || HistoryCount > MaxEntries)
+		{
+			return Fail(OutError, TEXT("criminal history list is damaged"));
+		}
+		for (int32 i = 0; i < HistoryCount; ++i)
+		{
+			FDAPlayerKey Key;
+			FDACriminalHistory History;
+			if (!ReadKey(R, Key) || !Key.IsValid() || Ledger.Histories.Contains(Key) || !ReadCounts(History.CrimesKnown)
+				|| !ReadCounts(History.SentencesServed) || !R.ReadI32(History.JailTerms) || !R.ReadI32(History.PrisonTerms)
+				|| !R.ReadFloat(History.SecondsServed) || !R.ReadFloat(History.UnderworldStanding))
+			{
+				return Fail(OutError, TEXT("criminal history is damaged or duplicated"));
+			}
+			if (History.JailTerms < 0 || History.PrisonTerms < 0 || !FMath::IsFinite(History.SecondsServed) || History.SecondsServed < 0.f
+				|| !FMath::IsFinite(History.UnderworldStanding) || History.UnderworldStanding < 0.f)
+			{
+				return Fail(OutError, TEXT("criminal history has a bad number"));
+			}
+			Ledger.Histories.Add(Key, History);
 		}
 	}
 

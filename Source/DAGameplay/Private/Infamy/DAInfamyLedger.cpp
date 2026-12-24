@@ -249,32 +249,82 @@ FDAKillResolution FDAInfamyLedger::ResolveKill(const FDAKillReport& Report, cons
 	const bool bUnseen = Rules.bRequireWitnesses && Report.Witnessing == EDAKillWitnessing::Unwitnessed && !Report.Law.bInTown;
 	if (bUnseen)
 	{
-		const int32 MaxPending = FMath::Max(1, Rules.MaxPendingCrimes);
-		if (PendingCrimes.Num() >= MaxPending)
-		{
-			PendingCrimes.RemoveAt(0, PendingCrimes.Num() - MaxPending + 1);
-		}
-		FDAPendingCrime& Crime = PendingCrimes.AddDefaulted_GetRef();
-		Crime.CrimeId = NextCrimeId++;
-		Crime.Killer = Report.Killer;
-		Crime.Victim = Report.Victim;
-		Crime.Infamy = Gain;
-		Crime.Law = Report.Law;
-		Crime.CommittedAt = Report.Time;
-		Crime.ExpiresAt = Rules.UnreportedCrimeExpirySeconds > 0.f ? Report.Time + Rules.UnreportedCrimeExpirySeconds : 0.0;
-		Crime.WitnessFactId = Report.WitnessFactId;
-		Crime.KillerPersonId = Report.KillerPersonId;
-		Result.PendingCrimeId = Crime.CrimeId;
+		Result.PendingCrimeId = AddPendingCrime(Report.Killer, Report.Victim, EDACrimeKind::Murder, Gain, Report.Law, Report.Time,
+			Report.WitnessFactId, Report.KillerPersonId, Rules);
 		Result.PendingInfamy = Gain;
 		return Result;
 	}
 
-	Result.InfamyGained = ApplyInfamyGain(Report.Killer, Report.Victim, Report.Law.Jurisdiction, Gain, Report.Time, Rules, Season, Result.KillerTierAfter,
-		Result.PostedOrRaisedBountyId);
+	Result.InfamyGained = ApplyInfamyGain(Report.Killer, Report.Victim, Report.Law.Jurisdiction, EDACrimeKind::Murder, Gain, Report.Time, Rules, Season,
+		Result.KillerTierAfter, Result.PostedOrRaisedBountyId);
 	return Result;
 }
 
-float FDAInfamyLedger::ApplyInfamyGain(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, FName Land, float Gain, double Now,
+int64 FDAInfamyLedger::AddPendingCrime(const FDAPlayerKey& Offender, const FDAPlayerKey& Victim, EDACrimeKind Kind, float Infamy,
+	const FDALawContext& Law, double Now, int64 WitnessFactId, int64 OffenderPersonId, const FDAInfamyRules& Rules)
+{
+	const int32 MaxPending = FMath::Max(1, Rules.MaxPendingCrimes);
+	if (PendingCrimes.Num() >= MaxPending)
+	{
+		PendingCrimes.RemoveAt(0, PendingCrimes.Num() - MaxPending + 1);
+	}
+	FDAPendingCrime& Crime = PendingCrimes.AddDefaulted_GetRef();
+	Crime.CrimeId = NextCrimeId++;
+	Crime.Killer = Offender;
+	Crime.Victim = Victim;
+	Crime.Infamy = Infamy;
+	Crime.Law = Law;
+	Crime.CommittedAt = Now;
+	Crime.ExpiresAt = Rules.UnreportedCrimeExpirySeconds > 0.f ? Now + Rules.UnreportedCrimeExpirySeconds : 0.0;
+	Crime.WitnessFactId = WitnessFactId;
+	Crime.KillerPersonId = OffenderPersonId;
+	Crime.Kind = Kind;
+	return Crime.CrimeId;
+}
+
+float FDAInfamyLedger::ComputeCrimeInfamy(const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season, const FDACrimeReport& Report)
+{
+	const FDACrimeKindRules CrimeRules = Rules.Justice.GetCrimeRules(Report.Kind);
+	const float Magnitude = FMath::Min(DAInfamyLedgerPrivate::SafeNonNegative(Report.Magnitude), DAInfamyLedgerPrivate::SafeNonNegative(CrimeRules.MaxMagnitude));
+	float LawMultiplier = 1.f;
+	if (Report.Law.bInTown)
+	{
+		LawMultiplier = DAInfamyLedgerPrivate::SafeNonNegative(Report.Law.bMarketDay ? Rules.MarketDayInfamyMultiplier : Rules.TownInfamyMultiplier);
+	}
+	return DAInfamyLedgerPrivate::SafeNonNegative(DAInfamyLedgerPrivate::SafeNonNegative(CrimeRules.BaseInfamy) * Magnitude
+		* DAInfamyLedgerPrivate::SafeNonNegative(Season.InfamyGainMultiplier) * LawMultiplier);
+}
+
+FDACrimeResolution FDAInfamyLedger::ResolveCrime(const FDACrimeReport& Report, const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season,
+	const FDAPlayerAssociationQuery& Association)
+{
+	FDACrimeResolution Result;
+	Result.OffenderTierBefore = GetTier(Report.Offender, Rules);
+	Result.OffenderTierAfter = Result.OffenderTierBefore;
+	if (!Report.Offender.IsValid() || Report.Offender == Report.Victim
+		|| (Report.Victim.IsValid() && AreAssociated(Association, Report.Offender, Report.Victim)))
+	{
+		return Result;
+	}
+	const float Gain = ComputeCrimeInfamy(Rules, Season, Report);
+	if (Gain <= 0.f)
+	{
+		return Result;
+	}
+	const bool bUnseen = Rules.bRequireWitnesses && Report.Witnessing == EDAKillWitnessing::Unwitnessed && !Report.Law.bInTown;
+	if (bUnseen)
+	{
+		Result.PendingCrimeId = AddPendingCrime(Report.Offender, Report.Victim, Report.Kind, Gain, Report.Law, Report.Time, Report.WitnessFactId,
+			Report.OffenderPersonId, Rules);
+		Result.PendingInfamy = Gain;
+		return Result;
+	}
+	Result.InfamyGained = ApplyInfamyGain(Report.Offender, Report.Victim, Report.Law.Jurisdiction, Report.Kind, Gain, Report.Time, Rules, Season,
+		Result.OffenderTierAfter, Result.PostedOrRaisedBountyId);
+	return Result;
+}
+
+float FDAInfamyLedger::ApplyInfamyGain(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, FName Land, EDACrimeKind Kind, float Gain, double Now,
 	const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season, EDAInfamyTier& OutTierAfter, int64& OutBountyId)
 {
 	OutBountyId = 0;
@@ -287,12 +337,18 @@ float FDAInfamyLedger::ApplyInfamyGain(const FDAPlayerKey& Killer, const FDAPlay
 	const float Before = KillerRecord.Infamy;
 	KillerRecord.Infamy = FMath::Min(FMath::Max(1.f, Rules.MaxInfamy), Before + Gain);
 	KillerRecord.SecondsUntilDecay = FMath::Max(0.f, Rules.DecayDelaySeconds);
-	KillerRecord.NoteVictim(Victim);
-	// Remember whose land it was, so only that faction can settle it.
+	if (Victim.IsValid())
+	{
+		KillerRecord.NoteVictim(Victim);
+	}
+	// Remember whose land it was, so only that faction can settle it, and what kind of crime, so the sentence fits it.
 	if (KillerRecord.Infamy > Before)
 	{
 		KillerRecord.InfamyByLand.FindOrAdd(Land) += KillerRecord.Infamy - Before;
+		KillerRecord.NoteCrimeInLand(Land, Kind, Rules.Justice);
 	}
+	// The law now knows of it: it goes on the history for good.
+	Histories.FindOrAdd(Killer).CrimesKnown.FindOrAdd(Kind) += 1;
 	OutTierAfter = Rules.GetTierFor(KillerRecord.Infamy);
 
 	// Automatic bounty when the killer climbed past the tier their last one was posted for.
@@ -372,12 +428,13 @@ bool FDAInfamyLedger::ReportCrime(int64 CrimeId, EDACrimeReportSource Source, do
 	OutResult.Killer = Crime.Killer;
 	OutResult.Victim = Crime.Victim;
 	OutResult.Source = Source;
+	OutResult.Kind = Crime.Kind;
 	OutResult.Law = Crime.Law;
 	OutResult.KillerTierBefore = GetTier(Crime.Killer, Rules);
 	OutResult.KillerTierAfter = OutResult.KillerTierBefore;
 	const float Gain = DAInfamyLedgerPrivate::SafeNonNegative(Crime.Infamy) * GetReportShare(Rules, Source);
-	OutResult.InfamyGained = ApplyInfamyGain(Crime.Killer, Crime.Victim, Crime.Law.Jurisdiction, Gain, Now, Rules, Season, OutResult.KillerTierAfter,
-		OutResult.PostedOrRaisedBountyId);
+	OutResult.InfamyGained = ApplyInfamyGain(Crime.Killer, Crime.Victim, Crime.Law.Jurisdiction, Crime.Kind, Gain, Now, Rules, Season,
+		OutResult.KillerTierAfter, OutResult.PostedOrRaisedBountyId);
 	return true;
 }
 
@@ -490,6 +547,7 @@ float FDAInfamyLedger::ReduceInfamyInLand(const FDAPlayerKey& Player, FName Land
 	{
 		Record->InfamyByLand.Reset();
 	}
+	Record->PruneCrimeKinds();
 	SettleAfterReduction(Player, Rules);
 	return Removed;
 }
@@ -502,15 +560,45 @@ float FDAInfamyLedger::GetInfamyInLand(const FDAPlayerKey& Player, FName Land) c
 
 // ---- Redemption ----
 
-float FDAInfamyLedger::GetSentenceSeconds(const FDAInfamyRules& Rules, EDASentenceKind Kind, float Infamy)
+float FDAInfamyLedger::GetSentenceSeconds(const FDAInfamyRules& Rules, EDASentenceKind Kind, float Infamy, EDACrimeKind Crime)
 {
 	if (!FMath::IsFinite(Infamy) || Infamy <= 0.f)
 	{
 		return 0.f;
 	}
-	const float PerPoint = DAInfamyLedgerPrivate::SafeNonNegative(Kind == EDASentenceKind::Jail ? Rules.JailSecondsPerInfamy : Rules.HinderedSecondsPerInfamy);
-	const float Seconds = Infamy * PerPoint;
-	return Rules.MaxSentenceSeconds > 0.f ? FMath::Min(Seconds, Rules.MaxSentenceSeconds) : Seconds;
+	using DAInfamyLedgerPrivate::SafeNonNegative;
+	if (Kind == EDASentenceKind::Hindered)
+	{
+		const float HinderedTime = Infamy * SafeNonNegative(Rules.HinderedSecondsPerInfamy);
+		return Rules.MaxSentenceSeconds > 0.f ? FMath::Min(HinderedTime, Rules.MaxSentenceSeconds) : HinderedTime;
+	}
+	const float Multiplier = SafeNonNegative(Rules.Justice.GetCrimeRules(Crime).SentenceMultiplier);
+	if (Kind == EDASentenceKind::Prison)
+	{
+		const float PrisonTime = FMath::Max(Infamy * SafeNonNegative(Rules.Justice.PrisonSecondsPerInfamy) * Multiplier,
+			SafeNonNegative(Rules.Justice.MinPrisonSeconds));
+		return Rules.Justice.MaxPrisonSeconds > 0.f ? FMath::Min(PrisonTime, Rules.Justice.MaxPrisonSeconds) : PrisonTime;
+	}
+	const float JailTime = Infamy * SafeNonNegative(Rules.JailSecondsPerInfamy) * Multiplier;
+	return Rules.MaxSentenceSeconds > 0.f ? FMath::Min(JailTime, Rules.MaxSentenceSeconds) : JailTime;
+}
+
+EDASentenceKind FDAInfamyLedger::ChooseConfinement(const FDAInfamyRules& Rules, EDACrimeKind Worst, float Infamy)
+{
+	const FDAJusticeRules& Justice = Rules.Justice;
+	if (!Justice.bEnablePrison)
+	{
+		return EDASentenceKind::Jail;
+	}
+	const bool bSerious = Justice.GetSeverity(Worst) >= Justice.PrisonMinSeverity;
+	const bool bTooMuch = Justice.PrisonMinInfamy > 0.f && FMath::IsFinite(Infamy) && Infamy >= Justice.PrisonMinInfamy;
+	return (bSerious || bTooMuch) ? EDASentenceKind::Prison : EDASentenceKind::Jail;
+}
+
+EDACrimeKind FDAInfamyLedger::GetWorstCrimeInLand(const FDAPlayerKey& Player, FName Land) const
+{
+	const FDAInfamyRecord* Record = Records.Find(Player);
+	return Record ? Record->GetWorstCrimeInLand(Land) : EDACrimeKind::Unknown;
 }
 
 const FDASentence* FDAInfamyLedger::FindSentence(const FDAPlayerKey& Player) const
@@ -535,17 +623,61 @@ EDARedemptionResult FDAInfamyLedger::StartSentence(const FDAPlayerKey& Player, F
 	{
 		return EDARedemptionResult::NothingToSettle;
 	}
+	const EDACrimeKind Worst = GetWorstCrimeInLand(Player, Land);
+	const EDASentenceKind LockedUp = ChooseConfinement(Rules, Worst, Owed);
+	EDASentenceKind Chosen = Kind;
+	if (Kind == EDASentenceKind::Jail || Kind == EDASentenceKind::Prison)
+	{
+		// The crimes decide where they are locked up, not the asking.
+		Chosen = LockedUp;
+	}
+	else if (LockedUp == EDASentenceKind::Prison && !Rules.Justice.bAllowHinderedForPrisonCrimes)
+	{
+		return EDARedemptionResult::TooSeriousForHindered;
+	}
 	FDASentence& Sentence = Sentences.AddDefaulted_GetRef();
 	Sentence.Player = Player;
 	Sentence.Land = Land;
-	Sentence.Kind = Kind;
+	Sentence.Kind = Chosen;
+	Sentence.Crime = Worst;
 	Sentence.InfamyToClear = Owed;
-	Sentence.SecondsLeft = GetSentenceSeconds(Rules, Kind, Owed);
+	Sentence.SecondsLeft = GetSentenceSeconds(Rules, Chosen, Owed, Worst);
+	Sentence.OriginalSeconds = Sentence.SecondsLeft;
 	OutSeconds = Sentence.SecondsLeft;
 	return EDARedemptionResult::Success;
 }
 
-float FDAInfamyLedger::ServeSentence(const FDAPlayerKey& Player, float Seconds, bool bInPlace, const FDAInfamyRules& Rules, bool* OutEnded)
+EDASentenceActivityResult FDAInfamyLedger::SetSentenceActivity(const FDAPlayerKey& Player, FName ActivityId, const FDAInfamyRules& Rules)
+{
+	if (!Player.IsValid())
+	{
+		return EDASentenceActivityResult::NoAuthority;
+	}
+	FDASentence* Sentence = Sentences.FindByPredicate([&Player](const FDASentence& Each) { return Each.Player == Player; });
+	if (!Sentence || !Sentence->IsLockedUp())
+	{
+		return EDASentenceActivityResult::NotServing;
+	}
+	if (ActivityId.IsNone())
+	{
+		Sentence->ActivityId = NAME_None;
+		return EDASentenceActivityResult::Success;
+	}
+	const FDASentenceActivity* Activity = Rules.Justice.FindActivity(ActivityId);
+	if (!Activity)
+	{
+		return EDASentenceActivityResult::UnknownActivity;
+	}
+	if (!Activity->IsAllowedIn(Sentence->Kind == EDASentenceKind::Prison))
+	{
+		return EDASentenceActivityResult::NotAllowedHere;
+	}
+	Sentence->ActivityId = ActivityId;
+	return EDASentenceActivityResult::Success;
+}
+
+float FDAInfamyLedger::ServeSentence(const FDAPlayerKey& Player, float Seconds, bool bInPlace, const FDAInfamyRules& Rules, bool* OutEnded,
+	FDASentence* OutServed)
 {
 	if (OutEnded)
 	{
@@ -559,7 +691,21 @@ float FDAInfamyLedger::ServeSentence(const FDAPlayerKey& Player, float Seconds, 
 	FDASentence& Sentence = Sentences[Index];
 	if (Sentence.Kind == EDASentenceKind::Hindered || bInPlace)
 	{
-		Sentence.SecondsLeft = FMath::Max(0.f, Sentence.SecondsLeft - Seconds);
+		float Taken = Seconds;
+		const FDASentenceActivity* Activity = Sentence.IsLockedUp() ? Rules.Justice.FindActivity(Sentence.ActivityId) : nullptr;
+		if (Activity && Activity->IsAllowedIn(Sentence.Kind == EDASentenceKind::Prison))
+		{
+			// Activities take extra time off, but never more than the cap over the whole sentence.
+			const float CapSeconds = FMath::Max(0.f, Sentence.OriginalSeconds) * FMath::Clamp(Rules.Justice.MaxActivityReductionShare, 0.f, 1.f);
+			const float RoomLeft = FMath::Max(0.f, CapSeconds - Sentence.SecondsCutByActivities);
+			const float Extra = FMath::Min(Seconds * DAInfamyLedgerPrivate::SafeNonNegative(Activity->ExtraSecondsPerSecond), RoomLeft);
+			Sentence.SecondsCutByActivities += Extra;
+			Taken += Extra;
+			// Only the time actually served at it earns standing, not what the cut skipped.
+			const float SecondsAtIt = FMath::Min(Seconds, Sentence.SecondsLeft);
+			Sentence.UnderworldEarned += DAInfamyLedgerPrivate::SafeNonNegative(Activity->UnderworldPerHour) * SecondsAtIt / 3600.f;
+		}
+		Sentence.SecondsLeft = FMath::Max(0.f, Sentence.SecondsLeft - Taken);
 	}
 	if (Sentence.SecondsLeft > 0.f)
 	{
@@ -570,6 +716,25 @@ float FDAInfamyLedger::ServeSentence(const FDAPlayerKey& Player, float Seconds, 
 	if (OutEnded)
 	{
 		*OutEnded = true;
+	}
+	if (OutServed)
+	{
+		*OutServed = Served;
+	}
+	if (Served.IsLockedUp())
+	{
+		FDACriminalHistory& History = Histories.FindOrAdd(Served.Player);
+		History.SentencesServed.FindOrAdd(Served.Crime) += 1;
+		if (Served.Kind == EDASentenceKind::Prison)
+		{
+			++History.PrisonTerms;
+		}
+		else
+		{
+			++History.JailTerms;
+		}
+		History.SecondsServed += FMath::Max(0.f, Served.OriginalSeconds - Served.SecondsCutByActivities);
+		History.UnderworldStanding += FMath::Max(0.f, Served.UnderworldEarned);
 	}
 	return ReduceInfamyInLand(Served.Player, Served.Land, Served.InfamyToClear, Rules);
 }

@@ -82,6 +82,41 @@ struct DAGAMEPLAY_API FDAPendingCrime
 	/** Opaque handles from the witness source; 0 when it has none. */
 	int64 WitnessFactId = 0;
 	int64 KillerPersonId = 0;
+	/** What kind of crime it was. Kills are Murder; saves from before kinds were kept read as Murder too (only kills were crimes). */
+	EDACrimeKind Kind = EDACrimeKind::Murder;
+};
+
+/**
+ * A crime that isn't a kill (a theft, an assault, trespass), as the server saw it. Systems that detect crimes (loot,
+ * stalls, gates, NPC homes) build it on the server; nothing a client sends becomes one. Offender is "Killer" in the
+ * pending-crime and report types, which predate other crimes.
+ */
+struct DAGAMEPLAY_API FDACrimeReport
+{
+	FDAPlayerKey Offender;
+	/** The player wronged; empty when it was an NPC or no one in particular (a shop, a shut gate). */
+	FDAPlayerKey Victim;
+	EDACrimeKind Kind = EDACrimeKind::Theft;
+	/** How big: 1 is ordinary (a purse, a punch). Capped by the kind's MaxMagnitude. */
+	float Magnitude = 1.f;
+	FDALawContext Law;
+	EDAKillWitnessing Witnessing = EDAKillWitnessing::NotChecked;
+	/** Server clock seconds. */
+	double Time = 0.0;
+	int64 WitnessFactId = 0;
+	int64 OffenderPersonId = 0;
+};
+
+/** What one non-kill crime changed. */
+struct DAGAMEPLAY_API FDACrimeResolution
+{
+	float InfamyGained = 0.f;
+	EDAInfamyTier OffenderTierBefore = EDAInfamyTier::Clean;
+	EDAInfamyTier OffenderTierAfter = EDAInfamyTier::Clean;
+	int64 PostedOrRaisedBountyId = 0;
+	/** When nobody saw it: the pending crime holding its infamy (InfamyGained is 0 then). 0 otherwise. */
+	int64 PendingCrimeId = 0;
+	float PendingInfamy = 0.f;
 };
 
 /** A sentence being served: when its time is up, InfamyToClear of the infamy earned in Land is cleared. */
@@ -93,8 +128,20 @@ struct DAGAMEPLAY_API FDASentence
 	EDASentenceKind Kind = EDASentenceKind::Jail;
 	/** The land's share of infamy when the sentence began. Crimes after that are not covered. */
 	float InfamyToClear = 0.f;
-	/** Seconds still to serve (online, and in place for jail). */
+	/** Seconds still to serve (online, and in place for jail and prison). */
 	float SecondsLeft = 0.f;
+	/** What it is for: the worst crime behind the infamy it clears. Unknown for sentences from older saves. */
+	EDACrimeKind Crime = EDACrimeKind::Unknown;
+	/** The full time it was given, for the activity cap and the history. */
+	float OriginalSeconds = 0.f;
+	/** Seconds taken off by activities so far (never more than MaxActivityReductionShare of OriginalSeconds). */
+	float SecondsCutByActivities = 0.f;
+	/** What the prisoner is doing now (an FDASentenceActivity ID); None = sitting it out. */
+	FName ActivityId;
+	/** Underworld standing earned during this sentence; added to the history when it is served. */
+	float UnderworldEarned = 0.f;
+
+	bool IsLockedUp() const { return Kind == EDASentenceKind::Jail || Kind == EDASentenceKind::Prison; }
 };
 
 /** What reporting one pending crime changed. */
@@ -104,6 +151,8 @@ struct DAGAMEPLAY_API FDACrimeReportResult
 	FDAPlayerKey Killer;
 	FDAPlayerKey Victim;
 	EDACrimeReportSource Source = EDACrimeReportSource::Witnessed;
+	/** What kind of crime was reported, and where it happened. */
+	EDACrimeKind Kind = EDACrimeKind::Murder;
 	/** Whose land it happened on. */
 	FDALawContext Law;
 	float InfamyGained = 0.f;
@@ -203,6 +252,9 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	TArray<FDASentence> Sentences;
 	/** Kills nobody has reported yet, oldest first. */
 	TArray<FDAPendingCrime> PendingCrimes;
+
+	/** What the law remembers of each player's crimes, kept after their infamy is gone (NPC reactions, quests, arcs). */
+	TMap<FDAPlayerKey, FDACriminalHistory> Histories;
 	int64 NextCrimeId = 1;
 
 	// ---- Pure rules ----
@@ -265,8 +317,24 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	/** Pending crimes against Victim that Finder's finding the remains would report: not Victim, not the killer or their side. */
 	TArray<int64> FindCrimesDiscoverableBy(const FDAPlayerKey& Finder, const FDAPlayerKey& Victim, const FDAPlayerAssociationQuery& Association) const;
 
-	/** Seconds a sentence of Kind lasts for Infamy points (capped by MaxSentenceSeconds). */
-	static float GetSentenceSeconds(const FDAInfamyRules& Rules, EDASentenceKind Kind, float Infamy);
+	/**
+	 * Seconds a sentence of Kind lasts for Infamy points, for crimes no worse than Crime: jail and hindered are capped by
+	 * MaxSentenceSeconds; prison uses the justice rules' rate, minimum and cap. Locked-up time is scaled by the crime's
+	 * SentenceMultiplier (the Unknown entry's, which is 1 by default, when Crime is Unknown).
+	 */
+	static float GetSentenceSeconds(const FDAInfamyRules& Rules, EDASentenceKind Kind, float Infamy, EDACrimeKind Crime = EDACrimeKind::Unknown);
+
+	/** Jail or prison, for a locked-up sentence clearing Infamy points whose worst crime is Worst. */
+	static EDASentenceKind ChooseConfinement(const FDAInfamyRules& Rules, EDACrimeKind Worst, float Infamy);
+
+	/** Infamy one non-kill crime gives: the kind's BaseInfamy times magnitude, scaled by town (or market day) and season. */
+	static float ComputeCrimeInfamy(const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season, const FDACrimeReport& Report);
+
+	/** The worst crime behind Player's infamy from Land; Unknown when none is owed. */
+	EDACrimeKind GetWorstCrimeInLand(const FDAPlayerKey& Player, FName Land) const;
+
+	/** What the law remembers of Player's crimes; null when nothing. */
+	const FDACriminalHistory* FindHistory(const FDAPlayerKey& Player) const { return Histories.Find(Player); }
 
 	const FDASentence* FindSentence(const FDAPlayerKey& Player) const;
 
@@ -303,6 +371,15 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 		FDACrimeReportResult& OutResult);
 
 	/**
+	 * A crime that isn't a kill: the offender gets ComputeCrimeInfamy in the crime's land (posting or raising their
+	 * automatic bounty as usual), or, when nobody saw it out where nobody lives, a pending crime of that kind waits for a
+	 * report exactly like an unseen kill. Nothing for an empty offender, a crime against oneself, or a crime against
+	 * someone associated with the offender.
+	 */
+	FDACrimeResolution ResolveCrime(const FDACrimeReport& Report, const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season,
+		const FDAPlayerAssociationQuery& Association);
+
+	/**
 	 * Player settled Amount of the infamy they earned in Land (a fine, blood-price or penance with that land's faction).
 	 * Removes up to Amount, never more than their share from Land, withdraws the automatic bounty below the clear level
 	 * and forgets the player at zero, as decay does. Returns the infamy removed.
@@ -313,18 +390,29 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	float GetInfamyInLand(const FDAPlayerKey& Player, FName Land) const;
 
 	/**
-	 * Player begins a sentence of Kind for the infamy they earned in Land. Refused when they already serve one or have
-	 * no infamy from Land. Success sets OutSeconds to the time to serve.
+	 * Player begins a sentence for the infamy they earned in Land. Asking for Jail or Prison locks them up in whichever
+	 * the crimes call for (ChooseConfinement); Hindered is refused (TooSeriousForHindered) for prison crimes unless the
+	 * rules allow it. Refused too when they already serve one or have no infamy from Land. Success sets OutSeconds to the
+	 * time to serve; FindSentence then tells which kind it became and what it is for.
 	 */
 	EDARedemptionResult StartSentence(const FDAPlayerKey& Player, FName Land, EDASentenceKind Kind, const FDAInfamyRules& Rules, float& OutSeconds);
 
 	/**
-	 * Seconds of online time passed for a player serving a sentence; bInPlace says whether they were where it must be
-	 * served (in a town of its land, for jail; hindered sentences count anywhere). When the time is up the sentence
-	 * ends and its infamy is cleared from its land. Returns the infamy cleared (0 while it runs). OutEnded, when given,
-	 * says whether it ended.
+	 * A prisoner starts doing ActivityId (None stops). Only for a locked-up sentence, and only an activity offered where
+	 * they are held (jail or prison). The time itself is applied by ServeSentence, so it counts only while online and in
+	 * place.
 	 */
-	float ServeSentence(const FDAPlayerKey& Player, float Seconds, bool bInPlace, const FDAInfamyRules& Rules, bool* OutEnded = nullptr);
+	EDASentenceActivityResult SetSentenceActivity(const FDAPlayerKey& Player, FName ActivityId, const FDAInfamyRules& Rules);
+
+	/**
+	 * Seconds of online time passed for a player serving a sentence; bInPlace says whether they were where it must be
+	 * served (in a town of its land, for jail and prison; hindered sentences count anywhere). In place, the current
+	 * activity takes extra time off (up to the cap) and earns underworld standing. When the time is up the sentence ends,
+	 * its infamy is cleared from its land and a locked-up sentence goes on the criminal history. Returns the infamy
+	 * cleared (0 while it runs). OutEnded, when given, says whether it ended; OutServed receives the sentence as it ended.
+	 */
+	float ServeSentence(const FDAPlayerKey& Player, float Seconds, bool bInPlace, const FDAInfamyRules& Rules, bool* OutEnded = nullptr,
+		FDASentence* OutServed = nullptr);
 
 	/**
 	 * DecayingSeconds of time passed for Player (online time unless offline decay is on). Uses up the decay delay
@@ -359,6 +447,10 @@ private:
 	void SettleAfterReduction(const FDAPlayerKey& Player, const FDAInfamyRules& Rules);
 
 	/** Gives Killer Gain infamy now, earned in Land, and posts or raises their automatic bounty on a tier climb. Returns the infamy really added. */
-	float ApplyInfamyGain(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, FName Land, float Gain, double Now, const FDAInfamyRules& Rules,
-		const FDAPvPSeasonModifiers& Season, EDAInfamyTier& OutTierAfter, int64& OutBountyId);
+	float ApplyInfamyGain(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, FName Land, EDACrimeKind Kind, float Gain, double Now,
+		const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season, EDAInfamyTier& OutTierAfter, int64& OutBountyId);
+
+	/** Holds Infamy from an unseen crime as a pending crime (dropping the oldest past MaxPendingCrimes). Returns its ID. */
+	int64 AddPendingCrime(const FDAPlayerKey& Offender, const FDAPlayerKey& Victim, EDACrimeKind Kind, float Infamy, const FDALawContext& Law,
+		double Now, int64 WitnessFactId, int64 OffenderPersonId, const FDAInfamyRules& Rules);
 };

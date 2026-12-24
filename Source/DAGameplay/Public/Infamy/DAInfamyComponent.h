@@ -16,6 +16,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnCrimesReported, int32, Count);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FDAOnRedemptionQuote, EDARedemptionPath, Path, int64, CoinsToClearAll, float, JailSeconds, float, HinderedSeconds);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FDAOnSentenceResult, EDARedemptionResult, Result, EDASentenceKind, Kind, float, Seconds);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnSettleResult, EDARedemptionResult, Result, int64, CoinsPaid);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnSentenceActivityResult, EDASentenceActivityResult, Result, FName, ActivityId);
 
 /**
  * What other players may know about this player's infamy: the tier and whether a bounty is on them. On the player
@@ -82,12 +83,23 @@ public:
 	void RequestSettleInfamy(int64 MaxCoins);
 
 	/**
-	 * Instead of paying, serves a sentence for the infamy you earned in this town's faction's land: Jail (stay inside a
-	 * town of that land) or Hindered (go anywhere with less stamina). Only online time counts. The answer arrives
-	 * through OnSentenceResult.
+	 * Instead of paying, serves a sentence for the infamy you earned in this town's faction's land: locked up (Jail or
+	 * Prison; the server picks which from the crimes, jail for lesser ones and prison for serious ones) or Hindered (go
+	 * anywhere with less stamina; refused for prison crimes by default). Only online time counts. The answer, with the
+	 * kind it became, arrives through OnSentenceResult.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Infamy|Requests")
 	void RequestServeSentence(EDASentenceKind Kind);
+
+	/**
+	 * While locked up: spend the time on an activity (an ID from the justice rules, such as Jail_Chores or
+	 * Prison_Quarry), or None to stop. The server times it. The answer arrives through OnSentenceActivityResult.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Infamy|Requests")
+	void RequestSentenceActivity(FName ActivityId);
+
+	UPROPERTY(BlueprintAssignable, Category = "Infamy")
+	FDAOnSentenceActivityResult OnSentenceActivityResult;
 
 	UPROPERTY(BlueprintAssignable, Category = "Infamy")
 	FDAOnRedemptionQuote OnRedemptionQuote;
@@ -128,6 +140,12 @@ private:
 
 	UFUNCTION(Server, Reliable)
 	void ServerServeSentence(EDASentenceKind Kind);
+
+	UFUNCTION(Server, Reliable)
+	void ServerSentenceActivity(FName ActivityId);
+
+	UFUNCTION(Client, Reliable)
+	void ClientSentenceActivityResult(EDASentenceActivityResult Result, FName ActivityId);
 
 	UFUNCTION(Client, Reliable)
 	void ClientRedemptionQuote(EDARedemptionPath Path, int64 CoinsToClearAll, float JailSeconds, float HinderedSeconds);

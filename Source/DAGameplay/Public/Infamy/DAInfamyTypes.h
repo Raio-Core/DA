@@ -8,6 +8,7 @@
 #include "Season/DASeasonRules.h"
 #include "Zones/DAZoneRiskTypes.h"
 #include "Infamy/DAPowerRating.h"
+#include "Infamy/DAJusticeTypes.h"
 #include "DAInfamyTypes.generated.h"
 
 class APlayerState;
@@ -90,14 +91,23 @@ enum class EDARedemptionPath : uint8
 	Penance UMETA(DisplayName = "Penance labour"),
 };
 
-/** A sentence an outlaw can serve instead of paying. Either way only the time spent online counts. */
+/**
+ * A sentence an outlaw can serve instead of paying. Only the time spent online counts, whatever the kind. Asking to be
+ * locked up (Jail or Prison) gets whichever the crimes call for: jail for lesser crimes, prison for serious ones
+ * (FDAJusticeRules).
+ */
 UENUM(BlueprintType)
 enum class EDASentenceKind : uint8
 {
-	/** Stay inside a town of that faction's land; time away from it doesn't count. Shorter. */
+	/** Locked up for lesser crimes: stay inside a town of that faction's land; time away from it doesn't count. Short. */
 	Jail UMETA(DisplayName = "Jail"),
-	/** Go anywhere, but with less stamina and slower stamina recovery. Longer. */
+	/** Go anywhere, but with less stamina and slower stamina recovery. Longer. Not offered for prison crimes by default. */
 	Hindered UMETA(DisplayName = "Hindered"),
+	/**
+	 * Locked up for serious crimes: longer, with far more to do inside, and the way into the underworld. Served in the
+	 * same place as jail until prison sites exist (inside a town of that land).
+	 */
+	Prison UMETA(DisplayName = "Prison"),
 };
 
 /** The answer to a request to settle infamy. */
@@ -116,6 +126,8 @@ enum class EDARedemptionResult : uint8
 	/** Not enough coins for even one point of infamy, or the coins couldn't be taken. */
 	NotEnoughCoins,
 	NoAuthority,
+	/** These crimes call for prison: a hindered sentence isn't offered for them. */
+	TooSeriousForHindered,
 };
 
 /**
@@ -405,6 +417,12 @@ struct DAGAMEPLAY_API FDAInfamyRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption")
 	EDAInfamyTier LockoutTier = EDAInfamyTier::Notorious;
 
+	// ---- Justice: kinds of crime, jail and prison ----
+
+	/** How crimes are classed (theft, assault, murder), when a locked-up sentence is prison, and what prisoners can do. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Justice")
+	FDAJusticeRules Justice;
+
 	// ---- Helpers ----
 
 	const FDAInfamyZoneRules& GetZoneRules(EDAZoneRiskTier Tier) const;
@@ -555,7 +573,23 @@ struct DAGAMEPLAY_API FDAInfamyRecord
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Infamy")
 	TMap<FName, float> InfamyByLand;
 
+	/**
+	 * The most serious kind of crime behind each land's share in InfamyByLand. Decides jail or prison and what the
+	 * sentence is for. A land missing here (saves from before kinds were kept) counts as Unknown. Pruned with the lands.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Infamy")
+	TMap<FName, EDACrimeKind> WorstCrimeByLand;
+
 	void NoteVictim(const FDAPlayerKey& Victim);
+
+	/** The worst crime behind the infamy still owed in Land; Unknown when none is owed or it wasn't kept. */
+	EDACrimeKind GetWorstCrimeInLand(FName Land) const;
+
+	/** A crime of Kind added infamy in Land: keep it if it is the worst there so far. */
+	void NoteCrimeInLand(FName Land, EDACrimeKind Kind, const FDAJusticeRules& Justice);
+
+	/** Forget crime kinds for lands that no longer have a share. */
+	void PruneCrimeKinds();
 
 	/** Infamy earned in Land that is still on the record (never more than Infamy). */
 	float GetInfamyInLand(FName Land) const;
