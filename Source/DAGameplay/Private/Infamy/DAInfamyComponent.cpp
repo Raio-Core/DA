@@ -186,3 +186,57 @@ void UDAInfamyComponent::ClientCrimesReported_Implementation(int32 Count)
 {
 	OnCrimesReported.Broadcast(Count);
 }
+
+// ---- Redemption ----
+
+void UDAInfamyComponent::RequestRedemptionQuote()
+{
+	ServerRedemptionQuote();
+}
+
+void UDAInfamyComponent::RequestSettleInfamy(int64 MaxCoins)
+{
+	ServerSettleInfamy(MaxCoins);
+}
+
+void UDAInfamyComponent::ServerRedemptionQuote_Implementation()
+{
+	const ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	const UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (!Me || !Subsystem || !PassRateLimit())
+	{
+		return;
+	}
+	int64 Coins = 0;
+	const EDARedemptionPath Path = Subsystem->QuoteRedemption(Me, Coins);
+	ClientRedemptionQuote(Path, Coins);
+}
+
+void UDAInfamyComponent::ServerSettleInfamy_Implementation(int64 MaxCoins)
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (!Me || !Subsystem || !PassRateLimit())
+	{
+		return;
+	}
+	// Intent only: how much they are willing to pay. The subsystem checks the town, the path and the coins.
+	if (MaxCoins <= 0 || MaxCoins > FDACoinPurse::MaxCoins)
+	{
+		ClientSettleResult(EDARedemptionResult::NotEnoughCoins, 0);
+		return;
+	}
+	int64 Paid = 0;
+	const EDARedemptionResult Result = Subsystem->SettleInfamy(Me, MaxCoins, Paid);
+	ClientSettleResult(Result, Paid);
+}
+
+void UDAInfamyComponent::ClientRedemptionQuote_Implementation(EDARedemptionPath Path, int64 CoinsToClearAll)
+{
+	OnRedemptionQuote.Broadcast(Path, CoinsToClearAll);
+}
+
+void UDAInfamyComponent::ClientSettleResult_Implementation(EDARedemptionResult Result, int64 CoinsPaid)
+{
+	OnSettleResult.Broadcast(Result, CoinsPaid);
+}

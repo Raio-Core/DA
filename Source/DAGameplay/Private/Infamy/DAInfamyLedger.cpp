@@ -398,7 +398,21 @@ bool FDAInfamyLedger::AdvanceTime(const FDAPlayerKey& Player, float DecayingSeco
 		Record->Infamy = FMath::Max(0.f, Record->Infamy - PerSecond * Remaining);
 	}
 
-	if (bHadSystemBounty && Record->Infamy < Rules.BountyClearInfamy)
+	const EDAInfamyTier TierAfter = Rules.GetTierFor(Record->Infamy);
+	SettleAfterReduction(Player, Rules);
+
+	const bool bHasSystemBounty = Board.FindSystemBounty(Player) != nullptr;
+	return TierAfter != TierBefore || bHasSystemBounty != bHadSystemBounty;
+}
+
+void FDAInfamyLedger::SettleAfterReduction(const FDAPlayerKey& Player, const FDAInfamyRules& Rules)
+{
+	FDAInfamyRecord* Record = Records.Find(Player);
+	if (!Record)
+	{
+		return;
+	}
+	if (Record->Infamy < Rules.BountyClearInfamy)
 	{
 		Board.WithdrawSystemBounty(Player);
 	}
@@ -416,9 +430,72 @@ bool FDAInfamyLedger::AdvanceTime(const FDAPlayerKey& Player, float DecayingSeco
 			Records.Remove(Player);
 		}
 	}
+}
 
-	const bool bHasSystemBounty = Board.FindSystemBounty(Player) != nullptr;
-	return TierAfter != TierBefore || bHasSystemBounty != bHadSystemBounty;
+float FDAInfamyLedger::ReduceInfamy(const FDAPlayerKey& Player, float Amount, const FDAInfamyRules& Rules)
+{
+	FDAInfamyRecord* Record = Records.Find(Player);
+	if (!Record || !FMath::IsFinite(Amount) || Amount <= 0.f)
+	{
+		return 0.f;
+	}
+	const float Before = Record->Infamy;
+	Record->Infamy = FMath::Max(0.f, Before - Amount);
+	const float Removed = Before - Record->Infamy;
+	SettleAfterReduction(Player, Rules);
+	return Removed;
+}
+
+// ---- Redemption ----
+
+EDARedemptionPath FDAInfamyLedger::GetRedemptionPath(const FDAInfamyRules& Rules, FName Jurisdiction)
+{
+	if (Jurisdiction.IsNone())
+	{
+		return EDARedemptionPath::None;
+	}
+	const EDARedemptionPath* Path = Rules.FactionRedemption.Find(Jurisdiction);
+	return Path ? *Path : Rules.DefaultRedemption;
+}
+
+namespace DAInfamyLedgerPrivate
+{
+	double CoinsPerInfamy(const FDAInfamyRules& Rules, EDARedemptionPath Path)
+	{
+		switch (Path)
+		{
+		case EDARedemptionPath::Fine: return SafeNonNegative(Rules.FineCoinsPerInfamy);
+		case EDARedemptionPath::BloodPrice: return SafeNonNegative(Rules.BloodPriceCoinsPerInfamy);
+		default: return 0.0;
+		}
+	}
+}
+
+int64 FDAInfamyLedger::QuoteRedemptionCoins(const FDAInfamyRules& Rules, EDARedemptionPath Path, float Infamy)
+{
+	const double Rate = DAInfamyLedgerPrivate::CoinsPerInfamy(Rules, Path);
+	if (Rate <= 0.0 || !FMath::IsFinite(Infamy) || Infamy <= 0.f)
+	{
+		return 0;
+	}
+	const double Coins = FMath::CeilToDouble(static_cast<double>(Infamy) * Rate - 1.0e-6);
+	return Coins >= static_cast<double>(MAX_int64) ? MAX_int64 : FMath::Max<int64>(0, static_cast<int64>(Coins));
+}
+
+float FDAInfamyLedger::InfamyCoveredBy(const FDAInfamyRules& Rules, EDARedemptionPath Path, int64 Coins)
+{
+	const double Rate = DAInfamyLedgerPrivate::CoinsPerInfamy(Rules, Path);
+	if (Rate <= 0.0 || Coins <= 0)
+	{
+		return 0.f;
+	}
+	return static_cast<float>(static_cast<double>(Coins) / Rate);
+}
+
+bool FDAInfamyLedger::IsLockedOut(const FDAPlayerKey& Player, FName Jurisdiction, const FDAInfamyRules& Rules) const
+{
+	return !Jurisdiction.IsNone() && Rules.LockoutFactions.Contains(Jurisdiction) && GetTier(Player, Rules) >= Rules.LockoutTier
+		&& Rules.LockoutTier != EDAInfamyTier::Clean;
 }
 
 EDAPostBountyResult FDAInfamyLedger::CanPostPlayerBounty(const FDAPlayerKey& Funder, const FDAPlayerKey& Target, int64 Coins, const FDAInfamyRules& Rules) const

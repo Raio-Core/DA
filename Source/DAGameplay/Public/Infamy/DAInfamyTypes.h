@@ -76,6 +76,36 @@ struct DAGAMEPLAY_API FDAInfamyZoneRules
 	float FlatInfamyPerKill = 0.f;
 };
 
+/** How a faction lets an outlaw settle their infamy, besides waiting it out or being hunted. */
+UENUM(BlueprintType)
+enum class EDARedemptionPath : uint8
+{
+	/** No way but time and bounties. */
+	None UMETA(DisplayName = "None"),
+	/** Pay a fine to the crown; the coins leave the economy (the Hearthcrown). */
+	Fine UMETA(DisplayName = "Crown fine"),
+	/** Pay blood-price to your victims, split between them (the Barrow Clans). */
+	BloodPrice UMETA(DisplayName = "Blood-price"),
+	/** Work it off with labour for the order (the Order of the Ashen Bell). */
+	Penance UMETA(DisplayName = "Penance labour"),
+};
+
+/** The answer to a request to settle infamy. */
+UENUM(BlueprintType)
+enum class EDARedemptionResult : uint8
+{
+	Success,
+	/** Settling happens in a town; this player isn't standing in one. */
+	NotInTown,
+	/** This town's faction takes no payment (no path, or penance only). */
+	WrongPath,
+	/** No infamy to settle. */
+	NothingToSettle,
+	/** Not enough coins for even one point of infamy, or the coins couldn't be taken. */
+	NotEnoughCoins,
+	NoAuthority,
+};
+
 /**
  * Where a kill happened, as the law sees it: whose land, and how close to people. Filled on the server by whoever
  * installs UDAInfamySubsystem's law location query (the settlements do). The defaults mean "no one's land, not a town",
@@ -310,6 +340,38 @@ struct DAGAMEPLAY_API FDAInfamyRules
 	/** Scales all infamy from a kill inside a town on its market day (instead of TownInfamyMultiplier). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "0.0", UIMin = "0.0"))
 	float MarketDayInfamyMultiplier = 2.f;
+
+	// ---- Redemption: settling up with the local faction ----
+
+	/**
+	 * How each faction (by settlement faction ID) lets an outlaw settle up in its towns. Built-in: the Hearthcrown
+	 * (Faction_EmberCrown) fines, the Barrow Clans (Faction_Wyrdkin) take blood-price, the Order of the Ashen Bell
+	 * (Faction_GreyCloister) sets penance labour. Factions not listed use DefaultRedemption.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption")
+	TMap<FName, EDARedemptionPath> FactionRedemption;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption")
+	EDARedemptionPath DefaultRedemption = EDARedemptionPath::Fine;
+
+	/** Coins per point of infamy cleared by a crown fine. The coins are destroyed (a sink). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float FineCoinsPerInfamy = 2.f;
+
+	/** Coins per point of infamy cleared by blood-price, split between the outlaw's recent victims. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float BloodPriceCoinsPerInfamy = 3.f;
+
+	/** Infamy one unit of penance labour clears. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float PenanceInfamyPerUnit = 10.f;
+
+	/** Factions that shut their gates on outlaws at LockoutTier or worse (built-in: the Hearthcrown). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption")
+	TArray<FName> LockoutFactions;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption")
+	EDAInfamyTier LockoutTier = EDAInfamyTier::Notorious;
 
 	// ---- Helpers ----
 

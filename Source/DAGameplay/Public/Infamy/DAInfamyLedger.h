@@ -205,6 +205,15 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	/** Share of a pending crime's infamy that a report from Source gives, 0..1. */
 	static float GetReportShare(const FDAInfamyRules& Rules, EDACrimeReportSource Source);
 
+	/** How the faction holding Jurisdiction lets outlaws settle up. None land (no faction) has no path. */
+	static EDARedemptionPath GetRedemptionPath(const FDAInfamyRules& Rules, FName Jurisdiction);
+
+	/** Coins a Fine or BloodPrice costs to clear Infamy points, rounded up. 0 for other paths. */
+	static int64 QuoteRedemptionCoins(const FDAInfamyRules& Rules, EDARedemptionPath Path, float Infamy);
+
+	/** Most infamy Coins can clear on Path (whole coins only buy what they cover). 0 for other paths. */
+	static float InfamyCoveredBy(const FDAInfamyRules& Rules, EDARedemptionPath Path, int64 Coins);
+
 	/** Minted reward for an automatic bounty at Tier, scaled by the season and by the target's distinct victims. */
 	static int64 ComputeSystemBountyReward(const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season, EDAInfamyTier Tier,
 		int32 DistinctVictims);
@@ -239,6 +248,9 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	/** Pending crimes against Victim that Finder's finding the remains would report: not Victim, not the killer or their side. */
 	TArray<int64> FindCrimesDiscoverableBy(const FDAPlayerKey& Finder, const FDAPlayerKey& Victim, const FDAPlayerAssociationQuery& Association) const;
 
+	/** True when Player's tier is at or past LockoutTier and Jurisdiction is one of the LockoutFactions (gates closed). */
+	bool IsLockedOut(const FDAPlayerKey& Player, FName Jurisdiction, const FDAInfamyRules& Rules) const;
+
 	/** Kills of Victim by Killer inside the repeat-kill window ending at Now. */
 	int32 CountRecentKills(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, double Now, const FDAInfamyRules& Rules) const;
 
@@ -269,6 +281,12 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 		FDACrimeReportResult& OutResult);
 
 	/**
+	 * Player settled Amount of infamy (a fine, blood-price or penance). Removes up to Amount, withdraws the automatic
+	 * bounty below the clear level and forgets the player at zero, as decay does. Returns the infamy removed.
+	 */
+	float ReduceInfamy(const FDAPlayerKey& Player, float Amount, const FDAInfamyRules& Rules);
+
+	/**
 	 * DecayingSeconds of time passed for Player (online time unless offline decay is on). Uses up the decay delay
 	 * first, then decays. Withdraws the automatic bounty below the clear level and forgets the player at zero.
 	 * Returns true when the player's tier or bounty state changed.
@@ -290,6 +308,9 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 private:
 	static bool AreAssociated(const FDAPlayerAssociationQuery& Association, const FDAPlayerKey& A, const FDAPlayerKey& B);
 	void RecordKill(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, double Now);
+
+	/** After a record's infamy went down: withdraw the automatic bounty below the clear level, reset the bounty tier, forget at zero. */
+	void SettleAfterReduction(const FDAPlayerKey& Player, const FDAInfamyRules& Rules);
 
 	/** Gives Killer Gain infamy now and posts or raises their automatic bounty on a tier climb. Returns the infamy really added. */
 	float ApplyInfamyGain(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, float Gain, double Now, const FDAInfamyRules& Rules,

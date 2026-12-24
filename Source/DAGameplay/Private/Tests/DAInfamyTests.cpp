@@ -971,4 +971,53 @@ bool FDAInfamyNoCrimeNoPendingTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyRedemptionTest, "DA.Gameplay.Infamy.Redemption.FactionsSettleTheirOwnWay", DAInfamyTests::TestFlags)
+bool FDAInfamyRedemptionTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FName Crown(TEXT("Faction_EmberCrown"));
+	const FName Clans(TEXT("Faction_Wyrdkin"));
+	const FName Bell(TEXT("Faction_GreyCloister"));
+	const FName Other(TEXT("Faction_SteppeHosts"));
+
+	TestTrue(TEXT("The Hearthcrown fines"), FDAInfamyLedger::GetRedemptionPath(R, Crown) == EDARedemptionPath::Fine);
+	TestTrue(TEXT("The Barrow Clans take blood-price"), FDAInfamyLedger::GetRedemptionPath(R, Clans) == EDARedemptionPath::BloodPrice);
+	TestTrue(TEXT("The Ashen Bell sets penance"), FDAInfamyLedger::GetRedemptionPath(R, Bell) == EDARedemptionPath::Penance);
+	TestTrue(TEXT("Others use the default (a fine)"), FDAInfamyLedger::GetRedemptionPath(R, Other) == EDARedemptionPath::Fine);
+	TestTrue(TEXT("No one's land: no path"), FDAInfamyLedger::GetRedemptionPath(R, NAME_None) == EDARedemptionPath::None);
+
+	TestEqual(TEXT("Fine: 2 coins a point, rounded up"), FDAInfamyLedger::QuoteRedemptionCoins(R, EDARedemptionPath::Fine, 120.5f), int64(241));
+	TestEqual(TEXT("Blood-price: 3 coins a point"), FDAInfamyLedger::QuoteRedemptionCoins(R, EDARedemptionPath::BloodPrice, 100.f), int64(300));
+	TestEqual(TEXT("Penance costs no coins"), FDAInfamyLedger::QuoteRedemptionCoins(R, EDARedemptionPath::Penance, 100.f), int64(0));
+	TestEqual(TEXT("Nothing to clear, nothing to pay"), FDAInfamyLedger::QuoteRedemptionCoins(R, EDARedemptionPath::Fine, 0.f), int64(0));
+	TestEqual(TEXT("50 coins of fine clear 25 points"), FDAInfamyLedger::InfamyCoveredBy(R, EDARedemptionPath::Fine, 50), 25.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Coins buy nothing on penance"), FDAInfamyLedger::InfamyCoveredBy(R, EDARedemptionPath::Penance, 50), 0.f, DAInfamyTests::Tolerance);
+
+	// An outlaw at 360 (Notorious) with an automatic bounty settles in steps.
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Outlaw"));
+	FDAInfamyLedger Ledger;
+	for (int32 Index = 0; Index < 3; ++Index)
+	{
+		const FDAPlayerKey Victim = DAInfamyTests::Key(Index == 0 ? TEXT("V0") : Index == 1 ? TEXT("V1") : TEXT("V2"));
+		Ledger.ResolveKill(DAInfamyTests::Kill(K, Victim, EDAZoneRiskTier::Partial, 20.f, 10.f, Index * 10.0), R, DAInfamyTests::NeutralSeason,
+			DAInfamyTests::NoAssociation);
+	}
+	DAInfamyTests::ExpectTier(*this, TEXT("Notorious after three"), Ledger.GetTier(K, R), EDAInfamyTier::Notorious);
+	TestTrue(TEXT("Hearthcrown gates are shut"), Ledger.IsLockedOut(K, Crown, R));
+	TestFalse(TEXT("Clan gates are not"), Ledger.IsLockedOut(K, Clans, R));
+	TestTrue(TEXT("A bounty stands"), Ledger.Board.FindSystemBounty(K) != nullptr);
+
+	TestEqual(TEXT("Clears what was asked"), Ledger.ReduceInfamy(K, 100.f, R), 100.f, DAInfamyTests::Tolerance);
+	DAInfamyTests::ExpectTier(*this, TEXT("Down to Wanted"), Ledger.GetTier(K, R), EDAInfamyTier::Wanted);
+	TestFalse(TEXT("Gates open again"), Ledger.IsLockedOut(K, Crown, R));
+	TestTrue(TEXT("The bounty stays above the clear level"), Ledger.Board.FindSystemBounty(K) != nullptr);
+
+	TestEqual(TEXT("Never clears more than there is"), Ledger.ReduceInfamy(K, 1000.f, R), 260.f, DAInfamyTests::Tolerance);
+	TestNull(TEXT("Paid in full: the bounty is withdrawn"), Ledger.Board.FindSystemBounty(K));
+	TestNull(TEXT("And the record forgotten"), Ledger.FindRecord(K));
+	TestEqual(TEXT("Nothing left to clear"), Ledger.ReduceInfamy(K, 10.f, R), 0.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Bad amounts clear nothing"), Ledger.ReduceInfamy(K, -5.f, R), 0.f, DAInfamyTests::Tolerance);
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

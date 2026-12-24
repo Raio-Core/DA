@@ -319,7 +319,7 @@ bool DAInfamyPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, d
 		{
 			return Fail(OutError, TEXT("owed payment is damaged"));
 		}
-		if (!Payment.Player.IsValid() || Payment.Amount <= 0 || Reason > static_cast<uint8>(EDABountyCoinReason::TargetForfeit))
+		if (!Payment.Player.IsValid() || Payment.Amount <= 0 || Reason > static_cast<uint8>(EDABountyCoinReason::BloodPrice))
 		{
 			return Fail(OutError, TEXT("owed payment has no player, no coins or an unknown reason"));
 		}

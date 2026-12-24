@@ -40,6 +40,11 @@ FDAInfamyRules::FDAInfamyRules()
 	, PartialZone(1.f, 0.f)
 	, FullZone(0.f, 0.f)
 {
+	// IDs predate the display names (see ADASettlement::FactionId).
+	FactionRedemption.Add(TEXT("Faction_EmberCrown"), EDARedemptionPath::Fine);
+	FactionRedemption.Add(TEXT("Faction_Wyrdkin"), EDARedemptionPath::BloodPrice);
+	FactionRedemption.Add(TEXT("Faction_GreyCloister"), EDARedemptionPath::Penance);
+	LockoutFactions.Add(TEXT("Faction_EmberCrown"));
 }
 
 const FDAInfamyZoneRules& FDAInfamyRules::GetZoneRules(EDAZoneRiskTier Tier) const

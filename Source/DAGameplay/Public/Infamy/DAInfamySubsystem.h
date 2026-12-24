@@ -166,6 +166,32 @@ public:
 	 */
 	int32 ReportRemainsFound(const APlayerState* Finder, const APlayerState* Victim);
 
+	// ---- Redemption (server) ----
+
+	/**
+	 * Server: how this player could settle up where they stand: the local faction's path (none outside towns, or the
+	 * default path anywhere on a server with no towns) and the coins a fine or blood-price would cost to clear all of
+	 * their infamy (0 for other paths).
+	 */
+	EDARedemptionPath QuoteRedemption(const ADAPlayerState* Player, int64& OutCoinsToClearAll) const;
+
+	/**
+	 * Server: Player pays up to MaxCoins in a town whose faction takes a fine (coins destroyed) or blood-price (coins
+	 * split between their recent victims, kept owed to any the bank can't pay now). Clears the infamy the coins cover.
+	 * Clients reach it only through UDAInfamyComponent::RequestSettleInfamy.
+	 */
+	EDARedemptionResult SettleInfamy(ADAPlayerState* Player, int64 MaxCoins, int64& OutCoinsPaid);
+
+	/**
+	 * Server, C++: Player finished Units of penance labour while standing in a town whose faction sets penance (the
+	 * Order of the Ashen Bell). Clears PenanceInfamyPerUnit per unit. Returns the infamy cleared. Labour sources
+	 * (hauling salt, clearing Rootrot) call this; never reachable from a client.
+	 */
+	float CreditPenanceLabour(const ADAPlayerState* Player, int32 Units);
+
+	/** Server: whether Jurisdiction's gates are shut to Player (one of the lockout factions, and infamous enough). */
+	bool IsLockedOutOf(const APlayerState* Player, FName Jurisdiction) const;
+
 	/** Kills nobody has reported yet, for admin tools. */
 	const TArray<FDAPendingCrime>& GetPendingCrimes() const { return Ledger.PendingCrimes; }
 
@@ -229,6 +255,12 @@ private:
 	ADAPlayerState* FindOnlinePlayer(const FDAPlayerKey& Player) const;
 	/** The main provider and every extra one, combined; empty when there are none. */
 	FDAPlayerAssociationQuery MakeAssociationQuery() const;
+	/** The law where Player's body stands; empty when they have no body. */
+	FDALawContext GetLawAtPlayer(const ADAPlayerState* Player) const;
+	/** The redemption path where Player stands, or the default anywhere on a server with no towns. */
+	EDARedemptionPath GetPathAtPlayer(const ADAPlayerState* Player) const;
+	/** Clears Amount of Player's infamy and does the events and nameplate refresh. */
+	float ApplyRedemption(const FDAPlayerKey& Player, float Amount, const TCHAR* How);
 	/** Reports one pending crime and does the logging, events and nameplate refresh. */
 	bool ApplyCrimeReport(int64 CrimeId, EDACrimeReportSource Source);
 	/** Asks the rumour source about a batch of unreported crimes. */

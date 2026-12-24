@@ -149,6 +149,10 @@ enum class EDABountyCoinReason : uint8
 	BountyRewardMinted,
 	/** Target -> hunter: share of the target's coins when an automatic bounty is claimed. */
 	TargetForfeit,
+	/** Outlaw -> nowhere: a crown fine. A sink. */
+	CrownFine,
+	/** Outlaw -> victim: blood-price. */
+	BloodPrice,
 };
 
 /**

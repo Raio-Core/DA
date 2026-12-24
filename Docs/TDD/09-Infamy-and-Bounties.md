@@ -86,6 +86,25 @@ below (category Law), and `bRequireWitnesses=False` turns the waiting off.
 
 Self-defence, sieges and hunting outlaws still leave no crime, seen or not. Pending crimes are saved with the ledger.
 
+## Redemption: settling up with the local faction
+
+Besides waiting it out or being hunted, an outlaw can settle infamy in a town, the way that town's faction does it
+(`FactionRedemption` on `FDAInfamyRules`, category Redemption; factions not listed use `DefaultRedemption`, a fine):
+
+- **The Hearthcrown** (`Faction_EmberCrown`) fines: `FineCoinsPerInfamy` (2) coins a point, destroyed (a coin sink).
+- **The Barrow Clans** (`Faction_Wyrdkin`) take blood-price: `BloodPriceCoinsPerInfamy` (3) coins a point, split between
+  the outlaw's recent victims (kept owed to any the wallet bank can't pay now, and saved).
+- **The Order of the Ashen Bell** (`Faction_GreyCloister`) sets penance: `UDAInfamySubsystem::CreditPenanceLabour` clears
+  `PenanceInfamyPerUnit` (10) a unit while the player stands in one of its towns. Nothing calls it yet: hauling salt or
+  clearing Rootrot should, once those jobs exist.
+
+Clients ask through `UDAInfamyComponent::RequestRedemptionQuote` (path and coins to clear all) and
+`RequestSettleInfamy(MaxCoins)`; the server checks the town, the path and the coins, takes them through the coin bank, and
+clears only what they cover. Clearing withdraws the automatic bounty below the clear level, like decay; player-funded
+bounties stay up. Settling clears infamy wherever it was earned: the town's faction sets the price, not the land of the
+crime. `UDAInfamySubsystem::IsLockedOutOf` says when a lockout faction (the Hearthcrown) shuts its gates (Notorious or
+worse); no gate reads it yet. No screen calls the requests yet.
+
 ## Decay
 
 Infamy waits `DecayDelaySeconds` (30 min) after the last gain, then drops `DecayPerHour` (20). Only online

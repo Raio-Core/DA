@@ -13,6 +13,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnInfamyNameplateChanged, EDAInf
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnBountyBoard, const TArray<FDABountyListing>&, Listings);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnBountyPostResult, EDAPostBountyResult, Result);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnCrimesReported, int32, Count);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnRedemptionQuote, EDARedemptionPath, Path, int64, CoinsToClearAll);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnSettleResult, EDARedemptionResult, Result, int64, CoinsPaid);
 
 /**
  * What other players may know about this player's infamy: the tier and whether a bounty is on them. On the player
@@ -64,6 +66,23 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Infamy")
 	FDAOnCrimesReported OnCrimesReported;
 
+	/** Asks how you could settle your infamy where you stand. The answer arrives through OnRedemptionQuote. */
+	UFUNCTION(BlueprintCallable, Category = "Infamy|Requests")
+	void RequestRedemptionQuote();
+
+	/**
+	 * Pays up to MaxCoins of your own to settle infamy in this town (a crown fine or blood-price, by its faction). The
+	 * server checks the town, the path and your coins; the answer arrives through OnSettleResult.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Infamy|Requests")
+	void RequestSettleInfamy(int64 MaxCoins);
+
+	UPROPERTY(BlueprintAssignable, Category = "Infamy")
+	FDAOnRedemptionQuote OnRedemptionQuote;
+
+	UPROPERTY(BlueprintAssignable, Category = "Infamy")
+	FDAOnSettleResult OnSettleResult;
+
 	/** The board, on the owning client. */
 	UPROPERTY(BlueprintAssignable, Category = "Infamy")
 	FDAOnBountyBoard OnBountyBoard;
@@ -85,6 +104,18 @@ private:
 
 	UFUNCTION(Server, Reliable)
 	void ServerReportCrimes();
+
+	UFUNCTION(Server, Reliable)
+	void ServerRedemptionQuote();
+
+	UFUNCTION(Server, Reliable)
+	void ServerSettleInfamy(int64 MaxCoins);
+
+	UFUNCTION(Client, Reliable)
+	void ClientRedemptionQuote(EDARedemptionPath Path, int64 CoinsToClearAll);
+
+	UFUNCTION(Client, Reliable)
+	void ClientSettleResult(EDARedemptionResult Result, int64 CoinsPaid);
 
 	UFUNCTION(Client, Reliable)
 	void ClientCrimesReported(int32 Count);
