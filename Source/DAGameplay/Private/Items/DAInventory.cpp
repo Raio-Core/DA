@@ -197,11 +197,11 @@ EDAInventoryResult FDAInventory::RemoveMatching(FName ItemId, int32 Count, TOpti
 		for (int32 Index = Slots.Num() - 1; Index >= 0 && Remaining > 0; --Index)
 		{
 			FDAInventorySlot& Slot = Slots[Index];
-			if (Slot.IsEmpty() || Slot.ItemId != ItemId || DAInventoryPrivate::SpendRank(Slot) != Rank || (bUnwornOnly && Slot.Wear > 0))
+			if (Slot.IsEmpty() || Slot.ItemId != ItemId || DAInventoryPrivate::SpendRank(Slot) != Rank )
 			{
 				continue;
 			}
-			if (Wear >= 0 && Slot.Wear != Wear)
+			if (Wear.IsSet() && Slot.Wear != Wear.GetValue())
 			{
 				continue;
 			}
