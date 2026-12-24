@@ -470,7 +470,10 @@ def cool_spruces():
     return looks
 
 
-SPRUCE_LOOKS = cool_spruces()
+import oak_looks
+
+TREE_LOOKS = cool_spruces()
+TREE_LOOKS.update(oak_looks.looks())
 for a in eas.get_all_level_actors():
     label = a.get_actor_label()
     if label.startswith("SR_dress_") or ("houses" in STAGES and label.startswith(("SR_house_", "SR_hall_", "SR_wall_", "SR_tower_", "SR_road_"))):
@@ -501,7 +504,7 @@ def add(path, x, y, z, yaw=0.0, scale=(1, 1, 1), roll=0.0, pitch=0.0, materials=
     plant = path.startswith((PLANTS, KIT_PLANTS, ROCKS, DMM, "/Game/Abandoned_Cathedral/Foliage/")) or path in OAKS + PINES
     if plant and (start_town.in_zone(x, y) or in_house(x, y, 100.0) or near_road(x, y, 320.0) or wet(x, y) or on_wall(x, y)):
         return False
-    key = (path, tuple(materials or SPRUCE_LOOKS.get(path, ())))
+    key = (path, tuple(materials or TREE_LOOKS.get(path, ())))
     batches.setdefault(key, []).append(unreal.Transform(unreal.Vector(x, y, z), unreal.Rotator(roll, pitch, yaw), unreal.Vector(*scale)))
     return True
 
