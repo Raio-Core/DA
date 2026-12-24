@@ -65,6 +65,29 @@ Default tuning (placeholders until playtests):
 With base 40, a 25% gap gives 40, a 100% gap gives 120 (3x). Infamy is capped at `MaxInfamy` (1000).
 Tiers: Wanted 100, Notorious 300, Infamous 600.
 
+## Law: witnesses and towns
+
+Outside towns, a kill that earned infamy counts only once word of it reaches the law. `FDAInfamyRules` holds every number
+below (category Law), and `bRequireWitnesses=False` turns the waiting off.
+
+- **Whose land.** `UDASettlementLawSubsystem` answers from the placed `ADASettlement` actors: inside a settlement's radius
+  is its town; within `JurisdictionRadiusCm` (2.5 km) the nearest settlement gives the region and faction; beyond that it
+  is no one's land.
+- **Who saw.** The NPC simulation records the kill as a fact NPCs nearby witness. When `BelieversToReport` (2) or more
+  of the region believe it, it counts at once. Fewer, and its infamy waits as an `FDAPendingCrime`. With no witness source
+  running, every kill counts as seen.
+- **Word gets out.** Each way gives a share of the held infamy: gossip reaching enough believers 100%, someone else
+  looting the remains 75% (`DiscoveryReportShare`), the victim or their party or guild reporting it in a town of that
+  region 50% (`VictimReportShare`, through `UDAInfamyComponent::RequestReportCrimes`). No screen calls that request yet.
+- **Cold trail.** After `UnreportedCrimeExpirySeconds` (2 hours) an unreported crime is dropped and never counts.
+- **Towns** always see. A kill there adds `TownFlatInfamyPerKill` (15) and is multiplied by 1.5, or by 2 on the
+  settlement's market day (`MarketDayInterval` and `MarketDayOffset` on `ADASettlement`). `OnTownCrimeNative` sets the
+  town's guards on the killer.
+- **Renown and amnesty** build on this: `OnCrimeCommittedNative` says a crime happened and whether it is known, and
+  `Pardon` forgives infamy for a paid fine. Player-funded bounties stay up. See [Renown](16-Renown.md).
+
+Self-defence, sieges and hunting outlaws still leave no crime, seen or not. Pending crimes are saved with the ledger.
+
 ## Decay
 
 Infamy waits `DecayDelaySeconds` (30 min) after the last gain, then drops `DecayPerHour` (20). Only online
@@ -169,7 +192,7 @@ infamy subsystem with `UDAPersistenceSubsystem`. It goes into the same atomic wo
 players' wallets, so a coin that left a funder for the board is saved on exactly one side of that move.
 
 - **Saved:** every infamy record, the bounty board in board order, recent kills and claims (anti-abuse), owed
-  payments.
+  payments and, from version 2, pending crimes. Version 1 sections still load.
 - **Not saved:** live fights for self-defence. A restart disconnects everyone, so those fights are over.
 - **Times:** world time restarts at zero with every server start, so bounty times and history are saved relative
   to the moment of saving and rebased at load. A bounty with 2 days left still has 2 days left. One that was
@@ -251,6 +274,7 @@ veterans staying peers, zones and seasons, and self-defence.
 `DA.Gameplay.Infamy.Payouts.*` (`DABountyPayoutTests.cpp`) run the coin flow against an in-memory bank: escrow on
 post, insufficient funds changing nothing, claims paying the hunter, the minted reward and forfeit, refunds on
 expiry, refused payments kept owed and paid exactly once, and that coins are conserved throughout.
-`DA.Gameplay.Infamy.WalletBank.*` cover the wallet adapter. `DA.Gameplay.Persistence.Infamy.*`
+`DA.Gameplay.Infamy.WalletBank.*` cover the wallet adapter. `DA.Gameplay.Infamy.Law.*` cover towns, pending crimes, report
+shares, who may report and cold trails; `DA.Livelihoods.Settlements.Law.*` cover whose land a spot is and market days. `DA.Gameplay.Persistence.Infamy.*`
 (`DAInfamyPersistenceTests.cpp`) cover the save: round trip with times rebased, the same bytes for the same
 data, refusal of damaged or impossible data, and escrow surviving a restart and being refunded on time.

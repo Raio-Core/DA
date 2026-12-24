@@ -145,6 +145,14 @@ public:
 	static void QueryBeliefs(const FDANpcSimulation& Sim, FName Region, const FDAPersonRef& Person, EDABeliefRole Role,
 		float MinConfidence, FDAPersonBeliefs& OutBeliefs);
 
+	/**
+	 * Living NPCs whose home is in Region who believe that Actor did the fact FactId, still as Kind (a copy bent into
+	 * another kind doesn't count), with Confidence >= MinConfidence. Infamy uses it to ask "has word of this killing
+	 * reached enough people?". Same cost as QueryBeliefs.
+	 */
+	static int32 CountBelieversOfFact(const FDANpcSimulation& Sim, FName Region, const FDAPersonRef& Actor, int64 FactId, EDAFactKind Kind,
+		float MinConfidence);
+
 	const FDASocialTickStats& GetLastTickStats() const { return Stats; }
 	int64 GetGossipTickCount() const { return GossipTicks; }
 	int64 GetNextFactId() const { return NextFactId; }

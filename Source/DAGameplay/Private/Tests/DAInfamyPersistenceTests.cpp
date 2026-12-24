@@ -264,4 +264,107 @@ bool FDAInfamyPersistenceRestartTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+namespace DAInfamyPersistenceTests
+{
+	/** An unseen kill at 900 that goes cold at 1500, and one that never does. */
+	void AddPendingCrimes(FDAInfamyLedger& Ledger)
+	{
+		FDAPendingCrime& Crime = Ledger.PendingCrimes.AddDefaulted_GetRef();
+		Crime.CrimeId = 4;
+		Crime.Killer = Key(TEXT("Outlaw"));
+		Crime.Victim = Key(TEXT("V3"));
+		Crime.Infamy = 87.5f;
+		Crime.Law.Region = TEXT("Region_Law");
+		Crime.Law.Jurisdiction = TEXT("Faction_EmberCrown");
+		Crime.CommittedAt = 900.0;
+		Crime.ExpiresAt = 1500.0;
+		Crime.WitnessFactId = 12;
+		Crime.KillerPersonId = 34;
+		FDAPendingCrime& Forever = Ledger.PendingCrimes.AddDefaulted_GetRef();
+		Forever.CrimeId = 5;
+		Forever.Killer = Key(TEXT("Rogue"));
+		Forever.Victim = Key(TEXT("V4"));
+		Forever.Infamy = 10.f;
+		Forever.CommittedAt = 950.0;
+		Ledger.NextCrimeId = 6;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyPersistencePendingTest, "DA.Gameplay.Persistence.Infamy.PendingCrimesSurviveRestart", DAInfamyPersistenceTests::Flags)
+bool FDAInfamyPersistencePendingTest::RunTest(const FString& Parameters)
+{
+	FDAInfamyLedger Ledger;
+	FDABountyPayouts Payouts;
+	DAInfamyPersistenceTests::MakeState(Ledger, Payouts);
+	DAInfamyPersistenceTests::AddPendingCrimes(Ledger);
+	TArray<uint8> Bytes;
+	DAInfamyPersistence::Write(Ledger, Payouts, 1000.0, Bytes);
+
+	FDAInfamyLedger Loaded;
+	FDABountyPayouts LoadedPayouts;
+	FString Error;
+	TestTrue(TEXT("Loads"), DAInfamyPersistenceTests::ReadBack(Bytes, 5.0, Loaded, LoadedPayouts, Error));
+	TestEqual(TEXT("Next crime id"), Loaded.NextCrimeId, (int64)6);
+	if (!TestEqual(TEXT("Both crimes"), Loaded.PendingCrimes.Num(), 2))
+	{
+		return false;
+	}
+	const FDAPendingCrime& Crime = Loaded.PendingCrimes[0];
+	TestEqual(TEXT("Id"), Crime.CrimeId, (int64)4);
+	TestTrue(TEXT("Killer and victim"), Crime.Killer == DAInfamyPersistenceTests::Key(TEXT("Outlaw")) && Crime.Victim == DAInfamyPersistenceTests::Key(TEXT("V3")));
+	TestEqual(TEXT("Infamy"), Crime.Infamy, 87.5f);
+	TestEqual(TEXT("Region"), Crime.Law.Region, FName(TEXT("Region_Law")));
+	TestEqual(TEXT("Jurisdiction"), Crime.Law.Jurisdiction, FName(TEXT("Faction_EmberCrown")));
+	TestEqual(TEXT("500 s left before it goes cold"), Crime.ExpiresAt, 505.0, 0.001);
+	TestEqual(TEXT("Fact handle"), Crime.WitnessFactId, (int64)12);
+	TestEqual(TEXT("Person handle"), Crime.KillerPersonId, (int64)34);
+	TestEqual(TEXT("The other still never expires"), Loaded.PendingCrimes[1].ExpiresAt, 0.0);
+
+	TArray<uint8> Again;
+	DAInfamyPersistence::Write(Loaded, LoadedPayouts, 5.0, Again);
+	TestTrue(TEXT("Save, load, save is stable"), Again == Bytes);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyPersistenceV1Test, "DA.Gameplay.Persistence.Infamy.VersionOneStillLoads", DAInfamyPersistenceTests::Flags)
+bool FDAInfamyPersistenceV1Test::RunTest(const FString& Parameters)
+{
+	FDAInfamyLedger Ledger;
+	FDABountyPayouts Payouts;
+	DAInfamyPersistenceTests::MakeState(Ledger, Payouts);
+	TArray<uint8> Bytes;
+	DAInfamyPersistence::Write(Ledger, Payouts, 1000.0, Bytes);
+	// Version 1 is version 2 without its tail: the next crime id (8 bytes) and an empty crime list's count (4 bytes).
+	Bytes.SetNum(Bytes.Num() - 12);
+
+	FDAInfamyLedger Loaded;
+	FDABountyPayouts LoadedPayouts;
+	FString Error;
+	TestTrue(TEXT("Loads"), DAInfamyPersistence::Read(1, Bytes, 5.0, Loaded, LoadedPayouts, Error));
+	TestEqual(TEXT("Records kept"), Loaded.Records.Num(), 2);
+	TestEqual(TEXT("Bounties kept"), Loaded.Board.Bounties.Num(), 2);
+	TestEqual(TEXT("No pending crimes"), Loaded.PendingCrimes.Num(), 0);
+	TestEqual(TEXT("Crime ids start at 1"), Loaded.NextCrimeId, (int64)1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyPersistenceBadCrimeTest, "DA.Gameplay.Persistence.Infamy.RefusesBadPendingCrimes", DAInfamyPersistenceTests::Flags)
+bool FDAInfamyPersistenceBadCrimeTest::RunTest(const FString& Parameters)
+{
+	auto ExpectBad = [this](const TCHAR* What, TFunctionRef<void(FDAInfamyLedger&)> Break)
+	{
+		DAInfamyPersistenceTests::ExpectRefused(*this, What, [&Break](FDAInfamyLedger& L, FDABountyPayouts&)
+		{
+			DAInfamyPersistenceTests::AddPendingCrimes(L);
+			Break(L);
+		});
+	};
+	ExpectBad(TEXT("Crime with no killer"), [](FDAInfamyLedger& L) { L.PendingCrimes[0].Killer = FDAPlayerKey(); });
+	ExpectBad(TEXT("Crime against oneself"), [](FDAInfamyLedger& L) { L.PendingCrimes[0].Victim = L.PendingCrimes[0].Killer; });
+	ExpectBad(TEXT("Negative crime infamy"), [](FDAInfamyLedger& L) { L.PendingCrimes[0].Infamy = -1.f; });
+	ExpectBad(TEXT("Duplicated crime id"), [](FDAInfamyLedger& L) { L.PendingCrimes[1].CrimeId = L.PendingCrimes[0].CrimeId; });
+	ExpectBad(TEXT("Crime id not below NextCrimeId"), [](FDAInfamyLedger& L) { L.NextCrimeId = 5; });
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

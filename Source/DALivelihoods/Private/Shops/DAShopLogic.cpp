@@ -28,6 +28,13 @@ namespace DAShopLogicPrivate
 			Copy.Price = PriceOf(Slot.Provenance);
 		}
 	}
+
+	/** Percent (0..100) of Total, rounded up, split so that a price near the purse cap can't overflow. */
+	int64 Share(int64 Total, int32 Percent)
+	{
+		const int64 Pct = FMath::Clamp(Percent, 0, 100);
+		return Total / 100 * Pct + CeilDiv(Total % 100 * Pct, 100);
+	}
 }
 
 bool FDAShopLogic::IsOpen(const FDANpcShopPolicy& Policy, float WorldHour)
@@ -125,6 +132,10 @@ int64 FDAShopLogic::QuotePlayerBuys(const FDANpcShopPolicy& Policy, const FDANpc
 	{
 		Total += UnitSellPrice(Policy, RefPrice, Spare - Unit, bFriend);
 	}
+	if (HagglePercent < 0)
+	{
+		return Total + DAShopLogicPrivate::Share(Total, -HagglePercent);
+	}
 	return HagglePercent > 0 ? FDADndWorldLogic::HagglePrice(Total, FMath::Clamp<int64>(RefPrice, 1, DAShopLogicPrivate::MaxRefPrice) * Count, true, HagglePercent) : Total;
 }
 
@@ -138,6 +149,10 @@ int64 FDAShopLogic::QuotePlayerSells(const FDANpcShopPolicy& Policy, const FDANp
 	for (int32 Unit = 0; Unit < Count; ++Unit)
 	{
 		Total += UnitBuyPrice(Policy, RefPrice, Held + Unit, Good.BuyUpTo);
+	}
+	if (HagglePercent < 0)
+	{
+		return FMath::Max<int64>(1, Total - DAShopLogicPrivate::Share(Total, -HagglePercent));
 	}
 	return HagglePercent > 0 ? FDADndWorldLogic::HagglePrice(Total, FMath::Clamp<int64>(RefPrice, 1, DAShopLogicPrivate::MaxRefPrice) * Count, false, HagglePercent) : Total;
 }

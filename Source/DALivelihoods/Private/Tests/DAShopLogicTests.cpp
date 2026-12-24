@@ -275,6 +275,30 @@ bool FDAShopHaggleTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAShopSurchargeTest, "DA.Livelihoods.Shop.BadNameCostsMore", DALivelihoodTests::Flags)
+bool FDAShopSurchargeTest::RunTest(const FString& Parameters)
+{
+	// A percent below 0 is a surcharge (renown): dearer to buy, worse to sell, and still no coin made or lost.
+	FShopFixture Shop;
+	const FDANpcShopPolicy& Policy = Shop.Archetype->Shop;
+	const FDANpcTradeGood& Planks = Shop.Archetype->TradePolicy.Goods[0];
+	const FDANpcTradeGood& Logs = Shop.Archetype->TradePolicy.Goods[1];
+	const int64 Plain = FDAShopLogic::QuotePlayerBuys(Policy, Planks, 10, 12, 3, false);
+	const int64 Dear = FDAShopLogic::QuotePlayerBuys(Policy, Planks, 10, 12, 3, false, -25);
+	TestEqual(TEXT("A quarter more, rounded up"), Dear, Plain + (Plain * 25 + 99) / 100);
+	const int64 Offer = FDAShopLogic::QuotePlayerSells(Policy, Logs, 8, 0, 2);
+	const int64 Mean = FDAShopLogic::QuotePlayerSells(Policy, Logs, 8, 0, 2, -25);
+	TestTrue(TEXT("Pays less"), Mean < Offer);
+	TestTrue(TEXT("Never nothing"), FDAShopLogic::QuotePlayerSells(Policy, Logs, 8, 0, 1, -100) >= 1);
+
+	const int64 CoinsBefore = Shop.TotalCoins();
+	int64 Total = 0;
+	TestTrue(TEXT("Buys at the surcharge"), FDAShopLogic::PlayerBuys(Shop.Catalog, *Shop.Archetype, Shop.Npc, Shop.PlayerBag, Shop.PlayerCoins, Plank, 3, 10, false, 0, Total, -25) == EDAShopResult::Ok);
+	TestEqual(TEXT("At the quoted price"), Total, Dear);
+	TestEqual(TEXT("No coin made or lost"), Shop.TotalCoins(), CoinsBefore);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAHaggleBookTest, "DA.Livelihoods.Shop.HaggleBook", DALivelihoodTests::Flags)
 bool FDAHaggleBookTest::RunTest(const FString& Parameters)
 {

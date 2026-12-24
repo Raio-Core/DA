@@ -12,6 +12,7 @@
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnInfamyNameplateChanged, EDAInfamyTier, Tier, bool, bHasBounty);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnBountyBoard, const TArray<FDABountyListing>&, Listings);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnBountyPostResult, EDAPostBountyResult, Result);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnCrimesReported, int32, Count);
 
 /**
  * What other players may know about this player's infamy: the tier and whether a bounty is on them. On the player
@@ -52,6 +53,17 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Infamy|Requests")
 	void RequestPostBounty(APlayerState* Target, int64 Coins);
 
+	/**
+	 * Tells the law about kills of you (or your party or guild) that nobody reported. Works only while you stand in a
+	 * town of the region where it happened. The answer (how many were reported) arrives through OnCrimesReported.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Infamy|Requests")
+	void RequestReportCrimes();
+
+	/** The server's answer to RequestReportCrimes, on the owning client. 0 when there was nothing to report here. */
+	UPROPERTY(BlueprintAssignable, Category = "Infamy")
+	FDAOnCrimesReported OnCrimesReported;
+
 	/** The board, on the owning client. */
 	UPROPERTY(BlueprintAssignable, Category = "Infamy")
 	FDAOnBountyBoard OnBountyBoard;
@@ -70,6 +82,12 @@ private:
 
 	UFUNCTION(Server, Reliable)
 	void ServerPostBounty(APlayerState* Target, int64 Coins);
+
+	UFUNCTION(Server, Reliable)
+	void ServerReportCrimes();
+
+	UFUNCTION(Client, Reliable)
+	void ClientCrimesReported(int32 Count);
 
 	UFUNCTION(Client, Reliable)
 	void ClientBountyBoard(const TArray<FDABountyListing>& Listings);

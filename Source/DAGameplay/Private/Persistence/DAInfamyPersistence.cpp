@@ -121,6 +121,28 @@ void DAInfamyPersistence::Write(const FDAInfamyLedger& Ledger, const FDABountyPa
 		W.WriteU8(static_cast<uint8>(Payment.Reason));
 	}
 
+	// ---- Pending crimes (version 2; oldest first, which is the order they are dropped in) ----
+	W.WriteI64(Ledger.NextCrimeId);
+	W.WriteU32(Ledger.PendingCrimes.Num());
+	for (const FDAPendingCrime& Crime : Ledger.PendingCrimes)
+	{
+		W.WriteI64(Crime.CrimeId);
+		W.WriteString(Crime.Killer.Id);
+		W.WriteString(Crime.Victim.Id);
+		W.WriteFloat(Crime.Infamy);
+		W.WriteString(Crime.Law.Region.IsNone() ? FString() : Crime.Law.Region.ToString());
+		W.WriteString(Crime.Law.Jurisdiction.IsNone() ? FString() : Crime.Law.Jurisdiction.ToString());
+		W.WriteBool(Crime.Law.bInTown);
+		W.WriteBool(Crime.Law.bMarketDay);
+		W.WriteI64(ToOffsetMs(Crime.CommittedAt, Now));
+		// ExpiresAt 0 means "never", which is not a time to rebase.
+		const bool bExpires = Crime.ExpiresAt > 0.0;
+		W.WriteBool(bExpires);
+		W.WriteI64(bExpires ? ToOffsetMs(Crime.ExpiresAt, Now) : 0);
+		W.WriteI64(Crime.WitnessFactId);
+		W.WriteI64(Crime.KillerPersonId);
+	}
+
 	OutData = W.GetBuffer();
 }
 
@@ -128,7 +150,8 @@ bool DAInfamyPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, d
 	FDABountyPayouts& OutPayouts, FString& OutError)
 {
 	using namespace DAInfamyPersistenceInternal;
-	if (SavedVersion != SectionVersion)
+	// Version 1 had no pending crimes; it reads as a world where every crime so far was seen.
+	if (SavedVersion != 1 && SavedVersion != SectionVersion)
 	{
 		return Fail(OutError, TEXT("infamy section is a different version and no migration exists"));
 	}
@@ -306,6 +329,60 @@ bool DAInfamyPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, d
 		}
 		Payment.Reason = static_cast<EDABountyCoinReason>(Reason);
 		Payouts.Owed.Add(Payment);
+	}
+
+	// ---- Pending crimes ----
+	if (SavedVersion >= 2)
+	{
+		int32 CrimeCount = 0;
+		if (!R.ReadI64(Ledger.NextCrimeId) || Ledger.NextCrimeId < 1
+			|| !R.ReadCount(CrimeCount, 8 + 4 + 4 + 4 + 4 + 4 + 1 + 1 + 8 + 1 + 8 + 8 + 8) || CrimeCount > MaxEntries)
+		{
+			return Fail(OutError, TEXT("pending crime list is damaged"));
+		}
+		TSet<int64> SeenCrimes;
+		for (int32 i = 0; i < CrimeCount; ++i)
+		{
+			FDAPendingCrime Crime;
+			FString Region;
+			FString Jurisdiction;
+			bool bExpires = false;
+			int64 ExpiresOffsetMs = 0;
+			if (!R.ReadI64(Crime.CrimeId) || !ReadKey(R, Crime.Killer) || !ReadKey(R, Crime.Victim) || !R.ReadFloat(Crime.Infamy)
+				|| !R.ReadString(Region) || !R.ReadString(Jurisdiction) || !R.ReadBool(Crime.Law.bInTown) || !R.ReadBool(Crime.Law.bMarketDay)
+				|| !ReadTime(R, Now, Crime.CommittedAt) || !R.ReadBool(bExpires) || !R.ReadI64(ExpiresOffsetMs)
+				|| !R.ReadI64(Crime.WitnessFactId) || !R.ReadI64(Crime.KillerPersonId))
+			{
+				return Fail(OutError, TEXT("pending crime is damaged"));
+			}
+			if (Crime.CrimeId < 1 || Crime.CrimeId >= Ledger.NextCrimeId || SeenCrimes.Contains(Crime.CrimeId))
+			{
+				return Fail(OutError, TEXT("pending crime id is invalid, duplicated or not below NextCrimeId"));
+			}
+			if (!Crime.Killer.IsValid() || !Crime.Victim.IsValid() || Crime.Killer == Crime.Victim || !FMath::IsFinite(Crime.Infamy)
+				|| Crime.Infamy < 0.f || Crime.WitnessFactId < 0 || Crime.KillerPersonId < 0)
+			{
+				return Fail(OutError, TEXT("pending crime has a bad killer, victim, infamy or handle"));
+			}
+			Crime.Law.Region = Region.IsEmpty() ? NAME_None : FName(*Region);
+			Crime.Law.Jurisdiction = Jurisdiction.IsEmpty() ? NAME_None : FName(*Jurisdiction);
+			if (bExpires)
+			{
+				double ExpiresAt = 0.0;
+				if (!FromOffsetMs(ExpiresOffsetMs, Now, ExpiresAt))
+				{
+					return Fail(OutError, TEXT("pending crime expiry is out of range"));
+				}
+				// Already cold at load: keep it just above zero (0 means "never") so the next tick drops it.
+				Crime.ExpiresAt = FMath::Max(ExpiresAt, 1.0e-3);
+			}
+			else if (ExpiresOffsetMs != 0)
+			{
+				return Fail(OutError, TEXT("pending crime that never expires has an expiry time"));
+			}
+			SeenCrimes.Add(Crime.CrimeId);
+			Ledger.PendingCrimes.Add(Crime);
+		}
 	}
 
 	if (R.HasFailed() || !R.IsAtEnd())

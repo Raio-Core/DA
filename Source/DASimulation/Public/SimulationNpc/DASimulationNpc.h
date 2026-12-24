@@ -25,6 +25,9 @@ struct FDANpcActivity;
 /** Fired on the server when a player talks to a stand-in actor. The quest system answers with dialogue. */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FDAOnNpcTalkNative, ADAPlayerState& /*Player*/, FDANpcId /*Npc*/);
 
+/** Fired on the server when a player kills a townsperson's body, after the record died and the witnesses remember it. */
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnNpcMurderedNative, const ADAPlayerState& /*Killer*/, FDANpcId /*Victim*/, const FVector& /*Location*/);
+
 /**
  * A stand-in body for one simulated NPC near players. The FDANpcRecord in UDANpcSimulationSubsystem stays the truth:
  * this actor shows it, passes talk requests on, and reports being killed back to it. Spawned and removed by
@@ -40,6 +43,9 @@ public:
 
 	/** One hook for every world. Filter by the player's world. */
 	static FDAOnNpcTalkNative OnTalkNative;
+
+	/** One hook for every world. Filter by the killer's world. */
+	static FDAOnNpcMurderedNative OnMurderedNative;
 
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;

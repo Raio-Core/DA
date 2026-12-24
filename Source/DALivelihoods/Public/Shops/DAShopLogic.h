@@ -27,6 +27,8 @@ struct FDANpcRecord;
  *  - A crafted copy with a maker's mark trades one at a time, named by its mark's InstanceId (the Copy argument), at the
  *    next unit's price for its quality (FDAQualityEffects::Price), and keeps its mark in the NPC's bag. It counts towards
  *    what the NPC holds like any other. A request without a Copy never takes a marked one, from either side.
+ *  - The same percentage carries the customer's renown. Below zero it is a surcharge: they ask more and pay less, with
+ *    no bound at the reference price, since that only ever costs the customer.
  *  - Coin and goods only move between the two sides: player coin into the NPC's purse, NPC coin (above its
  *    CoinReserve) to the player. Nothing is minted or destroyed.
  */

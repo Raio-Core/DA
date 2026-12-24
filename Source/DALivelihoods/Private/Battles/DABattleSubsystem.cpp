@@ -24,6 +24,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Hire/DAHireSubsystem.h"
 #include "Persistence/DAPersistenceSubsystem.h"
+#include "Renown/DATownGuard.h"
 #include "Settlements/DASettlement.h"
 #include "TimerManager.h"
 
@@ -607,9 +608,9 @@ bool UDABattleSubsystem::IsEnemyOfSide(int64 BattleId, int32 Side, const APawn* 
 void UDABattleSubsystem::ApplyKillStanding(const FDAEnemyKillEvent& Event)
 {
 	const ADAEnemyCharacter* Enemy = Event.Enemy.Get();
-	if (!Enemy || Enemy->GetWorld() != GetWorld() || Cast<ADABattleSoldier>(Enemy))
+	if (!Enemy || Enemy->GetWorld() != GetWorld() || Cast<ADABattleSoldier>(Enemy) || Cast<ADATownGuard>(Enemy))
 	{
-		return; // Battle soldiers are scored by the battle itself.
+		return; // Battle soldiers are scored by the battle itself, town guards by UDARenownSubsystem.
 	}
 	const UDAEnemyDefinition* Def = DAEnemyPresets::FindDefinition(Event.EnemyId);
 	TMap<FName, float> Deltas;

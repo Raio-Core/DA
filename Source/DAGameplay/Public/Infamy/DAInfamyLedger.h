@@ -10,6 +10,30 @@
 /** Answers "are these two players the same person or on the same side?" (alts, guildmates). May be empty. */
 using FDAPlayerAssociationQuery = TFunction<bool(const FDAPlayerKey& A, const FDAPlayerKey& B)>;
 
+/** Whether anyone the law listens to saw a kill, as the witness check answered. */
+enum class EDAKillWitnessing : uint8
+{
+	/** Nobody checked (no witness source, or it isn't running): the kill counts as seen, as it always did. */
+	NotChecked,
+	/** Enough people saw it: the law knows now. */
+	Witnessed,
+	/** Not enough people saw it. Its infamy waits as a pending crime until someone reports it. */
+	Unwitnessed,
+};
+
+/** How word of a pending crime reached the law. Each source gives its own share of the crime's infamy. */
+enum class EDACrimeReportSource : uint8
+{
+	/** Enough people saw it at the time (full infamy). */
+	Witnessed,
+	/** Gossip spread it until enough NPCs of the region believed it (full infamy). */
+	Rumour,
+	/** The victim, or someone on their side, reported it in a town (VictimReportShare). */
+	Victim,
+	/** Someone else found the remains (DiscoveryReportShare). */
+	Discovered,
+};
+
 /** One player death caused by another player, as the infamy rules see it. Built by the server from the death event. */
 struct DAGAMEPLAY_API FDAKillReport
 {
@@ -27,6 +51,53 @@ struct DAGAMEPLAY_API FDAKillReport
 	 * members on opposite sides). Such a kill gives no infamy; bounties on the victim can still be claimed.
 	 */
 	bool bSanctionedWar = false;
+
+	/** Whose land and whether it was in a town (and on market day). Defaults: no one's land, not a town. */
+	FDALawContext Law;
+
+	/** Whether anyone saw it. A kill in a town always counts as seen. */
+	EDAKillWitnessing Witnessing = EDAKillWitnessing::NotChecked;
+
+	/** Handles from the witness source (the NPC simulation's fact and killer person), kept so rumour can be checked later. */
+	int64 WitnessFactId = 0;
+	int64 KillerPersonId = 0;
+};
+
+/**
+ * A kill that earned infamy nobody has reported yet. Its infamy is held back until the law hears of it, and is
+ * forgotten when it expires. Server only, plain data, saved with the ledger.
+ */
+struct DAGAMEPLAY_API FDAPendingCrime
+{
+	int64 CrimeId = 0;
+	FDAPlayerKey Killer;
+	FDAPlayerKey Victim;
+	/** Infamy the kill earned, judged when it happened (victim's tier, zone, town, season). A report gives a share of it. */
+	float Infamy = 0.f;
+	FDALawContext Law;
+	/** Server clock seconds. */
+	double CommittedAt = 0.0;
+	/** Server clock seconds after which it can no longer be reported. 0 = never. */
+	double ExpiresAt = 0.0;
+	/** Opaque handles from the witness source; 0 when it has none. */
+	int64 WitnessFactId = 0;
+	int64 KillerPersonId = 0;
+};
+
+/** What reporting one pending crime changed. */
+struct DAGAMEPLAY_API FDACrimeReportResult
+{
+	int64 CrimeId = 0;
+	FDAPlayerKey Killer;
+	FDAPlayerKey Victim;
+	EDACrimeReportSource Source = EDACrimeReportSource::Witnessed;
+	/** Whose land it happened on. */
+	FDALawContext Law;
+	float InfamyGained = 0.f;
+	EDAInfamyTier KillerTierBefore = EDAInfamyTier::Clean;
+	EDAInfamyTier KillerTierAfter = EDAInfamyTier::Clean;
+	/** The killer's automatic bounty when this report posted or raised it; 0 otherwise. */
+	int64 PostedOrRaisedBountyId = 0;
 };
 
 /** A bounty a kill claimed. The server pays it out. */
@@ -66,6 +137,10 @@ struct DAGAMEPLAY_API FDAKillResolution
 
 	/** True when the kill was part of a sanctioned war (a siege), so it gave no infamy. */
 	bool bSanctionedWar = false;
+
+	/** When nobody saw the kill: the pending crime holding its infamy (InfamyGained is 0 then). 0 otherwise. */
+	int64 PendingCrimeId = 0;
+	float PendingInfamy = 0.f;
 };
 
 /**
@@ -111,6 +186,9 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	TArray<FClaimEntry> RecentClaims;
 	/** Live fights. Small: entries go when a fight goes quiet past AggressionExpirySeconds or ends in a kill. */
 	TArray<FAggressionEntry> Aggressions;
+	/** Kills nobody has reported yet, oldest first. */
+	TArray<FDAPendingCrime> PendingCrimes;
+	int64 NextCrimeId = 1;
 
 	// ---- Pure rules ----
 
@@ -120,10 +198,14 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	/**
 	 * Infamy one kill gives the killer. Zero when the victim was already Wanted or worse (hunting outlaws is never a
 	 * crime), when killer and victim are associated, or for a suicide. Otherwise the weaker-victim gain (only past
-	 * both gap minimums, scaled by gap, zone and season) plus the zone's flat per-kill infamy.
+	 * both gap minimums, scaled by gap, zone and season) plus the zone's flat per-kill infamy. Inside a town the town's
+	 * flat infamy is added and the total scaled by the town (or market-day) multiplier.
 	 */
 	static float ComputeKillInfamy(const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season, const FDAKillReport& Report,
 		EDAInfamyTier VictimTier, bool bAssociated);
+
+	/** Share of a pending crime's infamy that a report from Source gives, 0..1. */
+	static float GetReportShare(const FDAInfamyRules& Rules, EDACrimeReportSource Source);
 
 	/** Minted reward for an automatic bounty at Tier, scaled by the season and by the target's distinct victims. */
 	static int64 ComputeSystemBountyReward(const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season, EDAInfamyTier Tier,
@@ -145,6 +227,20 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	/** The live fight between A and B at Now, in either order; null when none or it went quiet. */
 	const FAggressionEntry* FindLiveFight(const FDAPlayerKey& A, const FDAPlayerKey& B, double Now, const FDAInfamyRules& Rules) const;
 
+	const FDAPendingCrime* FindPendingCrime(int64 CrimeId) const;
+
+	/**
+	 * Pending crimes Reporter could report in a town of ReporterRegion: crimes against Reporter or someone associated with
+	 * them, never one Reporter committed or one whose killer is on Reporter's side. A crime in no one's land (Region None)
+	 * can be reported in any town; otherwise only in a town of its own region (bAnyRegion lifts that, for a server with no
+	 * towns). IDs, oldest first.
+	 */
+	TArray<int64> FindCrimesReportableBy(const FDAPlayerKey& Reporter, FName ReporterRegion, bool bAnyRegion,
+		const FDAPlayerAssociationQuery& Association) const;
+
+	/** Pending crimes against Victim that Finder's finding the remains would report: not Victim, not the killer or their side. */
+	TArray<int64> FindCrimesDiscoverableBy(const FDAPlayerKey& Finder, const FDAPlayerKey& Victim, const FDAPlayerAssociationQuery& Association) const;
+
 	/** Kills of Victim by Killer inside the repeat-kill window ending at Now. */
 	int32 CountRecentKills(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, double Now, const FDAInfamyRules& Rules) const;
 
@@ -160,11 +256,19 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	/**
 	 * A player killed another: claims eligible bounties on the victim (and cuts the victim's infamy), then gives the
 	 * killer infamy and posts or raises their automatic bounty when they crossed a tier. No infamy when the victim
-	 * started a live fight with the killer (self-defence). The kill ends the fight between the two. A report with no
+	 * started a live fight with the killer (self-defence). When nobody saw it (Witnessing Unwitnessed, outside a town,
+	 * bRequireWitnesses on), the infamy is held as a pending crime instead and given only when reported. The kill ends the fight between the two. A report with no
 	 * killer, or the victim as killer, changes nothing and claims nothing.
 	 */
 	FDAKillResolution ResolveKill(const FDAKillReport& Report, const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season,
 		const FDAPlayerAssociationQuery& Association);
+
+	/**
+	 * Word of a pending crime reached the law through Source: the killer gets the source's share of its infamy (posting
+	 * or raising their automatic bounty as usual) and the crime is removed. False, changing nothing, for an unknown ID.
+	 */
+	bool ReportCrime(int64 CrimeId, EDACrimeReportSource Source, double Now, const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season,
+		FDACrimeReportResult& OutResult);
 
 	/**
 	 * DecayingSeconds of time passed for Player (online time unless offline decay is on). Uses up the decay delay
@@ -173,16 +277,29 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	 */
 	bool AdvanceTime(const FDAPlayerKey& Player, float DecayingSeconds, const FDAInfamyRules& Rules, const FDAPvPSeasonModifiers& Season);
 
+	/**
+	 * The law forgives Player ForgivenShare (0..1) of their infamy. The automatic bounty goes when what is left is below
+	 * the clear level. Bounties other players funded stay: that coin is theirs, not the law's. Returns the infamy forgiven.
+	 */
+	float Pardon(const FDAPlayerKey& Player, float ForgivenShare, const FDAInfamyRules& Rules);
+
 	/** Checks a player-funded bounty before any coins move. */
 	EDAPostBountyResult CanPostPlayerBounty(const FDAPlayerKey& Funder, const FDAPlayerKey& Target, int64 Coins, const FDAInfamyRules& Rules) const;
 
 	/** Adds a player-funded bounty whose coins are already escrowed. Returns its ID, 0 when CanPostPlayerBounty fails. */
 	int64 AddPlayerBounty(const FDAPlayerKey& Funder, const FDAPlayerKey& Target, int64 EscrowedCoins, double Now, const FDAInfamyRules& Rules);
 
-	/** Removes expired player bounties (for refunds) and forgets kills, claims and fights too old to matter. */
-	void Expire(double Now, const FDAInfamyRules& Rules, TArray<FDABounty>& OutExpired);
+	/**
+	 * Removes expired player bounties (for refunds), forgets kills, claims and fights too old to matter, and drops
+	 * pending crimes whose trail went cold (they never give infamy). OutColdCrimes, when given, receives those.
+	 */
+	void Expire(double Now, const FDAInfamyRules& Rules, TArray<FDABounty>& OutExpired, TArray<FDAPendingCrime>* OutColdCrimes = nullptr);
 
 private:
 	static bool AreAssociated(const FDAPlayerAssociationQuery& Association, const FDAPlayerKey& A, const FDAPlayerKey& B);
 	void RecordKill(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, double Now);
+
+	/** Gives Killer Gain infamy now and posts or raises their automatic bounty on a tier climb. Returns the infamy really added. */
+	float ApplyInfamyGain(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, float Gain, double Now, const FDAInfamyRules& Rules,
+		const FDAPvPSeasonModifiers& Season, EDAInfamyTier& OutTierAfter, int64& OutBountyId);
 };

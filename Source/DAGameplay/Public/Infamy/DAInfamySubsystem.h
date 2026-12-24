@@ -16,18 +16,66 @@ struct FDAPlayerDeathEvent;
 /** Answers "was this kill part of a sanctioned war at this spot?" (a guild siege). May be empty. */
 using FDASanctionedKillQuery = TFunction<bool(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, const FVector& Location)>;
 
+/** Answers "whose land is this spot, and is it in a town on market day?" (the settlements). May be empty. */
+using FDALawLocationQuery = TFunction<FDALawContext(const FVector& Location)>;
+
+/** One player kill for the witness source to look at. */
+struct FDACrimeWitnessRequest
+{
+	const ADAPlayerState* Killer = nullptr;
+	const ADAPlayerState* Victim = nullptr;
+	FVector Location = FVector::ZeroVector;
+	FDALawContext Law;
+	/** Weakest memory that counts as believing it (FDAInfamyRules::MinRumourConfidence). */
+	float MinConfidence = 0.f;
+};
+
+/** What the witness source saw of one kill. */
+struct FDACrimeWitnessReport
+{
+	/** False when the source isn't running: the kill then counts as seen, as it always did. */
+	bool bAvailable = false;
+	/** People of the region who believe the killing right now (the witnesses). */
+	int32 Believers = 0;
+	/** Opaque handles kept on a pending crime so rumour can be checked later (the NPC fact and the killer's person). */
+	int64 FactId = 0;
+	int64 KillerPersonId = 0;
+};
+
+/**
+ * The witness source (the NPC simulation): records a player kill where NPCs could see it and says how many believe it.
+ * May be empty, and then every kill counts as seen.
+ */
+using FDACrimeWitnessQuery = TFunction<FDACrimeWitnessReport(const FDACrimeWitnessRequest& Request)>;
+
+/** How many people of the crime's region believe a pending crime now (rumour). May be empty. */
+using FDACrimeRumourQuery = TFunction<int32(const FDAPendingCrime& Crime, float MinConfidence)>;
+
 DECLARE_MULTICAST_DELEGATE_TwoParams(FDAOnBountyClaimedNative, const FDABountyClaim& /*Claim*/, int64 /*TotalCoinsPaid*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnBountyPostedNative, const FDABounty& /*Bounty*/);
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnInfamyTierChangedNative, const FDAPlayerKey& /*Player*/, EDAInfamyTier /*OldTier*/, EDAInfamyTier /*NewTier*/);
+DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnCrimeReportedNative, const FDACrimeReportResult& /*Report*/);
+/**
+ * A player kill that earned infamy just happened. bKnown says whether the law knows already; if not, the infamy waits as a
+ * pending crime and OnCrimeReportedNative fires if word ever gets out.
+ */
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnCrimeCommittedNative, const FDAPlayerKey& /*Killer*/, const FDALawContext& /*Law*/, bool /*bKnown*/);
+/** A player killed another inside a town: the hook for guards turning on the killer. */
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnTownCrimeNative, const FDAPlayerKey& /*Killer*/, const FDALawContext& /*Law*/, const FVector& /*Location*/);
 
 /**
  * Infamy and bounties for one world, on the server only.
  *
  * Listens to UDAZoneRiskSubsystem's death event: every player kill goes through FDAInfamyLedger, which gives the
- * killer infamy for preying on a meaningfully weaker player (scaled by zone tier and the season rule), posts
+ * killer infamy for preying on a meaningfully weaker player (scaled by zone tier, town and the season rule), posts
  * automatic bounties as infamy crosses tiers and claims bounties when an eligible hunter kills the target. Coins move
  * only through an IDABountyCoinBank set by the economy; until one is set, rewards are kept owed and paid later.
  * Clients only ever see each player's tier and bounty flag, through UDAInfamyComponent.
+ *
+ * Law: with a witness source set (the NPC simulation), a kill outside a town that not enough people saw gives its
+ * infamy only once word reaches the law (rumour, the victim's report in town, or someone finding the remains), and
+ * not at all if nobody tells before the trail goes cold. Towns (from the law location source) always see, and a kill
+ * there costs more, most on market day.
  *
  * Config (DefaultGame.ini):
  *   [/Script/DAGameplay.DAInfamySubsystem]
@@ -94,6 +142,44 @@ public:
 	/** Server, C++: siege detection. A kill it approves gives no infamy (bounties can still be claimed). Empty means none. */
 	void SetSanctionedKillProvider(FDASanctionedKillQuery InProvider) { SanctionedKillProvider = MoveTemp(InProvider); }
 
+	/** Server, C++: whose land a spot is, and whether it is in a town (on market day). Empty means no law and no towns. */
+	void SetLawLocationProvider(FDALawLocationQuery InProvider) { LawLocationProvider = MoveTemp(InProvider); }
+
+	/**
+	 * Server, C++: who saw a kill (the NPC simulation), and how far word of it has spread since. With no witness source,
+	 * every kill counts as seen.
+	 */
+	void SetCrimeWitnessProviders(FDACrimeWitnessQuery InWitnesses, FDACrimeRumourQuery InRumour)
+	{
+		WitnessProvider = MoveTemp(InWitnesses);
+		RumourProvider = MoveTemp(InRumour);
+	}
+
+	/** The law at Location (whose land, town, market day), or no law when no provider is set. */
+	FDALawContext GetLawAt(const FVector& Location) const;
+
+	/**
+	 * Server: Reporter tells the law about kills nobody reported: crimes against them or their party or guild, reported
+	 * in a town (their body must stand in one) of the region where it happened. Each gives VictimReportShare of its
+	 * infamy. Returns how many were reported. Clients reach it only through UDAInfamyComponent::RequestReportCrimes.
+	 */
+	int32 ReportCrimesAsVictim(ADAPlayerState* Reporter);
+
+	/**
+	 * Server: Finder came upon Victim's remains (looted their loot container). Unreported kills of Victim become known
+	 * at DiscoveryReportShare, unless Finder is the killer or on the killer's side. Returns how many.
+	 */
+	int32 ReportRemainsFound(const APlayerState* Finder, const APlayerState* Victim);
+
+	/**
+	 * Server: the law forgives Player ForgivenShare (0..1) of their infamy, and their automatic bounty with it when little
+	 * enough is left. Player-funded bounties stay up. The caller has already taken whatever it cost. Returns the infamy forgiven.
+	 */
+	float Pardon(const APlayerState* Player, float ForgivenShare);
+
+	/** Kills nobody has reported yet, for admin tools. */
+	const TArray<FDAPendingCrime>& GetPendingCrimes() const { return Ledger.PendingCrimes; }
+
 	/**
 	 * Server only: Attacker landed a hostile hit on Defender. GAS damage reports itself through the attribute set;
 	 * call this for any other kind of hostile act (a trap, a push off a ledge) so self-defence sees who started a fight.
@@ -111,6 +197,9 @@ public:
 	FDAOnBountyClaimedNative OnBountyClaimedNative;
 	FDAOnBountyPostedNative OnBountyPostedNative;
 	FDAOnInfamyTierChangedNative OnInfamyTierChangedNative;
+	FDAOnCrimeCommittedNative OnCrimeCommittedNative;
+	FDAOnCrimeReportedNative OnCrimeReportedNative;
+	FDAOnTownCrimeNative OnTownCrimeNative;
 
 protected:
 	/** Tuning. Unset uses the built-in defaults. */
@@ -132,6 +221,14 @@ protected:
 	UPROPERTY(Config)
 	bool bInstallGearScorePowerRating = true;
 
+	/** Seconds between rumour checks on unreported crimes (has word reached enough people yet?). */
+	UPROPERTY(Config)
+	float RumourCheckIntervalSeconds = 30.f;
+
+	/** Most unreported crimes one rumour check looks at; the rest wait their turn. */
+	UPROPERTY(Config)
+	int32 MaxRumourChecksPerPass = 64;
+
 private:
 	bool IsServerWorld() const;
 	/** Replaces the ledger and owed payments with a saved world section (see DAInfamyPersistence). */
@@ -144,6 +241,10 @@ private:
 	ADAPlayerState* FindOnlinePlayer(const FDAPlayerKey& Player) const;
 	/** The main provider and every extra one, combined; empty when there are none. */
 	FDAPlayerAssociationQuery MakeAssociationQuery() const;
+	/** Reports one pending crime and does the logging, events and nameplate refresh. */
+	bool ApplyCrimeReport(int64 CrimeId, EDACrimeReportSource Source);
+	/** Asks the rumour source about a batch of unreported crimes. */
+	void CheckRumours();
 
 	FDAInfamyRules Rules;
 	FDAPvPSeasonModifiers Season;
@@ -153,7 +254,13 @@ private:
 	FDAPlayerAssociationQuery AssociationProvider;
 	TMap<FName, FDAPlayerAssociationQuery> ExtraAssociationProviders;
 	FDASanctionedKillQuery SanctionedKillProvider;
+	FDALawLocationQuery LawLocationProvider;
+	FDACrimeWitnessQuery WitnessProvider;
+	FDACrimeRumourQuery RumourProvider;
 	FDABountyPayouts Payouts;
+	double LastRumourCheckTime = 0.0;
+	/** Where the next rumour check starts in the pending list, so a long list is covered in turns. */
+	int32 RumourCursor = 0;
 
 	FTimerHandle TickHandle;
 	FDelegateHandle DeathHandle;

@@ -162,3 +162,27 @@ void UDAInfamyComponent::ClientBountyPostResult_Implementation(EDAPostBountyResu
 {
 	OnBountyPostResult.Broadcast(Result);
 }
+
+// ---- Crime reports ----
+
+void UDAInfamyComponent::RequestReportCrimes()
+{
+	ServerReportCrimes();
+}
+
+void UDAInfamyComponent::ServerReportCrimes_Implementation()
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (!Me || !Subsystem || !PassRateLimit())
+	{
+		return;
+	}
+	// Intent only: the server finds the crimes, checks the town and the region, and decides.
+	ClientCrimesReported(Subsystem->ReportCrimesAsVictim(Me));
+}
+
+void UDAInfamyComponent::ClientCrimesReported_Implementation(int32 Count)
+{
+	OnCrimesReported.Broadcast(Count);
+}

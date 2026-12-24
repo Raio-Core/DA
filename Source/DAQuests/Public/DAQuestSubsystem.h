@@ -35,6 +35,9 @@ struct FDAActiveEscort
 	double StartedAt = 0.0;
 };
 
+/** Fired on the server when a player finished a quest and was paid. GiverFaction is None when the giver is unknown. */
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnQuestCompletedNative, ADAPlayerState& /*Player*/, const FDAQuest& /*Quest*/, FName /*GiverFaction*/);
+
 /**
  * Server-side quest board and referee. Reads the living NPC simulation to put quests on each region's board, hands
  * them to players on request, counts enemy kills for hunt quests, and checks and pays out completion.
@@ -86,6 +89,8 @@ public:
 
 	/** The text view of a quest, built from fixed templates and the simulation's current state. */
 	FDAQuestView MakeView(const FDAQuest& Quest) const;
+
+	FDAOnQuestCompletedNative OnQuestCompletedNative;
 
 	/** Where quest coin comes from. Until the simulation adapter is set, every NPC is broke and no quest is offered. */
 	void SetPurse(TSharedPtr<IDAQuestNpcPurse> InPurse);

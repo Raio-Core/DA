@@ -17,6 +17,8 @@
 #include "HAL/IConsoleManager.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "GameFramework/PlayerState.h"
+#include "DAPlayerState.h"
+#include "Infamy/DAInfamySubsystem.h"
 #include "Market/DAMarketComponent.h"
 #include "Market/DAMarketSubsystem.h"
 #include "Persistence/DAPersistenceSubsystem.h"
@@ -109,6 +111,13 @@ void UDANpcSimulationSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 void UDANpcSimulationSubsystem::Deinitialize()
 {
+	if (bRunning)
+	{
+		if (UDAInfamySubsystem* Infamy = UDAInfamySubsystem::Get(this))
+		{
+			Infamy->SetCrimeWitnessProviders(nullptr, nullptr);
+		}
+	}
 	bRunning = false;
 	PendingEvents.Reset();
 	Archetypes.Reset();
@@ -225,6 +234,7 @@ void UDANpcSimulationSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	}
 
 	bRunning = true;
+	InstallCrimeWitnesses();
 	UE_LOG(LogDASimulation, Log, TEXT("NPC simulation running: %d archetypes, ratio %.2f, step %.0f sim s."),
 		Archetypes.Num(), Clock.GetTimeRatio(), Clock.GetStepSimSeconds());
 }
@@ -869,4 +879,53 @@ void UDANpcSimulationSubsystem::SetTimeRatio(double NewRatio)
 {
 	Clock.Configure(NewRatio, Clock.GetStepSimSeconds(), Clock.GetMaxStepsPerAdvance());
 	UE_LOG(LogDASimulation, Log, TEXT("Simulation time ratio set to %.2f."), Clock.GetTimeRatio());
+}
+
+void UDANpcSimulationSubsystem::InstallCrimeWitnesses()
+{
+	UDAInfamySubsystem* Infamy = UDAInfamySubsystem::Get(this);
+	if (!Infamy)
+	{
+		return;
+	}
+	// Player kills become facts NPCs can see and gossip about; infamy waits until enough of the region believes one.
+	TWeakObjectPtr<UDANpcSimulationSubsystem> WeakThis(this);
+	Infamy->SetCrimeWitnessProviders(
+		[WeakThis](const FDACrimeWitnessRequest& Request)
+		{
+			FDACrimeWitnessReport Seen;
+			UDANpcSimulationSubsystem* Self = WeakThis.Get();
+			if (!Self || !Self->bRunning)
+			{
+				return Seen;
+			}
+			Seen.bAvailable = true;
+			const FDAPersonRef Killer = Self->GetPlayerPerson(Request.Killer);
+			Seen.KillerPersonId = Killer.IsPlayer() ? Killer.Id : 0;
+			if (!Killer.IsPlayer() || Request.Law.Region.IsNone())
+			{
+				// No one's land: no village to see it or tell of it.
+				return Seen;
+			}
+			FDANpcFact Fact;
+			Fact.Kind = EDAFactKind::Killed;
+			Fact.Actor = Killer;
+			Fact.Target = Self->GetPlayerPerson(Request.Victim);
+			Fact.Region = Request.Law.Region;
+			Fact.Location = Request.Location;
+			Seen.FactId = Self->ReportIncident(Fact);
+			Seen.Believers = FDANpcSocialSystem::CountBelieversOfFact(Self->Simulation, Fact.Region, Killer, Seen.FactId, EDAFactKind::Killed,
+				Request.MinConfidence);
+			return Seen;
+		},
+		[WeakThis](const FDAPendingCrime& Crime, float MinConfidence)
+		{
+			const UDANpcSimulationSubsystem* Self = WeakThis.Get();
+			if (!Self || !Self->bRunning || Crime.KillerPersonId <= 0)
+			{
+				return 0;
+			}
+			return FDANpcSocialSystem::CountBelieversOfFact(Self->Simulation, Crime.Law.Region, FDAPersonRef::FromPlayer(Crime.KillerPersonId),
+				Crime.WitnessFactId, EDAFactKind::Killed, MinConfidence);
+		});
 }

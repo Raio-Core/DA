@@ -74,6 +74,12 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Settlement")
 	float GetRadius() const { return Radius; }
 
+	UFUNCTION(BlueprintPure, Category = "Settlement|Law")
+	int32 GetMarketDayInterval() const { return MarketDayInterval; }
+
+	UFUNCTION(BlueprintPure, Category = "Settlement|Law")
+	int32 GetMarketDayOffset() const { return MarketDayOffset; }
+
 	/** Houses the settlement was placed with. */
 	int32 GetFoundingBuildings() const;
 
@@ -116,8 +122,17 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement")
 	FName FactionId = TEXT("Faction_EmberCrown");
 
+	/** The town itself. Inside it someone always sees a killing, and it costs more infamy (see UDASettlementLawSubsystem). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement", meta = (ClampMin = "100.0", Units = "cm"))
 	float Radius = 3000.f;
+
+	/** Market every this many world days; a killing in town on market day costs the most infamy. 0 = no market day. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Law", meta = (ClampMin = "0", UIMax = "30"))
+	int32 MarketDayInterval = 7;
+
+	/** Which day of the cycle is market day (0-based), so neighbouring towns can hold market on different days. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Law", meta = (ClampMin = "0", UIMax = "30"))
+	int32 MarketDayOffset = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement")
 	TArray<FDASettlementRole> Roles;
