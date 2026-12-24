@@ -51,7 +51,7 @@ A story chapter still ships each quarter, as in the design document. It sits on 
 
 The rules are in **TDD 20** ([#191]), including Raioix's decision on what survives. In short: never in the heartland, on the last of
 three lives in the borderland, always in the wilds. A dead character's **heir** keeps the family name, house, bank, stalls and guild
-place. Skills, renown and everything worn or carried are gone. This page adds how that keeps people playing.
+place, and study branches less the top rank in each (TDD 23). Practice levels, renown and everything worn or carried are gone. This page adds how that keeps people playing.
 
 **Why it can hold people.** A blade by a dead smith, a Keep named for someone who fell on its wall, a ward that rang
 once: none of these mean anything if nobody can be lost. **Why it can lose them.** It is also the strongest reason to quit we

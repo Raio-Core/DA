@@ -119,7 +119,8 @@ Which effects belong to which ward is set per tradition (`SideEffects`) and copi
 ## After the last death
 
 Decided by Raioix, Dec 23 2026: the player makes an **heir**, who keeps the family name, the
-house and plots, the bank and stalls, and guild membership. Gone are skills, renown, and all that was worn or carried.
+house and plots, the bank and stalls, and guild membership. Gone are practice
+levels, renown, and all that was worn or carried. Study branches pass on, less the top rank in each ([TDD 23](23-Long-Tail-Progression-And-Persistence.md)).
 
 Proposed on top of that: the heir bears the faint scar from the lore, and the dead character stays on the roll of the dead, readable at any house of the Order.
 
