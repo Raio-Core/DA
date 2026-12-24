@@ -2,7 +2,7 @@
 
 **DarkAge (DA)** is an original medieval online role-playing game built in Unreal Engine 5.9 and C++20. Players have no classes: skills grow with use and gear decides your role. Combat is action-based with stamina. The world runs without players: hundreds of simulated townspeople work, trade, farm, remember what you did and die for good. The server decides everything that matters; clients only ask.
 
-This wiki is written from the code on `master` and the design documents in [`Docs/`](https://github.com/Raio-Core/DA/tree/master/Docs). Its pages live in [`Docs/Wiki`](https://github.com/Raio-Core/DA/tree/master/Docs/Wiki) and are published here by a workflow on every merge, so changes go through pull requests like code.
+The system pages below are written from the code on `master`. The design, technical and lore documents are here too, listed in [All Documents](All-Documents). Everything is published from [`Docs/`](https://github.com/Raio-Core/DA/tree/master/Docs) on each merge, so changes go through pull requests like code.
 
 ## At a glance (master, 2026-12-23)
 
@@ -15,7 +15,8 @@ This wiki is written from the code on `master` and the design documents in [`Doc
 | Skills | 17 use-based skill presets, no classes or character level |
 | Admin tools | 81 `da` admin commands and the F10 admin panel |
 | Saving | 17 world sections and 7 player sections in the server save |
-| Open work | 77 open pull requests ([Roadmap and Open Pull Requests](Roadmap-and-Open-Pull-Requests)) |
+| Development build | Every open pull request combined: [893 of 893 tests passed](https://raiocore.raioix.com/docs/automated-tests.html) on 2026-12-24 |
+| Open work | [Roadmap and Open Pull Requests](Roadmap-and-Open-Pull-Requests) |
 
 ## Start here
 
@@ -86,8 +87,9 @@ This wiki is written from the code on `master` and the design documents in [`Doc
 
 - [Roadmap and Open Pull Requests](Roadmap-and-Open-Pull-Requests)
 - [Version History](Version-History)
-- [Changelog](https://github.com/Raio-Core/DA/blob/master/CHANGELOG.md)
-- [Design documents (GDD, TDD, ADR, Lore)](https://github.com/Raio-Core/DA/tree/master/Docs)
+- [Changelog](Project-Changelog)
+- [All documents: guides, game design, technical design, decisions and lore](All-Documents)
+- [Screenshots and illustrated guides](https://raiocore.raioix.com/docs/index.html) on the RaioCore site
 
 ## A note on status
 

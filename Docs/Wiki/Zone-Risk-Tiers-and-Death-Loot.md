@@ -189,20 +189,20 @@ sequenceDiagram
     participant Char as ADACharacterBase (server)
     participant Zone as UDAZoneRiskSubsystem
     participant Drop as FDADeathDrop (pure)
-    participant Box as ADALootContainer
+    participant ChatBox as ADALootContainer
     participant Inv as Inventory / Equipment components
     participant Others as Infamy, seasons, kill feeds
 
     Char->>Zone: HandlePlayerDeath(PS, DamageInstigator, Location)
     Zone->>Zone: ResolvePlayerState(instigator) = killer (null if self)
-    Zone->>Zone: GetZoneAt(Location); apply season modifier to a copy of the rules
+    Zone->>Zone: GetZoneAt(Location), apply season modifier to a copy of the rules
     Zone->>Zone: power gap (if provider set and killer exists)
     Zone->>Drop: Compute(catalog, tier, rules, inventory, layout, equipment, seed)
     Drop-->>Zone: drops + inventory/equipment after
-    Zone->>Box: SpawnActorDeferred (before taking anything)
+    Zone->>ChatBox: SpawnActorDeferred (before taking anything)
     Zone->>Inv: CommitServerInventory(InventoryAfter)
     Zone->>Inv: RemoveFromSlot(slot, bAllowProtected=false) per worn drop
-    Zone->>Box: InitializeLoot(only what actually moved), FinishSpawning
+    Zone->>ChatBox: InitializeLoot(only what actually moved), FinishSpawning
     Zone->>Char: SetLastDeathSummary (on the player state)
     Zone->>Others: OnPlayerDiedNative / OnPlayerDied (FDAPlayerDeathEvent)
 ```

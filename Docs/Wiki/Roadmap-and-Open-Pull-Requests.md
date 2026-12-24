@@ -1,6 +1,6 @@
 # Roadmap and Open Pull Requests
 
-This page lists the work that is written but not yet on `master`, and where the project is heading. It is a snapshot taken on 2026-12-23 at 21:00 UTC, when `master` was at commit [`0362bf4`](https://github.com/Raio-Core/DA/commit/0362bf4) and 77 pull requests were open. GitHub's own [pull request list](https://github.com/Raio-Core/DA/pulls) is always the live view.
+This page lists the work that is written but not yet on `master`, and where the project is heading. The tables by area are a snapshot taken on 2026-12-23 at 21:00 UTC, when `master` was at commit [`0362bf4`](https://github.com/Raio-Core/DA/commit/0362bf4) and 77 pull requests were open. Newer ones are listed in [Added since](#added-since-2026-12-23). GitHub's own [pull request list](https://github.com/Raio-Core/DA/pulls) is always the live view.
 
 ## How to read the tables
 
@@ -12,6 +12,28 @@ This page lists the work that is written but not yet on `master`, and where the 
 ## Why "last commit" on GitHub can look old
 
 The repository page shows the last commit on the default branch, `master`. Work happens on feature branches and only reaches `master` when a pull request is merged. So the repository can show "last commit 20 hours ago" while branches are being pushed every few minutes. The [branches page](https://github.com/Raio-Core/DA/branches) and the [pull request list](https://github.com/Raio-Core/DA/pulls) show the newest work. See [Version History](Version-History) for what each merge brought.
+
+## Added since 2026-12-23
+
+On 2026-12-24 every open pull request was combined and built on Windows, and all 893 automated tests passed. That combined build is not on `master`.
+
+| PR | What it does | State | Branch | Merges after |
+|---|---|---|---|---|
+| [#71](https://github.com/Raio-Core/DA/pull/71) | Trade hearsay and survey maps (unbuilt) | Draft | `feature/trade-hearsay-survey-maps` | master directly |
+| [#207](https://github.com/Raio-Core/DA/pull/207) | Guilds keep their coin: no disband while the treasury holds any (unbuilt) | Draft | `fix/guild-disband-keeps-treasury` | master directly |
+| [#208](https://github.com/Raio-Core/DA/pull/208) | Justice: crime kinds, jail or prison, prison activities | Draft | `feature/justice-jail-prison` | `feature/witness-law` |
+| [#209](https://github.com/Raio-Core/DA/pull/209) | Server budgets, DAServer stat scopes and a DA.Perf stress test (unbuilt) | Draft | `feature/server-budgets-profiling` | master directly |
+| [#210](https://github.com/Raio-Core/DA/pull/210) | Spread NPC steps over frames and adapt player state update rate (unbuilt) | Draft | `feature/sim-slicing-netrate` | `feature/server-budgets-profiling` |
+| [#211](https://github.com/Raio-Core/DA/pull/211) | Justice: crimes in play and the world reacting by crime type | Draft | `feature/justice-world-reactions` | `feature/justice-jail-prison` |
+| [#212](https://github.com/Raio-Core/DA/pull/212) | Justice: life inside as skill contests (escapes, gambling, labour) | Draft | `feature/justice-prison-life` | `feature/justice-world-reactions` |
+| [#213](https://github.com/Raio-Core/DA/pull/213) | NPC iron seams and woodlots so smiths forge tools without players | Draft | `feature/npc-ore-and-timber` | master directly |
+| [#214](https://github.com/Raio-Core/DA/pull/214) | Tracking skill: reading death sites from many factors, all designer options (unbuilt, on #70) | Draft | `feature/tracking-skill` | `feature/forensic-inspection` |
+| [#215](https://github.com/Raio-Core/DA/pull/215) | Justice: designer options for prison sites, prisoners' gear and arrest | Draft | `feature/justice-designer-options` | `feature/justice-prison-life` |
+| [#216](https://github.com/Raio-Core/DA/pull/216) | Public works: sabotage outside sieges as designer options (unbuilt) | Draft | `feature/public-works-sabotage` | `feature/public-works` |
+| [#217](https://github.com/Raio-Core/DA/pull/217) | Refresh the Sundered Reach: water, shores, forests, ruins, farms and cities | Draft | `world/refresh-settlements` | master directly |
+| [#218](https://github.com/Raio-Core/DA/pull/218) | Add a living sky: clouds, rain, snow, stars, moon and shooting stars | Draft | `feature/living-sky` | `feature/sun-mood-over-weather` |
+| [#219](https://github.com/Raio-Core/DA/pull/219) | Add fishing: cast, wait for the bite, strike | Draft | `feature/fishing` | `feature/weather-gameplay` |
+| [#220](https://github.com/Raio-Core/DA/pull/220) | Living square: real stations, people, grass, jetties and swimming | Draft | `world/living-square` | `world/refresh-settlements` |
 
 ## Open pull requests by area
 

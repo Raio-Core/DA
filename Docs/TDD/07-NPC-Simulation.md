@@ -437,7 +437,7 @@ bones; missing ones are skipped and the shares rescaled. A body nobody looks at 
 Animation Blueprint body reads `GetLookTarget` and `GetLookAngles` for a Look At node.
 
 **Greeting (chosen on the server).** Once a second (`CheckInterval`) a body looks for a player within `GreetRadius` in
-front of it it can see, not greeted (or skipped) in the last `PerPlayerCooldownSeconds`, and greets them
+front of it that it can see, not greeted (or skipped) in the last `PerPlayerCooldownSeconds`, and greets them
 `GreetChance` of the time, at most every `NpcCooldownSeconds`. `FDANpcGreetingRules` picks the kind from the record:
 
 1. Hostile to someone it believes hurt it or its family (fearful instead if its Safety is low).

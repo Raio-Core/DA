@@ -37,20 +37,20 @@ Use Unreal's standard client-server model with:
 ```mermaid
 graph TB
     subgraph Server
-        GM[GameMode\nAuthoritative]
-        GS[GameState\nReplicated]
-        ASC_S[ASC Server\nAuthoritative]
-        AI[AI Controllers\nServer Only]
-        Phys[Physics\nServer Sim]
+        GM[GameMode<br/>Authoritative]
+        GS[GameState<br/>Replicated]
+        ASC_S[ASC Server<br/>Authoritative]
+        AI[AI Controllers<br/>Server Only]
+        Phys[Physics<br/>Server Sim]
     end
     
     subgraph Client
-        PC[PlayerController\nAutonomous Proxy]
-        Char[Character\nAutonomous Proxy]
-        ASC_C[ASC Client\nPredicted]
+        PC[PlayerController<br/>Autonomous Proxy]
+        Char[Character<br/>Autonomous Proxy]
+        ASC_C[ASC Client<br/>Predicted]
         Move[Predicted Movement]
         Abil[Predicted Abilities]
-        Cos[Cosmetic VFX/SFX\nLocal Only]
+        Cos[Cosmetic VFX/SFX<br/>Local Only]
     end
     
     GM -->|Replicate| GS

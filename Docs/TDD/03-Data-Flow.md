@@ -136,13 +136,13 @@ flowchart TD
     TryActivate --> Check{Can Activate?}
     Check -->|No| Fail[Fail: Cooldown/Cost/Tags]
     Check -->|Yes| Commit[Commit Ability]
-    Commit --> Cost[Apply Cost GE\nStamina/Focus]
-    Cost --> Tags[Apply/Remove Tags\nState, Blocking]
-    Tags --> Activate[Activate Ability\nK2_ActivateAbility]
-    Activate --> Logic[Ability Logic\nMontage, Projectile, Effect]
-    Logic --> Events[Gameplay Events\nOnHit, OnDamage, etc.]
-    Events --> Cue[Gameplay Cue\nVFX/SFX/Camera]
-    Cue --> End[End Ability\nK2_EndAbility]
+    Commit --> Cost[Apply Cost GE<br/>Stamina/Focus]
+    Cost --> Tags[Apply/Remove Tags<br/>State, Blocking]
+    Tags --> Activate[Activate Ability<br/>K2_ActivateAbility]
+    Activate --> Logic[Ability Logic<br/>Montage, Projectile, Effect]
+    Logic --> Events[Gameplay Events<br/>OnHit, OnDamage, etc.]
+    Events --> Cue[Gameplay Cue<br/>VFX/SFX/Camera]
+    Cue --> End[End Ability<br/>K2_EndAbility]
     End --> Cooldown[Start Cooldown]
     Cooldown --> Tags2[Remove Tags]
 ```
@@ -152,22 +152,22 @@ flowchart TD
 ```mermaid
 flowchart TD
     Attack[Attack Hits] --> Context[Build FDamageContext]
-    Context --> Base[Base Damage\nWeapon + Stats]
-    Base --> AttackerMod[Attacker Modifiers\nBuffs, Stance, Combo]
-    AttackerMod --> DefenderMod[Defender Modifiers\nArmor, Resistance, Debuffs]
-    DefenderMod --> TypeEff[Type Effectiveness\nPhysical vs Armor]
+    Context --> Base[Base Damage<br/>Weapon + Stats]
+    Base --> AttackerMod[Attacker Modifiers<br/>Buffs, Stance, Combo]
+    AttackerMod --> DefenderMod[Defender Modifiers<br/>Armor, Resistance, Debuffs]
+    DefenderMod --> TypeEff[Type Effectiveness<br/>Physical vs Armor]
     TypeEff --> Crit{Critical Hit?}
     Crit -->|Yes| CritMult[×1.5 + Crit Damage]
     Crit -->|No| NoCrit[×1.0]
     CritMult --> Variance[±5% Variance]
     NoCrit --> Variance
-    Variance --> Min[Max(1, Damage)]
+    Variance --> Min["Max(1, Damage)"]
     Min --> Apply[Apply Damage GE]
     Apply --> Health[Modify Health Attribute]
     Health --> Death{Health ≤ 0?}
     Death -->|Yes| Die[OnDeath Event]
     Death -->|No| React[Hit Reaction]
-    React --> Cue[Damage Cue\nNumbers, VFX, SFX]
+    React --> Cue[Damage Cue<br/>Numbers, VFX, SFX]
 ```
 
 ---
@@ -178,14 +178,14 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    Tick[Character Tick] --> Input[Process Input\nMove, Jump, Dash]
+    Tick[Character Tick] --> Input[Process Input<br/>Move, Jump, Dash]
     Input --> MoveComp[UCharacterMovementComponent::TickComponent]
     MoveComp --> Mode{Movement Mode}
-    Mode -->|Walking| Walk[Walk Logic\nAcceleration, Friction]
-    Mode -->|Falling| Fall[Fall Logic\nGravity, Air Control]
-    Mode -->|Swimming| Swim[Swim Logic\nBuoyancy, Drag]
-    Mode -->|Flying| Fly[Fly Logic\nNo Gravity]
-    Mode -->|Custom| Custom[Custom Mode\nDash, WallRun]
+    Mode -->|Walking| Walk[Walk Logic<br/>Acceleration, Friction]
+    Mode -->|Falling| Fall[Fall Logic<br/>Gravity, Air Control]
+    Mode -->|Swimming| Swim[Swim Logic<br/>Buoyancy, Drag]
+    Mode -->|Flying| Fly[Fly Logic<br/>No Gravity]
+    Mode -->|Custom| Custom[Custom Mode<br/>Dash, WallRun]
     
     Walk --> Velocity[Update Velocity]
     Fall --> Velocity
@@ -200,8 +200,8 @@ flowchart TD
     Slide --> Move
     
     Move --> Floor[Update Floor Result]
-    Floor --> Anim[Drive Animation\nSpeed, Direction, InAir]
-    Anim --> RootMotion[Apply Root Motion\nIf Enabled]
+    Floor --> Anim[Drive Animation<br/>Speed, Direction, InAir]
+    Anim --> RootMotion[Apply Root Motion<br/>If Enabled]
     RootMotion --> Final[Final Transform]
 ```
 
@@ -257,7 +257,7 @@ flowchart LR
     Plat --> Add
     Add --> Pose
     
-    Pose --> IK[IK Layer\nFoot, Hand, LookAt]
+    Pose --> IK[IK Layer<br/>Foot, Hand, LookAt]
     IK --> Final[Final Output Pose]
     Final --> Mesh[Skeletal Mesh]
 ```

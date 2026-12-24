@@ -1,7 +1,8 @@
 name: Wiki Sync
 
-# Publishes every page in Docs/Wiki to the GitHub wiki (Raio-Core/DA.wiki.git).
-# Docs/Wiki is the source of truth: edit pages there through a pull request.
+# Publishes the documents in this repository to the GitHub wiki (Raio-Core/DA.wiki.git).
+# scripts/build_wiki.py copies Docs/Wiki and turns every other document into a page.
+# This repository is the source of truth: edit documents here through a pull request.
 # The wiki repository only exists after its first page has been created once
 # in the browser (Wiki tab > Create the first page). Until then this job
 # reports that and passes, so it never blocks a merge.
@@ -10,7 +11,9 @@ on:
   push:
     branches: [master]
     paths:
-      - 'Docs/Wiki/**'
+      - 'Docs/**'
+      - '*.md'
+      - 'scripts/build_wiki.py'
       - '.github/workflows/wiki-sync.yml'
   workflow_dispatch:
 
@@ -23,7 +26,7 @@ concurrency:
 
 jobs:
   sync-wiki:
-    name: Publish Docs/Wiki to the GitHub wiki
+    name: Publish the documents to the GitHub wiki
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -32,7 +35,9 @@ jobs:
         with:
           lfs: false
           sparse-checkout: |
-            Docs/Wiki
+            /Docs/
+            /*.md
+            /scripts/build_wiki.py
           sparse-checkout-cone-mode: false
 
       - name: Clone the wiki
@@ -49,12 +54,12 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Copy pages
+      - name: Build pages
         if: steps.clone.outputs.ready == 'true'
         run: |
-          # Remove pages that no longer exist in Docs/Wiki, keep the wiki's .git.
+          # Remove pages that no longer exist, keep the wiki's .git.
           find wiki -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +
-          cp -R Docs/Wiki/. wiki/
+          python3 scripts/build_wiki.py wiki
           ls wiki
 
       - name: Commit and push
@@ -68,5 +73,5 @@ jobs:
             echo "Wiki already up to date."
             exit 0
           fi
-          git commit -m "Publish Docs/Wiki from ${GITHUB_SHA::7}"
+          git commit -m "Publish the documents from ${GITHUB_SHA::7}"
           git push origin HEAD

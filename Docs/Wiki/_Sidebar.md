@@ -1,4 +1,4 @@
-**[Home](Home)**
+**[Home](Home)** · **[All documents](All-Documents)**
 
 **Start**
 - [Vision and Pillars](Vision-and-Design-Pillars)
@@ -64,3 +64,11 @@
 **Project**
 - [Roadmap and Open PRs](Roadmap-and-Open-Pull-Requests)
 - [Version History](Version-History)
+- [Changelog](Project-Changelog)
+
+**Documents**
+- [Guides](All-Documents#guides)
+- [Game design](All-Documents#game-design-gdd)
+- [Technical design](All-Documents#technical-design-tdd)
+- [Decisions](All-Documents#architecture-decisions-adr)
+- [Lore](Lore-of-the-Sundered-Reach)

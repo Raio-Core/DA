@@ -700,7 +700,7 @@ Once a year, by the Hearthcrown's charter, the fair comes to the market town, an
 
 ## The Bridge Tolls of the River
 
-The river is the Broken Hundreds's great road and its great obstacle, for everything that travels travels toward it, and everything that crosses pays. The stone bridge at the market town was built by a bishop's grandfather and has been collecting tolls ever since: a penny for a cart, a farthing for a packhorse, nothing for a man on foot who carries his goods on his back, which is why the poor of the Broken Hundreds have strong backs. The bridge-wardens maintain the arches and clear the winter ice, and in flood years they close the bridge and take the ferry fees themselves, a perquisite they defend with enthusiasm. Up-country, the crossings are fords and rope ferries and one famous bridge of boats, rebuilt each spring and swept away, with great regularity and some loss of life, each autumn.
+The river is the Broken Hundreds's great road and its great obstacle, for everything that travels toward it, and everything that crosses pays. The stone bridge at the market town was built by a bishop's grandfather and has been collecting tolls ever since: a penny for a cart, a farthing for a packhorse, nothing for a man on foot who carries his goods on his back, which is why the poor of the Broken Hundreds have strong backs. The bridge-wardens maintain the arches and clear the winter ice, and in flood years they close the bridge and take the ferry fees themselves, a perquisite they defend with enthusiasm. Up-country, the crossings are fords and rope ferries and one famous bridge of boats, rebuilt each spring and swept away, with great regularity and some loss of life, each autumn.
 
 ## The Baptism and the Naming
 

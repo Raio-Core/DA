@@ -166,24 +166,24 @@ class ADAPlayerCharacter : public ADACharacterBase
 graph TB
     subgraph "Server (Authoritative)"
         ASC_S[ASC Server]
-        ASC_S --> GE_S[Gameplay Effects\nInstant/Duration/Infinite]
-        ASC_S --> Attr_S[Attributes\nHealth, Resources]
-        ASC_S --> Tags_S[Gameplay Tags\nState, Buffs]
-        ASC_S --> Abil_S[Abilities\nActivation/Execution]
-        ASC_S --> Cues_S[Gameplay Cues\nNotify/Exec/Loop]
+        ASC_S --> GE_S[Gameplay Effects<br/>Instant/Duration/Infinite]
+        ASC_S --> Attr_S[Attributes<br/>Health, Resources]
+        ASC_S --> Tags_S[Gameplay Tags<br/>State, Buffs]
+        ASC_S --> Abil_S[Abilities<br/>Activation/Execution]
+        ASC_S --> Cues_S[Gameplay Cues<br/>Notify/Exec/Loop]
     end
     
     subgraph "Client (Autonomous)"
         ASC_C[ASC Client]
-        ASC_C --> Pred[Prediction\nLocal Activation]
-        ASC_C --> Attr_C[Attributes\nLocal Shadow]
-        ASC_C --> Tags_C[Tags\nPredicted]
-        ASC_C --> Abil_C[Abilities\nPredicted Activation]
-        ASC_C --> Cues_C[Gameplay Cues\nLocal Instant]
+        ASC_C --> Pred[Prediction<br/>Local Activation]
+        ASC_C --> Attr_C[Attributes<br/>Local Shadow]
+        ASC_C --> Tags_C[Tags<br/>Predicted]
+        ASC_C --> Abil_C[Abilities<br/>Predicted Activation]
+        ASC_C --> Cues_C[Gameplay Cues<br/>Local Instant]
     end
     
     subgraph "Replication"
-        GE_S -.->|Replicate| GE_C[Client GE\n(Simulated Proxy)]
+        GE_S -.->|Replicate| GE_C["Client GE<br/>(Simulated Proxy)"]
         Attr_S -.->|Replicate| Attr_C
         Tags_S -.->|Replicate| Tags_C
         Cues_S -.->|Multicast| Cues_All[All Clients]
@@ -260,7 +260,7 @@ flowchart TD
     GE --> Replicate[Replicate to Clients]
     
     Event --> Clients[Multicast to Clients]
-    Clients --> ClientST[Client StateTree\n(If Needed)]
+    Clients --> ClientST["Client StateTree<br/>(If Needed)"]
 ```
 
 ### AI Replication Settings
