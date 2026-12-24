@@ -15,12 +15,19 @@ time into world time. A world day is 86,400 world seconds, which is six real hou
 Clients get `{world seconds, ratio}` about every two seconds (`TimeSyncIntervalSeconds`) and carry it forward between updates.
 There is no client RPC and no setter a client could call.
 
-## Sky day versus world day
+## One clock for the sky and the NPCs
 
-The sun and moon turn on their own faster clock: `SkyDayRealSeconds` (default 7200, two real hours per sky day), advanced by real
-frame time on the server and replicated, so their pace never depends on the 4:1 ratio. Date, season, year position, moon phase,
-weather and all NPC timing stay on world time. `FDASkyState.Hour` is the sky's hour; `WorldHour` is the economy's, for NPC
-schedules. Set `SkyDayRealSeconds` to 0 to make the sky follow the world clock exactly.
+Decided Dec 2026: the sun and moon follow the world clock (`SkyDayRealSeconds` = 0, the default in code and in
+DefaultGame.ini), the same clock NPC work shifts, the economy, dates and weather run on. NPCs work in daylight and go
+home at dark. At the default 4:1 ratio a day is six real hours; to see more dawns per session raise `TimeRatio`
+(DarkAge Simulation), which speeds the whole world, not just the sky. `SkyDayRealSeconds` > 0 still gives the sky its
+own faster clock (advanced by real seconds), but NPC hours then stop matching the sun.
+
+The NPC simulation reads its hour from the world clock, not its own: the environment pushes `WorldOffsetSeconds`
+(world seconds minus simulation seconds, moved by admin skips and restored saves) to
+`UDANpcSimulationSubsystem::SetWorldClockOffset`, which adds it to `FDANpcSimContext::CalendarOffsetSeconds`. A jump of
+more than one sim step ends any shift work under way (`FDANpcSimulation::EndShiftWork`), so `da time` and `da skip`
+send NPCs home or to work at once. Needs and crafts are not fast-forwarded through a skip.
 
 ## Saving
 

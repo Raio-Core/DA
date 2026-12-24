@@ -7,6 +7,7 @@
 #include "DAAdmin.h"
 #include "DAAdminCommands.h"
 #include "DAAdminComponent.h"
+#include "DAAdminProps.h"
 #include "DAAdminSaveTypes.h"
 #include "DAAdminSettings.h"
 #include "DAAdminSubsystem.h"
@@ -131,6 +132,71 @@ namespace DAAdminBuiltins
 		const FVector S = Actor->GetActorScale3D();
 		return FString::Printf(TEXT("%s at %.0f %.0f %.0f, rot %.0f/%.0f/%.0f, scale %.2f"), *Actor->GetName(), L.X, L.Y, L.Z,
 			R.Yaw, R.Pitch, R.Roll, S.X);
+	}
+
+	// ---- Undo: the last placements (a prop, a copy or a whole prefab), newest last ----
+
+	struct FPropPlacement
+	{
+		TWeakObjectPtr<UWorld> World;
+		TArray<TWeakObjectPtr<AActor>> Actors;
+	};
+
+	static TArray<FPropPlacement>& PropPlacements()
+	{
+		static TArray<FPropPlacement> Placements;
+		return Placements;
+	}
+
+	static void RememberProps(UWorld* World, const TArray<AActor*>& Actors)
+	{
+		TArray<FPropPlacement>& Placements = PropPlacements();
+		FPropPlacement& Entry = Placements.AddDefaulted_GetRef();
+		Entry.World = World;
+		for (AActor* Actor : Actors)
+		{
+			Entry.Actors.Add(Actor);
+		}
+		constexpr int32 MaxUndoSteps = 50;
+		if (Placements.Num() > MaxUndoSteps)
+		{
+			Placements.RemoveAt(0, Placements.Num() - MaxUndoSteps);
+		}
+	}
+
+	/** Destroys the newest placement in World that still has props standing. Returns how many props went; 0 when there was nothing to undo. */
+	static int32 UndoLastProps(const FDAAdminContext& Ctx)
+	{
+		TArray<FPropPlacement>& Placements = PropPlacements();
+		UDAAdminSubsystem* Admin = UDAAdminSubsystem::Get(Ctx.World);
+		AActor* Selected = (Admin && Ctx.Caller) ? Admin->GetSelected(Ctx.Caller) : nullptr;
+		for (int32 Index = Placements.Num() - 1; Index >= 0; --Index)
+		{
+			if (Placements[Index].World.Get() != Ctx.World)
+			{
+				continue;
+			}
+			const FPropPlacement Entry = Placements[Index];
+			Placements.RemoveAt(Index);
+			int32 Removed = 0;
+			for (const TWeakObjectPtr<AActor>& Weak : Entry.Actors)
+			{
+				if (AActor* Actor = Weak.Get())
+				{
+					if (Actor == Selected)
+					{
+						Admin->SetSelected(Ctx.Caller, nullptr);
+					}
+					Actor->Destroy();
+					++Removed;
+				}
+			}
+			if (Removed > 0)
+			{
+				return Removed;
+			}
+		}
+		return 0;
 	}
 
 	static void RegisterBookmarks(FDAAdminRegistry& R)
@@ -372,6 +438,7 @@ namespace DAAdminBuiltins
 				{
 					Admin->SetSelected(Ctx.Caller, Prop);
 				}
+				RememberProps(Ctx.World, {Prop});
 				return FDAAdminResult::Ok(TEXT("Placed and selected ") + Describe(Prop));
 			}});
 
@@ -483,6 +550,7 @@ namespace DAAdminBuiltins
 					return FDAAdminResult::Fail(TEXT("Could not copy it."));
 				}
 				UDAAdminSubsystem::Get(Ctx.World)->SetSelected(Ctx.Caller, Copy);
+				RememberProps(Ctx.World, {Copy});
 				return FDAAdminResult::Ok(TEXT("Copied: ") + Describe(Copy));
 			}});
 
@@ -502,8 +570,8 @@ namespace DAAdminBuiltins
 				return FDAAdminResult::Ok(FString::Printf(TEXT("Deleted %s."), *Name));
 			}});
 
-		R.Register({TEXT("props"), {}, TEXT("<save | load | clear | list>"),
-			TEXT("Saves this map's props to Saved/DAAdmin/<map>/Props.json, loads them back, removes them all, or counts them."),
+		R.Register({TEXT("props"), {}, TEXT("<save | load | clear | list | undo>"),
+			TEXT("Saves this map's props to Saved/DAAdmin/<map>/Props.json, loads them back, removes them all, counts them, or removes the last placement (a prop, copy or prefab)."),
 			CatBuild, EDAAdminRole::Developer, false,
 			[](FDAAdminContext& Ctx)
 			{
@@ -519,6 +587,13 @@ namespace DAAdminBuiltins
 				if (Action == TEXT("list") || Action.IsEmpty())
 				{
 					return FDAAdminResult::Ok(FString::Printf(TEXT("%d props on this map. File: %s"), Props.Num(), *PropsPath(Ctx)));
+				}
+				if (Action == TEXT("undo"))
+				{
+					const int32 Undone = UndoLastProps(Ctx);
+					return Undone > 0
+						? FDAAdminResult::Ok(FString::Printf(TEXT("Removed the last placement (%d %s)."), Undone, Undone == 1 ? TEXT("prop") : TEXT("props")))
+						: FDAAdminResult::Fail(TEXT("Nothing to undo on this map."));
 				}
 				if (Action == TEXT("clear"))
 				{
@@ -571,7 +646,7 @@ namespace DAAdminBuiltins
 					}
 					return FDAAdminResult::Ok(FString::Printf(TEXT("Loaded %d of %d props."), Loaded, File.Props.Num()));
 				}
-				return FDAAdminResult::Fail(TEXT("Usage: da props <save | load | clear | list>"));
+				return FDAAdminResult::Fail(TEXT("Usage: da props <save | load | clear | list | undo>"));
 			}});
 
 		R.Register({TEXT("grid"), {}, TEXT(""),
@@ -591,4 +666,25 @@ namespace DAAdminBuiltins
 		RegisterTestStates(Registry);
 		RegisterProps(Registry);
 	}
+}
+
+UStaticMesh* DAAdminProps::LoadMesh(const FString& AliasOrPath)
+{
+	const FSoftObjectPath Path = DAAdminBuiltins::ResolveMesh(AliasOrPath);
+	return Path.IsValid() ? Cast<UStaticMesh>(Path.TryLoad()) : nullptr;
+}
+
+int32 DAAdminProps::Count(UWorld* World)
+{
+	return World ? DAAdminBuiltins::CountProps(World) : 0;
+}
+
+AStaticMeshActor* DAAdminProps::Spawn(UWorld* World, UStaticMesh* Mesh, const FTransform& Transform)
+{
+	return (World && Mesh) ? DAAdminBuiltins::SpawnProp(World, Mesh, Transform) : nullptr;
+}
+
+void DAAdminProps::RememberPlacement(UWorld* World, const TArray<AActor*>& Actors)
+{
+	DAAdminBuiltins::RememberProps(World, Actors);
 }

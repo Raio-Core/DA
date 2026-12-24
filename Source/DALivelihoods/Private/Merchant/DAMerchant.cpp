@@ -245,6 +245,8 @@ TArray<FDAMerchantLine> FDAMerchantPresets::MakeGeneralStore()
 		FDAMerchantLine(TEXT("Item_Plank"), 5, 9, 0, 40),
 		FDAMerchantLine(TEXT("Item_IronIngot"), 12, 20, 0, 20),
 		FDAMerchantLine(TEXT("Item_Leather"), 13, 22, 0, 20),
+		// Dug up by explorers; paid for out of the merchant's own purse like everything else.
+		FDAMerchantLine(TEXT("Item_OldKingsSilver"), 8, 14, 0, 40),
 		// Tools that open the loop. A few on the shelf, slowly restocked.
 		FDAMerchantLine(TEXT("Item_Axe"), 20, 45, 2, 6, 2, 0.5f),
 		FDAMerchantLine(TEXT("Item_Pickaxe"), 20, 45, 2, 6, 2, 0.5f),

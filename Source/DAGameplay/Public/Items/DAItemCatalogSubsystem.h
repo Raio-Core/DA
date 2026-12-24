@@ -45,11 +45,23 @@ public:
 	/** Every recipe ID in the catalog, sorted, for screens that list recipes (the crafting window). */
 	TArray<FName> GetRecipeIds() const;
 
+	/** Every item ID in the catalog, sorted, for admin and debug listings. */
+	TArray<FName> GetItemIds() const
+	{
+		TArray<FName> Ids;
+		Items.GetKeys(Ids);
+		Ids.Sort([](const FName& A, const FName& B) { return A.LexicalLess(B); });
+		return Ids;
+	}
+
 private:
 	void LoadAllDefinitions();
 
-	/** Adds DAItemPresets, then world-content items (Items.json), for every ID no asset claimed. */
+	/** Adds DAItemPresets, then world-content items (Items.json, ItemsExploration.json), for every ID no asset claimed. */
 	void AddCodePresets();
+
+	/** Fills in missing icons from ItemIcons.json. Skipped on dedicated servers, which never draw them. */
+	void ApplyIcons();
 
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UDAItemDefinition>> Items;

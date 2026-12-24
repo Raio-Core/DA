@@ -102,6 +102,16 @@ namespace DAItemPresetsPrivate
 			{TEXT("Item_CompanySeal"), TEXT("The Seal-Eater's Broken Seal"), TEXT("Half of a Coinsworn company seal, bitten clean through. Every hiring fair has a price posted for it."), 1, 0.2f, {Item_Trophy}},
 			{TEXT("Item_PyreBell"), TEXT("Cracked Pyre-Bell"), TEXT("A hand-bell blackened by a hundred burnings. The Order of the Ashen Bell will want it back, and will not say why."), 1, 1.5f, {Item_Trophy}},
 			{TEXT("Item_RootBoundTorc"), TEXT("Root-Bound Torc"), TEXT("A Barrow chieftain's silver torc, grown through with pale root. His clan will pay the blood-price to bury it."), 1, 1.f, {Item_Trophy}},
+
+			// ---- Healing, Shields & Tier II Combat Gear ----
+			{TEXT("Item_Bandage"), TEXT("Linen Bandage"), TEXT("Clean cloth bound over a wound. Mends flesh slowly when out of combat."), 10, 0.2f, {Item_Material}},
+			{TEXT("Item_HealingPoultice"), TEXT("Herbal Poultice"), TEXT("Crushed herbs and grey sap steeped into a strong field salve."), 5, 0.4f, {Item_Material}},
+			{TEXT("Item_WoodShield"), TEXT("Ashwood Roundshield"), TEXT("Light rimmed shield for parrying blows and turning arrows."), 1, 3.f, {Item_Gear_Armour}, DAEquipmentTags::Equip_Slot_OffHand, false, EDAWeaponKind::Unarmed, EDAArmourClass::Cloth},
+			{TEXT("Item_IronShield"), TEXT("Iron-Bossed Kite Shield"), TEXT("Heavy iron-faced ward built to weather warlord strikes."), 1, 6.f, {Item_Gear_Armour}, DAEquipmentTags::Equip_Slot_OffHand, false, EDAWeaponKind::Unarmed, EDAArmourClass::Mail},
+			{TEXT("Item_Greataxe"), TEXT("Two-Handed Greataxe"), TEXT("Long-hafted cleaving axe. Shatters guard posture on heavy swings."), 1, 7.f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Axe},
+			{TEXT("Item_WarBow"), TEXT("Yew Warbow"), TEXT("Heavy draw bow firing ballistic arrows across the valley."), 1, 2.2f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Bow},
+			{TEXT("Item_SteelSword"), TEXT("Tempered Bastard Sword"), TEXT("Tier II forged blade balanced for sustained duels."), 1, 3.8f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Sword},
+			{TEXT("Item_SteelPlate"), TEXT("Tempered Plate Harness"), TEXT("Tier II articulated plate that turns blades and arrows alike."), 1, 20.f, {Item_Gear_Armour}, DAEquipmentTags::Equip_Slot_Chest, false, EDAWeaponKind::Unarmed, EDAArmourClass::Plate},
 		};
 		return Specs;
 	}
@@ -127,6 +137,14 @@ namespace DAItemPresetsPrivate
 			{TEXT("Recipe_LeatherJerkin"), TEXT("Stitch Leather Jerkin"), {{TEXT("Item_Leather"), 4}, {TEXT("Item_Sinew"), 2}}, {{TEXT("Item_LeatherJerkin"), 1}}, 15.f},
 			{TEXT("Recipe_MailShirt"), TEXT("Link Mail Shirt"), {{TEXT("Item_IronIngot"), 6}, {TEXT("Item_Leather"), 1}}, {{TEXT("Item_MailShirt"), 1}}, 30.f},
 			{TEXT("Recipe_PlateCuirass"), TEXT("Forge Plate Cuirass"), {{TEXT("Item_IronIngot"), 10}, {TEXT("Item_Leather"), 2}}, {{TEXT("Item_PlateCuirass"), 1}}, 45.f},
+			{TEXT("Recipe_Bandage"), TEXT("Roll Linen Bandages"), {{TEXT("Item_Herbs"), 2}}, {{TEXT("Item_Bandage"), 2}}, 3.f},
+			{TEXT("Recipe_HealingPoultice"), TEXT("Steep Herbal Poultice"), {{TEXT("Item_Herbs"), 3}, {TEXT("Item_GreySap"), 1}}, {{TEXT("Item_HealingPoultice"), 1}}, 6.f},
+			{TEXT("Recipe_WoodShield"), TEXT("Join Ashwood Roundshield"), {{TEXT("Item_Plank"), 3}, {TEXT("Item_IronIngot"), 1}}, {{TEXT("Item_WoodShield"), 1}}, 12.f},
+			{TEXT("Recipe_IronShield"), TEXT("Forge Iron-Bossed Shield"), {{TEXT("Item_IronIngot"), 4}, {TEXT("Item_Plank"), 2}}, {{TEXT("Item_IronShield"), 1}}, 22.f},
+			{TEXT("Recipe_Greataxe"), TEXT("Forge Two-Handed Greataxe"), {{TEXT("Item_IronIngot"), 5}, {TEXT("Item_Plank"), 2}}, {{TEXT("Item_Greataxe"), 1}}, 25.f},
+			{TEXT("Recipe_WarBow"), TEXT("Tiller Yew Warbow"), {{TEXT("Item_Plank"), 3}, {TEXT("Item_Sinew"), 3}}, {{TEXT("Item_WarBow"), 1}}, 18.f},
+			{TEXT("Recipe_SteelSword"), TEXT("Forge Tempered Bastard Sword"), {{TEXT("Item_IronIngot"), 6}, {TEXT("Item_Leather"), 2}}, {{TEXT("Item_SteelSword"), 1}}, 28.f},
+			{TEXT("Recipe_SteelPlate"), TEXT("Forge Tempered Plate Harness"), {{TEXT("Item_IronIngot"), 14}, {TEXT("Item_Leather"), 3}}, {{TEXT("Item_SteelPlate"), 1}}, 55.f},
 		};
 		return Specs;
 	}
@@ -190,6 +208,24 @@ UDAItemDefinition* DAItemPresets::CreateItem(FName Id, UObject* Outer)
 			// A tool first: an axe's timing, a point's damage type, less of it.
 			Def->Weapon.DamageType = EDADamageType::Pierce;
 			Def->Weapon.BaseDamage = 20.f;
+		}
+		else if (Id == FName(TEXT("Item_Greataxe")))
+		{
+			Def->Weapon.BaseDamage = 44.f;
+			Def->Weapon.Reach = 175.f;
+			Def->Weapon.SwingDuration = 1.1f;
+			Def->Weapon.StaminaCost = 18.f;
+		}
+		else if (Id == FName(TEXT("Item_SteelSword")))
+		{
+			Def->Weapon.BaseDamage = 34.f;
+		}
+		else if (Id == FName(TEXT("Item_WarBow")))
+		{
+			Def->Weapon.BaseDamage = 36.f;
+			Def->Weapon.Reach = 4500.f;
+			Def->Weapon.ProjectileSpeed = 4200.f;
+			Def->Weapon.AmmoItemId = FName(TEXT("Item_Arrow"));
 		}
 	}
 	Def->ArmourClass = Spec->Armour;

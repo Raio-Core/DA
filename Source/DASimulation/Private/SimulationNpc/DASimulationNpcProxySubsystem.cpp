@@ -171,22 +171,56 @@ void UDASimulationNpcProxySubsystem::DespawnProxy(FDANpcId NpcId)
 
 FVector UDASimulationNpcProxySubsystem::FindGroundPoint(const FVector& Point) const
 {
-	// Homes and errand points are planned flat around a centre, so on hills they sit in or above the ground.
+	// Homes and errand points are planned flat around a centre, so on hills they sit in or above the ground, and some
+	// land inside a building. Take the ground, and if something stands over it, the nearest open spot around it.
 	const UDASimulationSettings* Settings = GetDefault<UDASimulationSettings>();
-	FHitResult Hit;
-	const FCollisionQueryParams Params(SCENE_QUERY_STAT(DANpcBodyGround), false);
-	const FVector Start = Point + FVector(0.0, 0.0, Settings->GroundTraceUp);
-	const FVector End = Point - FVector(0.0, 0.0, Settings->GroundTraceDown);
-	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_WorldStatic, Params))
+	const auto Trace = [this, Settings](const FVector& At, FVector& OutGround, bool& bOutCovered)
 	{
-		return Hit.ImpactPoint;
-	}
-	// Nothing below: the ground rises higher than GroundTraceUp here (a hillside), so look again from much higher.
-	if (GetWorld()->LineTraceSingleByChannel(Hit, Point + FVector(0.0, 0.0, Settings->GroundTraceDown), Point, ECC_WorldStatic, Params))
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(DANpcBodyGround), false);
+		const FVector Starts[] = {At + FVector(0.0, 0.0, Settings->GroundTraceUp),
+			At + FVector(0.0, 0.0, Settings->GroundTraceDown)}; // the second reaches down a hillside
+		const FVector Ends[] = {At - FVector(0.0, 0.0, Settings->GroundTraceDown), At};
+		bOutCovered = false;
+		for (int32 Pass = 0; Pass < 2; ++Pass)
+		{
+			FHitResult Hit;
+			for (int32 Skips = 0; Skips < 8 && GetWorld()->LineTraceSingleByChannel(Hit, Starts[Pass], Ends[Pass], ECC_WorldStatic, Params); ++Skips)
+			{
+				const AActor* Actor = Hit.GetActor();
+				if (!Actor || !Actor->ActorHasTag(TEXT("DA.Scenery")))
+				{
+					OutGround = Hit.ImpactPoint;
+					return true;
+				}
+				bOutCovered = true;
+				Params.AddIgnoredActor(Actor);
+			}
+		}
+		return false;
+	};
+
+	FVector Ground = Point;
+	bool bCovered = false;
+	const bool bFound = Trace(Point, Ground, bCovered);
+	if (!bCovered)
 	{
-		return Hit.ImpactPoint;
+		return bFound ? Ground : Point;
 	}
-	return Point;
+	for (int32 Ring = 1; Ring <= 4; ++Ring)
+	{
+		for (int32 Step = 0; Step < 8; ++Step)
+		{
+			const double Angle = Step * UE_PI / 4.0;
+			const FVector Near = Point + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.0) * (350.0 * Ring);
+			FVector Open;
+			bool bNearCovered = false;
+			if (Trace(Near, Open, bNearCovered) && !bNearCovered)
+			{
+				return Open;
+			}
+		}
+	}
+	return bFound ? Ground : Point;
 }
 
 FTransform UDASimulationNpcProxySubsystem::FindSpawnTransform(const FVector& Home) const

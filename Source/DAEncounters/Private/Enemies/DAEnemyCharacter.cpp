@@ -4,6 +4,8 @@
 #include "AIController.h"
 #include "AbilitySystemGlobals.h"
 #include "Animation/AnimMontage.h"
+#include "Combat/DACombatHit.h"
+#include "Combat/DACombatTuning.h"
 #include "Components/CapsuleComponent.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
@@ -11,7 +13,6 @@
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
 #include "Economy/DAWalletComponent.h"
-#include "Effects/DAGameplayEffects.h"
 #include "Enemies/DAEnemyDefinition.h"
 #include "Enemies/DAEnemyPresets.h"
 #include "Enemies/DAHerdSubsystem.h"
@@ -21,10 +22,13 @@
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAWeaponTypes.h"
+#include "Kismet/GameplayStatics.h"
 #include "Loot/DALootContainer.h"
 #include "Navigation/PathFollowingComponent.h"
+#include "Sound/SoundBase.h"
 #include "Net/UnrealNetwork.h"
 #include "Parties/DAPartySubsystem.h"
+#include "Sound/SoundBase.h"
 #include "TimerManager.h"
 #include "Wildlife/DACreatureBodyComponent.h"
 #include "Zones/DAZoneRiskSubsystem.h"
@@ -67,6 +71,7 @@ void ADAEnemyCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(ADAEnemyCharacter, DefinitionId);
 	DOREPLIFETIME(ADAEnemyCharacter, Region);
 	DOREPLIFETIME(ADAEnemyCharacter, Telegraph);
+	DOREPLIFETIME(ADAEnemyCharacter, bStaggered);
 	DOREPLIFETIME(ADAEnemyCharacter, bButchered);
 	DOREPLIFETIME(ADAEnemyCharacter, LookSeed);
 }
@@ -83,12 +88,15 @@ void ADAEnemyCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	AbilitySystemComponent->InitAbilityActorInfo(this, this);
+	AbilitySystemComponent->RegisterGameplayTagEvent(DAGameplayTags::State_Staggered, EGameplayTagEventType::NewOrRemoved)
+		.AddUObject(this, &ADAEnemyCharacter::OnStaggerTagChanged);
 	ApplyCreatureLook();
 
 	if (HasAuthority())
 	{
 		DamageHandle = UDAAttributeSet::OnAnyDamageTakenNative.AddUObject(this, &ADAEnemyCharacter::HandleDamageTaken);
 		AttributeSet->OnOutOfHealth.AddUObject(this, &ADAEnemyCharacter::HandleOutOfHealth);
+		AttributeSet->OnPostureBroken.AddUObject(this, &ADAEnemyCharacter::HandlePostureBroken);
 		if (bInitialized)
 		{
 			ApplyStats();
@@ -108,6 +116,7 @@ void ADAEnemyCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		}
 		UDAAttributeSet::OnAnyDamageTakenNative.Remove(DamageHandle);
 		AttributeSet->OnOutOfHealth.RemoveAll(this);
+		AttributeSet->OnPostureBroken.RemoveAll(this);
 		GetWorldTimerManager().ClearAllTimersForObject(this);
 	}
 	Super::EndPlay(EndPlayReason);
@@ -156,6 +165,9 @@ void ADAEnemyCharacter::ApplyStats()
 	AttributeSet->InitHealth(Definition->MaxHealth);
 	AttributeSet->InitMaxShield(0.f);
 	AttributeSet->InitShield(0.f);
+	AttributeSet->InitMaxPosture(Definition->MaxPosture);
+	AttributeSet->InitPosture(Definition->MaxPosture);
+	AbilitySystemComponent->SetParryStaggerScale(Definition->MaxPosture > 0.f ? Definition->ParryStaggerScale : 0.f);
 	AttributeSet->InitDamageReduction(Definition->DamageReduction);
 	AttributeSet->InitCritChance(0.f);
 	AttributeSet->InitCritDamage(0.f);
@@ -195,6 +207,11 @@ bool ADAEnemyCharacter::IsDead() const
 	return AbilitySystemComponent && AbilitySystemComponent->HasMatchingGameplayTag(DAGameplayTags::State_Dead);
 }
 
+bool ADAEnemyCharacter::IsParryStaggered() const
+{
+	return AbilitySystemComponent && AbilitySystemComponent->HasMatchingGameplayTag(DAGameplayTags::State_Staggered);
+}
+
 float ADAEnemyCharacter::GetHealthFraction() const
 {
 	const float Max = AttributeSet->GetMaxHealth();
@@ -210,7 +227,8 @@ bool ADAEnemyCharacter::IsLivePlayerPawn(const APawn* Pawn)
 		return false;
 	}
 	const UAbilitySystemComponent* ASC = UAbilitySystemGlobals::GetAbilitySystemComponentFromActor(Pawn);
-	return ASC && !ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dead);
+	// Downed players are out of the fight: enemies turn to whoever is still standing.
+	return ASC && !ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dead) && !ASC->HasMatchingGameplayTag(DAGameplayTags::State_Downed);
 }
 
 APawn* ADAEnemyCharacter::FindTarget(const FVector& Origin, float MaxDistance) const
@@ -250,7 +268,10 @@ void ADAEnemyCharacter::Think()
 	OnThink();
 	GetCharacterMovement()->MaxWalkSpeed = Definition->ChaseSpeed * GetSpeedMultiplier();
 
-	if (IsBusy())
+	// Enemies have no stamina timer, so posture recovers with their thinking.
+	AbilitySystemComponent->StepPostureRegen(ThinkIntervalSeconds);
+
+	if (bStaggered || IsBusy() || AbilitySystemComponent->HasMatchingGameplayTag(DAGameplayTags::State_Lockout_Attack))
 	{
 		StopMoving();
 		return;
@@ -361,6 +382,7 @@ void ADAEnemyCharacter::CompleteReset()
 	if (Definition && Definition->Aggro.bHealFullOnReset)
 	{
 		AttributeSet->SetHealth(AttributeSet->GetMaxHealth());
+		AttributeSet->SetPosture(AttributeSet->GetMaxPosture());
 	}
 }
 
@@ -458,14 +480,14 @@ void ADAEnemyCharacter::ResolveAttackHit()
 		{
 			continue;
 		}
-		// The shared damage effect: State.Invulnerable (dodge i-frames) zeroes it, shields and reduction apply.
-		FGameplayEffectContextHandle Context = AbilitySystemComponent->MakeEffectContext();
-		Context.AddSourceObject(this);
-		const FGameplayEffectSpecHandle Spec = AbilitySystemComponent->MakeOutgoingSpec(UDAGE_Damage::StaticClass(), 1.f, Context);
-		if (Spec.IsValid())
+		// The same path as a player's swing: dodge, parry and block all answer it. A parry can stagger this enemy.
+		FDACombatHit Blow;
+		Blow.Damage = Damage;
+		Blow.bHeavy = Attack.bHeavy;
+		Blow.Origin = TelegraphOrigin;
+		Blow.SourceObject = this;
+		if (FDACombatHits::Landed(FDACombatHits::ServerApply(*AbilitySystemComponent, *TargetASC, Blow)))
 		{
-			Spec.Data->SetSetByCallerMagnitude(DAGameplayTags::Data_Damage, Damage);
-			AbilitySystemComponent->ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), TargetASC);
 			++NumHit;
 		}
 	}
@@ -477,6 +499,50 @@ void ADAEnemyCharacter::FinishAttack()
 	AbilitySystemComponent->RemoveLooseGameplayTag(DAGameplayTags::State_Attacking);
 	ActiveAttackIndex = INDEX_NONE;
 	Brain.NotifyAttackFinished();
+}
+
+void ADAEnemyCharacter::CutAttackShort()
+{
+	GetWorldTimerManager().ClearTimer(HitTimer);
+	GetWorldTimerManager().ClearTimer(FinishTimer);
+	if (ActiveAttackIndex != INDEX_NONE)
+	{
+		FinishAttack();
+	}
+	StopMoving();
+}
+
+void ADAEnemyCharacter::HandlePostureBroken(AActor* PostureInstigator)
+{
+	if (!HasAuthority() || bDead || bStaggered)
+	{
+		return;
+	}
+	CutAttackShort();
+	SetStaggered(true);
+	GetWorldTimerManager().SetTimer(StaggerTimer, this, &ADAEnemyCharacter::EndStagger,
+		FMath::Max(0.2f, FDACombatTuningSettings::Get().PostureBreakDurationSeconds), false);
+}
+
+void ADAEnemyCharacter::EndStagger()
+{
+	SetStaggered(false);
+	AttributeSet->SetPosture(AttributeSet->GetMaxPosture());
+}
+
+void ADAEnemyCharacter::SetStaggered(bool bNewStaggered)
+{
+	AbilitySystemComponent->SetLooseGameplayTagCount(DAGameplayTags::State_PostureBroken, bNewStaggered ? 1 : 0, EGameplayTagReplicationState::TagOnly);
+	if (bStaggered == bNewStaggered)
+	{
+		return;
+	}
+	bStaggered = bNewStaggered;
+	ForceNetUpdate();
+	if (GetNetMode() != NM_DedicatedServer)
+	{
+		OnRep_Staggered(); // A listen server host is a client too.
+	}
 }
 
 // ---- Damage, death and loot (server) ----
@@ -516,6 +582,9 @@ void ADAEnemyCharacter::HandleOutOfHealth(AActor* DamageInstigator, float Damage
 	GetWorldTimerManager().ClearTimer(ThinkTimer);
 	GetWorldTimerManager().ClearTimer(HitTimer);
 	GetWorldTimerManager().ClearTimer(FinishTimer);
+	GetWorldTimerManager().ClearTimer(StaggerTimer);
+	SetStaggered(false);
+	AbilitySystemComponent->ServerClearStagger();
 	StopMoving();
 	AbilitySystemComponent->SetLooseGameplayTagCount(DAGameplayTags::State_Dead, 1, EGameplayTagReplicationState::TagOnly);
 	AbilitySystemComponent->CancelAllAbilities();
@@ -643,6 +712,10 @@ void ADAEnemyCharacter::MulticastOnDeath_Implementation()
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	if (GetNetMode() != NM_DedicatedServer)
 	{
+		if (DeathSound)
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, DeathSound, GetActorLocation());
+		}
 		// A creature look with a death clip falls over by animation; everything else goes limp.
 		if (!CreatureBody || !CreatureBody->PlayDeath())
 		{
@@ -664,6 +737,11 @@ void ADAEnemyCharacter::OnRep_Telegraph()
 	LastSeenTelegraphSerial = Telegraph.Serial;
 	TelegraphReceivedTime = GetWorld() ? GetWorld()->GetTimeSeconds() : -1.0;
 
+	if (GetNetMode() != NM_DedicatedServer && TelegraphSound)
+	{
+		UGameplayStatics::PlaySoundAtLocation(this, TelegraphSound, GetActorLocation());
+	}
+
 	if (UAnimMontage* Montage = Telegraph.Montage.LoadSynchronous())
 	{
 		PlayAnimMontage(Montage);
@@ -673,6 +751,59 @@ void ADAEnemyCharacter::OnRep_Telegraph()
 		CreatureBody->PlayAttack(Telegraph.AttackName);
 	}
 	OnTelegraphStarted(Telegraph);
+}
+
+void ADAEnemyCharacter::OnRep_Staggered()
+{
+	if (bStaggered)
+	{
+		StopAnimMontage(); // The swing it was winding up.
+		TelegraphReceivedTime = -1.0; // Stops the debug drawing.
+		OnStaggered();
+	}
+}
+
+void ADAEnemyCharacter::OnStaggerTagChanged(const FGameplayTag Tag, int32 NewCount)
+{
+	const bool bParryStaggered = NewCount > 0;
+	if (HasAuthority() && bParryStaggered && !bDead
+		&& AbilitySystemComponent->HasMatchingGameplayTag(DAGameplayTags::State_Lockout_Attack))
+	{
+		CutAttackShort();
+	}
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+
+	const UDAEnemyDefinition* Definition = GetDefinition();
+	UAnimMontage* Montage = Definition ? Definition->ParryStaggerMontage.LoadSynchronous() : nullptr;
+	if (bParryStaggered)
+	{
+		TelegraphReceivedTime = -1.0; // Stops the debug drawing.
+		if (Montage)
+		{
+			PlayAnimMontage(Montage);
+		}
+		else
+		{
+			StopAnimMontage(); // The swing that was parried.
+		}
+		USoundBase* Sound = Definition ? Definition->ParryStaggerSound.LoadSynchronous() : nullptr;
+		if (!Sound)
+		{
+			Sound = FDACombatTuningSettings::Get().ParryStaggerSound.LoadSynchronous();
+		}
+		if (Sound)
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, Sound, GetActorLocation());
+		}
+	}
+	else if (Montage)
+	{
+		StopAnimMontage(Montage);
+	}
+	OnParryStaggerChanged(bParryStaggered);
 }
 
 void ADAEnemyCharacter::Tick(float DeltaSeconds)

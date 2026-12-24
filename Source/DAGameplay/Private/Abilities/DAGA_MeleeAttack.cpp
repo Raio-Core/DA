@@ -6,6 +6,10 @@
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
 #include "Animation/AnimMontage.h"
+#include "Combat/DACombatHit.h"
+#include "Combat/DACombatTuning.h"
+#include "Combat/DAProjectile.h"
+#include "DAAbilitySystemComponent.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
@@ -18,7 +22,6 @@
 #include "Items/DAItemDefinition.h"
 #include "Skills/DASkillActivities.h"
 #include "Skills/DASkillComponent.h"
-#include "Skills/DASkillSubsystem.h"
 
 UDAGA_MeleeAttack::UDAGA_MeleeAttack()
 {
@@ -27,9 +30,19 @@ UDAGA_MeleeAttack::UDAGA_MeleeAttack()
 	ActivationOwnedTags.AddTag(DAGameplayTags::State_Attacking);
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Attacking);
 	ActivationBlockedTags.AddTag(DAGameplayTags::State_Dodging);
+	ActivationBlockedTags.AddTag(DAGameplayTags::State_Lockout_Attack);
+	CancelAbilitiesWithTag.AddTag(DAGameplayTags::Ability_Block); // Swinging drops the guard.
 	StaminaCost = 10.f;
 	DamageEffect = UDAGE_Damage::StaticClass();
 	Montage = TSoftObjectPtr<UAnimMontage>(FSoftObjectPath(TEXT("/Game/Variant_Combat/Anims/AM_ComboAttack.AM_ComboAttack")));
+}
+
+UDAGA_HeavyAttack::UDAGA_HeavyAttack()
+{
+	InputTag = DAGameplayTags::Input_Melee_Heavy;
+	SetAssetTags(FGameplayTagContainer(DAGameplayTags::Ability_Melee_Heavy));
+	BlockAbilitiesWithTag.AddTag(DAGameplayTags::Ability_Dodge); // A heavy swing can't be dodged out of; a light one can.
+	bHeavyAttack = true;
 }
 
 FDAWeaponStats UDAGA_MeleeAttack::ResolveWeapon() const
@@ -66,6 +79,10 @@ void UDAGA_MeleeAttack::ActivateAbility(const FGameplayAbilitySpecHandle Handle,
 {
 	// Gear decides the swing. The owning client has its full equipment, so it predicts the same cost the server charges.
 	ActiveWeapon = ResolveWeapon();
+	if (bHeavyAttack)
+	{
+		ActiveWeapon = FDACombatRules::ComputeHeavyStats(ActiveWeapon, FDACombatTuningSettings::Get(CombatTuning));
+	}
 	StaminaCost = ActiveWeapon.StaminaCost;
 
 	// Skill in the wielded weapon makes each swing cheaper. The owning client has its own skill list, so it
@@ -124,39 +141,42 @@ void UDAGA_MeleeAttack::OnHitFrame()
 void UDAGA_MeleeAttack::OnSwingFinished()
 {
 	EndAbility(CurrentSpecHandle, CurrentActorInfo, CurrentActivationInfo, true, false);
+	if (UDAAbilitySystemComponent* ASC = IsLocallyControlled() ? Cast<UDAAbilitySystemComponent>(GetAbilitySystemComponentFromActorInfo()) : nullptr)
+	{
+		ASC->RetryRefusedInput(DAGameplayTags::Input_Block);
+	}
+}
+
+float UDAGA_MeleeAttack::GetSkilledDamage() const
+{
+	// Gear sets the role, skill scales it: the weapon's own damage times the wielder's skill in that kind of weapon.
+	const UDASkillComponent* Skills = UDASkillComponent::FindFor(GetOwningActorFromActorInfo());
+	const FName Activity = DASkillActivities::ForWeapon(ActiveWeapon.Kind);
+	return ActiveWeapon.BaseDamage * (Skills ? Skills->GetMultiplier(EDASkillEffect::Damage, MakeArrayView(&Activity, 1)) : 1.f);
 }
 
 bool UDAGA_MeleeAttack::ApplyHit(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FHitResult& Hit)
 {
-	FGameplayEffectContextHandle Context = SourceASC.MakeEffectContext();
-	Context.AddHitResult(Hit);
-	Context.AddSourceObject(this);
-	FGameplayEffectSpecHandle Spec = SourceASC.MakeOutgoingSpec(DamageEffect, GetAbilityLevel(), Context);
-	if (!Spec.IsValid())
+	const AActor* Avatar = GetAvatarActorFromActorInfo();
+	FDACombatHit Blow;
+	Blow.Damage = GetSkilledDamage();
+	Blow.DamageType = ActiveWeapon.DamageType;
+	Blow.bHeavy = bHeavyAttack;
+	Blow.bMelee = !ActiveWeapon.bRanged;
+	Blow.bCanExecute = bHeavyAttack && Blow.bMelee;
+	Blow.Origin = Avatar ? Avatar->GetActorLocation() : FVector::ZeroVector;
+	Blow.HitResult = Hit;
+	Blow.SourceObject = this;
+	Blow.Level = GetAbilityLevel();
+	Blow.DamageEffect = DamageEffect;
+	Blow.Tuning = CombatTuning;
+
+	if (!FDACombatHits::Landed(FDACombatHits::ServerApply(SourceASC, TargetASC, Blow)))
 	{
 		return false;
 	}
-
-	// Gear sets the role, skill scales it: the weapon's own damage times the wielder's skill in that kind of weapon.
-	// Server only (ApplyHit runs on the server), read from the server's own skill list.
-	UDASkillComponent* Skills = UDASkillComponent::FindFor(GetOwningActorFromActorInfo());
-	const FName Activity = DASkillActivities::ForWeapon(ActiveWeapon.Kind);
-	const float SkillDamage = Skills ? Skills->GetMultiplier(EDASkillEffect::Damage, MakeArrayView(&Activity, 1)) : 1.f;
-
-	Spec.Data->SetSetByCallerMagnitude(DAGameplayTags::Data_Damage, ActiveWeapon.BaseDamage * SkillDamage);
-	Spec.Data->AddDynamicAssetTag(FDAWeaponRules::DamageTypeTag(ActiveWeapon.DamageType));
-	SourceASC.ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), &TargetASC);
-
-	// Use-based progression: a hit the server's own sweep or trace found trains the weapon's skill. Swinging at air
-	// teaches nothing; hard targets teach more, trivial ones nothing; one target over and over teaches less.
-	if (Skills)
-	{
-		const AActor* Target = Hit.GetActor();
-		const UDASkillSubsystem* SkillServer = UDASkillSubsystem::GetServer(GetAvatarActorFromActorInfo());
-		const float Challenge = SkillServer ? SkillServer->GetTargetChallenge(Target) : -1.f;
-		const FName SourceKey = Target ? FName(*FString::Printf(TEXT("Target_%u"), Target->GetUniqueID())) : NAME_None;
-		Skills->ServerRecordUse(MakeArrayView(&Activity, 1), Challenge, 1.f, SourceKey);
-	}
+	// Swinging at air, or being parried, teaches nothing.
+	FDACombatHits::ServerTrainWeaponSkill(GetOwningActorFromActorInfo(), Hit.GetActor(), DASkillActivities::ForWeapon(ActiveWeapon.Kind));
 	return true;
 }
 
@@ -240,6 +260,30 @@ void UDAGA_MeleeAttack::ServerShootAndApplyDamage()
 	Blockers.AddObjectTypesToQuery(ECC_WorldDynamic);
 	FHitResult Block;
 	const float MaxDistance = World->LineTraceSingleByObjectType(Block, EyeLocation, End, Blockers, Params) ? Block.Distance : ActiveWeapon.Reach;
+
+	if (ActiveWeapon.ProjectileSpeed > 0.f)
+	{
+		const FVector AimPoint = Block.bBlockingHit ? Block.ImpactPoint : End;
+		const FVector MuzzleLocation = EyeLocation + Avatar->GetActorForwardVector() * 60.f;
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.Owner = Avatar;
+		SpawnParams.Instigator = Cast<APawn>(Avatar);
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+		if (ADAProjectile* Projectile = World->SpawnActor<ADAProjectile>(ADAProjectile::StaticClass(), MuzzleLocation, EyeRotation, SpawnParams))
+		{
+			FDACombatHit Shot;
+			Shot.Damage = GetSkilledDamage();
+			Shot.DamageType = ActiveWeapon.DamageType;
+			Shot.bHeavy = bHeavyAttack;
+			Shot.bMelee = false;
+			Shot.Level = GetAbilityLevel();
+			Shot.DamageEffect = DamageEffect;
+			Shot.Tuning = CombatTuning;
+			Projectile->InitializeShot(SourceASC, Shot, DASkillActivities::ForWeapon(ActiveWeapon.Kind), AimPoint, ActiveWeapon.ProjectileSpeed);
+			return;
+		}
+	}
 
 	TArray<FHitResult> Hits;
 	World->SweepMultiByObjectType(Hits, EyeLocation, End, FQuat::Identity, FCollisionObjectQueryParams(ECC_Pawn),

@@ -18,6 +18,9 @@ public:
 	
 	/** Constructor */
 	ADAGameMode();
+
+	/** Players with a character are always known by its name, and nobody can take someone else's. */
+	virtual void ChangeName(AController* Controller, const FString& NewName, bool bNameChange) override;
 };
 
 

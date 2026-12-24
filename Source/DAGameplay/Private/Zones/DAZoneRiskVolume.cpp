@@ -38,6 +38,41 @@ void ADAZoneRiskVolume::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
+bool ADAZoneRiskVolume::ContainsPoint(FVector Point, float SphereRadius, float* OutDistanceToPoint) const
+{
+	if (GetBrushComponent() && GetBrushComponent()->Brush)
+	{
+		return EncompassesPoint(Point, SphereRadius, OutDistanceToPoint);
+	}
+	if (!FallbackBoxHalfExtents.IsNearlyZero())
+	{
+		const FBox Box = FBox::BuildAABB(GetActorLocation(), FallbackBoxHalfExtents + FVector(SphereRadius));
+		if (OutDistanceToPoint)
+		{
+			*OutDistanceToPoint = FMath::Sqrt(Box.ComputeSquaredDistanceToPoint(Point));
+		}
+		return Box.IsInsideOrOn(Point);
+	}
+	return EncompassesPoint(Point, SphereRadius, OutDistanceToPoint);
+}
+
+FBox ADAZoneRiskVolume::GetZoneBounds() const
+{
+	if (GetBrushComponent() && GetBrushComponent()->Brush)
+	{
+		const FBox BrushBounds = GetComponentsBoundingBox(true);
+		if (BrushBounds.IsValid)
+		{
+			return BrushBounds;
+		}
+	}
+	if (!FallbackBoxHalfExtents.IsNearlyZero())
+	{
+		return FBox::BuildAABB(GetActorLocation(), FallbackBoxHalfExtents);
+	}
+	return FBox(ForceInit);
+}
+
 FDAZoneRiskInfo ADAZoneRiskVolume::GetZoneInfo() const
 {
 	FDAZoneRiskInfo Info;

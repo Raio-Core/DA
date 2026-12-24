@@ -25,6 +25,7 @@ class UDASpawnTable;
  *   Animal_Boar     defensive: ignores you until hurt, then gores and charges
  *   Animal_Bear     defensive, mail-thick coat (blunt and pierce do better), huge yield
  *   Animal_Fox      skittish loner, a pelt
+ *   Animal_Horse    skittish wild herds, the fastest thing on four legs; not rideable (riding is its own feature)
  *   (Enemy_Wolf is now an aggressive animal too: fur instead of coin)
  *
  * From the world lore (Docs/Lore, Docs/TDD/14-Lore-Enemies.md):
@@ -67,6 +68,9 @@ namespace DAEnemyPresets
 
 	/** High, rough ground: wolf packs, a few deer, foxes and the odd bear. */
 	DAENCOUNTERS_API UDASpawnTable* CreateUplandsTable(UObject* Outer);
+
+	/** Open grassland: one herd of wild horses, a few hares and the odd fox. */
+	DAENCOUNTERS_API UDASpawnTable* CreateWildHerdsTable(UObject* Outer);
 
 	// ---- From the world lore ----
 
