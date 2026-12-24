@@ -105,6 +105,10 @@ void FDAPublicWorks::RestoreSaved(TArray<FDAPublicWorkState>&& SavedStates, cons
 			Merged.UnitsIn += Pair.Value.PledgedUnits() + Pair.Value.LifetimeUnitsSunk;
 			Merged.CoinSunk += Pair.Value.LifetimeCoinSunk;
 			Merged.UnitsSunk += Pair.Value.LifetimeUnitsSunk;
+			Merged.CoinIn += Pair.Value.LifetimeCoinTaken;
+			Merged.UnitsIn += Pair.Value.LifetimeUnitsTaken;
+			Merged.CoinTaken += Pair.Value.LifetimeCoinTaken;
+			Merged.UnitsTaken += Pair.Value.LifetimeUnitsTaken;
 		}
 	}
 	for (FDAPublicWorkState& Saved : SavedStates)
@@ -160,12 +164,19 @@ float FDAPublicWorks::GetEffectStrength(FName WorkId, const FDAPublicWorksRules&
 	{
 		return 0.f;
 	}
+	float Strength = 0.f;
 	switch (GetCondition(WorkId, Rules))
 	{
-	case EDAPublicWorkCondition::Working: return 1.f;
-	case EDAPublicWorkCondition::Damaged: return FMath::Clamp(Rules.DamagedEffectScale, 0.f, 1.f);
+	case EDAPublicWorkCondition::Working: Strength = 1.f; break;
+	case EDAPublicWorkCondition::Damaged: Strength = FMath::Clamp(Rules.DamagedEffectScale, 0.f, 1.f); break;
 	default: return 0.f;
 	}
+	// A jammed or poisoned work does less (or nothing) while it lasts.
+	if (const FDAPublicWorkOverlay* Overlay = Overlays.Find(WorkId))
+	{
+		Strength *= FMath::Clamp(Overlay->EffectScale, 0.f, 1.f);
+	}
+	return Strength;
 }
 
 void FDAPublicWorks::EmitConditionChange(FName WorkId, EDAPublicWorkCondition Before, EDAPublicWorkCondition After, TArray<FDAPublicWorkEvent>* OutEvents)
@@ -534,7 +545,10 @@ void FDAPublicWorks::VillageFunding(FDAPublicWorkState& State, const FDAPublicWo
 	Village.Name = Definition.RegionId.ToString();
 
 	const TArray<FRegionNpc> Villagers = LivingNpcsIn(*Context.Npcs, Definition.RegionId);
-	int64 CoinBudget = FMath::Max<int64>(0, Rules.VillageCoinPerWorldDay);
+	// A village upset about sabotage gives more toward putting it right (the overlay's funding scale).
+	const FDAPublicWorkOverlay* Overlay = Overlays.Find(State.WorkId);
+	const double Urgency = Overlay ? FMath::Clamp(static_cast<double>(Overlay->FundingScale), 0.0, 10.0) : 1.0;
+	int64 CoinBudget = static_cast<int64>(FMath::FloorToDouble(static_cast<double>(FMath::Max<int64>(0, Rules.VillageCoinPerWorldDay)) * Urgency));
 	for (const FRegionNpc& Villager : Villagers)
 	{
 		const int64 StillNeeded = GetCoinsNeeded(State.WorkId);
@@ -561,7 +575,7 @@ void FDAPublicWorks::VillageFunding(FDAPublicWorkState& State, const FDAPublicWo
 		}
 	}
 
-	int32 ItemBudget = FMath::Max(0, Rules.VillageItemsPerWorldDay);
+	int32 ItemBudget = FMath::FloorToInt(static_cast<float>(FMath::Max(0, Rules.VillageItemsPerWorldDay)) * static_cast<float>(Urgency));
 	const TArray<FDAPublicWorkLine> Lines = State.Lines; // Copy: contributions change the live lines.
 	for (const FDAPublicWorkLine& Line : Lines)
 	{
@@ -653,7 +667,11 @@ void FDAPublicWorks::RollDay(FDAPublicWorkState& State, const FDAPublicWorkDefin
 	const int32 SeasonIndex = static_cast<int32>(Context.Season);
 	const double DayHours = static_cast<double>(Day) * 24.0;
 
-	LoseIntegrity(State, Definition.DecayPercentPerWorldDay * Rules.DecayScaleFor(SeasonIndex), EDAPublicWorkDamageCause::Wear, DayHours, Rules, OutEvents);
+	// Hidden weakening (sabotage) makes wear and floods bite harder.
+	const FDAPublicWorkOverlay* Overlay = Overlays.Find(State.WorkId);
+	const float HarmScale = Overlay ? FMath::Clamp(Overlay->HarmScale, 0.f, 100.f) : 1.f;
+	LoseIntegrity(State, Definition.DecayPercentPerWorldDay * Rules.DecayScaleFor(SeasonIndex) * HarmScale, EDAPublicWorkDamageCause::Wear, DayHours, Rules,
+		OutEvents);
 
 	if (Definition.FloodChancePerWorldDay > 0.f && State.Integrity > 0.f)
 	{
@@ -667,7 +685,7 @@ void FDAPublicWorks::RollDay(FDAPublicWorkState& State, const FDAPublicWorkDefin
 		FDASimRandom Random(FDASimRandom::Seed(DAPublicWorksPrivate::StableHash(State.WorkId), static_cast<uint64>(Day), 0x466C6F6F64ull /*"Flood"*/));
 		if (Random.Chance(Chance))
 		{
-			LoseIntegrity(State, Definition.FloodDamagePercent, EDAPublicWorkDamageCause::Flood, DayHours, Rules, OutEvents);
+			LoseIntegrity(State, Definition.FloodDamagePercent * HarmScale, EDAPublicWorkDamageCause::Flood, DayHours, Rules, OutEvents);
 		}
 	}
 
@@ -810,6 +828,123 @@ bool FDAPublicWorks::IsRootrotHeldBack(FName Region, const FDAPublicWorksRules& 
 	return false;
 }
 
+// ---- Sabotage ----
+
+void FDAPublicWorks::SetOverlay(FName WorkId, const FDAPublicWorkOverlay& Overlay)
+{
+	if (Overlay.IsNeutral())
+	{
+		Overlays.Remove(WorkId);
+	}
+	else
+	{
+		Overlays.Add(WorkId, Overlay);
+	}
+}
+
+FDAPublicWorkOverlay FDAPublicWorks::GetOverlay(FName WorkId) const
+{
+	const FDAPublicWorkOverlay* Found = Overlays.Find(WorkId);
+	return Found ? *Found : FDAPublicWorkOverlay();
+}
+
+int64 FDAPublicWorks::GetPledged(FName WorkId, FName ItemId) const
+{
+	const FDAPublicWorkState* State = States.Find(WorkId);
+	if (!State || !State->bRoundOpen)
+	{
+		return 0;
+	}
+	if (ItemId.IsNone())
+	{
+		return State->CoinsPledged;
+	}
+	const FDAPublicWorkLine* Line = DAPublicWorksPrivate::FindLine(State->Lines, ItemId);
+	return Line ? Line->Pledged : 0;
+}
+
+EDAPublicWorksResult FDAPublicWorks::TakeFromRound(FName WorkId, FName ItemId, int64 MaxCount, double NowWorldHours, const FDAPublicWorksRules& Rules,
+	int64& OutTaken, TArray<FDAPublicWorkEvent>* OutEvents)
+{
+	OutTaken = 0;
+	FDAPublicWorkState* State = States.Find(WorkId);
+	if (!State || !Definitions.Contains(WorkId))
+	{
+		return EDAPublicWorksResult::UnknownWork;
+	}
+	if (MaxCount <= 0)
+	{
+		return EDAPublicWorksResult::InvalidCount;
+	}
+	if (!State->bRoundOpen)
+	{
+		return EDAPublicWorksResult::NothingNeeded;
+	}
+	const EDAPublicWorkCondition Before = ConditionOf(*State, Rules);
+	if (ItemId.IsNone())
+	{
+		const int64 Taken = FMath::Min(MaxCount, State->CoinsPledged);
+		if (Taken <= 0)
+		{
+			return EDAPublicWorksResult::NotNeeded;
+		}
+		State->CoinsPledged -= Taken;
+		State->LifetimeCoinTaken += Taken;
+		Totals.CoinTaken += Taken;
+		OutTaken = Taken;
+	}
+	else
+	{
+		FDAPublicWorkLine* Line = DAPublicWorksPrivate::FindLine(State->Lines, ItemId);
+		const int64 Taken = Line ? FMath::Min<int64>(MaxCount, Line->Pledged) : 0;
+		if (Taken <= 0)
+		{
+			return EDAPublicWorksResult::NotNeeded;
+		}
+		Line->Pledged -= static_cast<int32>(Taken);
+		State->LifetimeUnitsTaken += Taken;
+		Totals.UnitsTaken += Taken;
+		OutTaken = Taken;
+	}
+	if (OutEvents)
+	{
+		FDAPublicWorkEvent& Event = OutEvents->AddDefaulted_GetRef();
+		Event.Type = EDAPublicWorkEventType::Plundered;
+		Event.WorkId = WorkId;
+		Event.ItemId = ItemId;
+		Event.Count = OutTaken;
+		Event.Cause = EDAPublicWorkDamageCause::Sabotage;
+	}
+	// A broken work stripped of every gift is no longer "being repaired".
+	EmitConditionChange(WorkId, Before, ConditionOf(*State, Rules), OutEvents);
+	(void)NowWorldHours;
+	return EDAPublicWorksResult::Ok;
+}
+
+void FDAPublicWorks::UndoTake(FName WorkId, FName ItemId, int64 Count)
+{
+	FDAPublicWorkState* State = States.Find(WorkId);
+	if (!State || !State->bRoundOpen || Count <= 0)
+	{
+		return;
+	}
+	if (ItemId.IsNone())
+	{
+		const int64 Back = FMath::Min3(Count, State->LifetimeCoinTaken, State->CoinsNeeded - State->CoinsPledged);
+		State->CoinsPledged += Back;
+		State->LifetimeCoinTaken -= Back;
+		Totals.CoinTaken -= Back;
+		return;
+	}
+	if (FDAPublicWorkLine* Line = DAPublicWorksPrivate::FindLine(State->Lines, ItemId))
+	{
+		const int64 Back = FMath::Min3<int64>(Count, State->LifetimeUnitsTaken, static_cast<int64>(Line->Remaining()));
+		Line->Pledged += static_cast<int32>(Back);
+		State->LifetimeUnitsTaken -= Back;
+		Totals.UnitsTaken -= Back;
+	}
+}
+
 // ---- Conservation ----
 
 bool FDAPublicWorks::CheckConservation(FString& OutError) const
@@ -835,14 +970,16 @@ bool FDAPublicWorks::CheckConservation(FString& OutError) const
 		CoinHeld += State.CoinsPledged;
 		UnitsHeld += State.PledgedUnits();
 	}
-	if (Totals.CoinIn != CoinHeld + Totals.CoinSunk)
+	if (Totals.CoinIn != CoinHeld + Totals.CoinSunk + Totals.CoinTaken)
 	{
-		OutError = FString::Printf(TEXT("coin in %lld != pledged %lld + used up %lld"), Totals.CoinIn, CoinHeld, Totals.CoinSunk);
+		OutError = FString::Printf(TEXT("coin in %lld != pledged %lld + used up %lld + carried off %lld"), Totals.CoinIn, CoinHeld, Totals.CoinSunk,
+			Totals.CoinTaken);
 		return false;
 	}
-	if (Totals.UnitsIn != UnitsHeld + Totals.UnitsSunk)
+	if (Totals.UnitsIn != UnitsHeld + Totals.UnitsSunk + Totals.UnitsTaken)
 	{
-		OutError = FString::Printf(TEXT("units in %lld != pledged %lld + used up %lld"), Totals.UnitsIn, UnitsHeld, Totals.UnitsSunk);
+		OutError = FString::Printf(TEXT("units in %lld != pledged %lld + used up %lld + carried off %lld"), Totals.UnitsIn, UnitsHeld, Totals.UnitsSunk,
+			Totals.UnitsTaken);
 		return false;
 	}
 	return true;

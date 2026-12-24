@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "PublicWorks/DAPublicWorksSabotage.h"
 #include "PublicWorks/DAPublicWorksTypes.h"
 
 /**
@@ -16,7 +17,8 @@
 namespace DAPublicWorksPersistence
 {
 	inline const FName SectionId = TEXT("DAPublicWorks");
-	constexpr uint32 SectionVersion = 1;
+	/** 2 adds what thieves carried off (sabotage). Version 1 sections still load, with nothing carried off. */
+	constexpr uint32 SectionVersion = 2;
 
 	/** Refuse sections claiming more than this many works, lines per work or names per board. */
 	constexpr int32 MaxWorks = 20000;
@@ -27,4 +29,21 @@ namespace DAPublicWorksPersistence
 
 	DALIVELIHOODS_API bool Read(uint32 SavedVersion, const TArray<uint8>& Data, TArray<FDAPublicWorkState>& OutStates, FDAPublicWorksTotals& OutTotals,
 		int64& OutLastRegionDay, FString& OutError);
+}
+
+/**
+ * Saves what sabotage left behind (jams, poison, hidden weakening, how upset villages are, who the law knows) as its own
+ * world section ("DAPublicWorksSabotage"), beside the works themselves. Refused whole on any bad value, like the works.
+ */
+namespace DAPublicWorksSabotagePersistence
+{
+	inline const FName SectionId = TEXT("DAPublicWorksSabotage");
+	constexpr uint32 SectionVersion = 1;
+
+	constexpr int32 MaxEntries = 100000;
+
+	DALIVELIHOODS_API void Write(const FDAPublicWorksSabotage& Sabotage, TArray<uint8>& OutData);
+
+	/** Replaces Out's contents only when the whole section reads cleanly. */
+	DALIVELIHOODS_API bool Read(uint32 SavedVersion, const TArray<uint8>& Data, FDAPublicWorksSabotage& Out, FString& OutError);
 }

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "PublicWorks/DAPublicWorksSabotage.h"
 #include "PublicWorks/DAPublicWorksTypes.h"
 #include "Templates/Function.h"
 #include "World/DAWeather.h"
@@ -75,7 +76,7 @@ public:
 	static EDAPublicWorkCondition ConditionOf(const FDAPublicWorkState& State, const FDAPublicWorksRules& Rules);
 	EDAPublicWorkCondition GetCondition(FName WorkId, const FDAPublicWorksRules& Rules) const;
 
-	/** 1 working, Rules.DamagedEffectScale damaged, 0 broken, repairing or unknown. */
+	/** 1 working, Rules.DamagedEffectScale damaged, 0 broken, repairing or unknown; times the work's overlay (jam, poison). */
 	float GetEffectStrength(FName WorkId, const FDAPublicWorksRules& Rules) const;
 
 	/** Units of ItemId the open round still needs. 0 when no round, not on the bill, or covered. */
@@ -89,6 +90,20 @@ public:
 	 */
 	EDAPublicWorksResult ContributeItems(FName WorkId, const FDAPublicWorkDonor& Donor, FName ItemId, int32 Count, double NowWorldHours,
 		const FDAPublicWorksRules& Rules, int32& OutAccepted, TArray<FDAPublicWorkEvent>* OutEvents = nullptr, bool bFromVillage = false);
+
+	/**
+	 * Carries off up to MaxCount of ItemId (None = coin) already pledged to the open round: a theft. OutTaken is how
+	 * many came out; the caller must put exactly that many into the thief's bags or purse, or give them back with
+	 * ContributeItems/ContributeCoins. The line asks again for what was taken. Ok only if at least one came out.
+	 */
+	EDAPublicWorksResult TakeFromRound(FName WorkId, FName ItemId, int64 MaxCount, double NowWorldHours, const FDAPublicWorksRules& Rules, int64& OutTaken,
+		TArray<FDAPublicWorkEvent>* OutEvents = nullptr);
+
+	/** Puts back Count that TakeFromRound took, when the thief's bags or purse refused them after all. */
+	void UndoTake(FName WorkId, FName ItemId, int64 Count);
+
+	/** Units of ItemId (None = coin) pledged to the open round now. */
+	int64 GetPledged(FName WorkId, FName ItemId) const;
 
 	/** Same, for coin. */
 	EDAPublicWorksResult ContributeCoins(FName WorkId, const FDAPublicWorkDonor& Donor, int64 Coins, double NowWorldHours,
@@ -113,6 +128,12 @@ public:
 	 */
 	void Step(const FDAPublicWorksStepContext& Context, TArray<FDAPublicWorkEvent>* OutEvents = nullptr);
 
+	// ---- Sabotage overlay ----
+
+	/** What sabotage does to a work now (effect, harm and funding scales). A neutral overlay clears it. Not saved: the sabotage ledger sets it. */
+	void SetOverlay(FName WorkId, const FDAPublicWorkOverlay& Overlay);
+	FDAPublicWorkOverlay GetOverlay(FName WorkId) const;
+
 	// ---- Effects ----
 
 	/** Product of every standing work's price effect for ItemId in Region, at its strength. 1 = no change. */
@@ -131,7 +152,7 @@ public:
 
 	const FDAPublicWorksTotals& GetTotals() const { return Totals; }
 
-	/** True when coin and units in == still pledged + used up, and every line has pledged <= needed. */
+	/** True when coin and units in == still pledged + used up + carried off, and every line has pledged <= needed. */
 	bool CheckConservation(FString& OutError) const;
 
 private:
@@ -173,6 +194,7 @@ private:
 
 	TMap<FName, FDAPublicWorkDefinitionData> Definitions;
 	TMap<FName, FDAPublicWorkState> States;
+	TMap<FName, FDAPublicWorkOverlay> Overlays;
 	FDAPublicWorksTotals Totals;
 	/** Last world day the region-wide fouled-water drain ran for. -1 = not yet. */
 	int64 LastRegionDay = -1;

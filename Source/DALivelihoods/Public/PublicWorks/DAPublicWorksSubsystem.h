@@ -59,6 +59,23 @@ public:
 	/** A raid or anything else hitting one work. False for an unknown work. */
 	bool ApplyDamage(FName WorkId, float Percent, EDAPublicWorkDamageCause Cause);
 
+	/** Sabotage: carries off pledged goods or coin (ItemId None). See FDAPublicWorks::TakeFromRound. */
+	EDAPublicWorksResult TakeFromRound(FName WorkId, FName ItemId, int64 MaxCount, int64& OutTaken);
+
+	/** Sabotage: puts back what TakeFromRound took when the thief could not carry it. */
+	void UndoTake(FName WorkId, FName ItemId, int64 Count);
+
+	/** Sabotage: what sabotage does to a work now. Refreshes the site when it changed. */
+	void SetOverlay(FName WorkId, const FDAPublicWorkOverlay& Overlay);
+
+	/** The placed site of a work, or null. */
+	ADAPublicWorkSite* FindSite(FName WorkId) const;
+
+	/** Coin and items may move now (saving off, or running with the world loaded). */
+	bool IsSavingReady() const;
+
+	double GetNowWorldHours() const { return NowWorldHours(); }
+
 	/** Admin: set a work's integrity (0-100). */
 	bool AdminSetIntegrity(FName WorkId, float Integrity);
 
@@ -86,8 +103,6 @@ public:
 	FDAOnPublicWorkEventNative OnPublicWorkEventNative;
 
 private:
-	/** Saving allows coin and items to move now (off, or running with the world loaded). */
-	bool IsSavingReady() const;
 	EDAPublicWorksResult CheckPlayer(ADAPlayerState& Player, const ADAPublicWorkSite* Site) const;
 	FDAPublicWorkDonor MakeDonor(const ADAPlayerState& Player) const;
 	double NowWorldHours() const;

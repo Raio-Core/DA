@@ -64,11 +64,76 @@ and `GetPriceMultiplier` into shop or market pricing.
 
 - Guild treasuries can't give directly yet; members give in person and the guild is credited. Direct treasury gifts
   need a small treasury hook in `DAGameplay`.
-- Should players be able to sabotage works (outside sieges), with infamy?
+- ~~Should players be able to sabotage works (outside sieges), with infamy?~~ Yes, as designer options: see "Sabotage" below.
 - `DABuilding` now has a structure record with damage and repair. Public works could move onto it later.
+
+## Sabotage (outside sieges)
+
+Code: `DAPublicWorksSabotage` (pure rules and saved state), `UDAPublicWorksSabotageSubsystem` (server),
+`UDAPublicWorksSabotageComponent` (player requests). Settings: Project Settings > Game > DarkAge Public Works Sabotage.
+Every choice is a designer option; nothing is a flat chance.
+
+**Kinds** (each can be switched off, limited to some kinds of work, and tuned on its own):
+
+| Kind | What it does | Default works | Crime |
+|---|---|---|---|
+| Smash | Integrity lost now; a repair round opens like any damage. Loud. | Any | Vandalism |
+| Steal materials | Carries off goods or coin already given to an open round; the line asks again. Only what fits in the bags. | Any | Theft |
+| Poison | The well stops working for some world days (fouled water) and villagers lose Safety. Needs a poison item (spoiled meat, grey sap, blighted meat), used up. Quiet. | Wells | Poisoning |
+| Weaken supports | Hidden: wear and floods hit harder until villagers find it. Never shown on the site. | Bridge, ford, mill, well | Sabotage |
+| Jam | Out of action for some world hours (crossing closed, wheel stopped, trench filled). No integrity lost. | Bridge, ford, mill, salt trench | Vandalism |
+
+**Where it is allowed.** Per zone tier: Forbidden (the server refuses), Crime or Lawful, with infamy and standing scales,
+extra watch points and an integrity floor (default: heartland is a crime that counts double and can't take a work below
+25; borderland a crime; wilds lawful but factions still remember). Per faction land (the region's dominant faction): an
+optional access override, scales, patrol watch points, and other factions that care. Members of the guild holding the
+work's territory use `OwnerGuildAccess` (default lawful). Fighters of a siege running at the territory use
+`ActiveSiegeAccess` (default lawful). A site can be made immune (`bCanBeSabotaged`). A daily harm limit per work.
+
+**How well it goes (craft)** = craft skills (per kind, e.g. Mining and Woodcutting for smashing, Herbalism for poison)
++ the best tool and a shrinking share of each further one (or a bare-handed penalty) + care - darkness - storm, against
+hardness = base + material (timber, stone, earthwork, iron, or the kind's usual one) + soundness (integrity) + the site's
+offset - weakness already in it, scaled by how much the kind cares about material. A logistic of the margin gives the
+effect strength, with a small random spread.
+
+**Who sees (stealth)** = stealth skills + darkness (daylight, moon, village lamps fading with distance) + weather cover
+(blended into the weather it is turning into) + distance from homes + quiet care - armour noise, against watch = base +
+the place's watch points + guards and soldiers nearby (smooth, each adds less) + people about (sleepers count less) +
+the region's alertness (rises after sabotage, halves over world hours) + upkeep (working works are tended, ruins are not;
+repair crews on site) + the act's noise masked by rain and storms + exposure from careful (long) work + clumsiness from a
+weak craft result + infamy tier + the saboteur's known record. Two logistic midpoints give Unseen / Noticed / Identified.
+
+**After.** Harm (1 = a full-strength smash) drives everything that follows. Standing: the land's faction, the land's
+caring factions and the factions that care about that kind of work anywhere (Wellkeepers and wells, Grey Cloister and
+Rootwise and salt trenches), by who saw (only a name costs standing unless the designer says suspicion costs too). The
+village is shaken (Safety) and grows alert when anyone knows: someone saw, or the result is plain to see. Villagers clear
+jams and cleanse poison faster the more of them there are, look for hidden weakening each day (a smooth chance from
+villagers, alertness, size and repairs, seeded per work and day), take the cut timbers out when they find it (a repair
+round opens) and give more toward a sabotaged work's repair while they are upset. Skills learn from every try.
+
+**The law.** On master there is no way to give infamy for anything but a kill, so sabotage does not give infamy by
+itself. Every finished attempt is broadcast (`OnSabotageNative`) with a report: offender, work, region, location, kind,
+crime, who saw, whether it was a crime here, harm, suggested infamy (smooth in harm, soft-capped near three attempts) and
+the standing applied. Crimes go to `SetCrimeSink`. Where the justice PRs are on the base (68 witness law, 208 jail and
+prison, 211 crimes in play), the hook is one call in their wiring:
+`UDAInfamySubsystem::RecordCrime(Offender, nullptr, 0, Kind, Report.Harm, Report.Location)`, with `Vandalism`,
+`Poisoning` and `Sabotage` added at the end of `EDACrimeKind` (Theft already exists) and severities in the justice rules.
+Unseen crimes (option `bReportUnseenCrimes`) suit their pending-crime flow, so rumours and inspection can find them later.
+
+**Saving.** The works section is now version 2 (adds what thieves carried off; version 1 still loads). Conservation is
+coin and units in = pledged + used up + carried off. Sabotage keeps its own world section `DAPublicWorksSabotage` v1:
+jams, poison, weakness, today's harm, urgency, region alertness and saboteur records.
+
+**Still to do.** UI to choose a kind, care and pile (calling `RequestSabotage`); visuals for `bJammed` and `bPoisoned` on
+the site view; the justice wiring above once those PRs land; NPC memories and rumours of a named saboteur (PR 211's
+opinion system can listen to `OnSabotageNative`).
 
 ## Tests
 
 `DA.Livelihoods.PublicWorks.*`: repair rounds and clamping, proportional rounds after damage, sieges, seasonal wear,
 seeded floods, village funding with reserves and conservation, mill/well/trench effects, save round trip and refusals,
 presets use real items.
+
+`DA.Livelihoods.PublicWorks.Sabotage.*`: the law by zone, land, owner guild and siege; both contests move smoothly with
+every factor (no steps); rolls pick the outcome; harm, infamy and standing; jams, poison, hidden weakening and villager
+reactions (seeded); theft with conservation and undo; both save sections; defaults use real items.
