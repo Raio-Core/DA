@@ -1,77 +1,22 @@
 # Security Policy
 
-## Supported Versions
+DarkAge is in development and has no public release yet. Security fixes go to `master`.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.1.x   | ✅ Yes             |
-| < 0.1   | ❌ No              |
+## Reporting a vulnerability
 
-## Reporting a Vulnerability
+Please do not open a public issue for a security problem. Use GitHub's private reporting instead: open the repository's **Security** tab and choose **Report a vulnerability**. If that button is not shown, contact the maintainers through their GitHub profiles ([@Raioix](https://github.com/Raioix), [@Raiocore](https://github.com/Raiocore)) and ask for a private channel.
 
-We take security seriously. If you discover a security vulnerability, please report it responsibly.
+Please include what you found, how to reproduce it and what it could affect.
 
-### How to Report
+## What is in scope
 
-**Please do NOT open a public GitHub issue for security vulnerabilities.**
+- The game's C++ code under `Source/`, especially anything a client can send to the server (request RPCs, chat, admin commands).
+- Server hosting and packaging scripts under `scripts/`.
+- GitHub Actions workflows under `.github/workflows/`.
 
-Instead, please email us at: **security@da-framework.dev**
+Unreal Engine itself and third-party plugins are out of scope; report those to Epic Games or the plugin's author.
 
-Include the following information:
-- Description of the vulnerability
-- Steps to reproduce
-- Potential impact
-- Suggested fix (if any)
-- Your contact information
+## For contributors
 
-### What to Expect
-
-1. **Acknowledgment**: Within 48 hours
-2. **Assessment**: Within 5 business days
-3. **Fix Timeline**: Communicated after assessment
-4. **Disclosure**: Coordinated with reporter
-
-## Security Best Practices
-
-### For Contributors
-
-- Never commit secrets, API keys, or credentials
-- Use GitHub Secrets for CI/CD credentials
-- Enable 2FA on your GitHub account
-- Keep dependencies updated (Dependabot handles this)
-
-### For Users
-
-- Always build from source or verified releases
-- Verify checksums of downloaded packages
-- Keep Unreal Engine updated to latest security patches
-- Review plugin permissions before installing
-
-## Scope
-
-This security policy covers:
-- Core DA Framework code (`Source/DA/`, `Source/DACharacters/`)
-- Build and packaging scripts
-- GitHub Actions workflows
-- Documentation
-
-Out of scope:
-- Unreal Engine itself (report to Epic Games)
-- Third-party plugins (report to plugin authors)
-- User-generated content
-
-## Recognition
-
-Security researchers who report valid vulnerabilities will be:
-- Credited in the release notes (with permission)
-- Added to our Hall of Fame (coming soon)
-- Eligible for swag (stickers, etc.)
-
----
-
-**PGP Key** (for encrypted reports):
-```
------BEGIN PGP PUBLIC KEY BLOCK-----
-[Key will be added when available]
------END PGP PUBLIC KEY BLOCK-----
-```
+- Never commit secrets, keys, passwords, IP addresses or personal paths.
+- Keep the server authoritative: never trust a client with items, coin, positions it computed or permissions. See [Networking and Server Authority](Docs/Wiki/Networking-and-Server-Authority.md).
