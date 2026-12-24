@@ -77,4 +77,5 @@ UDAStructureSettings::UDAStructureSettings()
 	KeepAway(TEXT("/Script/DALivelihoods.DASettlement"), 15000.0);
 	KeepAway(TEXT("/Script/DAGameplay.DARespawnShrine"), 3000.0);
 	KeepAway(TEXT("/Script/DALivelihoods.DAGatherNode"), 300.0);
+	KeepAway(TEXT("/Script/DALivelihoods.DAFishingSpot"), 400.0);
 }

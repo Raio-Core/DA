@@ -6,6 +6,7 @@
 #include "Animation/Skeleton.h"
 #include "Character/DACharacterComponent.h"
 #include "Character/DACharacterCreation.h"
+#include "Character/DAPeopleLooks.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "DAGameplay.h"
 #include "Engine/AssetManager.h"
@@ -71,6 +72,12 @@ void UDACharacterBodyComponent::HandleCharacterChanged()
 	if (Character && Character->HasCharacter())
 	{
 		ShowLook(Character->GetProfile().Look);
+	}
+	else if (Character)
+	{
+		// Nobody walks about as the engine's mannequin: until they make a character they are a stranger in plain clothes.
+		const APlayerState* Player = Cast<APlayerState>(Character->GetOwner());
+		ShowLook(FDACharacterCreation::MakeStrangerLook(FDACharacterCreation::GetData(), Player ? GetTypeHash(Player->GetPlayerName()) : 0u));
 	}
 }
 
@@ -205,6 +212,9 @@ void UDACharacterBodyComponent::HandlePiecesLoaded()
 	{
 		Body->SetSkeletalMesh(ChosenBody);
 	}
+	const APawn* Pawn = Cast<APawn>(GetOwner());
+	const APlayerState* Player = Pawn ? Pawn->GetPlayerState() : nullptr;
+	FDAPeopleLooks::DressBody(*Body, Player ? GetTypeHash(Player->GetPlayerName()) : 0u);
 	Body->SetRelativeScale3D(DefaultScale * (CurrentLook.HeightPercent / 100.0));
 
 	for (const FSoftObjectPath& Path : PiecePaths)

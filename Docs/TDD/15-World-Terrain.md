@@ -35,6 +35,10 @@ Editor closed, in this order. Copy each editor script to a path without spaces f
 2. `UnrealEditor.exe DA.uproject -ExecCmds="py C:/path/import_terrain.py"` (real editor, not `-nullrhi`). It saves only if the landscape matches the file.
 3. The same way: `place_settlements.py`, `dress_world.py`, `place_wildlife.py`, `move_player_start.py`.
 
+Full order for the Sundered Reach with everything on it. Plain Python: `shape_world.py`, `deepen_water.py`, `stamp_start_town.py`.
+Then in the editor: `import_terrain.py` on its own, then `place_settlements.py`, `dress_world.py`, `place_wildlife.py`, `place_rich_nodes.py`,
+`build_start_town.py`, `place_water.py`, `beautify_world.py`, `place_docks.py`, `dress_placeholders.py` (scan, then apply), `grow_grass.py`.
+
 With the starting town, follow the steps in `16-Starting-Town.md` instead: it adds a stamp before step 2 and a build at the end.
 
 `dress_world.py` now follows curved roads and keeps plants, houses and walls out of water.

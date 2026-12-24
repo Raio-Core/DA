@@ -8,7 +8,7 @@ import unreal
 
 MAP = "/Game/DarkAge/Maps/Lvl_SunderedReach"
 # Labels of actors that the editor scripts own. Anything else was placed by a person, who decides how it loads.
-SCRIPT_PREFIXES = ("SR_", "ST_", "WL_", "TR_", "WM_", "WT_", "BW_")
+SCRIPT_PREFIXES = ("SR_", "ST_", "WL_", "TR_", "WM_", "WT_", "BW_", "FI_")
 
 streaming = unreal.DAWorldStreamingLibrary
 

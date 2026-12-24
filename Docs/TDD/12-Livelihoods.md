@@ -79,7 +79,7 @@ striking late (`StrikeSeconds`, 2 s) loses the fish. Walking off or putting the 
 - **Stock:** a spot holds `MaxFish` (12) and wins one back every `HoursPerFish` (1.5 world hours). A fished-out spot refuses the
   cast. Stock is not saved: a restart refills it.
 - **Food:** fresh fish goes off within a day. Roast it, or smoke it with a log so it keeps for months.
-- **On the map:** the jetties, each with a spot at its end, come with the next map update (`scripts/editor/place_docks.py`).
+- **On the map:** `scripts/editor/place_docks.py` builds the jetties and puts a spot at the end of each (labels `FI_`). Run it last.
 
 Known gaps: no casting animation, line or float in the water, and no sea jetties yet.
 

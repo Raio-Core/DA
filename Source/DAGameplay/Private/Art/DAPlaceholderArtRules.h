@@ -27,6 +27,9 @@ struct FDAPlaceholderArtRules
 	 */
 	static FTransform ComputeDressTransform(const FBox& ShapeBox, const FVector& ShapeScale, const FBox& MeshBox, const FDAPlaceholderArt& Art);
 
-	/** ComputeDressTransform turned into a relative transform for a child of the shape component. */
+	/** Where a part goes, in the same space as ComputeDressTransform: its own transform, lifted onto the shape's floor. */
+	static FTransform ComputePartTransform(const FBox& ShapeBox, const FVector& ShapeScale, const FDAPlaceholderPart& Part);
+
+	/** ComputeDressTransform or ComputePartTransform turned into a relative transform for a child of the shape component. */
 	static FTransform ToRelative(const FTransform& Dress, const FVector& ShapeScale);
 };

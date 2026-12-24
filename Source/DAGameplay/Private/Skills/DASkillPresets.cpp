@@ -117,7 +117,7 @@ TArray<FDASkillSpec> DASkillPresets::MakeAll()
 	}
 
 	All.Add(Crafting(TEXT("Skill_Smithing"), TEXT("Smithing"), TEXT("Smelting iron and forging blades, tools and armour."),
-		{TEXT("Recipe_SmeltIron"), TEXT("Recipe_Dagger"), TEXT("Recipe_Sword"), TEXT("Recipe_Axe"), TEXT("Recipe_Pickaxe"),
+		{TEXT("Recipe_SmeltIron"), TEXT("Recipe_SmeltBrokenWeapons"), TEXT("Recipe_SmeltSplitMail"), TEXT("Recipe_Dagger"), TEXT("Recipe_Sword"), TEXT("Recipe_Axe"), TEXT("Recipe_Pickaxe"),
 		 TEXT("Recipe_MailShirt"), TEXT("Recipe_PlateCuirass"), TEXT("Recipe_IronShield"), TEXT("Recipe_Greataxe"),
 		 TEXT("Recipe_SteelSword"), TEXT("Recipe_SteelPlate"),
 		 TEXT("Recipe_FineSteel"), TEXT("Recipe_FineSteelSword"), TEXT("Recipe_PaleIngot"), TEXT("Recipe_PaleSword"), TEXT("Recipe_PalePlate")}));

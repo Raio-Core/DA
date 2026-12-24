@@ -27,11 +27,12 @@ UDACharacterMovementComponent::UDACharacterMovementComponent()
 	RotationRate = FRotator(0.f, 540.f, 0.f);
 
 	// Deep water (a physics volume with bWaterVolume, such as the starting town's river): slower than a walk, drifting to
-	// a stop, floating gently up to the surface, with enough push to climb out over a bank or a jetty.
+	// a stop, floating up until the head is clear, with enough push to climb out over a bank or a jetty. The braking also
+	// works against the rise, so it must stay well under what the buoyancy adds.
 	NavAgentProps.bCanSwim = true;
 	MaxSwimSpeed = 220.f;
-	BrakingDecelerationSwimming = 250.f;
-	Buoyancy = 1.08f;
+	BrakingDecelerationSwimming = 100.f;
+	Buoyancy = 1.3f;
 	OutofWaterZ = 450.f;
 }
 

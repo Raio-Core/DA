@@ -420,6 +420,8 @@ def build_material():
     link(rough, rough_wet, "A"); link(shiny, rough_wet, "Alpha")
     lib.connect_material_property(node(unreal.MaterialExpressionConstant, 100, 550, r=0.22), "", unreal.MaterialProperty.MP_SPECULAR)       # soil and grass do not glare
     lib.connect_material_property(rough_wet, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    import grow_grass
+    grow_grass.add_to(mat, lib)
     lib.recompile_material(mat)
     unreal.EditorAssetLibrary.save_asset(full)
     return mat

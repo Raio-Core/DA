@@ -140,3 +140,42 @@ def get(kind, make=True):
     if not unreal.EditorAssetLibrary.does_asset_exist(path) and not (make and build()):
         return None
     return unreal.load_asset(path)
+
+
+def build_underwater():
+    """M_SR_Underwater: what the player sees with their eye in the water (UDAUnderwaterSubsystem). Things fade into murk with distance."""
+    lib, assets = unreal.MaterialEditingLibrary, unreal.EditorAssetLibrary
+    full = HOME + "/M_SR_Underwater"
+    if assets.does_asset_exist(full):
+        mat = unreal.load_asset(full)
+        lib.delete_all_material_expressions(mat)
+    else:
+        mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset("M_SR_Underwater", HOME, unreal.Material, unreal.MaterialFactoryNew())
+    mat.set_editor_property("material_domain", unreal.MaterialDomain.MD_POST_PROCESS)
+    mat.set_editor_property("blendable_location", unreal.BlendableLocation.BL_SCENE_COLOR_AFTER_TONEMAPPING)
+
+    seen = lib.create_material_expression(mat, unreal.MaterialExpressionSceneTexture, -900, 0)
+    seen.set_editor_property("scene_texture_id", unreal.SceneTextureId.PPI_POST_PROCESS_INPUT0)
+    depth = lib.create_material_expression(mat, unreal.MaterialExpressionSceneTexture, -900, 300)
+    depth.set_editor_property("scene_texture_id", unreal.SceneTextureId.PPI_SCENE_DEPTH)
+    day = lib.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -900, 550)
+    day.set_editor_property("parameter_name", "Daylight")
+    day.set_editor_property("default_value", 1.0)
+    code = lib.create_material_expression(mat, unreal.MaterialExpressionCustom, -450, 0)
+    code.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    pins = []
+    for name in ("Seen", "Depth", "Day"):
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", name)
+        pins.append(pin)
+    code.set_editor_property("inputs", pins)
+    code.set_editor_property("code", """float far = max(Depth.r, 0.0);
+float3 through = exp(-far * float3(0.0026, 0.0012, 0.0016));     // red goes first
+float3 murk = lerp(float3(0.004, 0.010, 0.014), float3(0.055, 0.135, 0.115), saturate(Day));
+return Seen.rgb * through * float3(0.72, 0.95, 0.88) + murk * (1.0 - through);""")
+    ok = all([lib.connect_material_expressions(seen, "Color", code, "Seen"), lib.connect_material_expressions(depth, "Color", code, "Depth"),
+              lib.connect_material_expressions(day, "", code, "Day"),
+              lib.connect_material_property(code, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)])
+    lib.recompile_material(mat)
+    unreal.log_warning("WM underwater connected=%s save=%s" % (ok, assets.save_asset(full, only_if_is_dirty=False)))
+    return ok

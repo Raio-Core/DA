@@ -92,6 +92,8 @@ public:
 
 	/** Server/populator setup before FinishSpawning so BeginPlay seeds the right region and faction. */
 	void ConfigureSettlement(FName InRegion, FName InFactionId) { Region = InRegion; FactionId = InFactionId; }
+	/** How far the square reaches. Market stalls stand just inside its edge. Before anyone comes near. */
+	void SetMarketAreaRadius(float InRadius) { MarketAreaRadius = FMath::Max(0.f, InRadius); }
 
 	/** The settlement whose region is Region in this world, or null. */
 	static ADASettlement* FindByRegion(const UObject* WorldContextObject, FName Region);

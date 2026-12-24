@@ -101,6 +101,9 @@ public:
 	TSoftObjectPtr<UMaterialInterface> NightSkyMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/DarkAge/World/Sky/M_DA_NightSky.M_DA_NightSky")));
 
 	UPROPERTY(Config, EditAnywhere, Category = "Assets")
+	TSoftObjectPtr<UMaterialInterface> UnderwaterMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/DarkAge/World/M_SR_Underwater.M_SR_Underwater")));
+
+	UPROPERTY(Config, EditAnywhere, Category = "Assets")
 	TSoftObjectPtr<UMaterialInterface> FallingMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/DarkAge/World/Sky/M_DA_Falling.M_DA_Falling")));
 
 	/** Values every material may read: snow, wet, seasons, wind and the rest. */

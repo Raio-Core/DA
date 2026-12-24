@@ -36,6 +36,8 @@ void ADAInstancedScatter::AddInstances(UStaticMesh* Mesh, const TArray<UMaterial
 	}
 	Component->SetCollisionProfileName(bCollision ? UCollisionProfile::BlockAll_ProfileName : UCollisionProfile::NoCollision_ProfileName);
 	Component->SetCanEverAffectNavigation(bCollision);
+	// Grass, flowers and bushes are what goes without collision: hundreds of thousands of them, too small to bounce light.
+	Component->bAffectDistanceFieldLighting = bCollision;
 	if (CullEnd > 0.f)
 	{
 		Component->SetCullDistances(FMath::TruncToInt(CullEnd * 0.8f), FMath::TruncToInt(CullEnd));
