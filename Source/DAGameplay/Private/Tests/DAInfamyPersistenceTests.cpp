@@ -397,7 +397,7 @@ bool FDAInfamyPersistenceLandsTest::RunTest(const FString& Parameters)
 		&& FMath::IsNearlyEqual(BackSentence->SecondsLeft, 375.f) && FMath::IsNearlyEqual(BackSentence->InfamyToClear, 12.5f));
 
 	// A second sentence for the same player is refused.
-	Ledger.Sentences.Add(Sentence);
+	Ledger.Sentences.Add(FDASentence(Sentence));
 	DAInfamyPersistence::Write(Ledger, Payouts, 1000.0, Bytes);
 	TestFalse(TEXT("Two sentences for one player refused"), DAInfamyPersistence::Read(DAInfamyPersistence::SectionVersion, Bytes, 5.0, Loaded,
 		LoadedPayouts, Error));
