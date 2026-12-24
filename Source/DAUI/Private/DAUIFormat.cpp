@@ -2,6 +2,8 @@
 
 #include "DAUIFormat.h"
 
+#include "DAGameplayTags.h"
+
 #define LOCTEXT_NAMESPACE "DAUIFormat"
 
 namespace DAUIFormat
@@ -150,8 +152,51 @@ namespace DAUIFormat
 		case EDAInventoryResult::Busy:           return LOCTEXT("InvBusy", "You are already crafting.");
 		case EDAInventoryResult::NoAuthority:    return LOCTEXT("InvNoAuth", "That cannot be done here.");
 		case EDAInventoryResult::MissingStation: return LOCTEXT("InvNoStation", "You need to be at the right crafting station.");
+		case EDAInventoryResult::NotSkilled:     return LOCTEXT("InvNotSkilled", "This is beyond your skill. Practise on easier work first.");
+		case EDAInventoryResult::NotUsable:      return LOCTEXT("InvNotUsable", "That cannot be eaten or applied.");
+		case EDAInventoryResult::NoEffect:       return LOCTEXT("InvNoEffect", "You do not need that right now.");
+		case EDAInventoryResult::OnCooldown:     return LOCTEXT("InvCooldown", "Too soon after the last one.");
+		case EDAInventoryResult::CannotUseNow:   return LOCTEXT("InvCannotUse", "You cannot do that right now.");
 		default:                                 return LOCTEXT("InvUnknown", "That did not work.");
 		}
+	}
+
+	FText Consumable(const FDAConsumableStats& Stats)
+	{
+		TArray<FText> Parts;
+		if (!Stats.IsUsable())
+		{
+			return FText::GetEmpty();
+		}
+		if (Stats.Heal > 0.f)
+		{
+			Parts.Add(FText::Format(LOCTEXT("UseHeal", "Heals {0}."), FText::AsNumber(Stats.Heal)));
+		}
+		if (Stats.Stamina > 0.f)
+		{
+			Parts.Add(FText::Format(LOCTEXT("UseStamina", "Restores {0} stamina."), FText::AsNumber(Stats.Stamina)));
+		}
+		TArray<FText> Cures;
+		if (Stats.Cures.HasTag(DAGameplayTags::State_Ailment_Bleeding)) { Cures.Add(LOCTEXT("CureBleed", "bleeding")); }
+		if (Stats.Cures.HasTag(DAGameplayTags::State_Ailment_Burning)) { Cures.Add(LOCTEXT("CureBurn", "burns")); }
+		if (Stats.Cures.HasTag(DAGameplayTags::State_Ailment_Poisoned)) { Cures.Add(LOCTEXT("CurePoison", "poison")); }
+		if (!Cures.IsEmpty())
+		{
+			Parts.Add(FText::Format(LOCTEXT("UseCures", "Treats {0}."), FText::Join(LOCTEXT("CureSeparator", ", "), Cures)));
+		}
+		if (Stats.HasBuff())
+		{
+			TArray<FText> Bonuses;
+			if (Stats.BuffMaxHealth > 0.f) { Bonuses.Add(FText::Format(LOCTEXT("BuffHealth", "+{0} max health"), FText::AsNumber(Stats.BuffMaxHealth))); }
+			if (Stats.BuffMaxStamina > 0.f) { Bonuses.Add(FText::Format(LOCTEXT("BuffStamina", "+{0} max stamina"), FText::AsNumber(Stats.BuffMaxStamina))); }
+			if (Stats.BuffStaminaRegen > 0.f) { Bonuses.Add(FText::Format(LOCTEXT("BuffRegen", "+{0} stamina a second"), FText::AsNumber(Stats.BuffStaminaRegen))); }
+			Parts.Add(FText::Format(LOCTEXT("UseBuff", "{0} for {1} min."), FText::Join(LOCTEXT("BuffSeparator", ", "), Bonuses), FText::AsNumber(Stats.BuffSeconds / 60.f)));
+		}
+		if (Stats.WarmSeconds > 0.f)
+		{
+			Parts.Add(FText::Format(LOCTEXT("UseWarm", "Drives out the cold and keeps you warm for {0} min."), FText::AsNumber(Stats.WarmSeconds / 60.f)));
+		}
+		return FText::Join(LOCTEXT("UseSeparator", " "), Parts);
 	}
 
 	FText EquipmentResult(EDAEquipmentResult Result)
@@ -172,6 +217,23 @@ namespace DAUIFormat
 		case EDAEquipmentResult::Protected:           return LOCTEXT("EqProtected", "That slot is protected.");
 		case EDAEquipmentResult::NoAuthority:         return LOCTEXT("EqNoAuth", "That cannot be done here.");
 		default:                                      return LOCTEXT("EqUnknown", "That did not work.");
+		}
+	}
+
+	FText RepairResult(EDARepairResult Result)
+	{
+		switch (Result)
+		{
+		case EDARepairResult::Success:          return LOCTEXT("RpOk", "Done.");
+		case EDARepairResult::Disabled:         return LOCTEXT("RpDisabled", "Gear cannot be repaired.");
+		case EDARepairResult::NothingToRepair:  return LOCTEXT("RpNothing", "That does not need mending.");
+		case EDARepairResult::NotRepairable:    return LOCTEXT("RpNever", "That cannot be mended.");
+		case EDARepairResult::MissingStation:   return LOCTEXT("RpStation", "You need to be at the right station to mend that.");
+		case EDARepairResult::SkillTooLow:      return LOCTEXT("RpSkill", "You are not skilled enough to mend that.");
+		case EDARepairResult::MissingMaterials: return LOCTEXT("RpMaterials", "You do not have the materials to mend that.");
+		case EDARepairResult::Busy:             return LOCTEXT("RpBusy", "Your hands are already busy.");
+		case EDARepairResult::Interrupted:      return LOCTEXT("RpInterrupted", "The work was interrupted. Nothing was spent.");
+		default:                                return LOCTEXT("RpUnknown", "That did not work.");
 		}
 	}
 

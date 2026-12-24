@@ -28,14 +28,14 @@ void UDAShopComponent::RequestShop(FDANpcId Npc)
 	Server_Shop(Npc);
 }
 
-void UDAShopComponent::RequestBuy(FDANpcId Npc, FName ItemId, int32 Count, int64 MaxTotal)
+void UDAShopComponent::RequestBuy(FDANpcId Npc, FName ItemId, int32 Count, int64 MaxTotal, const FGuid& Copy)
 {
-	Server_Buy(Npc, ItemId, Count, MaxTotal);
+	Server_Buy(Npc, ItemId, Count, MaxTotal, Copy);
 }
 
-void UDAShopComponent::RequestSell(FDANpcId Npc, FName ItemId, int32 Count, int64 MinTotal)
+void UDAShopComponent::RequestSell(FDANpcId Npc, FName ItemId, int32 Count, int64 MinTotal, const FGuid& Copy)
 {
-	Server_Sell(Npc, ItemId, Count, MinTotal);
+	Server_Sell(Npc, ItemId, Count, MinTotal, Copy);
 }
 
 void UDAShopComponent::RequestHaggle(FDANpcId Npc)
@@ -84,7 +84,7 @@ void UDAShopComponent::Server_Shop_Implementation(FDANpcId Npc)
 	}
 }
 
-void UDAShopComponent::Server_Buy_Implementation(FDANpcId Npc, FName ItemId, int32 Count, int64 MaxTotal)
+void UDAShopComponent::Server_Buy_Implementation(FDANpcId Npc, FName ItemId, int32 Count, int64 MaxTotal, const FGuid& Copy)
 {
 	ADAPlayerState* Player = Cast<ADAPlayerState>(GetOwner());
 	UDAShopSubsystem* Shops = UDAShopSubsystem::Get(this);
@@ -98,12 +98,12 @@ void UDAShopComponent::Server_Buy_Implementation(FDANpcId Npc, FName ItemId, int
 		return;
 	}
 	int64 Total = 0;
-	const EDAShopResult Result = Shops->Buy(*Player, Npc, ItemId, Count, MaxTotal, Total);
+	const EDAShopResult Result = Shops->Buy(*Player, Npc, ItemId, Count, MaxTotal, Copy, Total);
 	SendResult(Npc, ItemId, Result, Total);
 	Shops->SendFreshView(*Player, Npc);
 }
 
-void UDAShopComponent::Server_Sell_Implementation(FDANpcId Npc, FName ItemId, int32 Count, int64 MinTotal)
+void UDAShopComponent::Server_Sell_Implementation(FDANpcId Npc, FName ItemId, int32 Count, int64 MinTotal, const FGuid& Copy)
 {
 	ADAPlayerState* Player = Cast<ADAPlayerState>(GetOwner());
 	UDAShopSubsystem* Shops = UDAShopSubsystem::Get(this);
@@ -117,7 +117,7 @@ void UDAShopComponent::Server_Sell_Implementation(FDANpcId Npc, FName ItemId, in
 		return;
 	}
 	int64 Total = 0;
-	const EDAShopResult Result = Shops->Sell(*Player, Npc, ItemId, Count, MinTotal, Total);
+	const EDAShopResult Result = Shops->Sell(*Player, Npc, ItemId, Count, MinTotal, Copy, Total);
 	SendResult(Npc, ItemId, Result, Total);
 	Shops->SendFreshView(*Player, Npc);
 }

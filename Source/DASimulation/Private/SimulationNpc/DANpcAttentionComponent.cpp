@@ -14,6 +14,7 @@
 #include "GameFramework/PlayerState.h"
 #include "Infamy/DAInfamySubsystem.h"
 #include "SimulationNpc/DASimulationNpc.h"
+#include "Weather/DAEnvironmentSenses.h"
 
 namespace DANpcAttentionPrivate
 {
@@ -94,7 +95,7 @@ void UDANpcAttentionComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 void UDANpcAttentionComponent::ThinkGlance(double Now)
 {
 	using namespace DANpcAttentionPrivate;
-	const FDANpcGlanceSettings& Settings = GetDefault<UDASimulationSettings>()->Glance;
+	FDANpcGlanceSettings Settings = GetDefault<UDASimulationSettings>()->Glance;
 	NextGlanceTime = Now + Settings.ThinkInterval;
 	if (!Settings.bEnabled)
 	{
@@ -115,6 +116,7 @@ void UDANpcAttentionComponent::ThinkGlance(double Now)
 	const FVector Here = Npc->GetActorLocation();
 	const float Facing = static_cast<float>(Npc->GetActorRotation().Yaw);
 	const float YawScale = Npc->GetVelocity().SizeSquared2D() > FMath::Square(WalkingSpeed) ? Settings.Look.WalkingYawScale : 1.f;
+	Settings.NoticeRange *= UDAEnvironmentSensesSubsystem::GetSenses(this, Here).Sight;
 	const double KeepRange = Settings.NoticeRange * 1.25;
 
 	// Every player this machine knows of (the server knows all; a client those relevant to it). A handful at most.

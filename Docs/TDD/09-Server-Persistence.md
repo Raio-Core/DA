@@ -30,7 +30,7 @@ Existing types gained small hooks: `FDARegionalMarket::ExportSaveRecord`/`Import
 | Record | Key | Holds |
 |--------|-----|-------|
 | `World/Checkpoint` | fixed | Every region's market, every online player, players who logged out since the last checkpoint, and world sections. |
-| `Players/<key>` | the player's stable ID | That player's slots (item ID + count), coin and player sections. |
+| `Players/<key>` | the player's stable ID | That player's slots (item ID, count, wear), coin and player sections (worn gear, skills, quests and so on). |
 
 A market record is its open orders (owner, item ID, side, price, quantity, remaining, time order), every trader's
 uncollected claims (coin and items from sales, refunds and cancels), the order and time counters, fee and tax totals,
@@ -149,24 +149,40 @@ saving then would silently drop that player.
 
 ## Plugging in more data
 
-Equipment (PR 11), the NPC simulation (PR 12) and anything later add **sections** rather than changing the
+Skills, quests, the NPC simulation and anything later add **sections** rather than changing the
 player or world layout:
 
 ```cpp
 UDAPersistenceSubsystem* Saves = World->GetSubsystem<UDAPersistenceSubsystem>();
-Saves->RegisterPlayerSection(TEXT("Equipment"), /*Version*/ 1,
+Saves->RegisterPlayerSection(TEXT("MySystem"), /*Version*/ 1,
     [](const APlayerState& Player, FDASaveSection& Out) { /* write bytes with FDASaveWriter */ return true; },
     [](APlayerState& Player, const FDASaveSection& In, FString& OutError) { /* read with FDASaveReader */ return true; });
 Saves->RegisterWorldSection(TEXT("NpcSimulation"), 1, Capture, Apply);
 ```
 
 - A section carries its own version; the handler migrates its own old versions.
+- Wear on bag items is a section the codec itself writes and reads (`DAItemWear`: slot, item ID, wear), only when something is
+  worn. Records from before it load as unworn, so `PlayerSchemaVersion` did not change.
+- Maker's marks on bag items work the same way (`DAItemMarks`: slot, item ID, mark).
 - A section with no handler (code removed, or not loaded yet) is carried through saves unchanged.
 - A handler registered after load still gets its saved data.
 - If applying a section fails, the saved bytes are kept and win over the next capture, so nothing is overwritten.
 
 NPC traders already use stable IDs (`FDATraderId::Npc`), and their market orders and claims are saved with the
 markets. Their bags and purses belong in the NPC simulation's world section.
+
+### Worn gear
+
+What a player is wearing is the player section `DAEquipment` (`DAEquipmentPersistence`): slot name and index, item ID and wear for
+each occupied slot, Tether slots included. The persistence subsystem registers it itself, and it is applied after the bags.
+
+- Items go back by slot **name**, so reordering the layout is safe. Renaming or removing a slot sends its item to the bags.
+- An item its slot no longer takes goes to the bags too, ignoring the weight limit, or stays where it was if they are full.
+  An item with neither slot nor bag space blocks the player's load, like bags that don't fit, so the save is kept.
+- Saves from before this have no such section and load with nothing worn.
+- A slot switched off in the settings is not written: what is worn there is **lost** at logout and restart. Gear already in
+  a save is still put back on.
+- Version 2 adds each item's [maker's mark](18-Makers-Marks.md), which holds its craft quality. Version 1 is still read.
 
 ## Settings
 
@@ -180,6 +196,8 @@ Project Settings > Game > DarkAge Server Saving, stored in `Config/DefaultGame.i
 | `MinSecondsBetweenCheckpoints` | `2` | Throttle for logout-triggered checkpoints. |
 | `SaveFolderName` | `DarkAgeServer` | Under `Saved/`. |
 | `PIESaveFolderName` | `DarkAgeServer_PIE` | Under `Saved/`. |
+| `bSaveWornGear` | `True` | Off: no worn gear is saved. |
+| `SavedGearSlots` | every slot on | One switch per gear slot, by name. A slot that isn't listed is saved. |
 
 ## Tests
 
@@ -202,6 +220,8 @@ system that can tear writes, fail the replace or corrupt what was written.
 | `Core.CrashRecovery` | A crash between checkpoint and player file is repaired; damaged copies fall back or block. |
 | `Core.RefusesUnsafeStart` | Missing checkpoint with newer player files, newer-build checkpoint (untouched), newer-build player, temp copy recovery. |
 | `Core.FailedSaveLosesNothing` | A failed checkpoint keeps the old one and the staged player; a relog sees the staged record. |
+
+Worn gear: `Private/Tests/DAEquipmentPersistenceTests.cpp`, filter `DA.Gameplay.Equipment.Save`.
 
 ```
 UnrealEditor-Cmd.exe "D:\Work Station\Projects\UE\DA\DA.uproject" -ExecCmds="Automation RunTests DA.Gameplay.Persistence;Quit" -unattended -nopause -nullrhi -nosound -stdout

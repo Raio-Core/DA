@@ -64,6 +64,12 @@ UDAUIMinimapSettings::UDAUIMinimapSettings()
 		Markers.Add(Rule);
 	}
 	{
+		FDAMinimapMarkerRule Rule = MakeRule(TEXT("Fishing spots"), TEXT("/Script/DALivelihoods.DAFishingSpot"), FLinearColor(0.3f, 0.65f, 0.85f, 1.f), 5.f);
+		Rule.MaxDistanceMetres = 200.f;
+		Rule.HideWhenZoomedOutPastMetres = 300.f;
+		Markers.Add(Rule);
+	}
+	{
 		FDAMinimapMarkerRule Rule = MakeRule(TEXT("People"), TEXT("/Script/DASimulation.DASimulationNpc"), FLinearColor(0.55f, 0.8f, 1.f, 1.f), 5.f);
 		Rule.bMoves = true;
 		Rule.DeadFlag = TEXT("bDead");

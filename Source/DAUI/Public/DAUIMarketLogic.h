@@ -75,7 +75,10 @@ namespace DAUIMarketLogic
 
 	// ---- Bags ----
 
-	/** Merges slots holding the same item into one entry each, keeping first-seen order. Empty slots are skipped. */
+	/**
+	 * Merges slots holding the same item into one entry each, keeping first-seen order. Empty slots are
+	 * skipped, and so are worn items: the market only takes goods that are as new.
+	 */
 	DAUI_API TArray<FDAInventorySlot> AggregateHeld(TConstArrayView<FDAInventorySlot> Slots);
 
 	// ---- Text ----

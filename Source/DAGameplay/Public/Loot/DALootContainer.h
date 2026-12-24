@@ -102,6 +102,9 @@ private:
 	/** Server: copies Updated over the contents, notifies, and removes the container once it is empty. */
 	void CommitContents(const FDAInventory& Updated);
 
+	/** Server: the line marked gear gets when Looter takes it. Unset for the victim, or when switched off. */
+	FDAProvenanceEvent MakePlunderEvent(const ADAPlayerState& Looter) const;
+
 	double GetServerNow() const;
 
 	/** Authoritative on the server; replicated to clients the container is relevant to. */
@@ -117,6 +120,9 @@ private:
 	/** Server only: who gets the exclusive window. Weak, so a player leaving does not keep their state alive. */
 	TWeakObjectPtr<const APlayerState> Victim;
 	TWeakObjectPtr<const APlayerState> Killer;
+
+	/** Server only: kept because the victim may be gone by the time someone loots. */
+	FString VictimName;
 
 	bool bLootInitialized = false;
 };

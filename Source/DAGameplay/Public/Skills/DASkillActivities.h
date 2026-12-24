@@ -19,6 +19,9 @@ namespace DASkillActivities
 	/** "Recipe.<RecipeId>" followed by the name of every recipe tag (so a skill can train on "Craft.Smithing"). */
 	DAGAMEPLAY_API TArray<FName> ForRecipe(const UDARecipeDefinition& Recipe);
 
+	/** "Repair.Gear": mending worn gear at a station. */
+	DAGAMEPLAY_API FName ForRepair();
+
 	/** "Gather.<NodeKind>", for example "Gather.IronVein". */
 	DAGAMEPLAY_API FName ForGather(const FString& NodeKindName);
 }

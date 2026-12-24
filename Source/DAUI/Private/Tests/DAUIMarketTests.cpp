@@ -161,6 +161,7 @@ bool FDAUIMarketAggregateHeldTest::RunTest(const FString& Parameters)
 	Slots.Add(FDAInventorySlot());
 	Slots.Add(FDAInventorySlot(Ore, 3));
 	Slots.Add(FDAInventorySlot(DAUIMarketTests::Wood, 5));
+	Slots.Add(FDAInventorySlot(DAUIMarketTests::Wood, 1, 30)); // Worn: the market does not take it.
 
 	const TArray<FDAInventorySlot> Held = DAUIMarketLogic::AggregateHeld(Slots);
 	TestEqual(TEXT("Two kinds"), Held.Num(), 2);

@@ -39,6 +39,7 @@ struct DAUI_API FDAUIMerchantRow
 	FName ItemId;
 	int64 BuyPrice = 0;
 	int64 SellPrice = 0;
+	/** Plain units on the shelf; marked copies get rows of their own. */
 	int32 Stock = 0;
 	int32 MaxStock = 0;
 	int32 PlayerHas = 0;

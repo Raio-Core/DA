@@ -65,6 +65,24 @@ every number above.
   cover the stake above their `CoinReserve`. The coin moves between the two purses. `OnDiceRoundPlayed` fires on every
   machine for dice and sound. No map has a table placed yet.
 
+## Fishing
+
+`DALivelihoods/Fishing`: `FDAFishingLogic` (rules, pure functions) and `ADAFishingSpot` (the place). Hold a fishing rod
+(`Item.Tool.Fishing`), use a spot to cast, wait for "A bite! Strike!", use it again. Striking early brings in an empty line;
+striking late (`StrikeSeconds`, 2 s) loses the fish. Walking off or putting the rod away pulls the line in.
+
+- **The server decides everything.** It rolls the wait, the bite and the fish; the client only says "use". Bites are timed on
+  the server, so a slow connection eats into the two seconds.
+- **The wait** is 6 to 20 s, shorter at dawn and dusk, in soft rain and with a well-made rod, longer in winter and thunder.
+- **The fish** depends on the water (river, lake, sea), hour, season and Fishing level. Bream and eels need skill 20 and 25; the
+  two prize fish, old pike (60) and king salmon (65), are trophies for selling. Eels move at night, salmon run in autumn.
+- **Stock:** a spot holds `MaxFish` (12) and wins one back every `HoursPerFish` (1.5 world hours). A fished-out spot refuses the
+  cast. Stock is not saved: a restart refills it.
+- **Food:** fresh fish goes off within a day. Roast it, or smoke it with a log so it keeps for months.
+- **On the map:** the jetties, each with a spot at its end, come with the next map update (`scripts/editor/place_docks.py`).
+
+Known gaps: no casting animation, line or float in the water, and no sea jetties yet.
+
 ## Living Chronicle (unbuilt)
 
 `UDAChronicleSubsystem` (DASimulation) holds up to 256 deeds, saves them as the `DAChronicle` world section and hands

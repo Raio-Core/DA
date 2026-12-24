@@ -45,4 +45,7 @@ private:
 	TMap<TWeakObjectPtr<const APlayerState>, FDAPerishableLedger> PlayerLedgers;
 	TMap<FDANpcId, FDAPerishableLedger> NpcLedgers;
 	FTimerHandle PassTimer;
+
+	/** World hours at the last pass, so the weather can age food for the time since. Unset before the first. */
+	TOptional<double> LastPassHours;
 };

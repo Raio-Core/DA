@@ -6,6 +6,7 @@
 #include "Components/ActorComponent.h"
 #include "UObject/Interface.h"
 #include "Merchant/DAMerchantTypes.h"
+#include "Misc/Guid.h"
 #include "DAShopperComponent.generated.h"
 
 class ADAPlayerState;
@@ -42,15 +43,18 @@ public:
 	/** Most units one request may move. */
 	virtual int32 GetTraderMaxUnitsPerTrade() const { return 100; }
 
-	/** Server: Player buys Count of line LineIndex at ExpectedUnitPrice each. OutTotal is the coin paid on Ok. */
-	virtual EDAMerchantResult ServerPlayerBuys(ADAPlayerState& Player, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, int64& OutTotal)
+	/**
+	 * Server: Player buys Count of line LineIndex at ExpectedUnitPrice each. OutTotal is the coin paid on Ok.
+	 * Copy names one marked copy on the shelf (its mark's InstanceId, Count 1); an invalid ID buys plain goods.
+	 */
+	virtual EDAMerchantResult ServerPlayerBuys(ADAPlayerState& Player, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, const FGuid& Copy, int64& OutTotal)
 	{
 		OutTotal = 0;
 		return EDAMerchantResult::InvalidMerchant;
 	}
 
-	/** Server: Player sells Count of line LineIndex at ExpectedUnitPrice each. OutTotal is the coin received on Ok. */
-	virtual EDAMerchantResult ServerPlayerSells(ADAPlayerState& Player, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, int64& OutTotal)
+	/** Server: Player sells Count of line LineIndex at ExpectedUnitPrice each. OutTotal is the coin received on Ok. Copy as above, from the player's bag. */
+	virtual EDAMerchantResult ServerPlayerSells(ADAPlayerState& Player, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, const FGuid& Copy, int64& OutTotal)
 	{
 		OutTotal = 0;
 		return EDAMerchantResult::InvalidMerchant;
@@ -93,7 +97,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnMerchantTrade, const FDAMerchan
  * A player's channel for trading with merchants. Lives on ADAPlayerState, because a Server RPC can only go through an
  * actor the client owns.
  *
- * Authority: the client sends the merchant, a line index, a count and the unit price its screen showed. Never an item.
+ * Authority: the client sends the merchant, a line index, a count, the unit price its screen showed and, for a crafted
+ * copy, its mark's ID. Never an item: the server finds the copy itself, or refuses.
  * The server checks the merchant is real, the player's body is alive and in range (from the pawn the server knows),
  * their saved state is loaded, and a rate limit; the merchant then decides everything from its own state.
  */
@@ -108,14 +113,16 @@ public:
 	/** The shopper component of the player controlling Pawn (local client or server), or null. */
 	static UDAShopperComponent* FindFor(const APawn* Pawn);
 
-	UFUNCTION(BlueprintCallable, Category = "Merchant|Requests")
-	void RequestBuy(AActor* Merchant, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice);
+	/** Copy is the InstanceId of one marked copy on the shelf (Count 1). An invalid (default) ID buys plain goods. */
+	UFUNCTION(BlueprintCallable, Category = "Merchant|Requests", meta = (AutoCreateRefTerm = "Copy"))
+	void RequestBuy(AActor* Merchant, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, const FGuid& Copy);
 
-	UFUNCTION(BlueprintCallable, Category = "Merchant|Requests")
-	void RequestSell(AActor* Merchant, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice);
+	/** Copy is the InstanceId of one marked copy in the bag (Count 1). An invalid (default) ID sells plain goods. */
+	UFUNCTION(BlueprintCallable, Category = "Merchant|Requests", meta = (AutoCreateRefTerm = "Copy"))
+	void RequestSell(AActor* Merchant, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, const FGuid& Copy);
 
 	/** Server: the checks and the trade behind a request. For server callers and tests. */
-	FDAMerchantTradeReport ServerTrade(AActor* Merchant, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, bool bPlayerBuys);
+	FDAMerchantTradeReport ServerTrade(AActor* Merchant, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, bool bPlayerBuys, const FGuid& Copy = FGuid());
 
 	/** Every answer to this player's requests. Fires on the owning client (and the server for a listen host). */
 	UPROPERTY(BlueprintAssignable, Category = "Merchant")
@@ -127,13 +134,13 @@ public:
 
 private:
 	UFUNCTION(Server, Reliable)
-	void Server_Trade(AActor* Merchant, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, bool bPlayerBuys);
+	void Server_Trade(AActor* Merchant, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, bool bPlayerBuys, const FGuid& Copy);
 
 	/** Reliable: a trade the player made must always be reported. Requests are rate limited, so this cannot flood. */
 	UFUNCTION(Client, Reliable)
 	void Client_TradeResult(const FDAMerchantTradeReport& Report);
 
-	void Request(AActor* Merchant, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, bool bPlayerBuys);
+	void Request(AActor* Merchant, int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, bool bPlayerBuys, const FGuid& Copy);
 
 	double LastRequestTime = -1.0e9;
 };

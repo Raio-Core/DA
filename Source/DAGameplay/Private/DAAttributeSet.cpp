@@ -21,6 +21,7 @@ UDAAttributeSet::UDAAttributeSet()
 	InitMaxMana(50.f);
 	InitPosture(100.f);
 	InitMaxPosture(100.f);
+	InitMoveSpeedScale(1.f);
 }
 
 void UDAAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -38,6 +39,7 @@ void UDAAttributeSet::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, StaminaRegenDelay, COND_OwnerOnly, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, Mana, COND_OwnerOnly, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, MaxMana, COND_OwnerOnly, REPNOTIFY_Always);
+	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, MoveSpeedScale, COND_OwnerOnly, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, DamageReduction, COND_OwnerOnly, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, CritChance, COND_OwnerOnly, REPNOTIFY_Always);
 	DOREPLIFETIME_CONDITION_NOTIFY(UDAAttributeSet, CritDamage, COND_OwnerOnly, REPNOTIFY_Always);
@@ -88,6 +90,10 @@ void UDAAttributeSet::PreAttributeChange(const FGameplayAttribute& Attribute, fl
 	else if (Attribute == GetStaminaRegenRateAttribute() || Attribute == GetStaminaRegenDelayAttribute())
 	{
 		NewValue = FMath::Max(NewValue, 0.f);
+	}
+	else if (Attribute == GetMoveSpeedScaleAttribute())
+	{
+		NewValue = FMath::Clamp(NewValue, 0.1f, 3.f);
 	}
 	else if (Attribute == GetDamageReductionAttribute() || Attribute == GetCritChanceAttribute())
 	{
@@ -278,6 +284,7 @@ void UDAAttributeSet::OnRep_StaminaRegenRate(const FGameplayAttributeData& OldVa
 void UDAAttributeSet::OnRep_StaminaRegenDelay(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, StaminaRegenDelay, OldValue); }
 void UDAAttributeSet::OnRep_Mana(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, Mana, OldValue); }
 void UDAAttributeSet::OnRep_MaxMana(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, MaxMana, OldValue); }
+void UDAAttributeSet::OnRep_MoveSpeedScale(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, MoveSpeedScale, OldValue); }
 void UDAAttributeSet::OnRep_DamageReduction(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, DamageReduction, OldValue); }
 void UDAAttributeSet::OnRep_CritChance(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, CritChance, OldValue); }
 void UDAAttributeSet::OnRep_CritDamage(const FGameplayAttributeData& OldValue) const { GAMEPLAYATTRIBUTE_REPNOTIFY(UDAAttributeSet, CritDamage, OldValue); }

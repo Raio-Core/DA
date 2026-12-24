@@ -5,7 +5,8 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "GameplayTagContainer.h"
-#include "Items/DAConsumableTypes.h"
+#include "Items/DAConsumable.h"
+#include "Items/DAItemTypes.h"
 #include "Items/DAWeaponTypes.h"
 #include "DAItemDefinition.generated.h"
 
@@ -81,6 +82,12 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Item")
 	bool IsPerishable() const { return SpoilsAfterWorldHours > 0.f; }
 
+	// ---- Using it up ----
+
+	/** What eating or applying one unit does. Kind None = it cannot be used. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Consumable")
+	FDAConsumableStats Consumable;
+
 	// ---- Equipment ----
 
 	/** What kind of gear this is (Equip.Slot.Head, Equip.Slot.MainHand, ...). Empty means it cannot be worn. */
@@ -119,12 +126,10 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Equipment", meta = (ClampMin = "0", UIMin = "0"))
 	int32 MaxDurability = 100;
 
-	// ---- Consumable ----
-
-	/** True when this item can be consumed from the inventory (food buff, potion, bandage). */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Consumable")
-	bool bIsConsumable = false;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Consumable", meta = (EditCondition = "bIsConsumable"))
-	FDAConsumableStats Consumable;
+	/**
+	 * What repairing this item from broken to new costs, before the smith's skill. Empty = a share of the recipe that
+	 * makes it (Project Settings > Game > DarkAge Combat > Repair).
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Equipment", meta = (EditCondition = "MaxDurability > 0"))
+	TArray<FDAItemAmount> RepairMaterials;
 };

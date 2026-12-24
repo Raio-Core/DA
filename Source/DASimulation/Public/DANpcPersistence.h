@@ -19,8 +19,10 @@ namespace DANpcPersistence
 	/**
 	 * 2: same bytes as 1, but NPCs in it were spawned with their archetype's StartingItems. A version 1 save reads
 	 * fine and comes back with bFromBeforeStarterItems set, so the simulation can top crafters up once.
+	 * 3: the maker's marks on what NPCs carry, listed after the last NPC. Everything before that is as in 1 and 2,
+	 * which still read (with no marks).
 	 */
-	constexpr uint32 SectionVersion = 2;
+	constexpr uint32 SectionVersion = 3;
 
 	/** Hard caps so a damaged count can't ask for huge allocations. */
 	constexpr int32 MaxNpcs = 2000000;

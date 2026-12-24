@@ -64,14 +64,17 @@ struct DAGAMEPLAY_API FDALootRules
 	/**
 	 * Moves the whole stack in Container slot SlotIndex into Looter, all or nothing: on any failure both
 	 * inventories are left exactly as they were. The container slot is emptied, never resized.
+	 * Wear and maker's mark come along, and Event (if set) is added to the history of a marked item.
 	 */
-	static EDALootResult TakeSlot(const FDAItemCatalog& Catalog, FDAInventory& Container, FDAInventory& Looter, int32 SlotIndex);
+	static EDALootResult TakeSlot(const FDAItemCatalog& Catalog, FDAInventory& Container, FDAInventory& Looter, int32 SlotIndex,
+		const FDAProvenanceEvent& Event = FDAProvenanceEvent());
 
 	/**
 	 * Takes every stack that fits, each one all or nothing. Returns Success if at least one stack moved,
 	 * otherwise the reason the first non-empty stack could not (EmptySlot if the container was empty).
 	 */
-	static EDALootResult TakeAll(const FDAItemCatalog& Catalog, FDAInventory& Container, FDAInventory& Looter, int32* OutStacksTaken = nullptr);
+	static EDALootResult TakeAll(const FDAItemCatalog& Catalog, FDAInventory& Container, FDAInventory& Looter, int32* OutStacksTaken = nullptr,
+		const FDAProvenanceEvent& Event = FDAProvenanceEvent());
 
 	static EDALootResult FromInventoryResult(EDAInventoryResult Result);
 };

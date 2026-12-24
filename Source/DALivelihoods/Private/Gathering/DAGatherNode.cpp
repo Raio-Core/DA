@@ -2,17 +2,20 @@
 
 #include "Gathering/DAGatherNode.h"
 #include "Components/StaticMeshComponent.h"
+#include "Crafting/DAQualityEffects.h"
 #include "DALivelihoodTime.h"
 #include "DALivelihoods.h"
 #include "DAPlayerState.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "GameFramework/Pawn.h"
 #include "Items/DAEquipmentComponent.h"
 #include "Items/DAInventory.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Net/UnrealNetwork.h"
 #include "Skills/DASkillActivities.h"
+#include "Skills/DASkillCatalogSubsystem.h"
 #include "Skills/DASkillComponent.h"
 #include "Math/RandomStream.h"
 #include "TimerManager.h"
@@ -31,6 +34,12 @@ namespace DAGatherNodePrivate
 		case EDAGatherNodeKind::HerbPatch: return TEXT("HerbPatch");
 		case EDAGatherNodeKind::SaltDeposit: return TEXT("SaltDeposit");
 		case EDAGatherNodeKind::Custom: return TEXT("Custom");
+		case EDAGatherNodeKind::BlackOak: return TEXT("BlackOak");
+		case EDAGatherNodeKind::BarrowYew: return TEXT("BarrowYew");
+		case EDAGatherNodeKind::DeepVein: return TEXT("DeepVein");
+		case EDAGatherNodeKind::PaleVein: return TEXT("PaleVein");
+		case EDAGatherNodeKind::MoonwortPatch: return TEXT("MoonwortPatch");
+		case EDAGatherNodeKind::MandrakePatch: return TEXT("MandrakePatch");
 		}
 		return TEXT("Custom");
 	}
@@ -74,7 +83,8 @@ const FDAGatherNodeRules& ADAGatherNode::GetRules() const
 
 bool ADAGatherNode::CanBeDowsed() const
 {
-	return bCanBeDowsed && ReplicatedCharges > 0 && (Kind == EDAGatherNodeKind::IronVein || Kind == EDAGatherNodeKind::SaltDeposit);
+	return bCanBeDowsed && ReplicatedCharges > 0 && (Kind == EDAGatherNodeKind::IronVein || Kind == EDAGatherNodeKind::SaltDeposit
+		|| Kind == EDAGatherNodeKind::DeepVein || Kind == EDAGatherNodeKind::PaleVein);
 }
 
 void ADAGatherNode::BeginPlay()
@@ -117,6 +127,11 @@ FText ADAGatherNode::GetInteractionPrompt(const APawn* Interactor) const
 	{
 		return FText::Format(NSLOCTEXT("DALivelihoods", "NodeSpent", "{0} (spent)"), Rules.NodeName);
 	}
+	if (!UDASkillComponent::MeetsRequirement(Interactor, Rules.RequiredSkill, Rules.RequiredSkillLevel))
+	{
+		return FText::Format(NSLOCTEXT("DALivelihoods", "NodeNeedsSkill", "{0} {1} (needs {2} {3})"), Rules.Verb, Rules.NodeName,
+			UDASkillCatalogSubsystem::GetSkillName(this, Rules.RequiredSkill), FText::AsNumber(Rules.RequiredSkillLevel));
+	}
 	return FText::Format(NSLOCTEXT("DALivelihoods", "NodePrompt", "{0} {1}"), Rules.Verb, Rules.NodeName);
 }
 
@@ -145,13 +160,20 @@ EDAInteractResult ADAGatherNode::ServerInteract(ADAPlayerState& Player, APawn& P
 	const double NowSeconds = GetWorld()->GetTimeSeconds();
 	const double* LastUse = LastUseByPlayer.Find(&Player);
 	const double SinceLast = LastUse ? NowSeconds - *LastUse : TNumericLimits<double>::Max();
-	const FName Wielded = Equipment ? Equipment->GetWieldedWeaponItem() : NAME_None;
+	const int32 ToolSlot = Equipment ? Equipment->GetWieldedWeaponSlot() : INDEX_NONE;
+	const FName Wielded = Equipment ? Equipment->GetEquipment().GetItem(ToolSlot) : NAME_None;
 	const bool bHasTool = FDAGatherLogic::HasTool(*Catalog, Wielded, Rules.RequiredTool);
 
-	switch (FDAGatherLogic::Check(State, Rules, bHasTool, SinceLast))
+	const bool bSkilled = UDASkillComponent::MeetsRequirement(&Player, Rules.RequiredSkill, Rules.RequiredSkillLevel);
+
+	const FDAQualityEffects& Quality = FDAQualityEffects::Get();
+	const float ToolSpeed = Equipment ? Quality.Multiplier(Quality.GatherSpeed, Equipment->GetEquipment().GetProvenance(ToolSlot)) : 1.f;
+
+	switch (FDAGatherLogic::Check(State, Rules, bHasTool, SinceLast, bSkilled, ToolSpeed))
 	{
 	case EDAGatherCheck::Depleted: return EDAInteractResult::NotAvailable;
 	case EDAGatherCheck::MissingTool: return EDAInteractResult::MissingRequirement;
+	case EDAGatherCheck::NotSkilled: return EDAInteractResult::NotSkilled;
 	case EDAGatherCheck::TooSoon: return EDAInteractResult::TooFrequent;
 	case EDAGatherCheck::Ok: break;
 	}

@@ -32,6 +32,7 @@ public:
 	// FDAItemCatalog
 	virtual const UDAItemDefinition* FindItemDefinition(FName ItemId) const override;
 	virtual const UDARecipeDefinition* FindRecipeDefinition(FName RecipeId) const override;
+	virtual const UDARecipeDefinition* FindRecipeProducing(FName ItemId) const override;
 
 	UFUNCTION(BlueprintPure, Category = "DA|Items", meta = (DisplayName = "Find Item Definition"))
 	const UDAItemDefinition* BP_FindItemDefinition(FName ItemId) const { return FindItemDefinition(ItemId); }

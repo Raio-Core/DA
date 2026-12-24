@@ -58,6 +58,16 @@ enum class EDAInventoryResult : uint8
 	NoAuthority,
 	/** The recipe needs a crafting station (forge, workbench...) and the player is not at one. */
 	MissingStation,
+	/** The player's skill is below what the recipe needs. */
+	NotSkilled,
+	/** The item is not one that can be eaten or applied. */
+	NotUsable,
+	/** Using it now would do nothing (full health, no ailment), so it is not spent. */
+	NoEffect,
+	/** Another item of the same kind was used moments ago. */
+	OnCooldown,
+	/** Dead, downed, stunned, or in the middle of a swing, dodge or block. */
+	CannotUseNow,
 };
 
 /**
@@ -72,4 +82,7 @@ public:
 
 	virtual const UDAItemDefinition* FindItemDefinition(FName ItemId) const = 0;
 	virtual const UDARecipeDefinition* FindRecipeDefinition(FName RecipeId) const = 0;
+
+	/** The recipe that makes ItemId (the first by recipe ID when several do), or null. Repairs take their materials from it. */
+	virtual const UDARecipeDefinition* FindRecipeProducing(FName ItemId) const { return nullptr; }
 };

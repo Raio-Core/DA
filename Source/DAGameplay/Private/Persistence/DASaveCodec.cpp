@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Persistence/DASaveCodec.h"
+#include "Items/DAItemProvenancePersistence.h"
 #include "Misc/Crc.h"
 
 const TCHAR* const FDASaveCodec::PlayerRecordType = TEXT("Player");
@@ -65,6 +66,301 @@ namespace DASaveCodecPrivate
 				return false;
 			}
 		}
+		return true;
+	}
+
+	/**
+	 * Wear on the items in a player's bags. Kept as a section of its own beside the slots, so records from before items
+	 * had wear still load (as unworn) and the player schema version did not have to change.
+	 */
+	const FName WearSectionId(TEXT("DAItemWear"));
+	constexpr uint32 WearSectionVersion = 1;
+	constexpr int32 MinWearEntryBytes = 4 + MinNameBytes + 4;
+
+	/** False (nothing to write) when no item is worn. */
+	bool MakeWearSection(const FDAPlayerSaveRecord& Record, FDASaveSection& Out)
+	{
+		TArray<int32> WornSlots;
+		for (int32 Index = 0; Index < Record.Slots.Num(); ++Index)
+		{
+			if (!Record.Slots[Index].IsEmpty() && Record.Slots[Index].Wear > 0)
+			{
+				WornSlots.Add(Index);
+			}
+		}
+		// A section already here came from a newer build and was carried through unread. Two of one ID would not load.
+		if (WornSlots.IsEmpty() || Record.Sections.ContainsByPredicate([](const FDASaveSection& Section) { return Section.Id == WearSectionId; }))
+		{
+			return false;
+		}
+
+		FDASaveWriter Writer;
+		Writer.WriteI32(WornSlots.Num());
+		for (const int32 Index : WornSlots)
+		{
+			Writer.WriteI32(Index);
+			Writer.WriteName(Record.Slots[Index].ItemId);
+			Writer.WriteI32(Record.Slots[Index].Wear);
+		}
+		Out.Id = WearSectionId;
+		Out.Version = WearSectionVersion;
+		Out.Data = Writer.GetBuffer();
+		return true;
+	}
+
+	/** Moves the wear section, if there is one, onto the slots. False when it is damaged. */
+	bool TakeWearSection(FDAPlayerSaveRecord& Record)
+	{
+		const int32 SectionIndex = Record.Sections.IndexOfByPredicate([](const FDASaveSection& Section) { return Section.Id == WearSectionId; });
+		if (SectionIndex == INDEX_NONE || Record.Sections[SectionIndex].Version != WearSectionVersion)
+		{
+			return true;
+		}
+
+		FDASaveReader Reader(Record.Sections[SectionIndex].Data);
+		int32 Count = 0;
+		if (!Reader.ReadCount(Count, MinWearEntryBytes))
+		{
+			return false;
+		}
+		for (int32 Entry = 0; Entry < Count; ++Entry)
+		{
+			int32 SlotIndex = INDEX_NONE;
+			FName ItemId;
+			int32 Wear = 0;
+			if (!Reader.ReadI32(SlotIndex) || !Reader.ReadName(ItemId) || !Reader.ReadI32(Wear) || Wear <= 0
+				|| !Record.Slots.IsValidIndex(SlotIndex) || ItemId.IsNone() || Record.Slots[SlotIndex].ItemId != ItemId)
+			{
+				return false;
+			}
+			Record.Slots[SlotIndex].Wear = Wear;
+		}
+		if (!Reader.IsAtEnd())
+		{
+			return false;
+		}
+		Record.Sections.RemoveAt(SectionIndex);
+		return true;
+	}
+
+	/** Maker's marks on the items in a player's bags, a section beside the slots for the same reason. */
+	const FName MarkSectionId(TEXT("DAItemMarks"));
+	constexpr uint32 MarkSectionVersion = 1;
+	constexpr int32 MinMarkEntryBytes = 4 + MinNameBytes + DAItemProvenancePersistence::MinBytes;
+
+	/** False (nothing to write) when no item is marked. */
+	bool MakeMarkSection(const FDAPlayerSaveRecord& Record, FDASaveSection& Out)
+	{
+		TArray<int32> MarkedSlots;
+		for (int32 Index = 0; Index < Record.Slots.Num(); ++Index)
+		{
+			if (!Record.Slots[Index].IsEmpty() && Record.Slots[Index].Count == 1 && Record.Slots[Index].HasProvenance())
+			{
+				MarkedSlots.Add(Index);
+			}
+		}
+		if (MarkedSlots.IsEmpty() || Record.Sections.ContainsByPredicate([](const FDASaveSection& Section) { return Section.Id == MarkSectionId; }))
+		{
+			return false;
+		}
+
+		FDASaveWriter Writer;
+		Writer.WriteI32(MarkedSlots.Num());
+		for (const int32 Index : MarkedSlots)
+		{
+			Writer.WriteI32(Index);
+			Writer.WriteName(Record.Slots[Index].ItemId);
+			DAItemProvenancePersistence::Write(Writer, Record.Slots[Index].Provenance);
+		}
+		Out.Id = MarkSectionId;
+		Out.Version = MarkSectionVersion;
+		Out.Data = Writer.GetBuffer();
+		return true;
+	}
+
+	/** Moves the marks section, if there is one, onto the slots. False when it is damaged. */
+	bool TakeMarkSection(FDAPlayerSaveRecord& Record)
+	{
+		const int32 SectionIndex = Record.Sections.IndexOfByPredicate([](const FDASaveSection& Section) { return Section.Id == MarkSectionId; });
+		if (SectionIndex == INDEX_NONE || Record.Sections[SectionIndex].Version != MarkSectionVersion)
+		{
+			return true;
+		}
+
+		FDASaveReader Reader(Record.Sections[SectionIndex].Data);
+		int32 Count = 0;
+		if (!Reader.ReadCount(Count, MinMarkEntryBytes))
+		{
+			return false;
+		}
+		for (int32 Entry = 0; Entry < Count; ++Entry)
+		{
+			int32 SlotIndex = INDEX_NONE;
+			FName ItemId;
+			FDAItemProvenance Mark;
+			if (!Reader.ReadI32(SlotIndex) || !Reader.ReadName(ItemId) || !DAItemProvenancePersistence::Read(Reader, Mark)
+				|| !Record.Slots.IsValidIndex(SlotIndex) || ItemId.IsNone() || Record.Slots[SlotIndex].ItemId != ItemId
+				|| Record.Slots[SlotIndex].Count != 1 || Record.Slots[SlotIndex].HasProvenance())
+			{
+				return false;
+			}
+			Record.Slots[SlotIndex].Provenance = MoveTemp(Mark);
+		}
+		if (!Reader.IsAtEnd())
+		{
+			return false;
+		}
+		Record.Sections.RemoveAt(SectionIndex);
+		return true;
+	}
+
+	/**
+	 * Maker's marks on items held by the markets (open sell orders and claims), a world section beside the market records
+	 * so their schema version did not have to change.
+	 */
+	const FName MarketMarkSectionId(TEXT("DAMarketMarks"));
+	constexpr uint32 MarketMarkSectionVersion = 1;
+
+	/** Region, whether it is an order, order ID or trader and item, mark count. */
+	constexpr int32 MinMarketMarkEntryBytes = MinNameBytes + 1 + 8 + 4;
+
+	void WriteMarks(FDASaveWriter& Writer, const TArray<FDAItemProvenance>& Marks)
+	{
+		Writer.WriteI32(Marks.Num());
+		for (const FDAItemProvenance& Mark : Marks)
+		{
+			DAItemProvenancePersistence::Write(Writer, Mark);
+		}
+	}
+
+	bool ReadMarks(FDASaveReader& Reader, TArray<FDAItemProvenance>& Out)
+	{
+		int32 Count = 0;
+		if (!Reader.ReadCount(Count, DAItemProvenancePersistence::MinBytes))
+		{
+			return false;
+		}
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			if (!DAItemProvenancePersistence::Read(Reader, Out.AddDefaulted_GetRef()))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** False (nothing to write) when the markets hold no marked item. */
+	bool MakeMarketMarkSection(const FDAWorldSaveRecord& Record, FDASaveSection& Out)
+	{
+		if (Record.Sections.ContainsByPredicate([](const FDASaveSection& Section) { return Section.Id == MarketMarkSectionId; }))
+		{
+			return false;
+		}
+		int32 Count = 0;
+		FDASaveWriter Entries;
+		for (const FDAMarketSaveRecord& Market : Record.Markets)
+		{
+			for (const FDAMarketOrder& Order : Market.Orders)
+			{
+				if (!Order.Marks.IsEmpty())
+				{
+					Entries.WriteName(Market.RegionId);
+					Entries.WriteBool(true);
+					Entries.WriteI64(Order.OrderId);
+					WriteMarks(Entries, Order.Marks);
+					++Count;
+				}
+			}
+			for (const FDAMarketClaimsEntry& Entry : Market.Claims)
+			{
+				for (const FDAMarketClaimItem& Item : Entry.Claims.Items)
+				{
+					if (!Item.Marks.IsEmpty())
+					{
+						Entries.WriteName(Market.RegionId);
+						Entries.WriteBool(false);
+						WriteTrader(Entries, Entry.Trader);
+						Entries.WriteName(Item.ItemId);
+						WriteMarks(Entries, Item.Marks);
+						++Count;
+					}
+				}
+			}
+		}
+		if (Count == 0)
+		{
+			return false;
+		}
+		FDASaveWriter Writer;
+		Writer.WriteI32(Count);
+		Out.Id = MarketMarkSectionId;
+		Out.Version = MarketMarkSectionVersion;
+		Out.Data = Writer.GetBuffer();
+		Out.Data.Append(Entries.GetBuffer());
+		return true;
+	}
+
+	/**
+	 * Moves the market marks section, if there is one, onto the orders and claims. False when its bytes are damaged.
+	 * Marks for an order or claim that is no longer there are dropped, not refused: a build from before this section
+	 * carries it along unread while its markets go on trading, and those goods must still load.
+	 */
+	bool TakeMarketMarkSection(FDAWorldSaveRecord& Record)
+	{
+		const int32 SectionIndex = Record.Sections.IndexOfByPredicate([](const FDASaveSection& Section) { return Section.Id == MarketMarkSectionId; });
+		if (SectionIndex == INDEX_NONE || Record.Sections[SectionIndex].Version != MarketMarkSectionVersion)
+		{
+			return true;
+		}
+
+		FDASaveReader Reader(Record.Sections[SectionIndex].Data);
+		int32 Count = 0;
+		if (!Reader.ReadCount(Count, MinMarketMarkEntryBytes))
+		{
+			return false;
+		}
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			FName RegionId;
+			bool bOrder = false;
+			int64 OrderId = 0;
+			FDATraderId Trader;
+			FName ItemId;
+			TArray<FDAItemProvenance> Marks;
+			if (!Reader.ReadName(RegionId) || !Reader.ReadBool(bOrder)
+				|| !(bOrder ? Reader.ReadI64(OrderId) : ReadTrader(Reader, Trader) && Reader.ReadName(ItemId))
+				|| !ReadMarks(Reader, Marks))
+			{
+				return false;
+			}
+
+			FDAMarketSaveRecord* Market = Record.Markets.FindByPredicate([RegionId](const FDAMarketSaveRecord& Candidate) { return Candidate.RegionId == RegionId; });
+			if (!Market)
+			{
+				continue;
+			}
+			if (bOrder)
+			{
+				FDAMarketOrder* Order = Market->Orders.FindByPredicate([OrderId](const FDAMarketOrder& Candidate) { return Candidate.OrderId == OrderId; });
+				if (Order && Order->Side == EDAMarketSide::Sell && Marks.Num() <= Order->Remaining)
+				{
+					Order->Marks = MoveTemp(Marks);
+				}
+				continue;
+			}
+			FDAMarketClaimsEntry* Entry = Market->Claims.FindByPredicate([&Trader](const FDAMarketClaimsEntry& Candidate) { return Candidate.Trader == Trader; });
+			FDAMarketClaimItem* Item = Entry ? Entry->Claims.Items.FindByPredicate([ItemId](const FDAMarketClaimItem& Candidate) { return Candidate.ItemId == ItemId; }) : nullptr;
+			if (Item && Marks.Num() <= Item->Count)
+			{
+				Item->Marks = MoveTemp(Marks);
+			}
+		}
+		if (!Reader.IsAtEnd())
+		{
+			return false;
+		}
+		Record.Sections.RemoveAt(SectionIndex);
 		return true;
 	}
 }
@@ -511,7 +807,19 @@ void FDASaveCodec::WritePlayerBody(FDASaveWriter& Writer, const FDAPlayerSaveRec
 		Writer.WriteI32(bEmpty ? 0 : Slot.Count);
 	}
 	Writer.WriteI64(Record.Coins);
-	WriteSections(Writer, Record.Sections);
+
+	TArray<FDASaveSection> Sections = Record.Sections;
+	FDASaveSection Wear;
+	if (DASaveCodecPrivate::MakeWearSection(Record, Wear))
+	{
+		Sections.Add(MoveTemp(Wear));
+	}
+	FDASaveSection Marks;
+	if (DASaveCodecPrivate::MakeMarkSection(Record, Marks))
+	{
+		Sections.Add(MoveTemp(Marks));
+	}
+	WriteSections(Writer, Sections);
 }
 
 bool FDASaveCodec::ReadPlayerBody(FDASaveReader& Reader, FDAPlayerSaveRecord& OutRecord)
@@ -541,7 +849,7 @@ bool FDASaveCodec::ReadPlayerBody(FDASaveReader& Reader, FDAPlayerSaveRecord& Ou
 			return false;
 		}
 	}
-	return Reader.ReadI64(OutRecord.Coins) && ReadSections(Reader, OutRecord.Sections);
+	return Reader.ReadI64(OutRecord.Coins) && ReadSections(Reader, OutRecord.Sections) && TakeWearSection(OutRecord) && TakeMarkSection(OutRecord);
 }
 
 void FDASaveCodec::WriteMarketBody(FDASaveWriter& Writer, const FDAMarketSaveRecord& Record)
@@ -696,7 +1004,13 @@ TArray<uint8> FDASaveCodec::EncodeWorld(const FDAWorldSaveRecord& Record) const
 	{
 		WritePlayerBody(Writer, Player);
 	}
-	WriteSections(Writer, Record.Sections);
+	TArray<FDASaveSection> Sections = Record.Sections;
+	FDASaveSection MarketMarks;
+	if (DASaveCodecPrivate::MakeMarketMarkSection(Record, MarketMarks))
+	{
+		Sections.Add(MoveTemp(MarketMarks));
+	}
+	WriteSections(Writer, Sections);
 	return Wrap(WorldRecordType, WorldSchemaVersion, Writer.GetBuffer());
 }
 
@@ -725,7 +1039,7 @@ EDASaveLoadResult FDASaveCodec::DecodeWorld(TConstArrayView<uint8> Bytes, FDAWor
 	{
 		bOk = ReadPlayerBody(Reader, OutRecord.Players.AddDefaulted_GetRef());
 	}
-	bOk = bOk && ReadSections(Reader, OutRecord.Sections) && Reader.IsAtEnd();
+	bOk = bOk && ReadSections(Reader, OutRecord.Sections) && Reader.IsAtEnd() && TakeMarketMarkSection(OutRecord);
 	if (!bOk)
 	{
 		OutError = TEXT("world record body does not parse");

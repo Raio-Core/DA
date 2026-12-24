@@ -54,6 +54,20 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Recipe", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
 	float CraftSeconds = 0.f;
 
+	/**
+	 * A skill (for example Skill_Smithing) a player needs at RequiredSkillLevel before they can start this craft.
+	 * None = anyone can. NPC crafting does not check it: NPCs have no skills yet.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Recipe|Skill")
+	FName RequiredSkill;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Recipe|Skill", meta = (ClampMin = "0", UIMax = "100"))
+	int32 RequiredSkillLevel = 0;
+
+	/** What the d20 quality roll has to reach (see FDACraftQualityRules). 0 = worked out from the skill level and craft time. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Recipe|Skill", meta = (ClampMin = "0", UIMax = "30"))
+	int32 QualityDifficulty = 0;
+
 	/** Free-form classification, e.g. the station or skill the recipe belongs to. Not enforced yet. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Recipe")
 	FGameplayTagContainer RecipeTags;

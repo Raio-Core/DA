@@ -8,6 +8,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Persistence/DASaveCodec.h"
 #include "Skills/DASkillLogic.h"
 #include "Skills/DASkillPersistence.h"
 #include "Skills/DASkillPresets.h"
@@ -34,11 +35,11 @@ namespace DASkillTests
 		return Rules;
 	}
 
-	FDASkillSpec MakeSkillSpec(FName Id, const TCHAR* Activity, float XpPerUse = 100.f, float Challenge = -1.f, int32 MaxLevel = 10)
+	FDASkillSpec MakeSkillSpec(FName Id, const TCHAR* Activity, float XpPerUse = 100.f, float Challenge = -1.f, int32 MasteryLevel = 10)
 	{
 		FDASkillSpec Spec;
 		Spec.SkillId = Id;
-		Spec.MaxLevel = MaxLevel;
+		Spec.MasteryLevel = MasteryLevel;
 		FDASkillActivity& A = Spec.Activities.AddDefaulted_GetRef();
 		A.ActivityKey = FName(Activity);
 		A.XpPerUse = XpPerUse;
@@ -52,7 +53,7 @@ namespace DASkillTests
 		FDASkillSpec SwordSkill = MakeSkillSpec(SwordsId, TEXT("Weapon.Sword"));
 		FDASkillEffectSpec Damage;
 		Damage.Effect = EDASkillEffect::Damage;
-		Damage.AtMaxLevel = 0.9f;
+		Damage.AtMastery = 0.9f;
 		SwordSkill.Effects.Add(Damage);
 		Catalog.Add(SwordSkill);
 		Catalog.Add(MakeSkillSpec(AxesId, TEXT("Weapon.Axe")));
@@ -101,13 +102,17 @@ bool FDASkillCurveTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Level 1 needs nothing"), FDASkillLogic::XpForLevel(Spec, Rules, 1), int64(0));
 	TestEqual(TEXT("Level 2 needs the base"), FDASkillLogic::XpForLevel(Spec, Rules, 2), int64(100));
 	TestEqual(TEXT("Level 4 needs base x 3^2"), FDASkillLogic::XpForLevel(Spec, Rules, 4), int64(900));
-	TestEqual(TEXT("Beyond the top clamps to the top"), FDASkillLogic::XpForLevel(Spec, Rules, 50), FDASkillLogic::XpForLevel(Spec, Rules, 10));
+	TestEqual(TEXT("The curve runs on past mastery"), FDASkillLogic::XpForLevel(Spec, Rules, 50), int64(100 * 49 * 49));
+	TestEqual(TEXT("Beyond the technical limit clamps to it"), FDASkillLogic::XpForLevel(Spec, Rules, MAX_int32),
+		FDASkillLogic::XpForLevel(Spec, Rules, FDASkillLogic::LevelLimit));
 	TestEqual(TEXT("Just short of level 2"), FDASkillLogic::LevelForXp(Spec, Rules, 99), 1);
 	TestEqual(TEXT("Exactly level 2"), FDASkillLogic::LevelForXp(Spec, Rules, 100), 2);
 	TestEqual(TEXT("Exactly level 4"), FDASkillLogic::LevelForXp(Spec, Rules, 900), 4);
-	TestEqual(TEXT("Far past the top"), FDASkillLogic::LevelForXp(Spec, Rules, int64(1) << 40), 10);
+	TestEqual(TEXT("Past mastery keeps counting"), FDASkillLogic::LevelForXp(Spec, Rules, 100 * 49 * 49), 50);
+	TestEqual(TEXT("Absurd experience stops at the technical limit"), FDASkillLogic::LevelForXp(Spec, Rules, int64(1) << 62), FDASkillLogic::LevelLimit);
 	TestEqual(TEXT("Half way through level 2"), FDASkillLogic::ProgressInLevel(Spec, Rules, 250), 0.5f);
-	TestEqual(TEXT("Progress at the top is full"), FDASkillLogic::ProgressInLevel(Spec, Rules, 1000000), 1.f);
+	TestEqual(TEXT("Half way through level 11, past mastery"), FDASkillLogic::ProgressInLevel(Spec, Rules, 11050), 0.5f, 1.e-5f);
+	TestEqual(TEXT("Progress at the technical limit is full"), FDASkillLogic::ProgressInLevel(Spec, Rules, int64(1) << 62), 1.f);
 
 	Spec.XpCurveScale = 2.f;
 	TestEqual(TEXT("Curve scale doubles each threshold"), FDASkillLogic::XpForLevel(Spec, Rules, 4), int64(1800));
@@ -149,17 +154,11 @@ bool FDASkillGainTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Several levels in one use"), Gains[0].NewLevel, 4);
 	TestEqual(TEXT("Old level reported"), Gains[0].OldLevel, 2);
 
-	// The top level stops gains and clamps experience.
-	FDASkillUse Huge = MakeSkillUse(TEXT("Weapon.Sword"));
-	Huge.Weight = 100.f;
-	for (int32 I = 0; I < 5; ++I)
-	{
-		FDASkillLogic::RecordUse(Set, nullptr, Catalog, Rules, Huge);
-	}
-	TestEqual(TEXT("Stops at the top level"), Set.GetLevel(SwordsId), 10);
-	TestEqual(TEXT("Experience clamped to the top"), Set.Find(SwordsId)->Xp, FDASkillLogic::XpForLevel(*Catalog.Find(SwordsId), Rules, 10));
-	Gains = FDASkillLogic::RecordUse(Set, nullptr, Catalog, Rules, MakeSkillUse(TEXT("Weapon.Sword")));
-	TestTrue(TEXT("At max reports AtMaxLevel"), Gains[0].Outcome == EDASkillGainOutcome::AtMaxLevel);
+	// Only the technical limit stops gains.
+	FDASkillSet Limit;
+	SetSkillLevel(Limit, Catalog, Rules, SwordsId, FDASkillLogic::LevelLimit);
+	Gains = FDASkillLogic::RecordUse(Limit, nullptr, Catalog, Rules, MakeSkillUse(TEXT("Weapon.Sword")));
+	TestTrue(TEXT("At the limit reports AtLevelLimit"), Gains[0].Outcome == EDASkillGainOutcome::AtLevelLimit);
 
 	// Uses nothing trains change nothing.
 	const FDASkillSet Before = Set;
@@ -185,6 +184,128 @@ bool FDASkillGainTest::RunTest(const FString& Parameters)
 	Flood.Weight = std::numeric_limits<float>::quiet_NaN();
 	Gains = FDASkillLogic::RecordUse(Fresh, nullptr, Deep, Rules, Flood);
 	TestEqual(TEXT("NaN weight earns nothing"), Gains[0].XpGained, int64(0));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDASkillMasteryTest, "DA.Gameplay.Skills.Mastery.UncappedWithShrinkingGains", DASkillTests::TestFlags)
+bool FDASkillMasteryTest::RunTest(const FString& Parameters)
+{
+	const FDASkillRules Shipped;
+	TestEqual(TEXT("Shipped rules have no total cap"), Shipped.TotalPointCap, 0);
+
+	FDASkillRules Rules = MakeSkillRules();
+	Rules.MasteryGainHalfLevels = 25.f;
+	TestEqual(TEXT("Full gains below mastery"), FDASkillLogic::MasteryGainMultiplier(Rules, 100, 60), 1.f);
+	TestEqual(TEXT("Full gains at mastery"), FDASkillLogic::MasteryGainMultiplier(Rules, 100, 100), 1.f);
+	TestEqual(TEXT("Half 25 levels above"), FDASkillLogic::MasteryGainMultiplier(Rules, 100, 125), 0.5f, 1.e-5f);
+	TestEqual(TEXT("A fifth 100 levels above"), FDASkillLogic::MasteryGainMultiplier(Rules, 100, 200), 0.2f, 1.e-5f);
+
+	// One skill walks straight through its mastery level (10 here), and each use teaches less than at mastery.
+	const FDASkillCatalog Catalog = MakeSkillCatalog();
+	FDASkillSet Set;
+	SetSkillLevel(Set, Catalog, Rules, SwordsId, 10);
+	TArray<FDASkillGain> Gains = FDASkillLogic::RecordUse(Set, nullptr, Catalog, Rules, MakeSkillUse(TEXT("Weapon.Sword")));
+	TestEqual(TEXT("Full experience at mastery"), Gains[0].XpGained, int64(100));
+	FDASkillUse Big = MakeSkillUse(TEXT("Weapon.Sword"));
+	Big.Weight = 50.f;
+	Gains = FDASkillLogic::RecordUse(Set, nullptr, Catalog, Rules, Big);
+	TestEqual(TEXT("Crosses mastery in one use: 13,200 experience is level 12"), Set.GetLevel(SwordsId), 12);
+	SetSkillLevel(Set, Catalog, Rules, SwordsId, 35);
+	Gains = FDASkillLogic::RecordUse(Set, nullptr, Catalog, Rules, MakeSkillUse(TEXT("Weapon.Sword")));
+	TestEqual(TEXT("25 levels above mastery a use teaches half"), Gains[0].XpGained, int64(50));
+
+	// Every skill can be mastered at once.
+	for (const FDASkillSpec& Spec : Catalog.GetAll())
+	{
+		SetSkillLevel(Set, Catalog, Rules, Spec.SkillId, 400);
+	}
+	TestTrue(TEXT("Still gains with every skill far past mastery"),
+		FDASkillLogic::RecordUse(Set, nullptr, Catalog, Rules, Big)[0].Outcome == EDASkillGainOutcome::Gained);
+
+	// A master is measured against the top of the world, not their own level.
+	Rules.TrivialGap = 25.f;
+	Rules.BonusPerLevelAbove = 0.02f;
+	Rules.MaxChallengeBonus = 0.5f;
+	TestEqual(TEXT("Level 180 on a mastery-level challenge is fair"), FDASkillLogic::ChallengeMultiplier(Rules, 180, 100.f, 100), 1.f);
+	TestEqual(TEXT("Between mastery and their level: fair, no bonus"), FDASkillLogic::ChallengeMultiplier(Rules, 180, 150.f, 100), 1.f);
+	TestEqual(TEXT("Above their level: the usual bonus"), FDASkillLogic::ChallengeMultiplier(Rules, 180, 190.f, 100), 1.2f, 1.e-5f);
+	TestEqual(TEXT("Hares still teach a master nothing"), FDASkillLogic::ChallengeMultiplier(Rules, 180, 5.f, 100), 0.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDASkillRustTest, "DA.Gameplay.Skills.Mastery.Rust", DASkillTests::TestFlags)
+bool FDASkillRustTest::RunTest(const FString& Parameters)
+{
+	constexpr int64 Day = 86400;
+	constexpr int64 Start = 1800000000;
+	FDASkillRules Rules = MakeSkillRules();
+	Rules.RustGraceDays = 7.f;
+	Rules.RustHalfLifeDays = 30.f;
+	const FDASkillCatalog Catalog = MakeSkillCatalog();
+	const FDASkillSpec& SwordSkill = *Catalog.Find(SwordsId);
+	const int64 MasteryXp = FDASkillLogic::XpForLevel(SwordSkill, Rules, 10);
+	const int64 FullXp = FDASkillLogic::XpForLevel(SwordSkill, Rules, 50);
+
+	auto MakeMaster = [&](EDASkillLock Lock = EDASkillLock::Raise) {
+		FDASkillSet Set;
+		SetSkillLevel(Set, Catalog, Rules, SwordsId, 50, Lock);
+		SetSkillLevel(Set, Catalog, Rules, AxesId, 10);
+		Set.Find(SwordsId)->LastUsedAt = Start;
+		Set.Find(AxesId)->LastUsedAt = Start;
+		return Set;
+	};
+
+	FDASkillSet Set = MakeMaster();
+	TestEqual(TEXT("Nothing in the grace period"), FDASkillLogic::ApplyRust(Set, Catalog, Rules, Start + 7 * Day).Num(), 0);
+	TestEqual(TEXT("Experience untouched"), Set.Find(SwordsId)->Xp, FullXp);
+
+	const TArray<FName> Fallen = FDASkillLogic::ApplyRust(Set, Catalog, Rules, Start + 37 * Day);
+	TestEqual(TEXT("Only the skill above mastery fell"), Fallen.Num(), 1);
+	TestEqual(TEXT("One half-life takes half of what is above mastery"), Set.Find(SwordsId)->Xp, MasteryXp + (FullXp - MasteryXp) / 2);
+	TestEqual(TEXT("Level follows"), Set.GetLevel(SwordsId), FDASkillLogic::LevelForXp(SwordSkill, Rules, Set.Find(SwordsId)->Xp));
+	TestEqual(TEXT("A skill at mastery never rusts"), Set.GetLevel(AxesId), 10);
+
+	const int64 Once = Set.Find(SwordsId)->Xp;
+	FDASkillLogic::ApplyRust(Set, Catalog, Rules, Start + 37 * Day);
+	TestEqual(TEXT("The same days are not charged twice"), Set.Find(SwordsId)->Xp, Once);
+
+	// Checked every hour or once, the result is the same (each check can round by a point at most).
+	FDASkillSet Hourly = MakeMaster();
+	for (int64 Hour = 1; Hour <= 37 * 24; ++Hour)
+	{
+		FDASkillLogic::ApplyRust(Hourly, Catalog, Rules, Start + Hour * 3600);
+	}
+	TestTrue(TEXT("Hourly checks match one check"), FMath::Abs(Hourly.Find(SwordsId)->Xp - Once) <= 30 * 24);
+
+	FDASkillLogic::ApplyRust(Set, Catalog, Rules, Start + 100000 * Day);
+	TestEqual(TEXT("Years away: back to mastery, never below"), Set.GetLevel(SwordsId), 10);
+	TestTrue(TEXT("Mastery experience kept"), Set.Find(SwordsId)->Xp >= MasteryXp);
+
+	FDASkillSet Locked = MakeMaster(EDASkillLock::Lock);
+	FDASkillLogic::ApplyRust(Locked, Catalog, Rules, Start + 37 * Day);
+	TestEqual(TEXT("Lock does not hold rust off"), Locked.Find(SwordsId)->Xp, Once);
+
+	// A use restarts the clock, even one that teaches nothing.
+	FDASkillSet Used = MakeMaster(EDASkillLock::Lock);
+	FDASkillUse Swing = MakeSkillUse(TEXT("Weapon.Sword"));
+	Swing.NowUnix = Start + 6 * Day;
+	FDASkillLogic::RecordUse(Used, nullptr, Catalog, Rules, Swing);
+	FDASkillLogic::ApplyRust(Used, Catalog, Rules, Start + 13 * Day);
+	TestEqual(TEXT("Used in time: no rust"), Used.Find(SwordsId)->Xp, FullXp);
+
+	// Old saves have no stamp, and a clock can be set back: both start counting from now.
+	FDASkillSet Old = MakeMaster();
+	Old.Find(SwordsId)->LastUsedAt = 0;
+	FDASkillLogic::ApplyRust(Old, Catalog, Rules, Start);
+	TestEqual(TEXT("No stamp: nothing lost"), Old.Find(SwordsId)->Xp, FullXp);
+	TestEqual(TEXT("No stamp: starts now"), Old.Find(SwordsId)->LastUsedAt, Start);
+	FDASkillLogic::ApplyRust(Old, Catalog, Rules, Start - 5 * Day);
+	TestEqual(TEXT("Clock set back: nothing lost"), Old.Find(SwordsId)->Xp, FullXp);
+
+	Rules.RustHalfLifeDays = 0.f;
+	FDASkillSet Off = MakeMaster();
+	FDASkillLogic::ApplyRust(Off, Catalog, Rules, Start + 1000 * Day);
+	TestEqual(TEXT("Half-life 0 turns rust off"), Off.Find(SwordsId)->Xp, FullXp);
 	return true;
 }
 
@@ -236,6 +357,10 @@ bool FDASkillChallengeTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Far below nothing"), FDASkillLogic::ChallengeMultiplier(Rules, 50, 1.f), 0.f);
 	TestEqual(TEXT("Ten above is +20%"), FDASkillLogic::ChallengeMultiplier(Rules, 50, 60.f), 1.2f, 1.e-5f);
 	TestEqual(TEXT("Bonus is capped"), FDASkillLogic::ChallengeMultiplier(Rules, 1, 99.f), 1.5f);
+
+	// Climbs: a novice's ledge keeps its base challenge, a higher one is as hard as the level it takes to reach it.
+	TestEqual(TEXT("Low ledge"), FDASkillLogic::ClimbChallenge(80.f, 125.f, 25.f), 25.f);
+	TestEqual(TEXT("A ledge only level 100 reaches"), FDASkillLogic::ClimbChallenge(125.f + 100.f * FDASkillLogic::ClimbReachPerLevel, 125.f, 25.f), 100.f, 0.01f);
 
 	// A master gains nothing from trivial targets; a novice gains from the same target.
 	const FDASkillCatalog Catalog = MakeSkillCatalog();
@@ -410,28 +535,33 @@ bool FDASkillEffectTest::RunTest(const FString& Parameters)
 	const FDASkillRules Rules = MakeSkillRules();
 	const FDASkillCatalog Catalog = MakeSkillCatalog();
 	const FDASkillSpec& SwordSkill = *Catalog.Find(SwordsId);
-	TestEqual(TEXT("Nothing at level 1"), FDASkillLogic::EffectAtLevel(SwordSkill, EDASkillEffect::Damage, 1), 0.f);
-	TestEqual(TEXT("Full at the top"), FDASkillLogic::EffectAtLevel(SwordSkill, EDASkillEffect::Damage, 10), 0.9f, 1.e-5f);
-	TestEqual(TEXT("Linear between"), FDASkillLogic::EffectAtLevel(SwordSkill, EDASkillEffect::Damage, 4), 0.3f, 1.e-5f);
-	TestEqual(TEXT("Other effects zero"), FDASkillLogic::EffectAtLevel(SwordSkill, EDASkillEffect::GatherYield, 10), 0.f);
+	TestEqual(TEXT("Nothing at level 1"), FDASkillLogic::EffectAtLevel(SwordSkill, Rules, EDASkillEffect::Damage, 1), 0.f);
+	TestEqual(TEXT("Full at mastery"), FDASkillLogic::EffectAtLevel(SwordSkill, Rules, EDASkillEffect::Damage, 10), 0.9f, 1.e-5f);
+	TestEqual(TEXT("Linear between"), FDASkillLogic::EffectAtLevel(SwordSkill, Rules, EDASkillEffect::Damage, 4), 0.3f, 1.e-5f);
+	const float Grandmaster = FDASkillLogic::EffectAtLevel(SwordSkill, Rules, EDASkillEffect::Damage, 60);
+	TestEqual(TEXT("50 levels above mastery: half of the extra 20%"), Grandmaster, 0.9f * 1.1f, 1.e-5f);
+	TestTrue(TEXT("Higher is always a little stronger"), FDASkillLogic::EffectAtLevel(SwordSkill, Rules, EDASkillEffect::Damage, 200) > Grandmaster);
+	TestTrue(TEXT("No level ever passes the extra 20%"),
+		FDASkillLogic::EffectAtLevel(SwordSkill, Rules, EDASkillEffect::Damage, FDASkillLogic::LevelLimit) < 0.9f * 1.2f);
+	TestEqual(TEXT("Other effects zero"), FDASkillLogic::EffectAtLevel(SwordSkill, Rules, EDASkillEffect::GatherYield, 10), 0.f);
 
 	FDASkillSet Set;
 	SetSkillLevel(Set, Catalog, Rules, SwordsId, 10);
 	const TArray<FName> SwordUse = {FName(TEXT("Weapon.Sword"))};
 	const TArray<FName> AxeUse = {FName(TEXT("Weapon.Axe"))};
-	TestEqual(TEXT("Sword damage multiplier"), FDASkillLogic::MultiplierForUse(Set, Catalog, SwordUse, EDASkillEffect::Damage), 1.9f, 1.e-5f);
-	TestEqual(TEXT("Sword skill does nothing for axes"), FDASkillLogic::MultiplierForUse(Set, Catalog, AxeUse, EDASkillEffect::Damage), 1.f);
+	TestEqual(TEXT("Sword damage multiplier"), FDASkillLogic::MultiplierForUse(Set, Catalog, Rules, SwordUse, EDASkillEffect::Damage), 1.9f, 1.e-5f);
+	TestEqual(TEXT("Sword skill does nothing for axes"), FDASkillLogic::MultiplierForUse(Set, Catalog, Rules, AxeUse, EDASkillEffect::Damage), 1.f);
 
 	FDASkillCatalog Harsh;
 	FDASkillSpec Weak = MakeSkillSpec(AxesId, TEXT("Weapon.Axe"));
 	FDASkillEffectSpec Cut;
 	Cut.Effect = EDASkillEffect::StaminaCost;
-	Cut.AtMaxLevel = -0.9f;
+	Cut.AtMastery = -0.9f;
 	Weak.Effects.Add(Cut);
 	Weak.Effects.Add(Cut);
 	Harsh.Add(Weak);
 	SetSkillLevel(Set, Harsh, Rules, AxesId, 10);
-	TestEqual(TEXT("Multipliers never drop below 0.1"), FDASkillLogic::MultiplierForUse(Set, Harsh, AxeUse, EDASkillEffect::StaminaCost), 0.1f);
+	TestEqual(TEXT("Multipliers never drop below 0.1"), FDASkillLogic::MultiplierForUse(Set, Harsh, Rules, AxeUse, EDASkillEffect::StaminaCost), 0.1f);
 
 	TestEqual(TEXT("No bonus, same count"), FDASkillLogic::ScaleYield(3, 0.f, 0.f), 3);
 	TestEqual(TEXT("Negative bonus never takes away"), FDASkillLogic::ScaleYield(3, -0.5f, 0.f), 3);
@@ -457,15 +587,15 @@ bool FDASkillSanitizeTest::RunTest(const FString& Parameters)
 	};
 	Add(TEXT("Skill_Swords"), 900, 1, EDASkillLock::Raise);           // wrong level
 	Add(TEXT("Skill_Swords"), 5, 1, EDASkillLock::Raise);             // duplicate
-	Add(TEXT("Skill_Axes"), int64(1) << 40, 99, EDASkillLock::Lower); // past the top
+	Add(TEXT("Skill_Axes"), int64(1) << 40, 99, EDASkillLock::Lower); // past the technical limit
 	Add(TEXT("Skill_Mining"), -5, 1, EDASkillLock::Raise);            // negative
 	Add(TEXT("Skill_Removed"), 12345, 7, EDASkillLock::Lock);         // unknown: kept as is
 	FDASkillLogic::Sanitize(Set, Catalog, Rules);
 	TestEqual(TEXT("Three entries left"), Set.Skills.Num(), 3);
 	TestEqual(TEXT("Level recomputed"), Set.GetLevel(SwordsId), 4);
 	TestEqual(TEXT("First duplicate kept"), Set.Find(SwordsId)->Xp, int64(900));
-	TestEqual(TEXT("Clamped to the top"), Set.Find(AxesId)->Xp, FDASkillLogic::XpForLevel(*Catalog.Find(AxesId), Rules, 10));
-	TestEqual(TEXT("Top level"), Set.GetLevel(AxesId), 10);
+	TestEqual(TEXT("Clamped to the limit"), Set.Find(AxesId)->Xp, FDASkillLogic::XpForLevel(*Catalog.Find(AxesId), Rules, FDASkillLogic::LevelLimit));
+	TestEqual(TEXT("Limit level"), Set.GetLevel(AxesId), FDASkillLogic::LevelLimit);
 	TestTrue(TEXT("Lock kept"), Set.Find(AxesId)->Lock == EDASkillLock::Lower);
 	TestNull(TEXT("Negative dropped"), Set.Find(MiningId));
 	TestEqual(TEXT("Unknown skill kept"), Set.GetLevel(FName(TEXT("Skill_Removed"))), 7);
@@ -480,6 +610,7 @@ bool FDASkillPersistenceTest::RunTest(const FString& Parameters)
 	A.Xp = 123456789012ll;
 	A.Level = 40;
 	A.Lock = EDASkillLock::Lower;
+	A.LastUsedAt = 1800000000;
 	FDASkillProgress B;
 	B.SkillId = MiningId;
 	B.Xp = 7;
@@ -495,7 +626,19 @@ bool FDASkillPersistenceTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Two skills"), Loaded.Skills.Num(), 2);
 	TestEqual(TEXT("Experience kept"), Loaded.Find(SwordsId)->Xp, A.Xp);
 	TestTrue(TEXT("Lock kept"), Loaded.Find(SwordsId)->Lock == EDASkillLock::Lower);
+	TestEqual(TEXT("Last use kept"), Loaded.Find(SwordsId)->LastUsedAt, A.LastUsedAt);
 	TestEqual(TEXT("Order kept"), Loaded.Skills[1].SkillId, MiningId);
+
+	// Version 1 had no last-used time. It loads with an unknown one, which costs nobody anything.
+	FDASaveWriter OldWriter;
+	OldWriter.WriteU32(1);
+	OldWriter.WriteName(SwordsId);
+	OldWriter.WriteI64(A.Xp);
+	OldWriter.WriteU8(static_cast<uint8>(EDASkillLock::Lock));
+	FDASkillSet FromOld;
+	TestTrue(TEXT("Version 1 still loads"), DASkillPersistence::Read(1, OldWriter.GetBuffer(), FromOld, Error));
+	TestEqual(TEXT("Version 1 experience kept"), FromOld.Skills.Num() == 1 ? FromOld.Skills[0].Xp : int64(0), A.Xp);
+	TestEqual(TEXT("Version 1 last use unknown"), FromOld.Skills.Num() == 1 ? FromOld.Skills[0].LastUsedAt : int64(-1), int64(0));
 
 	FDASkillSet Untouched;
 	Untouched.Skills.Add(B);
@@ -507,7 +650,7 @@ bool FDASkillPersistenceTest::RunTest(const FString& Parameters)
 	Long.Add(0);
 	TestFalse(TEXT("Trailing bytes refused"), DASkillPersistence::Read(DASkillPersistence::SectionVersion, Long, Untouched, Error));
 	TArray<uint8> BadLock = Data;
-	BadLock.Last() = 9; // second entry's lock
+	BadLock[BadLock.Num() - 9] = 9; // second entry's lock, before its 8-byte last-used time
 	TestFalse(TEXT("Bad lock refused"), DASkillPersistence::Read(DASkillPersistence::SectionVersion, BadLock, Untouched, Error));
 	TArray<uint8> Huge;
 	Huge.Add(0xFF); Huge.Add(0xFF); Huge.Add(0xFF); Huge.Add(0x7F);
@@ -549,7 +692,7 @@ bool FDASkillPresetTest::RunTest(const FString& Parameters)
 		TestTrue(FString::Printf(TEXT("%s is valid: %s"), *Spec.SkillId.ToString(), *FDASkillLogic::Validate(Spec)), FDASkillLogic::Validate(Spec).IsEmpty());
 		TestTrue(FString::Printf(TEXT("%s added once"), *Spec.SkillId.ToString()), !Catalog.Contains(Spec.SkillId) && Catalog.Add(Spec));
 	}
-	TestEqual(TEXT("Seventeen preset skills"), Catalog.Num(), 17);
+	TestEqual(TEXT("Eighteen preset skills"), Catalog.Num(), 18);
 
 	// Every weapon kind is trained by exactly one skill.
 	const TCHAR* Kinds[] = {TEXT("Unarmed"), TEXT("Dagger"), TEXT("Sword"), TEXT("Axe"), TEXT("Spear"), TEXT("Bow"), TEXT("Staff")};
@@ -558,7 +701,8 @@ bool FDASkillPresetTest::RunTest(const FString& Parameters)
 		const TArray<FName> Use = {FDASkillLogic::MakeActivity(DASkillPresets::WeaponPrefix, FString(Kind))};
 		TestEqual(FString::Printf(TEXT("One skill for %s"), Kind), Catalog.FindMatches(Use).Num(), 1);
 	}
-	const TCHAR* Nodes[] = {TEXT("Tree"), TEXT("Rock"), TEXT("IronVein"), TEXT("HerbPatch"), TEXT("SaltDeposit")};
+	const TCHAR* Nodes[] = {TEXT("Tree"), TEXT("Rock"), TEXT("IronVein"), TEXT("HerbPatch"), TEXT("SaltDeposit"),
+		TEXT("BlackOak"), TEXT("BarrowYew"), TEXT("DeepVein"), TEXT("PaleVein"), TEXT("MoonwortPatch"), TEXT("MandrakePatch")};
 	for (const TCHAR* Node : Nodes)
 	{
 		const TArray<FName> Use = {FDASkillLogic::MakeActivity(DASkillPresets::GatherPrefix, FString(Node))};

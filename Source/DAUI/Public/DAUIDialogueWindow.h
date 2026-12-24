@@ -52,7 +52,7 @@ protected:
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
 private:
-	enum EGroup : int32 { GroupAccept = 1, GroupTurnIn = 2, GroupHireTask = 3, GroupDays = 4, GroupShopBuy = 5, GroupShopSell = 6, GroupHaggle = 7 };
+	enum EGroup : int32 { GroupAccept = 1, GroupTurnIn = 2, GroupHireTask = 3, GroupDays = 4, GroupShopBuy = 5, GroupShopSell = 6, GroupHaggle = 7, GroupShopBuyCopy = 8, GroupShopSellCopy = 9 };
 
 	UFUNCTION() void HandleSlotClicked(UDAUISlotButton* Button);
 	UFUNCTION() void HandleFarewell();
@@ -110,6 +110,17 @@ private:
 	/** The shop of the NPC in this window, as the server last sent it. */
 	FDAShopView ShopView;
 	bool bHaveShop = false;
+
+	/** One marked copy in the trade list, at the price drawn beside it. */
+	struct FCopyOffer
+	{
+		FName ItemId;
+		FGuid Copy;
+		int64 Price = 0;
+	};
+
+	/** What the buttons on the marked copies' rows stand for, by button index. */
+	TArray<FCopyOffer> CopyOffers;
 	/** Asked for a better price and not heard back yet. */
 	bool bHaggling = false;
 
