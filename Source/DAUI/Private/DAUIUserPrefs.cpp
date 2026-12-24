@@ -30,6 +30,7 @@ FKey UDAUIUserPrefs::DefaultHotkey(EDAUIHotkey Which)
 	case EDAUIHotkey::Hirelings: return EKeys::H;
 	case EDAUIHotkey::Build:     return EKeys::G;
 	case EDAUIHotkey::DismissHint: return EKeys::BackSpace;
+	case EDAUIHotkey::Steal:     return EKeys::U;
 	default:                     return EKeys::Invalid;
 	}
 }
@@ -47,6 +48,7 @@ FText UDAUIUserPrefs::HotkeyName(EDAUIHotkey Which)
 	case EDAUIHotkey::Hirelings: return LOCTEXT("Hirelings", "Hirelings");
 	case EDAUIHotkey::Build:     return LOCTEXT("Build", "Build mode");
 	case EDAUIHotkey::DismissHint: return LOCTEXT("DismissHint", "Put a hint away");
+	case EDAUIHotkey::Steal:     return LOCTEXT("Steal", "Pick a pocket");
 	default:                     return FText::GetEmpty();
 	}
 }

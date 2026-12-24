@@ -132,7 +132,8 @@ TArray<FDASkillSpec> DASkillPresets::MakeAll()
 	All.Add(Crafting(TEXT("Skill_Woodworking"), TEXT("Woodworking"), TEXT("Sawing planks and making bows, shields, spears, staves and arrows."),
 		{TEXT("Recipe_SawPlanks"), TEXT("Recipe_FletchArrows"), TEXT("Recipe_Spear"), TEXT("Recipe_Bow"), TEXT("Recipe_WarBow"),
 		 TEXT("Recipe_WoodShield"), TEXT("Recipe_Staff"),
-		 TEXT("Recipe_BlackOakPlanks"), TEXT("Recipe_BlackOakShield"), TEXT("Recipe_BlackOakSpear"), TEXT("Recipe_YewStaves"), TEXT("Recipe_MasterLongbow")}));
+		 TEXT("Recipe_BlackOakPlanks"), TEXT("Recipe_BlackOakShield"), TEXT("Recipe_BlackOakSpear"), TEXT("Recipe_YewStaves"), TEXT("Recipe_MasterLongbow"),
+		 TEXT("Recipe_PrisonShiv"), TEXT("Recipe_LoadedDice"), TEXT("Recipe_BonePick")}));
 	All.Add(Crafting(TEXT("Skill_Cooking"), TEXT("Cooking"), TEXT("Roasting and salting meat, baking bread, and preparing field remedies."),
 		{TEXT("Recipe_CookMeat"), TEXT("Recipe_SaltMeat"), TEXT("Recipe_BakeBread"), TEXT("Recipe_Bandage"), TEXT("Recipe_HealingPoultice"),
 		 TEXT("Recipe_RaisedPie"), TEXT("Recipe_MoonwortSalve"), TEXT("Recipe_FeastPlatter"), TEXT("Recipe_MandrakeDraught")}));
@@ -161,5 +162,33 @@ TArray<FDASkillSpec> DASkillPresets::MakeAll()
 	{
 		AddActivity(*Smithing, RepairPrefix, TEXT("Gear"), 100.f);
 	}
+	{
+		// Challenge comes from the table: drunks in the cells teach little, card sharps in prison a lot.
+		FDASkillSpec Spec = Make(TEXT("Skill_Gambling"), TEXT("Gambling"),
+			TEXT("Dice and cards: reading the odds and the players. Trained at the tables, won or lost."), EDASkillCategory::Other);
+		AddActivity(Spec, CheckPrefix, TEXT("Gamble"), 60.f);
+		All.Add(Spec);
+	}
+
+	// Life inside trains the skills it leans on: each way out, and each prison activity (DAJusticeTypes, DAPrisonLife).
+	const auto AddTo = [&All](const TCHAR* SkillId, const TCHAR* Name, float XpPerUse)
+	{
+		if (FDASkillSpec* Spec = All.FindByPredicate([SkillId](const FDASkillSpec& Each) { return Each.SkillId == FName(SkillId); }))
+		{
+			AddActivity(*Spec, CheckPrefix, Name, XpPerUse);
+		}
+	};
+	AddTo(TEXT("Skill_Lockpicking"), TEXT("Escape_Locks"), 120.f);
+	AddTo(TEXT("Skill_Acrobatics"), TEXT("Escape_Wall"), 120.f);
+	AddTo(TEXT("Skill_Pickpocketing"), TEXT("Escape_Keys"), 120.f);
+	AddTo(TEXT("Skill_Brawling"), TEXT("Escape_Force"), 120.f);
+	AddTo(TEXT("Skill_Cooking"), TEXT("Jail_Chores"), 25.f);
+	AddTo(TEXT("Skill_Gambling"), TEXT("Jail_Dice"), 25.f);
+	AddTo(TEXT("Skill_Mining"), TEXT("Prison_Quarry"), 30.f);
+	AddTo(TEXT("Skill_Woodworking"), TEXT("Prison_Workshop"), 30.f);
+	AddTo(TEXT("Skill_Gambling"), TEXT("Prison_Cards"), 30.f);
+	AddTo(TEXT("Skill_Brawling"), TEXT("Prison_YardFights"), 30.f);
+	AddTo(TEXT("Skill_Pickpocketing"), TEXT("Prison_Smuggling"), 30.f);
+	AddTo(TEXT("Skill_Haggling"), TEXT("Prison_Contacts"), 30.f);
 	return All;
 }

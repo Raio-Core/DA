@@ -261,6 +261,50 @@ void UDAInfamyComponent::ClientSentenceActivityResult_Implementation(EDASentence
 	OnSentenceActivityResult.Broadcast(Result, ActivityId);
 }
 
+void UDAInfamyComponent::RequestEscape(EDAEscapeMethod Method)
+{
+	ServerEscape(Method);
+}
+
+void UDAInfamyComponent::ServerEscape_Implementation(EDAEscapeMethod Method)
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (!Me || !Subsystem || !PassRateLimit())
+	{
+		return;
+	}
+	// Intent only (which way out): the server checks the sentence and the place, judges the odds and rolls.
+	ClientEscapeResult(Subsystem->AttemptEscape(Me, Method));
+}
+
+void UDAInfamyComponent::RequestWager(int64 Coins)
+{
+	ServerWager(Coins);
+}
+
+void UDAInfamyComponent::ServerWager_Implementation(int64 Coins)
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (!Me || !Subsystem || !PassRateLimit())
+	{
+		return;
+	}
+	// Intent only: how much. The subsystem checks the limit, the activity, the place and the coins, and rolls.
+	ClientWagerResult(Coins, Subsystem->PlaceWager(Me, Coins));
+}
+
+void UDAInfamyComponent::ClientEscapeResult_Implementation(EDAEscapeResult Result)
+{
+	OnEscapeResult.Broadcast(Result);
+}
+
+void UDAInfamyComponent::ClientWagerResult_Implementation(int64 Stake, int64 Payout)
+{
+	OnWagerResult.Broadcast(Stake, Payout);
+}
+
 void UDAInfamyComponent::ServerSettleInfamy_Implementation(int64 MaxCoins)
 {
 	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());

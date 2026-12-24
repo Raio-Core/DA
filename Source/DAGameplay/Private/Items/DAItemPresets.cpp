@@ -46,6 +46,8 @@ namespace DAItemPresetsPrivate
 			{TEXT("Item_Hide"), TEXT("Hide"), TEXT("An untanned skin. A tanner turns two into leather."), 10, 2.f, {Item_Material, Item_Material_Animal}},
 			{TEXT("Item_Fur"), TEXT("Fur Pelt"), TEXT("A thick pelt, prized by furriers and the cold."), 10, 2.5f, {Item_Material, Item_Material_Animal}},
 			{TEXT("Item_Bone"), TEXT("Bone"), TEXT("Good for arrowheads, glue and needles."), 30, 0.4f, {Item_Material, Item_Material_Animal}},
+			{TEXT("Item_LoadedDice"), TEXT("Loaded Dice"), TEXT("Bone dice weighted on one side. They tilt the prison tables a little your way."), 1, 0.05f, {Item_Contraband}},
+			{TEXT("Item_BonePick"), TEXT("Bone Pick"), TEXT("A sliver of bone filed thin enough to work a cell lock."), 1, 0.05f, {Item_Contraband}},
 			{TEXT("Item_Sinew"), TEXT("Sinew"), TEXT("Dried tendon. Bowstrings and bindings."), 30, 0.1f, {Item_Material, Item_Material_Animal}},
 			{TEXT("Item_Antler"), TEXT("Antler"), TEXT("Hard, light, and carved into handles and charms."), 10, 1.f, {Item_Material, Item_Material_Animal}},
 
@@ -77,6 +79,7 @@ namespace DAItemPresetsPrivate
 
 			// ---- Weapons ----
 			{TEXT("Item_Dagger"), TEXT("Dagger"), TEXT("Quick and cheap on stamina; short reach. Good for skinning."), 1, 1.f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Dagger},
+			{TEXT("Item_Shiv"), TEXT("Bone Shiv"), TEXT("A bone ground to a point in a prison workshop. Contraband anywhere honest."), 1, 0.3f, {Item_Gear_Weapon, Item_Contraband}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Dagger},
 			{TEXT("Item_Sword"), TEXT("Arming Sword"), TEXT("The all-rounder. Struggles against mail and plate."), 1, 3.f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Sword},
 			{TEXT("Item_Axe"), TEXT("Bearded Axe"), TEXT("Slow, heavy blows. Fells trees as well as men."), 1, 4.f, {Item_Gear_Weapon, Item_Tool_Woodcutting}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Axe},
 			{TEXT("Item_Spear"), TEXT("Boar Spear"), TEXT("Long reach; finds the gaps in leather and mail."), 1, 3.5f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Spear},
@@ -187,6 +190,9 @@ namespace DAItemPresetsPrivate
 			{TEXT("Recipe_MailShirt"), TEXT("Link Mail Shirt"), {{TEXT("Item_IronIngot"), 6}, {TEXT("Item_Leather"), 1}}, {{TEXT("Item_MailShirt"), 1}}, 30.f},
 			{TEXT("Recipe_PlateCuirass"), TEXT("Forge Plate Cuirass"), {{TEXT("Item_IronIngot"), 10}, {TEXT("Item_Leather"), 2}}, {{TEXT("Item_PlateCuirass"), 1}}, 45.f},
 			{TEXT("Recipe_Bandage"), TEXT("Roll Linen Bandages"), {{TEXT("Item_Herbs"), 2}}, {{TEXT("Item_Bandage"), 2}}, 3.f},
+			{TEXT("Recipe_PrisonShiv"), TEXT("Grind a Bone Shiv"), {{TEXT("Item_Bone"), 1}}, {{TEXT("Item_Shiv"), 1}}, 8.f},
+			{TEXT("Recipe_LoadedDice"), TEXT("Carve Loaded Dice"), {{TEXT("Item_Bone"), 1}}, {{TEXT("Item_LoadedDice"), 1}}, 6.f},
+			{TEXT("Recipe_BonePick"), TEXT("File a Bone Pick"), {{TEXT("Item_Bone"), 1}}, {{TEXT("Item_BonePick"), 1}}, 5.f},
 			{TEXT("Recipe_HealingPoultice"), TEXT("Steep Herbal Poultice"), {{TEXT("Item_Herbs"), 3}, {TEXT("Item_GreySap"), 1}}, {{TEXT("Item_HealingPoultice"), 1}}, 6.f},
 			{TEXT("Recipe_WoodShield"), TEXT("Join Ashwood Roundshield"), {{TEXT("Item_Plank"), 3}, {TEXT("Item_IronIngot"), 1}}, {{TEXT("Item_WoodShield"), 1}}, 12.f},
 			{TEXT("Recipe_IronShield"), TEXT("Forge Iron-Bossed Shield"), {{TEXT("Item_IronIngot"), 4}, {TEXT("Item_Plank"), 2}}, {{TEXT("Item_IronShield"), 1}}, 22.f},

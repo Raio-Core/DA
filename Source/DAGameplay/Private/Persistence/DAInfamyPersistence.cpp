@@ -260,6 +260,27 @@ void DAInfamyPersistence::WriteAsVersion(const FDAInfamyLedger& Ledger, const FD
 		W.WriteFloat(History.UnderworldStanding);
 	}
 
+	// ---- Prison life (version 5): same orders as above ----
+	if (Version < 5)
+	{
+		OutData = W.GetBuffer();
+		return;
+	}
+	W.WriteU32(Ledger.Sentences.Num());
+	for (const FDASentence& Sentence : Ledger.Sentences)
+	{
+		W.WriteFloat(Sentence.GuardAlertness);
+		W.WriteFloat(Sentence.SecondsAtActivity);
+		W.WriteFloat(Sentence.WinStreak);
+	}
+	W.WriteU32(HistoryKeys.Num());
+	for (const FDAPlayerKey& Key : HistoryKeys)
+	{
+		const FDACriminalHistory& History = Ledger.Histories[Key];
+		W.WriteI32(History.Escapes);
+		W.WriteI32(History.FailedEscapes);
+	}
+
 	OutData = W.GetBuffer();
 }
 
@@ -564,9 +585,10 @@ bool DAInfamyPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, d
 	}
 
 	// ---- Justice (version 4) ----
+	TArray<FDAPlayerKey> HistoryOrder;
 	if (SavedVersion >= 4)
 	{
-		const uint8 MaxKind = static_cast<uint8>(EDACrimeKind::Murder);
+		const uint8 MaxKind = static_cast<uint8>(DALastCrimeKind);
 		int32 KindRecordCount = 0;
 		if (!R.ReadCount(KindRecordCount, 4 + 4) || KindRecordCount > MaxEntries)
 		{
@@ -682,6 +704,40 @@ bool DAInfamyPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, d
 				return Fail(OutError, TEXT("criminal history has a bad number"));
 			}
 			Ledger.Histories.Add(Key, History);
+			HistoryOrder.Add(Key);
+		}
+	}
+
+	// ---- Prison life (version 5) ----
+	if (SavedVersion >= 5)
+	{
+		int32 PrisonCount = 0;
+		if (!R.ReadCount(PrisonCount, 12) || PrisonCount != Ledger.Sentences.Num())
+		{
+			return Fail(OutError, TEXT("prison state doesn't match the sentences"));
+		}
+		for (FDASentence& Sentence : Ledger.Sentences)
+		{
+			if (!R.ReadFloat(Sentence.GuardAlertness) || !R.ReadFloat(Sentence.SecondsAtActivity) || !R.ReadFloat(Sentence.WinStreak)
+				|| !FMath::IsFinite(Sentence.GuardAlertness) || Sentence.GuardAlertness < 0.f
+				|| !FMath::IsFinite(Sentence.SecondsAtActivity) || Sentence.SecondsAtActivity < 0.f
+				|| !FMath::IsFinite(Sentence.WinStreak) || Sentence.WinStreak < 0.f)
+			{
+				return Fail(OutError, TEXT("prison state is damaged"));
+			}
+		}
+		int32 EscapeCount = 0;
+		if (!R.ReadCount(EscapeCount, 8) || EscapeCount != HistoryOrder.Num())
+		{
+			return Fail(OutError, TEXT("escape counts don't match the histories"));
+		}
+		for (const FDAPlayerKey& Key : HistoryOrder)
+		{
+			FDACriminalHistory& History = Ledger.Histories[Key];
+			if (!R.ReadI32(History.Escapes) || !R.ReadI32(History.FailedEscapes) || History.Escapes < 0 || History.FailedEscapes < 0)
+			{
+				return Fail(OutError, TEXT("escape counts are damaged"));
+			}
 		}
 	}
 

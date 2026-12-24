@@ -145,4 +145,6 @@ struct DAGAMEPLAY_API FDACraftingRules
 
 	/** What Player (a player state) would roll for Recipe with its Body where it now stands. */
 	static FDACraftQualityCheck GetQualityCheck(const AActor* Player, const AActor* Body, const UDARecipeDefinition& Recipe);
+	/** A recipe only the prison workshop serves (its own station tag, not a parent's): only prisoners may craft it. */
+	static bool IsPrisonRecipe(const UDARecipeDefinition& Recipe);
 };

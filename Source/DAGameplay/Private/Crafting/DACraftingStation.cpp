@@ -132,12 +132,10 @@ FGameplayTag FDACraftingRules::GetPresetStation(FName RecipeId)
 	struct FEntry
 	{
 		const TCHAR* Recipe;
-		int32 Station; // 0 hearth, 1 tannery, 2 workbench, 3 forge, 4 alchemist
+		int32 Station; // 0 hearth, 1 tannery, 2 workbench, 3 forge, 4 alchemist, 5 prison workshop
 	};
 	static const FEntry Entries[] = {
 		{TEXT("Recipe_CookMeat"), 0}, {TEXT("Recipe_BakeBread"), 0}, {TEXT("Recipe_Bandage"), 0}, {TEXT("Recipe_HealingPoultice"), 4},
-		{TEXT("Recipe_TanHide"), 1}, {TEXT("Recipe_TanBlightedHide"), 1},
-		{TEXT("Recipe_CookMeat"), 0}, {TEXT("Recipe_BakeBread"), 0}, {TEXT("Recipe_Bandage"), 0}, {TEXT("Recipe_HealingPoultice"), 0},
 		{TEXT("Recipe_TanHide"), 1}, {TEXT("Recipe_TanBlightedHide"), 1}, {TEXT("Recipe_RetanLeathers"), 1},
 		{TEXT("Recipe_SawPlanks"), 2}, {TEXT("Recipe_FletchArrows"), 2}, {TEXT("Recipe_Spear"), 2}, {TEXT("Recipe_Bow"), 2},
 		{TEXT("Recipe_WarBow"), 2}, {TEXT("Recipe_WoodShield"), 2},
@@ -151,6 +149,7 @@ FGameplayTag FDACraftingRules::GetPresetStation(FName RecipeId)
 		{TEXT("Recipe_OakTanHide"), 1}, {TEXT("Recipe_BoilLeather"), 1},
 		{TEXT("Recipe_BlackOakPlanks"), 2}, {TEXT("Recipe_BlackOakShield"), 2}, {TEXT("Recipe_BlackOakSpear"), 2}, {TEXT("Recipe_YewStaves"), 2}, {TEXT("Recipe_MasterLongbow"), 2}, {TEXT("Recipe_OakTannedCoat"), 2}, {TEXT("Recipe_BoiledHarness"), 2},
 		{TEXT("Recipe_FineSteel"), 3}, {TEXT("Recipe_FineSteelSword"), 3}, {TEXT("Recipe_PaleIngot"), 3}, {TEXT("Recipe_PaleSword"), 3}, {TEXT("Recipe_PalePlate"), 3},
+		{TEXT("Recipe_PrisonShiv"), 5}, {TEXT("Recipe_LoadedDice"), 5}, {TEXT("Recipe_BonePick"), 5},
 	};
 	for (const FEntry& Entry : Entries)
 	{
@@ -162,6 +161,7 @@ FGameplayTag FDACraftingRules::GetPresetStation(FName RecipeId)
 			case 1: return DACraftingTags::Station_Tannery;
 			case 2: return DACraftingTags::Station_Workbench;
 			case 4: return DACraftingTags::Station_Alchemy;
+			case 5: return DACraftingTags::Station_Workbench_Prison;
 			default: return DACraftingTags::Station_Forge;
 			}
 		}
@@ -215,6 +215,11 @@ const FDACraftingStationInfo* FDACraftingRules::FindStationInfo(const FGameplayT
 		}
 	}
 	return Best;
+}
+
+bool FDACraftingRules::IsPrisonRecipe(const UDARecipeDefinition& Recipe)
+{
+	return GetRequiredStation(Recipe) == DACraftingTags::Station_Workbench_Prison.GetTag();
 }
 
 bool FDACraftingRules::IsEnabled(const UDARecipeDefinition& Recipe)

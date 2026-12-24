@@ -5,6 +5,8 @@
 #include "AbilitySystemGlobals.h"
 #include "Crafting/DACraftingStation.h"
 #include "GameFramework/PlayerState.h"
+#include "GameplayEffect.h"
+#include "Infamy/DAInfamySubsystem.h"
 #include "Persistence/DAPersistenceRules.h"
 #include "DAGameplay.h"
 #include "Engine/World.h"
@@ -380,6 +382,15 @@ void UDAInventoryComponent::ServerRequestCraft_Implementation(const FPrimaryAsse
 	if (!FDACraftingRules::CanCraftHere(GetCraftingBody(), *Recipe))
 	{
 		return RejectRequest(TEXT("craft"), EDAInventoryResult::MissingStation);
+	}
+	// The prison workshop's own recipes (shivs, picks, loaded dice) are for prisoners serving time, not for visitors.
+	if (FDACraftingRules::IsPrisonRecipe(*Recipe))
+	{
+		const UDAInfamySubsystem* Justice = UDAInfamySubsystem::Get(this);
+		if (!Justice || !Justice->IsLockedUp(Cast<APlayerState>(GetOwner())))
+		{
+			return RejectRequest(TEXT("craft"), EDAInventoryResult::MissingStation);
+		}
 	}
 
 	// Hard recipes need practice. Checked once: a level can't be lost in the seconds a craft takes.

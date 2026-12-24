@@ -647,6 +647,108 @@ EDARedemptionResult FDAInfamyLedger::StartSentence(const FDAPlayerKey& Player, F
 	return EDARedemptionResult::Success;
 }
 
+bool FDAInfamyLedger::FillEscapeContext(const FDAPlayerKey& Player, FDAEscapeContext& Context) const
+{
+	const FDASentence* Sentence = FindSentence(Player);
+	if (!Sentence || !Sentence->IsLockedUp())
+	{
+		return false;
+	}
+	Context.bPrison = Sentence->Kind == EDASentenceKind::Prison;
+	Context.SecondsServed = FMath::Max(0.f, Sentence->OriginalSeconds - Sentence->SecondsCutByActivities - Sentence->SecondsLeft);
+	Context.GuardAlertness = FMath::Max(0.f, Sentence->GuardAlertness);
+	const FDACriminalHistory* Known = Histories.Find(Player);
+	// Friends made on this stretch count already.
+	Context.UnderworldStanding = (Known ? Known->UnderworldStanding : 0.f) + FMath::Max(0.f, Sentence->UnderworldEarned);
+	Context.PastEscapes = Known ? Known->Escapes : 0;
+	Context.PastFailedEscapes = Known ? Known->FailedEscapes : 0;
+	return true;
+}
+
+FDAEscapeOutcome FDAInfamyLedger::AttemptEscape(const FDAPlayerKey& Player, FDAEscapeContext Context, float Roll, const FDAInfamyRules& Rules)
+{
+	FDAEscapeOutcome Outcome;
+	const int32 Index = Sentences.IndexOfByPredicate([&Player](const FDASentence& Each) { return Each.Player == Player; });
+	if (Index == INDEX_NONE || !FillEscapeContext(Player, Context))
+	{
+		return Outcome;
+	}
+	if (!Rules.Justice.Escape.FindMethod(Context.Method))
+	{
+		Outcome.Result = EDAEscapeResult::TooSoon;
+		return Outcome;
+	}
+	FDASentence& Sentence = Sentences[Index];
+	Outcome.Resolution = FDAPrisonLife::ResolveEscape(Context, Roll, Rules.Justice.Escape);
+	const FDAEscapeResolution& Resolution = Outcome.Resolution;
+	Sentence.GuardAlertness += Resolution.Alertness;
+	Outcome.Sentence = Sentence;
+	FDACriminalHistory& History = Histories.FindOrAdd(Player);
+	switch (Resolution.Kind)
+	{
+	case EDAEscapeOutcomeKind::Escaped:
+		Outcome.Result = EDAEscapeResult::Escaped;
+		++History.Escapes;
+		// What they made inside is theirs to keep, and a break makes a name.
+		History.UnderworldStanding += FMath::Max(0.f, Sentence.UnderworldEarned) + FMath::Max(0.f, Resolution.StandingEarned);
+		Sentences.RemoveAt(Index);
+		break;
+	case EDAEscapeOutcomeKind::Caught:
+		Outcome.Result = EDAEscapeResult::Caught;
+		++History.FailedEscapes;
+		Outcome.SecondsAdded = FMath::Max(0.f, Sentence.OriginalSeconds) * FMath::Max(0.f, Resolution.ExtraShare);
+		Sentence.SecondsLeft += Outcome.SecondsAdded;
+		Sentence.OriginalSeconds += Outcome.SecondsAdded;
+		Outcome.Sentence = Sentence;
+		break;
+	default:
+		Outcome.Result = EDAEscapeResult::Aborted;
+		break;
+	}
+	return Outcome;
+}
+
+bool FDAInfamyLedger::FillWagerContext(const FDAPlayerKey& Player, FDAWagerContext& Context) const
+{
+	const FDASentence* Sentence = FindSentence(Player);
+	if (!Sentence || !Sentence->IsLockedUp())
+	{
+		return false;
+	}
+	Context.bPrison = Sentence->Kind == EDASentenceKind::Prison;
+	const FDACriminalHistory* Known = Histories.Find(Player);
+	Context.UnderworldStanding = (Known ? Known->UnderworldStanding : 0.f) + FMath::Max(0.f, Sentence->UnderworldEarned);
+	Context.Streak = FMath::Max(0.f, Sentence->WinStreak);
+	return true;
+}
+
+void FDAInfamyLedger::NoteWager(const FDAPlayerKey& Player, const FDAWagerResolution& Resolution)
+{
+	FDASentence* Sentence = Sentences.FindByPredicate([&Player](const FDASentence& Each) { return Each.Player == Player; });
+	if (!Sentence)
+	{
+		return;
+	}
+	Sentence->WinStreak += FMath::Max(0.f, Resolution.StreakAdded);
+	if (Resolution.StandingChange >= 0.f)
+	{
+		Sentence->UnderworldEarned += Resolution.StandingChange;
+		return;
+	}
+	// A spotted cheat loses face: first what this stretch earned, then the name they came in with.
+	float Loss = -Resolution.StandingChange;
+	const float FromSentence = FMath::Min(Loss, FMath::Max(0.f, Sentence->UnderworldEarned));
+	Sentence->UnderworldEarned -= FromSentence;
+	Loss -= FromSentence;
+	if (Loss > 0.f)
+	{
+		if (FDACriminalHistory* History = Histories.Find(Player))
+		{
+			History->UnderworldStanding = FMath::Max(0.f, History->UnderworldStanding - Loss);
+		}
+	}
+}
+
 EDASentenceActivityResult FDAInfamyLedger::SetSentenceActivity(const FDAPlayerKey& Player, FName ActivityId, const FDAInfamyRules& Rules)
 {
 	if (!Player.IsValid())
@@ -661,6 +763,7 @@ EDASentenceActivityResult FDAInfamyLedger::SetSentenceActivity(const FDAPlayerKe
 	if (ActivityId.IsNone())
 	{
 		Sentence->ActivityId = NAME_None;
+		Sentence->SecondsAtActivity = 0.f;
 		return EDASentenceActivityResult::Success;
 	}
 	const FDASentenceActivity* Activity = Rules.Justice.FindActivity(ActivityId);
@@ -672,12 +775,17 @@ EDASentenceActivityResult FDAInfamyLedger::SetSentenceActivity(const FDAPlayerKe
 	{
 		return EDASentenceActivityResult::NotAllowedHere;
 	}
+	if (Sentence->ActivityId != ActivityId)
+	{
+		// A change of work is a rest from the last one.
+		Sentence->SecondsAtActivity = 0.f;
+	}
 	Sentence->ActivityId = ActivityId;
 	return EDASentenceActivityResult::Success;
 }
 
 float FDAInfamyLedger::ServeSentence(const FDAPlayerKey& Player, float Seconds, bool bInPlace, const FDAInfamyRules& Rules, bool* OutEnded,
-	FDASentence* OutServed)
+	FDASentence* OutServed, float ActivityOutput)
 {
 	if (OutEnded)
 	{
@@ -689,6 +797,9 @@ float FDAInfamyLedger::ServeSentence(const FDAPlayerKey& Player, float Seconds, 
 		return 0.f;
 	}
 	FDASentence& Sentence = Sentences[Index];
+	Sentence.GuardAlertness = FDAPrisonLife::Decay(Sentence.GuardAlertness, Seconds, Rules.Justice.Escape.AlertnessHalfLifeSeconds);
+	Sentence.WinStreak = FDAPrisonLife::Decay(Sentence.WinStreak, Seconds, Rules.Justice.Gambling.StreakHalfLifeSeconds);
+	const float Output = FMath::IsFinite(ActivityOutput) ? FMath::Max(0.f, ActivityOutput) : 1.f;
 	if (Sentence.Kind == EDASentenceKind::Hindered || bInPlace)
 	{
 		float Taken = Seconds;
@@ -698,12 +809,13 @@ float FDAInfamyLedger::ServeSentence(const FDAPlayerKey& Player, float Seconds, 
 			// Activities take extra time off, but never more than the cap over the whole sentence.
 			const float CapSeconds = FMath::Max(0.f, Sentence.OriginalSeconds) * FMath::Clamp(Rules.Justice.MaxActivityReductionShare, 0.f, 1.f);
 			const float RoomLeft = FMath::Max(0.f, CapSeconds - Sentence.SecondsCutByActivities);
-			const float Extra = FMath::Min(Seconds * DAInfamyLedgerPrivate::SafeNonNegative(Activity->ExtraSecondsPerSecond), RoomLeft);
+			const float Extra = FMath::Min(Seconds * DAInfamyLedgerPrivate::SafeNonNegative(Activity->ExtraSecondsPerSecond) * Output, RoomLeft);
 			Sentence.SecondsCutByActivities += Extra;
 			Taken += Extra;
 			// Only the time actually served at it earns standing, not what the cut skipped.
 			const float SecondsAtIt = FMath::Min(Seconds, Sentence.SecondsLeft);
-			Sentence.UnderworldEarned += DAInfamyLedgerPrivate::SafeNonNegative(Activity->UnderworldPerHour) * SecondsAtIt / 3600.f;
+			Sentence.UnderworldEarned += DAInfamyLedgerPrivate::SafeNonNegative(Activity->UnderworldPerHour) * Output * SecondsAtIt / 3600.f;
+			Sentence.SecondsAtActivity += Seconds;
 		}
 		Sentence.SecondsLeft = FMath::Max(0.f, Sentence.SecondsLeft - Taken);
 	}

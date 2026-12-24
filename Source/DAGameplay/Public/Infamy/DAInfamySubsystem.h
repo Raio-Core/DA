@@ -105,6 +105,8 @@ using FDACrimeWitnessQuery = TFunction<FDACrimeWitnessReport(const FDACrimeWitne
 
 /** How many people of the crime's region believe a pending crime now (rumour). May be empty. */
 using FDACrimeRumourQuery = TFunction<int32(const FDAPendingCrime& Crime, float MinConfidence)>;
+/** What the surroundings of a prisoner are like (light, weather, NPC guards and other people near). */
+using FDAPrisonSceneQuery = TFunction<FDAPrisonScene(const APlayerState* Prisoner)>;
 
 DECLARE_MULTICAST_DELEGATE_TwoParams(FDAOnBountyClaimedNative, const FDABountyClaim& /*Claim*/, int64 /*TotalCoinsPaid*/);
 DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnBountyPostedNative, const FDABounty& /*Bounty*/);
@@ -123,6 +125,8 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnCrimeKnownNative, const FDAKnownCrime& 
 DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnSentenceStartedNative, const FDASentenceNews& /*News*/);
 /** A sentence was served to the end. History already includes it (release quests, underworld contacts, arcs). */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FDAOnSentenceEndedNative, const FDASentenceNews& /*News*/, const FDACriminalHistory& /*History*/);
+/** A prisoner broke out (the sentence as it was, and where). Bounty hunters, guards and rumour listen. */
+DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnEscapedNative, const FDASentenceNews& /*News*/);
 /** A player's record newly opened an arc hook (fence offers, victims' families...). Quests and NPC offers listen. */
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnArcHookOpenedNative, const FDAPlayerKey& /*Player*/, EDAJusticeArcHook /*Hook*/, const APlayerState* /*PlayerState*/);
 
@@ -212,6 +216,12 @@ public:
 	 * Server, C++: who saw a kill (the NPC simulation), and how far word of it has spread since. With no witness source,
 	 * every kill counts as seen.
 	 */
+	/** Installed by the NPC simulation: light, weather and NPC guards around a prisoner. Unset = broad day, no guards. */
+	void SetPrisonSceneProvider(FDAPrisonSceneQuery InScene) { PrisonSceneProvider = MoveTemp(InScene); }
+
+	/** The scene around Prisoner: the provider's, plus other locked-up players near (server only). */
+	FDAPrisonScene GetPrisonScene(const APlayerState* Prisoner) const;
+
 	void SetCrimeWitnessProviders(FDACrimeWitnessQuery InWitnesses, FDACrimeRumourQuery InRumour)
 	{
 		WitnessProvider = MoveTemp(InWitnesses);
@@ -291,6 +301,26 @@ public:
 	/** The arc hooks Player's record opens now. */
 	TArray<EDAJusticeArcHook> GetArcHooks(const APlayerState* Player) const;
 
+	/** Server: whether Player is serving a locked-up sentence (jail or prison). The prison workshop asks this. */
+	bool IsLockedUp(const APlayerState* Player) const;
+
+	/**
+	 * Server: Player tries to break out of jail or prison by Method (they must be in place, as for serving time). The
+	 * odds come from the method's skills and tools, their health and load, record and standing, time served, the
+	 * guards' alertness and numbers, other prisoners, light and weather (FDAPrisonLife). Out or caught, the break is an
+	 * Escape crime in the sentence's land (caught by force is assault too); backing off unseen only makes the guards
+	 * warier. Every try trains the method's skill. Clients reach it only through UDAInfamyComponent::RequestEscape.
+	 */
+	EDAEscapeResult AttemptEscape(ADAPlayerState* Player, EDAEscapeMethod Method);
+
+	/**
+	 * Server: Player stakes Coins (at most Gambling.MaxWager) at the prison tables, only while locked up, in place and
+	 * doing a gambling activity. Gambling skill, sleight of hand, loaded dice, standing, nerve, health and the table's
+	 * sharpness set the odds; loaded dice can be spotted, which loses the stake, face and the dice. Returns the coins
+	 * paid back (0 on a loss), or -1 when refused. Clients reach it only through UDAInfamyComponent::RequestWager.
+	 */
+	int64 PlaceWager(ADAPlayerState* Player, int64 Coins);
+
 	/**
 	 * Server: a prisoner starts doing an activity (None stops). The server times it, and it counts only online and in
 	 * place. Clients reach it only through UDAInfamyComponent::RequestSentenceActivity.
@@ -334,6 +364,10 @@ public:
 	FDAOnSentenceStartedNative OnSentenceStartedNative;
 	FDAOnSentenceEndedNative OnSentenceEndedNative;
 	FDAOnArcHookOpenedNative OnArcHookOpenedNative;
+	FDAOnEscapedNative OnEscapedNative;
+
+	/** The loaded dice item, for the gambling bonus. */
+	static const FName LoadedDiceItemId;
 
 protected:
 	/** Tuning. Unset uses the built-in defaults. */
@@ -418,6 +452,11 @@ private:
 	FDALawLocationQuery LawLocationProvider;
 	FDACrimeWitnessQuery WitnessProvider;
 	FDACrimeRumourQuery RumourProvider;
+	FDAPrisonSceneQuery PrisonSceneProvider;
+	/** Player -> world time of the last escape try, for the spam guard. Not saved. */
+	TMap<FDAPlayerKey, double> LastEscapeTry;
+	/** Player -> online seconds at their activity since the last skill lesson. Not saved. */
+	TMap<FDAPlayerKey, float> LabourSinceLesson;
 	FDABountyPayouts Payouts;
 	double LastRumourCheckTime = 0.0;
 	/** The hindered-stats effect on each sentenced player's ability component. */

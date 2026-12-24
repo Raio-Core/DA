@@ -13,7 +13,13 @@
 #include "Infamy/DAInfamyComponent.h"
 #include "Infamy/DAPowerRating.h"
 #include "Items/DAEquipmentComponent.h"
+#include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
+#include "Skills/DASkillPresets.h"
+#include "Skills/DASkillLogic.h"
+#include "Skills/DASkillComponent.h"
+#include "Items/DAItemTags.h"
+#include "Items/DAItemDefinition.h"
 #include "Persistence/DAInfamyPersistence.h"
 #include "Persistence/DAPersistenceSubsystem.h"
 #include "TimerManager.h"
@@ -1126,6 +1132,236 @@ void UDAInfamySubsystem::NoteRemainsTaken(const APlayerState* Looter, const APla
 	RecordCrime(Looter, Victim, 0, EDACrimeKind::Theft, static_cast<float>(StacksTaken), Location);
 }
 
+const FName UDAInfamySubsystem::LoadedDiceItemId(TEXT("Item_LoadedDice"));
+
+namespace DAInfamySubsystemPrison
+{
+	float HealthFractionOf(const ADAPlayerState& Player)
+	{
+		const UAbilitySystemComponent* ASC = Player.GetAbilitySystemComponent();
+		const UDAAttributeSet* Set = ASC ? ASC->GetSet<UDAAttributeSet>() : nullptr;
+		if (!Set || Set->GetMaxHealth() <= 0.f)
+		{
+			return 1.f;
+		}
+		return FMath::Clamp(Set->GetHealth() / Set->GetMaxHealth(), 0.f, 1.f);
+	}
+
+	int32 SkillLevelOf(const ADAPlayerState& Player, FName SkillId)
+	{
+		const UDASkillComponent* Skills = Player.GetSkillComponent();
+		return Skills && !SkillId.IsNone() ? Skills->GetSkillLevel(SkillId) : 1;
+	}
+
+	bool CarriesContraband(const ADAPlayerState& Player, const UDAItemCatalogSubsystem* Items)
+	{
+		const UDAInventoryComponent* Bags = Player.GetInventoryComponent();
+		if (!Bags || !Items)
+		{
+			return false;
+		}
+		for (const FDAInventorySlot& Slot : Bags->GetInventory().Slots)
+		{
+			const UDAItemDefinition* Item = Slot.Count > 0 ? Items->FindItemDefinition(Slot.ItemId) : nullptr;
+			if (Item && Item->ItemTags.HasTag(DAItemTags::Item_Contraband))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** One lesson for SkillId's activity Key, at Challenge (-1 = fair) and Weight. */
+	void Teach(ADAPlayerState& Player, const FString& Key, float Challenge, float Weight, FName Source)
+	{
+		UDASkillComponent* Skills = Player.GetSkillComponent();
+		if (!Skills || Weight <= 0.f)
+		{
+			return;
+		}
+		const FName Activity = FDASkillLogic::MakeActivity(DASkillPresets::CheckPrefix, Key);
+		Skills->ServerRecordUse(MakeArrayView(&Activity, 1), Challenge, Weight, Source);
+	}
+}
+
+bool UDAInfamySubsystem::IsLockedUp(const APlayerState* Player) const
+{
+	const FDASentence* Sentence = Player ? Ledger.FindSentence(FDAPlayerKey::FromPlayerState(Player)) : nullptr;
+	return Sentence && Sentence->IsLockedUp();
+}
+
+FDAPrisonScene UDAInfamySubsystem::GetPrisonScene(const APlayerState* Prisoner) const
+{
+	FDAPrisonScene Scene = PrisonSceneProvider ? PrisonSceneProvider(Prisoner) : FDAPrisonScene();
+	const APawn* Pawn = Prisoner ? Prisoner->GetPawn() : nullptr;
+	const AGameStateBase* GameState = GetWorld() ? GetWorld()->GetGameState() : nullptr;
+	if (!Pawn || !GameState)
+	{
+		return Scene;
+	}
+	// Other prisoners about: players serving time nearby (the provider counts NPCs).
+	constexpr double NearSq = 1500.0 * 1500.0;
+	for (const APlayerState* Other : GameState->PlayerArray)
+	{
+		const APawn* OtherPawn = Other && Other != Prisoner ? Other->GetPawn() : nullptr;
+		if (OtherPawn && IsLockedUp(Other) && FVector::DistSquared(OtherPawn->GetActorLocation(), Pawn->GetActorLocation()) <= NearSq)
+		{
+			++Scene.Prisoners;
+		}
+	}
+	return Scene;
+}
+
+EDAEscapeResult UDAInfamySubsystem::AttemptEscape(ADAPlayerState* Player, EDAEscapeMethod Method)
+{
+	using namespace DAInfamySubsystemPrison;
+	const UWorld* World = GetWorld();
+	if (!Player || !Player->HasAuthority() || !World || !IsServerWorld())
+	{
+		return EDAEscapeResult::NotServing;
+	}
+	const FDAPlayerKey Key = FDAPlayerKey::FromPlayerState(Player);
+	const FDASentence* Serving = Ledger.FindSentence(Key);
+	if (!Serving || !Serving->IsLockedUp())
+	{
+		return EDAEscapeResult::NotServing;
+	}
+	// A break starts from inside the walls: the town of the sentence's land.
+	const FDALawContext Here = GetLawAtPlayer(Player);
+	if (LawLocationProvider && !(Here.bInTown && Here.Jurisdiction == Serving->Land))
+	{
+		return EDAEscapeResult::NotServing;
+	}
+	const FDAEscapeMethodRules* MethodRules = Rules.Justice.Escape.FindMethod(Method);
+	const double Now = World->GetTimeSeconds();
+	if (const double* Last = LastEscapeTry.Find(Key); !MethodRules || (Last && Now - *Last < Rules.Justice.Escape.MinSecondsBetweenTries))
+	{
+		return EDAEscapeResult::TooSoon;
+	}
+	LastEscapeTry.Add(Key, Now);
+
+	// What the server sees of the prisoner and the yard; the ledger adds time served, alertness, record and standing.
+	FDAEscapeContext Context;
+	Context.Method = Method;
+	Context.PrimaryLevel = SkillLevelOf(*Player, MethodRules->PrimarySkill);
+	Context.SecondaryLevel = SkillLevelOf(*Player, MethodRules->SecondarySkill);
+	const UDAInventoryComponent* Bags = Player->GetInventoryComponent();
+	Context.bHasTool = Bags && !MethodRules->ToolItem.IsNone() && Bags->CountItem(MethodRules->ToolItem) > 0;
+	Context.bCarryingContraband = CarriesContraband(*Player, UDAItemCatalogSubsystem::Get(this));
+	Context.CarriedWeight = Bags ? Bags->GetTotalWeight() : 0.f;
+	Context.HealthFraction = HealthFractionOf(*Player);
+	Context.InfamyTier = static_cast<int32>(GetInfamyTier(Player));
+	const FDAPrisonScene Scene = GetPrisonScene(Player);
+	Context.Light = Scene.Light;
+	Context.WeatherCover = Scene.WeatherCover;
+	Context.GuardsNearby = Scene.Guards;
+	Context.PrisonersNearby = Scene.Prisoners;
+
+	const TArray<EDAJusticeArcHook> HooksBefore = GetArcHooksOf(Key);
+	const FDAEscapeOutcome Outcome = Ledger.AttemptEscape(Key, Context, FMath::FRand(), Rules);
+	if (Outcome.Result != EDAEscapeResult::Escaped && Outcome.Result != EDAEscapeResult::Caught && Outcome.Result != EDAEscapeResult::Aborted)
+	{
+		return Outcome.Result;
+	}
+	const FDAEscapeResolution& Resolution = Outcome.Resolution;
+	UE_LOG(LogDAGameplay, Log, TEXT("Justice: %s tried %s out of %s: %s (margin %.2f, out %.0f%%, caught %.0f%%)"), *Key.ToString(),
+		*UEnum::GetValueAsString(Method), *UEnum::GetValueAsString(Outcome.Sentence.Kind), *UEnum::GetValueAsString(Outcome.Result),
+		Resolution.Odds.Margin, Resolution.Odds.EscapeChance * 100.f, Resolution.Odds.CaughtChance * 100.f);
+	// Every try teaches the way out it leaned on; a harder break teaches more.
+	Teach(*Player, FString::Printf(TEXT("Escape_%s"), *StaticEnum<EDAEscapeMethod>()->GetNameStringByValue(static_cast<int64>(Method))),
+		Resolution.Odds.Challenge, Resolution.LearnWeight, Outcome.Sentence.Land);
+	if (Outcome.Result == EDAEscapeResult::Aborted)
+	{
+		return Outcome.Result;
+	}
+
+	// The guards always know about a break, out or caught: it is a crime in that land, seen.
+	const FVector Where = Player->GetPawn() ? Player->GetPawn()->GetActorLocation() : FVector::ZeroVector;
+	FDACrimeReport Report;
+	Report.Offender = Key;
+	Report.Kind = EDACrimeKind::Escape;
+	Report.Law = Here;
+	Report.Law.Jurisdiction = Outcome.Sentence.Land;
+	Report.Witnessing = EDAKillWitnessing::Witnessed;
+	Report.Time = World->GetTimeSeconds();
+	ApplyCrime(Report, Where);
+	if (Resolution.bAssault)
+	{
+		FDACrimeReport Assault = Report;
+		Assault.Kind = EDACrimeKind::Assault;
+		ApplyCrime(Assault, Where);
+	}
+	if (Outcome.Result == EDAEscapeResult::Escaped)
+	{
+		FDASentenceNews News;
+		News.Sentence = Outcome.Sentence;
+		News.Player = Player;
+		News.Law = Here;
+		News.Location = Where;
+		OnEscapedNative.Broadcast(News);
+	}
+	AnnounceNewArcHooks(Key, HooksBefore);
+	RefreshHindrance(*Player, Key);
+	return Outcome.Result;
+}
+
+int64 UDAInfamySubsystem::PlaceWager(ADAPlayerState* Player, int64 Coins)
+{
+	using namespace DAInfamySubsystemPrison;
+	const FDAGamblingRules& Table = Rules.Justice.Gambling;
+	if (!Player || !Player->HasAuthority() || !IsServerWorld() || !CoinBank || Coins <= 0 || Coins > Table.MaxWager)
+	{
+		return -1;
+	}
+	const FDAPlayerKey Key = FDAPlayerKey::FromPlayerState(Player);
+	const FDASentence* Serving = Ledger.FindSentence(Key);
+	const FDASentenceActivity* Activity = Serving ? Rules.Justice.FindActivity(Serving->ActivityId) : nullptr;
+	if (!Serving || !Serving->IsLockedUp() || !Activity || Activity->Kind != EDASentenceActivityKind::Gambling)
+	{
+		return -1;
+	}
+	if (LawLocationProvider)
+	{
+		const FDALawContext Here = GetLawAtPlayer(Player);
+		if (!Here.bInTown || Here.Jurisdiction != Serving->Land)
+		{
+			return -1;
+		}
+	}
+	FDAWagerContext Context;
+	Ledger.FillWagerContext(Key, Context);
+	Context.Stake = Coins;
+	Context.Purse = CoinBank->GetCoins(Key);
+	Context.GamblingLevel = SkillLevelOf(*Player, TEXT("Skill_Gambling"));
+	Context.PickpocketLevel = SkillLevelOf(*Player, TEXT("Skill_Pickpocketing"));
+	UDAInventoryComponent* Bags = Player->GetInventoryComponent();
+	Context.bLoadedDice = Bags && Bags->CountItem(LoadedDiceItemId) > 0;
+	Context.HealthFraction = HealthFractionOf(*Player);
+
+	// The stake leaves first; only a stake that really left can win anything.
+	if (!CoinBank->TakeCoins(Key, Coins, EDABountyCoinReason::PrisonWager))
+	{
+		return -1;
+	}
+	const FDAWagerResolution Outcome = FDAPrisonLife::ResolveWager(Context, FMath::FRand(), FMath::FRand(), Table);
+	Ledger.NoteWager(Key, Outcome);
+	Teach(*Player, TEXT("Gamble"), Outcome.Odds.Challenge, Outcome.LearnWeight, Serving->Land);
+	if (Outcome.bSpotted && Bags)
+	{
+		// Caught with weighted dice: the table takes them.
+		Bags->RemoveItem(LoadedDiceItemId, 1);
+	}
+	if (Outcome.bWon && !CoinBank->GiveCoins(Key, Outcome.Payout, EDABountyCoinReason::PrisonWinnings))
+	{
+		// A full purse can't take the winnings: give the stake back so nothing is lost by it.
+		CoinBank->GiveCoins(Key, Coins, EDABountyCoinReason::PrisonWinnings);
+		return Coins;
+	}
+	UE_LOG(LogDAGameplay, Verbose, TEXT("Justice: %s staked %lld at %.0f%% and %s"), *Key.ToString(), Coins, Outcome.Odds.WinChance * 100.f,
+		Outcome.bSpotted ? TEXT("was caught cheating") : (Outcome.bWon ? TEXT("won") : TEXT("lost")));
+	return Outcome.Payout;
+}
+
 TArray<EDAJusticeArcHook> UDAInfamySubsystem::GetArcHooksOf(const FDAPlayerKey& Player) const
 {
 	const FDACriminalHistory* History = Ledger.FindHistory(Player);
@@ -1193,11 +1429,33 @@ void UDAInfamySubsystem::ServeSentences(const TArray<TPair<ADAPlayerState*, FDAP
 			const FDALawContext Here = GetLawAtPlayer(Entry.Key);
 			bInPlace = Here.bInTown && Here.Jurisdiction == Sentence->Land;
 		}
+		// How much this stretch of work is worth, and a lesson in its skill now and then.
+		float Output = 1.f;
+		const FDASentenceActivity* Activity = Sentence->IsLockedUp() ? Rules.Justice.FindActivity(Sentence->ActivityId) : nullptr;
+		if (Activity && bInPlace)
+		{
+			FDALabourContext Labour;
+			Labour.SkillLevel = DAInfamySubsystemPrison::SkillLevelOf(*Entry.Key, Activity->SkillId);
+			Labour.SecondsAtIt = Sentence->SecondsAtActivity;
+			Labour.HealthFraction = DAInfamySubsystemPrison::HealthFractionOf(*Entry.Key);
+			Labour.GuardAlertness = Sentence->GuardAlertness;
+			const FDACriminalHistory* Known = Ledger.FindHistory(Entry.Value);
+			Labour.UnderworldStanding = (Known ? Known->UnderworldStanding : 0.f) + Sentence->UnderworldEarned;
+			Labour.bHonestWork = Activity->ExtraSecondsPerSecond > 0.f;
+			Output = FDAPrisonLife::LabourOutput(Labour, Rules.Justice.Labour);
+			float& SinceLesson = LabourSinceLesson.FindOrAdd(Entry.Value);
+			SinceLesson += Delta;
+			if (!Activity->SkillId.IsNone() && SinceLesson >= Rules.Justice.Labour.SecondsPerLesson)
+			{
+				SinceLesson = 0.f;
+				DAInfamySubsystemPrison::Teach(*Entry.Key, Activity->Id.ToString(), -1.f, FMath::Clamp(Output, 0.1f, 1.f), Sentence->Land);
+			}
+		}
 		const EDAInfamyTier Before = Ledger.GetTier(Entry.Value, Rules);
 		bool bEnded = false;
 		FDASentence Served;
 		const TArray<EDAJusticeArcHook> HooksBefore = GetArcHooksOf(Entry.Value);
-		const float Cleared = Ledger.ServeSentence(Entry.Value, Delta, bInPlace, Rules, &bEnded, &Served);
+		const float Cleared = Ledger.ServeSentence(Entry.Value, Delta, bInPlace, Rules, &bEnded, &Served, Output);
 		if (bEnded)
 		{
 			UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s finished their %s sentence"), *Entry.Value.ToString(), *UEnum::GetValueAsString(Served.Kind));

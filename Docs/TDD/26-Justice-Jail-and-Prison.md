@@ -237,6 +237,41 @@ saves).
 vengeance), theft from NPC stalls and farms once they are actors, NPC killings as murder, guards reacting in town, a
 UI for the steal action and the sentence activities.
 
+## Third slice: life inside as contests, not flat chances
+
+Every prison activity is a contest of skills and conditions run through smooth curves, like pickpocketing. The rules
+are pure (`FDAPrisonLife`, `Source/DAGameplay/Public/Infamy/DAPrisonLife.h`); every weight sits in the justice rules
+(`Escape`, `Gambling`, `Labour`) so it can be tuned without code.
+
+- **Escapes, four ways out** (`UDAInfamyComponent::RequestEscape(Method)`; the client sends only the method):
+  - **Pick the locks:** Lockpicking, quick fingers (Pickpocketing), a bone pick helps.
+  - **Over the wall:** Acrobatics, a little strength (Brawling); darkness and weather matter most.
+  - **Lift the keys:** Pickpocketing, patter (Haggling); a crowd of prisoners matters most.
+  - **Fight your way out:** Brawling, Daggers, a shiv helps; caught at it is assault as well as a failed escape.
+  - Against: the walls (jail 2, prison 4 points), the way's own difficulty, guards nearby (NPC soldiers through the
+    simulation's scene provider), the guards' alertness after recent tries (fades with online time), infamy tier and
+    a record of breaks. For: time served (knowing the routine), underworld standing (friends inside), other prisoners
+    about, darkness, moon and weather. Injury and a heavy load count against.
+  - Three outcomes on one margin: out, backed off unseen (the guards a little warier) or caught. Caught adds time,
+    smoothly more for a botch than a near miss, and more again with contraband on you. Out earns more standing the
+    longer the odds. Every try trains the way's main skill, with the challenge set by how hard it was. A 10-second
+    spam guard is the only hard limit.
+- **Gambling** (new **Gambling** skill): skill, sleight of hand (Pickpocketing), loaded dice, underworld standing,
+  nerve (stake against purse), health and a winning streak against the table's sharpness (jail drunks, prison card
+  sharps). The win curve's ceiling is held below even money whatever the settings say, so the tables are always a
+  coin sink. Loaded dice can be spotted (sleight and standing against the table and the streak): the stake is lost,
+  face is lost (standing from this stretch first, then the name) and the dice are taken.
+- **Labour and business inside:** each activity names the skill it uses and trains (chores: Cooking; quarry: Mining;
+  workshop: Woodworking; dice and cards: Gambling; yard fights: Brawling; smuggling: Pickpocketing; contacts:
+  Haggling). Its listed rates are an average hand's; output runs from 0.6 (novice) to 1.6 (master), sinks toward half
+  over unbroken hours at one activity (a change of work is a rest), drops when hurt, and the guards credit a
+  troublemaker's honest work less. Underworld business goes further with a name. A lesson every minute at it.
+- **Prison workshop:** shivs, loaded dice and the new bone pick need the prison workbench, and only someone serving
+  time can make them there. The prison workbench also serves ordinary workbench recipes.
+- **Steal key:** G picks the pocket of whoever is in front of you (rebindable in Settings).
+- `DAInfamy` section version 5 keeps the guards' alertness, time at the current activity, the streak and escape
+  counts; version 4 saves still load.
+
 ## Open design questions
 
 1. **Prison sites.** Where are the prisons, one per faction or shared? Until they exist, prison counts in a town of

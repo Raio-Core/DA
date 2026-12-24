@@ -10,4 +10,5 @@ namespace DACraftingTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Station_Tannery, "Station.Tannery", "Turning hides into leather");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Station_Hearth, "Station.Hearth", "Cooking: a campfire or a kitchen hearth");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Station_Alchemy, "Station.Alchemy", "Poultices, salves and draughts");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Station_Workbench_Prison, "Station.Workbench.Prison", "The prison workshop: shivs, loaded dice; only prisoners may use its own recipes");
 }

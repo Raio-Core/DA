@@ -52,6 +52,17 @@ bool FDACraftingStationRulesTest::RunTest(const FString& Parameters)
 
 	UDARecipeDefinition* Hand = NewObject<UDARecipeDefinition>(GetTransientPackage(), TEXT("Recipe_SaltMeat"), RF_Transient);
 	TestTrue(TEXT("No body, hand recipe: allowed"), FDACraftingRules::CanCraftHere(nullptr, *Hand));
+	TestFalse(TEXT("Salting is no prison recipe"), FDACraftingRules::IsPrisonRecipe(*Hand));
+
+	// The prison workshop: its own recipes need it, and it serves ordinary workbench recipes too.
+	for (const TCHAR* PrisonRecipe : {TEXT("Recipe_PrisonShiv"), TEXT("Recipe_LoadedDice"), TEXT("Recipe_BonePick")})
+	{
+		UDARecipeDefinition* Contraband = NewObject<UDARecipeDefinition>(GetTransientPackage(), PrisonRecipe, RF_Transient);
+		TestTrue(*FString::Printf(TEXT("%s needs the prison workshop"), PrisonRecipe), FDACraftingRules::IsPrisonRecipe(*Contraband));
+	}
+	TestTrue(TEXT("The prison workshop serves workbench recipes"), FDACraftingRules::StationServes(Station_Workbench_Prison, Station_Workbench));
+	TestFalse(TEXT("An ordinary workbench can't make contraband"), FDACraftingRules::StationServes(Station_Workbench, Station_Workbench_Prison));
+	TestFalse(TEXT("Ordinary station recipes are open to anyone"), FDACraftingRules::IsPrisonRecipe(*Recipe));
 	return true;
 }
 

@@ -23,6 +23,7 @@ namespace DAItemTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Tool, "Item.Tool", "Parent of tool kinds");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Tool_Woodcutting, "Item.Tool.Woodcutting", "Fells trees");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Tool_Mining, "Item.Tool.Mining", "Breaks rock and ore");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Item_Contraband, "Item.Contraband", "Made or smuggled in prison; guards take it if they find it");
 
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_Type, "Damage.Type", "Parent of damage types");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(Damage_Type_Slash, "Damage.Type.Slash", "Edged weapons");

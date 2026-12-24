@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Infamy/DAPrisonLife.h"
 #include "DAJusticeTypes.generated.h"
 
 /**
@@ -23,7 +24,12 @@ enum class EDACrimeKind : uint8
 	Assault UMETA(DisplayName = "Assault"),
 	/** Killing someone the law protects (every player kill that earns infamy). */
 	Murder UMETA(DisplayName = "Murder"),
+	/** Breaking out of jail or prison, or being caught trying. */
+	Escape UMETA(DisplayName = "Escape"),
 };
+
+/** The last crime kind, for loops and save checks. */
+constexpr EDACrimeKind DALastCrimeKind = EDACrimeKind::Escape;
 
 /** What kind of thing a prisoner can spend their time on. UI, quests and the underworld read it; the rules read the numbers. */
 UENUM(BlueprintType)
@@ -112,7 +118,30 @@ struct DAGAMEPLAY_API FDASentenceActivity
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Justice", meta = (ClampMin = "0.0", UIMin = "0.0"))
 	float UnderworldPerHour = 0.f;
 
+	/**
+	 * The skill that makes someone better at this (and that it trains). The listed rates are an average hand's; a
+	 * master does more and a novice less (FDAPrisonLabourRules). None = everyone the same, and it teaches nothing.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Activity")
+	FName SkillId;
+
 	bool IsAllowedIn(bool bPrison) const { return bPrison ? bAllowedInPrison : bAllowedInJail; }
+};
+
+/** How an escape attempt went. */
+UENUM(BlueprintType)
+enum class EDAEscapeResult : uint8
+{
+	/** Out: the sentence is over without clearing anything, and the break is a crime of its own. */
+	Escaped,
+	/** Caught: more time, and the attempt is a crime of its own. */
+	Caught,
+	/** Backed off before anyone saw: nothing gained, the guards a little warier. */
+	Aborted,
+	/** Not locked up (no sentence, or a hindered one), or not inside the walls. */
+	NotServing,
+	/** Asked again within seconds (spam guard), or a way out that isn't set up. */
+	TooSoon,
 };
 
 /** The answer to a request to start or stop a sentence activity. */
@@ -210,6 +239,20 @@ struct DAGAMEPLAY_API FDAJusticeRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Arcs", meta = (ClampMin = "1", UIMin = "1"))
 	int32 BountyHunterMurders = 2;
 
+	// ---- Life inside: contests and curves, not flat chances (see DAPrisonLife.h) ----
+
+	/** Breaking out: by locks, wall, keys or force, against walls, guards and the prisoner's record. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Escape")
+	FDAEscapeRules Escape;
+
+	/** The tables: skill, sleight, loaded dice and nerve against the table. Always a coin sink. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gambling")
+	FDAGamblingRules Gambling;
+
+	/** What an hour at an activity is worth: skill, fatigue, health, the guards' view, contacts. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Activities")
+	FDAPrisonLabourRules Labour;
+
 	/** Most of a sentence that activities can take off, 0..1. 0.5 = at least half is always served in full. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Activities", meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
 	float MaxActivityReductionShare = 0.5f;
@@ -250,6 +293,8 @@ enum class EDAJusticeArcHook : uint8
 	BountyHunterInterest UMETA(DisplayName = "Bounty hunter interest"),
 	/** Has served prison time: an ex-prisoner's welcome (contacts on the outside, suspicion everywhere). */
 	ExPrisoner UMETA(DisplayName = "Ex-prisoner"),
+	/** Broke out: hunted, and a legend among those still inside. */
+	EscapedPrisoner UMETA(DisplayName = "Escaped prisoner"),
 };
 
 /**
@@ -269,8 +314,15 @@ struct DAGAMEPLAY_API FDACriminalHistory
 	float SecondsServed = 0.f;
 	/** Standing with the underworld: contacts and favours made inside. Only grows for now. */
 	float UnderworldStanding = 0.f;
+	/** Jail and prison breaks that worked, and that were caught. */
+	int32 Escapes = 0;
+	int32 FailedEscapes = 0;
 
-	bool IsEmpty() const { return CrimesKnown.Num() == 0 && SentencesServed.Num() == 0 && JailTerms == 0 && PrisonTerms == 0 && UnderworldStanding <= 0.f; }
+	bool IsEmpty() const
+	{
+		return CrimesKnown.Num() == 0 && SentencesServed.Num() == 0 && JailTerms == 0 && PrisonTerms == 0 && UnderworldStanding <= 0.f
+			&& Escapes == 0 && FailedEscapes == 0;
+	}
 
 	int32 CountKnown(EDACrimeKind Kind) const;
 	int32 CountServed(EDACrimeKind Kind) const;

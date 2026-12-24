@@ -22,6 +22,8 @@ enum class EDAUIHotkey : uint8
 	Build,
 	/** Puts away the hint on the HUD. */
 	DismissHint,
+	/** Try to pick the pocket of the person in front of you (the server judges it). */
+	Steal,
 	Count UMETA(Hidden),
 };
 

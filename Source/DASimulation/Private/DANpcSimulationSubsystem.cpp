@@ -14,6 +14,7 @@
 #include "Engine/Engine.h"
 #include "Engine/StreamableManager.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "GameFramework/PlayerState.h"
@@ -141,6 +142,7 @@ void UDANpcSimulationSubsystem::Deinitialize()
 		if (UDAInfamySubsystem* Infamy = UDAInfamySubsystem::Get(this))
 		{
 			Infamy->SetCrimeWitnessProviders(nullptr, nullptr);
+			Infamy->SetPrisonSceneProvider(nullptr);
 			Infamy->OnSentenceStartedNative.Remove(SentenceStartedHandle);
 		}
 	}
@@ -1303,6 +1305,47 @@ void UDANpcSimulationSubsystem::InstallCrimeWitnesses()
 	}
 	// Player kills become facts NPCs can see and gossip about; infamy waits until enough of the region believes one.
 	TWeakObjectPtr<UDANpcSimulationSubsystem> WeakThis(this);
+	// Prison breaks see the same sky, weather and watch as a pickpocket does.
+	Infamy->SetPrisonSceneProvider([WeakThis](const APlayerState* Prisoner)
+	{
+		FDAPrisonScene Scene;
+		UDANpcSimulationSubsystem* Self = WeakThis.Get();
+		const APawn* Pawn = Prisoner ? Prisoner->GetPawn() : nullptr;
+		UWorld* World = Self ? Self->GetWorld() : nullptr;
+		if (!Pawn || !World)
+		{
+			return Scene;
+		}
+		const FDAPickpocketRules& Rules = Self->JusticeRules.Pickpocket;
+		const FVector Where = Pawn->GetActorLocation();
+		const UDAInfamySubsystem* Law = UDAInfamySubsystem::Get(Self);
+		const FDALawContext Here = Law ? Law->GetLawAt(Where) : FDALawContext();
+		if (const UDAWorldEnvironmentSubsystem* EnvironmentSubsystem = UDAWorldEnvironmentSubsystem::Get(Self))
+		{
+			if (ADAWorldEnvironment* Environment = EnvironmentSubsystem->GetEnvironment())
+			{
+				const FDASkyState Sky = Environment->GetSkyState();
+				Scene.Light = FDAPickpocket::SceneLight(Sky.Daylight, Sky.MoonIllumination, Sky.MoonElevationDegrees, Here.bInTown, Rules);
+				FDAWeatherReport Weather;
+				if (!Here.Region.IsNone() && Environment->GetWeather(Here.Region, Weather))
+				{
+					Scene.WeatherCover = FDAPickpocket::WeatherCover(Weather.State, Weather.NextState, Weather.TransitionAlpha, Rules);
+				}
+			}
+		}
+		// Watchful villagers near (soldiers on the watch) are the guards.
+		const double RadiusSq = FMath::Square(static_cast<double>(Rules.CrowdRadius));
+		for (TActorIterator<ADASimulationNpc> It(World); It; ++It)
+		{
+			const ADASimulationNpc* Villager = *It;
+			const UDANpcArchetype* Kind = Villager && !Villager->IsDead() ? Villager->GetArchetype() : nullptr;
+			if (Kind && Kind->Vigilance >= Rules.WatcherVigilance && FVector::DistSquared(Villager->GetActorLocation(), Where) <= RadiusSq)
+			{
+				++Scene.Guards;
+			}
+		}
+		return Scene;
+	});
 	Infamy->SetCrimeWitnessProviders(
 		[WeakThis](const FDACrimeWitnessRequest& Request)
 		{
