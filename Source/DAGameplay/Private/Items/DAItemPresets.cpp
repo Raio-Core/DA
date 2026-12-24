@@ -112,6 +112,10 @@ namespace DAItemPresetsPrivate
 			{TEXT("Item_WarBow"), TEXT("Yew Warbow"), TEXT("Heavy draw bow firing ballistic arrows across the valley."), 1, 2.2f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Bow},
 			{TEXT("Item_SteelSword"), TEXT("Tempered Bastard Sword"), TEXT("Tier II forged blade balanced for sustained duels."), 1, 3.8f, {Item_Gear_Weapon}, DAEquipmentTags::Equip_Slot_MainHand, true, EDAWeaponKind::Sword},
 			{TEXT("Item_SteelPlate"), TEXT("Tempered Plate Harness"), TEXT("Tier II articulated plate that turns blades and arrows alike."), 1, 20.f, {Item_Gear_Armour}, DAEquipmentTags::Equip_Slot_Chest, false, EDAWeaponKind::Unarmed, EDAArmourClass::Plate},
+
+			// ---- Information (survey maps; contents kept by UDAInformationSubsystem, not in the stack) ----
+			{TEXT("Item_SurveySheet"), TEXT("Blank Survey Sheet"), TEXT("Scraped leather, ruled and inked at the edges. Take it to a cairn or watchtower to map the land around."), 10, 0.1f, {Item_Material}},
+			{TEXT("Item_SurveyMap"), TEXT("Survey Map"), TEXT("Veins, fords and worse, as they were the day it was drawn. The older it gets, the less it can be trusted."), 1, 0.1f, {}},
 		};
 		return Specs;
 	}
@@ -145,6 +149,7 @@ namespace DAItemPresetsPrivate
 			{TEXT("Recipe_WarBow"), TEXT("Tiller Yew Warbow"), {{TEXT("Item_Plank"), 3}, {TEXT("Item_Sinew"), 3}}, {{TEXT("Item_WarBow"), 1}}, 18.f},
 			{TEXT("Recipe_SteelSword"), TEXT("Forge Tempered Bastard Sword"), {{TEXT("Item_IronIngot"), 6}, {TEXT("Item_Leather"), 2}}, {{TEXT("Item_SteelSword"), 1}}, 28.f},
 			{TEXT("Recipe_SteelPlate"), TEXT("Forge Tempered Plate Harness"), {{TEXT("Item_IronIngot"), 14}, {TEXT("Item_Leather"), 3}}, {{TEXT("Item_SteelPlate"), 1}}, 55.f},
+			{TEXT("Recipe_SurveySheet"), TEXT("Rule Survey Sheets"), {{TEXT("Item_Leather"), 1}, {TEXT("Item_Herbs"), 1}}, {{TEXT("Item_SurveySheet"), 2}}, 6.f},
 		};
 		return Specs;
 	}

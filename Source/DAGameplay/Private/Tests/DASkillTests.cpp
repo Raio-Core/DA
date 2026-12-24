@@ -549,7 +549,7 @@ bool FDASkillPresetTest::RunTest(const FString& Parameters)
 		TestTrue(FString::Printf(TEXT("%s is valid: %s"), *Spec.SkillId.ToString(), *FDASkillLogic::Validate(Spec)), FDASkillLogic::Validate(Spec).IsEmpty());
 		TestTrue(FString::Printf(TEXT("%s added once"), *Spec.SkillId.ToString()), !Catalog.Contains(Spec.SkillId) && Catalog.Add(Spec));
 	}
-	TestEqual(TEXT("Seventeen preset skills"), Catalog.Num(), 17);
+	TestEqual(TEXT("Eighteen preset skills"), Catalog.Num(), 18);
 
 	// Every weapon kind is trained by exactly one skill.
 	const TCHAR* Kinds[] = {TEXT("Unarmed"), TEXT("Dagger"), TEXT("Sword"), TEXT("Axe"), TEXT("Spear"), TEXT("Bow"), TEXT("Staff")};

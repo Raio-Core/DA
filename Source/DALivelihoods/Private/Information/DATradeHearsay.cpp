@@ -161,9 +161,9 @@ FDAMarketSnapshot FDAMarketSnapshot::Take(const FDARegionalMarket& Market, doubl
 	{
 		return Snapshot;
 	}
-	const int32 Take = FMath::Min(MaxItems, Num);
+	const int32 Count = FMath::Min(MaxItems, Num);
 	const int64 Start = (static_cast<int64>(FMath::Max(0, Rotation)) * MaxItems) % Num;
-	for (int32 Index = 0; Index < Take; ++Index)
+	for (int32 Index = 0; Index < Count; ++Index)
 	{
 		Snapshot.Notes.Add(Priced[static_cast<int32>((Start + Index) % Num)]);
 	}
@@ -410,7 +410,7 @@ FDAHearsayAdvanceStats FDATradeHearsayNetwork::Advance(double NowHours, const FD
 			if (InTransit[Index].ArrivesAtHours <= NowHours + TimeEpsilon)
 			{
 				Due.Add(InTransit[Index]);
-				InTransit.RemoveAtSwap(Index, 1, EAllowShrinking::No);
+				InTransit.RemoveAtSwap(Index);
 			}
 		}
 		if (Due.IsEmpty())

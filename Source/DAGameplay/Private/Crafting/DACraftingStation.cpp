@@ -83,7 +83,7 @@ FGameplayTag FDACraftingRules::GetPresetStation(FName RecipeId)
 		{TEXT("Recipe_TanHide"), 1}, {TEXT("Recipe_TanBlightedHide"), 1},
 		{TEXT("Recipe_SawPlanks"), 2}, {TEXT("Recipe_FletchArrows"), 2}, {TEXT("Recipe_Spear"), 2}, {TEXT("Recipe_Bow"), 2},
 		{TEXT("Recipe_WarBow"), 2}, {TEXT("Recipe_WoodShield"), 2},
-		{TEXT("Recipe_Staff"), 2}, {TEXT("Recipe_LeatherJerkin"), 2},
+		{TEXT("Recipe_Staff"), 2}, {TEXT("Recipe_LeatherJerkin"), 2}, {TEXT("Recipe_SurveySheet"), 2},
 		{TEXT("Recipe_SmeltIron"), 3}, {TEXT("Recipe_Dagger"), 3}, {TEXT("Recipe_Sword"), 3}, {TEXT("Recipe_Axe"), 3},
 		{TEXT("Recipe_Pickaxe"), 3}, {TEXT("Recipe_MailShirt"), 3}, {TEXT("Recipe_PlateCuirass"), 3},
 		{TEXT("Recipe_IronShield"), 3}, {TEXT("Recipe_Greataxe"), 3}, {TEXT("Recipe_SteelSword"), 3}, {TEXT("Recipe_SteelPlate"), 3},
