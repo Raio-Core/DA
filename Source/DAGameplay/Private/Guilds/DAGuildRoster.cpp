@@ -357,10 +357,14 @@ EDAGuildResult FDAGuildRoster::Leave(const FDAPlayerKey& Player, int64 Now, cons
 		{
 			return EDAGuildResult::LeaderMustTransfer;
 		}
-		// Last member out: the guild goes with them, unless a siege still needs it.
+		// Last member out: the guild goes with them, unless a siege still needs it or it still holds coin.
 		if (IsSiegeLocked && IsSiegeLocked(GuildId))
 		{
 			return EDAGuildResult::SiegeLocked;
+		}
+		if (Guild->Treasury > 0)
+		{
+			return EDAGuildResult::TreasuryNotEmpty;
 		}
 		RemoveGuild(GuildId, Now, Rules);
 		if (OutDisbanded)
@@ -486,6 +490,12 @@ EDAGuildResult FDAGuildRoster::Disband(const FDAPlayerKey& Leader, int64 Now, co
 	{
 		return EDAGuildResult::SiegeLocked;
 	}
+	// Coin is the economy's most important balance: it leaves a treasury only through a withdrawal into a wallet,
+	// never by disappearing with the guild.
+	if (Guild->Treasury > 0)
+	{
+		return EDAGuildResult::TreasuryNotEmpty;
+	}
 	RemoveGuild(GuildId, Now, Rules);
 	if (OutDisbanded)
 	{
@@ -594,6 +604,7 @@ void FDAGuildRoster::RemoveGuild(const FDAGuildId& Id, int64 Now, const FDAGuild
 		RemoveMember(*Guild, Member.Player, Now, Rules);
 	}
 	Invites.RemoveAll([&Id](const FDAGuildInvite& I) { return I.Guild == Id; });
-	// The treasury goes with the guild (a coin sink). Leaders should withdraw first; logged by the subsystem.
+	// Leave and Disband refuse while the treasury holds coin, so a removed guild is always empty.
+	ensureMsgf(Guild->Treasury == 0, TEXT("Guild %lld removed with %lld coin in its treasury"), Id.Value, Guild->Treasury);
 	Guilds.Remove(Id);
 }

@@ -6,6 +6,7 @@
 #include "Blueprint/UserWidget.h"
 #include "Chat/DAChatCommands.h"
 #include "Chat/DAChatTypes.h"
+#include "Guilds/DAGuildComponent.h"
 #include "Types/SlateEnums.h"
 #include "DAUIChatBox.generated.h"
 
@@ -108,6 +109,10 @@ private:
 	UFUNCTION()
 	void HandleResult(EDAChatChannel Channel, EDAChatResult Result);
 
+	/** A refused guild action (rank too low, treasury not empty...) as a line in chat, so the player knows why. */
+	UFUNCTION()
+	void HandleGuildResult(EDAGuildAction Action, EDAGuildResult Result);
+
 	UDAChatComponent* FindChat() const;
 	void BindChat(UDAChatComponent* Chat);
 	void UnbindChat();
@@ -136,6 +141,7 @@ private:
 	TArray<TObjectPtr<UDAUISlotButton>> TabButtons;
 
 	TWeakObjectPtr<UDAChatComponent> BoundChat;
+	TWeakObjectPtr<UDAGuildComponent> BoundGuild;
 	EDAChatTab CurrentTab = EDAChatTab::All;
 	EDAChatChannel DefaultChannel = EDAChatChannel::Nearby;
 	FString DefaultTarget;
