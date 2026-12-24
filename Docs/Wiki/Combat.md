@@ -505,7 +505,7 @@ sequenceDiagram
     C->>C: Predict activation: ResolveWeapon, skill stamina multiplier, CommitAbility (cost), montage
     C->>S: GAS replicates activation (prediction key)
     S->>S: Same ResolveWeapon and cost from server's own catalog and gear
-    S->>S: CommitAbility (fails cleanly if stamina too low; GAS rolls the client back)
+    S->>S: CommitAbility (fails cleanly if stamina too low, GAS rolls the client back)
     S->>S: WaitDelay(HitDelay) then sphere sweep
     S->>T: FDACombatHits::ServerApply per actor hit
     T-->>S: Outcome (Hit, Blocked, Parried...)

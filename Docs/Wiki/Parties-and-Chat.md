@@ -231,12 +231,12 @@ Display format (`FormatChatLine`): `[Nearby] Ada: hello`, `[Region] ...`, `[Guil
 
 ```mermaid
 sequenceDiagram
-    participant Box as UDAUIChatBox (client)
+    participant ChatBox as UDAUIChatBox (client)
     participant Comp as UDAChatComponent
     participant Sub as UDAChatSubsystem (server)
     participant Router as FDAChatRouter
-    Box->>Box: DAChatCommands::ParseLine
-    Box->>Comp: RequestSend(Channel, Text, WhisperTarget)
+    ChatBox->>ChatBox: DAChatCommands::ParseLine
+    ChatBox->>Comp: RequestSend(Channel, Text, WhisperTarget)
     Comp->>Sub: ServerSendChat (Reliable) -> HandleSend
     Sub->>Sub: GatherOnline: one FDAChatParticipant per player (key, name, body, region, guild, party)
     Sub->>Router: Route(sender, channel, text, target, online, steady now, UTC now)

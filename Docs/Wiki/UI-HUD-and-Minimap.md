@@ -431,7 +431,7 @@ sequenceDiagram
     W->>W: DAUIMarketLogic checks the draft (advisory)
     W->>C: RequestPlaceOrder(item ID, side, price, qty)
     C->>S: Server RPC (rate limited, owner only)
-    S->>S: checks region, wallet, inventory, rules; moves items and coin
+    S->>S: checks region, wallet, inventory, rules, moves items and coin
     S-->>C: replicated state / result
     C-->>W: change event
     W->>P: rows rebuilt, result shown

@@ -43,25 +43,25 @@
 
 ```mermaid
 flowchart TD
-    GT[Game Thread Frame] --> PreTick[Pre-Tick\n~0.1ms]
-    PreTick --> Input[Input Processing\n~0.2ms]
-    Input --> Char[Character Tick\n~1.5ms]
-    Char --> Move[Movement Component\n~0.8ms]
-    Char --> Anim[Animation Update\n~1.0ms]
-    Char --> ASC[Ability System\n~0.5ms]
-    Char --> ST[StateTree Tick\n~0.5ms]
-    Char --> Cam[Camera Update\n~0.2ms]
-    Char --> Net[Network Replication\n~0.5ms]
-    Char --> AI[AI Controllers\n~1.0ms]
-    AI --> Nav[Navigation\n~0.5ms]
-    AI --> BT[Behavior/StateTree\n~0.5ms]
-    AI --> Per[Perception\n~0.3ms]
-    Char --> World[World Tick\n~1.0ms]
-    World --> Phys[Physics Scene\n~0.8ms]
-    World --> Part[Particles/Niagara\n~0.5ms]
-    World --> Audio[Audio\n~0.3ms]
-    World --> GC[Garbage Collection\n~0.5ms]
-    World --> Post[Post-Tick\n~0.2ms]
+    GT[Game Thread Frame] --> PreTick[Pre-Tick<br/>~0.1ms]
+    PreTick --> Input[Input Processing<br/>~0.2ms]
+    Input --> Char[Character Tick<br/>~1.5ms]
+    Char --> Move[Movement Component<br/>~0.8ms]
+    Char --> Anim[Animation Update<br/>~1.0ms]
+    Char --> ASC[Ability System<br/>~0.5ms]
+    Char --> ST[StateTree Tick<br/>~0.5ms]
+    Char --> Cam[Camera Update<br/>~0.2ms]
+    Char --> Net[Network Replication<br/>~0.5ms]
+    Char --> AI[AI Controllers<br/>~1.0ms]
+    AI --> Nav[Navigation<br/>~0.5ms]
+    AI --> BT[Behavior/StateTree<br/>~0.5ms]
+    AI --> Per[Perception<br/>~0.3ms]
+    Char --> World[World Tick<br/>~1.0ms]
+    World --> Phys[Physics Scene<br/>~0.8ms]
+    World --> Part[Particles/Niagara<br/>~0.5ms]
+    World --> Audio[Audio<br/>~0.3ms]
+    World --> GC[Garbage Collection<br/>~0.5ms]
+    World --> Post[Post-Tick<br/>~0.2ms]
 ```
 
 ### Optimization Strategies
@@ -261,12 +261,12 @@ r.Streaming.UseFixedPoolSize=1
 
 ```mermaid
 flowchart LR
-    Pixel[Pixel Shader] --> Base[Base Pass\n~4ms]
-    Pixel --> Light[Lighting\n~3ms]
-    Pixel --> Shadow[Shadows\n~2ms]
-    Pixel --> Post[Post Process\n~1.5ms]
-    Pixel --> VFX[VFX\n~1ms]
-    Pixel --> UI[UI\n~0.5ms]
+    Pixel[Pixel Shader] --> Base[Base Pass<br/>~4ms]
+    Pixel --> Light[Lighting<br/>~3ms]
+    Pixel --> Shadow[Shadows<br/>~2ms]
+    Pixel --> Post[Post Process<br/>~1.5ms]
+    Pixel --> VFX[VFX<br/>~1ms]
+    Pixel --> UI[UI<br/>~0.5ms]
     
     Base --> Opt[Optimizations]
     Light --> Opt
