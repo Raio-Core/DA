@@ -4281,7 +4281,7 @@ Formal, archaic, late-imperial coinages of the walled city's remnant, keepers of
 250. **Riveted Brigand Coat** — Painted with the owner's mark, that his body may be known after battle.
 251. **Boiled-Leather Mail Shirt** — Made to turn a glancing blow; a direct thrust will still find its mark.
 252. **Boiled-Leather Padded Coat** — Stitched in close rows, the padding deadens the force of a strike.
-253. **Boiled-Leather Leather Jerkin** — The iron boss is dented from blows it has already stopped.
+253. **Boiled-Leather Jerkin** — The iron boss is dented from blows it has already stopped.
 254. **Boiled-Leather Helm** — Repaired more than once, each patch a story the wearer may or may not tell.
 255. **Boiled-Leather Shield** — Worn over a woollen tunic, lest the rings chafe the skin raw.
 256. **Boiled-Leather Vambrace** — Fitted by a smith who measured the man twice before cutting once.
@@ -4309,7 +4309,7 @@ Formal, archaic, late-imperial coinages of the walled city's remnant, keepers of
 278. **Ox-Hide Coif** — Light enough to march in, strong enough to stand in the line.
 279. **Ox-Hide Cuirass** — The straps are new; the plates are older than the man who wears them.
 280. **Ox-Hide Brigand Coat** — Painted with the owner's mark, that his body may be known after battle.
-281. **Ring-Mail Mail Shirt** — Made to turn a glancing blow; a direct thrust will still find its mark.
+281. **Ring-Mail Shirt** — Made to turn a glancing blow; a direct thrust will still find its mark.
 282. **Ring-Mail Padded Coat** — Stitched in close rows, the padding deadens the force of a strike.
 283. **Ring-Mail Leather Jerkin** — The iron boss is dented from blows it has already stopped.
 284. **Ring-Mail Helm** — Repaired more than once, each patch a story the wearer may or may not tell.
@@ -5809,7 +5809,7 @@ Once a year, by the Hearthcrown's charter, the fair comes to the market town, an
 
 ## 175. The Bridge Tolls of the River
 
-The river is the Broken Hundreds's great road and its great obstacle, for everything that travels travels toward it, and everything that crosses pays. The stone bridge at the market town was built by a bishop's grandfather and has been collecting tolls ever since: a penny for a cart, a farthing for a packhorse, nothing for a man on foot who carries his goods on his back, which is why the poor of the Broken Hundreds have strong backs. The bridge-wardens maintain the arches and clear the winter ice, and in flood years they close the bridge and take the ferry fees themselves, a perquisite they defend with enthusiasm. Up-country, the crossings are fords and rope ferries and one famous bridge of boats, rebuilt each spring and swept away, with great regularity and some loss of life, each autumn.
+The river is the Broken Hundreds's great road and its great obstacle, for everything that travels toward it, and everything that crosses pays. The stone bridge at the market town was built by a bishop's grandfather and has been collecting tolls ever since: a penny for a cart, a farthing for a packhorse, nothing for a man on foot who carries his goods on his back, which is why the poor of the Broken Hundreds have strong backs. The bridge-wardens maintain the arches and clear the winter ice, and in flood years they close the bridge and take the ferry fees themselves, a perquisite they defend with enthusiasm. Up-country, the crossings are fords and rope ferries and one famous bridge of boats, rebuilt each spring and swept away, with great regularity and some loss of life, each autumn.
 
 ## 176. The Baptism and the Naming
 
