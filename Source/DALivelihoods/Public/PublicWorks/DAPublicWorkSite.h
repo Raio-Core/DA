@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "PublicWorks/DAPublicWorksSabotage.h"
 #include "PublicWorks/DAPublicWorksTypes.h"
 #include "DAPublicWorkSite.generated.h"
 
@@ -60,6 +61,18 @@ public:
 	/** Optional shared tuning. When set, everything but WorkId, DisplayName, RegionId and TerritoryId comes from it. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Public Works")
 	TObjectPtr<UDAPublicWorkDefinition> DefinitionAsset;
+
+	/** Off = nobody can sabotage this work outside a siege (a quest-critical bridge, a shrine well). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Public Works|Sabotage")
+	bool bCanBeSabotaged = true;
+
+	/** What it is mostly made of; Auto = the kind's usual material. Harder materials resist smashing and weakening. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Public Works|Sabotage")
+	EDAPublicWorkMaterial Material = EDAPublicWorkMaterial::Auto;
+
+	/** Extra resistance for this site (iron-banded piers: +1; a crumbling old well: -1). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Public Works|Sabotage")
+	float SabotageHardnessOffset = 0.f;
 
 	/** Players within this many centimetres can contribute. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Public Works", meta = (ClampMin = "100.0", Units = "cm"))

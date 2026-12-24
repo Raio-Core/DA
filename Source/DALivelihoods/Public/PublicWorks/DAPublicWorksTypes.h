@@ -59,6 +59,8 @@ enum class EDAPublicWorkDamageCause : uint8
 	/** The territory it stands in fell to a siege. */
 	Siege,
 	Admin,
+	/** A player broke it on purpose outside a siege (see FDAPublicWorksSabotage). */
+	Sabotage,
 };
 
 /** What a public works request came to. Everything but Ok changed nothing. */
@@ -370,6 +372,9 @@ struct DALIVELIHOODS_API FDAPublicWorkState
 	/** Everything ever used up by finished repairs: what left the economy here. */
 	int64 LifetimeCoinSunk = 0;
 	int64 LifetimeUnitsSunk = 0;
+	/** Everything ever carried off from open rounds by thieves. */
+	int64 LifetimeCoinTaken = 0;
+	int64 LifetimeUnitsTaken = 0;
 
 	EDAPublicWorkDamageCause LastDamageCause = EDAPublicWorkDamageCause::None;
 	double LastDamageWorldHours = 0.0;
@@ -419,6 +424,13 @@ struct DALIVELIHOODS_API FDAPublicWorkView
 
 	UPROPERTY(BlueprintReadOnly, Category = "Work")
 	TArray<FString> TopGuilds;
+
+	/** Sabotage: jammed (out of action for a while) and poisoned (a fouled well). Hidden weakening never shows. */
+	UPROPERTY(BlueprintReadOnly, Category = "Work")
+	bool bJammed = false;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Work")
+	bool bPoisoned = false;
 };
 
 /** Something that happened to a work, for logs, UI and later systems (village tells, rumours). */
@@ -430,6 +442,8 @@ enum class EDAPublicWorkEventType : uint8
 	Contributed,
 	Restored,
 	Converted,
+	/** Goods or coin pledged to an open round were carried off (sabotage). Count is how many; ItemId None = coin. */
+	Plundered,
 };
 
 struct DALIVELIHOODS_API FDAPublicWorkEvent
@@ -448,7 +462,7 @@ struct DALIVELIHOODS_API FDAPublicWorkEvent
 	int64 Count = 0;
 };
 
-/** Coin and goods that entered public works, and where they are now. In == still pledged + sunk, always. */
+/** Coin and goods that entered public works, and where they are now. In == still pledged + sunk + taken, always. */
 struct DALIVELIHOODS_API FDAPublicWorksTotals
 {
 	int64 CoinIn = 0;
@@ -457,4 +471,7 @@ struct DALIVELIHOODS_API FDAPublicWorksTotals
 	int64 UnitsFromVillages = 0;
 	int64 CoinSunk = 0;
 	int64 UnitsSunk = 0;
+	/** Carried off by thieves (they left public works for a player's bags). */
+	int64 CoinTaken = 0;
+	int64 UnitsTaken = 0;
 };

@@ -189,6 +189,9 @@ void UDAPublicWorksSubsystem::RefreshSite(FName WorkId)
 	{
 		View.TopGuilds.Add(State->GuildCredits[GuildIndex].Name);
 	}
+	const FDAPublicWorkOverlay Overlay = Works.GetOverlay(WorkId);
+	View.bJammed = Overlay.bJammed;
+	View.bPoisoned = Overlay.bPoisoned;
 	Site->SetServerView(View, Works.IsCrossingOpen(WorkId, Rules));
 }
 
@@ -442,6 +445,39 @@ bool UDAPublicWorksSubsystem::ApplyDamage(FName WorkId, float Percent, EDAPublic
 	HandleEvents(Events);
 	RefreshSite(WorkId);
 	return true;
+}
+
+EDAPublicWorksResult UDAPublicWorksSubsystem::TakeFromRound(FName WorkId, FName ItemId, int64 MaxCount, int64& OutTaken)
+{
+	TArray<FDAPublicWorkEvent> Events;
+	const EDAPublicWorksResult Result = Works.TakeFromRound(WorkId, ItemId, MaxCount, NowWorldHours(), Rules, OutTaken, &Events);
+	if (Result == EDAPublicWorksResult::Ok)
+	{
+		HandleEvents(Events);
+		RefreshSite(WorkId);
+	}
+	return Result;
+}
+
+void UDAPublicWorksSubsystem::UndoTake(FName WorkId, FName ItemId, int64 Count)
+{
+	Works.UndoTake(WorkId, ItemId, Count);
+	RefreshSite(WorkId);
+}
+
+void UDAPublicWorksSubsystem::SetOverlay(FName WorkId, const FDAPublicWorkOverlay& Overlay)
+{
+	if (Works.GetOverlay(WorkId) != Overlay)
+	{
+		Works.SetOverlay(WorkId, Overlay);
+		RefreshSite(WorkId);
+	}
+}
+
+ADAPublicWorkSite* UDAPublicWorksSubsystem::FindSite(FName WorkId) const
+{
+	const TWeakObjectPtr<ADAPublicWorkSite>* Found = Sites.Find(WorkId);
+	return Found ? Found->Get() : nullptr;
 }
 
 bool UDAPublicWorksSubsystem::AdminSetIntegrity(FName WorkId, float Integrity)
