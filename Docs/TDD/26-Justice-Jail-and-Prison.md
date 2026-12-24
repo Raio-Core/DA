@@ -268,7 +268,7 @@ are pure (`FDAPrisonLife`, `Source/DAGameplay/Public/Infamy/DAPrisonLife.h`); ev
   troublemaker's honest work less. Underworld business goes further with a name. A lesson every minute at it.
 - **Prison workshop:** shivs, loaded dice and the new bone pick need the prison workbench, and only someone serving
   time can make them there. The prison workbench also serves ordinary workbench recipes.
-- **Steal key:** G picks the pocket of whoever is in front of you (rebindable in Settings).
+- **Steal key:** U picks the pocket of whoever is in front of you (rebindable in Settings).
 - `DAInfamy` section version 5 keeps the guards' alertness, time at the current activity, the streak and escape
   counts; version 4 saves still load.
 

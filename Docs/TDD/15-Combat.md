@@ -220,7 +220,6 @@ numbers for that class only. Code reads them with `FDACombatTuningSettings::Get(
 - The death replay shows only blows that came through `ServerApply`: no falls or burns, no dodge refused for lack of stamina, and not the
   finishing blow on someone already down. It isn't kept in a Record to watch later, and its cost on the server is unmeasured.
 - The dodge has no cooldown (GDD: 1.0 s).
->>>>>>> feature/makers-marks
 
 ## Tests
 
