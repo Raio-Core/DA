@@ -33,6 +33,11 @@ TArray<FName> DASkillActivities::ForRecipe(const UDARecipeDefinition& Recipe)
 	return Out;
 }
 
+FName DASkillActivities::ForRepair()
+{
+	return FDASkillLogic::MakeActivity(DASkillPresets::RepairPrefix, FString(TEXT("Gear")));
+}
+
 FName DASkillActivities::ForGather(const FString& NodeKindName)
 {
 	return FDASkillLogic::MakeActivity(DASkillPresets::GatherPrefix, NodeKindName);

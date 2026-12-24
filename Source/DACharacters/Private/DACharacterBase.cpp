@@ -128,6 +128,8 @@ void ADACharacterBase::InitAbilitySystem()
 	AbilitySystemComponent = ASC;
 	StaggerTagHandle = ASC->RegisterGameplayTagEvent(DAGameplayTags::State_Staggered, EGameplayTagEventType::NewOrRemoved)
 		.AddUObject(this, &ADACharacterBase::OnStaggerTagChanged);
+	GuardBrokenTagHandle = ASC->RegisterGameplayTagEvent(DAGameplayTags::State_GuardBroken, EGameplayTagEventType::NewOrRemoved)
+		.AddUObject(this, &ADACharacterBase::OnGuardBrokenTagChanged);
 }
 
 void ADACharacterBase::StopListeningForStagger()
@@ -137,7 +139,12 @@ void ADACharacterBase::StopListeningForStagger()
 	{
 		ASC->UnregisterGameplayTagEvent(StaggerTagHandle, DAGameplayTags::State_Staggered, EGameplayTagEventType::NewOrRemoved);
 	}
+	if (ASC && GuardBrokenTagHandle.IsValid())
+	{
+		ASC->UnregisterGameplayTagEvent(GuardBrokenTagHandle, DAGameplayTags::State_GuardBroken, EGameplayTagEventType::NewOrRemoved);
+	}
 	StaggerTagHandle.Reset();
+	GuardBrokenTagHandle.Reset();
 }
 
 void ADACharacterBase::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -293,6 +300,7 @@ bool ADACharacterBase::IsBusyForRevive() const
 		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_Downed)
 		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_PostureBroken)
 		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_Staggered)
+		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_GuardBroken)
 		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_Attacking)
 		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_Blocking)
 		|| ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dodging);
@@ -448,14 +456,32 @@ void ADACharacterBase::OnStaggerTagChanged(const FGameplayTag Tag, int32 NewCoun
 	}
 	const bool bStaggered = NewCount > 0;
 	const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(CombatTuning);
-	UAnimMontage* Montage = Tuning.ParryStaggerMontage.LoadSynchronous();
-	if (bStaggered)
+	PlayStagger(bStaggered, Tuning.ParryStaggerMontage, Tuning.ParryStaggerSound);
+	OnParryStaggerChanged(bStaggered);
+}
+
+void ADACharacterBase::OnGuardBrokenTagChanged(const FGameplayTag Tag, int32 NewCount)
+{
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	const bool bGuardBroken = NewCount > 0;
+	const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(CombatTuning);
+	PlayStagger(bGuardBroken, Tuning.GuardBreakMontage, Tuning.GuardBreakSound);
+	OnGuardBrokenChanged(bGuardBroken);
+}
+
+void ADACharacterBase::PlayStagger(bool bStarted, const TSoftObjectPtr<UAnimMontage>& MontageAsset, const TSoftObjectPtr<USoundBase>& SoundAsset)
+{
+	UAnimMontage* Montage = MontageAsset.LoadSynchronous();
+	if (bStarted)
 	{
 		if (Montage)
 		{
 			PlayAnimMontage(Montage);
 		}
-		if (USoundBase* Sound = Tuning.ParryStaggerSound.LoadSynchronous())
+		if (USoundBase* Sound = SoundAsset.LoadSynchronous())
 		{
 			UGameplayStatics::PlaySoundAtLocation(this, Sound, GetActorLocation());
 		}
@@ -478,7 +504,6 @@ void ADACharacterBase::OnStaggerTagChanged(const FGameplayTag Tag, int32 NewCoun
 			}));
 		}
 	}
-	OnParryStaggerChanged(bStaggered);
 }
 
 void ADACharacterBase::MulticastOnDeath_Implementation()

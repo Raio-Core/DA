@@ -220,6 +220,23 @@ namespace DAUIFormat
 		}
 	}
 
+	FText RepairResult(EDARepairResult Result)
+	{
+		switch (Result)
+		{
+		case EDARepairResult::Success:          return LOCTEXT("RpOk", "Done.");
+		case EDARepairResult::Disabled:         return LOCTEXT("RpDisabled", "Gear cannot be repaired.");
+		case EDARepairResult::NothingToRepair:  return LOCTEXT("RpNothing", "That does not need mending.");
+		case EDARepairResult::NotRepairable:    return LOCTEXT("RpNever", "That cannot be mended.");
+		case EDARepairResult::MissingStation:   return LOCTEXT("RpStation", "You need to be at the right station to mend that.");
+		case EDARepairResult::SkillTooLow:      return LOCTEXT("RpSkill", "You are not skilled enough to mend that.");
+		case EDARepairResult::MissingMaterials: return LOCTEXT("RpMaterials", "You do not have the materials to mend that.");
+		case EDARepairResult::Busy:             return LOCTEXT("RpBusy", "Your hands are already busy.");
+		case EDARepairResult::Interrupted:      return LOCTEXT("RpInterrupted", "The work was interrupted. Nothing was spent.");
+		default:                                return LOCTEXT("RpUnknown", "That did not work.");
+		}
+	}
+
 	FText MarketResult(EDAMarketResult Result)
 	{
 		switch (Result)

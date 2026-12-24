@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
+#include "Loop/DAUICraftingLogic.h"
 #include "Zones/DAZoneRiskTypes.h"
 #include "DAUISettings.generated.h"
 
@@ -88,6 +89,35 @@ public:
 	/** The talk window closes when the player walks this far from the NPC. */
 	UPROPERTY(Config, EditAnywhere, Category = "Talking", meta = (ClampMin = "100.0", Units = "cm"))
 	float TalkWalkAwayDistance = 600.f;
+
+	// ---- Crafting screen ----
+
+	/** Which recipes a station lists when it opens. The player can switch. */
+	UPROPERTY(Config, EditAnywhere, Category = "Crafting")
+	EDAUICraftFilter CraftingDefaultFilter = EDAUICraftFilter::WithinSkill;
+
+	/** "Within my skill" also lists recipes up to this many levels above the player, as something to work towards. -1 = all of them. */
+	UPROPERTY(Config, EditAnywhere, Category = "Crafting", meta = (ClampMin = "-1", UIMax = "100"))
+	int32 CraftingLookAheadLevels = 15;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Crafting")
+	EDAUICraftSort CraftingSort = EDAUICraftSort::ReadyFirst;
+
+	/** Size of the whole crafting window. */
+	UPROPERTY(Config, EditAnywhere, Category = "Crafting", meta = (ClampMin = "300.0"))
+	FVector2D CraftingWindowSize = FVector2D(900.0, 640.0);
+
+	/** Width of the recipe list; the details take the rest. */
+	UPROPERTY(Config, EditAnywhere, Category = "Crafting", meta = (ClampMin = "150.0"))
+	float CraftingListWidth = 340.f;
+
+	/** Recipe and material icons. The chosen recipe's own icon is drawn 1.75 times this size. */
+	UPROPERTY(Config, EditAnywhere, Category = "Crafting", meta = (ClampMin = "8.0", UIMax = "96.0"))
+	float CraftingIconSize = 32.f;
+
+	/** Item icons in market, merchant and loot rows. */
+	UPROPERTY(Config, EditAnywhere, Category = "Trading", meta = (ClampMin = "8.0", UIMax = "96.0"))
+	float TradeRowIconSize = 28.f;
 
 	// ---- Accessibility ----
 

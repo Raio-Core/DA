@@ -3,7 +3,9 @@
 #include "Loop/DAUILoopText.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
+#include "Items/DAItemProvenance.h"
 #include "Items/DARecipeDefinition.h"
+#include "World/DAWorldNames.h"
 
 #define LOCTEXT_NAMESPACE "DAUILoopText"
 
@@ -35,6 +37,24 @@ FText DAUILoopText::RecipeName(const UObject* WorldContext, FName RecipeId)
 		}
 	}
 	return FText::FromName(RecipeId);
+}
+
+FText DAUILoopText::QualityTier(EDACraftQualityTier Tier)
+{
+	return FDAItemProvenanceText::QualityName(Tier);
+}
+
+FText DAUILoopText::MakersMark(const FDAItemProvenance& Mark)
+{
+	return FDAItemProvenanceText::Describe(Mark, [](FName Place) { return FDAWorldNames::Get().RegionName(Place); });
+}
+
+FText DAUILoopText::QualityRoll(const FText& Recipe, const FDACraftQualityRoll& Roll)
+{
+	FNumberFormattingOptions Signed;
+	Signed.SetAlwaysSign(true);
+	return FText::Format(LOCTEXT("QRoll", "{0}: {1} work (rolled {2} {3} against {4})"), Recipe, QualityTier(Roll.Tier),
+		FText::AsNumber(Roll.NaturalRoll), FText::AsNumber(Roll.Check.Modifier, &Signed), FText::AsNumber(Roll.Check.Difficulty));
 }
 
 FText DAUILoopText::MerchantResult(EDAMerchantResult Result)

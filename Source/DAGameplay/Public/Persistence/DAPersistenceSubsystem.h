@@ -31,12 +31,12 @@ enum class EDAPersistenceState : uint8
 };
 
 /**
- * Server-side saving of player inventories, coin and regional markets.
+ * Server-side saving of player inventories, worn gear, coin and regional markets.
  *
  * When it saves:
  *  - On start, before anyone can trade, it reads the saved world, imports each region's orders and claims,
  *    checks every region's conservation ledger and opens only the regions that pass.
- *  - On login it restores the player's inventory and coin. Until that is done the player can't trade.
+ *  - On login it restores the player's inventory, coin and worn gear. Until that is done the player can't trade.
  *  - On logout the player is captured and a checkpoint follows within MinSecondsBetweenCheckpoints.
  *  - Every AutosaveIntervalSeconds, and on shutdown.
  *
@@ -44,7 +44,7 @@ enum class EDAPersistenceState : uint8
  * Players are keyed by their online unique ID; players with only a per-session fallback ID play normally but
  * nothing of theirs is saved.
  *
- * Other systems add their own data with RegisterPlayerSection / RegisterWorldSection (equipment, the NPC
+ * Other systems add their own data with RegisterPlayerSection / RegisterWorldSection (skills, the NPC
  * simulation). Register before the world begins play. Sections nobody registered are kept and written back.
  *
  * Server only. Configure in Project Settings > Game > DarkAge Server Saving.
@@ -126,6 +126,9 @@ private:
 		FWorldSectionWriter Writer;
 		FWorldSectionReader Reader;
 	};
+
+	/** What players are wearing, as the player section DAEquipmentPersistence describes. */
+	void RegisterWornGear();
 
 	bool IsServerWorld() const;
 	bool IsSavingEnabledForWorld() const;

@@ -14,6 +14,7 @@
 #include "DAPlayerState.h"
 #include "Economy/DAWalletComponent.h"
 #include "Items/DAInventoryComponent.h"
+#include "Loop/DAUILoopText.h"
 
 #define LOCTEXT_NAMESPACE "DAUIBankPanel"
 
@@ -231,6 +232,10 @@ void UDAUIBankPanel::Redraw()
 				UTextBlock* Label = nullptr;
 				UDAUISlotButton* Btn = DAUIBuild::SlotButton(*WidgetTree, 0, Idx, Label, 340.f, 36.f);
 				Label->SetText(FText::Format(LOCTEXT("SlotRow", "{0} x{1}"), FText::FromName(SlotData.ItemId), FText::AsNumber(SlotData.Count)));
+				if (SlotData.HasProvenance())
+				{
+					Btn->SetToolTipText(DAUILoopText::MakersMark(SlotData.Provenance));
+				}
 				Btn->OnSlotClicked.AddDynamic(this, &UDAUIBankPanel::HandleBagSlotClicked);
 				BagList->AddChildToVerticalBox(Btn)->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
 			}
@@ -247,6 +252,10 @@ void UDAUIBankPanel::Redraw()
 				UTextBlock* Label = nullptr;
 				UDAUISlotButton* Btn = DAUIBuild::SlotButton(*WidgetTree, 1, Idx, Label, 340.f, 36.f);
 				Label->SetText(FText::Format(LOCTEXT("SlotRow", "{0} x{1}"), FText::FromName(SlotData.ItemId), FText::AsNumber(SlotData.Count)));
+				if (SlotData.HasProvenance())
+				{
+					Btn->SetToolTipText(DAUILoopText::MakersMark(SlotData.Provenance));
+				}
 				Btn->OnSlotClicked.AddDynamic(this, &UDAUIBankPanel::HandleVaultSlotClicked);
 				VaultList->AddChildToVerticalBox(Btn)->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
 			}

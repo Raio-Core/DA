@@ -9,6 +9,7 @@
 #include "Combat/DACombatHit.h"
 #include "Combat/DACombatTuning.h"
 #include "Combat/DAProjectile.h"
+#include "Crafting/DAQualityEffects.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
@@ -61,7 +62,8 @@ FDAWeaponStats UDAGA_MeleeAttack::ResolveWeapon() const
 	// The ASC lives on the player state, and so does the gear.
 	const ADAPlayerState* PlayerState = Cast<ADAPlayerState>(GetOwningActorFromActorInfo());
 	const UDAEquipmentComponent* Equipment = PlayerState ? PlayerState->GetEquipmentComponent() : nullptr;
-	const FName WeaponId = Equipment ? Equipment->GetWieldedWeaponItem() : NAME_None;
+	const int32 WeaponSlot = Equipment ? Equipment->GetWieldedWeaponSlot() : INDEX_NONE;
+	const FName WeaponId = Equipment ? Equipment->GetEquipment().GetItem(WeaponSlot) : NAME_None;
 	if (WeaponId.IsNone())
 	{
 		return Unarmed;
@@ -72,7 +74,10 @@ FDAWeaponStats UDAGA_MeleeAttack::ResolveWeapon() const
 	{
 		return Unarmed;
 	}
-	return Def->Weapon;
+	FDAWeaponStats Weapon = Def->Weapon;
+	const FDAQualityEffects& Quality = FDAQualityEffects::Get();
+	Weapon.BaseDamage *= Quality.Multiplier(Quality.WeaponDamage, Equipment->GetEquipment().GetProvenance(WeaponSlot));
+	return Weapon;
 }
 
 void UDAGA_MeleeAttack::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
@@ -162,6 +167,7 @@ bool UDAGA_MeleeAttack::ApplyHit(UAbilitySystemComponent& SourceASC, UAbilitySys
 	FDACombatHit Blow;
 	Blow.Damage = GetSkilledDamage();
 	Blow.DamageType = ActiveWeapon.DamageType;
+	Blow.WeaponKind = ActiveWeapon.Kind;
 	Blow.bHeavy = bHeavyAttack;
 	Blow.bMelee = !ActiveWeapon.bRanged;
 	Blow.bCanExecute = bHeavyAttack && Blow.bMelee;
@@ -285,6 +291,7 @@ void UDAGA_MeleeAttack::ServerShootAndApplyDamage()
 			FDACombatHit Shot;
 			Shot.Damage = GetSkilledDamage();
 			Shot.DamageType = ActiveWeapon.DamageType;
+			Shot.WeaponKind = ActiveWeapon.Kind;
 			Shot.bHeavy = bHeavyAttack;
 			Shot.bMelee = false;
 			Shot.Level = GetAbilityLevel();

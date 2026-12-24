@@ -39,7 +39,7 @@ FDAUIMerchantRow DAUILoopLogic::MakeMerchantRow(int32 LineIndex, const FDAMercha
 	Row.ItemId = Line.ItemId;
 	Row.BuyPrice = Line.BuyPrice;
 	Row.SellPrice = Line.SellPrice;
-	Row.Stock = Line.Stock;
+	Row.Stock = Line.GetPlainStock();
 	Row.MaxStock = Line.MaxStock;
 	Row.PlayerHas = FMath::Max(0, PlayerHas);
 	const int64 Cap = FMath::Max(0, MaxUnitsPerTrade);
@@ -47,7 +47,7 @@ FDAUIMerchantRow DAUILoopLogic::MakeMerchantRow(int32 LineIndex, const FDAMercha
 	if (Line.SellPrice > 0)
 	{
 		const int64 Affordable = FMath::Max<int64>(0, PlayerCoins) / Line.SellPrice;
-		Row.MaxPlayerBuy = static_cast<int32>(FMath::Min3<int64>(FMath::Max(0, Line.Stock), Affordable, Cap));
+		Row.MaxPlayerBuy = static_cast<int32>(FMath::Min3<int64>(Row.Stock, Affordable, Cap));
 	}
 	if (Line.BuyPrice > 0)
 	{

@@ -8,6 +8,7 @@
 #include "DAGameplayTags.h"
 #include "Effects/DAGameplayEffects.h"
 #include "GameFramework/Actor.h"
+#include "Items/DAEquipmentComponent.h"
 #include "Parties/DAPartySubsystem.h"
 #include "Season/DASeasonSubsystem.h"
 #include "Skills/DASkillComponent.h"
@@ -58,17 +59,31 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 	UDAAbilitySystemComponent* Defender = Cast<UDAAbilitySystemComponent>(&TargetASC);
 	const bool bRiposte = Hit.bMelee && Defender && Defender->IsOpenToRiposte(Attacker, Tuning.bRiposteOnlyByParrier);
 
+	const bool bBlocking = bGuardFacesHit && TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_Blocking);
+	const AActor* TargetOwner = TargetASC.GetOwnerActor(); // The player state for players: that is where gear lives.
+	UDAEquipmentComponent* Gear = bBlocking && TargetOwner ? TargetOwner->FindComponentByClass<UDAEquipmentComponent>() : nullptr;
+	const int32 ShieldSlot = Gear ? Gear->GetShieldSlot() : INDEX_NONE;
+	FDAShieldState Shield;
+	if (ShieldSlot != INDEX_NONE)
+	{
+		Shield.bCarried = true;
+		Shield.bIndestructible = Gear->GetSlotMaxDurability(ShieldSlot) <= 0;
+		Shield.Durability = Gear->GetSlotDurability(ShieldSlot);
+		Shield.WearFromHit = FDACombatRules::ComputeShieldWear(Hit.WeaponKind, Hit.bHeavy, Tuning);
+	}
+
 	const FDADefenseResolution Defense = FDACombatRules::ResolveDefense(
 		Hit.Damage,
 		/*bDefenderInvulnerable*/ false,
 		bGuardFacesHit && TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_Parrying),
-		bGuardFacesHit && TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_Blocking),
+		bBlocking,
 		Hit.bHeavy,
 		TargetAttributes ? TargetAttributes->GetPosture() : 0.f,
 		TargetAttributes ? TargetAttributes->GetStamina() : 0.f,
 		Tuning,
 		TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_PostureBroken),
-		bRiposte);
+		bRiposte,
+		Shield);
 
 	if (Defense.bParried)
 	{
@@ -85,6 +100,10 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 		return EDACombatHitOutcome::Parried;
 	}
 
+	if (Gear && Defense.ShieldWear > 0)
+	{
+		Gear->ApplySlotWear(ShieldSlot, Defense.ShieldWear);
+	}
 	if (Defender)
 	{
 		if (bRiposte && !Defense.bBlocked && Tuning.bRiposteEndsOnHit)
@@ -97,12 +116,15 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 		}
 		if (Defense.bPostureBroken)
 		{
-			// A guard also breaks when stamina runs out, with posture to spare: take whatever is left.
 			Defender->ServerBreakPosture(Attacker);
 		}
 		else if (Defense.DefenderPostureDamage > 0.f)
 		{
 			Defender->ServerDamagePosture(Defense.DefenderPostureDamage, Attacker);
+		}
+		if (Defense.bGuardBroken)
+		{
+			Defender->ServerBreakGuard(Tuning);
 		}
 	}
 
@@ -129,12 +151,17 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 	{
 		return EDACombatHitOutcome::PostureBroken;
 	}
+	if (Defense.bGuardBroken)
+	{
+		return EDACombatHitOutcome::GuardBroken;
+	}
 	return Defense.bBlocked ? EDACombatHitOutcome::Blocked : EDACombatHitOutcome::Hit;
 }
 
 bool FDACombatHits::Landed(EDACombatHitOutcome Outcome)
 {
-	return Outcome == EDACombatHitOutcome::Hit || Outcome == EDACombatHitOutcome::Blocked || Outcome == EDACombatHitOutcome::PostureBroken;
+	return Outcome == EDACombatHitOutcome::Hit || Outcome == EDACombatHitOutcome::Blocked
+		|| Outcome == EDACombatHitOutcome::GuardBroken || Outcome == EDACombatHitOutcome::PostureBroken;
 }
 
 void FDACombatHits::ServerTrainWeaponSkill(const AActor* Wielder, const AActor* Target, FName Activity)

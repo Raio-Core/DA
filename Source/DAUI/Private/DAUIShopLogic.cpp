@@ -82,6 +82,11 @@ namespace DAUIShopLogic
 	{
 		return View.bOpen && Entry.Wanted > 0 && Entry.BuyPrice > 0 && Entry.PlayerHas > 0 && View.ShopCoins >= Entry.BuyPrice;
 	}
+
+	bool CanTradeCopy(const FDAShopView& View, const FDAShopCopy& Copy, bool bBuying)
+	{
+		return View.bOpen && Copy.Price > 0 && (bBuying || View.ShopCoins >= Copy.Price);
+	}
 }
 
 #undef LOCTEXT_NAMESPACE

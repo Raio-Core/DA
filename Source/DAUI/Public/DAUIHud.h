@@ -6,6 +6,8 @@
 #include "Blueprint/UserWidget.h"
 #include "DAUIHud.generated.h"
 
+class ADAPlayerState;
+class UAbilitySystemComponent;
 class UDAUIMinimap;
 class UDAUIPartyFrame;
 class UProgressBar;
@@ -13,7 +15,7 @@ class UTextBlock;
 class UVerticalBox;
 
 /**
- * The always-on combat HUD: health (with shield), stamina, mana when the character has any, a dodge indicator that
+ * The always-on combat HUD: health (with shield), stamina, how much the carried shield can still take, mana when the character has any, a dodge indicator that
  * lights while the invulnerability window is open, the interaction prompt and the party frame (top left). Read-only: it polls the local
  * player's ability system and never changes anything. Created by UDAUISubsystem.
  */
@@ -47,6 +49,9 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> HealthText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> StaminaText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> PostureText;
+	/** The carried shield's durability. ShieldBar above is the magical ward on top of health, not this. */
+	UPROPERTY(Transient) TObjectPtr<UProgressBar> ShieldDurabilityBar;
+	UPROPERTY(Transient) TObjectPtr<UTextBlock> ShieldDurabilityText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> DodgeText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> CombatStatusText;
 	UPROPERTY(Transient) TObjectPtr<UTextBlock> SupplyText;
@@ -74,4 +79,5 @@ private:
 	FString TrackerSignature;
 
 	void UpdateTracker();
+	void UpdateShieldDurability(const ADAPlayerState& PlayerState, const UAbilitySystemComponent& AbilitySystem);
 };

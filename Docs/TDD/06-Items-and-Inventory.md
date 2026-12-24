@@ -15,7 +15,8 @@ sit on top of it.
 | `FDAItemAmount` | `Public/Items/DAItemTypes.h` | An item ID (picked from `DAItem` assets) and a count. |
 | `FDAItemCatalog` | `Public/Items/DAItemTypes.h` | Abstract ID-to-definition lookup used by inventory logic. |
 | `UDAItemCatalogSubsystem` | `Public/Items/DAItemCatalogSubsystem.h` | Game instance subsystem that loads every `DAItem` and `DARecipe` at startup and implements the catalog. |
-| `FDAInventory` | `Public/Items/DAInventory.h` | The inventory as plain data: slots of (item ID, count) and an optional weight limit, plus all the rules. |
+| `FDAInventory` | `Public/Items/DAInventory.h` | The inventory as plain data: slots of (item ID, count, wear) and an optional weight limit, plus all the rules. |
+| `FDARepairRules`, `FDARepairTuning` | `Public/Items/DARepair.h` | What a repair costs and takes, and the settings for it. |
 | `UDAInventoryComponent` | `Public/Items/DAInventoryComponent.h` | Thin player wrapper on `ADAPlayerState`: server-only changes, owner-only fast-array replication, client request RPCs. |
 
 ## IDs
@@ -87,6 +88,34 @@ and the mandrake draught has no effect.
 
 To check in PIE (dedicated server, 2 clients): get hurt and use a salve; use a second at once (refused, count unchanged);
 eat a feast platter and watch both maximums rise and fall back after 10 minutes; try to eat mid-swing and while downed.
+## Maker's marks
+
+Crafted gear carries its maker, place, quality and history in `FDAInventorySlot::Provenance`. Move items with
+`FDAInventory::Transfer` or `AddStack`, not `AddItem`, or the mark is lost. See [Maker's Marks](18-Makers-Marks.md).
+
+## Wear and repair
+
+`FDAInventorySlot::Wear` and `FDAEquipment::Wear` hold the durability an item has **lost** (0 = as new); what is left is
+`MaxDurability - Wear`. It goes with the item: on and off, between slots, bank, death drops, remains, saves.
+
+- Only equally worn items share a slot. Moving one onto another swaps them.
+- Code that moves an item must pass its wear on (`AddItem`'s last argument), or use `FDAInventory::Transfer`.
+- Regional markets, merchants, NPC shops and delivery quests keep goods without their wear, so **only items that are as new can
+  be sold or delivered** (`CountUnwornItem`, `RemoveUnwornItem`). Merchants and shops take marked copies one by one and the rest
+  through `CountPlainItem` and `RemovePlainItem`.
+- `MaxDurability` is multiplied by the item's quality (`FDAQualityEffects::MaxDurability`).
+
+**Repair:** a forge's crafting window lists worn-down gear the player has on, with cost, time and a Repair button
+(`UDAEquipmentComponent::RequestRepairSlot`). It is timed like a craft: the server checks the station, skill and materials when it
+starts and again when it ends, and only then takes the materials. Moving the item, or a blow that wears it, breaks it off.
+
+- **Cost:** `MaterialShare` (0.5) of the item's recipe for a repair from broken, less for less wear, at least one of the main
+  material. `RepairMaterials` on the item replaces the recipe. An item with neither cannot be repaired.
+- **Time:** 2 s plus 0.06 s a point.
+- **Skill:** Smithing. Materials go from x1.5 untrained to x0.75 at level 100, time from x1.25 to x0.6. Repairs train it.
+
+All of it is in Project Settings > Game > **DarkAge Combat** > Repair, with the station, a required level and an off switch. The
+numbers are proposals.
 
 ## NPC simulation
 
@@ -95,6 +124,8 @@ The server-side NPC simulation can hold an `FDAInventory` per NPC and call the s
 `Exchange` (remove a list, then add a list, as one step) is the base for crafting, trades and NPC production.
 
 ## Tests
+
+Wear and repair: `DAItemWearTests.cpp`, under `DA.Gameplay.Items.Wear` and `DA.Gameplay.Items.Repair`.
 
 `Source/DAGameplay/Private/Tests/DAInventoryTests.cpp`, under `DA.Gameplay.Inventory`. They need no world:
 definitions are transient objects served by a test catalog.

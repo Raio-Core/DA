@@ -82,4 +82,7 @@ public:
 
 	virtual const UDAItemDefinition* FindItemDefinition(FName ItemId) const = 0;
 	virtual const UDARecipeDefinition* FindRecipeDefinition(FName RecipeId) const = 0;
+
+	/** The recipe that makes ItemId (the first by recipe ID when several do), or null. Repairs take their materials from it. */
+	virtual const UDARecipeDefinition* FindRecipeProducing(FName ItemId) const { return nullptr; }
 };

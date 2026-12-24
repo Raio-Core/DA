@@ -14,8 +14,10 @@
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Loot/DADeathDrop.h"
+#include "Misc/DateTime.h"
 #include "Net/UnrealNetwork.h"
 #include "Parties/DAPartySubsystem.h"
+#include "Zones/DAZoneRiskSubsystem.h"
 
 ADALootContainer::ADALootContainer(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
@@ -58,20 +60,22 @@ void ADALootContainer::InitializeLoot(TConstArrayView<FDADroppedStack> Drops, AD
 
 	// One slot per dropped stack, so stacks never merge or exceed what they were in the bag.
 	// A container is capped at MaxSlotCount; past that (a full 512-slot bag plus gear) extra stacks join a slot holding
-	// the same item, which is safe because taking a slot re-stacks it in the looter's bag.
+	// the same item, equally worn, which is safe because taking a slot re-stacks it in the looter's bag.
 	Contents.Initialize(FMath::Min(Drops.Num(), FDAInventory::MaxSlotCount), 0.f);
 	for (int32 Index = 0; Index < Drops.Num(); ++Index)
 	{
 		const FDADroppedStack& Drop = Drops[Index];
 		if (Index < Contents.NumSlots())
 		{
-			Contents.Slots[Index] = FDAInventorySlot(Drop.ItemId, Drop.Count);
+			Contents.Slots[Index] = FDAInventorySlot(Drop.ItemId, Drop.Count, Drop.Wear);
+			Contents.Slots[Index].Provenance = Drop.Provenance;
 			continue;
 		}
-		FDAInventorySlot* Same = Contents.Slots.FindByPredicate([&Drop](const FDAInventorySlot& Slot) { return Slot.ItemId == Drop.ItemId; });
+		FDAInventorySlot* Same = Contents.Slots.FindByPredicate([&Drop](const FDAInventorySlot& Slot) { return Slot.ItemId == Drop.ItemId && Slot.Wear == Drop.Wear; });
 		if (Same && Same->Count <= MAX_int32 - Drop.Count)
 		{
 			Same->Count += Drop.Count;
+			Same->Provenance.Reset(); // A shared slot has no one maker. Losing a mark beats losing the item.
 		}
 		else
 		{
@@ -81,6 +85,7 @@ void ADALootContainer::InitializeLoot(TConstArrayView<FDADroppedStack> Drops, AD
 
 	Tier = InTier;
 	Victim = InVictim;
+	VictimName = InVictim ? InVictim->GetPlayerName() : FString();
 	Killer = InKiller;
 	ExclusiveUntilServerTime = GetServerNow() + FMath::Max(0.f, Rules.ExclusiveLootSeconds);
 	// AActor::BeginPlay calls SetLifeSpan(InitialLifeSpan), so before a deferred spawn finishes set InitialLifeSpan instead.
@@ -168,7 +173,7 @@ EDALootResult ADALootContainer::ServerTakeSlot(ADAPlayerState* Looter, int32 Slo
 
 	FDAInventory WorkingContents = Contents;
 	FDAInventory WorkingLooter = Inventory->GetInventory();
-	const EDALootResult Result = FDALootRules::TakeSlot(*Catalog, WorkingContents, WorkingLooter, SlotIndex);
+	const EDALootResult Result = FDALootRules::TakeSlot(*Catalog, WorkingContents, WorkingLooter, SlotIndex, MakePlunderEvent(*Looter));
 	if (Result != EDALootResult::Success)
 	{
 		return Result;
@@ -201,7 +206,7 @@ EDALootResult ADALootContainer::ServerTakeAll(ADAPlayerState* Looter)
 	FDAInventory WorkingContents = Contents;
 	FDAInventory WorkingLooter = Inventory->GetInventory();
 	int32 StacksTaken = 0;
-	const EDALootResult Result = FDALootRules::TakeAll(*Catalog, WorkingContents, WorkingLooter, &StacksTaken);
+	const EDALootResult Result = FDALootRules::TakeAll(*Catalog, WorkingContents, WorkingLooter, &StacksTaken, MakePlunderEvent(*Looter));
 	if (Result != EDALootResult::Success)
 	{
 		return Result;
@@ -213,6 +218,24 @@ EDALootResult ADALootContainer::ServerTakeAll(ADAPlayerState* Looter)
 	UE_LOG(LogDAGameplay, Log, TEXT("%s looted %d stacks from %s"), *GetNameSafe(Looter), StacksTaken, *GetName());
 	CommitContents(WorkingContents);
 	return EDALootResult::Success;
+}
+
+FDAProvenanceEvent ADALootContainer::MakePlunderEvent(const ADAPlayerState& Looter) const
+{
+	FDAProvenanceEvent Event;
+	const FString LooterName = Looter.GetPlayerName();
+	// Names, not player states: someone who logged out and back in is still taking back their own.
+	if (!FDAMakersMarkRules::Get().bRecordPlunder || LooterName.Equals(VictimName, ESearchCase::IgnoreCase))
+	{
+		return Event;
+	}
+	const UDAZoneRiskSubsystem* Zones = UDAZoneRiskSubsystem::Get(this);
+	Event.Kind = EDAProvenanceEventKind::TakenFromFallen;
+	Event.ActorName = LooterName;
+	Event.SubjectName = VictimName;
+	Event.Where = Zones ? Zones->GetSettlementAt(GetActorLocation()) : FName();
+	Event.AtUnixSeconds = FDateTime::UtcNow().ToUnixTimestamp();
+	return Event;
 }
 
 void ADALootContainer::CommitContents(const FDAInventory& Updated)

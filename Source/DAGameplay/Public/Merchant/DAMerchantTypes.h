@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Items/DAItemProvenance.h"
 #include "DAMerchantTypes.generated.h"
 
 /** The answer to a merchant request. Anything but Ok left every purse, bag and shelf exactly as it was. */
@@ -89,6 +90,22 @@ struct DAGAMEPLAY_API FDAMerchantLine
 	/** Units per world hour (the simulation clock) while the shelf is below RestockTo. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Merchant", meta = (ClampMin = "0.0"))
 	float RestockPerWorldHour = 0.f;
+
+	/**
+	 * Marks of the crafted copies on the shelf, each one unit of Stock; the rest of Stock is plain goods. Each is bought
+	 * and sold on its own, by its mark's InstanceId, at the line's price for its quality (FDAQualityEffects). Server-written.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Merchant")
+	TArray<FDAItemProvenance> Marks;
+
+	/** Units on the shelf that are not marked copies. */
+	int32 GetPlainStock() const { return FMath::Max(0, Stock - Marks.Num()); }
+
+	/** The marked copy on the shelf with this InstanceId, or null. */
+	const FDAItemProvenance* FindMark(const FGuid& InstanceId) const
+	{
+		return !InstanceId.IsValid() ? nullptr : Marks.FindByPredicate([&InstanceId](const FDAItemProvenance& Mark) { return Mark.InstanceId == InstanceId; });
+	}
 
 	/** Fraction of the next restocked unit. Server bookkeeping; saved, not edited. */
 	double RestockProgress = 0.0;

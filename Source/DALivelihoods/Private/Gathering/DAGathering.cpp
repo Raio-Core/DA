@@ -177,7 +177,8 @@ void FDAGatherLogic::Refresh(FDAGatherNodeState& State, const FDAGatherNodeRules
 	}
 }
 
-EDAGatherCheck FDAGatherLogic::Check(const FDAGatherNodeState& State, const FDAGatherNodeRules& Rules, bool bHasTool, double SecondsSinceLastUse, bool bSkilled)
+EDAGatherCheck FDAGatherLogic::Check(const FDAGatherNodeState& State, const FDAGatherNodeRules& Rules, bool bHasTool, double SecondsSinceLastUse, bool bSkilled,
+	float ToolSpeed)
 {
 	if (State.ChargesLeft <= 0)
 	{
@@ -191,7 +192,8 @@ EDAGatherCheck FDAGatherLogic::Check(const FDAGatherNodeState& State, const FDAG
 	{
 		return EDAGatherCheck::NotSkilled;
 	}
-	if (SecondsSinceLastUse < Rules.UseCooldownSeconds)
+	const float Speed = Rules.RequiredTool.IsValid() ? FMath::Max(ToolSpeed, UE_KINDA_SMALL_NUMBER) : 1.f;
+	if (SecondsSinceLastUse < Rules.UseCooldownSeconds / Speed)
 	{
 		return EDAGatherCheck::TooSoon;
 	}

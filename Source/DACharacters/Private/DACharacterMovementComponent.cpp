@@ -74,6 +74,10 @@ float UDACharacterMovementComponent::GetMaxSpeed() const
 			{
 				Speed *= Tuning.ParryStaggerMoveSpeedMultiplier;
 			}
+			else if (OwnedTags.HasTagExact(DAGameplayTags::State_GuardBroken))
+			{
+				Speed *= Tuning.GuardBreakMoveSpeedMultiplier;
+			}
 			else if (OwnedTags.HasTagExact(DAGameplayTags::State_Blocking))
 			{
 				Speed *= Tuning.BlockingMoveSpeedMultiplier;

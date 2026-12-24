@@ -6,6 +6,8 @@
 #include "DAGameplayEffectContext.h"
 #include "DAGameplayTags.h"
 #include "Dice/DADiceSubsystem.h"
+#include "GameFramework/Actor.h"
+#include "Items/DAEquipmentComponent.h"
 #include "Items/DAWeaponTypes.h"
 #include "Parties/DAPartySubsystem.h"
 #include "Season/DASeasonSubsystem.h"
@@ -120,6 +122,16 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 	{
 		const EDAArmourClass Armour = EvalParams.TargetTags ? FDAWeaponRules::ArmourFromTags(*EvalParams.TargetTags) : EDAArmourClass::None;
 		Damage *= FDAWeaponRules::ArmourMultiplier(DamageType, Armour);
+
+		// How well that armour was made. Workings pass through it either way. Players' gear sits on the player state,
+		// which owns the ability system; anything without equipment changes nothing.
+		const UAbilitySystemComponent* WearerASC = ExecutionParams.GetTargetAbilitySystemComponent();
+		const AActor* Wearer = WearerASC ? WearerASC->GetOwnerActor() : nullptr;
+		const UDAEquipmentComponent* Gear = Wearer ? Wearer->FindComponentByClass<UDAEquipmentComponent>() : nullptr;
+		if (Gear && DamageType != EDADamageType::Arcane)
+		{
+			Damage /= Gear->GetArmourResistance();
+		}
 	}
 
 	// Seasonal PvP rule: scales player-on-player hits by the zone tier the target stands in. 1 for anything else.

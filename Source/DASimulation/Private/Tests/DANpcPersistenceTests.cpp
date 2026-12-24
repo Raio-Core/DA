@@ -236,7 +236,8 @@ bool FDANpcPersistRefusesTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcPersistOldStarterItemsTest, "DA.Simulation.Persistence.OldSavesGetStartingItems", TestFlags)
 bool FDANpcPersistOldStarterItemsTest::RunTest(const FString& Parameters)
 {
-	// A village saved before archetypes had starting items: version 1 bytes are the same layout as version 2.
+	// A village saved before archetypes had starting items: version 1 bytes are the current ones without the list of
+	// maker's marks at the end, which for this village is only its count of 0.
 	DANpcPersistenceTests::FVillage Village;
 	const TArray<uint8> Saved = Village.Bytes();
 	FString Error;
@@ -245,8 +246,10 @@ bool FDANpcPersistOldStarterItemsTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Current version reads"), DANpcPersistence::Read(DANpcPersistence::SectionVersion, Saved, Current, Error));
 	TestFalse(TEXT("Current version needs no top-up"), Current.bFromBeforeStarterItems);
 
+	TArray<uint8> OldBytes = Saved;
+	OldBytes.SetNum(Saved.Num() - 4);
 	DANpcPersistence::FWorldState Old;
-	if (!TestTrue(*FString::Printf(TEXT("Version 1 still reads (%s)"), *Error), DANpcPersistence::Read(1, Saved, Old, Error)))
+	if (!TestTrue(*FString::Printf(TEXT("Version 1 still reads (%s)"), *Error), DANpcPersistence::Read(1, OldBytes, Old, Error)))
 	{
 		return false;
 	}
@@ -275,6 +278,30 @@ bool FDANpcPersistOldStarterItemsTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("A second top-up gives nothing more"), FDANpcSimulation::TopUpStartingItems(Village.Data, Village.Data, Old.Npcs), 0);
 	TestFalse(TEXT("A future version is still refused"), DANpcPersistence::Read(DANpcPersistence::SectionVersion + 1, Saved, Old, Error));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcPersistMarksTest, "DA.Simulation.Persistence.MakersMarks", TestFlags)
+bool FDANpcPersistMarksTest::RunTest(const FString& Parameters)
+{
+	DANpcPersistenceTests::FVillage Village;
+	DANpcPersistence::FWorldState State = Village.Capture();
+	FDAInventorySlot Marked(TEXT("Item_MarkedAxe"), 1);
+	Marked.Provenance = FDAItemProvenanceRules::MakeCraftStamp(TEXT("Edda"), TEXT("steam_1"), NAME_None, EDACraftQualityTier::Fine, 1000);
+	const int32 SlotIndex = State.Npcs[1].Inventory.Slots.Add(Marked);
+
+	TArray<uint8> Bytes;
+	DANpcPersistence::Write(State, Bytes);
+	DANpcPersistence::FWorldState Loaded;
+	FString Error;
+	if (!TestTrue(*FString::Printf(TEXT("Reads (%s)"), *Error), DANpcPersistence::Read(DANpcPersistence::SectionVersion, Bytes, Loaded, Error)))
+	{
+		return false;
+	}
+	TestTrue(TEXT("The NPC still holds the same item"), Loaded.Npcs[1].Inventory.Slots[SlotIndex] == Marked);
+
+	Bytes.SetNum(Bytes.Num() - 1);
+	TestFalse(TEXT("A mark cut short is refused"), DANpcPersistence::Read(DANpcPersistence::SectionVersion, Bytes, Loaded, Error));
 	return true;
 }
 

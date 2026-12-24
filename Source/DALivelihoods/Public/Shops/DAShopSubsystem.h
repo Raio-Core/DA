@@ -40,8 +40,8 @@ public:
 	/** Npc's shop as Player sees it now. Ok also when the shop is shut (bOpen false), so the screen can show the hours. */
 	EDAShopResult BuildView(ADAPlayerState& Player, FDANpcId Npc, FDAShopView& OutView) const;
 
-	EDAShopResult Buy(ADAPlayerState& Player, FDANpcId Npc, FName ItemId, int32 Count, int64 MaxTotal, int64& OutTotal);
-	EDAShopResult Sell(ADAPlayerState& Player, FDANpcId Npc, FName ItemId, int32 Count, int64 MinTotal, int64& OutTotal);
+	EDAShopResult Buy(ADAPlayerState& Player, FDANpcId Npc, FName ItemId, int32 Count, int64 MaxTotal, const FGuid& Copy, int64& OutTotal);
+	EDAShopResult Sell(ADAPlayerState& Player, FDANpcId Npc, FName ItemId, int32 Count, int64 MinTotal, const FGuid& Copy, int64& OutTotal);
 
 	/** Player's one d20 to better Npc's prices. Ok = won; HaggleLost and HaggleTooSoon say why not. The roll goes to the player as a notice. */
 	EDAShopResult Haggle(ADAPlayerState& Player, FDANpcId Npc);

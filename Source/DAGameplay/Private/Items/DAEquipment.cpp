@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Items/DAEquipment.h"
+#include "Crafting/DAQualityEffects.h"
 #include "Items/DAEquipmentTags.h"
 #include "Items/DAInventory.h"
 #include "Items/DAItemDefinition.h"
@@ -50,15 +51,23 @@ namespace DAEquipmentPrivate
 		}
 	}
 
+	/** What EquipSlot holds, as the bag slot it would take. */
+	FDAInventorySlot WornItem(const FDAEquipment& Equipment, int32 EquipSlot)
+	{
+		FDAInventorySlot Item(Equipment.GetItem(EquipSlot), 1, Equipment.GetWear(EquipSlot));
+		Item.Provenance = Equipment.GetProvenance(EquipSlot);
+		return Item;
+	}
+
 	/**
-	 * Puts one ItemId into Inventory. With bExactSlot, only into PreferredSlot (empty, or same item with stack room).
+	 * Puts Item (a count of 1, with its wear and mark) into Inventory. With bExactSlot, only into PreferredSlot (empty, or a stack it can join).
 	 * Otherwise PreferredSlot is tried first when it is empty, then anywhere it fits.
 	 * Weight: refuses only if the result is over the limit and heavier than BaselineWeight, so a swap never
 	 * pushes an inventory further over its limit but an already heavy inventory can still be rearranged.
 	 */
-	EDAEquipmentResult PlaceOne(const FDAItemCatalog& Catalog, FDAInventory& Inventory, FName ItemId, int32 PreferredSlot, bool bExactSlot, double BaselineWeight)
+	EDAEquipmentResult PlaceOne(const FDAItemCatalog& Catalog, FDAInventory& Inventory, const FDAInventorySlot& Item, int32 PreferredSlot, bool bExactSlot, double BaselineWeight)
 	{
-		const UDAItemDefinition* Def = Catalog.FindItemDefinition(ItemId);
+		const UDAItemDefinition* Def = Catalog.FindItemDefinition(Item.ItemId);
 		FDAInventory Working = Inventory;
 
 		const bool bTryPreferred = Working.IsValidSlot(PreferredSlot);
@@ -74,13 +83,12 @@ namespace DAEquipmentPrivate
 			if (Slot.IsEmpty())
 			{
 				// An empty slot takes the item even if its definition was retired, so it can always come off.
-				Slot.ItemId = ItemId;
-				Slot.Count = 1;
+				Slot = Item;
 				bPlaced = true;
 			}
 			else if (bExactSlot)
 			{
-				if (Slot.ItemId != ItemId)
+				if (Item.HasProvenance() || !Slot.StacksWith(Item.ItemId, Item.Wear))
 				{
 					return EDAEquipmentResult::SlotOccupied;
 				}
@@ -99,10 +107,10 @@ namespace DAEquipmentPrivate
 
 		if (!bPlaced)
 		{
-			// Weight is judged below with the baseline rule, so let AddItem place it without its own weight check.
+			// Weight is judged below with the baseline rule, so let AddStack place it without its own weight check.
 			const float SavedMaxWeight = Working.MaxWeight;
 			Working.MaxWeight = 0.f;
-			const EDAInventoryResult AddResult = Working.AddItem(Catalog, ItemId, 1);
+			const EDAInventoryResult AddResult = Working.AddStack(Catalog, Item);
 			Working.MaxWeight = SavedMaxWeight;
 			if (AddResult != EDAInventoryResult::Success)
 			{
@@ -213,6 +221,68 @@ void FDAEquipment::Initialize(const FDAEquipmentLayout& Layout)
 {
 	Items.Reset();
 	Items.SetNum(FMath::Clamp(Layout.NumSlots(), 0, FDAEquipmentLayout::MaxSlots));
+	Wear.Reset();
+	Wear.SetNumZeroed(Items.Num());
+	Provenance.Reset();
+	Provenance.SetNum(Items.Num());
+}
+
+const FDAItemProvenance& FDAEquipment::GetProvenance(int32 SlotIndex) const
+{
+	static const FDAItemProvenance Unmarked;
+	return !IsSlotEmpty(SlotIndex) && Provenance.IsValidIndex(SlotIndex) ? Provenance[SlotIndex] : Unmarked;
+}
+
+void FDAEquipment::SetProvenance(int32 SlotIndex, const FDAItemProvenance& NewProvenance)
+{
+	if (IsSlotEmpty(SlotIndex))
+	{
+		return;
+	}
+	if (Provenance.Num() != Items.Num())
+	{
+		Provenance.SetNum(Items.Num());
+	}
+	Provenance[SlotIndex] = NewProvenance;
+}
+
+void FDAEquipment::SetWear(int32 SlotIndex, int32 NewWear)
+{
+	if (IsSlotEmpty(SlotIndex))
+	{
+		return;
+	}
+	if (Wear.Num() != Items.Num())
+	{
+		Wear.SetNumZeroed(Items.Num());
+	}
+	Wear[SlotIndex] = FMath::Max(0, NewWear);
+}
+
+void FDAEquipment::PutInSlot(int32 SlotIndex, FName ItemId, int32 NewWear, const FDAItemProvenance& NewProvenance)
+{
+	// While the old item is still there, so an emptied slot leaves nothing behind.
+	SetWear(SlotIndex, 0);
+	SetProvenance(SlotIndex, FDAItemProvenance());
+	Items[SlotIndex] = ItemId;
+	SetWear(SlotIndex, NewWear);
+	SetProvenance(SlotIndex, NewProvenance);
+}
+
+bool FDAEquipment::operator==(const FDAEquipment& Other) const
+{
+	if (Items != Other.Items)
+	{
+		return false;
+	}
+	for (int32 Index = 0; Index < Items.Num(); ++Index)
+	{
+		if (GetWear(Index) != Other.GetWear(Index) || GetProvenance(Index) != Other.GetProvenance(Index))
+		{
+			return false;
+		}
+	}
+	return true;
 }
 
 EDAEquipmentResult FDAEquipment::CanItemGoInSlot(const FDAItemCatalog& Catalog, const FDAEquipmentLayout& Layout, FName ItemId, int32 SlotIndex)
@@ -272,6 +342,39 @@ void FDAEquipment::GetUnprotectedOccupiedSlots(const FDAEquipmentLayout& Layout,
 			OutSlotIndices.Add(Index);
 		}
 	}
+}
+
+float FDAEquipment::GetArmourResistance(const FDAItemCatalog& Catalog, const FDAEquipmentLayout& Layout, const FDAQualityEffects& Effects) const
+{
+	if (!Effects.bEnabled || !MatchesLayout(Layout))
+	{
+		return 1.f;
+	}
+	FGameplayTagContainer BodySlots;
+	BodySlots.AddTag(DAEquipmentTags::Equip_Slot_Head);
+	BodySlots.AddTag(DAEquipmentTags::Equip_Slot_Chest);
+	BodySlots.AddTag(DAEquipmentTags::Equip_Slot_Hands);
+	BodySlots.AddTag(DAEquipmentTags::Equip_Slot_Legs);
+	BodySlots.AddTag(DAEquipmentTags::Equip_Slot_Feet);
+
+	TArray<bool> Active;
+	GetStatActiveSlots(Catalog, Layout, Active);
+	int32 NumBodySlots = 0;
+	float Total = 0.f;
+	for (int32 Index = 0; Index < Items.Num(); ++Index)
+	{
+		if (!Layout.Slots[Index].bTether && Layout.Slots[Index].AcceptedItemSlots.HasAny(BodySlots))
+		{
+			++NumBodySlots;
+			Total += 1.f;
+		}
+		const UDAItemDefinition* Def = Active[Index] ? Catalog.FindItemDefinition(Items[Index]) : nullptr;
+		if (Def && Def->ArmourClass != EDAArmourClass::None && Def->EquipSlot.MatchesAny(BodySlots))
+		{
+			Total += Effects.Multiplier(Effects.ArmourResistance, GetProvenance(Index)) - 1.f;
+		}
+	}
+	return NumBodySlots > 0 ? FMath::Max(FDAQualityCurve::MinMultiplier, Total / static_cast<float>(NumBodySlots)) : 1.f;
 }
 
 void FDAEquipment::GetStatActiveSlots(const FDAItemCatalog& Catalog, const FDAEquipmentLayout& Layout, TArray<bool>& OutActive) const
@@ -362,6 +465,8 @@ EDAEquipmentResult FDAEquipment::EquipFromInventory(const FDAItemCatalog& Catalo
 		return EDAEquipmentResult::EmptySlot;
 	}
 	const FName NewItem = Source.ItemId;
+	const int32 NewWear = Source.Wear;
+	const FDAItemProvenance NewProvenance = Source.Provenance;
 	const EDAEquipmentResult Fit = CanItemGoInSlot(Catalog, Layout, NewItem, EquipSlot);
 	if (Fit != EDAEquipmentResult::Success)
 	{
@@ -379,7 +484,7 @@ EDAEquipmentResult FDAEquipment::EquipFromInventory(const FDAItemCatalog& Catalo
 	const FName OldItem = Items[EquipSlot];
 	if (!OldItem.IsNone())
 	{
-		const EDAEquipmentResult Placed = DAEquipmentPrivate::PlaceOne(Catalog, WorkingInventory, OldItem, InventorySlot, /*bExactSlot*/ false, BaselineWeight);
+		const EDAEquipmentResult Placed = DAEquipmentPrivate::PlaceOne(Catalog, WorkingInventory, DAEquipmentPrivate::WornItem(*this, EquipSlot), InventorySlot, /*bExactSlot*/ false, BaselineWeight);
 		if (Placed != EDAEquipmentResult::Success)
 		{
 			return Placed;
@@ -387,7 +492,7 @@ EDAEquipmentResult FDAEquipment::EquipFromInventory(const FDAItemCatalog& Catalo
 	}
 
 	Inventory = MoveTemp(WorkingInventory);
-	Items[EquipSlot] = NewItem;
+	PutInSlot(EquipSlot, NewItem, NewWear, NewProvenance);
 	return EDAEquipmentResult::Success;
 }
 
@@ -409,12 +514,12 @@ EDAEquipmentResult FDAEquipment::UnequipToInventory(const FDAItemCatalog& Catalo
 	}
 
 	const double BaselineWeight = Inventory.MaxWeight > 0.f ? Inventory.GetTotalWeight(Catalog) : 0.0;
-	const EDAEquipmentResult Placed = DAEquipmentPrivate::PlaceOne(Catalog, Inventory, Item, InventorySlot, bExactSlot, BaselineWeight);
+	const EDAEquipmentResult Placed = DAEquipmentPrivate::PlaceOne(Catalog, Inventory, DAEquipmentPrivate::WornItem(*this, EquipSlot), InventorySlot, bExactSlot, BaselineWeight);
 	if (Placed != EDAEquipmentResult::Success)
 	{
 		return Placed;
 	}
-	Items[EquipSlot] = NAME_None;
+	PutInSlot(EquipSlot, NAME_None, 0, FDAItemProvenance());
 	return EDAEquipmentResult::Success;
 }
 
@@ -444,14 +549,26 @@ EDAEquipmentResult FDAEquipment::MoveEquipped(const FDAItemCatalog& Catalog, con
 		}
 	}
 
-	Items[ToSlot] = Moving;
-	Items[FromSlot] = Displaced;
+	const int32 MovingWear = GetWear(FromSlot);
+	const int32 DisplacedWear = GetWear(ToSlot);
+	const FDAItemProvenance MovingProvenance = GetProvenance(FromSlot);
+	const FDAItemProvenance DisplacedProvenance = GetProvenance(ToSlot);
+	PutInSlot(ToSlot, Moving, MovingWear, MovingProvenance);
+	PutInSlot(FromSlot, Displaced, DisplacedWear, DisplacedProvenance);
 	return EDAEquipmentResult::Success;
 }
 
-EDAEquipmentResult FDAEquipment::RemoveFromSlot(int32 SlotIndex, FName& OutItemId)
+EDAEquipmentResult FDAEquipment::RemoveFromSlot(int32 SlotIndex, FName& OutItemId, int32* OutWear, FDAItemProvenance* OutProvenance)
 {
 	OutItemId = NAME_None;
+	if (OutWear)
+	{
+		*OutWear = GetWear(SlotIndex);
+	}
+	if (OutProvenance)
+	{
+		*OutProvenance = GetProvenance(SlotIndex);
+	}
 	if (!IsValidSlot(SlotIndex))
 	{
 		return EDAEquipmentResult::InvalidSlot;
@@ -461,7 +578,7 @@ EDAEquipmentResult FDAEquipment::RemoveFromSlot(int32 SlotIndex, FName& OutItemI
 		return EDAEquipmentResult::EmptySlot;
 	}
 	OutItemId = Items[SlotIndex];
-	Items[SlotIndex] = NAME_None;
+	PutInSlot(SlotIndex, NAME_None, 0, FDAItemProvenance());
 	return EDAEquipmentResult::Success;
 }
 

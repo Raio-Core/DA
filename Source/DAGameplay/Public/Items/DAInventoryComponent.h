@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Crafting/DACraftQuality.h"
 #include "Components/ActorComponent.h"
 #include "Net/Serialization/FastArraySerializer.h"
 #include "Items/DAConsumable.h"
@@ -63,6 +64,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnInventoryRequestRejected, EDAIn
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnItemUsed, FName, ItemId);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnCraftStarted, FName, RecipeId, float, Seconds);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnCraftFinished, FName, RecipeId, EDAInventoryResult, Result);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnCraftQualityRolled, FName, RecipeId, const FDACraftQualityRoll&, Roll);
 
 /**
  * A player's inventory: a thin wrapper around FDAInventory that the server changes and the owning
@@ -98,6 +100,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Inventory")
 	int32 CountItem(FName ItemId) const { return Inventory.CountItem(ItemId); }
 
+	/** How many are as new. Traders and quest givers only take these. */
+	UFUNCTION(BlueprintPure, Category = "Inventory")
+	int32 CountUnwornItem(FName ItemId) const { return Inventory.CountUnwornItem(ItemId); }
+
 	UFUNCTION(BlueprintPure, Category = "Inventory")
 	float GetTotalWeight() const;
 
@@ -113,6 +119,9 @@ public:
 	/** Takes items from this inventory. All or nothing. Server only. */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Inventory")
 	EDAInventoryResult RemoveItem(FName ItemId, int32 Count);
+
+	/** RemoveItem that only takes items that are as new. Server only. */
+	EDAInventoryResult RemoveUnwornItem(FName ItemId, int32 Count);
 
 	/**
 	 * Server only, C++ only. Replaces the inventory with Updated, a copy another server system (equipment) has
@@ -160,6 +169,13 @@ public:
 	/** Fires on the server and the owning client. */
 	UPROPERTY(BlueprintAssignable, Category = "Inventory")
 	FDAOnCraftFinished OnCraftFinished;
+
+	/**
+	 * How well a finished craft came out. Fires on the server and the owning client, just after OnCraftFinished, for
+	 * crafts that roll (see FDACraftQualityRules). The item itself doesn't record it yet.
+	 */
+	UPROPERTY(BlueprintAssignable, Category = "Inventory")
+	FDAOnCraftQualityRolled OnCraftQualityRolled;
 
 	// ---- Saving (server only, C++ only) ----
 
@@ -210,6 +226,9 @@ private:
 	UFUNCTION(Client, Reliable)
 	void ClientCraftFinished(FName RecipeId, EDAInventoryResult Result);
 
+	UFUNCTION(Client, Reliable)
+	void ClientCraftQualityRolled(FName RecipeId, const FDACraftQualityRoll& Roll);
+
 	bool HasServerAuthority() const;
 	const FDAItemCatalog* GetCatalog() const;
 
@@ -224,6 +243,8 @@ private:
 
 	/** Server: checks and uses one of ItemId from a slot. Anything but Success changed nothing. */
 	EDAInventoryResult UseFromSlot(int32 SlotIndex, FName ItemId);
+	/** The mark for what this player is finishing now, with the tier of Roll. Unset when marks are switched off. */
+	FDAItemProvenance MakeMakersMark(const TOptional<FDACraftQualityRoll>& Roll) const;
 
 	/** The body whose position decides station recipes: the owning player state's pawn, or null. */
 	const AActor* GetCraftingBody() const;

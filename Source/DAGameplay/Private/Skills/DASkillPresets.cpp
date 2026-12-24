@@ -133,5 +133,11 @@ TArray<FDASkillSpec> DASkillPresets::MakeAll()
 		AddEffect(Spec, EDASkillEffect::StaminaCost, -0.35f);
 		All.Add(Spec);
 	}
+
+	// Mending gear is smith's work too (FDARepairTuning::RepairSkill). Challenge comes from how long the repair is.
+	if (FDASkillSpec* Smithing = All.FindByPredicate([](const FDASkillSpec& Spec) { return Spec.SkillId == FName(TEXT("Skill_Smithing")); }))
+	{
+		AddActivity(*Smithing, RepairPrefix, TEXT("Gear"), 100.f);
+	}
 	return All;
 }

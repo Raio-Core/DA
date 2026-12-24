@@ -113,8 +113,13 @@ struct DALIVELIHOODS_API FDAGatherLogic
 	/** Grows a spent node back once its time has come. */
 	static void Refresh(FDAGatherNodeState& State, const FDAGatherNodeRules& Rules, double NowHours);
 
-	/** Whether a use may happen: node not spent, tool in hand, skilled enough, and the player's cooldown over. Changes nothing. */
-	static EDAGatherCheck Check(const FDAGatherNodeState& State, const FDAGatherNodeRules& Rules, bool bHasTool, double SecondsSinceLastUse, bool bSkilled = true);
+	/**
+	 * Whether a use may happen: node not spent, tool in hand, skilled enough, and the player's cooldown over. Changes nothing.
+	 * ToolSpeed is how fast this player's tool works (FDAQualityEffects::GatherSpeed): 2 halves the cooldown. It plays no
+	 * part where bare hands will do.
+	 */
+	static EDAGatherCheck Check(const FDAGatherNodeState& State, const FDAGatherNodeRules& Rules, bool bHasTool, double SecondsSinceLastUse, bool bSkilled = true,
+		float ToolSpeed = 1.f);
 
 	/** Spends one charge; a node that runs out starts regrowing from NowHours. */
 	static void Consume(FDAGatherNodeState& State, const FDAGatherNodeRules& Rules, double NowHours);

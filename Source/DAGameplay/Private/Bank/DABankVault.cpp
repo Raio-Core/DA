@@ -31,27 +31,7 @@ EDAInventoryResult UDABankComponent::TransferItem(const FDAItemCatalog& Catalog,
 	{
 		return EDAInventoryResult::InvalidCount;
 	}
-	if (From.CountItem(ItemId) < Count)
-	{
-		return EDAInventoryResult::NotEnoughItems;
-	}
-	const EDAInventoryResult CanAdd = To.CanAddItem(Catalog, ItemId, Count);
-	if (CanAdd != EDAInventoryResult::Success)
-	{
-		return CanAdd;
-	}
-	const EDAInventoryResult Removed = From.RemoveItem(ItemId, Count);
-	if (Removed != EDAInventoryResult::Success)
-	{
-		return Removed;
-	}
-	const EDAInventoryResult Added = To.AddItem(Catalog, ItemId, Count);
-	if (Added != EDAInventoryResult::Success)
-	{
-		From.AddItem(Catalog, ItemId, Count);
-		return Added;
-	}
-	return EDAInventoryResult::Success;
+	return FDAInventory::Transfer(Catalog, From, To, ItemId, Count);
 }
 
 EDAInventoryResult UDABankComponent::ServerDepositItem(UDAInventoryComponent& PlayerInv, FName ItemId, int32 Count)

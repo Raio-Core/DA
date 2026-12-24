@@ -6,6 +6,8 @@
 #include "Engine/DataAsset.h"
 #include "GameplayTagContainer.h"
 #include "Items/DAConsumable.h"
+#include "Items/DAConsumableTypes.h"
+#include "Items/DAItemTypes.h"
 #include "Items/DAWeaponTypes.h"
 #include "DAItemDefinition.generated.h"
 
@@ -124,4 +126,20 @@ public:
 	/** Maximum durability when worn (0 = indestructible). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Equipment", meta = (ClampMin = "0", UIMin = "0"))
 	int32 MaxDurability = 100;
+
+	/**
+	 * What repairing this item from broken to new costs, before the smith's skill. Empty = a share of the recipe that
+	 * makes it (Project Settings > Game > DarkAge Combat > Repair).
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Equipment", meta = (EditCondition = "MaxDurability > 0"))
+	TArray<FDAItemAmount> RepairMaterials;
+
+	// ---- Consumable ----
+
+	/** True when this item can be consumed from the inventory (food buff, potion, bandage). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Consumable")
+	bool bIsConsumable = false;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Consumable", meta = (EditCondition = "bIsConsumable"))
+	FDAConsumableStats Consumable;
 };

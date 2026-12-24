@@ -29,6 +29,7 @@ namespace DAGameplayTags
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Parrying, "State.Parrying", "Character is inside the timed parry window");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_PostureBroken, "State.PostureBroken", "Character posture is broken and stunned");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Staggered, "State.Staggered", "Character's melee attack was parried and they are reeling from it");
+	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_GuardBroken, "State.GuardBroken", "Character's guard gave way (out of stamina, or their shield broke) and they are reeling from it");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Lockout_Attack, "State.Lockout.Attack", "Character can't start an attack");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Lockout_Guard, "State.Lockout.Guard", "Character can't raise their guard");
 	UE_DEFINE_GAMEPLAY_TAG_COMMENT(State_Lockout_Dodge, "State.Lockout.Dodge", "Character can't dodge");
