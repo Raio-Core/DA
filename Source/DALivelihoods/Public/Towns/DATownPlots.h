@@ -108,6 +108,9 @@ struct DALIVELIHOODS_API FDATownPlotRules
 	/** World days a boarded-up building stands before it falls in. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Plots", meta = (ClampMin = "0.0"))
 	float RuinAfterDays = 20.f;
+
+	/** Buildings under way at once, whatever the crews. -1 = no limit. Not edited here: worked out per town from FDANpcBuildRules. */
+	int32 MaxSites = -1;
 };
 
 /** Ground a town could build on. */
@@ -135,6 +138,9 @@ struct DALIVELIHOODS_API FDATownPlotPlanner
 	 * can be watched. FoundedBuildings is how many it was founded with. Town.Latest must be today's count.
 	 */
 	static TArray<FDATownPlotAction> PlanDay(const FDATownState& Town, int32 FoundedBuildings, const TArray<FDATownPlotView>& Plots, const FDATownPlotRules& Rules);
+
+	/** People here today in trades that build. */
+	static int32 CountBuilders(const FDATownState& Town, const FDATownPlotRules& Rules);
 
 	/** Buildings the town's people need, times 1 + Extra. 0 for an empty or unfounded town. */
 	static int32 CountNeeded(const FDATownState& Town, int32 FoundedBuildings, float Extra);

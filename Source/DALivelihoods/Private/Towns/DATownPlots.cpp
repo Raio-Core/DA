@@ -57,6 +57,16 @@ int32 FDATownPlotPlanner::CountNeeded(const FDATownState& Town, int32 FoundedBui
 	return FMath::CeilToInt32(Town.Averages.People * PerPerson * (1.0 + FMath::Max(0.f, Extra)) - 1e-6);
 }
 
+int32 FDATownPlotPlanner::CountBuilders(const FDATownState& Town, const FDATownPlotRules& Rules)
+{
+	int32 Builders = 0;
+	for (const FName& Role : Rules.BuilderRoles)
+	{
+		Builders += Town.Latest.CountRole(Role);
+	}
+	return Builders;
+}
+
 TArray<FDATownPlotAction> FDATownPlotPlanner::PlanDay(const FDATownState& Town, int32 FoundedBuildings, const TArray<FDATownPlotView>& Plots, const FDATownPlotRules& Rules)
 {
 	TArray<FDATownPlotAction> Out;
@@ -65,14 +75,11 @@ TArray<FDATownPlotAction> FDATownPlotPlanner::PlanDay(const FDATownState& Town, 
 		return Out;
 	}
 
-	int32 Builders = 0;
-	for (const FName& Role : Rules.BuilderRoles)
-	{
-		Builders += Town.Latest.CountRole(Role);
-	}
+	const int32 Builders = CountBuilders(Town, Rules);
 	const int32 PerSite = FMath::Max(1, Rules.BuildersPerSite);
-	const int32 MaxSites = Builders > 0 ? FMath::Max(1, Builders / PerSite) : 0;
-	const bool bCanBuild = MaxSites > 0 && Town.Mood != EDATownMood::Failing && Town.Mood != EDATownMood::Empty;
+	const int32 MaxCrews = Builders > 0 ? FMath::Max(1, Builders / PerSite) : 0;
+	const int32 MaxSites = Rules.MaxSites >= 0 ? FMath::Min(MaxCrews, Rules.MaxSites) : MaxCrews;
+	const bool bCanBuild = MaxCrews > 0 && Town.Mood != EDATownMood::Failing && Town.Mood != EDATownMood::Empty;
 
 	int32 Standing = 0;
 	int32 Sites = 0;

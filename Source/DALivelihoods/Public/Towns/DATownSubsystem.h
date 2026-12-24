@@ -37,6 +37,9 @@ public:
 	/** Counts every town as it is this moment, without recording it. Regions with nothing in them are absent. */
 	TMap<FName, FDATownCensus> CountNow() const;
 
+	/** Replaces what a town has in store. */
+	bool SetStore(FName TownRegion, const TMap<FName, int32>& Store) { return Ledger.SetStore(TownRegion, Store); }
+
 	const FDATownLedger& GetLedger() const { return Ledger; }
 	const FDATownRules& GetRules() const { return Rules; }
 
