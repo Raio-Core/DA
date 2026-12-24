@@ -23,7 +23,7 @@ struct FDAInventory;
  *    (PriceChanged). So a player never pays a price they did not see.
  *  - Plain goods (as new, no maker's mark) trade by count at the line's price. A crafted copy with a mark trades one at
  *    a time, named by its mark's InstanceId (the Copy argument), at the line's price for its quality, and keeps its mark
- *    on the shelf. A plain request never takes a marked copy, from the bag or the shelf.
+ *    on the shelf until it is sold on (FDAItemProvenanceRules::SoldOnByTrader). A plain request never takes a marked copy, from the bag or the shelf.
  *  - All or nothing: a trade that would not fit (bag room, weight, purse room, shelf room) changes nothing.
  *
  * The NPC-owned shops on the paused feature/shopkeepers-escorts branch follow the same rules with live prices; this

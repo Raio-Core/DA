@@ -129,6 +129,19 @@ FDAItemProvenance FDAItemProvenanceRules::ForCopy(const FDAItemProvenance& Stamp
 	return Copy;
 }
 
+FDAItemProvenance FDAItemProvenanceRules::SoldOnByTrader(const FDAItemProvenance& Mark, const FDAMakersMarkRules& Rules)
+{
+	if (!Rules.bTradersStripMarks || !Mark.IsSet())
+	{
+		return Mark;
+	}
+	FDAItemProvenance Stripped;
+	Stripped.InstanceId = Mark.InstanceId;
+	Stripped.Quality = Mark.Quality;
+	Stripped.bRated = Mark.bRated;
+	return Stripped;
+}
+
 void FDAItemProvenanceRules::RecordEvent(FDAItemProvenance& Provenance, const FDAProvenanceEvent& Event)
 {
 	if (!Provenance.IsSet() || !Event.IsSet())

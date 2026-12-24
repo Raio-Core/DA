@@ -193,7 +193,8 @@ EDAShopResult FDAShopLogic::PlayerBuys(const FDAItemCatalog& Catalog, const UDAN
 	{
 		return EDAShopResult::NotEnoughStock;
 	}
-	const FDAInventorySlot Goods = CopySlot != INDEX_NONE ? Npc.Inventory.Slots[CopySlot] : FDAInventorySlot(ItemId, Count);
+	FDAInventorySlot Goods = CopySlot != INDEX_NONE ? Npc.Inventory.Slots[CopySlot] : FDAInventorySlot(ItemId, Count);
+	Goods.Provenance = FDAItemProvenanceRules::SoldOnByTrader(Goods.Provenance);
 	const int32 Held = Npc.Inventory.CountItem(ItemId);
 	const int64 Quote = QuotePlayerBuys(Archetype.Shop, *Good, RefPrice, Held, Count, bFriend, HagglePercent);
 	if (Quote < 0)
@@ -330,6 +331,10 @@ void FDAShopLogic::BuildEntries(const UDANpcArchetype& Archetype, const FDANpcRe
 		if (Spare > 0)
 		{
 			DAShopLogicPrivate::CollectCopies(Npc.Inventory, ItemId, [&Quality, NextSellPrice](const FDAItemProvenance& Mark) { return Quality.PriceToAsk(NextSellPrice, Mark); }, Entry.CopiesForSale);
+			for (FDAShopCopy& Copy : Entry.CopiesForSale)
+			{
+				Copy.Mark = FDAItemProvenanceRules::SoldOnByTrader(Copy.Mark);
+			}
 		}
 		if (PlayerBag)
 		{

@@ -134,7 +134,7 @@ EDAMerchantResult FDAMerchantLogic::PlayerBuys(const FDAItemCatalog& Catalog, co
 	FDAInventorySlot Goods(Line.ItemId, Count);
 	if (Mark)
 	{
-		Goods.Provenance = *Mark;
+		Goods.Provenance = FDAItemProvenanceRules::SoldOnByTrader(*Mark);
 	}
 	const EDAInventoryResult Added = Bag.AddStack(Catalog, Goods);
 	if (Added != EDAInventoryResult::Success)
