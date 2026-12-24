@@ -497,6 +497,9 @@ struct DASIMULATION_API FDAPickpocket
 	/** 0..1 how well the scene is lit, from daylight, the moon (lit share 0..1; elevation in degrees) and town lamps. */
 	static float SceneLight(float Daylight, float MoonIllumination, float MoonElevationDegrees, bool bInTown, const FDAPickpocketRules& Rules);
 
+	/** 0..1 how much the weather hides (fog and storm most), blending as it turns. Prison breaks use it too. */
+	static float WeatherCover(EDAWeatherState Weather, EDAWeatherState Next, float Blend, const FDAPickpocketRules& Rules);
+
 	/** 0..1 noise of worn armour. */
 	static float GearNoise(TConstArrayView<EDAArmourClass> Worn, const FDAPickpocketRules& Rules);
 

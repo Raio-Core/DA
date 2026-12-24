@@ -140,8 +140,26 @@ struct DAGAMEPLAY_API FDASentence
 	FName ActivityId;
 	/** Underworld standing earned during this sentence; added to the history when it is served. */
 	float UnderworldEarned = 0.f;
+	/** How watchful the guards are after recent escape tries; halves every Escape.AlertnessHalfLifeSeconds online. */
+	float GuardAlertness = 0.f;
+	/** Unbroken online seconds at the current activity (for fatigue); back to 0 when the activity changes. */
+	float SecondsAtActivity = 0.f;
+	/** How much of a winning streak the tables remember; halves every Gambling.StreakHalfLifeSeconds online. */
+	float WinStreak = 0.f;
 
 	bool IsLockedUp() const { return Kind == EDASentenceKind::Jail || Kind == EDASentenceKind::Prison; }
+};
+
+/** What one escape attempt changed. */
+struct DAGAMEPLAY_API FDAEscapeOutcome
+{
+	EDAEscapeResult Result = EDAEscapeResult::NotServing;
+	/** The sentence as it stood (for where and what it was for). */
+	FDASentence Sentence;
+	/** The contest as judged (odds, and what it cost or earned). */
+	FDAEscapeResolution Resolution;
+	/** Caught: seconds added. */
+	float SecondsAdded = 0.f;
 };
 
 /** What reporting one pending crime changed. */
@@ -411,6 +429,25 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	EDARedemptionResult StartSentence(const FDAPlayerKey& Player, FName Land, EDASentenceKind Kind, const FDAInfamyRules& Rules, float& OutSeconds);
 
 	/**
+	 * Player tries to break out. Context comes from the caller (method, skills, tools, body, the scene); the ledger
+	 * adds what it keeps (time served, the guards' alertness, the record, underworld standing) and judges it with
+	 * Roll in 0..1 (FDAPrisonLife::ResolveEscape). Only from a locked-up sentence. Escaped: the sentence ends with its
+	 * infamy still owed, the history counts the escape and the standing it earns. Caught: more time, smoothly more for
+	 * a botch. Aborted: the guards are a little warier. The caller records the crimes (an escape either way it was
+	 * seen, assault for a violent one caught).
+	 */
+	FDAEscapeOutcome AttemptEscape(const FDAPlayerKey& Player, FDAEscapeContext Context, float Roll, const FDAInfamyRules& Rules);
+
+	/** Fills the parts of an escape context the ledger keeps. False if Player isn't locked up. */
+	bool FillEscapeContext(const FDAPlayerKey& Player, FDAEscapeContext& Context) const;
+
+	/** Fills the parts of a wager context the ledger keeps (prison or jail, standing, streak). False if not locked up. */
+	bool FillWagerContext(const FDAPlayerKey& Player, FDAWagerContext& Context) const;
+
+	/** A wager was resolved during Player's sentence: standing (up or down) and the streak. */
+	void NoteWager(const FDAPlayerKey& Player, const FDAWagerResolution& Resolution);
+
+	/**
 	 * A prisoner starts doing ActivityId (None stops). Only for a locked-up sentence, and only an activity offered where
 	 * they are held (jail or prison). The time itself is applied by ServeSentence, so it counts only while online and in
 	 * place.
@@ -423,9 +460,11 @@ struct DAGAMEPLAY_API FDAInfamyLedger
 	 * activity takes extra time off (up to the cap) and earns underworld standing. When the time is up the sentence ends,
 	 * its infamy is cleared from its land and a locked-up sentence goes on the criminal history. Returns the infamy
 	 * cleared (0 while it runs). OutEnded, when given, says whether it ended; OutServed receives the sentence as it ended.
+	 * ActivityOutput scales the activity's listed rates for this stretch (FDAPrisonLife::LabourOutput; 1 = an average
+	 * hand). The guards' alertness and the tables' memory of a streak fade with the same online time.
 	 */
 	float ServeSentence(const FDAPlayerKey& Player, float Seconds, bool bInPlace, const FDAInfamyRules& Rules, bool* OutEnded = nullptr,
-		FDASentence* OutServed = nullptr);
+		FDASentence* OutServed = nullptr, float ActivityOutput = 1.f);
 
 	/**
 	 * DecayingSeconds of time passed for Player (online time unless offline decay is on). Uses up the decay delay

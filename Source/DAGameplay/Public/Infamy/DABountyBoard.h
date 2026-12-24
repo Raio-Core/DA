@@ -153,6 +153,10 @@ enum class EDABountyCoinReason : uint8
 	CrownFine,
 	/** Outlaw -> victim: blood-price. */
 	BloodPrice,
+	/** Prisoner -> nowhere: a stake lost at the prison tables. A sink. */
+	PrisonWager,
+	/** New coins -> prisoner: a stake back and as much again on a win. The tables stay a net sink (see FDAJusticeRules). */
+	PrisonWinnings,
 };
 
 /**

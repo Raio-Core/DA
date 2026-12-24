@@ -29,10 +29,12 @@ namespace DAInfamyPersistence
 	/**
 	 * 2 added pending crimes (kills nobody reported yet); 3 added infamy per faction land and sentences being served;
 	 * 4 added kinds of crime (on pending crimes and per land), sentence details (what for, activity, time cut) and
-	 * criminal histories. Older sections still load: no pending crimes or sentences, their infamy counts as earned in
-	 * no one's land, pending crimes are murders (only kills were crimes) and other crime kinds are Unknown.
+	 * criminal histories; 5 added prison life (escape counts on histories; the guards' alertness, time at the current activity and the
+	 * tables' memory of a streak on sentences). Older sections still load:
+	 * no pending crimes or sentences, their infamy counts as earned in no one's land, pending crimes are murders (only
+	 * kills were crimes), other crime kinds are Unknown, and nobody has escaped.
 	 */
-	constexpr uint32 SectionVersion = 4;
+	constexpr uint32 SectionVersion = 5;
 
 	/** Longest list accepted when reading, so a damaged count can't cause a huge allocation. */
 	constexpr int32 MaxEntries = 1000000;

@@ -78,6 +78,8 @@ private:
 	void MinimapZoomOut();
 	void UpdateInteraction();
 	void Interact();
+	/** Asks the server to pick the pocket of whoever is in front of you. Only the target is sent. */
+	void Steal();
 	void BindQuests(APlayerController* PC);
 	void SetMenuInput(bool bMenu);
 	/** Closes the talk window when the NPC is gone, dead, or too far away. */

@@ -76,7 +76,7 @@ FGameplayTag FDACraftingRules::GetPresetStation(FName RecipeId)
 	struct FEntry
 	{
 		const TCHAR* Recipe;
-		int32 Station; // 0 hearth, 1 tannery, 2 workbench, 3 forge
+		int32 Station; // 0 hearth, 1 tannery, 2 workbench, 3 forge, 4 prison workshop
 	};
 	static const FEntry Entries[] = {
 		{TEXT("Recipe_CookMeat"), 0}, {TEXT("Recipe_BakeBread"), 0}, {TEXT("Recipe_Bandage"), 0}, {TEXT("Recipe_HealingPoultice"), 0},
@@ -87,6 +87,7 @@ FGameplayTag FDACraftingRules::GetPresetStation(FName RecipeId)
 		{TEXT("Recipe_SmeltIron"), 3}, {TEXT("Recipe_Dagger"), 3}, {TEXT("Recipe_Sword"), 3}, {TEXT("Recipe_Axe"), 3},
 		{TEXT("Recipe_Pickaxe"), 3}, {TEXT("Recipe_MailShirt"), 3}, {TEXT("Recipe_PlateCuirass"), 3},
 		{TEXT("Recipe_IronShield"), 3}, {TEXT("Recipe_Greataxe"), 3}, {TEXT("Recipe_SteelSword"), 3}, {TEXT("Recipe_SteelPlate"), 3},
+		{TEXT("Recipe_PrisonShiv"), 4}, {TEXT("Recipe_LoadedDice"), 4}, {TEXT("Recipe_BonePick"), 4},
 	};
 	for (const FEntry& Entry : Entries)
 	{
@@ -97,6 +98,7 @@ FGameplayTag FDACraftingRules::GetPresetStation(FName RecipeId)
 			case 0: return DACraftingTags::Station_Hearth;
 			case 1: return DACraftingTags::Station_Tannery;
 			case 2: return DACraftingTags::Station_Workbench;
+			case 4: return DACraftingTags::Station_Workbench_Prison;
 			default: return DACraftingTags::Station_Forge;
 			}
 		}
@@ -135,6 +137,11 @@ const ADACraftingStation* FDACraftingRules::FindStationInReach(const AActor& Bod
 		}
 	}
 	return Best;
+}
+
+bool FDACraftingRules::IsPrisonRecipe(const UDARecipeDefinition& Recipe)
+{
+	return GetRequiredStation(Recipe) == DACraftingTags::Station_Workbench_Prison.GetTag();
 }
 
 bool FDACraftingRules::CanCraftHere(const AActor* Body, const UDARecipeDefinition& Recipe)

@@ -7,6 +7,7 @@
 #include "DAPlayerState.h"
 #include "GameFramework/PlayerState.h"
 #include "GameplayEffect.h"
+#include "Infamy/DAInfamySubsystem.h"
 #include "Persistence/DAPersistenceRules.h"
 #include "DAGameplay.h"
 #include "Engine/World.h"
@@ -292,6 +293,15 @@ void UDAInventoryComponent::ServerRequestCraft_Implementation(const FPrimaryAsse
 	if (!FDACraftingRules::CanCraftHere(GetCraftingBody(), *Recipe))
 	{
 		return RejectRequest(TEXT("craft"), EDAInventoryResult::MissingStation);
+	}
+	// The prison workshop's own recipes (shivs, picks, loaded dice) are for prisoners serving time, not for visitors.
+	if (FDACraftingRules::IsPrisonRecipe(*Recipe))
+	{
+		const UDAInfamySubsystem* Justice = UDAInfamySubsystem::Get(this);
+		if (!Justice || !Justice->IsLockedUp(Cast<APlayerState>(GetOwner())))
+		{
+			return RejectRequest(TEXT("craft"), EDAInventoryResult::MissingStation);
+		}
 	}
 
 	// Check now so the client gets an immediate answer; checked again when the timer fires.

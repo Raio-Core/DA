@@ -17,6 +17,9 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FDAOnRedemptionQuote, EDARedemptio
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FDAOnSentenceResult, EDARedemptionResult, Result, EDASentenceKind, Kind, float, Seconds);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnSettleResult, EDARedemptionResult, Result, int64, CoinsPaid);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnSentenceActivityResult, EDASentenceActivityResult, Result, FName, ActivityId);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnEscapeResult, EDAEscapeResult, Result);
+/** Payout is the coins paid back (0 = lost); -1 = refused (not at the tables, too much, or not enough coin). */
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnWagerResult, int64, Stake, int64, Payout);
 
 /**
  * What other players may know about this player's infamy: the tier and whether a bounty is on them. On the player
@@ -101,6 +104,23 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Infamy")
 	FDAOnSentenceActivityResult OnSentenceActivityResult;
 
+	/**
+	 * While locked up and inside the walls: try to break out by Method. The server judges it from skills, gear, the
+	 * guards and the yard, and rolls; the answer comes through OnEscapeResult.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Infamy|Requests")
+	void RequestEscape(EDAEscapeMethod Method);
+
+	/** While at a gambling activity: stake Coins. The server rolls it; the answer comes through OnWagerResult. */
+	UFUNCTION(BlueprintCallable, Category = "Infamy|Requests")
+	void RequestWager(int64 Coins);
+
+	UPROPERTY(BlueprintAssignable, Category = "Infamy")
+	FDAOnEscapeResult OnEscapeResult;
+
+	UPROPERTY(BlueprintAssignable, Category = "Infamy")
+	FDAOnWagerResult OnWagerResult;
+
 	UPROPERTY(BlueprintAssignable, Category = "Infamy")
 	FDAOnRedemptionQuote OnRedemptionQuote;
 
@@ -146,6 +166,18 @@ private:
 
 	UFUNCTION(Client, Reliable)
 	void ClientSentenceActivityResult(EDASentenceActivityResult Result, FName ActivityId);
+
+	UFUNCTION(Server, Reliable)
+	void ServerEscape(EDAEscapeMethod Method);
+
+	UFUNCTION(Server, Reliable)
+	void ServerWager(int64 Coins);
+
+	UFUNCTION(Client, Reliable)
+	void ClientEscapeResult(EDAEscapeResult Result);
+
+	UFUNCTION(Client, Reliable)
+	void ClientWagerResult(int64 Stake, int64 Payout);
 
 	UFUNCTION(Client, Reliable)
 	void ClientRedemptionQuote(EDARedemptionPath Path, int64 CoinsToClearAll, float JailSeconds, float HinderedSeconds);

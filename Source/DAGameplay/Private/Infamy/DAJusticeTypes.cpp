@@ -5,7 +5,7 @@
 namespace DAJusticePrivate
 {
 	FDASentenceActivity MakeActivity(const TCHAR* Id, const FText& Name, EDASentenceActivityKind Kind, bool bJail, bool bPrison,
-		float ExtraSecondsPerSecond, float UnderworldPerHour)
+		float ExtraSecondsPerSecond, float UnderworldPerHour, const TCHAR* Skill = nullptr)
 	{
 		FDASentenceActivity Activity;
 		Activity.Id = FName(Id);
@@ -15,6 +15,7 @@ namespace DAJusticePrivate
 		Activity.bAllowedInPrison = bPrison;
 		Activity.ExtraSecondsPerSecond = ExtraSecondsPerSecond;
 		Activity.UnderworldPerHour = UnderworldPerHour;
+		Activity.SkillId = Skill ? FName(Skill) : NAME_None;
 		return Activity;
 	}
 
@@ -32,26 +33,27 @@ FDAJusticeRules::FDAJusticeRules()
 	Crimes.Add(EDACrimeKind::Theft, FDACrimeKindRules(3, 15.f, 1.f));
 	Crimes.Add(EDACrimeKind::Assault, FDACrimeKindRules(5, 25.f, 1.25f));
 	Crimes.Add(EDACrimeKind::Murder, FDACrimeKindRules(8, 40.f, 1.5f));
+	Crimes.Add(EDACrimeKind::Escape, FDACrimeKindRules(5, 30.f, 1.25f));
 
 	// Jail: little to do, and only honest work shortens it.
 	Activities.Add(DAJusticePrivate::MakeActivity(TEXT("Jail_Chores"), NSLOCTEXT("DAJustice", "JailChores", "Scrub the cells"),
-		EDASentenceActivityKind::Labour, true, false, 0.25f, 0.f));
+		EDASentenceActivityKind::Labour, true, false, 0.25f, 0.f, TEXT("Skill_Cooking")));
 	Activities.Add(DAJusticePrivate::MakeActivity(TEXT("Jail_Dice"), NSLOCTEXT("DAJustice", "JailDice", "Dice with the drunks"),
-		EDASentenceActivityKind::Gambling, true, false, 0.f, 0.5f));
+		EDASentenceActivityKind::Gambling, true, false, 0.f, 0.5f, TEXT("Skill_Gambling")));
 
 	// Prison: a world of its own, and the door into the underworld.
 	Activities.Add(DAJusticePrivate::MakeActivity(TEXT("Prison_Quarry"), NSLOCTEXT("DAJustice", "PrisonQuarry", "Break stone in the quarry"),
-		EDASentenceActivityKind::Labour, false, true, 0.5f, 0.f));
+		EDASentenceActivityKind::Labour, false, true, 0.5f, 0.f, TEXT("Skill_Mining")));
 	Activities.Add(DAJusticePrivate::MakeActivity(TEXT("Prison_Workshop"), NSLOCTEXT("DAJustice", "PrisonWorkshop", "Work the prison workshop"),
-		EDASentenceActivityKind::Craft, false, true, 0.25f, 0.5f));
+		EDASentenceActivityKind::Craft, false, true, 0.25f, 0.5f, TEXT("Skill_Woodworking")));
 	Activities.Add(DAJusticePrivate::MakeActivity(TEXT("Prison_Cards"), NSLOCTEXT("DAJustice", "PrisonCards", "Play cards for scrip"),
-		EDASentenceActivityKind::Gambling, false, true, 0.f, 2.f));
+		EDASentenceActivityKind::Gambling, false, true, 0.f, 2.f, TEXT("Skill_Gambling")));
 	Activities.Add(DAJusticePrivate::MakeActivity(TEXT("Prison_YardFights"), NSLOCTEXT("DAJustice", "PrisonYardFights", "Fight in the yard"),
-		EDASentenceActivityKind::Fighting, false, true, 0.f, 3.f));
+		EDASentenceActivityKind::Fighting, false, true, 0.f, 3.f, TEXT("Skill_Brawling")));
 	Activities.Add(DAJusticePrivate::MakeActivity(TEXT("Prison_Smuggling"), NSLOCTEXT("DAJustice", "PrisonSmuggling", "Run goods past the guards"),
-		EDASentenceActivityKind::Smuggling, false, true, 0.f, 5.f));
+		EDASentenceActivityKind::Smuggling, false, true, 0.f, 5.f, TEXT("Skill_Pickpocketing")));
 	Activities.Add(DAJusticePrivate::MakeActivity(TEXT("Prison_Contacts"), NSLOCTEXT("DAJustice", "PrisonContacts", "Keep company with the right people"),
-		EDASentenceActivityKind::Contacts, false, true, 0.f, 4.f));
+		EDASentenceActivityKind::Contacts, false, true, 0.f, 4.f, TEXT("Skill_Haggling")));
 }
 
 FDACrimeKindRules FDAJusticeRules::GetCrimeRules(EDACrimeKind Kind) const
@@ -102,6 +104,17 @@ bool FDAJusticeRules::Validate(FString& OutError) const
 	if (MaxPrisonSeconds > 0.f && MinPrisonSeconds > MaxPrisonSeconds)
 	{
 		OutError = TEXT("Justice.MinPrisonSeconds is above MaxPrisonSeconds.");
+		return false;
+	}
+	if (Gambling.MaxWager < 1 || DAJusticePrivate::IsBadNumber(Gambling.MaxWin) || Gambling.MaxWin >= 0.5f)
+	{
+		OutError = TEXT("Justice.Gambling: MaxWager must be 1 or more, and MaxWin below 0.5 so the tables never mint coin.");
+		return false;
+	}
+	if (Escape.Methods.Num() == 0 || DAJusticePrivate::IsBadNumber(Escape.MinExtraShare) || DAJusticePrivate::IsBadNumber(Escape.MaxExtraShare)
+		|| DAJusticePrivate::IsBadNumber(Escape.EscapeStanding) || DAJusticePrivate::IsBadNumber(Escape.AlertnessHalfLifeSeconds))
+	{
+		OutError = TEXT("Justice.Escape needs at least one way out, and its numbers must be 0 or more.");
 		return false;
 	}
 	if (!FMath::IsFinite(MaxActivityReductionShare) || MaxActivityReductionShare < 0.f || MaxActivityReductionShare > 1.f)
@@ -182,6 +195,10 @@ TArray<EDAJusticeArcHook> FDACriminalHistory::GetArcHooks(const FDAJusticeRules&
 	{
 		Hooks.Add(EDAJusticeArcHook::ExPrisoner);
 	}
+	if (Escapes > 0)
+	{
+		Hooks.Add(EDAJusticeArcHook::EscapedPrisoner);
+	}
 	return Hooks;
 }
 
@@ -189,7 +206,7 @@ EDACrimeKind FDACriminalHistory::GetKnownFor(const FDAJusticeRules& Rules) const
 {
 	EDACrimeKind Best = EDACrimeKind::Unknown;
 	int64 BestWeight = 0;
-	for (uint8 Raw = static_cast<uint8>(EDACrimeKind::Trespass); Raw <= static_cast<uint8>(EDACrimeKind::Murder); ++Raw)
+	for (uint8 Raw = static_cast<uint8>(EDACrimeKind::Trespass); Raw <= static_cast<uint8>(DALastCrimeKind); ++Raw)
 	{
 		const EDACrimeKind Kind = static_cast<EDACrimeKind>(Raw);
 		const int64 Severity = FMath::Max(1, Rules.GetSeverity(Kind));

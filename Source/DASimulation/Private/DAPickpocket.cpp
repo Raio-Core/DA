@@ -38,7 +38,7 @@ namespace DAPickpocketPrivate
 		return FMath::Clamp(Finite(Value), 0.f, 1.f);
 	}
 
-	float WeatherCover(EDAWeatherState Weather, const FDAPickpocketRules& Rules)
+	float CoverOf(EDAWeatherState Weather, const FDAPickpocketRules& Rules)
 	{
 		switch (Weather)
 		{
@@ -73,6 +73,12 @@ float FDAPickpocket::SceneLight(float Daylight, float MoonIllumination, float Mo
 	const float Night = FMath::Max(Unit(Rules.FullMoonLight) * Fullness * MoonUp, bInTown ? Unit(Rules.TownNightLight) : 0.f);
 	const float Day = Unit(Daylight);
 	return FMath::Clamp(Day + (1.f - Day) * Night, 0.f, 1.f);
+}
+
+float FDAPickpocket::WeatherCover(EDAWeatherState Weather, EDAWeatherState Next, float Blend, const FDAPickpocketRules& Rules)
+{
+	using namespace DAPickpocketPrivate;
+	return FMath::Lerp(Unit(CoverOf(Weather, Rules)), Unit(CoverOf(Next, Rules)), Unit(Blend));
 }
 
 float FDAPickpocket::GearNoise(TConstArrayView<EDAArmourClass> Worn, const FDAPickpocketRules& Rules)
@@ -120,7 +126,7 @@ FDAPickpocketOdds FDAPickpocket::Judge(const FDAPickpocketContext& C, const FDAP
 	O.Gear = -R.NoisePenaltyPoints * Unit(C.GearNoise) - R.LoadPenaltyPoints * Saturate(C.CarriedWeight, R.HeavyLoad);
 	O.Cover = R.CrowdCoverPoints * Saturate(static_cast<float>(C.Bystanders), R.CrowdScale) + (C.bMarketDay ? R.MarketDayPoints : 0.f);
 	O.Darkness = R.DarknessPoints * (1.f - Unit(C.Light));
-	O.WeatherCover = R.WeatherPoints * FMath::Lerp(Unit(WeatherCover(C.Weather, R)), Unit(WeatherCover(C.NextWeather, R)), Unit(C.WeatherBlend));
+	O.WeatherCover = R.WeatherPoints * FDAPickpocket::WeatherCover(C.Weather, C.NextWeather, C.WeatherBlend, R);
 
 	// ---- Mark ----
 	O.Watchfulness = R.BaseAwareness + R.VigilancePoints * FMath::Clamp(Finite(C.Vigilance), -1.f, 1.f)

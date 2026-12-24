@@ -30,6 +30,7 @@
 #include "Guide/DAUIGuideSubsystem.h"
 #include "Misc/PackageName.h"
 #include "Interaction/DAInteractable.h"
+#include "Interaction/DAServerInteraction.h"
 #include "GameFramework/Pawn.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -216,6 +217,22 @@ void UDAUISubsystem::Interact()
 	}
 }
 
+void UDAUISubsystem::Steal()
+{
+	APlayerController* PC = BoundController.Get();
+	AActor* Target = InteractTarget.Get();
+	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (bOpen || bDialogueOpen || !Pawn || !Target)
+	{
+		return;
+	}
+	// Intent only: the server checks range, the target and the odds.
+	if (UDAInteractionComponent* Interaction = UDAInteractionComponent::FindFor(Pawn))
+	{
+		Interaction->RequestSteal(Target);
+	}
+}
+
 void UDAUISubsystem::TryCreate()
 {
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
@@ -382,6 +399,11 @@ void UDAUISubsystem::PollHotkeys(APlayerController* PC)
 	if (Pressed(EDAUIHotkey::Interact))
 	{
 		Interact();
+		return;
+	}
+	if (Pressed(EDAUIHotkey::Steal))
+	{
+		Steal();
 		return;
 	}
 	const TPair<EDAUIHotkey, UClass*> Screens[] = {

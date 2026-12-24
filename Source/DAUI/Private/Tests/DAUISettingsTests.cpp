@@ -69,6 +69,7 @@ bool FDAUISettingsHotkeysTest::RunTest(const FString& Parameters)
 	Prefs->ResetHotkeys();
 	TestEqual(TEXT("default interact"), Prefs->GetHotkey(EDAUIHotkey::Interact), EKeys::E);
 	TestEqual(TEXT("default quests"), Prefs->GetHotkey(EDAUIHotkey::Quests), EKeys::L);
+	TestEqual(TEXT("default steal"), Prefs->GetHotkey(EDAUIHotkey::Steal), EKeys::G);
 
 	Prefs->SetHotkey(EDAUIHotkey::Map, EKeys::K);
 	TestEqual(TEXT("rebound"), Prefs->GetHotkey(EDAUIHotkey::Map), EKeys::K);

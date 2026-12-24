@@ -95,4 +95,7 @@ struct DAGAMEPLAY_API FDACraftingRules
 	 * reach. A missing body (dead, not spawned) can only make hand recipes.
 	 */
 	static bool CanCraftHere(const AActor* Body, const UDARecipeDefinition& Recipe);
+
+	/** A recipe only the prison workshop serves (its own station tag, not a parent's): only prisoners may craft it. */
+	static bool IsPrisonRecipe(const UDARecipeDefinition& Recipe);
 };
