@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Combat/DACombatCues.h"
 #include "Combat/DAEnemyAttack.h"
 #include "Enemies/DAAnimalBrain.h"
 #include "Engine/DataAsset.h"
@@ -135,9 +136,21 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats")
 	EDAArmourClass ArmourClass = EDAArmourClass::None;
 
-	/** What flies off it when it is struck: blood, bone chips or splinters. */
+/** What flies off it when it is struck: blood, bone chips or splinters. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Display")
 	EDABodySurface BodySurface = EDABodySurface::Flesh;
+
+	/** Off = by armour: mail and plate ring, anything else is flesh. Animals are always flesh unless this is on. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Sound", meta = (InlineEditConditionToggle))
+	bool bOverrideHitMaterial = false;
+
+	/** What it sounds like when struck. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Sound", meta = (EditCondition = "bOverrideHitMaterial"))
+	EDAImpactMaterial HitMaterial = EDAImpactMaterial::Wood;
+
+	/** One is picked when it dies. Empty = a voice from Project Settings > DarkAge Audio (none for animals). */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Sound")
+	TArray<TSoftObjectPtr<USoundBase>> DeathSounds;
 
 	/** Walking speed while chasing, in cm/s. Players run at about 600. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Enemy|Stats", meta = (ClampMin = "50.0", Units = "cm/s"))

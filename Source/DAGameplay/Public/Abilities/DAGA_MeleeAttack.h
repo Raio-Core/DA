@@ -30,6 +30,10 @@ public:
 	virtual void ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 		const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) override;
 
+	/** The numbers of the swing in progress, or of the last one. */
+	const FDAWeaponStats& GetActiveWeapon() const { return ActiveWeapon; }
+	bool IsHeavyAttack() const { return bHeavyAttack; }
+
 protected:
 	/** Cosmetic swing. Plays through the ASC so simulated proxies see it too. */
 	UPROPERTY(EditDefaultsOnly, Category = "Melee")

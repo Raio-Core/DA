@@ -21,6 +21,7 @@ class ADALootContainer;
 class ADAPlayerState;
 class UDAAbilitySystemComponent;
 class UDAAttributeSet;
+class UDACombatCueComponent;
 class UDACreatureBodyComponent;
 class UDAEnemyDefinition;
 class USoundBase;
@@ -115,6 +116,9 @@ public:
 	/** The telegraph in progress or the last one. */
 	UFUNCTION(BlueprintPure, Category = "Enemy")
 	const FDAAttackTelegraph& GetTelegraph() const { return Telegraph; }
+
+	/** The actor class plays a death sound itself, so nothing else should. */
+	bool HasOwnDeathSound() const { return DeathSound != nullptr; }
 
 	/** Server: fires once per kill, with who gets credit. Listeners must filter by world. */
 	static FDAEnemyKilledNative OnEnemyKilledNative;
@@ -258,6 +262,10 @@ private:
 	/** Mesh and clips from CreatureLooks.json when the actor has no look of its own. */
 	UPROPERTY(VisibleAnywhere, Category = "Enemy|Cosmetic")
 	TObjectPtr<UDACreatureBodyComponent> CreatureBody;
+
+	/** Lets players nearby hear the blows it takes. Its own attacks are heard from the telegraph. */
+	UPROPERTY(VisibleAnywhere, Category = "Enemy|Cosmetic")
+	TObjectPtr<UDACombatCueComponent> CombatCues;
 
 	/** Picks the creature look (stag or doe...), the same on every machine. */
 	UPROPERTY(Replicated)

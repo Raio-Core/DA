@@ -5,6 +5,7 @@
 #include "AbilitySystemGlobals.h"
 #include "Animation/AnimMontage.h"
 #include "Combat/DACombatFeedback.h"
+#include "Combat/DACombatCues.h"
 #include "Combat/DACombatHit.h"
 #include "Combat/DACombatTuning.h"
 #include "Components/CapsuleComponent.h"
@@ -87,6 +88,7 @@ ADAEnemyCharacter::ADAEnemyCharacter()
 	AbilitySystemComponent->SetReplicationMode(EGameplayEffectReplicationMode::Minimal);
 	AttributeSet = CreateDefaultSubobject<UDAAttributeSet>(TEXT("AttributeSet"));
 	CreatureBody = CreateDefaultSubobject<UDACreatureBodyComponent>(TEXT("CreatureBody"));
+	CombatCues = CreateDefaultSubobject<UDACombatCueComponent>(TEXT("CombatCues"));
 
 	AIControllerClass = AAIController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
@@ -209,6 +211,14 @@ void ADAEnemyCharacter::ApplyStats()
 	if (!Definition)
 	{
 		return;
+	}
+	if (Definition->bOverrideHitMaterial)
+	{
+		CombatCues->SetBodyMaterial(Definition->HitMaterial);
+	}
+	else if (Definition->IsAnimal())
+	{
+		CombatCues->SetBodyMaterial(EDAImpactMaterial::Flesh); // A bear counts as Mail, but it doesn't clang.
 	}
 	// Init* sets base and current value directly. Max values first, so the starting Health is never clamped to an old max.
 	AttributeSet->InitMaxHealth(Definition->MaxHealth);

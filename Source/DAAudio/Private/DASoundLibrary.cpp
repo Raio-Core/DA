@@ -90,7 +90,7 @@ bool FDASoundLibrary::ParseJson(const FString& Json, FDASoundLibrary& Out, FStri
 	FDASoundLibraryJson File;
 	if (!FJsonObjectConverter::JsonObjectStringToUStruct(Json, &File, 0, 0))
 	{
-		OutError = TEXT("Audio data is not a JSON object with Ambience, OneShots and Music arrays.");
+		OutError = TEXT("Audio data is not a JSON object with Ambience, OneShots, Music and Effects arrays.");
 		return false;
 	}
 	if (!ReadRules(File.Ambience, false, Out.Ambience, OutError) || !ReadRules(File.OneShots, true, Out.OneShots, OutError))
@@ -110,6 +110,23 @@ bool FDASoundLibrary::ParseJson(const FString& Json, FDASoundLibrary& Out, FStri
 		for (const FString& Track : Entry.Tracks)
 		{
 			List.Tracks.Add(ToAssetPath(Track));
+		}
+	}
+	for (const FDAEffectSetJson& Entry : File.Effects)
+	{
+		const FName Id(*Entry.Id);
+		if (Entry.Id.IsEmpty() || Entry.Sounds.Num() == 0 || Out.Effects.Contains(Id))
+		{
+			OutError = FString::Printf(TEXT("Effect '%s' needs an Id of its own and at least one entry in Sounds."), *Entry.Id);
+			return false;
+		}
+		FDAEffectSet& Set = Out.Effects.Add(Id);
+		Set.Volume = FMath::Clamp(Entry.Volume, 0.f, 4.f);
+		Set.PitchMin = FMath::Clamp(Entry.PitchMin, 0.1f, 4.f);
+		Set.PitchMax = FMath::Clamp(Entry.PitchMax, Set.PitchMin, 4.f);
+		for (const FString& Sound : Entry.Sounds)
+		{
+			Set.Sounds.Add(ToAssetPath(Sound));
 		}
 	}
 	return true;
@@ -136,6 +153,14 @@ int32 FDASoundLibrary::KeepInstalled(TFunctionRef<bool(const FSoftObjectPath&)> 
 	{
 		Filter(It->Value.Tracks);
 		if (It->Value.Tracks.Num() == 0)
+		{
+			It.RemoveCurrent();
+		}
+	}
+	for (auto It = Effects.CreateIterator(); It; ++It)
+	{
+		Filter(It->Value.Sounds);
+		if (It->Value.Sounds.Num() == 0)
 		{
 			It.RemoveCurrent();
 		}
@@ -184,8 +209,8 @@ const FDASoundLibrary& FDASoundLibrary::Get()
 			{
 				return FPackageName::DoesPackageExist(Sound.GetLongPackageName());
 			});
-			UE_LOG(LogDAAudio, Log, TEXT("Audio: %d ambience loops, %d one-off sounds, %d music moods ready; %d sounds not installed here."),
-				Cached.Ambience.Num(), Cached.OneShots.Num(), Cached.Music.Num(), Dropped);
+			UE_LOG(LogDAAudio, Log, TEXT("Audio: %d ambience loops, %d one-off sounds, %d music moods, %d effects ready; %d sounds not installed here."),
+				Cached.Ambience.Num(), Cached.OneShots.Num(), Cached.Music.Num(), Cached.Effects.Num(), Dropped);
 		}
 	}
 	return Cached;

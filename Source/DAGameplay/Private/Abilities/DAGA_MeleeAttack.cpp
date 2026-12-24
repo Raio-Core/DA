@@ -7,6 +7,7 @@
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
 #include "Animation/AnimMontage.h"
 #include "Combat/DACombatFeedback.h"
+#include "Combat/DACombatCues.h"
 #include "Combat/DACombatHit.h"
 #include "Combat/DACombatTuning.h"
 #include "Combat/DAProjectile.h"
@@ -226,6 +227,16 @@ void UDAGA_MeleeAttack::ServerSweepAndApplyDamage()
 	if (bHeavyAttack && AlreadyHit.IsEmpty() && FDACombatFeedbackSettings::Get().bHeavyMissesHitGround)
 	{
 		FDACombatFeedback::ServerSendGroundBelow(Avatar, End, ActiveWeapon.Kind, /*bHeavy*/ true, /*bMelee*/ true);
+	}
+
+	if (AlreadyHit.IsEmpty())
+	{
+		// Nobody there: a wall or a tree in reach still answers. Sound only.
+		FHitResult Wall;
+		if (Avatar->GetWorld()->LineTraceSingleByObjectType(Wall, Avatar->GetActorLocation(), End, FCollisionObjectQueryParams(ECC_WorldStatic), Params))
+		{
+			UDACombatCueComponent::ServerReportWorldHit(Avatar, Wall, bHeavyAttack);
+		}
 	}
 
 	UE_LOG(LogDAGameplay, Log, TEXT("%s %s sweep: %d hit(s), %d damaged"), *Avatar->GetName(),
