@@ -99,6 +99,7 @@ lookup and the tooltips need a running world, so they are not covered.
 
 ## Not done
 
+- `FDAItemProvenance::Soul` is empty on every item, and not saved: see [Soul of the Maker](18-Soul-Of-The-Maker.md).
 - Player stalls (PRs 160 and 163) aren't on this branch: they need the mark in their listings, or a sold item loses it.
 - The regional market's book doesn't show quality, so a buyer can't tell what they will get until they collect.
 - Quality doesn't scale the `EquippedEffects` of gear, and tooltips don't list the changed numbers (durability excepted).

@@ -393,6 +393,39 @@ bool FDAMakersMarkTextTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAMakersMarkSoulTest, "DA.Gameplay.Items.MakersMark.CarriesTheSoul", MarkTestFlags)
+bool FDAMakersMarkSoulTest::RunTest(const FString& Parameters)
+{
+	const FDAItemProvenance Plain = MakeMark(EDACraftQualityTier::Fine);
+	TestNull(TEXT("New marks have no soul yet"), Plain.FindSoul());
+
+	FDAItemProvenance Mark = Plain;
+	FDAItemSoul& Soul = Mark.Soul.AddDefaulted_GetRef();
+	Soul.Habits.Defence = 200;
+	Soul.Ritual.WhisperedName = TEXT("Ashwake");
+	Soul.Lineage.AddDefaulted_GetRef().Custody.AddDefaulted_GetRef().Name = TEXT("Bram");
+	TestTrue(TEXT("A soul tells two marks apart"), Mark != Plain);
+
+	FDAItemProvenance Renamed = Mark;
+	Renamed.Soul[0].Ritual.WhisperedName = TEXT("ashwake");
+	TestTrue(TEXT("Names differ by case"), Renamed != Mark);
+	FDAItemProvenance OtherHands = Mark;
+	OtherHands.Soul[0].Lineage[0].Custody[0].Name = TEXT("Wulf");
+	TestTrue(TEXT("So does who gathered it"), OtherHands != Mark);
+
+	FDAInventory From = MakeBag(1);
+	FDAInventory To = MakeBag(1);
+	From.Slots[0] = MarkedSword(Mark);
+	const FMarkCatalog Catalog;
+	TestEqual(TEXT("Moves"), FDAInventory::Transfer(Catalog, From, To, Sword, 1), EDAInventoryResult::Success);
+	TestTrue(TEXT("The soul moved too"), To.Slots[0].Provenance == Mark && From.Slots[0].IsEmpty());
+
+	FDAMakersMarkRules Rules;
+	Rules.bTradersStripMarks = true;
+	TestNull(TEXT("Traders drop it"), FDAItemProvenanceRules::SoldOnByTrader(Mark, Rules).FindSoul());
+	return true;
+}
+
 } // namespace DAMakersMarkTests
 
 #endif // WITH_DEV_AUTOMATION_TESTS

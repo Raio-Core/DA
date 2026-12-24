@@ -6,6 +6,7 @@
 #include "Crafting/DACraftingRuleTypes.h"
 #include "Crafting/DACraftQuality.h"
 #include "Crafting/DAQualityEffects.h"
+#include "Crafting/DASoulRules.h"
 #include "Engine/DeveloperSettings.h"
 #include "Items/DAItemProvenance.h"
 #include "DACraftingSettings.generated.h"
@@ -52,6 +53,10 @@ public:
 	/** The maker, place and quality kept on crafted gear. */
 	UPROPERTY(Config, EditAnywhere, Category = "Maker's Marks", meta = (ShowOnlyInnerProperties))
 	FDAMakersMarkRules MakersMarks;
+
+	/** What crafted gear takes from the way its maker plays. Nothing reads it yet. */
+	UPROPERTY(Config, EditAnywhere, Category = "Soul of the Maker")
+	TSoftObjectPtr<UDASoulRules> SoulRules;
 
 	/** The Quality Table's values, or QualityEffects when none is picked or it can't be loaded. */
 	const FDAQualityEffects& ResolveQualityEffects() const;
