@@ -10,6 +10,7 @@
 #include "DAEquipment.generated.h"
 
 struct FDAInventory;
+struct FDAQualityEffects;
 
 /** Why an equipment operation did or did not happen. Every failed operation leaves equipment and inventory untouched. */
 UENUM(BlueprintType)
@@ -186,6 +187,13 @@ struct DAGAMEPLAY_API FDAEquipment
 	 * a second weapon, helm or ring on top of what is worn.
 	 */
 	void GetStatActiveSlots(const FDAItemCatalog& Catalog, const FDAEquipmentLayout& Layout, TArray<bool>& OutActive) const;
+
+	/**
+	 * How well the worn armour holds for its quality: the average of FDAQualityEffects::ArmourResistance over the body
+	 * slots (head, chest, hands, legs, feet), where an empty slot, unmarked gear and anything without an armour class
+	 * count as 1. Damage is divided by it. Always > 0.
+	 */
+	float GetArmourResistance(const FDAItemCatalog& Catalog, const FDAEquipmentLayout& Layout, const FDAQualityEffects& Effects) const;
 
 	// ---- Mutations (server only) ----
 

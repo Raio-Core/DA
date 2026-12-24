@@ -29,6 +29,21 @@ void FDAInventory::Initialize(int32 NumSlots, float InMaxWeight)
 	MaxWeight = FMath::Max(0.f, InMaxWeight);
 }
 
+bool FDAInventory::Matches(const FDAInventorySlot& Slot, FName ItemId, EFilter Filter)
+{
+	return !Slot.IsEmpty() && Slot.ItemId == ItemId
+		&& (Filter == EFilter::Any || Slot.Wear <= 0)
+		&& (Filter != EFilter::Plain || !Slot.HasProvenance());
+}
+
+int32 FDAInventory::FindMarkedCopy(FName ItemId, const FGuid& InstanceId) const
+{
+	return !InstanceId.IsValid() ? INDEX_NONE : Slots.IndexOfByPredicate([ItemId, &InstanceId](const FDAInventorySlot& Slot)
+	{
+		return Matches(Slot, ItemId, EFilter::Any) && Slot.Provenance.InstanceId == InstanceId;
+	});
+}
+
 int32 FDAInventory::CountMatching(FName ItemId, TOptional<int32> Wear) const
 {
 	if (ItemId.IsNone())
@@ -39,6 +54,23 @@ int32 FDAInventory::CountMatching(FName ItemId, TOptional<int32> Wear) const
 	for (const FDAInventorySlot& Slot : Slots)
 	{
 		if (DAInventoryPrivate::Matches(Slot, ItemId, Wear))
+		{
+			Total += Slot.Count;
+		}
+	}
+	return static_cast<int32>(FMath::Min<int64>(Total, MAX_int32));
+}
+
+int32 FDAInventory::CountMatching(FName ItemId, EFilter Filter) const
+{
+	if (ItemId.IsNone())
+	{
+		return 0;
+	}
+	int64 Total = 0;
+	for (const FDAInventorySlot& Slot : Slots)
+	{
+		if (Matches(Slot, ItemId, Filter))
 		{
 			Total += Slot.Count;
 		}
@@ -190,7 +222,6 @@ EDAInventoryResult FDAInventory::RemoveMatching(FName ItemId, int32 Count, TOpti
 	{
 		return EDAInventoryResult::NotEnoughItems;
 	}
-
 	int32 Remaining = Count;
 	for (int32 Rank = 0; Rank <= DAInventoryPrivate::MaxSpendRank && Remaining > 0; ++Rank)
 	{
@@ -214,7 +245,43 @@ EDAInventoryResult FDAInventory::RemoveMatching(FName ItemId, int32 Count, TOpti
 			}
 		}
 	}
+	check(Remaining == 0);
+	return EDAInventoryResult::Success;
+}
 
+EDAInventoryResult FDAInventory::RemoveMatching(FName ItemId, int32 Count, EFilter Filter, TArray<FDAItemProvenance>* OutMarks)
+{
+	if (!IsValidRequestCount(Count))
+	{
+		return EDAInventoryResult::InvalidCount;
+	}
+	if (ItemId.IsNone() || CountMatching(ItemId, Filter) < Count)
+	{
+		return EDAInventoryResult::NotEnoughItems;
+	}
+	int32 Remaining = Count;
+	for (int32 Rank = 0; Rank <= DAInventoryPrivate::MaxSpendRank && Remaining > 0; ++Rank)
+	{
+		for (int32 Index = Slots.Num() - 1; Index >= 0 && Remaining > 0; --Index)
+		{
+			FDAInventorySlot& Slot = Slots[Index];
+			if (!Matches(Slot, ItemId, Filter) || DAInventoryPrivate::SpendRank(Slot) != Rank)
+			{
+				continue;
+			}
+			if (OutMarks && Slot.HasProvenance())
+			{
+				OutMarks->Add(Slot.Provenance);
+			}
+			const int32 Taken = FMath::Min(Remaining, Slot.Count);
+			Slot.Count -= Taken;
+			Remaining -= Taken;
+			if (Slot.Count <= 0)
+			{
+				Slot.Clear();
+			}
+		}
+	}
 	check(Remaining == 0);
 	return EDAInventoryResult::Success;
 }

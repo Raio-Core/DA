@@ -66,7 +66,6 @@ recipe is enabled, the station is in reach, the skill is high enough, and the ma
 
 ## Not done
 
-- Any effect of quality on an item's stats or price.
 - Catalysts (`FDACatalystAndSalvageLogic`) as an extra slot on this screen.
 - Making several in a row with one press.
 - Icons for gear and tools: the table has none yet, so those recipes show a recipe page.

@@ -132,6 +132,11 @@ bool FDAGatherChargesTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("First use ok"), FDAGatherLogic::Check(State, Rules, true, 1000.0) == EDAGatherCheck::Ok);
 	FDAGatherLogic::Consume(State, Rules, 5.0);
 	TestTrue(TEXT("Too soon for the same player"), FDAGatherLogic::Check(State, Rules, true, 1.0) == EDAGatherCheck::TooSoon);
+	FDAGatherNodeRules Mined = Rules;
+	Mined.RequiredTool = DAItemTags::Item_Tool_Mining;
+	TestTrue(TEXT("A better tool is ready sooner"), FDAGatherLogic::Check(State, Mined, true, 1.2, true, 2.f) == EDAGatherCheck::Ok);
+	TestTrue(TEXT("A worse one later"), FDAGatherLogic::Check(State, Mined, true, 2.5, true, 0.5f) == EDAGatherCheck::TooSoon);
+	TestTrue(TEXT("What is in hand doesn't matter where hands will do"), FDAGatherLogic::Check(State, Rules, true, 1.2, true, 2.f) == EDAGatherCheck::TooSoon);
 	TestTrue(TEXT("Missing tool is reported before the cooldown"), FDAGatherLogic::Check(State, Rules, false, 1000.0) == EDAGatherCheck::MissingTool);
 	FDAGatherLogic::Consume(State, Rules, 6.0);
 	TestEqual(TEXT("Spent"), State.ChargesLeft, 0);

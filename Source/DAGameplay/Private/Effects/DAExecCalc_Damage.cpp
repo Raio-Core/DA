@@ -8,6 +8,8 @@
 #include "DAGameplayEffectContext.h"
 #include "DAGameplayTags.h"
 #include "Dice/DADiceSubsystem.h"
+#include "GameFramework/Actor.h"
+#include "Items/DAEquipmentComponent.h"
 #include "Items/DAWeaponTypes.h"
 #include "Parties/DAPartySubsystem.h"
 #include "Season/DASeasonSubsystem.h"

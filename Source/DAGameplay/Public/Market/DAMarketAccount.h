@@ -27,7 +27,10 @@ public:
 	virtual int32 CountItem(FName ItemId) const = 0;
 	virtual EDAInventoryResult CanAddItem(FName ItemId, int32 Count) const = 0;
 	virtual EDAInventoryResult AddItem(FName ItemId, int32 Count) = 0;
-	virtual EDAInventoryResult RemoveItem(FName ItemId, int32 Count) = 0;
+	/** Adds one crafted item with its maker's mark. */
+	virtual EDAInventoryResult AddMarkedItem(FName ItemId, const FDAItemProvenance& Mark) = 0;
+	/** The marks of any crafted copies among the items taken are added to OutMarks. */
+	virtual EDAInventoryResult RemoveItem(FName ItemId, int32 Count, TArray<FDAItemProvenance>& OutMarks) = 0;
 
 	/**
 	 * The same four for goods worn by exactly Wear, used by markets that keep the wear (town stalls). The plain calls
@@ -62,7 +65,8 @@ public:
 	virtual int32 CountItem(FName ItemId) const override;
 	virtual EDAInventoryResult CanAddItem(FName ItemId, int32 Count) const override;
 	virtual EDAInventoryResult AddItem(FName ItemId, int32 Count) override;
-	virtual EDAInventoryResult RemoveItem(FName ItemId, int32 Count) override;
+	virtual EDAInventoryResult AddMarkedItem(FName ItemId, const FDAItemProvenance& Mark) override;
+	virtual EDAInventoryResult RemoveItem(FName ItemId, int32 Count, TArray<FDAItemProvenance>& OutMarks) override;
 
 	virtual int32 CountWornItem(FName ItemId, int32 Wear) const override;
 	virtual EDAInventoryResult CanAddWornItem(FName ItemId, int32 Count, int32 Wear) const override;

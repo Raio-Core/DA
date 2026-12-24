@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "DANpcArchetype.h"
+#include "Misc/Guid.h"
 #include "Shops/DAShopTypes.h"
 
 class FDAItemCatalog;
@@ -23,6 +24,9 @@ struct FDANpcRecord;
  *    buying, the price falls as the NPC's stock fills up. A bulk deal costs the sum of its units.
  *  - A won haggle takes a share off the total, but never past the reference price: haggled goods never sell below what
  *    they are worth nor are bought above it, so two bargains can't be played against each other.
+ *  - A crafted copy with a maker's mark trades one at a time, named by its mark's InstanceId (the Copy argument), at the
+ *    next unit's price for its quality (FDAQualityEffects::Price), and keeps its mark in the NPC's bag. It counts towards
+ *    what the NPC holds like any other. A request without a Copy never takes a marked one, from either side.
  *  - Coin and goods only move between the two sides: player coin into the NPC's purse, NPC coin (above its
  *    CoinReserve) to the player. Nothing is minted or destroyed.
  */
@@ -69,7 +73,8 @@ struct DALIVELIHOODS_API FDAShopLogic
 	 * total above it. Does not check hours, range or grudges: the caller does.
 	 */
 	static EDAShopResult PlayerBuys(const FDAItemCatalog& Catalog, const UDANpcArchetype& Archetype, FDANpcRecord& Npc,
-		FDAInventory& PlayerBag, int64& PlayerCoins, FName ItemId, int32 Count, int64 RefPrice, bool bFriend, int64 MaxTotal, int64& OutTotal, int32 HagglePercent = 0);
+		FDAInventory& PlayerBag, int64& PlayerCoins, FName ItemId, int32 Count, int64 RefPrice, bool bFriend, int64 MaxTotal, int64& OutTotal, int32 HagglePercent = 0,
+		const FGuid& Copy = FGuid());
 
 	/**
 	 * The player sells Count of ItemId to Npc. On Ok: the items move from PlayerBag to Npc, and OutTotal coin moves from
@@ -77,7 +82,8 @@ struct DALIVELIHOODS_API FDAShopLogic
 	 * player's purse can take.
 	 */
 	static EDAShopResult PlayerSells(const FDAItemCatalog& Catalog, const UDANpcArchetype& Archetype, FDANpcRecord& Npc,
-		FDAInventory& PlayerBag, int64& PlayerCoins, int64 PlayerCoinRoom, FName ItemId, int32 Count, int64 RefPrice, int64 MinTotal, int64& OutTotal, int32 HagglePercent = 0);
+		FDAInventory& PlayerBag, int64& PlayerCoins, int64 PlayerCoinRoom, FName ItemId, int32 Count, int64 RefPrice, int64 MinTotal, int64& OutTotal, int32 HagglePercent = 0,
+		const FGuid& Copy = FGuid());
 
 	/**
 	 * The shop's lines for one customer, in the archetype's order. PlayerBag may be null. MarketPrice gives the regional

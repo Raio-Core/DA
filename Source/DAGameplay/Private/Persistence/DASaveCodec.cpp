@@ -213,6 +213,156 @@ namespace DASaveCodecPrivate
 		Record.Sections.RemoveAt(SectionIndex);
 		return true;
 	}
+
+	/**
+	 * Maker's marks on items held by the markets (open sell orders and claims), a world section beside the market records
+	 * so their schema version did not have to change.
+	 */
+	const FName MarketMarkSectionId(TEXT("DAMarketMarks"));
+	constexpr uint32 MarketMarkSectionVersion = 1;
+
+	/** Region, whether it is an order, order ID or trader and item, mark count. */
+	constexpr int32 MinMarketMarkEntryBytes = MinNameBytes + 1 + 8 + 4;
+
+	void WriteMarks(FDASaveWriter& Writer, const TArray<FDAItemProvenance>& Marks)
+	{
+		Writer.WriteI32(Marks.Num());
+		for (const FDAItemProvenance& Mark : Marks)
+		{
+			DAItemProvenancePersistence::Write(Writer, Mark);
+		}
+	}
+
+	bool ReadMarks(FDASaveReader& Reader, TArray<FDAItemProvenance>& Out)
+	{
+		int32 Count = 0;
+		if (!Reader.ReadCount(Count, DAItemProvenancePersistence::MinBytes))
+		{
+			return false;
+		}
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			if (!DAItemProvenancePersistence::Read(Reader, Out.AddDefaulted_GetRef()))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** False (nothing to write) when the markets hold no marked item. */
+	bool MakeMarketMarkSection(const FDAWorldSaveRecord& Record, FDASaveSection& Out)
+	{
+		if (Record.Sections.ContainsByPredicate([](const FDASaveSection& Section) { return Section.Id == MarketMarkSectionId; }))
+		{
+			return false;
+		}
+		int32 Count = 0;
+		FDASaveWriter Entries;
+		for (const FDAMarketSaveRecord& Market : Record.Markets)
+		{
+			for (const FDAMarketOrder& Order : Market.Orders)
+			{
+				if (!Order.Marks.IsEmpty())
+				{
+					Entries.WriteName(Market.RegionId);
+					Entries.WriteBool(true);
+					Entries.WriteI64(Order.OrderId);
+					WriteMarks(Entries, Order.Marks);
+					++Count;
+				}
+			}
+			for (const FDAMarketClaimsEntry& Entry : Market.Claims)
+			{
+				for (const FDAMarketClaimItem& Item : Entry.Claims.Items)
+				{
+					if (!Item.Marks.IsEmpty())
+					{
+						Entries.WriteName(Market.RegionId);
+						Entries.WriteBool(false);
+						WriteTrader(Entries, Entry.Trader);
+						Entries.WriteName(Item.ItemId);
+						WriteMarks(Entries, Item.Marks);
+						++Count;
+					}
+				}
+			}
+		}
+		if (Count == 0)
+		{
+			return false;
+		}
+		FDASaveWriter Writer;
+		Writer.WriteI32(Count);
+		Out.Id = MarketMarkSectionId;
+		Out.Version = MarketMarkSectionVersion;
+		Out.Data = Writer.GetBuffer();
+		Out.Data.Append(Entries.GetBuffer());
+		return true;
+	}
+
+	/**
+	 * Moves the market marks section, if there is one, onto the orders and claims. False when its bytes are damaged.
+	 * Marks for an order or claim that is no longer there are dropped, not refused: a build from before this section
+	 * carries it along unread while its markets go on trading, and those goods must still load.
+	 */
+	bool TakeMarketMarkSection(FDAWorldSaveRecord& Record)
+	{
+		const int32 SectionIndex = Record.Sections.IndexOfByPredicate([](const FDASaveSection& Section) { return Section.Id == MarketMarkSectionId; });
+		if (SectionIndex == INDEX_NONE || Record.Sections[SectionIndex].Version != MarketMarkSectionVersion)
+		{
+			return true;
+		}
+
+		FDASaveReader Reader(Record.Sections[SectionIndex].Data);
+		int32 Count = 0;
+		if (!Reader.ReadCount(Count, MinMarketMarkEntryBytes))
+		{
+			return false;
+		}
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			FName RegionId;
+			bool bOrder = false;
+			int64 OrderId = 0;
+			FDATraderId Trader;
+			FName ItemId;
+			TArray<FDAItemProvenance> Marks;
+			if (!Reader.ReadName(RegionId) || !Reader.ReadBool(bOrder)
+				|| !(bOrder ? Reader.ReadI64(OrderId) : ReadTrader(Reader, Trader) && Reader.ReadName(ItemId))
+				|| !ReadMarks(Reader, Marks))
+			{
+				return false;
+			}
+
+			FDAMarketSaveRecord* Market = Record.Markets.FindByPredicate([RegionId](const FDAMarketSaveRecord& Candidate) { return Candidate.RegionId == RegionId; });
+			if (!Market)
+			{
+				continue;
+			}
+			if (bOrder)
+			{
+				FDAMarketOrder* Order = Market->Orders.FindByPredicate([OrderId](const FDAMarketOrder& Candidate) { return Candidate.OrderId == OrderId; });
+				if (Order && Order->Side == EDAMarketSide::Sell && Marks.Num() <= Order->Remaining)
+				{
+					Order->Marks = MoveTemp(Marks);
+				}
+				continue;
+			}
+			FDAMarketClaimsEntry* Entry = Market->Claims.FindByPredicate([&Trader](const FDAMarketClaimsEntry& Candidate) { return Candidate.Trader == Trader; });
+			FDAMarketClaimItem* Item = Entry ? Entry->Claims.Items.FindByPredicate([ItemId](const FDAMarketClaimItem& Candidate) { return Candidate.ItemId == ItemId; }) : nullptr;
+			if (Item && Marks.Num() <= Item->Count)
+			{
+				Item->Marks = MoveTemp(Marks);
+			}
+		}
+		if (!Reader.IsAtEnd())
+		{
+			return false;
+		}
+		Record.Sections.RemoveAt(SectionIndex);
+		return true;
+	}
 }
 
 const TCHAR* LexToString(EDASaveLoadResult Result)
@@ -854,7 +1004,13 @@ TArray<uint8> FDASaveCodec::EncodeWorld(const FDAWorldSaveRecord& Record) const
 	{
 		WritePlayerBody(Writer, Player);
 	}
-	WriteSections(Writer, Record.Sections);
+	TArray<FDASaveSection> Sections = Record.Sections;
+	FDASaveSection MarketMarks;
+	if (DASaveCodecPrivate::MakeMarketMarkSection(Record, MarketMarks))
+	{
+		Sections.Add(MoveTemp(MarketMarks));
+	}
+	WriteSections(Writer, Sections);
 	return Wrap(WorldRecordType, WorldSchemaVersion, Writer.GetBuffer());
 }
 
@@ -883,7 +1039,7 @@ EDASaveLoadResult FDASaveCodec::DecodeWorld(TConstArrayView<uint8> Bytes, FDAWor
 	{
 		bOk = ReadPlayerBody(Reader, OutRecord.Players.AddDefaulted_GetRef());
 	}
-	bOk = bOk && ReadSections(Reader, OutRecord.Sections) && Reader.IsAtEnd();
+	bOk = bOk && ReadSections(Reader, OutRecord.Sections) && Reader.IsAtEnd() && TakeMarketMarkSection(OutRecord);
 	if (!bOk)
 	{
 		OutError = TEXT("world record body does not parse");

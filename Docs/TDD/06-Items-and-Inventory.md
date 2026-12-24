@@ -71,6 +71,10 @@ Crafted gear carries its maker, place, quality and history in `FDAInventorySlot:
   use `CountUnwornItem` and `RemoveUnwornItem`: **only items that are as new can be sold or delivered.**
 - Town market stalls take worn gear, show its durability and keep its wear (`17-Market-Stalls.md`). They use `CountWornItem` and
   `RemoveWornItem`, which take only items worn by exactly the amount given.
+- Regional markets, merchants, NPC shops and delivery quests keep goods without their wear, so **only items that are as new can
+  be sold or delivered** (`CountUnwornItem`, `RemoveUnwornItem`). Merchants and shops take marked copies one by one and the rest
+  through `CountPlainItem` and `RemovePlainItem`.
+- `MaxDurability` is multiplied by the item's quality (`FDAQualityEffects::MaxDurability`).
 
 **Repair:** a forge's crafting window lists worn-down gear the player has on, with cost, time and a Repair button
 (`UDAEquipmentComponent::RequestRepairSlot`). It is timed like a craft: the server checks the station, skill and materials when it

@@ -19,9 +19,16 @@ EDAInventoryResult FDAInventoryMarketAccount::AddItem(FName ItemId, int32 Count)
 	return Inventory.AddItem(Catalog, ItemId, Count);
 }
 
-EDAInventoryResult FDAInventoryMarketAccount::RemoveItem(FName ItemId, int32 Count)
+EDAInventoryResult FDAInventoryMarketAccount::AddMarkedItem(FName ItemId, const FDAItemProvenance& Mark)
 {
-	return Inventory.RemoveUnwornItem(ItemId, Count);
+	FDAInventorySlot Item(ItemId, 1);
+	Item.Provenance = Mark;
+	return Inventory.AddStack(Catalog, Item);
+}
+
+EDAInventoryResult FDAInventoryMarketAccount::RemoveItem(FName ItemId, int32 Count, TArray<FDAItemProvenance>& OutMarks)
+{
+	return Inventory.RemoveUnwornItem(ItemId, Count, &OutMarks);
 }
 
 int32 FDAInventoryMarketAccount::CountWornItem(FName ItemId, int32 Wear) const

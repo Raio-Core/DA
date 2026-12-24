@@ -16,6 +16,7 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Crafting/DACraftingStation.h"
+#include "Crafting/DAQualityEffects.h"
 #include "DAPlayerState.h"
 #include "DAUIFormat.h"
 #include "DAUISettings.h"
@@ -47,6 +48,8 @@ namespace DAUILoopWindowPrivate
 		Take = 6,
 		TakeAll = 7,
 		Repair = 8,
+		BuyCopy = 9,
+		SellCopy = 10,
 	};
 
 	int32 CountKey(int32 RowIndex, int32 Action) { return RowIndex * 16 + Action; }
@@ -61,7 +64,7 @@ namespace DAUILoopWindowPrivate
 		}
 		for (const FDAInventorySlot& InvSlot : Inventory->GetInventory().Slots)
 		{
-			Out += FString::Printf(TEXT("%s:%d:%d;"), *InvSlot.ItemId.ToString(), InvSlot.Count, InvSlot.Wear);
+			Out += FString::Printf(TEXT("%s:%d:%d:%u;"), *InvSlot.ItemId.ToString(), InvSlot.Count, InvSlot.Wear, GetTypeHash(InvSlot.Provenance.InstanceId));
 		}
 		Out += Inventory->IsCrafting() ? TEXT("C") : TEXT("-");
 		if (const UDAWalletComponent* Wallet = PS->GetWalletComponent())
@@ -267,6 +270,10 @@ FString UDAUILoopWindow::BuildSignature() const
 			for (const FDAMerchantLine& Line : Trader->GetTraderLines())
 			{
 				Out += FString::Printf(TEXT(",%d"), Line.Stock);
+				for (const FDAItemProvenance& Mark : Line.Marks)
+				{
+					Out += FString::Printf(TEXT("m%u"), GetTypeHash(Mark.InstanceId));
+				}
 			}
 		}
 	}
@@ -294,6 +301,7 @@ void UDAUILoopWindow::Redraw()
 	}
 	DAUIBuild::Clear(RowList);
 	RowCounts.Reset();
+	CopyOffers.Reset();
 	switch (Mode)
 	{
 	case EDAUILoopMode::Crafting: DrawCrafting(); break;
@@ -407,7 +415,7 @@ void UDAUILoopWindow::DrawMerchant()
 	TitleText->SetText(Trader->GetTraderName());
 	const int64 PlayerCoins = Wallet->GetCoins();
 	const int64 MerchantCoins = Trader->GetTraderCoins();
-	InfoText->SetText(FText::Format(LOCTEXT("MerchantInfo", "Your coin: {0}.  Their purse: {1}.  They buy cheaper than they sell; crafted goods pay better than raw ones."),
+	InfoText->SetText(FText::Format(LOCTEXT("MerchantInfo", "Your coin: {0}.  Their purse: {1}.  They buy cheaper than they sell; crafted goods pay better than raw ones, and well made ones better still."),
 		DAUIFormat::Coins(PlayerCoins), DAUIFormat::Coins(MerchantCoins)));
 
 	const TArray<FDAMerchantLine> Lines = Trader->GetTraderLines();
@@ -419,7 +427,7 @@ void UDAUILoopWindow::DrawMerchant()
 	for (int32 LineIndex = 0; LineIndex < Lines.Num(); ++LineIndex)
 	{
 		const FDAMerchantLine& Line = Lines[LineIndex];
-		const FDAUIMerchantRow Row = DAUILoopLogic::MakeMerchantRow(LineIndex, Line, Inventory->CountUnwornItem(Line.ItemId), PlayerCoins, MerchantCoins,
+		const FDAUIMerchantRow Row = DAUILoopLogic::MakeMerchantRow(LineIndex, Line, Inventory->GetInventory().CountPlainItem(Line.ItemId), PlayerCoins, MerchantCoins,
 			Trader->GetTraderMaxUnitsPerTrade());
 
 		FString Prices;
@@ -455,6 +463,38 @@ void UDAUILoopWindow::DrawMerchant()
 			RowCounts.Add(CountKey(LineIndex, SellAll), FMath::Max(1, Row.MaxPlayerSell));
 		}
 		AddRow(Label, Buttons, Enabled, LineIndex, Row.PlayerHas == 0 && Row.MaxPlayerBuy == 0, Row.ItemId);
+
+		// Crafted copies, each with its mark and a price for its quality.
+		const FDAQualityEffects& Quality = FDAQualityEffects::Get();
+		auto AddCopyRow = [this, LineIndex, &Row](const FDAItemProvenance& Mark, int32 Action, int64 Price, bool bEnabled)
+		{
+			FCopyOffer& Offer = CopyOffers.AddDefaulted_GetRef();
+			Offer.LineIndex = LineIndex;
+			Offer.Copy = Mark.InstanceId;
+			Offer.Price = Price;
+			const FText Terms = FText::Format(Action == BuyCopy ? LOCTEXT("CopySells", "sells {0}") : LOCTEXT("CopyBuys", "yours, buys {0}"), DAUIFormat::Coins(Price));
+			AddRow(FText::Format(LOCTEXT("CopyRow", "{0}   ({1})\n{2}"), DAUILoopText::ItemName(this, Row.ItemId), Terms, DAUILoopText::MakersMark(Mark)),
+				{TPair<int32, FText>(Action, Action == BuyCopy ? LOCTEXT("BuyCopy", "Buy") : LOCTEXT("SellCopy", "Sell"))}, {bEnabled}, CopyOffers.Num() - 1, false, Row.ItemId);
+		};
+		if (Line.SellPrice > 0)
+		{
+			for (const FDAItemProvenance& Mark : Line.Marks)
+			{
+				const int64 Price = Quality.PriceToAsk(Line.SellPrice, Mark);
+				AddCopyRow(Mark, BuyCopy, Price, PlayerCoins >= Price);
+			}
+		}
+		if (Line.BuyPrice > 0)
+		{
+			for (const FDAInventorySlot& Held : Inventory->GetInventory().Slots)
+			{
+				if (!Held.IsEmpty() && Held.ItemId == Line.ItemId && Held.HasProvenance() && Held.Wear <= 0)
+				{
+					const int64 Price = Quality.PriceToPay(Line.BuyPrice, Held.Provenance);
+					AddCopyRow(Held.Provenance, SellCopy, Price, MerchantCoins >= Price && Line.Stock < Line.MaxStock);
+				}
+			}
+		}
 	}
 }
 
@@ -533,14 +573,29 @@ void UDAUILoopWindow::HandleRowButton(UDAUISlotButton* Button)
 		const FDAMerchantLine& Line = Lines[Button->Index];
 		if (Button->Group == Buy1 || Button->Group == Buy5)
 		{
-			Shopper->RequestBuy(Actor, Button->Index, *Count, Line.SellPrice);
+			Shopper->RequestBuy(Actor, Button->Index, *Count, Line.SellPrice, FGuid());
 		}
 		else
 		{
-			Shopper->RequestSell(Actor, Button->Index, *Count, Line.BuyPrice);
+			Shopper->RequestSell(Actor, Button->Index, *Count, Line.BuyPrice, FGuid());
 		}
 		break;
 	}
+	case BuyCopy:
+	case SellCopy:
+		if (UDAShopperComponent* Shopper = PS->GetShopperComponent(); Shopper && CopyOffers.IsValidIndex(Button->Index))
+		{
+			const FCopyOffer& Offer = CopyOffers[Button->Index];
+			if (Button->Group == BuyCopy)
+			{
+				Shopper->RequestBuy(Actor, Offer.LineIndex, 1, Offer.Price, Offer.Copy);
+			}
+			else
+			{
+				Shopper->RequestSell(Actor, Offer.LineIndex, 1, Offer.Price, Offer.Copy);
+			}
+		}
+		break;
 	case Take:
 	case TakeAll:
 		if (UDALooterComponent* Looter = PS->GetLooterComponent())

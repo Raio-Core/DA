@@ -7,6 +7,8 @@
 #include "Items/DAItemTypes.h"
 #include "DARepair.generated.h"
 
+struct FDAItemProvenance;
+
 /** Why a repair did or did not happen. Nothing is spent unless it is Success. */
 UENUM(BlueprintType)
 enum class EDARepairResult : uint8
@@ -119,8 +121,11 @@ struct DAGAMEPLAY_API FDARepairRules
 	/**
 	 * What it takes to make ItemId, worn by Wear, as new. Success, Disabled, NothingToRepair or NotRepairable; where the
 	 * repairer stands and what they carry is for the caller (UDAEquipmentComponent::CheckRepair).
+	 * Mark is the item's maker's mark if it has one: better made gear has more durability to restore, and a full repair
+	 * costs the same materials whatever the quality.
 	 */
-	static EDARepairResult Quote(const FDAItemCatalog& Catalog, FName ItemId, int32 Wear, int32 SkillLevel, const FDARepairTuning& Tuning, FDARepairQuote& Out);
+	static EDARepairResult Quote(const FDAItemCatalog& Catalog, FName ItemId, int32 Wear, int32 SkillLevel, const FDARepairTuning& Tuning, FDARepairQuote& Out,
+		const FDAItemProvenance* Mark = nullptr);
 
 	/** A multiplier between its untrained value (level 1 or less) and its mastery value (MasteryLevel or more). */
 	static float SkillMultiplier(int32 SkillLevel, int32 MasteryLevel, float Untrained, float AtMastery);

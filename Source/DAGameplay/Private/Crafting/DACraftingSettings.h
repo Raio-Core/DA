@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Crafting/DACraftingRuleTypes.h"
 #include "Crafting/DACraftQuality.h"
+#include "Crafting/DAQualityEffects.h"
 #include "Engine/DeveloperSettings.h"
 #include "Items/DAItemProvenance.h"
 #include "DACraftingSettings.generated.h"
@@ -39,6 +40,10 @@ public:
 	/** The d20 quality roll: difficulty, bonus and tier weights. */
 	UPROPERTY(Config, EditAnywhere, Category = "Quality", meta = (ShowOnlyInnerProperties))
 	FDACraftQualityRules Quality;
+
+	/** What each quality tier does to damage, armour, durability, gathering and prices. */
+	UPROPERTY(Config, EditAnywhere, Category = "Quality Effects", meta = (ShowOnlyInnerProperties))
+	FDAQualityEffects QualityEffects;
 
 	/** The maker, place and quality kept on crafted gear. */
 	UPROPERTY(Config, EditAnywhere, Category = "Maker's Marks", meta = (ShowOnlyInnerProperties))
