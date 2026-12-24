@@ -7,11 +7,13 @@
 #include "Combat/DACombatHit.h"
 #include "Combat/DACombatSettings.h"
 #include "DAAbilitySystemComponent.h"
+#include "DAAttributeSet.h"
 #include "DAPlayerState.h"
 #include "Engine/World.h"
 #include "FXSystemAsset.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Misc/PackageName.h"
 #include "Sound/SoundBase.h"
 
 FDACombatFeedback::FOnServerFeedback FDACombatFeedback::OnServerFeedback;
@@ -40,17 +42,53 @@ namespace DACombatFeedbackPrivate
 		const UDAAbilitySystemComponent* Fighter = Cast<UDAAbilitySystemComponent>(&ASC);
 		return Fighter ? Fighter->GetBodySurface() : EDABodySurface::Flesh;
 	}
+
+	/** Null if the slot is empty or the asset isn't on this machine. */
+	const UDACombatFeedbackDataAsset* FindFeedbackAsset(const TSoftObjectPtr<UDACombatFeedbackDataAsset>& Slot)
+	{
+		if (const UDACombatFeedbackDataAsset* Loaded = Slot.Get())
+		{
+			return Loaded;
+		}
+		// Asked for on every hit, so a missing asset is looked for on disk once, not each time.
+		static FSoftObjectPath Tried;
+		const FSoftObjectPath Path = Slot.ToSoftObjectPath();
+		if (Path.IsNull() || Path == Tried)
+		{
+			return nullptr;
+		}
+		Tried = Path;
+		if (!FPackageName::DoesPackageExist(Path.GetLongPackageName()))
+		{
+			return nullptr;
+		}
+		UDACombatFeedbackDataAsset* Asset = Slot.LoadSynchronous();
+		if (Asset && !GIsEditor)
+		{
+			Asset->AddToRoot(); // Nothing else holds it in a game. The editor keeps its own assets, and must be able to delete them.
+		}
+		return Asset;
+	}
+
+	void SetCurve(FRuntimeFloatCurve& Curve, std::initializer_list<FVector2f> Keys)
+	{
+		FRichCurve* Rich = Curve.GetRichCurve();
+		for (const FVector2f& Key : Keys)
+		{
+			Rich->AddKey(Key.X, Key.Y);
+		}
+	}
 }
 
 FDACombatFeedbackSettings::FDACombatFeedbackSettings()
-	: Unarmed(EDAShakeTier::Light, EDAShakeTier::Light, 0.04f, 0.05f, false)
-	, Dagger(EDAShakeTier::Light, EDAShakeTier::Light, 0.04f, 0.05f, true)
-	, Sword(EDAShakeTier::Light, EDAShakeTier::Medium, 0.05f, 0.07f, true)
-	, Axe(EDAShakeTier::Medium, EDAShakeTier::Heavy, 0.06f, 0.08f, true)
-	, Spear(EDAShakeTier::Light, EDAShakeTier::Medium, 0.045f, 0.065f, true)
-	, Bow(EDAShakeTier::Light, EDAShakeTier::Medium, 0.04f, 0.05f, false)
-	, Staff(EDAShakeTier::Medium, EDAShakeTier::Heavy, 0.055f, 0.08f, false)
-	, Other(EDAShakeTier::Medium, EDAShakeTier::Heavy, 0.05f, 0.08f, true)
+	: Unarmed(EDAShakeTier::Light, EDAShakeTier::Light, 0.f, 0.2f, false)
+	, Dagger(EDAShakeTier::Light, EDAShakeTier::Light, 0.f, 0.25f, true)
+	, Sword(EDAShakeTier::Light, EDAShakeTier::Medium, 0.3f, 0.65f, true)
+	, Axe(EDAShakeTier::Medium, EDAShakeTier::Heavy, 0.5f, 1.f, true)
+	, Spear(EDAShakeTier::Light, EDAShakeTier::Medium, 0.25f, 0.6f, true)
+	, Bow(EDAShakeTier::Light, EDAShakeTier::Medium, 0.f, 0.2f, false)
+	, Staff(EDAShakeTier::Medium, EDAShakeTier::Heavy, 0.4f, 0.9f, false)
+	, Other(EDAShakeTier::Medium, EDAShakeTier::Heavy, 0.35f, 0.9f, true)
 {
 	using DACombatFeedbackPrivate::MakeEffect;
 	// Owned packs that already sit in Content on the PC. None is in git: without them these slots stay quiet.
@@ -70,11 +108,22 @@ FDACombatFeedbackSettings::FDACombatFeedbackSettings()
 	GuardThud = MakeEffect(Dust, 0.6f, Thud, 0.8f, 0.8f);
 	ParryClang = MakeEffect(Sparks, 1.5f, Clang, 1.2f, 1.3f);
 	GroundDust = MakeEffect(Dirt, 1.f);
+
+	// Light snaps and is gone, medium dies away evenly, heavy swells for a moment and rolls on.
+	using DACombatFeedbackPrivate::SetCurve;
+	SetCurve(LightShake.StrengthOverTime, { { 0.f, 1.f }, { 0.3f, 0.35f }, { 1.f, 0.f } });
+	SetCurve(MediumShake.StrengthOverTime, { { 0.f, 1.f }, { 0.5f, 0.4f }, { 1.f, 0.f } });
+	SetCurve(HeavyShake.StrengthOverTime, { { 0.f, 0.8f }, { 0.12f, 1.f }, { 0.55f, 0.45f }, { 1.f, 0.f } });
+
+	// Made from Data/Combat/DamageNumbers.csv by scripts/editor/build_combat_feedback.py.
+	DamageNumberTable = TSoftObjectPtr<UDataTable>(FSoftObjectPath(TEXT("/Game/DarkAge/Combat/DT_DamageNumbers.DT_DamageNumbers")));
 }
 
 const FDACombatFeedbackSettings& FDACombatFeedbackSettings::Get()
 {
-	return GetDefault<UDACombatSettings>()->Feedback;
+	const UDACombatSettings* Project = GetDefault<UDACombatSettings>();
+	const UDACombatFeedbackDataAsset* Asset = DACombatFeedbackPrivate::FindFeedbackAsset(Project->FeedbackAsset);
+	return Asset ? Asset->Settings : Project->Feedback;
 }
 
 const FDAFeedbackEffect& FDACombatFeedbackSettings::GetEffect(EDAFeedbackEffect Which) const
@@ -124,8 +173,19 @@ const FDAWeaponFeedback& FDACombatFeedbackSettings::GetWeapon(const TOptional<ED
 	return Other;
 }
 
-const FDADamageNumberStyle& FDACombatFeedbackSettings::GetNumberStyle(const TOptional<EDADamageType>& Type) const
+FDADamageNumberStyle FDACombatFeedbackSettings::GetNumberStyle(const TOptional<EDADamageType>& Type) const
 {
+	// Rows go by name, so a new damage type needs only a row.
+	const UDataTable* Table = DamageNumberTable.Get();
+	if (Table && Table->GetRowStruct() && Table->GetRowStruct()->IsChildOf(FDADamageNumberRow::StaticStruct()))
+	{
+		const FName RowName = Type.IsSet()
+			? FName(*StaticEnum<EDADamageType>()->GetNameStringByValue(static_cast<int64>(Type.GetValue()))) : FName(TEXT("Other"));
+		if (const FDADamageNumberRow* Row = Table->FindRow<FDADamageNumberRow>(RowName, TEXT("Damage numbers"), /*bWarnIfRowMissing*/ false))
+		{
+			return FDADamageNumberStyle(Row->Colour, Row->Motion, Row->SizeScale);
+		}
+	}
 	if (!Type.IsSet())
 	{
 		return OtherNumber;
@@ -237,16 +297,30 @@ float FDACombatFeedbackRules::ShakeScale(const FDAHitFeedback& Hit, bool bIsTarg
 	return FMath::Max(0.f, Scale * Settings.ShakeIntensity * (Hit.Kind == EDAHitFeedbackKind::Blocked ? Settings.BlockedShakeScale : 1.f));
 }
 
-FVector FDACombatFeedbackRules::ShakeOffset(float Elapsed, float Duration, float Frequency)
+float FDACombatFeedbackRules::ShakeStrength(float Elapsed, const FDAShakeTierSettings& Tier)
 {
-	if (Elapsed < 0.f || Elapsed >= Duration)
+	if (Elapsed < 0.f || Elapsed >= Tier.Duration)
 	{
-		return FVector::ZeroVector;
+		return 0.f;
 	}
-	const float Fade = FMath::Square(1.f - Elapsed / Duration);
-	const float Phase = 2.f * UE_PI * Frequency * Elapsed;
+	const float Alpha = Elapsed / Tier.Duration;
+	const FRichCurve* Curve = Tier.StrengthOverTime.GetRichCurveConst();
+	return Curve && Curve->GetNumKeys() > 0 ? FMath::Max(0.f, Curve->Eval(Alpha)) : FMath::Square(1.f - Alpha);
+}
+
+FVector FDACombatFeedbackRules::ShakeOffset(float Elapsed, const FDAShakeTierSettings& Tier)
+{
+	const float Phase = 2.f * UE_PI * Tier.Frequency * Elapsed;
 	// Three rates that don't divide each other, so the view wanders instead of swinging along one line.
-	return FVector(FMath::Sin(Phase), FMath::Sin(Phase * 0.83f + 1.7f), FMath::Sin(Phase * 0.61f + 3.9f)) * Fade;
+	return FVector(FMath::Sin(Phase), FMath::Sin(Phase * 0.83f + 1.7f), FMath::Sin(Phase * 0.61f + 3.9f)) * ShakeStrength(Elapsed, Tier);
+}
+
+float FDACombatFeedbackRules::BlowWeight(const FDAHitFeedback& Hit, const FDACombatFeedbackSettings& Settings)
+{
+	const FDAWeaponFeedback& Weapon = Settings.GetWeapon(Hit.GetWeapon());
+	const float FromWeapon = Hit.bHeavy ? Weapon.HeavyWeight : Weapon.LightWeight;
+	const float FromDamage = FMath::Min(1.f, Hit.HealthPercent / (100.f * FMath::Max(0.01f, Settings.HeaviestDamageHealthShare)));
+	return FMath::Clamp(FMath::Lerp(FromWeapon, FromDamage, Settings.DamageShareOfWeight), 0.f, 1.f);
 }
 
 float FDACombatFeedbackRules::HitStopSeconds(const FDAHitFeedback& Hit, const FDACombatFeedbackSettings& Settings)
@@ -255,9 +329,23 @@ float FDACombatFeedbackRules::HitStopSeconds(const FDAHitFeedback& Hit, const FD
 	{
 		return 0.f;
 	}
-	const FDAWeaponFeedback& Weapon = Settings.GetWeapon(Hit.GetWeapon());
-	const float Seconds = Hit.Kind == EDAHitFeedbackKind::Parried ? Settings.ParryHitStop
-		: Hit.bHeavy ? Weapon.HeavyHitStop : Weapon.LightHitStop;
+	float Seconds = 0.f;
+	if (Hit.Kind == EDAHitFeedbackKind::Parried)
+	{
+		Seconds = Settings.ParryHitStop;
+	}
+	else if (!Settings.GetWeapon(Hit.GetWeapon()).bHitStop)
+	{
+		return 0.f;
+	}
+	else if (Hit.bCritical && Hit.Kind != EDAHitFeedbackKind::Blocked)
+	{
+		Seconds = Settings.CriticalHitStop;
+	}
+	else
+	{
+		Seconds = FMath::Lerp(Settings.LightestHitStop, Settings.HeaviestHitStop, BlowWeight(Hit, Settings));
+	}
 	return FMath::Clamp(Seconds * Settings.HitStopScale, 0.f, Settings.MaxHitStop);
 }
 
@@ -266,12 +354,18 @@ double FDACombatFeedbackRules::ExtendHitStop(double Start, double End, double No
 	return FMath::Min(FMath::Max(End, Now + Seconds), Start + MaxSeconds);
 }
 
+float FDACombatFeedbackRules::CriticalSize(float Multiplier, const FDACombatFeedbackSettings& Settings)
+{
+	const float Size = 1.f + FMath::Max(0.f, Multiplier - 1.f) * Settings.CriticalSizeGrowth;
+	return FMath::Min(FMath::Max(Size, Settings.MinCriticalSizeScale), Settings.MaxCriticalSizeScale);
+}
+
 FDADamageNumberStyle FDACombatFeedbackRules::NumberStyle(const FDAHitFeedback& Hit, bool bTaken, const FDACombatFeedbackSettings& Settings)
 {
 	FDADamageNumberStyle Style = Settings.GetNumberStyle(Hit.GetDamageType());
 	if (Hit.bCritical)
 	{
-		Style.SizeScale *= Settings.CriticalSizeScale;
+		Style.SizeScale *= CriticalSize(Hit.CriticalMultiplier, Settings);
 	}
 	if (bTaken && Settings.bRecolourDamageTaken)
 	{
@@ -332,7 +426,7 @@ FVector FDACombatFeedbackRules::ImpactPoint(const FVector& TargetLocation, float
 }
 
 void FDACombatFeedback::ServerSendHit(const UAbilitySystemComponent& SourceASC, const UAbilitySystemComponent& TargetASC,
-	const FDACombatHit& Hit, EDACombatHitOutcome Outcome, float Damage, bool bCritical)
+	const FDACombatHit& Hit, EDACombatHitOutcome Outcome, float Damage, bool bCritical, float CriticalMultiplier)
 {
 	const FDACombatFeedbackSettings& Settings = FDACombatFeedbackSettings::Get();
 	AActor* Target = TargetASC.GetAvatarActor();
@@ -377,6 +471,12 @@ void FDACombatFeedback::ServerSendHit(const UAbilitySystemComponent& SourceASC, 
 	Feedback.bHeavy = Hit.bHeavy;
 	Feedback.bMelee = Hit.bMelee;
 	Feedback.bCritical = bCritical;
+	Feedback.CriticalMultiplier = bCritical ? CriticalMultiplier : 1.f;
+	const float FullHealth = TargetASC.GetNumericAttribute(UDAAttributeSet::GetMaxHealthAttribute());
+	if (Damage > 0.f && FullHealth > 0.f)
+	{
+		Feedback.HealthPercent = static_cast<uint8>(FMath::Clamp(FMath::RoundToInt(100.f * Damage / FullHealth), 1, 100));
+	}
 
 	Feedback.bMetal = Settings.GetWeapon(Hit.WeaponKind).bMetal;
 	if (!Hit.WeaponKind.IsSet())
@@ -461,6 +561,10 @@ void FDACombatFeedback::Send(UWorld& World, const FDAHitFeedback& Feedback)
 		if (!FDACombatFeedbackRules::SeesNumber(bIsTarget, bIsAttacker, Settings))
 		{
 			Seen.Damage = 0;
+		}
+		if (!bIsTarget && !bIsAttacker && Settings.bHitStopOnlyOwnFights)
+		{
+			Seen.HealthPercent = 0;
 		}
 		Receiver->ClientHitFeedback(Seen);
 	}

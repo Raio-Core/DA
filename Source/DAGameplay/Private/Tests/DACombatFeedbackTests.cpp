@@ -10,9 +10,11 @@
 
 #include "Combat/DACombatFeedback.h"
 #include "Combat/DACombatHit.h"
+#include "Combat/DAHitCameraShake.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
 #include "DAGameplayTags.h"
+#include "Engine/DataTable.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
@@ -116,15 +118,32 @@ bool FDACombatFeedbackShakeTest::RunTest(const FString& Parameters)
 	Settings.ShakeIntensity = 0.f;
 	TestEqual(TEXT("Shake can be switched off"), Rules::ShakeScale(Hit, true, false, 0.f, Settings), 0.f);
 
-	for (float Time = 0.f; Time < 0.4f; Time += 0.01f)
+	for (const EDAShakeTier Which : { EDAShakeTier::Light, EDAShakeTier::Medium, EDAShakeTier::Heavy })
 	{
-		if (Rules::ShakeOffset(Time, 0.4f, 15.f).GetAbsMax() > 1.0)
+		const FDAShakeTierSettings& Tier = *Settings.GetShake(Which);
+		for (float Time = 0.f; Time < Tier.Duration; Time += 0.01f)
 		{
-			AddError(FString::Printf(TEXT("Shake leaves its limits at %.2f s"), Time));
+			if (Rules::ShakeOffset(Time, Tier).GetAbsMax() > 1.0)
+			{
+				AddError(FString::Printf(TEXT("%s shake leaves its limits at %.2f s"), *UEnum::GetValueAsString(Which), Time));
+			}
+		}
+		TestTrue(TEXT("and ends"), Rules::ShakeOffset(Tier.Duration, Tier).IsZero());
+		const TSubclassOf<UCameraShakeBase> Class = UDAHitCameraShake::ClassFor(Which);
+		if (TestNotNull(TEXT("Each weight has its shake"), Class.Get()))
+		{
+			TestTrue(TEXT("which reads that weight's values"), CastChecked<UDAHitCameraShake>(Class->GetDefaultObject())->GetTier() == Which);
 		}
 	}
-	TestTrue(TEXT("and ends"), Rules::ShakeOffset(0.4f, 0.4f, 15.f).IsZero());
-	TestTrue(TEXT("A shake of no length is no shake"), Rules::ShakeOffset(0.f, 0.f, 15.f).IsZero());
+	TestNull(TEXT("No weight has none"), UDAHitCameraShake::ClassFor(EDAShakeTier::None).Get());
+
+	FDAShakeTierSettings Curved(0.4f, 1.f, 1.f, 15.f);
+	TestTrue(TEXT("Without a curve a shake starts at full strength"), FMath::IsNearlyEqual(Rules::ShakeStrength(0.f, Curved), 1.f));
+	Curved.StrengthOverTime.GetRichCurve()->AddKey(0.f, 0.f);
+	Curved.StrengthOverTime.GetRichCurve()->AddKey(1.f, 0.5f);
+	TestEqual(TEXT("With one it follows the curve"), Rules::ShakeStrength(0.2f, Curved), 0.25f, 0.001f);
+	Curved.Duration = 0.f;
+	TestTrue(TEXT("A shake of no length is no shake"), Rules::ShakeOffset(0.f, Curved).IsZero());
 	return true;
 }
 
@@ -141,9 +160,22 @@ bool FDACombatFeedbackHitStopTest::RunTest(const FString& Parameters)
 	{
 		const float Light = Rules::HitStopSeconds(MakeHit(K::Hit, Kind), Settings);
 		const float Heavy = Rules::HitStopSeconds(MakeHit(K::Hit, Kind, true), Settings);
-		TestTrue(*FString::Printf(TEXT("%s stops for 40 to 80 ms"), *UEnum::GetValueAsString(Kind)),
-			Light >= 0.039f && Heavy >= Light && Heavy <= 0.081f);
+		TestTrue(*FString::Printf(TEXT("%s stops for 60 to 120 ms"), *UEnum::GetValueAsString(Kind)),
+			Light >= 0.059f && Heavy >= Light && Heavy <= 0.121f);
 	}
+
+	FDAHitFeedback Blow = MakeHit(K::Hit, EDAWeaponKind::Axe, true);
+	Blow.HealthPercent = 100;
+	TestEqual(TEXT("The heaviest blow stops longest"), Rules::HitStopSeconds(Blow, Settings), Settings.HeaviestHitStop, 0.0001f);
+	const float Full = Rules::HitStopSeconds(Blow, Settings);
+	Blow.HealthPercent = 5;
+	TestTrue(TEXT("The same blow doing less damage stops shorter"), Rules::HitStopSeconds(Blow, Settings) < Full);
+	Blow.bCritical = true;
+	TestEqual(TEXT("A critical stops for its own time"), Rules::HitStopSeconds(Blow, Settings), Settings.CriticalHitStop, 0.0001f);
+	Blow.Kind = K::Blocked;
+	TestTrue(TEXT("unless it was blocked"), Rules::HitStopSeconds(Blow, Settings) < Settings.CriticalHitStop);
+	Settings.Axe.bHitStop = false;
+	TestEqual(TEXT("A weapon can be left out"), Rules::HitStopSeconds(Blow, Settings), 0.f);
 	FDAHitFeedback Arrow = MakeHit(K::Hit, EDAWeaponKind::Bow);
 	Arrow.bMelee = false;
 	TestEqual(TEXT("Arrows don't freeze the archer"), Rules::HitStopSeconds(Arrow, Settings), 0.f);
@@ -165,6 +197,7 @@ bool FDACombatFeedbackNumbersTest::RunTest(const FString& Parameters)
 	using namespace DACombatFeedbackTests;
 	using Rules = FDACombatFeedbackRules;
 	FDACombatFeedbackSettings Settings;
+	Settings.DamageNumberTable.Reset(); // The built-in styles first, whatever table is on this machine.
 
 	FDAHitFeedback Hit = MakeHit(EDAHitFeedbackKind::Hit);
 	Hit.bHasDamageType = true;
@@ -174,11 +207,31 @@ bool FDACombatFeedbackNumbersTest::RunTest(const FString& Parameters)
 	Settings.bRecolourDamageTaken = false;
 	TestTrue(TEXT("unless that is off"), Rules::NumberStyle(Hit, true, Settings).Colour == Settings.ArcaneNumber.Colour);
 	Hit.bCritical = true;
-	TestTrue(TEXT("Criticals stand out"), Rules::NumberStyle(Hit, false, Settings).Colour == Settings.CriticalColour);
-	TestTrue(TEXT("and are bigger"), Rules::NumberStyle(Hit, false, Settings).SizeScale > Settings.ArcaneNumber.SizeScale);
+	TestTrue(TEXT("A critical keeps its type's colour"), Rules::NumberStyle(Hit, false, Settings).Colour == Settings.ArcaneNumber.Colour);
+	Settings.bRecolourCriticals = true;
+	TestTrue(TEXT("unless criticals have their own"), Rules::NumberStyle(Hit, false, Settings).Colour == Settings.CriticalColour);
+	Hit.CriticalMultiplier = 1.5f;
+	const float Small = Rules::NumberStyle(Hit, false, Settings).SizeScale;
+	TestTrue(TEXT("It is bigger"), Small > Settings.ArcaneNumber.SizeScale);
+	Hit.CriticalMultiplier = 2.f;
+	TestTrue(TEXT("and grows with the multiplier"), Rules::NumberStyle(Hit, false, Settings).SizeScale > Small);
+	TestEqual(TEXT("up to a limit"), Rules::CriticalSize(100.f, Settings), Settings.MaxCriticalSizeScale);
+	TestEqual(TEXT("and never below the least"), Rules::CriticalSize(1.f, Settings), Settings.MinCriticalSizeScale);
 	Hit.bHasDamageType = false;
 	Hit.bCritical = false;
 	TestTrue(TEXT("Untyped hits have a style too"), Rules::NumberStyle(Hit, false, Settings).Colour == Settings.OtherNumber.Colour);
+
+	UDataTable* Table = NewObject<UDataTable>();
+	Table->RowStruct = FDADamageNumberRow::StaticStruct();
+	FDADamageNumberRow Row;
+	Row.Colour = FLinearColor::Green;
+	Table->AddRow(TEXT("Slash"), Row);
+	Settings.DamageNumberTable = Table;
+	Hit.bHasDamageType = true;
+	Hit.DamageType = EDADamageType::Slash;
+	TestTrue(TEXT("The table's row wins"), Rules::NumberStyle(Hit, false, Settings).Colour == FLinearColor::Green);
+	Hit.DamageType = EDADamageType::Pierce;
+	TestTrue(TEXT("A type without a row keeps its style"), Rules::NumberStyle(Hit, false, Settings).Colour == Settings.PierceNumber.Colour);
 
 	TestTrue(TEXT("Numbers are on by default"), Settings.bDamageNumbers);
 	TestTrue(TEXT("The attacker sees it"), Rules::SeesNumber(false, true, Settings));
@@ -256,6 +309,8 @@ bool FDACombatFeedbackServerTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("It names both fighters"), Sent[0].Attacker.Get() == Attacker->GetAvatarActor() && Sent[0].Target.Get() == Defender->GetAvatarActor());
 		TestTrue(TEXT("and the weapon"), Sent[0].bHasWeapon && Sent[0].Weapon == EDAWeaponKind::Sword && Sent[0].bMetal);
 		TestTrue(TEXT("The number is the damage that got through"), Sent[0].Damage > 0 && FMath::Abs(Sent[0].Damage - Lost) <= 1.f);
+		TestTrue(TEXT("and its share of full health goes with it"), Sent[0].HealthPercent > 0);
+		TestTrue(TEXT("Only a critical has a multiplier"), Sent[0].bCritical ? Sent[0].CriticalMultiplier >= 1.f : Sent[0].CriticalMultiplier == 1.f);
 	}
 
 	Sent.Reset();

@@ -138,12 +138,17 @@ to think about effects. The server sends one small unreliable message to each pl
 | Arrow, heavy miss, enemy slam | Dust on the ground |
 
 - **Camera shake:** light, medium and heavy tiers, chosen per weapon for light and heavy attacks. The one struck feels it in full, the
-  attacker half, bystanders a little. A `CustomShake` asset can replace a tier.
-- **Hit stop:** 40 to 80 ms per weapon, melee only. It slows both fighters' animation on the viewer's machine and nothing else, so
+  attacker half, bystanders a little. Each tier is a `UCameraShakeBase` class (`UDALightHitCameraShake`, `UDAMediumHitCameraShake`,
+  `UDAHeavyHitCameraShake`) that reads its length, size, speed and `StrengthOverTime` curve from the feedback asset. A `CustomShake`
+  asset can replace a tier.
+- **Hit stop:** 60 to 120 ms by the weight of the blow, 180 ms for a critical, melee only. Weight is half the weapon's own
+  (`LightWeight`, `HeavyWeight`) and half the damage as a share of the target's full health (`DamageShareOfWeight`). It slows both fighters' animation on the viewer's machine and nothing else, so
   movement prediction and the server's timing are untouched.
 - **Damage numbers:** `UDAUIDamageNumbers` in DAUI. The number is what got through armour and everything else. By default the server
-  sends it only to the attacker and the one struck. Colour, size and motion are set per damage type.
-- **Settings:** Project Settings > Game > DarkAge Combat > **Feedback**. Players have their own switches for damage numbers and shake in
+  sends it only to the attacker and the one struck. Colour, size and motion come from the damage type's row in the
+  `DT_DamageNumbers` table. A critical's number grows with its damage multiplier (x1.5 damage, 1.5 times the size).
+- **Settings:** the data asset `/Game/DarkAge/Combat/DA_CombatFeedback`, named in Project Settings > Game > DarkAge Combat > **Feedback**.
+  `scripts/editor/build_combat_feedback.py` creates it and the table; until then the values in Project Settings are used. Players have their own switches for damage numbers and shake in
   Settings > Interface.
 - **Assets:** the defaults name packs that are not in git (A_Surface_Footstep, Realistic_Starter_VFX_Pack_Vol2, EasyBuildingSystem). A
   missing pack leaves its slot quiet. Slots take Niagara or Cascade; the only blood owned is Cascade, which since 5.9 needs the Cascade

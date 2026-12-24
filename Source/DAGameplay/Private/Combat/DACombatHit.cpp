@@ -166,6 +166,7 @@ EDACombatHitOutcome FDACombatHits::Resolve(UAbilitySystemComponent& SourceASC, U
 		UDAAttributeSet::OnAnyDamageTakenNative.Remove(Listener);
 		const FDAGameplayEffectContext* Result = FDAGameplayEffectContext::Get(Spec.Data->GetContext());
 		OutDealt.bCritical = Result && Result->IsCriticalHit();
+		OutDealt.CriticalMultiplier = Result ? Result->GetCriticalMultiplier() : 1.f;
 	}
 
 	if (Defense.bPostureBroken)
@@ -203,7 +204,7 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 {
 	FDealt Dealt;
 	const EDACombatHitOutcome Outcome = Resolve(SourceASC, TargetASC, Hit, Dealt);
-	FDACombatFeedback::ServerSendHit(SourceASC, TargetASC, Hit, Outcome, Dealt.Damage, Dealt.bCritical);
+	FDACombatFeedback::ServerSendHit(SourceASC, TargetASC, Hit, Outcome, Dealt.Damage, Dealt.bCritical, Dealt.CriticalMultiplier);
 	UDACombatCueComponent::ServerReportHit(TargetASC, Outcome, Hit);
 	return Outcome;
 }

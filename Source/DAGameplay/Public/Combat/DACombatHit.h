@@ -81,6 +81,7 @@ private:
 	{
 		float Damage = 0.f;
 		bool bCritical = false;
+		float CriticalMultiplier = 1.f;
 	};
 	static EDACombatHitOutcome Resolve(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FDACombatHit& Hit, FDealt& OutDealt);
 };

@@ -2,9 +2,9 @@
 
 #include "Combat/DACombatFeedbackSubsystem.h"
 #include "Camera/CameraShakeBase.h"
-#include "Camera/CameraTypes.h"
 #include "Camera/PlayerCameraManager.h"
 #include "CascadeFunctionLibrary.h"
+#include "Combat/DAHitCameraShake.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
@@ -22,42 +22,6 @@
 #include "Particles/ParticleSystemComponent.h"
 #include "Sound/SoundBase.h"
 #include "TimerManager.h"
-
-// ---- Shake ----
-
-void UDAHitShakeModifier::Shake(const FDAShakeTierSettings& Tier, float Scale)
-{
-	const float Left = Active.Duration > 0.f ? FMath::Square(FMath::Clamp(1.f - Elapsed / Active.Duration, 0.f, 1.f)) : 0.f;
-	if (Tier.RotationDegrees * Scale < Active.RotationDegrees * ActiveScale * Left)
-	{
-		return;
-	}
-	Active = Tier;
-	ActiveScale = Scale;
-	Elapsed = 0.f;
-}
-
-bool UDAHitShakeModifier::ModifyCamera(float DeltaTime, FMinimalViewInfo& InOutPOV)
-{
-	if (ActiveScale > 0.f)
-	{
-		Elapsed += DeltaTime;
-		if (Elapsed >= Active.Duration)
-		{
-			ActiveScale = 0.f;
-		}
-		else
-		{
-			const FVector Offset = FDACombatFeedbackRules::ShakeOffset(Elapsed, Active.Duration, Active.Frequency) * ActiveScale;
-			InOutPOV.Location += InOutPOV.Rotation.RotateVector(FVector(0.0, Offset.Y, Offset.X) * Active.MovementCm);
-			// Roll turns the stomach fastest, so it gets half.
-			InOutPOV.Rotation += FRotator(Offset.X, Offset.Y, Offset.Z * 0.5) * Active.RotationDegrees;
-		}
-	}
-	return false; // Let other modifiers have their turn.
-}
-
-// ---- Subsystem ----
 
 bool UDACombatFeedbackSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
@@ -96,6 +60,7 @@ void UDACombatFeedbackSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		Wanted.Add(Settings.GetShake(Tier)->CustomShake.ToSoftObjectPath());
 	}
+	Wanted.Add(Settings.DamageNumberTable.ToSoftObjectPath());
 	for (const FSoftObjectPath& Path : Wanted)
 	{
 		// The packs live only on some machines. A missing one leaves its slot quiet instead of logging on every hit.
@@ -208,7 +173,8 @@ void UDACombatFeedbackSubsystem::PlayEffect(EDAFeedbackEffect Which, const FDAHi
 void UDACombatFeedbackSubsystem::PlayShake(const FDAHitFeedback& Hit, bool bIsTarget, bool bIsAttacker, APlayerController& Viewer)
 {
 	const FDACombatFeedbackSettings& Settings = FDACombatFeedbackSettings::Get();
-	const FDAShakeTierSettings* Tier = Settings.GetShake(FDACombatFeedbackRules::SelectShake(Hit, Settings));
+	const EDAShakeTier Which = FDACombatFeedbackRules::SelectShake(Hit, Settings);
+	const FDAShakeTierSettings* Tier = Settings.GetShake(Which);
 	APlayerCameraManager* Camera = Viewer.PlayerCameraManager;
 	if (!Tier || !Camera)
 	{
@@ -228,15 +194,23 @@ void UDACombatFeedbackSubsystem::PlayShake(const FDAHitFeedback& Hit, bool bIsTa
 		Camera->StartCameraShake(Custom, Scale);
 		return;
 	}
-	UCameraModifier* Modifier = Camera->FindCameraModifierByClass(UDAHitShakeModifier::StaticClass());
-	if (!Modifier)
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (const FDAShakeTierSettings* Last = Settings.GetShake(ShakeTier))
 	{
-		Modifier = Camera->AddNewCameraModifier(UDAHitShakeModifier::StaticClass());
+		const float Left = ShakeScale * Last->RotationDegrees * FDACombatFeedbackRules::ShakeStrength(static_cast<float>(Now - ShakeStart), *Last);
+		if (Tier->RotationDegrees * Scale < Left)
+		{
+			return;
+		}
+		if (UCameraShakeBase* Old = Shake.Get())
+		{
+			Camera->StopCameraShake(Old, /*bImmediately*/ true);
+		}
 	}
-	if (UDAHitShakeModifier* HitShake = Cast<UDAHitShakeModifier>(Modifier))
-	{
-		HitShake->Shake(*Tier, Scale);
-	}
+	Shake = Camera->StartCameraShake(UDAHitCameraShake::ClassFor(Which), Scale);
+	ShakeTier = Which;
+	ShakeScale = Scale;
+	ShakeStart = Now;
 }
 
 void UDACombatFeedbackSubsystem::Freeze(const AActor* Actor, float Seconds)
