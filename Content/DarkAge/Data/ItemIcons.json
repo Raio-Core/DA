@@ -47,6 +47,8 @@
 		"Item_Moonwort": "Tex_herbs_08",
 		"Item_Mandrake": "Tex_seeds_04",
 		"Item_Bandage": "Tex_leather_03",
+		"Item_SurveySheet": "Tex_recipes_02",
+		"Item_SurveyMap": "Tex_recipes_03",
 		"Item_HealingPoultice": "Tex_reagent_11",
 		"Item_MoonwortSalve": "Tex_container_01",
 		"Item_MandrakeDraught": "Tex_container_08",

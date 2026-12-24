@@ -122,6 +122,14 @@ TArray<FDASkillSpec> DASkillPresets::MakeAll()
 		{TEXT("Recipe_CookMeat"), TEXT("Recipe_SaltMeat"), TEXT("Recipe_BakeBread"), TEXT("Recipe_Bandage"), TEXT("Recipe_HealingPoultice"),
 		 TEXT("Recipe_RaisedPie"), TEXT("Recipe_MoonwortSalve"), TEXT("Recipe_FeastPlatter"), TEXT("Recipe_MandrakeDraught")}));
 	{
+		// Ruling sheets trains it like any craft; each survey from a cairn trains it too.
+		FDASkillSpec Spec = Crafting(TEXT("Skill_Cartography"), TEXT("Cartography"),
+			TEXT("Ruling survey sheets and mapping the land from a vantage point. Higher skill marks more, and more exactly."),
+			{TEXT("Recipe_SurveySheet")});
+		AddActivity(Spec, TEXT("Survey"), TEXT("Cairn"), 120.f, 20.f);
+		All.Add(Spec);
+	}
+	{
 		FDASkillSpec Spec = Make(TEXT("Skill_Acrobatics"), TEXT("Acrobatics"),
 			TEXT("Vaulting, mantling obstacles, and agile footwork. Higher skill speeds up vaults and increases mantle reach."),
 			EDASkillCategory::Other);

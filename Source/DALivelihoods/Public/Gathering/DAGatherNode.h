@@ -40,6 +40,8 @@ public:
 	/** Server/populator setup for runtime-spawned nodes. */
 	void SetKind(EDAGatherNodeKind InKind) { Kind = InKind; }
 
+	EDAGatherNodeKind GetKind() const { return Kind; }
+
 	// IDAInteractable
 	virtual FText GetInteractionPrompt(const APawn* Interactor) const override;
 	virtual void OnInteractLocal(APawn* Interactor) override;

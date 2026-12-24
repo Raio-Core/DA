@@ -155,6 +155,9 @@ namespace DAItemPresetsPrivate
 			{TEXT("Item_OakTannedCoat"), TEXT("Oak-Tanned Coat"), TEXT("A long coat of thick leather, laced close and lighter than it looks."), 1, 4.5f, {Item_Gear_Armour}, DAEquipmentTags::Equip_Slot_Chest, false, EDAWeaponKind::Unarmed, EDAArmourClass::Leather},
 			{TEXT("Item_BoiledHarness"), TEXT("Boiled Leather Harness"), TEXT("Shaped plates of boiled leather over a soft coat. Moves without a sound."), 1, 4.0f, {Item_Gear_Armour}, DAEquipmentTags::Equip_Slot_Chest, false, EDAWeaponKind::Unarmed, EDAArmourClass::Leather},
 			{TEXT("Item_PalePlate"), TEXT("Pale Harness"), TEXT("Full plate of the delvers' metal at little more than the weight of mail."), 1, 13.0f, {Item_Gear_Armour}, DAEquipmentTags::Equip_Slot_Chest, false, EDAWeaponKind::Unarmed, EDAArmourClass::Plate},
+			// ---- Information (survey maps; contents kept by UDAInformationSubsystem, not in the stack) ----
+			{TEXT("Item_SurveySheet"), TEXT("Blank Survey Sheet"), TEXT("Scraped leather, ruled and inked at the edges. Take it to a cairn or watchtower to map the land around."), 10, 0.1f, {Item_Material}},
+			{TEXT("Item_SurveyMap"), TEXT("Survey Map"), TEXT("Veins, fords and worse, as they were the day it was drawn. The older it gets, the less it can be trusted."), 1, 0.1f, {}},
 		};
 		return Specs;
 	}
@@ -212,6 +215,7 @@ namespace DAItemPresetsPrivate
 			{TEXT("Recipe_MoonwortSalve"), TEXT("Render Moonwort Salve"), {{TEXT("Item_Moonwort"), 3}, {TEXT("Item_Herbs"), 2}}, {{TEXT("Item_MoonwortSalve"), 2}}, 26.f, TEXT("Skill_Cooking"), 25},
 			{TEXT("Recipe_FeastPlatter"), TEXT("Dress a Feast"), {{TEXT("Item_RawMeat"), 6}, {TEXT("Item_Bread"), 4}, {TEXT("Item_Egg"), 4}, {TEXT("Item_Moonwort"), 2}, {TEXT("Item_Salt"), 2}}, {{TEXT("Item_FeastPlatter"), 8}}, 50.f, TEXT("Skill_Cooking"), 60},
 			{TEXT("Recipe_MandrakeDraught"), TEXT("Measure Mandrake Draught"), {{TEXT("Item_Mandrake"), 2}, {TEXT("Item_Moonwort"), 2}, {TEXT("Item_GreySap"), 1}}, {{TEXT("Item_MandrakeDraught"), 1}}, 52.f, TEXT("Skill_Cooking"), 65},
+			{TEXT("Recipe_SurveySheet"), TEXT("Rule Survey Sheets"), {{TEXT("Item_Leather"), 1}, {TEXT("Item_Herbs"), 1}}, {{TEXT("Item_SurveySheet"), 2}}, 6.f},
 		};
 		return Specs;
 	}
