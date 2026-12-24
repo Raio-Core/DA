@@ -51,6 +51,8 @@ FDADialogueTemplates::FDADialogueTemplates()
 	Helped = { TEXT("{Actor} helped {Target} {Place}, {When}."), TEXT("{Target} was helped {Place}, {When}, by {Actor}.") };
 	Traded = { TEXT("{Actor} struck a fair deal with {Target} {Place}, {When}.") };
 	Died = { TEXT("{Target} died {Place}, {When}."), TEXT("{Target} is dead. It happened {Place}, {When}.") };
+	Jailed = { TEXT("{Actor} was thrown in the cells {Place}, {When}."), TEXT("They locked {Actor} up {Place}, {When}.") };
+	Imprisoned = { TEXT("{Actor} was sent to prison {Place}, {When}."), TEXT("They put {Actor} away {Place}, {When}. Prison, not the cells.") };
 
 	Unsure = TEXT(" I wouldn't swear to it.");
 	SeverityLow = TEXT(" It was hardly more than a scuffle.");
@@ -60,6 +62,8 @@ FDADialogueTemplates::FDADialogueTemplates()
 	AccuseAssaulted = { TEXT("You're the one who attacked {Target}. I remember."), TEXT("I've heard what you did to {Target}.") };
 	AccuseRobbed = { TEXT("You robbed {Target}. Don't think we've forgotten."), TEXT("So you're the thief who robbed {Target}.") };
 	ThanksHelped = { TEXT("You helped {Target}. I won't forget that."), TEXT("They say you helped {Target}. Thank you.") };
+	KnowsJailed = { TEXT("Out of the cells already? Keep your hands to yourself."), TEXT("I know you've seen the inside of a cell. Mind yourself here.") };
+	KnowsImprisoned = { TEXT("I heard where you've been. Prison leaves a mark."), TEXT("You did your time in prison, they say. I'll be watching all the same.") };
 
 	AskDeliver = {
 		TEXT("Could you bring me {Count} {Item}? I'll pay {Reward} coin."),
@@ -70,6 +74,22 @@ FDADialogueTemplates::FDADialogueTemplates()
 		TEXT("It's not safe around {Region}. Put down {Count} of the {Enemies} and I'll pay {Reward} coin."),
 		TEXT("Clear out {Count} of the {Enemies} near {Region}: {Reward} coin."),
 		TEXT("The roads around {Region} won't stay open with {Enemies} prowling. Cull {Count} for {Reward} coin.")
+	};
+	AskEscortVisit = {
+		TEXT("I mean to visit {Kin} in {Destination}, but I won't walk that road alone. See me there and I'll pay {Reward} coin."),
+		TEXT("Are you headed towards {Destination}? {Kin} is expecting me. {Reward} coin if you walk with me.")
+	};
+	AskEscortRefuge = {
+		TEXT("I can't stay here another night. Get me to {Kin} in {Destination} and {Reward} coin is yours."),
+		TEXT("I'm leaving for good. {Kin} will take me in at {Destination}, if I live to reach it. {Reward} coin to see me there.")
+	};
+	EscortSettingOff = {
+		TEXT("Lead on. I'll keep close behind you."),
+		TEXT("I'm ready. Don't get too far ahead of me.")
+	};
+	EscortOnTheRoad = {
+		TEXT("Let's keep moving. I don't like standing still out here."),
+		TEXT("I'm still with you. Which way now?")
 	};
 }
 
@@ -160,6 +180,8 @@ namespace
 		case EDAFactKind::Robbed:    return T.Robbed;
 		case EDAFactKind::Helped:    return T.Helped;
 		case EDAFactKind::Traded:    return T.Traded;
+		case EDAFactKind::Jailed:    return T.Jailed;
+		case EDAFactKind::Imprisoned: return T.Imprisoned;
 		default:                     return T.Died;
 		}
 	}
@@ -248,13 +270,36 @@ void FDADialogueBuilder::Build(const FDADialogueContext& Context, const FDADialo
 	const bool bNight = Hour < 6.0 || Hour >= 21.0;
 	AddLine(EDADialogueTopic::Greeting, Pick(bNight ? T.GreetingNight : T.GreetingDay, Random));
 
+	// On the road with the listener there is one thing on their mind.
+	if (Context.EscortTalk != EDAEscortTalk::None)
+	{
+		const FString Words = Pick(Context.EscortTalk == EDAEscortTalk::SettingOff ? T.EscortSettingOff : T.EscortOnTheRoad, Random);
+		if (!Words.IsEmpty())
+		{
+			AddLine(EDADialogueTopic::Greeting, Words);
+		}
+		return;
+	}
+
 	// 2. What they believe about the listener themselves: the most salient accusation, the most salient thanks.
 	const FDANpcMemory* Accuse = nullptr;
 	const FDANpcMemory* Thank = nullptr;
+	const FDANpcMemory* LockedUpMemory = nullptr;
 	for (const FDANpcMemory& Memory : Npc->Memories)
 	{
 		if (!Memory.BelievesActor(Context.Listener))
 		{
+			continue;
+		}
+		const bool bRecord = Memory.Fact.Kind == EDAFactKind::Jailed || Memory.Fact.Kind == EDAFactKind::Imprisoned;
+		if (bRecord)
+		{
+			// Prison outranks the cells: it says more about who they are.
+			if (!LockedUpMemory || (Memory.Fact.Kind == EDAFactKind::Imprisoned && LockedUpMemory->Fact.Kind != EDAFactKind::Imprisoned)
+				|| (Memory.Fact.Kind == LockedUpMemory->Fact.Kind && Rank(Memory) > Rank(*LockedUpMemory)))
+			{
+				LockedUpMemory = &Memory;
+			}
 			continue;
 		}
 		const FDANpcMemory*& Slot = IsBadKind(Memory.Fact.Kind) ? Accuse : Thank;
@@ -277,6 +322,11 @@ void FDADialogueBuilder::Build(const FDADialogueContext& Context, const FDADialo
 		const TArray<FString>& Options = Accuse->Fact.Kind == EDAFactKind::Killed ? T.AccuseKilled
 			: Accuse->Fact.Kind == EDAFactKind::Assaulted ? T.AccuseAssaulted : T.AccuseRobbed;
 		SayAboutListener(*Accuse, EDADialogueTopic::Accusation, Options);
+	}
+	else if (LockedUpMemory)
+	{
+		// Nothing worse believed of them: the NPC still knows they were locked up.
+		SayAboutListener(*LockedUpMemory, EDADialogueTopic::Accusation, LockedUpMemory->Fact.Kind == EDAFactKind::Imprisoned ? T.KnowsImprisoned : T.KnowsJailed);
 	}
 	if (Thank)
 	{
@@ -336,8 +386,16 @@ void FDADialogueBuilder::Build(const FDADialogueContext& Context, const FDADialo
 		TMap<FString, FString> Tokens;
 		Tokens.Add(TEXT("Region"), RegionText(Quest.Region));
 		Tokens.Add(TEXT("Reward"), FString::Printf(TEXT("%lld"), Quest.RewardCoins));
-		if (Quest.Kind == EDAQuestKind::Deliver)
+		const TArray<FString>* Ask = &T.AskHunt;
+		if (Quest.Kind == EDAQuestKind::Escort)
 		{
+			Ask = Quest.Reason == EDAQuestReason::Refuge ? &T.AskEscortRefuge : &T.AskEscortVisit;
+			Tokens.Add(TEXT("Kin"), PersonText(Context, FDAPersonRef::FromNpc(Quest.DestinationNpc), true));
+			Tokens.Add(TEXT("Destination"), RegionText(Quest.DestinationRegion));
+		}
+		else if (Quest.Kind == EDAQuestKind::Deliver)
+		{
+			Ask = &T.AskDeliver;
 			Tokens.Add(TEXT("Count"), FString::FromInt(Quest.ItemCount));
 			Tokens.Add(TEXT("Item"), Context.ItemName ? Context.ItemName(Quest.ItemId) : Quest.ItemId.ToString());
 		}
@@ -351,7 +409,7 @@ void FDADialogueBuilder::Build(const FDADialogueContext& Context, const FDADialo
 			Tokens.Add(TEXT("Count"), FString::FromInt(Quest.KillsRequired));
 			Tokens.Add(TEXT("Enemies"), FString::Join(Names, TEXT(", ")));
 		}
-		AddLine(EDADialogueTopic::Quest, Capitalize(Render(Pick(Quest.Kind == EDAQuestKind::Deliver ? T.AskDeliver : T.AskHunt, Random), Tokens)), Quest.SourceFactId);
+		AddLine(EDADialogueTopic::Quest, Capitalize(Render(Pick(*Ask, Random), Tokens)), Quest.SourceFactId);
 		Out.OfferedQuestIds.Add(Quest.QuestId);
 	}
 }

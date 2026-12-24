@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Interaction/DAInteractable.h"
+#include "Interaction/DAServerInteraction.h"
 #include "Items/DAInventory.h"
 #include "Loot/DALootRules.h"
 #include "Zones/DAZoneRiskTypes.h"
@@ -29,7 +30,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FDAOnLootContentsChanged);
  * what is there. Give a Blueprint subclass a mesh and set it as LootContainerClass in the zone risk config.
  */
 UCLASS(Blueprintable)
-class DAGAMEPLAY_API ADALootContainer : public AActor, public IDAInteractable
+class DAGAMEPLAY_API ADALootContainer : public AActor, public IDAInteractable, public IDAServerInteractable
 {
 	GENERATED_BODY()
 
@@ -86,6 +87,11 @@ public:
 	virtual float GetInteractionRange() const override { return LootRange * 0.8f; }
 	virtual void OnInteractLocal(APawn* Interactor) override;
 
+	// IDAServerInteractable: inspecting the remains (how long ago, by what, which way the killer went). Taking items
+	// never goes this way.
+	virtual EDAInteractResult ServerInteract(ADAPlayerState& Player, APawn& Pawn) override;
+	virtual float GetServerInteractRange() const override { return LootRange + 50.f; }
+
 protected:
 	/** Query-only sphere the interaction prompt can find (blocks only the Visibility channel). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Loot")
@@ -102,7 +108,16 @@ private:
 	/** Server: copies Updated over the contents, notifies, and removes the container once it is empty. */
 	void CommitContents(const FDAInventory& Updated);
 
+	/** Server: the line marked gear gets when Looter takes it. Unset for the victim, or when switched off. */
+	FDAProvenanceEvent MakePlunderEvent(const ADAPlayerState& Looter) const;
+
 	double GetServerNow() const;
+
+	/**
+	 * Server: tells the law that Looter came upon these remains (an unseen killing may come to light) and took
+	 * StacksTaken stacks (theft, inside a town).
+	 */
+	void NoteRemainsFound(const ADAPlayerState* Looter, int32 StacksTaken) const;
 
 	/** Authoritative on the server; replicated to clients the container is relevant to. */
 	UPROPERTY(ReplicatedUsing = OnRep_Contents)
@@ -117,6 +132,9 @@ private:
 	/** Server only: who gets the exclusive window. Weak, so a player leaving does not keep their state alive. */
 	TWeakObjectPtr<const APlayerState> Victim;
 	TWeakObjectPtr<const APlayerState> Killer;
+
+	/** Server only: kept because the victim may be gone by the time someone loots. */
+	FString VictimName;
 
 	bool bLootInitialized = false;
 };

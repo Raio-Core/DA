@@ -36,8 +36,111 @@ namespace DAUIQuestLogic
 		case EDAQuestResult::TooFrequent:      return LOCTEXT("QFrequent", "Slow down a moment.");
 		case EDAQuestResult::NoAuthority:      return LOCTEXT("QAuthority", "That cannot be done here.");
 		case EDAQuestResult::NoSimulation:     return LOCTEXT("QNoSim", "No one lives here to ask.");
+		case EDAQuestResult::TooFarFromGiver:  return LOCTEXT("QTooFar", "Go back to the one who asked first.");
+		case EDAQuestResult::EscortStarted:    return LOCTEXT("QEscortStarted", "They are following you. Lead the way, and stay close.");
+		case EDAQuestResult::EscortUnavailable: return LOCTEXT("QEscortBusy", "They can't set off now. You can only walk one person at a time.");
+		case EDAQuestResult::TooFarFromEscort: return LOCTEXT("QEscortFar", "Stand with them to set off.");
+		case EDAQuestResult::EscortStopped:    return LOCTEXT("QEscortStopped", "You lost them. Find them and talk to them to go on.");
+		case EDAQuestResult::EscortArrived:    return LOCTEXT("QEscortArrived", "They made it there safely, and pay what they promised.");
 		}
 		return FText::GetEmpty();
+	}
+
+	bool IsGoodResult(EDAQuestResult Result)
+	{
+		return Result == EDAQuestResult::Ok || Result == EDAQuestResult::EscortStarted || Result == EDAQuestResult::EscortArrived;
+	}
+
+	bool IsEscortResult(EDAQuestResult Result)
+	{
+		switch (Result)
+		{
+		case EDAQuestResult::EscortStarted:
+		case EDAQuestResult::EscortUnavailable:
+		case EDAQuestResult::TooFarFromEscort:
+		case EDAQuestResult::EscortStopped:
+		case EDAQuestResult::EscortArrived:
+			return true;
+		default:
+			return false;
+		}
+	}
+
+	FText EscortStep(const FDAQuestView& Quest)
+	{
+		if (Quest.Kind != EDAQuestKind::Escort)
+		{
+			return FText::GetEmpty();
+		}
+		const FText Who = FText::FromString(Quest.GiverName);
+		if (Quest.Status == EDAQuestStatus::ReadyToTurnIn)
+		{
+			return LOCTEXT("EscortPaid", "Arrived. Make room in your purse, then turn it in (L)");
+		}
+		switch (Quest.EscortStage)
+		{
+		case EDAEscortStage::Following:
+			return FText::Format(LOCTEXT("EscortLead", "Lead {0} to {1}"), Who, FText::FromString(Quest.DestinationName));
+		case EDAEscortStage::Waiting:
+			return FText::Format(LOCTEXT("EscortWait", "{0} is waiting. Go back for them"), Who);
+		case EDAEscortStage::NotStarted:
+		default:
+			return FText::Format(LOCTEXT("EscortTalk", "Talk to {0} to set off"), Who);
+		}
+	}
+
+	const FDAQuestView* PickEscort(const TArray<FDAQuestView>& Quests)
+	{
+		const FDAQuestView* Best = nullptr;
+		for (const FDAQuestView& Quest : Quests)
+		{
+			if (Quest.Kind != EDAQuestKind::Escort || Quest.Status != EDAQuestStatus::Active)
+			{
+				continue;
+			}
+			if (Quest.EscortStage != EDAEscortStage::NotStarted)
+			{
+				return &Quest;
+			}
+			if (!Best)
+			{
+				Best = &Quest;
+			}
+		}
+		return Best;
+	}
+
+	FVector EscortTarget(const FDAQuestView& Quest, const FVector* NpcLocation)
+	{
+		if (Quest.EscortStage == EDAEscortStage::Following)
+		{
+			return Quest.DestinationLocation;
+		}
+		return NpcLocation ? *NpcLocation : Quest.EscortedLocation;
+	}
+
+	float ArrowDegrees(const FVector& From, const FVector& Target, float ViewYaw)
+	{
+		const FVector2D Way(Target.X - From.X, Target.Y - From.Y);
+		if (Way.IsNearlyZero())
+		{
+			return 0.f;
+		}
+		const double Yaw = FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X));
+		return static_cast<float>(FMath::UnwindDegrees(Yaw - static_cast<double>(ViewYaw)));
+	}
+
+	FText Distance(double Centimetres)
+	{
+		const double Metres = FMath::Max(0.0, Centimetres) / 100.0;
+		if (Metres < 1000.0)
+		{
+			return FText::Format(LOCTEXT("Metres", "{0} m"), FText::AsNumber(FMath::RoundToInt32(Metres)));
+		}
+		FNumberFormattingOptions OneDecimal;
+		OneDecimal.MinimumFractionalDigits = 1;
+		OneDecimal.MaximumFractionalDigits = 1;
+		return FText::Format(LOCTEXT("Kilometres", "{0} km"), FText::AsNumber(Metres / 1000.0, &OneDecimal));
 	}
 
 	FText HireResult(EDAHireResult Result)

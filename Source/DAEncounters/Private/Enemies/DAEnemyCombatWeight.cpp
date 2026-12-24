@@ -21,6 +21,7 @@ float DAEnemyCombatWeight::GetPresetPosture(FName Id)
 		{TEXT("Boss_Warlord"), 300.f},
 		{TEXT("Boss_SealEater"), 300.f},
 		{TEXT("Boss_PyreWarden"), 320.f},
+		{TEXT("Boss_BarrowWight"), 340.f},
 		{TEXT("Boss_HillReturned"), 360.f},
 		{TEXT("Boss_GraftKnot"), 450.f},
 		// Elites: a little more than the 100 every other enemy has.
@@ -29,6 +30,7 @@ float DAEnemyCombatWeight::GetPresetPosture(FName Id)
 		{TEXT("Enemy_Rootrot_Bear"), 200.f},
 		{TEXT("Enemy_Rootrot_Rejoined"), 220.f},
 		{TEXT("Enemy_Deserter_IronholdClans"), 150.f},
+		{TEXT("Enemy_Barrow_Warrior"), 130.f},
 	};
 	const float* Found = Posture.Find(Id);
 	return Found ? *Found : -1.f;

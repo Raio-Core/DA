@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "SimulationNpc/DASimulationNpcProxySubsystem.h"
+#include "Performance/DAServerStats.h"
 #include "DANpcSimulationSubsystem.h"
 #include "DASimulation.h"
 #include "DASimulationSettings.h"
@@ -9,6 +10,8 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "SimulationNpc/DASimulationNpc.h"
+
+DECLARE_CYCLE_STAT(TEXT("NPC bodies: relevance check"), STAT_DANpcBodyRelevance, STATGROUP_DAServer);
 
 UDASimulationNpcProxySubsystem* UDASimulationNpcProxySubsystem::Get(const UObject* WorldContextObject)
 {
@@ -55,7 +58,9 @@ void UDASimulationNpcProxySubsystem::Deinitialize()
 {
 	// The world is going away and takes the actors with it.
 	ActiveProxies.Reset();
+	HeldBodies.Reset();
 	RegionPlaces.Reset();
+	Gatherings.Reset();
 	LoadedClass = nullptr;
 	Super::Deinitialize();
 }
@@ -83,6 +88,7 @@ void UDASimulationNpcProxySubsystem::Tick(float DeltaTime)
 
 void UDASimulationNpcProxySubsystem::UpdateRelevance()
 {
+	DA_SERVER_SCOPE(STAT_DANpcBodyRelevance, NpcBodyRelevance);
 	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
 	if (!Sim || !Sim->IsSimulationRunning())
 	{
@@ -114,9 +120,10 @@ void UDASimulationNpcProxySubsystem::UpdateRelevance()
 		DespawnProxy(NpcId);
 	}
 
+	// One list for every viewer: GatherAliveNpcsNear empties it first, so it keeps its memory instead of allocating per player.
+	TArray<FDANpcId> Near;
 	for (const FVector& Viewer : Viewers)
 	{
-		TArray<FDANpcId> Near;
 		Sim->GetSimulation().GatherAliveNpcsNear(Viewer, RelevanceRadius, Near);
 		for (const FDANpcId NpcId : Near)
 		{
@@ -134,6 +141,10 @@ ADASimulationNpc* UDASimulationNpcProxySubsystem::ForceSpawnProxy(FDANpcId NpcId
 	if (ADASimulationNpc* Existing = GetProxyActor(NpcId))
 	{
 		return Existing;
+	}
+	if (HeldBodies.Contains(NpcId))
+	{
+		return nullptr;
 	}
 	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
 	const FDANpcRecord* Record = Sim && Sim->IsSimulationRunning() && LoadedClass ? Sim->GetSimulation().FindNpc(NpcId) : nullptr;
@@ -153,6 +164,12 @@ ADASimulationNpc* UDASimulationNpcProxySubsystem::ForceSpawnProxy(FDANpcId NpcId
 	ActiveProxies.Add(NpcId, Proxy);
 	OnNpcProxySpawned.Broadcast(NpcId);
 	return Proxy;
+}
+
+void UDASimulationNpcProxySubsystem::HoldBody(FDANpcId NpcId)
+{
+	HeldBodies.Add(NpcId);
+	DespawnProxy(NpcId);
 }
 
 void UDASimulationNpcProxySubsystem::DespawnProxy(FDANpcId NpcId)
@@ -238,6 +255,20 @@ void UDASimulationNpcProxySubsystem::SetRegionPlaces(FName Region, const FDANpcR
 	{
 		RegionPlaces.Add(Region, Places);
 	}
+}
+
+void UDASimulationNpcProxySubsystem::CallGathering(FName Region, const FDANpcGathering& Gathering)
+{
+	if (!Region.IsNone())
+	{
+		Gatherings.Add(Region, Gathering);
+	}
+}
+
+const FDANpcGathering* UDASimulationNpcProxySubsystem::FindGathering(FName Region) const
+{
+	const FDANpcGathering* Found = Gatherings.Find(Region);
+	return Found && GetWorld()->GetTimeSeconds() < Found->UntilSeconds ? Found : nullptr;
 }
 
 FDANpcRegionPlaces UDASimulationNpcProxySubsystem::GetRegionPlaces(FName Region, const FVector& Home) const

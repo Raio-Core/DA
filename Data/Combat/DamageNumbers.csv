@@ -1,0 +1,9 @@
+---,Colour,SizeScale,Motion
+Slash,"(R=1,G=0.9,B=0.75,A=1)",1,Arc
+Pierce,"(R=0.95,G=0.8,B=0.3,A=1)",1,Rise
+Blunt,"(R=0.8,G=0.55,B=0.35,A=1)",1.1,Arc
+Arcane,"(R=0.6,G=0.5,B=1,A=1)",1,Rise
+Fire,"(R=1,G=0.4,B=0.08,A=1)",1,Rise
+Cold,"(R=0.55,G=0.85,B=1,A=1)",1,Rise
+Rot,"(R=0.5,G=0.75,B=0.2,A=1)",1,Rise
+Other,"(R=0.9,G=0.9,B=0.9,A=1)",1,Rise

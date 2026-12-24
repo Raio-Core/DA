@@ -22,6 +22,7 @@
 #include "DAUIWidgets.h"
 #include "GameFramework/PlayerState.h"
 #include "Hire/DAHireComponent.h"
+#include "Loop/DAUILoopText.h"
 #include "Shops/DAShopComponent.h"
 
 #define LOCTEXT_NAMESPACE "DAUIDialogueWindow"
@@ -431,6 +432,7 @@ void UDAUIDialogueWindow::RebuildShop()
 	}
 	UWidgetTree& Tree = *WidgetTree;
 	DAUIBuild::Clear(ShopBox);
+	CopyOffers.Reset();
 	const bool bShow = bHaveShop && ShopView.Npc == Current.Npc;
 	ShopBox->SetVisibility(bShow ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 	if (!bShow)
@@ -445,6 +447,14 @@ void UDAUIDialogueWindow::RebuildShop()
 	if (ShopView.bFriend)
 	{
 		Header->AddChildToHorizontalBox(DAUIBuild::Text(Tree, LOCTEXT("Friend", "A friend's price"), 13, DAUIBuild::AccentColor()))
+			->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
+	}
+	if (ShopView.RenownPercent != 0)
+	{
+		const bool bGood = ShopView.RenownPercent > 0;
+		Header->AddChildToHorizontalBox(DAUIBuild::Text(Tree,
+			FText::Format(bGood ? LOCTEXT("RenownGood", "Your good name: {0}% better") : LOCTEXT("RenownBad", "Your bad name: {0}% worse"),
+				FText::AsNumber(FMath::Abs(ShopView.RenownPercent))), 13, bGood ? DAUIBuild::AccentColor() : DAUIBuild::BadColor()))
 			->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
 	}
 	Header->AddChildToHorizontalBox(Tree.ConstructWidget<USpacer>())->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
@@ -464,33 +474,60 @@ void UDAUIDialogueWindow::RebuildShop()
 	}
 	ShopBox->AddChildToVerticalBox(Header)->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
 
+	auto AddShopRow = [this, &Tree](const FDAShopEntry& Entry, const FText& TermsText, int32 Group, int32 ButtonIndex, const FText& ButtonText, bool bEnabled)
+	{
+		UHorizontalBox* Row = Tree.ConstructWidget<UHorizontalBox>();
+		UTextBlock* Name = DAUIBuild::Text(Tree, Entry.DisplayName.IsEmpty() ? FText::FromName(Entry.ItemId) : Entry.DisplayName, 14);
+		Name->SetMinDesiredWidth(170.f);
+		Row->AddChildToHorizontalBox(Name)->SetVerticalAlignment(VAlign_Center);
+		UTextBlock* Terms = DAUIBuild::Text(Tree, TermsText, 13, DAUIBuild::DimTextColor());
+		Terms->SetAutoWrapText(true);
+		UHorizontalBoxSlot* TermsSlot = Row->AddChildToHorizontalBox(Terms);
+		TermsSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		TermsSlot->SetVerticalAlignment(VAlign_Center);
+
+		UTextBlock* Label = nullptr;
+		UDAUISlotButton* Button = DAUIBuild::SlotButton(Tree, Group, ButtonIndex, Label, 80.f, 26.f);
+		Label->SetText(ButtonText);
+		Label->SetJustification(ETextJustify::Center);
+		Button->SetIsEnabled(bEnabled);
+		Button->OnSlotClicked.AddDynamic(this, &UDAUIDialogueWindow::HandleSlotClicked);
+		Row->AddChildToHorizontalBox(Button)->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
+		ShopBox->AddChildToVerticalBox(Row)->SetPadding(FMargin(0.f, 2.f));
+	};
+	// Crafted copies, each with its mark and a price for its quality.
+	auto AddCopyRows = [this, &AddShopRow](const FDAShopEntry& Entry, const TArray<FDAShopCopy>& Copies, bool bBuying)
+	{
+		for (const FDAShopCopy& Copy : Copies)
+		{
+			if (Copy.Price <= 0)
+			{
+				continue;
+			}
+			FCopyOffer& Offer = CopyOffers.AddDefaulted_GetRef();
+			Offer.ItemId = Entry.ItemId;
+			Offer.Copy = Copy.Mark.InstanceId;
+			Offer.Price = Copy.Price;
+			const FText Terms = FText::Format(bBuying ? LOCTEXT("CopyForSale", "{0}\nFor sale, {1}") : LOCTEXT("CopyWanted", "{0}\nYours, they pay {1}"),
+				DAUILoopText::MakersMark(Copy.Mark), DAUIFormat::Coins(Copy.Price));
+			AddShopRow(Entry, Terms, bBuying ? GroupShopBuyCopy : GroupShopSellCopy, CopyOffers.Num() - 1,
+				bBuying ? LOCTEXT("BuyCopy", "Buy") : LOCTEXT("SellCopy", "Sell"), DAUIShopLogic::CanTradeCopy(ShopView, Copy, bBuying));
+		}
+	};
+
 	for (int32 i = 0; i < ShopView.Entries.Num(); ++i)
 	{
 		const FDAShopEntry& Entry = ShopView.Entries[i];
 		const FText SaleText = DAUIShopLogic::ForSale(Entry);
 		const FText WantText = DAUIShopLogic::Wanted(Entry);
-		if (SaleText.IsEmpty() && WantText.IsEmpty())
+		if (!SaleText.IsEmpty() || !WantText.IsEmpty())
 		{
-			continue;
+			const bool bSells = !SaleText.IsEmpty();
+			AddShopRow(Entry, bSells ? SaleText : WantText, bSells ? GroupShopBuy : GroupShopSell, i, bSells ? LOCTEXT("BuyOne", "Buy 1") : LOCTEXT("SellOne", "Sell 1"),
+				bSells ? DAUIShopLogic::CanBuy(ShopView, Entry) : DAUIShopLogic::CanSell(ShopView, Entry));
 		}
-		UHorizontalBox* Row = Tree.ConstructWidget<UHorizontalBox>();
-		UTextBlock* Name = DAUIBuild::Text(Tree, Entry.DisplayName.IsEmpty() ? FText::FromName(Entry.ItemId) : Entry.DisplayName, 14);
-		Name->SetMinDesiredWidth(170.f);
-		Row->AddChildToHorizontalBox(Name)->SetVerticalAlignment(VAlign_Center);
-		UTextBlock* Terms = DAUIBuild::Text(Tree, SaleText.IsEmpty() ? WantText : SaleText, 13, DAUIBuild::DimTextColor());
-		UHorizontalBoxSlot* TermsSlot = Row->AddChildToHorizontalBox(Terms);
-		TermsSlot->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-		TermsSlot->SetVerticalAlignment(VAlign_Center);
-
-		const bool bSells = !SaleText.IsEmpty();
-		UTextBlock* Label = nullptr;
-		UDAUISlotButton* Button = DAUIBuild::SlotButton(Tree, bSells ? GroupShopBuy : GroupShopSell, i, Label, 80.f, 26.f);
-		Label->SetText(bSells ? LOCTEXT("BuyOne", "Buy 1") : LOCTEXT("SellOne", "Sell 1"));
-		Label->SetJustification(ETextJustify::Center);
-		Button->SetIsEnabled(bSells ? DAUIShopLogic::CanBuy(ShopView, Entry) : DAUIShopLogic::CanSell(ShopView, Entry));
-		Button->OnSlotClicked.AddDynamic(this, &UDAUIDialogueWindow::HandleSlotClicked);
-		Row->AddChildToHorizontalBox(Button)->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
-		ShopBox->AddChildToVerticalBox(Row)->SetPadding(FMargin(0.f, 2.f));
+		AddCopyRows(Entry, Entry.CopiesForSale, true);
+		AddCopyRows(Entry, Entry.PlayerCopies, false);
 	}
 }
 
@@ -574,11 +611,27 @@ void UDAUIDialogueWindow::HandleSlotClicked(UDAUISlotButton* Button)
 			const FDAShopEntry& Entry = ShopView.Entries[Button->Index];
 			if (Button->Group == GroupShopBuy)
 			{
-				Shop->RequestBuy(ShopView.Npc, Entry.ItemId, 1, Entry.SellPrice);
+				Shop->RequestBuy(ShopView.Npc, Entry.ItemId, 1, Entry.SellPrice, FGuid());
 			}
 			else
 			{
-				Shop->RequestSell(ShopView.Npc, Entry.ItemId, 1, Entry.BuyPrice);
+				Shop->RequestSell(ShopView.Npc, Entry.ItemId, 1, Entry.BuyPrice, FGuid());
+			}
+			Button->SetIsEnabled(false);
+		}
+		break;
+	case GroupShopBuyCopy:
+	case GroupShopSellCopy:
+		if (UDAShopComponent* Shop = FindShop(); Shop && bHaveShop && CopyOffers.IsValidIndex(Button->Index))
+		{
+			const FCopyOffer& Offer = CopyOffers[Button->Index];
+			if (Button->Group == GroupShopBuyCopy)
+			{
+				Shop->RequestBuy(ShopView.Npc, Offer.ItemId, 1, Offer.Price, Offer.Copy);
+			}
+			else
+			{
+				Shop->RequestSell(ShopView.Npc, Offer.ItemId, 1, Offer.Price, Offer.Copy);
 			}
 			Button->SetIsEnabled(false);
 		}
@@ -713,7 +766,7 @@ void UDAUIDialogueWindow::HandleShopResult(FDANpcId Npc, FName ItemId, EDAShopRe
 	}
 	if (Result == EDAShopResult::Ok)
 	{
-		const bool bBought = ShopView.Entries.ContainsByPredicate([ItemId](const FDAShopEntry& E) { return E.ItemId == ItemId && E.ForSale > 0; });
+		const bool bBought = ShopView.Entries.ContainsByPredicate([ItemId](const FDAShopEntry& E) { return E.ItemId == ItemId && (E.ForSale > 0 || !E.CopiesForSale.IsEmpty()); });
 		DAUIBuild::SetFeedback(FeedbackText,
 			FText::Format(bBought ? LOCTEXT("Bought", "You buy {0} for {1}.") : LOCTEXT("Sold", "You sell {0} for {1}."), ShopItemName(ItemId), DAUIFormat::Coins(Total)),
 			true);

@@ -13,6 +13,9 @@ class ADAWarBanner;
 class APawn;
 class APlayerState;
 struct FDAEnemyKillEvent;
+struct FDAKnownCrime;
+struct FDASentenceNews;
+struct FDACriminalHistory;
 
 /**
  * Faction war on the server. On every war front, every BattleIntervalWorldHours, the defending faction's settlement and
@@ -43,6 +46,9 @@ public:
 
 	/** True if Pawn's player fights for the side opposing Side in BattleId. */
 	bool IsEnemyOfSide(int64 BattleId, int32 Side, const APawn* Pawn) const;
+
+	/** True while Npc is fielded in a battle that isn't over. */
+	bool IsInAnyBattle(FDANpcId Npc) const;
 
 	UFUNCTION(BlueprintPure, Category = "DA|Battle")
 	float GetStanding(const APlayerState* Player, FName FactionId) const;
@@ -82,7 +88,6 @@ private:
 	const FDABattleRules& GetRules() const;
 	FActiveBattle* FindActive(int64 BattleId);
 	const FActiveBattle* FindActive(int64 BattleId) const;
-	bool IsInAnyBattle(FDANpcId Npc) const;
 	bool IsFrontBusy(FName A, FName B) const;
 	TArray<FDANpcId> FieldSoldiers(FName FactionId, int32 Max) const;
 	void StepBattle(FActiveBattle& Active, double NowReal);
@@ -94,6 +99,9 @@ private:
 	void SeedInfluenceFromSettlements();
 	/** Standing for outlaw, deserter and Rootrot kills outside battles (FDAKillStandingRules). */
 	void ApplyKillStanding(const FDAEnemyKillEvent& Event);
+	/** Standing lost for a crime in a faction's land, and won back by serving the sentence there (FDACrimeStandingRules). */
+	void HandleCrimeKnown(const FDAKnownCrime& Crime);
+	void HandleSentenceEnded(const FDASentenceNews& News, const FDACriminalHistory& History);
 	void HandleEnemyKilled(const FDAEnemyKillEvent& Event);
 	static FString FrontKey(FName A, FName B);
 
@@ -105,4 +113,6 @@ private:
 	int64 NextBattleId = 1;
 	FTimerHandle TickTimer;
 	FDelegateHandle KilledHandle;
+	FDelegateHandle CrimeKnownHandle;
+	FDelegateHandle SentenceEndedHandle;
 };

@@ -23,6 +23,10 @@ struct DALIVELIHOODS_API FDASettlementRole
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement", meta = (ClampMin = "0", UIMax = "30"))
 	int32 Count = 1;
+
+	/** A routine from Project Settings > DarkAge NPCs for these founders. None = the preset for their faction and trade. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement")
+	FName RoutineId;
 };
 
 /** Plans where a settlement's founders live. Pure and seeded, for tests. */
@@ -42,6 +46,15 @@ struct DALIVELIHOODS_API FDASettlementPlanner
 	 */
 	static void PlanFarm(FName SettlementRegion, const FVector& Centre, const TArray<FVector>& Homes, float FieldsPerResident, int32 HomesPerHenRun,
 		TArray<FDAFarmPlot>& OutPlots, TArray<FDAAnimalPen>& OutPens);
+
+	/**
+	 * A settlement's village workings, west of the centre: an iron seam (<Region>_OreSeam) if it founds a smith, and a
+	 * woodlot (<Region>_Woodlot) if it founds a carpenter. Its labourers work them with their pickaxes and axes, which gives
+	 * its smith ore and planks to forge tools with when no player brings any. Only a settlement founded with at least
+	 * MinFieldHandsForWorkings labourers and farmers gets any. Pure, for ADASettlement and the year test.
+	 */
+	static constexpr int32 MinFieldHandsForWorkings = 5;
+	static void PlanWorkings(FName SettlementRegion, const FVector& Centre, const TArray<FDASettlementRole>& Roles, TArray<FDAFarmPlot>& OutPlots);
 };
 
 /**
@@ -70,6 +83,12 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Settlement")
 	float GetRadius() const { return Radius; }
 
+	UFUNCTION(BlueprintPure, Category = "Settlement|Law")
+	int32 GetMarketDayInterval() const { return MarketDayInterval; }
+
+	UFUNCTION(BlueprintPure, Category = "Settlement|Law")
+	int32 GetMarketDayOffset() const { return MarketDayOffset; }
+
 	/** Houses the settlement was placed with. */
 	int32 GetFoundingBuildings() const;
 
@@ -86,8 +105,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Settlement")
 	const FDATownLand& GetLand() const { return Land; }
 
+	bool DoNpcsBuild() const { return bNpcsBuild; }
+	int32 GetMaxBuilds() const { return MaxBuilds; }
+	const TArray<FName>& GetBuildTemplates() const { return BuildTemplates; }
+
 	/** Server/populator setup before FinishSpawning so BeginPlay seeds the right region and faction. */
 	void ConfigureSettlement(FName InRegion, FName InFactionId) { Region = InRegion; FactionId = InFactionId; }
+	/** How far the square reaches. Market stalls stand just inside its edge. Before anyone comes near. */
+	void SetMarketAreaRadius(float InRadius) { MarketAreaRadius = FMath::Max(0.f, InRadius); }
 
 	/** The settlement whose region is Region in this world, or null. */
 	static ADASettlement* FindByRegion(const UObject* WorldContextObject, FName Region);
@@ -108,8 +133,17 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement")
 	FName FactionId = TEXT("Faction_EmberCrown");
 
+	/** The town itself. Inside it someone always sees a killing, and it costs more infamy (see UDASettlementLawSubsystem). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement", meta = (ClampMin = "100.0", Units = "cm"))
 	float Radius = 3000.f;
+
+	/** Market every this many world days; a killing in town on market day costs the most infamy. 0 = no market day. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Law", meta = (ClampMin = "0", UIMax = "30"))
+	int32 MarketDayInterval = 7;
+
+	/** Which day of the cycle is market day (0-based), so neighbouring towns can hold market on different days. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Law", meta = (ClampMin = "0", UIMax = "30"))
+	int32 MarketDayOffset = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement")
 	TArray<FDASettlementRole> Roles;
@@ -130,6 +164,27 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (ClampMin = "0.0", Units = "cm"))
 	float MarketAreaRadius = 700.f;
 
+	/** The tavern, relative to the settlement. People eat and drink here in the evening. Radius 0 = use the market square. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (MakeEditWidget = "true"))
+	FVector TavernArea = FVector(0.f, 900.f, 0.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (ClampMin = "0.0", Units = "cm"))
+	float TavernAreaRadius = 350.f;
+
+	/** The chapel, shrine or stone people pray at, relative to the settlement. Radius 0 = use the market square. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (MakeEditWidget = "true"))
+	FVector PrayerArea = FVector(-900.f, 0.f, 0.f);
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (ClampMin = "0.0", Units = "cm"))
+	float PrayerAreaRadius = 400.f;
+
+	/** Where the town holds its feasts, relative to the settlement. Radius 0 = use the market square. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (MakeEditWidget = "true"))
+	FVector FestivalArea = FVector::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (ClampMin = "0.0", Units = "cm"))
+	float FestivalAreaRadius = 900.f;
+
 	/** Idle people stroll anywhere within this share of Radius around the settlement centre. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Places", meta = (ClampMin = "0.0", ClampMax = "1.5"))
 	float WanderRadiusFraction = 0.7f;
@@ -140,6 +195,18 @@ protected:
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement", meta = (ClampMin = "0"))
 	int32 FoundingBuildings = 0;
+
+	/** Off = nothing new goes up here, and work under way stops. Houses can still be moved back into, boarded up and fall in. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Building")
+	bool bNpcsBuild = true;
+
+	/** Buildings under way here at once. -1 = the number in Project Settings > DarkAge Towns > NPC building. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Building", meta = (EditCondition = "bNpcsBuild", ClampMin = "-1"))
+	int32 MaxBuilds = -1;
+
+	/** Only these templates (their IDs in DarkAge Towns > NPC building) are built here. Empty = any. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Building", meta = (EditCondition = "bNpcsBuild"))
+	TArray<FName> BuildTemplates;
 
 	/** What the ground around gives. place_settlements.py copies it from Data/World/sundered_reach_land.json. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Land", meta = (ShowOnlyInnerProperties))
@@ -158,6 +225,10 @@ protected:
 	/** One household hen run of four hens at every this many homes. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Farm", meta = (EditCondition = "bPlanFarm", ClampMin = "1", UIMax = "10"))
 	int32 HomesPerHenRun = 2;
+
+	/** Gives the settlement an iron seam and a woodlot from FDASettlementPlanner::PlanWorkings, worked by its field hands. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement|Farm")
+	bool bPlanWorkings = true;
 
 	/** Real seconds after begin play before seeding, so a saved world has restored its NPCs first. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Settlement", meta = (ClampMin = "0.0", Units = "s"))

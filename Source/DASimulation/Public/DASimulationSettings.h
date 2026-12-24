@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
 #include "DANpcMarketEconomy.h"
+#include "DANpcJustice.h"
 #include "DANpcMemory.h"
 #include "DANpcNaming.h"
 #include "SimulationNpc/DANpcGlance.h"
@@ -205,6 +206,14 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Time", meta = (ClampMin = "1", UIMin = "1"))
 	int32 MaxStepsPerFrame = 8;
 
+	/**
+	 * Server frames one step is spread over: each frame runs about 1/N of the NPC records, so a large world never
+	 * spends a whole step in one frame. 1 runs every step whole, as before. The result is the same either way
+	 * (each NPC's step reads only its own record); see Docs/TDD/27-Server-Budgets-and-Profiling.md.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Time", meta = (ClampMin = "1", ClampMax = "60", UIMin = "1", UIMax = "30"))
+	int32 StepSliceFrames = 10;
+
 	/** Turn the simulation off without removing anything, e.g. for combat test maps. */
 	UPROPERTY(Config, EditAnywhere, Category = "Simulation")
 	bool bSimulationEnabled = true;
@@ -286,6 +295,10 @@ public:
 	/** Bodies greet players passing by, chosen on the server from mood, needs, memories and infamy. */
 	UPROPERTY(Config, EditAnywhere, Category = "NPC Bodies|Greetings", meta = (ShowOnlyInnerProperties))
 	FDANpcGreetingTuning Greetings;
+
+	/** Pickpocketing villagers, assaulting them, and sentences as village news. */
+	UPROPERTY(Config, EditAnywhere, Category = "Justice", meta = (ShowOnlyInnerProperties))
+	FDANpcJusticeRules Justice;
 
 	/** The look for an NPC with this ID from DefaultBodyLooks, or null if there are none. */
 	const FDANpcBodyLook* PickDefaultBodyLook(int64 NpcIdValue) const;

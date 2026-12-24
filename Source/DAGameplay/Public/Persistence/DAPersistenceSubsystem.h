@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Persistence/DALoginGate.h"
 #include "Persistence/DASaveRecords.h"
 #include "DAPersistenceSubsystem.generated.h"
 
@@ -31,12 +32,12 @@ enum class EDAPersistenceState : uint8
 };
 
 /**
- * Server-side saving of player inventories, coin and regional markets.
+ * Server-side saving of player inventories, worn gear, coin, town banks and regional markets.
  *
  * When it saves:
  *  - On start, before anyone can trade, it reads the saved world, imports each region's orders and claims,
  *    checks every region's conservation ledger and opens only the regions that pass.
- *  - On login it restores the player's inventory and coin. Until that is done the player can't trade.
+ *  - On login it restores the player's inventory, coin, worn gear and town bank. Until that is done the player can't trade.
  *  - On logout the player is captured and a checkpoint follows within MinSecondsBetweenCheckpoints.
  *  - Every AutosaveIntervalSeconds, and on shutdown.
  *
@@ -44,7 +45,7 @@ enum class EDAPersistenceState : uint8
  * Players are keyed by their online unique ID; players with only a per-session fallback ID play normally but
  * nothing of theirs is saved.
  *
- * Other systems add their own data with RegisterPlayerSection / RegisterWorldSection (equipment, the NPC
+ * Other systems add their own data with RegisterPlayerSection / RegisterWorldSection (skills, the NPC
  * simulation). Register before the world begins play. Sections nobody registered are kept and written back.
  *
  * Server only. Configure in Project Settings > Game > DarkAge Server Saving.
@@ -90,6 +91,10 @@ public:
 	/** Writes a checkpoint now. False if saving is not running or the write failed (the previous save stays). */
 	bool SaveNow(const FString& Reason);
 
+	/**
+	 * Adds a system's own data to each player's save. Register in Initialize or OnWorldBeginPlay: players are loaded
+	 * once the world has begun play, and a section registered after a player loaded is not applied to them.
+	 */
 	void RegisterPlayerSection(FName SectionId, uint32 Version, FPlayerSectionWriter Writer, FPlayerSectionReader Reader);
 	void RegisterWorldSection(FName SectionId, uint32 Version, FWorldSectionWriter Writer, FWorldSectionReader Reader);
 
@@ -127,19 +132,28 @@ private:
 		FWorldSectionReader Reader;
 	};
 
+	/** What players are wearing, as the player section DAEquipmentPersistence describes. */
+	void RegisterWornGear();
+
+	/** What players keep in the town bank, as the player section DABankPersistence describes. */
+	void RegisterTownBank();
+
 	bool IsServerWorld() const;
 	bool IsSavingEnabledForWorld() const;
 	FString GetSaveDirectory() const;
 
-	/** Reads the saved world and opens the markets. Runs once, from world begin play or the first login. */
+	/** Reads the saved world and opens the markets. Runs once, from world begin play or the first player load. */
 	void EnsureStarted();
 
 	void HandlePostLogin(AGameModeBase* GameMode, APlayerController* NewPlayer);
+	/** Every subsystem and actor has begun play, so all sections are registered: loads whoever logged in before that. */
+	void HandleWorldBegunPlay();
 	void HandleLogout(AGameModeBase* GameMode, AController* Exiting);
 	void HandleWorldBeginTearDown(UWorld* InWorld);
 	void HandleEnginePreExit();
 	void HandleAutosave();
 
+	void LoadPlayerIfStarted(APlayerState& PlayerState);
 	void LoadPlayer(APlayerState& PlayerState);
 	bool CapturePlayer(const FTrackedPlayer& Tracked, FDAPlayerSaveRecord& OutRecord) const;
 	FTrackedPlayer* FindTracked(const APlayerState* PlayerState);
@@ -158,6 +172,8 @@ private:
 	TSharedPtr<FDAPersistenceCore> Core;
 
 	TArray<FTrackedPlayer> Players;
+	/** Players who logged in before the world began play (the host), waiting to be loaded. */
+	TDALoginGate<TWeakObjectPtr<APlayerState>> LoginGate;
 
 	/** Saved markets not imported (region gone, or failed its checks). Written back unchanged. */
 	TMap<FName, FDAMarketSaveRecord> CarriedMarkets;
@@ -175,4 +191,5 @@ private:
 	FDelegateHandle LogoutHandle;
 	FDelegateHandle TearDownHandle;
 	FDelegateHandle PreExitHandle;
+	FDelegateHandle WorldBegunPlayHandle;
 };

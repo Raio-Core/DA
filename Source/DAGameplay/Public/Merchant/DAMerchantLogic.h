@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Merchant/DAMerchantTypes.h"
+#include "Misc/Guid.h"
 
 class FDAItemCatalog;
 struct FDAInventory;
@@ -20,6 +21,9 @@ struct FDAInventory;
  *    loses coin.
  *  - The client sends the unit price its screen showed; if the price is different now, nothing happens
  *    (PriceChanged). So a player never pays a price they did not see.
+ *  - Plain goods (as new, no maker's mark) trade by count at the line's price. A crafted copy with a mark trades one at
+ *    a time, named by its mark's InstanceId (the Copy argument), at the line's price for its quality, and keeps its mark
+ *    on the shelf until it is sold on (FDAItemProvenanceRules::SoldOnByTrader). A plain request never takes a marked copy, from the bag or the shelf.
  *  - All or nothing: a trade that would not fit (bag room, weight, purse room, shelf room) changes nothing.
  *
  * The NPC-owned shops on the paused feature/shopkeepers-escorts branch follow the same rules with live prices; this
@@ -38,7 +42,7 @@ struct DAGAMEPLAY_API FDAMerchantLogic
 	 * its purse gains OutTotal, Bag gains the items and PlayerCoins loses OutTotal. On anything else nothing changed.
 	 */
 	static EDAMerchantResult PlayerBuys(const FDAItemCatalog& Catalog, const FDAMerchantPurseRules& Rules, FDAMerchantState& Merchant,
-		int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, FDAInventory& Bag, int64& PlayerCoins, int64& OutTotal);
+		int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, FDAInventory& Bag, int64& PlayerCoins, int64& OutTotal, const FGuid& Copy = FGuid());
 
 	/**
 	 * The player sells Count units of line LineIndex at ExpectedUnitPrice each. On Ok: the items move from Bag to the
@@ -46,14 +50,17 @@ struct DAGAMEPLAY_API FDAMerchantLogic
 	 * player's purse can take.
 	 */
 	static EDAMerchantResult PlayerSells(const FDAItemCatalog& Catalog, const FDAMerchantPurseRules& Rules, FDAMerchantState& Merchant,
-		int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, FDAInventory& Bag, int64& PlayerCoins, int64 PlayerCoinRoom, int64& OutTotal);
+		int32 LineIndex, int32 Count, int64 ExpectedUnitPrice, FDAInventory& Bag, int64& PlayerCoins, int64 PlayerCoinRoom, int64& OutTotal, const FGuid& Copy = FGuid());
 
-	/** Restocks lines and adds purse income for WorldHours that passed. Negative or zero hours do nothing. */
+	/**
+	 * Restocks lines and adds purse income for WorldHours that passed. Negative or zero hours do nothing. Only plain goods
+	 * count towards RestockTo: a player's masterwork on the shelf is no reason to stock fewer axes.
+	 */
 	static void AdvanceTime(FDAMerchantState& Merchant, const FDAMerchantPurseRules& Rules, double WorldHours);
 
 	/**
 	 * Applies a saved state onto a freshly configured one. Prices, shelf limits and restock come from Current (the
-	 * designer may have retuned them); stock, restock progress and the purse come from Saved. Saved stock for an item
+	 * designer may have retuned them); stock, restock progress and the purse come from Saved. Saved stock (marks included) for an item
 	 * still on the list is kept even above MaxStock (nothing is destroyed); lines added since the save keep their
 	 * configured stock; items no longer on the list are dropped and counted in OutDroppedUnits.
 	 */

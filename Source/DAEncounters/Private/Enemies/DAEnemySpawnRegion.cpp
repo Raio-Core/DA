@@ -1,14 +1,15 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Enemies/DAEnemySpawnRegion.h"
-#include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
 #include "DAEncounters.h"
 #include "Enemies/DAEnemyCharacter.h"
 #include "Enemies/DAEnemyDefinition.h"
 #include "Enemies/DAEnemyPresets.h"
+#include "Enemies/DAEnemySpawning.h"
 #include "Engine/World.h"
 #include "Loot/DADeathDrop.h"
+#include "Enemies/DASpawnRegionSubsystem.h"
 #include "TimerManager.h"
 
 ADAEnemySpawnRegion::ADAEnemySpawnRegion()
@@ -42,6 +43,10 @@ void ADAEnemySpawnRegion::BeginPlay()
 
 void ADAEnemySpawnRegion::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	if (UDASpawnRegionSubsystem* Regions = UDASpawnRegionSubsystem::Get(this))
+	{
+		Regions->Unregister(this);
+	}
 	for (FSlotState& State : Slots)
 	{
 		GetWorldTimerManager().ClearTimer(State.RespawnTimer);
@@ -99,11 +104,78 @@ void ADAEnemySpawnRegion::PopulateRegion()
 	{
 		Slots[Index].Slot = Planned[Index];
 	}
-	UE_LOG(LogDAEncounters, Log, TEXT("%s (%s): spawning %d enemies from %s"), *GetName(), *RegionName.ToString(), Slots.Num(), *Table->GetName());
+	UE_LOG(LogDAEncounters, Log, TEXT("%s (%s): %d enemies planned from %s"), *GetName(), *RegionName.ToString(), Slots.Num(), *Table->GetName());
 
-	for (int32 Index = 0; Index < Slots.Num(); ++Index)
+	// Planned now, so quests know what lives here; created when a player comes near.
+	if (UDASpawnRegionSubsystem* Regions = UDASpawnRegionSubsystem::Get(this))
 	{
-		SpawnSlot(Index);
+		Regions->Register(this);
+	}
+}
+
+bool ADAEnemySpawnRegion::HasVacancy() const
+{
+	return Slots.ContainsByPredicate([](const FSlotState& State) { return State.bVacant; });
+}
+
+void ADAEnemySpawnRegion::SpawnNextVacant()
+{
+	const int32 SlotIndex = Slots.IndexOfByPredicate([](const FSlotState& State) { return State.bVacant; });
+	if (SlotIndex != INDEX_NONE)
+	{
+		// Before trying: one that cannot be spawned is not tried again every frame.
+		Slots[SlotIndex].bVacant = false;
+		SpawnSlot(SlotIndex);
+	}
+}
+
+void ADAEnemySpawnRegion::DespawnEnemies()
+{
+	for (FSlotState& State : Slots)
+	{
+		if (GetWorldTimerManager().TimerExists(State.RespawnTimer))
+		{
+			continue; // Killed: leaving and coming back must not bring it back sooner.
+		}
+		ADAEnemyCharacter* Enemy = State.Enemy.Get();
+		if (Enemy && !Enemy->IsDead())
+		{
+			Enemy->OnDiedNative.RemoveAll(this);
+			Enemy->Destroy();
+			--State.Spawns; // The same one comes back: same seed, same look.
+		}
+		State.Enemy.Reset();
+		State.bVacant = true;
+	}
+}
+
+bool ADAEnemySpawnRegion::HasEnemyNear(TConstArrayView<FVector> Places, double Distance) const
+{
+	const double DistanceSq = FMath::Square(Distance);
+	for (const FSlotState& State : Slots)
+	{
+		const ADAEnemyCharacter* Enemy = State.Enemy.Get();
+		if (!Enemy || Enemy->IsDead())
+		{
+			continue;
+		}
+		const FVector Location = Enemy->GetActorLocation();
+		for (const FVector& Place : Places)
+		{
+			if (FVector::DistSquared(Location, Place) <= DistanceSq)
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+void ADAEnemySpawnRegion::HandleRespawnDue(int32 SlotIndex)
+{
+	if (Slots.IsValidIndex(SlotIndex))
+	{
+		Slots[SlotIndex].bVacant = true;
 	}
 }
 
@@ -130,46 +202,24 @@ void ADAEnemySpawnRegion::SpawnSlot(int32 SlotIndex)
 	}
 	FSlotState& State = Slots[SlotIndex];
 	const FName EnemyId = State.Slot.EnemyId;
-	const UDAEnemyDefinition* Definition = DAEnemyPresets::FindDefinition(EnemyId);
+	const UDAEnemyDefinition* Definition = FDAEnemySpawning::FindUsable(EnemyId);
 	if (!Definition)
 	{
-		UE_LOG(LogDAEncounters, Error, TEXT("%s: enemy definition '%s' not found; slot %d stays empty"), *GetName(), *EnemyId.ToString(), SlotIndex);
-		return;
-	}
-	const FString Problem = Definition->Validate();
-	if (!Problem.IsEmpty())
-	{
-		UE_LOG(LogDAEncounters, Error, TEXT("%s: enemy '%s' is not valid (%s); not spawned"), *GetName(), *EnemyId.ToString(), *Problem);
+		UE_LOG(LogDAEncounters, Warning, TEXT("%s: slot %d ('%s') stays empty"), *GetName(), SlotIndex, *EnemyId.ToString());
 		return;
 	}
 	// Keep the definition alive for as long as the region exists; enemies refer to it.
 	LoadedDefinitions.AddUnique(const_cast<UDAEnemyDefinition*>(Definition));
 
-	UClass* ActorClass = Definition->ActorClass.IsNull() ? nullptr : Definition->ActorClass.LoadSynchronous();
-	if (!ActorClass)
-	{
-		ActorClass = ADAEnemyCharacter::StaticClass();
-	}
-
 	FVector Location;
 	FindGround(State.Slot.Offset, Location);
-	if (const ACharacter* Default = Cast<ACharacter>(ActorClass->GetDefaultObject()))
-	{
-		Location.Z += Default->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-	}
-
-	const FTransform SpawnTransform(FRotator(0.f, State.Slot.YawDegrees, 0.f), Location);
-	ADAEnemyCharacter* Enemy = GetWorld()->SpawnActorDeferred<ADAEnemyCharacter>(ActorClass, SpawnTransform, this, nullptr,
-		ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn);
+	FDADropRandom SeedSource(MakeSeed(SlotIndex, State.Spawns));
+	ADAEnemyCharacter* Enemy = FDAEnemySpawning::Spawn(*GetWorld(), *Definition, Location, State.Slot.YawDegrees, RegionName, SeedSource.Next(), this,
+		[this](ADAEnemyCharacter& Spawned) { Spawned.OnDiedNative.AddUObject(this, &ADAEnemySpawnRegion::HandleEnemyDied); });
 	if (!Enemy)
 	{
-		UE_LOG(LogDAEncounters, Error, TEXT("%s: could not spawn '%s'"), *GetName(), *EnemyId.ToString());
 		return;
 	}
-	FDADropRandom SeedSource(MakeSeed(SlotIndex, State.Spawns));
-	Enemy->InitFromDefinition(Definition, RegionName, Location, SeedSource.Next());
-	Enemy->OnDiedNative.AddUObject(this, &ADAEnemySpawnRegion::HandleEnemyDied);
-	Enemy->FinishSpawning(SpawnTransform);
 
 	State.Enemy = Enemy;
 	++State.Spawns;
@@ -197,5 +247,5 @@ void ADAEnemySpawnRegion::HandleEnemyDied(ADAEnemyCharacter* Enemy)
 	State.Slot.Offset = FDASpawnPlanner::PickOffset(Radius, Table->MinSpacing, Living, MakeSeed(SlotIndex, State.Spawns));
 
 	const float Delay = Table->Entries[State.Slot.EntryIndex].RespawnSeconds;
-	GetWorldTimerManager().SetTimer(State.RespawnTimer, FTimerDelegate::CreateUObject(this, &ADAEnemySpawnRegion::SpawnSlot, SlotIndex), Delay, false);
+	GetWorldTimerManager().SetTimer(State.RespawnTimer, FTimerDelegate::CreateUObject(this, &ADAEnemySpawnRegion::HandleRespawnDue, SlotIndex), Delay, false);
 }

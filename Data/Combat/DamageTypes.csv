@@ -1,0 +1,8 @@
+---,DamageScale,MinorType,MinorShare
+Slash,1,Pierce,0.2
+Pierce,1,Blunt,0.15
+Blunt,1,Pierce,0.15
+Arcane,1,Blunt,0
+Fire,1,Blunt,0.25
+Cold,1,Pierce,0.25
+Rot,1,Pierce,0.25

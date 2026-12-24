@@ -6,6 +6,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerState.h"
+#include "Items/DAInventory.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
@@ -30,10 +31,33 @@ namespace DAMarketComponentPrivate
 		}
 
 		virtual FDATraderId GetTraderId() const override { return TraderId; }
-		virtual int32 CountItem(FName ItemId) const override { return Inventory.CountItem(ItemId); }
+		// The book and its claims keep goods without their wear, so a worn item listed and taken back would come back mended.
+		virtual int32 CountItem(FName ItemId) const override { return Inventory.CountUnwornItem(ItemId); }
 		virtual EDAInventoryResult CanAddItem(FName ItemId, int32 Count) const override { return Inventory.GetInventory().CanAddItem(Catalog, ItemId, Count); }
 		virtual EDAInventoryResult AddItem(FName ItemId, int32 Count) override { return Inventory.AddItem(ItemId, Count); }
-		virtual EDAInventoryResult RemoveItem(FName ItemId, int32 Count) override { return Inventory.RemoveItem(ItemId, Count); }
+		virtual EDAInventoryResult AddMarkedItem(FName ItemId, const FDAItemProvenance& Mark) override
+		{
+			FDAInventorySlot Item(ItemId, 1);
+			Item.Provenance = Mark;
+			FDAInventory Bag = Inventory.GetInventory();
+			const EDAInventoryResult Added = Bag.AddStack(Catalog, Item);
+			return Added == EDAInventoryResult::Success ? Inventory.CommitServerInventory(Bag) : Added;
+		}
+		virtual EDAInventoryResult RemoveItem(FName ItemId, int32 Count, TArray<FDAItemProvenance>& OutMarks) override
+		{
+			FDAInventory Bag = Inventory.GetInventory();
+			TArray<FDAItemProvenance> Marks;
+			EDAInventoryResult Result = Bag.RemoveUnwornItem(ItemId, Count, &Marks);
+			if (Result == EDAInventoryResult::Success)
+			{
+				Result = Inventory.CommitServerInventory(Bag);
+			}
+			if (Result == EDAInventoryResult::Success)
+			{
+				OutMarks.Append(Marks);
+			}
+			return Result;
+		}
 		virtual int64 GetCoins() const override { return Wallet.GetCoins(); }
 		virtual int64 GetCoinRoom() const override { return Wallet.GetPurse().GetRoom(); }
 		virtual bool AddCoins(int64 Amount) override { return Wallet.AddCoins(Amount); }

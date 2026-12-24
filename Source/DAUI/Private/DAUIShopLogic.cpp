@@ -32,6 +32,7 @@ namespace DAUIShopLogic
 		case EDAShopResult::TooFrequent:      return LOCTEXT("SFrequent", "Slow down a moment.");
 		case EDAShopResult::HaggleLost:       return LOCTEXT("SHaggleLost", "They will not budge, and have heard enough of it for now.");
 		case EDAShopResult::HaggleTooSoon:    return LOCTEXT("SHaggleSoon", "They will not talk price with you again yet.");
+		case EDAShopResult::NotWelcome:       return LOCTEXT("SNotWelcome", "Your name is mud with their people. They will not deal with you.");
 		}
 		return FText::GetEmpty();
 	}
@@ -81,6 +82,11 @@ namespace DAUIShopLogic
 	bool CanSell(const FDAShopView& View, const FDAShopEntry& Entry)
 	{
 		return View.bOpen && Entry.Wanted > 0 && Entry.BuyPrice > 0 && Entry.PlayerHas > 0 && View.ShopCoins >= Entry.BuyPrice;
+	}
+
+	bool CanTradeCopy(const FDAShopView& View, const FDAShopCopy& Copy, bool bBuying)
+	{
+		return View.bOpen && Copy.Price > 0 && (bBuying || View.ShopCoins >= Copy.Price);
 	}
 }
 

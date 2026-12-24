@@ -27,6 +27,32 @@ DEFINE_LOG_CATEGORY_STATIC(LogDAWorldPopulator, Log, All);
 
 namespace DAWorldPopulatorPrivate
 {
+	/** Half the height of the engine shapes these actors are made of: their middle goes this far above the ground. */
+	constexpr float ShapeHalfHeight = 50.f;
+	/** Everything people use in a settlement stands on this ring around its shrine, facing it. */
+	constexpr float KitRadius = 700.f;
+	/** Sets the market stalls' first ring at 13.2 m (they start at 0.8 of this), clear of the ring of stations. */
+	constexpr float SquareRadius = 1650.f;
+
+	/** Places on the ring, 40 degrees apart, so 5 m stalls and workshops keep a way through between them. */
+	enum class EKitPlace : uint8 { Merchant, Hearth, Alchemy, Bank, Milestone, Workbench, Forge, Tannery, JobBoard, Num };
+
+	/** The ground under Where, or Where itself if nothing solid is near its height (a level whose ground is not loaded). */
+	FVector OnGround(const UWorld& World, const FVector& Where)
+	{
+		FHitResult Hit;
+		// From not far above: a trace from the sky would land on roofs.
+		const bool bHit = World.LineTraceSingleByObjectType(Hit, Where + FVector(0.0, 0.0, 250.0), Where - FVector(0.0, 0.0, 600.0), FCollisionObjectQueryParams(ECC_WorldStatic));
+		return bHit ? Hit.ImpactPoint : Where;
+	}
+
+	FTransform KitTransform(const UWorld& World, const FVector& Center, EKitPlace Place)
+	{
+		const double Angle = UE_DOUBLE_TWO_PI * static_cast<double>(Place) / static_cast<double>(EKitPlace::Num);
+		const FVector Away(FMath::Cos(Angle), FMath::Sin(Angle), 0.0);
+		return FTransform((-Away).Rotation(), OnGround(World, Center + Away * KitRadius) + FVector(0.0, 0.0, ShapeHalfHeight));
+	}
+
 	void SpawnZoneRiskVolume(UWorld& World, const FVector& Center, const FVector& HalfExtents, EDAZoneRiskTier Tier, int32 Priority, const FText& ZoneName)
 	{
 		const FTransform Transform(FRotator::ZeroRotator, Center);
@@ -130,24 +156,26 @@ bool UDAWorldPopulatorSubsystem::ParseSitesJson(const FString& JsonText, TArray<
 
 void UDAWorldPopulatorSubsystem::SpawnSettlementKit(UWorld& World, const FVector& Center, const FText& ShrineLabel)
 {
+	using namespace DAWorldPopulatorPrivate;
 	FActorSpawnParameters Params;
 	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 
-	if (ADARespawnShrine* Shrine = World.SpawnActor<ADARespawnShrine>(ADARespawnShrine::StaticClass(), Center, FRotator::ZeroRotator, Params))
+	if (ADARespawnShrine* Shrine = World.SpawnActor<ADARespawnShrine>(ADARespawnShrine::StaticClass(), OnGround(World, Center), FRotator::ZeroRotator, Params))
 	{
 		Shrine->ShrineName = ShrineLabel;
 	}
-	World.SpawnActor<ADABankVault>(ADABankVault::StaticClass(), Center + FVector(0.f, -350.f, 0.f), FRotator::ZeroRotator, Params);
+	World.SpawnActor<ADABankVault>(ADABankVault::StaticClass(), KitTransform(World, Center, EKitPlace::Bank), Params);
 
-	const struct { FVector Offset; FGameplayTag Tag; } StationPlacements[] = {
-		{ FVector(400.f, 0.f, 0.f),   DACraftingTags::Station_Workbench },
-		{ FVector(-400.f, 0.f, 0.f),  DACraftingTags::Station_Forge },
-		{ FVector(0.f, 400.f, 0.f),   DACraftingTags::Station_Tannery },
-		{ FVector(250.f, 250.f, 0.f), DACraftingTags::Station_Hearth },
+	const struct { EKitPlace Place; FGameplayTag Tag; } StationPlacements[] = {
+		{ EKitPlace::Workbench, DACraftingTags::Station_Workbench },
+		{ EKitPlace::Forge,     DACraftingTags::Station_Forge },
+		{ EKitPlace::Tannery,   DACraftingTags::Station_Tannery },
+		{ EKitPlace::Hearth,    DACraftingTags::Station_Hearth },
+		{ EKitPlace::Alchemy,   DACraftingTags::Station_Alchemy },
 	};
 	for (const auto& Placement : StationPlacements)
 	{
-		if (ADACraftingStation* Station = World.SpawnActor<ADACraftingStation>(ADACraftingStation::StaticClass(), Center + Placement.Offset, FRotator::ZeroRotator, Params))
+		if (ADACraftingStation* Station = World.SpawnActor<ADACraftingStation>(ADACraftingStation::StaticClass(), KitTransform(World, Center, Placement.Place), Params))
 		{
 			Station->SetStationTag(Placement.Tag);
 		}
@@ -161,7 +189,7 @@ void UDAWorldPopulatorSubsystem::SpawnSettlementKit(UWorld& World, const FVector
 	};
 	for (const auto& Placement : GatherPlacements)
 	{
-		const FTransform SpawnTransform(FRotator::ZeroRotator, Center + Placement.Offset);
+		const FTransform SpawnTransform(FRotator::ZeroRotator, OnGround(World, Center + Placement.Offset) + FVector(0.0, 0.0, ShapeHalfHeight));
 		if (ADAGatherNode* Node = World.SpawnActorDeferred<ADAGatherNode>(ADAGatherNode::StaticClass(), SpawnTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn))
 		{
 			Node->SetKind(Placement.Kind);
@@ -169,7 +197,7 @@ void UDAWorldPopulatorSubsystem::SpawnSettlementKit(UWorld& World, const FVector
 		}
 	}
 
-	World.SpawnActor<ADAMerchant>(ADAMerchant::StaticClass(), Center + FVector(-250.f, -250.f, 0.f), FRotator::ZeroRotator, Params);
+	World.SpawnActor<ADAMerchant>(ADAMerchant::StaticClass(), KitTransform(World, Center, EKitPlace::Merchant), Params);
 }
 
 void UDAWorldPopulatorSubsystem::PopulateSunderedReach(UWorld& World, const TArray<FDASitePlacement>& Sites)
@@ -205,6 +233,7 @@ void UDAWorldPopulatorSubsystem::PopulateSunderedReach(UWorld& World, const TArr
 				{
 					bHasPlacedSettlement = true;
 					TownRegion = It->GetRegion();
+					It->SetMarketAreaRadius(FMath::Max(It->GetMarketAreaRadius(), DAWorldPopulatorPrivate::SquareRadius));
 					break;
 				}
 			}
@@ -214,17 +243,18 @@ void UDAWorldPopulatorSubsystem::PopulateSunderedReach(UWorld& World, const TArr
 				if (ADASettlement* Settlement = World.SpawnActorDeferred<ADASettlement>(ADASettlement::StaticClass(), SettleTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn))
 				{
 					Settlement->ConfigureSettlement(FName(*Site.Id), Site.Faction.IsNone() ? FName(TEXT("Faction_EmberCrown")) : Site.Faction);
+					Settlement->SetMarketAreaRadius(DAWorldPopulatorPrivate::SquareRadius);
 					Settlement->FinishSpawning(SettleTransform);
 				}
 			}
 			// Jobs belong to a region's people, so the board needs the same region name as the settlement.
-			const FTransform BoardTransform(FRotator::ZeroRotator, Site.Location + FVector(-250.f, 250.f, 0.f));
+			const FTransform BoardTransform = DAWorldPopulatorPrivate::KitTransform(World, Site.Location, DAWorldPopulatorPrivate::EKitPlace::JobBoard);
 			if (ADAJobBoard* Board = World.SpawnActorDeferred<ADAJobBoard>(ADAJobBoard::StaticClass(), BoardTransform, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn))
 			{
 				Board->SetRegion(TownRegion);
 				Board->FinishSpawning(BoardTransform);
 			}
-			if (ADALoreMarker* Marker = World.SpawnActor<ADALoreMarker>(ADALoreMarker::StaticClass(), Site.Location + FVector(220.f, 220.f, 0.f), FRotator::ZeroRotator, Params))
+			if (ADALoreMarker* Marker = World.SpawnActor<ADALoreMarker>(ADALoreMarker::StaticClass(), DAWorldPopulatorPrivate::KitTransform(World, Site.Location, DAWorldPopulatorPrivate::EKitPlace::Milestone), Params))
 			{
 				Marker->RegionName = FName(*Site.Id);
 				Marker->FactionId = Site.Faction;

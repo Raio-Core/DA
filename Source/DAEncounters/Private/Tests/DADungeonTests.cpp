@@ -88,8 +88,13 @@ bool FDADungeonKitCompleteTest::RunTest(const FString& Parameters)
 	for (int32 Index = 0; Index < static_cast<int32>(EDADungeonPiece::Count); ++Index)
 	{
 		const EDADungeonPiece Piece = static_cast<EDADungeonPiece>(Index);
-		const TSoftObjectPtr<UStaticMesh>* Mesh = Settings->FindMesh(Piece);
-		TestTrue(FString::Printf(TEXT("Piece %d has a mesh"), Index), Mesh && !Mesh->IsNull());
+		bool bHasMesh = false;
+		for (const EDADungeonKitType Kit : { EDADungeonKitType::Barrow, EDADungeonKitType::BanditHideout, EDADungeonKitType::RootrotWarren })
+		{
+			const FDADungeonMesh* Entry = Settings->FindMesh(Piece, Kit);
+			bHasMesh |= Entry && !Entry->Mesh.IsNull();
+		}
+		TestTrue(FString::Printf(TEXT("Piece %d has a mesh in a kit"), Index), bHasMesh);
 		TArray<FBox> Boxes;
 		FDADungeonKit::GetPlaceholder(Piece, Boxes);
 		TestTrue(FString::Printf(TEXT("Piece %d has a placeholder"), Index), Boxes.Num() > 0);

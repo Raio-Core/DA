@@ -59,6 +59,16 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Territory")
 	int32 GetSiegeWindowHourOfWeek() const { return SiegeWindowHourOfWeek; }
 
+	/** Health of the Keep here, 0 of 0 without one. */
+	UFUNCTION(BlueprintPure, Category = "Territory")
+	int32 GetKeepHealth() const { return KeepHealth; }
+
+	UFUNCTION(BlueprintPure, Category = "Territory")
+	int32 GetKeepMaxHealth() const { return KeepMaxHealth; }
+
+	/** Server only: written by UDAGuildSubsystem. */
+	void SetServerKeep(int32 Health, int32 MaxHealth);
+
 	/** Server only: written by UDAGuildSubsystem. Replicates only what changed. */
 	void SetServerStatus(const FDAGuildId& OwnerGuild, const FString& OwnerTag, int32 WindowHourOfWeek, const FDASiege* Siege, const FString& AttackerTag);
 
@@ -97,4 +107,10 @@ private:
 
 	UPROPERTY(ReplicatedUsing = OnRep_Status)
 	FString AttackerGuildTag;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Status)
+	int32 KeepHealth = 0;
+
+	UPROPERTY(ReplicatedUsing = OnRep_Status)
+	int32 KeepMaxHealth = 0;
 };

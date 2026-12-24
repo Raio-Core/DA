@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Perishables/DAPerishablesSubsystem.h"
+#include "Performance/DAServerStats.h"
 #include "DALivelihoodPersistence.h"
 #include "DALivelihoodSettings.h"
 #include "DALivelihoodTime.h"
@@ -9,12 +10,16 @@
 #include "DAPlayerState.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/Pawn.h"
 #include "Items/DAInventory.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
 #include "Persistence/DAPersistenceSubsystem.h"
 #include "TimerManager.h"
+#include "Weather/DAWeatherEffectsSubsystem.h"
+
+DECLARE_CYCLE_STAT(TEXT("Perishables: pass"), STAT_DAPerishablesPass, STATGROUP_DAServer);
 
 UDAPerishablesSubsystem* UDAPerishablesSubsystem::Get(const UObject* WorldContextObject)
 {
@@ -124,6 +129,7 @@ double UDAPerishablesSubsystem::GetWorldHours() const
 
 void UDAPerishablesSubsystem::RunPass()
 {
+	DA_SERVER_SCOPE(STAT_DAPerishablesPass, PerishablesPass);
 	UWorld* World = GetWorld();
 	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
 	if (!World || !Catalog)
@@ -131,6 +137,9 @@ void UDAPerishablesSubsystem::RunPass()
 		return;
 	}
 	const double Now = GetWorldHours();
+	const double ElapsedHours = LastPassHours.IsSet() ? Now - LastPassHours.GetValue() : 0.0;
+	LastPassHours = Now;
+	const UDAWeatherEffectsSubsystem* WeatherEffects = UDAWeatherEffectsSubsystem::Get(this);
 
 	// Players.
 	TSet<const APlayerState*> Seen;
@@ -146,7 +155,12 @@ void UDAPerishablesSubsystem::RunPass()
 			}
 			Seen.Add(Player);
 			FDAInventory Copy = Inventory->GetInventory();
-			const FDASpoilResult Result = FDAPerishables::Process(*Catalog, Copy, PlayerLedgers.FindOrAdd(Player), Now);
+			FDAPerishableLedger& Ledger = PlayerLedgers.FindOrAdd(Player);
+			if (const APawn* Pawn = Player->GetPawn(); Pawn && WeatherEffects)
+			{
+				WeatherEffects->AgeFood(Ledger, Pawn->GetActorLocation(), ElapsedHours, Now);
+			}
+			const FDASpoilResult Result = FDAPerishables::Process(*Catalog, Copy, Ledger, Now);
 			if (Result.bChanged && Inventory->CommitServerInventory(Copy) != EDAInventoryResult::Success)
 			{
 				// The commit refuses only a different layout; leave the inventory alone and retry next pass.

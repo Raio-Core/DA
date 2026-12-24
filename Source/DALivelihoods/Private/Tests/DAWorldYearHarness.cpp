@@ -223,9 +223,9 @@ FString DAWorldYear::FYearResult::Describe() const
 	for (const FSeasonReport& S : Seasons)
 	{
 		Out += FString::Printf(TEXT("  %-6s to day %3d: alive %d, dead %d, starving %d, empty regions %d, mostly-starving regions %d, ")
-			TEXT("meals per NPC per day %.2f, food farmed %lld (farm jobs %lld, crops rotted %lld), animals %d (died %lld, empty pens %d), tools made %lld, weapons made %lld, food held %lld, grain held %lld, tools held %lld, units traded %lld, units shared %lld\n"),
+			TEXT("meals per NPC per day %.2f, food farmed %lld (farm jobs %lld, crops rotted %lld), animals %d (died %lld, empty pens %d), ore worked %lld, logs worked %lld, tools worn out %lld, tools made %lld, weapons made %lld, food held %lld, grain held %lld, tools held %lld, units traded %lld, units shared %lld\n"),
 			DAWorldYearHarnessPrivate::SeasonName(S.Season), S.Day, S.Alive, S.Dead, S.Starving, S.RegionsEmpty, S.RegionsMostlyStarving,
-			S.MealsPerNpcDay(), S.FoodFarmed, S.FarmJobs, S.CropsRotted, S.AnimalsHeld, S.AnimalsDied, S.PensEmpty, S.ToolsMade, S.WeaponsMade, S.FoodHeld, S.GrainHeld, S.ToolsHeld, S.UnitsTraded, S.UnitsShared);
+			S.MealsPerNpcDay(), S.FoodFarmed, S.FarmJobs, S.CropsRotted, S.AnimalsHeld, S.AnimalsDied, S.PensEmpty, S.OreWorked, S.LogsWorked, S.ToolsWorn, S.ToolsMade, S.WeaponsMade, S.FoodHeld, S.GrainHeld, S.ToolsHeld, S.UnitsTraded, S.UnitsShared);
 	}
 	if (!bCoinConserved || !bItemsConserved)
 	{
@@ -251,6 +251,8 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 	FDANpcSimContext Context(World, World, 4.0);
 	Context.WorldSeed = 20261217;
 	Context.CalendarOffsetSeconds = Config.Time.ToCalendarSeconds(0.0);
+	Context.Routines = Config.bRoutines ? &Config.Routines : nullptr;
+	Context.WorldTime = &Config.Time;
 
 	// ---- Found every settlement as ADASettlement::SeedIfEmpty does ----
 	const int32 NumSites = Config.MaxSites > 0 ? FMath::Min(Config.MaxSites, Sites.Num()) : Sites.Num();
@@ -299,6 +301,16 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 				Farms.AddPen(Pen);
 			}
 		}
+		// The workings ADASettlement registers at begin play (bPlanWorkings).
+		if (Config.bPlanWorkings)
+		{
+			TArray<FDAFarmPlot> Workings;
+			FDASettlementPlanner::PlanWorkings(Founding.Region, Site.Location, Roles, Workings);
+			for (const FDAFarmPlot& Working : Workings)
+			{
+				Farms.AddPlot(Working);
+			}
+		}
 		Markets.FindOrAdd(Founding.Region).Initialize(Founding.Region, FDAMarketTuning());
 	}
 	Result.Sites = NumSites;
@@ -324,6 +336,8 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 	const TSet<FName> ToolItems = {TEXT("Item_Pickaxe"), TEXT("Item_Axe")};
 	const TSet<FName> WeaponItems = {TEXT("Item_Dagger"), TEXT("Item_Spear"), TEXT("Item_Sword")};
 	const TSet<FName> GrainItems = {TEXT("Item_Grain")};
+	const FName OreItem(TEXT("Item_IronOre"));
+	const FName LogItem(TEXT("Item_Log"));
 	TSet<FName> AllItems;
 	for (const TPair<FName, TStrongObjectPtr<UDAItemDefinition>>& Pair : World.Items)
 	{
@@ -504,9 +518,15 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 			case EDAFarmEventType::Collected:
 				ExpectedDelta.FindOrAdd(Event.Subject) += Event.Count;
 				Current.FoodFarmed += FoodItems.Contains(Event.Subject) ? Event.Count : 0;
+				Current.OreWorked += Event.Subject == OreItem ? Event.Count : 0;
+				Current.LogsWorked += Event.Subject == LogItem ? Event.Count : 0;
 				break;
 			case EDAFarmEventType::Fed:
 				ExpectedDelta.FindOrAdd(Event.Subject) -= Event.Count;
+				break;
+			case EDAFarmEventType::ToolWorn:
+				ExpectedDelta.FindOrAdd(Event.Subject) -= Event.Count;
+				Current.ToolsWorn += Event.Count;
 				break;
 			case EDAFarmEventType::Slaughtered:
 				if (const TMap<FName, int32>* Yields = SlaughterYields.Find(Event.Subject))
@@ -622,6 +642,9 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 		Last.CropsRotted += Current.CropsRotted;
 		Last.AnimalsDied += Current.AnimalsDied;
 		Last.NpcDays += Current.NpcDays;
+		Last.OreWorked += Current.OreWorked;
+		Last.LogsWorked += Current.LogsWorked;
+		Last.ToolsWorn += Current.ToolsWorn;
 		Last.ToolsMade += Current.ToolsMade;
 		Last.WeaponsMade += Current.WeaponsMade;
 		Last.UnitsTraded += Current.UnitsTraded;

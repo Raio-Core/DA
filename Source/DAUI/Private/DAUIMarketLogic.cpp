@@ -141,16 +141,16 @@ namespace DAUIMarketLogic
 		return Offset > 0;
 	}
 
-	TArray<FDAInventorySlot> AggregateHeld(TConstArrayView<FDAInventorySlot> Slots)
+	TArray<FDAInventorySlot> AggregateHeld(TConstArrayView<FDAInventorySlot> Slots, bool bWithWorn)
 	{
 		TArray<FDAInventorySlot> Out;
 		for (const FDAInventorySlot& Slot : Slots)
 		{
-			if (Slot.IsEmpty())
+			if (Slot.IsEmpty() || (Slot.Wear > 0 && !bWithWorn))
 			{
 				continue;
 			}
-			FDAInventorySlot* Existing = Out.FindByPredicate([&Slot](const FDAInventorySlot& Candidate) { return Candidate.ItemId == Slot.ItemId; });
+			FDAInventorySlot* Existing = Out.FindByPredicate([&Slot](const FDAInventorySlot& Candidate) { return Candidate.ItemId == Slot.ItemId && Candidate.Wear == Slot.Wear; });
 			if (Existing)
 			{
 				Existing->Count = static_cast<int32>(FMath::Min<int64>(static_cast<int64>(Existing->Count) + Slot.Count, MAX_int32));
@@ -165,21 +165,21 @@ namespace DAUIMarketLogic
 
 	namespace
 	{
-		FText JoinItems(const TArray<FDAMarketClaimItem>& Items, TFunctionRef<FText(FName)> NameOf)
+		FText JoinItems(const TArray<FDAMarketClaimItem>& Items, TFunctionRef<FText(const FDAMarketClaimItem&)> NameOf)
 		{
 			TArray<FString> Parts;
 			for (const FDAMarketClaimItem& Item : Items)
 			{
 				if (Item.Count > 0)
 				{
-					Parts.Add(FString::Printf(TEXT("%lld x %s"), Item.Count, *NameOf(Item.ItemId).ToString()));
+					Parts.Add(FString::Printf(TEXT("%lld x %s"), Item.Count, *NameOf(Item).ToString()));
 				}
 			}
 			return FText::FromString(FString::Join(Parts, TEXT(", ")));
 		}
 	}
 
-	FText ClaimsSummary(const FDAMarketClaims& Claims, TFunctionRef<FText(FName)> NameOf)
+	FText ClaimsSummary(const FDAMarketClaims& Claims, TFunctionRef<FText(const FDAMarketClaimItem&)> NameOf)
 	{
 		if (Claims.IsEmpty())
 		{
@@ -207,7 +207,7 @@ namespace DAUIMarketLogic
 			DAUIFormat::Coins(Result.ListingFee));
 	}
 
-	FText CollectedSummary(const FDAMarketCollectResult& Result, TFunctionRef<FText(FName)> NameOf)
+	FText CollectedSummary(const FDAMarketCollectResult& Result, TFunctionRef<FText(const FDAMarketClaimItem&)> NameOf)
 	{
 		TArray<FString> Parts;
 		if (Result.CoinsCollected > 0)

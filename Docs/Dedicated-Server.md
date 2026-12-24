@@ -21,12 +21,12 @@ Close the editor, build `DAEditor`, then from the project folder:
 .\scripts\smoke-server.ps1
 ```
 
-It loads `Lvl_ThirdPerson` with no window, waits for the server to listen on UDP 17777, logs one headless client in,
+It loads `Lvl_SunderedReach` with no window, waits for the server to listen on UDP 17777, logs one headless client in,
 checks both are still running 15 seconds later, and stops them. It prints `PASSED` (exit code 0) or `FAILED` with the last
 errors (exit code 1). Logs go to `Saved\Logs\Smoke`. The test player is saved in `Saved\DarkAgeSmoke`, never in the real
 server's `Saved\DarkAgeServer`.
 
-Add `-Map Lvl_SunderedReach` for the big map. To keep a server running, use `host-server.ps1`, and
+Add `-Map Lvl_Hollow` for the small combat arena. To keep a server running, use `host-server.ps1`, and
 `join-client.ps1` to play on it.
 
 ## Build `DAServer.exe`
@@ -61,7 +61,8 @@ Do not use **Switch Unreal Engine version** on `DA.uproject`. It replaces `"Engi
 exists on your PC, and that file is shared through git. The scripts pass the engine folder instead.
 
 Purchased packs and the Advanced Combat System plugin are not in git, so the worktree does not have them. No DarkAge C++
-uses that plugin. Start with `Lvl_ThirdPerson`, the smallest map, and copy a pack over only if a cook fails without it.
+uses that plugin. `Lvl_SunderedReach` uses meshes and materials from several packs (see `.gitignore`); copy those packs
+over first, or expect cook warnings and missing meshes.
 
 ### 3. Package and test
 
@@ -72,12 +73,12 @@ cd "D:\Work Station\Projects\UE\DA-Server"
 ```
 
 Output goes to `Saved\Packages\Win64\WindowsServer` and `WindowsClient`. Pick maps with
-`-Maps Lvl_ThirdPerson,Lvl_SunderedReach`. Only the maps you name are cooked, so the first run stays small.
+`-Maps Lvl_SunderedReach,Lvl_Hollow`. Always include `Lvl_SunderedReach`: it is the default map, which a client opens first.
 
 ### 4. Run it
 
 ```powershell
-.\scripts\host-server.ps1 -UseStandaloneServer -Map Lvl_ThirdPerson
+.\scripts\host-server.ps1 -UseStandaloneServer -Map Lvl_SunderedReach
 ```
 
 It listens on UDP 7777. Open that port in the firewall for other machines.

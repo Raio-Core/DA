@@ -11,12 +11,15 @@
 #include "Items/DAEquipmentComponent.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
+#include "Items/DAItemProvenance.h"
 #include "Loop/DALoopSettings.h"
 #include "Loop/DAStarterKit.h"
 #include "Merchant/DAMerchant.h"
 #include "Merchant/DAMerchantPersistence.h"
 #include "Persistence/DAPersistenceSubsystem.h"
+#include "Settlements/DASettlement.h"
 #include "TimerManager.h"
+#include "Zones/DAZoneRiskSubsystem.h"
 
 namespace DALoopSubsystemPrivate
 {
@@ -54,6 +57,18 @@ void UDALoopSubsystem::Deinitialize()
 void UDALoopSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
+
+	// Crafted gear is marked with the settlement it was made in.
+	if (UDAZoneRiskSubsystem* Zones = UDAZoneRiskSubsystem::Get(this))
+	{
+		Zones->SetSettlementProvider([WeakWorld = TWeakObjectPtr<UWorld>(&InWorld)](const FVector& Location)
+		{
+			const ADASettlement* Nearest = ADASettlement::FindNearest(WeakWorld.Get(), Location);
+			const double Reach = Nearest ? Nearest->GetRadius() * FMath::Max(0.f, FDAMakersMarkRules::Get().SettlementReach) : 0.0;
+			return Nearest && Reach > 0.0 && FVector::DistSquared2D(Nearest->GetActorLocation(), Location) <= FMath::Square(Reach)
+				? Nearest->GetRegion() : FName();
+		});
+	}
 
 	UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(this);
 	if (!Persistence)

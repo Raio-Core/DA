@@ -7,6 +7,8 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerState.h"
 #include "Infamy/DAInfamySubsystem.h"
 #include "Net/UnrealNetwork.h"
 
@@ -161,4 +163,252 @@ void UDAInfamyComponent::ClientBountyBoard_Implementation(const TArray<FDABounty
 void UDAInfamyComponent::ClientBountyPostResult_Implementation(EDAPostBountyResult Result)
 {
 	OnBountyPostResult.Broadcast(Result);
+}
+
+// ---- Crime reports ----
+
+void UDAInfamyComponent::RequestReportCrimes()
+{
+	ServerReportCrimes();
+}
+
+void UDAInfamyComponent::ServerReportCrimes_Implementation()
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (!Me || !Subsystem || !PassRateLimit())
+	{
+		return;
+	}
+	// Intent only: the server finds the crimes, checks the town and the region, and decides.
+	ClientCrimesReported(Subsystem->ReportCrimesAsVictim(Me));
+}
+
+void UDAInfamyComponent::ClientCrimesReported_Implementation(int32 Count)
+{
+	OnCrimesReported.Broadcast(Count);
+}
+
+// ---- Redemption ----
+
+void UDAInfamyComponent::RequestRedemptionQuote()
+{
+	ServerRedemptionQuote();
+}
+
+void UDAInfamyComponent::RequestSettleInfamy(int64 MaxCoins)
+{
+	ServerSettleInfamy(MaxCoins);
+}
+
+void UDAInfamyComponent::ServerRedemptionQuote_Implementation()
+{
+	const ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	const UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (!Me || !Subsystem || !PassRateLimit())
+	{
+		return;
+	}
+	FDARedemptionQuote Quote;
+	const EDARedemptionPath Path = Subsystem->QuoteRedemption(Me, Quote);
+	ClientRedemptionQuote(Path, Quote.CoinsToClearAll, Quote.JailSeconds, Quote.HinderedSeconds);
+}
+
+void UDAInfamyComponent::RequestServeSentence(EDASentenceKind Kind)
+{
+	ServerServeSentence(Kind);
+}
+
+void UDAInfamyComponent::ServerServeSentence_Implementation(EDASentenceKind Kind)
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (!Me || !Subsystem || !PassRateLimit())
+	{
+		return;
+	}
+	// Intent only: locked up or hindered. A value outside the enum is refused; the subsystem checks the town and the
+	// infamy, and the crimes decide whether locked up means jail or prison.
+	if (Kind != EDASentenceKind::Jail && Kind != EDASentenceKind::Hindered && Kind != EDASentenceKind::Prison)
+	{
+		ClientSentenceResult(EDARedemptionResult::WrongPath, EDASentenceKind::Jail, 0.f);
+		return;
+	}
+	float Seconds = 0.f;
+	const EDARedemptionResult Result = Subsystem->StartSentence(Me, Kind, Seconds);
+	const FDASentence* Started = Result == EDARedemptionResult::Success ? Subsystem->GetLedger().FindSentence(FDAPlayerKey::FromPlayerState(Me)) : nullptr;
+	ClientSentenceResult(Result, Started ? Started->Kind : Kind, Seconds);
+}
+
+void UDAInfamyComponent::RequestSentenceActivity(FName ActivityId)
+{
+	ServerSentenceActivity(ActivityId);
+}
+
+void UDAInfamyComponent::ServerSentenceActivity_Implementation(FName ActivityId)
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (!Me || !Subsystem || !PassRateLimit())
+	{
+		return;
+	}
+	// Intent only: an ID. The subsystem checks it against the rules and the sentence; the time is measured on the server.
+	const EDASentenceActivityResult Result = Subsystem->SetSentenceActivity(Me, ActivityId);
+	ClientSentenceActivityResult(Result, ActivityId);
+}
+
+void UDAInfamyComponent::ClientSentenceActivityResult_Implementation(EDASentenceActivityResult Result, FName ActivityId)
+{
+	OnSentenceActivityResult.Broadcast(Result, ActivityId);
+}
+
+void UDAInfamyComponent::RequestEscape(EDAEscapeMethod Method)
+{
+	ServerEscape(Method);
+}
+
+void UDAInfamyComponent::ServerEscape_Implementation(EDAEscapeMethod Method)
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (!Me || !Subsystem || !PassRateLimit())
+	{
+		return;
+	}
+	// Intent only (which way out): the server checks the sentence and the place, judges the odds and rolls.
+	ClientEscapeResult(Subsystem->AttemptEscape(Me, Method));
+}
+
+void UDAInfamyComponent::RequestSurrender()
+{
+	ServerSurrender();
+}
+
+void UDAInfamyComponent::ServerSurrender_Implementation()
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (Me && Subsystem && PassRateLimit())
+	{
+		ClientJusticeRequestResult(TEXT("Surrender"), Subsystem->Surrender(Me));
+	}
+}
+
+void UDAInfamyComponent::RequestArrest(APlayerState* Target)
+{
+	ServerArrest(Target);
+}
+
+void UDAInfamyComponent::ServerArrest_Implementation(APlayerState* Target)
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	ADAPlayerState* Wanted = Cast<ADAPlayerState>(Target);
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (!Me || !Wanted || !Subsystem || !PassRateLimit())
+	{
+		return;
+	}
+	// Intent only (who): the server measures the distance itself, then judges the odds.
+	const APawn* MyPawn = Me->GetPawn();
+	const APawn* TheirPawn = Wanted->GetPawn();
+	const float Range = Subsystem->GetRules().Arrest.ArrestRange;
+	const bool bClose = MyPawn && TheirPawn && FVector::DistSquared(MyPawn->GetActorLocation(), TheirPawn->GetActorLocation()) <= FMath::Square(Range);
+	ClientJusticeRequestResult(TEXT("Arrest"), bClose && Subsystem->TryArrest(Me, Wanted));
+}
+
+void UDAInfamyComponent::RequestReclaimGear()
+{
+	ServerReclaimGear();
+}
+
+void UDAInfamyComponent::ServerReclaimGear_Implementation()
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (Me && Subsystem && PassRateLimit())
+	{
+		ClientJusticeRequestResult(TEXT("ReclaimGear"), Subsystem->ReclaimGear(Me));
+	}
+}
+
+void UDAInfamyComponent::RequestBribeForGear(int64 Coins)
+{
+	ServerBribeForGear(Coins);
+}
+
+void UDAInfamyComponent::ServerBribeForGear_Implementation(int64 Coins)
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (Me && Subsystem && PassRateLimit())
+	{
+		ClientJusticeRequestResult(TEXT("BribeForGear"), Subsystem->BribeForGear(Me, Coins));
+	}
+}
+
+void UDAInfamyComponent::ClientJusticeRequestResult_Implementation(FName What, bool bOk)
+{
+	OnJusticeRequestResult.Broadcast(What, bOk);
+}
+
+void UDAInfamyComponent::RequestWager(int64 Coins)
+{
+	ServerWager(Coins);
+}
+
+void UDAInfamyComponent::ServerWager_Implementation(int64 Coins)
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (!Me || !Subsystem || !PassRateLimit())
+	{
+		return;
+	}
+	// Intent only: how much. The subsystem checks the limit, the activity, the place and the coins, and rolls.
+	ClientWagerResult(Coins, Subsystem->PlaceWager(Me, Coins));
+}
+
+void UDAInfamyComponent::ClientEscapeResult_Implementation(EDAEscapeResult Result)
+{
+	OnEscapeResult.Broadcast(Result);
+}
+
+void UDAInfamyComponent::ClientWagerResult_Implementation(int64 Stake, int64 Payout)
+{
+	OnWagerResult.Broadcast(Stake, Payout);
+}
+
+void UDAInfamyComponent::ServerSettleInfamy_Implementation(int64 MaxCoins)
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (!Me || !Subsystem || !PassRateLimit())
+	{
+		return;
+	}
+	// Intent only: how much they are willing to pay. The subsystem checks the town, the path and the coins.
+	if (MaxCoins <= 0 || MaxCoins > FDACoinPurse::MaxCoins)
+	{
+		ClientSettleResult(EDARedemptionResult::NotEnoughCoins, 0);
+		return;
+	}
+	int64 Paid = 0;
+	const EDARedemptionResult Result = Subsystem->SettleInfamy(Me, MaxCoins, Paid);
+	ClientSettleResult(Result, Paid);
+}
+
+void UDAInfamyComponent::ClientRedemptionQuote_Implementation(EDARedemptionPath Path, int64 CoinsToClearAll, float JailSeconds, float HinderedSeconds)
+{
+	OnRedemptionQuote.Broadcast(Path, CoinsToClearAll, JailSeconds, HinderedSeconds);
+}
+
+void UDAInfamyComponent::ClientSentenceResult_Implementation(EDARedemptionResult Result, EDASentenceKind Kind, float Seconds)
+{
+	OnSentenceResult.Broadcast(Result, Kind, Seconds);
+}
+
+void UDAInfamyComponent::ClientSettleResult_Implementation(EDARedemptionResult Result, int64 CoinsPaid)
+{
+	OnSettleResult.Broadcast(Result, CoinsPaid);
 }

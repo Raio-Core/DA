@@ -161,6 +161,7 @@ bool FDAUIMarketAggregateHeldTest::RunTest(const FString& Parameters)
 	Slots.Add(FDAInventorySlot());
 	Slots.Add(FDAInventorySlot(Ore, 3));
 	Slots.Add(FDAInventorySlot(DAUIMarketTests::Wood, 5));
+	Slots.Add(FDAInventorySlot(DAUIMarketTests::Wood, 1, 30)); // Worn: the market does not take it.
 
 	const TArray<FDAInventorySlot> Held = DAUIMarketLogic::AggregateHeld(Slots);
 	TestEqual(TEXT("Two kinds"), Held.Num(), 2);
@@ -171,6 +172,9 @@ bool FDAUIMarketAggregateHeldTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("Second kind"), Held[1].ItemId, Ore);
 		TestEqual(TEXT("Second count"), Held[1].Count, 3);
 	}
+	const TArray<FDAInventorySlot> WithWorn = DAUIMarketLogic::AggregateHeld(Slots, true);
+	TestEqual(TEXT("Worn goods get an entry of their own"), WithWorn.Num(), 3);
+	TestTrue(TEXT("and keep their wear"), WithWorn.Num() == 3 && WithWorn[0].Count == 15 && WithWorn[2] == FDAInventorySlot(DAUIMarketTests::Wood, 1, 30));
 	TestTrue(TEXT("No slots, no rows"), DAUIMarketLogic::AggregateHeld(TArray<FDAInventorySlot>()).IsEmpty());
 	return true;
 }
@@ -192,7 +196,7 @@ bool FDAUIMarketTextTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Junk"), DAUIFormat::ParseCoins(TEXT("lots"), Pence));
 	TestFalse(TEXT("Empty"), DAUIFormat::ParseCoins(TEXT(""), Pence));
 
-	const auto NameOf = [](FName Id) { return FText::FromName(Id); };
+	const auto NameOf = [](const FDAMarketClaimItem& Item) { return FText::FromName(Item.ItemId); };
 
 	FDAMarketClaims Claims;
 	TestTrue(TEXT("Empty claims have no text"), DAUIMarketLogic::ClaimsSummary(Claims, NameOf).IsEmpty());

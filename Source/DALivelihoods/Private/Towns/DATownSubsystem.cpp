@@ -6,11 +6,13 @@
 #include "DANpcSimulationSubsystem.h"
 #include "Engine/World.h"
 #include "Farming/DAFarmSubsystem.h"
+#include "Guilds/DAGuildSubsystem.h"
 #include "Persistence/DAPersistenceSubsystem.h"
 #include "TimerManager.h"
 #include "Towns/DATownCensusTaker.h"
 #include "Towns/DATownPersistence.h"
 #include "Towns/DATownSettings.h"
+#include "Towns/DATownTaxSource.h"
 #include "World/DAWorldEnvironmentSettings.h"
 
 namespace DATownSubsystemPrivate
@@ -72,8 +74,28 @@ void UDATownSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 				Self->Ledger.RestoreSaved(MoveTemp(Saved));
 				return true;
 			});
+		Persistence->RegisterWorldSection(FDATownTreasury::SectionId, FDATownTreasury::SectionVersion,
+			[WeakThis](TArray<uint8>& OutData)
+			{
+				const UDATownSubsystem* Self = WeakThis.Get();
+				if (!Self)
+				{
+					return false;
+				}
+				Self->Treasury.Write(OutData);
+				return true;
+			},
+			[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+			{
+				UDATownSubsystem* Self = WeakThis.Get();
+				return Self && Self->Treasury.Read(SavedVersion, Data, OutError);
+			});
 	}
 
+	if (UDAGuildSubsystem* Guilds = UDAGuildSubsystem::Get(this))
+	{
+		Guilds->SetTaxSource(MakeShared<FDATownTaxSource>(*this));
+	}
 	if (Settings->bTownLedgerEnabled)
 	{
 		InWorld.GetTimerManager().SetTimer(CheckTimer, this, &UDATownSubsystem::CheckClock, FMath::Max(1.f, Settings->CheckRealSeconds), true);

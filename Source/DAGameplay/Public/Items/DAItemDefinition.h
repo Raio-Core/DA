@@ -4,8 +4,10 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
+#include "Combat/DADamageTypes.h"
 #include "GameplayTagContainer.h"
-#include "Items/DAConsumableTypes.h"
+#include "Items/DAItemTypes.h"
+#include "Items/DAConsumable.h"
 #include "Items/DAWeaponTypes.h"
 #include "DAItemDefinition.generated.h"
 
@@ -81,6 +83,12 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Item")
 	bool IsPerishable() const { return SpoilsAfterWorldHours > 0.f; }
 
+	// ---- Using it up ----
+
+	/** What eating or applying one unit does. Kind None = it cannot be used. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Consumable")
+	FDAConsumableStats Consumable;
+
 	// ---- Equipment ----
 
 	/** What kind of gear this is (Equip.Slot.Head, Equip.Slot.MainHand, ...). Empty means it cannot be worn. */
@@ -111,20 +119,25 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Weapon", meta = (EditCondition = "bIsWeapon"))
 	FDAWeaponStats Weapon;
 
-	/** Worn, this item counts as armour of this class. The wearer's heaviest piece decides how blows land on them. */
+	/**
+	 * Worn, this item counts as armour of this class. The class sets what it resists over the part of the body it covers
+	 * (Project Settings > DarkAge Combat > Damage Types); the wearer's heaviest piece sets their speed and dodge cost.
+	 */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Armour")
 	EDAArmourClass ArmourClass = EDAArmourClass::None;
+
+	/** This item's own resistances, on top of its armour class. They count in full whatever slot it is worn in, rings too. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Armour")
+	FDADamageResistances Resistances;
 
 	/** Maximum durability when worn (0 = indestructible). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Equipment", meta = (ClampMin = "0", UIMin = "0"))
 	int32 MaxDurability = 100;
 
-	// ---- Consumable ----
-
-	/** True when this item can be consumed from the inventory (food buff, potion, bandage). */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Consumable")
-	bool bIsConsumable = false;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Consumable", meta = (EditCondition = "bIsConsumable"))
-	FDAConsumableStats Consumable;
+	/**
+	 * What repairing this item from broken to new costs, before the smith's skill. Empty = a share of the recipe that
+	 * makes it (Project Settings > Game > DarkAge Combat > Repair).
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Item|Equipment", meta = (EditCondition = "MaxDurability > 0"))
+	TArray<FDAItemAmount> RepairMaterials;
 };

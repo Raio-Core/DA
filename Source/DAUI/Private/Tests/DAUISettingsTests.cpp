@@ -7,6 +7,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "DAGraphicsPresets.h"
 #include "DAUISettingsLogic.h"
 #include "DAUIUserPrefs.h"
 #include "InputCoreTypes.h"
@@ -61,6 +62,71 @@ bool FDAUISettingsListsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAUISettingsGraphicsDetectTest, "DA.UI.Settings.Graphics.Detect", DAUISettingsTests::TestFlags)
+bool FDAUISettingsGraphicsDetectTest::RunTest(const FString& Parameters)
+{
+	// The built-in values, whatever the project's asset says.
+	const UDAGraphicsPresets* Presets = NewObject<UDAGraphicsPresets>();
+	auto Pick = [Presets](const TCHAR* Gpu, float VideoGB, float MemoryGB, int32 Cores)
+	{
+		FDAHardware Hardware;
+		Hardware.GpuName = Gpu;
+		Hardware.VideoMemoryGB = VideoGB;
+		Hardware.MemoryGB = MemoryGB;
+		Hardware.Cores = Cores;
+		const int32 Index = Presets->PickFor(Hardware);
+		return Presets->Presets.IsValidIndex(Index) ? Presets->Presets[Index].Id.ToString() : FString(TEXT("none"));
+	};
+	TestEqual(TEXT("the floor: GTX 1060, 8 GB"), Pick(TEXT("NVIDIA GeForce GTX 1060 6GB"), 5.9f, 7.9f, 4), FString(TEXT("Low")));
+	TestEqual(TEXT("GTX 1060 with more memory"), Pick(TEXT("NVIDIA GeForce GTX 1060 6GB"), 5.9f, 15.9f, 8), FString(TEXT("Low")));
+	TestEqual(TEXT("RTX 2080 Super laptop, 16 GB"), Pick(TEXT("NVIDIA GeForce RTX 2080 Super with Max-Q Design"), 7.8f, 15.8f, 6), FString(TEXT("High")));
+	TestEqual(TEXT("integrated Intel"), Pick(TEXT("Intel(R) UHD Graphics 630"), 0.125f, 15.8f, 6), FString(TEXT("Potato")));
+	TestEqual(TEXT("integrated AMD with 4 GB set aside"), Pick(TEXT("AMD Radeon(TM) Graphics"), 4.f, 12.f, 8), FString(TEXT("Potato")));
+	TestEqual(TEXT("as much memory as a 2080, but older"), Pick(TEXT("NVIDIA GeForce GTX 1080"), 7.9f, 31.9f, 8), FString(TEXT("Medium")));
+	TestEqual(TEXT("RX 580 at the end of the name"), Pick(TEXT("Radeon RX 580"), 7.9f, 31.9f, 8), FString(TEXT("Medium")));
+	TestEqual(TEXT("new and large"), Pick(TEXT("NVIDIA GeForce RTX 4080"), 15.6f, 31.9f, 12), FString(TEXT("Ultra")));
+	TestEqual(TEXT("good card, weak processor"), Pick(TEXT("NVIDIA GeForce RTX 4080"), 15.6f, 31.9f, 2), FString(TEXT("Potato")));
+	TestEqual(TEXT("card says nothing"), Pick(TEXT(""), 0.f, 31.9f, 8), FString(TEXT("Low")));
+
+	UDAGraphicsPresets* Empty = NewObject<UDAGraphicsPresets>();
+	Empty->Presets.Reset();
+	TestEqual(TEXT("no presets"), Empty->PickFor(FDAHardware()), static_cast<int32>(INDEX_NONE));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAUISettingsGraphicsPresetsTest, "DA.UI.Settings.Graphics.Presets", DAUISettingsTests::TestFlags)
+bool FDAUISettingsGraphicsPresetsTest::RunTest(const FString& Parameters)
+{
+	const UDAGraphicsPresets* Presets = NewObject<UDAGraphicsPresets>();
+	TestEqual(TEXT("five presets"), Presets->Presets.Num(), 5);
+	for (int32 i = 0; i < Presets->Presets.Num(); ++i)
+	{
+		const FString Name = Presets->Presets[i].Id.ToString();
+		FDAGraphicsChoices Choices = Presets->ChoicesOf(i);
+		TestEqual(*FString::Printf(TEXT("%s is found again"), *Name), Presets->Find(Choices), i);
+		TestTrue(*FString::Printf(TEXT("%s keeps the performance savings"), *Name), Choices.bPerformanceSavings);
+		if (i > 0)
+		{
+			const FDAGraphicsChoices Lighter = Presets->ChoicesOf(i - 1);
+			for (int32 Level = 0; Level < FDAGraphicsLevels::Num; ++Level)
+			{
+				TestTrue(*FString::Printf(TEXT("%s, setting %d is no lower than the preset before"), *Name, Level), Choices.Levels[Level] >= Lighter.Levels[Level]);
+			}
+		}
+		Choices.Levels[1] = 4;
+		TestEqual(*FString::Printf(TEXT("%s with cinematic shadows is Custom"), *Name), Presets->Find(Choices), static_cast<int32>(INDEX_NONE));
+	}
+
+	TestEqual(TEXT("FSR full"), UDAGraphicsPresets::FsrQualityMode(100.f), 0);
+	TestEqual(TEXT("FSR quality"), UDAGraphicsPresets::FsrQualityMode(65.f), 1);
+	TestEqual(TEXT("FSR balanced"), UDAGraphicsPresets::FsrQualityMode(60.f), 2);
+	TestEqual(TEXT("FSR performance"), UDAGraphicsPresets::FsrQualityMode(50.f), 3);
+
+	const TArray<float> Capped = { 30.f, 60.f };
+	TestEqual(TEXT("no unlimited entry: the last one"), DAUISettingsLogic::FrameLimitIndex(Capped, 0.f), 1);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAUISettingsHotkeysTest, "DA.UI.Settings.Hotkeys", DAUISettingsTests::TestFlags)
 bool FDAUISettingsHotkeysTest::RunTest(const FString& Parameters)
 {
@@ -69,6 +135,7 @@ bool FDAUISettingsHotkeysTest::RunTest(const FString& Parameters)
 	Prefs->ResetHotkeys();
 	TestEqual(TEXT("default interact"), Prefs->GetHotkey(EDAUIHotkey::Interact), EKeys::E);
 	TestEqual(TEXT("default quests"), Prefs->GetHotkey(EDAUIHotkey::Quests), EKeys::L);
+	TestEqual(TEXT("default steal"), Prefs->GetHotkey(EDAUIHotkey::Steal), EKeys::U);
 
 	Prefs->SetHotkey(EDAUIHotkey::Map, EKeys::K);
 	TestEqual(TEXT("rebound"), Prefs->GetHotkey(EDAUIHotkey::Map), EKeys::K);

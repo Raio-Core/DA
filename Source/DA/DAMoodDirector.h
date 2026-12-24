@@ -6,6 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "DAMoodDirector.generated.h"
 
+class ADASkyWeatherDriver;
 class ADirectionalLight;
 class AExponentialHeightFog;
 class ASkyLight;
@@ -50,6 +51,9 @@ struct FDAMood
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mood")
 	float WhiteTemperature = 6886.f;
+
+	/** Every value of A moved towards B by T (0..1). */
+	static FDAMood Blend(const FDAMood& A, const FDAMood& B, float T);
 };
 
 /** A blighted area: inside Radius the Rootrot mood applies, fading out over FadeMetres. */
@@ -71,7 +75,9 @@ struct FDAMoodArea
 /**
  * Turns the level's sun, fog, sky light and grade with the server's world clock: day keeps the level's own look, night
  * blends to Night, and Rootrot areas blend to Rootrot around the viewer. Cosmetic only: each client works it out from the
- * replicated clock, nothing is sent. da.Mood.Force 0..1 holds the night blend for tuning (-1 = follow the clock).
+ * replicated clock, nothing is sent. Where the level has a weather driver, that one sets the sun and the fog's density and
+ * this hands it the mood to lay on top, so weather still shows at night and in Rootrot.
+ * da.Mood.Force 0..1 holds the night blend for tuning (-1 = follow the clock).
  */
 UCLASS()
 class ADAMoodDirector : public AActor
@@ -82,6 +88,7 @@ public:
 	ADAMoodDirector();
 
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void Tick(float DeltaSeconds) override;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mood")
@@ -105,11 +112,15 @@ public:
 	FRotator MoonRotation = FRotator(-24.f, 113.f, 0.f);
 
 private:
-	void Apply(const FDAMood& Mood, float Alpha, const FVector& SunDirection);
+	/** Sun, sky light and fog. Leaves the sun's strength and colour and the fog's density alone where Driver sets them. */
+	void ApplyScene(const FDAMood& Mood, const FVector& SunDirection, const ADASkyWeatherDriver* Driver);
+	void ApplyGrade(const FDAMood& Mood, float Weight);
+	ADASkyWeatherDriver* FindWeatherDriver();
 
 	UPROPERTY(VisibleAnywhere, Category = "Mood")
 	TObjectPtr<UPostProcessComponent> Grade;
 
+	TWeakObjectPtr<ADASkyWeatherDriver> WeatherDriver;
 	TWeakObjectPtr<ADirectionalLight> Sun;
 	TWeakObjectPtr<AExponentialHeightFog> Fog;
 	TWeakObjectPtr<ASkyLight> Sky;

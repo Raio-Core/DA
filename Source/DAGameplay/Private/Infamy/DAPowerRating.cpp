@@ -10,6 +10,7 @@
 #include "Skills/DASkillCatalogSubsystem.h"
 #include "Skills/DASkillComponent.h"
 #include "Skills/DASkillLogic.h"
+#include "Skills/DASkillSettings.h"
 
 namespace DAPowerRatingPrivate
 {
@@ -90,24 +91,24 @@ float FDAPowerRating::GearScore(const FDAItemCatalog& Catalog, const FDAEquipmen
 	return Score;
 }
 
-float FDAPowerRating::CombatSkillFraction(const FDASkillSet& Skills, const FDASkillCatalog& Catalog, float SecondaryShare)
+float FDAPowerRating::CombatSkillFraction(const FDASkillSet& Skills, const FDASkillCatalog& Catalog, const FDASkillRules& SkillRules, float SecondaryShare)
 {
 	float Best = 0.f;
 	float Sum = 0.f;
 	for (const FDASkillProgress& Progress : Skills.Skills)
 	{
 		const FDASkillSpec* Spec = Catalog.Find(Progress.SkillId);
-		if (!Spec || Spec->Category != EDASkillCategory::Combat || Spec->MaxLevel <= 1)
+		if (!Spec || Spec->Category != EDASkillCategory::Combat || Spec->MasteryLevel <= 1)
 		{
 			continue;
 		}
-		const int32 Level = FMath::Clamp(Progress.Level, 1, Spec->MaxLevel);
-		const float Fraction = static_cast<float>(Level - 1) / static_cast<float>(Spec->MaxLevel - 1);
+		const float Fraction = FDASkillLogic::EffectFraction(*Spec, SkillRules, Progress.Level);
 		Best = FMath::Max(Best, Fraction);
 		Sum += Fraction;
 	}
 	const float Share = FMath::IsFinite(SecondaryShare) ? FMath::Clamp(SecondaryShare, 0.f, 1.f) : 0.f;
-	return FMath::Clamp(Best + (Sum - Best) * Share, 0.f, 1.f);
+	// Other weapons can round a fighter out to a master, but only the best skill itself goes past that.
+	return FMath::Clamp(Best + (Sum - Best) * Share, 0.f, FMath::Max(1.f, Best));
 }
 
 int32 FDAPowerRating::BestCombatLevel(const FDASkillSet& Skills, const FDASkillCatalog& Catalog)
@@ -118,7 +119,7 @@ int32 FDAPowerRating::BestCombatLevel(const FDASkillSet& Skills, const FDASkillC
 		const FDASkillSpec* Spec = Catalog.Find(Progress.SkillId);
 		if (Spec && Spec->Category == EDASkillCategory::Combat)
 		{
-			Best = FMath::Max(Best, FMath::Clamp(Progress.Level, 1, FMath::Max(1, Spec->MaxLevel)));
+			Best = FMath::Max(Best, Progress.Level);
 		}
 	}
 	return Best;
@@ -130,7 +131,7 @@ float FDAPowerRating::SkillScore(float CombatFraction, const FDAPowerRatingRules
 	{
 		return 0.f;
 	}
-	const float Fraction = FMath::IsFinite(CombatFraction) ? FMath::Clamp(CombatFraction, 0.f, 1.f) : 0.f;
+	const float Fraction = FMath::IsFinite(CombatFraction) ? FMath::Max(0.f, CombatFraction) : 0.f;
 	const float Exponent = FMath::IsFinite(Rules.SkillCurveExponent) ? FMath::Clamp(Rules.SkillCurveExponent, 0.1f, 1.f) : 0.5f;
 	return DAPowerRatingPrivate::FiniteNonNegative(Rules.SkillPowerAtMax) * FMath::Pow(Fraction, Exponent);
 }
@@ -141,12 +142,13 @@ float FDAPowerRating::Combine(float InGearScore, float InSkillScore, const FDAPo
 	return FiniteNonNegative(FiniteNonNegative(InGearScore) * FiniteNonNegative(Rules.GearWeight) + FiniteNonNegative(InSkillScore));
 }
 
-float FDAPowerRating::Rate(float InGearScore, const FDASkillSet* Skills, const FDASkillCatalog* SkillCatalog, const FDAPowerRatingRules& Rules)
+float FDAPowerRating::Rate(float InGearScore, const FDASkillSet* Skills, const FDASkillCatalog* SkillCatalog, const FDASkillRules& SkillRules,
+	const FDAPowerRatingRules& Rules)
 {
 	float Skill = 0.f;
 	if (Rules.bIncludeCombatSkill && Skills && SkillCatalog)
 	{
-		Skill = SkillScore(CombatSkillFraction(*Skills, *SkillCatalog, Rules.SecondarySkillShare), Rules);
+		Skill = SkillScore(CombatSkillFraction(*Skills, *SkillCatalog, SkillRules, Rules.SecondarySkillShare), Rules);
 	}
 	return Combine(InGearScore, Skill, Rules);
 }
@@ -156,7 +158,7 @@ float FDAPowerRating::RatePlayer(const ADAPlayerState& Player, const FDAPowerRat
 	const FDASkillSet* Skills = nullptr;
 	const FDASkillCatalog* SkillCatalog = nullptr;
 	DAPowerRatingPrivate::FindPlayerSkills(Player, Skills, SkillCatalog);
-	return Rate(DAPowerRatingPrivate::PlayerGearScore(Player), Skills, SkillCatalog, Rules);
+	return Rate(DAPowerRatingPrivate::PlayerGearScore(Player), Skills, SkillCatalog, UDASkillSettings::Get().Rules, Rules);
 }
 
 float FDAPowerRating::PlayerChallenge(int32 TargetBestCombatLevel, float TargetGearScore, float ChallengePerGearPoint)

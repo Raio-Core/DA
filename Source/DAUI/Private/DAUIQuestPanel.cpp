@@ -230,12 +230,14 @@ void UDAUIQuestPanel::RedrawList()
 		Title->SetAutoWrapText(true);
 		Lines->AddChildToVerticalBox(Title);
 		FText Sub = DAUIQuestLogic::QuestStatus(Quest.Status);
-		const FText Progress = DAUIQuestLogic::Progress(Quest.Progress, Quest.Required);
+		const FText Progress = Quest.Kind == EDAQuestKind::Escort ? DAUIQuestLogic::EscortStep(Quest) : DAUIQuestLogic::Progress(Quest.Progress, Quest.Required);
 		if (!Progress.IsEmpty() && Quest.Status == EDAQuestStatus::Active)
 		{
 			Sub = FText::Format(LOCTEXT("StatusProgress", "{0}  {1}"), Sub, Progress);
 		}
-		Lines->AddChildToVerticalBox(DAUIBuild::Text(Tree, Sub, 12, StatusColor(Quest.Status)));
+		UTextBlock* SubText = DAUIBuild::Text(Tree, Sub, 12, StatusColor(Quest.Status));
+		SubText->SetAutoWrapText(true);
+		Lines->AddChildToVerticalBox(SubText);
 		Row->AddChild(Lines);
 		Row->OnSlotClicked.AddDynamic(this, &UDAUIQuestPanel::HandleRowClicked);
 		ListBox->AddChildToVerticalBox(Row)->SetPadding(FMargin(0.f, 0.f, 0.f, 4.f));
@@ -264,9 +266,18 @@ void UDAUIQuestPanel::RedrawDetail()
 	const bool bHasCount = Quest->Required > 0;
 	ProgressRow->SetVisibility(bHasCount ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 	ProgressBar->SetPercent(DAUIQuestLogic::ProgressFraction(Quest->Progress, Quest->Required, Quest->Status));
-	ProgressText->SetText(Quest->Kind == EDAQuestKind::Deliver
-		? FText::Format(LOCTEXT("Bring", "bring {0}"), FText::AsNumber(Quest->Required))
-		: DAUIQuestLogic::Progress(Quest->Progress, Quest->Required));
+	switch (Quest->Kind)
+	{
+	case EDAQuestKind::Deliver:
+		ProgressText->SetText(FText::Format(LOCTEXT("Bring", "bring {0}"), FText::AsNumber(Quest->Required)));
+		break;
+	case EDAQuestKind::Escort:
+		ProgressText->SetText(FText::Format(LOCTEXT("Walked", "{0}% of the way"), FText::AsNumber(Quest->Progress)));
+		break;
+	default:
+		ProgressText->SetText(DAUIQuestLogic::Progress(Quest->Progress, Quest->Required));
+		break;
+	}
 
 	RewardText->SetText(FText::Format(LOCTEXT("Reward", "Reward: {0}, held by the giver until you finish"), DAUIFormat::Coins(Quest->RewardCoins)));
 	TimeText->SetText(Quest->Status == EDAQuestStatus::ReadyToTurnIn
@@ -276,7 +287,10 @@ void UDAUIQuestPanel::RedrawDetail()
 	TurnInButton->SetIsEnabled(DAUIQuestLogic::CanTurnIn(*Quest));
 	AbandonButton->SetIsEnabled(DAUIQuestLogic::CanAbandon(*Quest));
 	const bool bArmed = ArmedAbandonId == Quest->QuestId;
-	AbandonLabel->SetText(bArmed ? LOCTEXT("AbandonConfirm", "Press again to give it up") : LOCTEXT("Abandon", "Abandon"));
+	AbandonLabel->SetText(!bArmed ? LOCTEXT("Abandon", "Abandon")
+		: Quest->AbandonPenalty > 0
+			? FText::Format(LOCTEXT("AbandonCost", "Press again to leave them. It costs you {0}"), DAUIFormat::Coins(Quest->AbandonPenalty))
+			: LOCTEXT("AbandonConfirm", "Press again to give it up"));
 	AbandonLabel->SetColorAndOpacity(FSlateColor(bArmed ? DAUIBuild::BadColor() : DAUIBuild::TextColor()));
 }
 
@@ -338,7 +352,7 @@ void UDAUIQuestPanel::HandleQuestResult(int64 QuestId, EDAQuestResult Result)
 	}
 	else
 	{
-		DAUIBuild::SetFeedback(FeedbackText, DAUIQuestLogic::QuestResult(Result), false);
+		DAUIBuild::SetFeedback(FeedbackText, DAUIQuestLogic::QuestResult(Result), DAUIQuestLogic::IsGoodResult(Result));
 	}
 	bDirty = true;
 }

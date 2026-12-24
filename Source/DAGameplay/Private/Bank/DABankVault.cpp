@@ -1,7 +1,10 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Bank/DABankVault.h"
+#include "Bank/DABankPersistence.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "UObject/ConstructorHelpers.h"
 #include "DAPlayerState.h"
 #include "Economy/DACoinPurse.h"
 #include "Economy/DAWalletComponent.h"
@@ -31,27 +34,7 @@ EDAInventoryResult UDABankComponent::TransferItem(const FDAItemCatalog& Catalog,
 	{
 		return EDAInventoryResult::InvalidCount;
 	}
-	if (From.CountItem(ItemId) < Count)
-	{
-		return EDAInventoryResult::NotEnoughItems;
-	}
-	const EDAInventoryResult CanAdd = To.CanAddItem(Catalog, ItemId, Count);
-	if (CanAdd != EDAInventoryResult::Success)
-	{
-		return CanAdd;
-	}
-	const EDAInventoryResult Removed = From.RemoveItem(ItemId, Count);
-	if (Removed != EDAInventoryResult::Success)
-	{
-		return Removed;
-	}
-	const EDAInventoryResult Added = To.AddItem(Catalog, ItemId, Count);
-	if (Added != EDAInventoryResult::Success)
-	{
-		From.AddItem(Catalog, ItemId, Count);
-		return Added;
-	}
-	return EDAInventoryResult::Success;
+	return FDAInventory::Transfer(Catalog, From, To, ItemId, Count);
 }
 
 EDAInventoryResult UDABankComponent::ServerDepositItem(UDAInventoryComponent& PlayerInv, FName ItemId, int32 Count)
@@ -138,6 +121,22 @@ bool UDABankComponent::ServerWithdrawCoins(UDAWalletComponent& Wallet, int64 Amo
 	return true;
 }
 
+bool UDABankComponent::RestoreFromSave(const FDASavedBank& Saved, FString& OutError)
+{
+	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
+	if (!GetOwner() || !GetOwner()->HasAuthority() || !Catalog)
+	{
+		OutError = TEXT("bank: not on the server, or no item catalog");
+		return false;
+	}
+	if (!DABankPersistence::Restore(Saved, *Catalog, VaultInventory, StoredCoins, OutError))
+	{
+		return false;
+	}
+	OnBankChanged.Broadcast();
+	return true;
+}
+
 void UDABankComponent::OnRep_VaultInventory()
 {
 	OnBankChanged.Broadcast();
@@ -198,6 +197,13 @@ ADABankVault::ADABankVault()
 	bReplicates = true;
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	SetRootComponent(Mesh);
+	// An engine shape until a pack mesh is drawn over it (DarkAge Placeholder Art). The interaction prompt is a visibility
+	// sweep, so without a shape nobody could use this at all.
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> PlaceholderMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
+	if (PlaceholderMesh.Succeeded())
+	{
+		Mesh->SetStaticMesh(PlaceholderMesh.Object);
+	}
 	VaultName = NSLOCTEXT("DarkAge", "TownBankName", "Town Bank Vault");
 }
 

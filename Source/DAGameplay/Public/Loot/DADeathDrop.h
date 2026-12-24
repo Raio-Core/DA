@@ -46,8 +46,8 @@ private:
 struct DAGAMEPLAY_API FDADroppedStack
 {
 	FDADroppedStack() = default;
-	FDADroppedStack(bool bInFromEquipment, int32 InSourceSlot, FName InItemId, int32 InCount)
-		: bFromEquipment(bInFromEquipment), SourceSlot(InSourceSlot), ItemId(InItemId), Count(InCount)
+	FDADroppedStack(bool bInFromEquipment, int32 InSourceSlot, FName InItemId, int32 InCount, int32 InWear = 0, const FDAItemProvenance& InProvenance = FDAItemProvenance())
+		: bFromEquipment(bInFromEquipment), SourceSlot(InSourceSlot), ItemId(InItemId), Count(InCount), Wear(InWear), Provenance(InProvenance)
 	{
 	}
 
@@ -56,10 +56,15 @@ struct DAGAMEPLAY_API FDADroppedStack
 	int32 SourceSlot = INDEX_NONE;
 	FName ItemId;
 	int32 Count = 0;
+	/** Durability lost (FDAInventorySlot::Wear). */
+	int32 Wear = 0;
+	/** Maker's mark (FDAInventorySlot::Provenance). */
+	FDAItemProvenance Provenance;
 
 	bool operator==(const FDADroppedStack& Other) const
 	{
-		return bFromEquipment == Other.bFromEquipment && SourceSlot == Other.SourceSlot && ItemId == Other.ItemId && Count == Other.Count;
+		return bFromEquipment == Other.bFromEquipment && SourceSlot == Other.SourceSlot && ItemId == Other.ItemId && Count == Other.Count && Wear == Other.Wear
+			&& Provenance == Other.Provenance;
 	}
 };
 

@@ -330,6 +330,7 @@ public class DA : ModuleRules
 | **Data Flow** | [03-Data-Flow.md](03-Data-Flow.md) |
 | **Networking** | [04-Networking.md](04-Networking.md) |
 | **Performance** | [05-Performance.md](05-Performance.md) |
+| **Forever Game** | [21-Forever-Game.md](21-Forever-Game.md) |
 | **GDD Overview** | [../GDD/00-Overview.md](../GDD/00-Overview.md) |
 | **ADR Index** | [../ADR/Index.md](../ADR/Index.md) |
 

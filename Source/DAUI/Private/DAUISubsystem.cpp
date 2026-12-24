@@ -5,6 +5,12 @@
 #include "Components/InputComponent.h"
 #include "DADialogue.h"
 #include "DAQuestComponent.h"
+#include "Combat/DACombatFeedbackSubsystem.h"
+#include "Combat/DADeathReplayComponent.h"
+#include "DAUIDamageNumbers.h"
+#include "DAUIBuildMode.h"
+#include "DAUIDeathReplay.h"
+#include "DAUIDeathReplayLogic.h"
 #include "DAUIDialogueWindow.h"
 #include "DAUINameplates.h"
 #include "EngineUtils.h"
@@ -17,6 +23,7 @@
 #include "DAUIRoot.h"
 #include "DAUIUserPrefs.h"
 #include "DAUISettingsPanel.h"
+#include "DAUIQuestLogic.h"
 #include "DAUIQuestPanel.h"
 #include "DAUIMarketPanel.h"
 #include "DAUIMapPanel.h"
@@ -25,15 +32,18 @@
 #include "DAUICharacterPanel.h"
 #include "DAUIBountyPanel.h"
 #include "DAUISettings.h"
+#include "DAUIStallPanel.h"
 #include "DAUITheme.h"
 #include "DAUIWidgets.h"
 #include "Guide/DAUIGuideSubsystem.h"
 #include "Misc/PackageName.h"
 #include "Interaction/DAInteractable.h"
+#include "Interaction/DAServerInteraction.h"
 #include "GameFramework/Pawn.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "Stalls/DAStallComponent.h"
 
 bool UDAUISubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
@@ -52,6 +62,11 @@ TStatId UDAUISubsystem::GetStatId() const
 
 void UDAUISubsystem::Deinitialize()
 {
+	if (BuildMode)
+	{
+		BuildMode->Stop();
+		BuildMode = nullptr;
+	}
 	DAUIBuild::SetTheme(nullptr);
 	if (Root)
 	{
@@ -68,6 +83,12 @@ void UDAUISubsystem::Deinitialize()
 		Nameplates->RemoveFromParent();
 		Nameplates = nullptr;
 	}
+	if (DamageNumbers)
+	{
+		DamageNumbers->RemoveFromParent();
+		DamageNumbers = nullptr;
+	}
+	ForgetDeathReplay();
 	if (Dialogue)
 	{
 		Dialogue->RemoveFromParent();
@@ -77,8 +98,10 @@ void UDAUISubsystem::Deinitialize()
 	{
 		Quests->OnDialogueReceived.RemoveDynamic(this, &UDAUISubsystem::HandleDialogue);
 		Quests->OnBoardReceived.RemoveDynamic(this, &UDAUISubsystem::HandleBoard);
+		Quests->OnQuestResult.RemoveDynamic(this, &UDAUISubsystem::HandleQuestResult);
 	}
 	BoundQuests = nullptr;
+	BindStalls(nullptr);
 	Super::Deinitialize();
 }
 
@@ -94,6 +117,10 @@ void UDAUISubsystem::Tick(float DeltaTime)
 	}
 	if (BoundController.Get() != PC)
 	{
+		if (BuildMode)
+		{
+			BuildMode->Stop();
+		}
 		if (Root)
 		{
 			Root->RemoveFromParent();
@@ -110,6 +137,12 @@ void UDAUISubsystem::Tick(float DeltaTime)
 			Nameplates->RemoveFromParent();
 			Nameplates = nullptr;
 		}
+		if (DamageNumbers)
+		{
+			DamageNumbers->RemoveFromParent();
+			DamageNumbers = nullptr;
+		}
+		ForgetDeathReplay();
 		if (Dialogue)
 		{
 			Dialogue->NotifyHidden();
@@ -121,8 +154,10 @@ void UDAUISubsystem::Tick(float DeltaTime)
 		{
 			Quests->OnDialogueReceived.RemoveDynamic(this, &UDAUISubsystem::HandleDialogue);
 			Quests->OnBoardReceived.RemoveDynamic(this, &UDAUISubsystem::HandleBoard);
+			Quests->OnQuestResult.RemoveDynamic(this, &UDAUISubsystem::HandleQuestResult);
 		}
 		BoundQuests = nullptr;
+		BindStalls(nullptr);
 		BoundController = nullptr;
 		bKeysBound = false;
 	}
@@ -138,6 +173,11 @@ void UDAUISubsystem::Tick(float DeltaTime)
 	if (Root && BoundController.Get() == PC)
 	{
 		PollHotkeys(PC);
+		UpdateDeathReplay(PC);
+	}
+	if (IsBuilding())
+	{
+		BuildMode->Tick(DeltaTime, !bOpen && !bDialogueOpen && !bKeyCapture && !IsMinimapLayoutMode());
 	}
 
 	if (Hud && Hud->GetMinimap())
@@ -148,6 +188,10 @@ void UDAUISubsystem::Tick(float DeltaTime)
 	if (Root && !BoundQuests.IsValid())
 	{
 		BindQuests(PC);
+	}
+	if (Root && !BoundStalls.IsValid())
+	{
+		BindStalls(PC);
 	}
 	if (bDialogueOpen)
 	{
@@ -216,6 +260,22 @@ void UDAUISubsystem::Interact()
 	}
 }
 
+void UDAUISubsystem::Steal()
+{
+	APlayerController* PC = BoundController.Get();
+	AActor* Target = InteractTarget.Get();
+	const APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+	if (bOpen || bDialogueOpen || !Pawn || !Target)
+	{
+		return;
+	}
+	// Intent only: the server checks range, the target and the odds.
+	if (UDAInteractionComponent* Interaction = UDAInteractionComponent::FindFor(Pawn))
+	{
+		Interaction->RequestSteal(Target);
+	}
+}
+
 void UDAUISubsystem::TryCreate()
 {
 	APlayerController* PC = GetWorld()->GetFirstPlayerController();
@@ -250,6 +310,15 @@ void UDAUISubsystem::TryCreate()
 	if (Nameplates)
 	{
 		Nameplates->AddToViewport(5);
+	}
+	DamageNumbers = CreateWidget<UDAUIDamageNumbers>(PC, UDAUIDamageNumbers::StaticClass());
+	if (DamageNumbers)
+	{
+		DamageNumbers->AddToViewport(6);
+	}
+	if (UDACombatFeedbackSubsystem* Feedback = GetWorld()->GetSubsystem<UDACombatFeedbackSubsystem>())
+	{
+		Feedback->SetPlayerShakeScale(UDAUIUserPrefs::Get().bCameraShake ? 1.f : 0.f);
 	}
 	Root->AddToViewport(50);
 	Root->SetVisibility(ESlateVisibility::Collapsed);
@@ -384,6 +453,39 @@ void UDAUISubsystem::PollHotkeys(APlayerController* PC)
 		Interact();
 		return;
 	}
+	if (Pressed(EDAUIHotkey::Build))
+	{
+		ToggleBuildMode();
+		return;
+	}
+	// Before the hint: both use Backspace by default.
+	if (DeathReplay && DeathReplay->IsShowing())
+	{
+		const UDAUISettings* Settings = GetDefault<UDAUISettings>();
+		if (Settings->DeathReplaySkipKey.IsValid() && PC->WasInputKeyJustPressed(Settings->DeathReplaySkipKey))
+		{
+			DeathReplay->Stop();
+			return;
+		}
+		if (Settings->DeathReplayAgainKey.IsValid() && PC->WasInputKeyJustPressed(Settings->DeathReplayAgainKey))
+		{
+			DeathReplay->Restart();
+			return;
+		}
+	}
+	if (Pressed(EDAUIHotkey::DismissHint))
+	{
+		if (UDAUIGuideSubsystem* Guide = GetWorld()->GetSubsystem<UDAUIGuideSubsystem>())
+		{
+			Guide->DismissHint();
+		}
+		return;
+	}
+	if (Pressed(EDAUIHotkey::Steal))
+	{
+		Steal();
+		return;
+	}
 	const TPair<EDAUIHotkey, UClass*> Screens[] = {
 		{ EDAUIHotkey::Character, UDAUICharacterPanel::StaticClass() },
 		{ EDAUIHotkey::Quests, UDAUIQuestPanel::StaticClass() },
@@ -418,7 +520,41 @@ void UDAUISubsystem::HandleEscape()
 		CloseWindow();
 		return;
 	}
+	if (IsBuilding())
+	{
+		BuildMode->Stop();
+		return;
+	}
+	if (DeathReplay && DeathReplay->IsShowing())
+	{
+		DeathReplay->Stop();
+		return;
+	}
 	OpenPanel(UDAUISettingsPanel::StaticClass());
+}
+
+bool UDAUISubsystem::IsBuilding() const
+{
+	return BuildMode && BuildMode->IsOn();
+}
+
+void UDAUISubsystem::ToggleBuildMode()
+{
+	if (IsBuilding())
+	{
+		BuildMode->Stop();
+		return;
+	}
+	if (bDialogueOpen)
+	{
+		CloseDialogue();
+	}
+	CloseWindow();
+	if (!BuildMode)
+	{
+		BuildMode = NewObject<UDAUIBuildMode>(this);
+	}
+	BuildMode->Start(BoundController.Get());
 }
 
 void UDAUISubsystem::TogglePanel(const UClass* PanelClass)
@@ -456,6 +592,15 @@ void UDAUISubsystem::HandleBoard(FName Region, const TArray<FDAQuestView>& Offer
 	}
 	OpenPanel(UDAUIJobBoardPanel::StaticClass());
 	Board->ReceiveBoard(Region, Offers);
+}
+
+void UDAUISubsystem::HandleQuestResult(int64 QuestId, EDAQuestResult Result)
+{
+	// A purse too full for the reward follows right after an arrival, and is the news that matters then.
+	if (Hud && (DAUIQuestLogic::IsEscortResult(Result) || Result == EDAQuestResult::CannotPayReward))
+	{
+		Hud->PushToast(DAUIQuestLogic::QuestResult(Result), 5.f);
+	}
 }
 
 void UDAUISubsystem::ToggleTab(int32 Index)
@@ -523,8 +668,95 @@ void UDAUISubsystem::BindQuests(APlayerController* PC)
 	{
 		Quests->OnDialogueReceived.AddUniqueDynamic(this, &UDAUISubsystem::HandleDialogue);
 		Quests->OnBoardReceived.AddUniqueDynamic(this, &UDAUISubsystem::HandleBoard);
+		Quests->OnQuestResult.AddUniqueDynamic(this, &UDAUISubsystem::HandleQuestResult);
 		BoundQuests = Quests;
 	}
+}
+
+void UDAUISubsystem::BindStalls(APlayerController* PC)
+{
+	if (UDAStallComponent* Old = BoundStalls.Get())
+	{
+		Old->OnOpened.RemoveDynamic(this, &UDAUISubsystem::HandleStallOpened);
+	}
+	UDAStallComponent* StallSide = PC && PC->PlayerState ? PC->PlayerState->FindComponentByClass<UDAStallComponent>() : nullptr;
+	if (StallSide)
+	{
+		StallSide->OnOpened.AddUniqueDynamic(this, &UDAUISubsystem::HandleStallOpened);
+	}
+	BoundStalls = StallSide;
+}
+
+void UDAUISubsystem::HandleStallOpened(FName Town)
+{
+	if (UDAUIStallPanel* Panel = Root ? Root->FindPanel<UDAUIStallPanel>() : nullptr)
+	{
+		Panel->LookIn(Town);
+		OpenPanel(UDAUIStallPanel::StaticClass());
+	}
+}
+
+void UDAUISubsystem::UpdateDeathReplay(APlayerController* PC)
+{
+	if (!BoundReplays.IsValid())
+	{
+		const ADAPlayerState* PlayerState = PC->GetPlayerState<ADAPlayerState>();
+		if (UDADeathReplayComponent* Replays = PlayerState ? PlayerState->GetDeathReplayComponent() : nullptr)
+		{
+			ReplayHandle = Replays->OnReplay.AddUObject(this, &UDAUISubsystem::HandleDeathReplay);
+			BoundReplays = Replays;
+		}
+	}
+	if (!bReplayWaiting)
+	{
+		return;
+	}
+	const APawn* Pawn = PC->GetPawn();
+	if (GetDefault<UDAUISettings>()->bDeathReplayOnWaking && (!Pawn || Pawn == DiedAs.Get()))
+	{
+		return;
+	}
+	bReplayWaiting = false;
+	if (!DeathReplay)
+	{
+		DeathReplay = CreateWidget<UDAUIDeathReplay>(PC, UDAUIDeathReplay::StaticClass());
+		if (DeathReplay)
+		{
+			// Over the HUD, under any screen the player opens.
+			DeathReplay->AddToViewport(40);
+		}
+	}
+	if (DeathReplay && BoundReplays.IsValid())
+	{
+		DeathReplay->Play(BoundReplays->GetLastReplay());
+	}
+}
+
+void UDAUISubsystem::HandleDeathReplay()
+{
+	const UDADeathReplayComponent* Replays = BoundReplays.Get();
+	const APlayerController* PC = BoundController.Get();
+	if (Replays && PC && DAUIDeathReplayLogic::IsWanted(UDAUIUserPrefs::Get().DeathReplay, Replays->GetLastReplay().bKilledByPlayer))
+	{
+		bReplayWaiting = true;
+		DiedAs = PC->GetPawn();
+	}
+}
+
+void UDAUISubsystem::ForgetDeathReplay()
+{
+	if (DeathReplay)
+	{
+		DeathReplay->RemoveFromParent();
+		DeathReplay = nullptr;
+	}
+	if (UDADeathReplayComponent* Replays = BoundReplays.Get())
+	{
+		Replays->OnReplay.Remove(ReplayHandle);
+	}
+	BoundReplays = nullptr;
+	ReplayHandle.Reset();
+	bReplayWaiting = false;
 }
 
 void UDAUISubsystem::SetMenuInput(bool bMenu)

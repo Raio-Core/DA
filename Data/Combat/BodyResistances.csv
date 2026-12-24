@@ -1,0 +1,5 @@
+---,Slash,Pierce,Blunt,Arcane,Fire,Cold,Rot,Notes
+Flesh,0,0,0,0,-10,0,-10,"People, players included. Burns and festers; the Bare armour row has the rest"
+Hide,0,0,0,0,-15,20,0,"Animals. Fur is warm and catches fire"
+Bone,20,50,-25,0,0,60,75,"Points pass between bones, weight breaks them, nothing to rot or freeze"
+Wood,-10,25,20,0,-10,0,10,"Roots. Splits under an edge, nothing vital to stab"

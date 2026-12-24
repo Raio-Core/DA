@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Combat/DADodgeTurn.h"
 #include "DACharacterBase.h"
 #include "DAPlayerCharacter.generated.h"
 
@@ -15,44 +16,44 @@ class UInputAction;
 struct FInputActionValue;
 
 UCLASS()
-class DACHARACTERS_API ADAPlayerCharacter : public ADACharacterBase
+class DACHARACTERS_API ADAPlayerCharacter : public ADACharacterBase, public IDADodgeTurner
 {
 	GENERATED_BODY()
-	
+
 
 private:
-	
+
 #pragma region Camera
-	
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<USpringArmComponent> CameraBoom;
-	
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UCameraComponent> ThirdPersonCamera;
-	
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UCameraComponent> FirstPersonCamera;
-	
+
 	/** Replicated so the server simulates the same rotation mode as the owning client (avoids movement corrections). */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, ReplicatedUsing = OnRep_InFirstPerson, Category = "Camera", meta = (AllowPrivateAccess = "true"))
 	bool bInFirstPerson = true;
-	
+
 #pragma endregion
 
 #pragma region Input
-	
+
 	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputMappingContext> DefaultMappingContext;
-	
+
 	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputAction> JumpAction;
-	
+
 	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputAction> MoveAction;
-	
+
 	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputAction> LookAction;
-	
+
 	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputAction> ToggleCameraPerspective;
 
@@ -94,14 +95,14 @@ private:
 	/** Mapping for ability inputs. If unset, a runtime context maps MeleeAction to the left mouse button and DodgeAction to Left Alt. */
 	UPROPERTY(EditAnywhere, Category = "Input", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UInputMappingContext> AbilityMappingContext;
-	
+
 #pragma endregion
 
 protected:
 
 	virtual void BeginPlay() override;
 	virtual void InitAbilitySystem() override;
-	
+
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
 	void PlayerJump();
@@ -112,6 +113,12 @@ protected:
 
 	UFUNCTION()
 	void OnRep_InFirstPerson();
+
+	/** Lays the body forward while it swims. Picture only: the capsule stays upright. */
+	void UpdateSwimPose(float DeltaTime);
+
+	/** How far the body lies forward now, 0..1. */
+	float SwimLean = 0.f;
 
 	/** Applies rotation settings (all machines) and active camera (local only) for bInFirstPerson. */
 	void ApplyPerspective();
@@ -146,7 +153,7 @@ protected:
 	float DebugEngageClock = 0.f;
 	int32 DebugAttacksDone = 0;
 #endif
-	
+
 public:
 
 	ADAPlayerCharacter(const FObjectInitializer& ObjectInitializer);
@@ -171,13 +178,20 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Camera", meta = (ClampMin = "1.0"))
 	float FovInterpSpeed = 8.f;
 
+	/** The body follows the view here in first person or with the guard up; a dodge that turns the body goes first. */
+	virtual void FaceRotation(FRotator NewControlRotation, float DeltaTime = 0.f) override;
+
+	// IDADodgeTurner
+	virtual void BeginDodgeTurn(const FVector& Direction, const FDACombatTuningSettings& Tuning) override;
+	virtual void EndDodgeTurn(bool bCutShort) override;
+
 	virtual bool CanJumpInternal_Implementation() const override;
 	virtual void OnJumped_Implementation() override;
-	
+
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
-	
+
 	/** Debug: walk forward for Seconds using normal (predicted) movement input. Console: DADebugWalk 2. No-op in Shipping. */
 	UFUNCTION(Exec)
 	void DADebugWalk(float Seconds = 2.f);
@@ -193,6 +207,5 @@ public:
 	FORCEINLINE USpringArmComponent* GetCameraBoom() const { return CameraBoom; }
 	FORCEINLINE UCameraComponent* GetFirstPersonCamera() const { return FirstPersonCamera; }
 	FORCEINLINE UCameraComponent* GetThirdPersonCamera() const { return ThirdPersonCamera; }
-	
-};
 
+};

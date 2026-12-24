@@ -3,6 +3,7 @@
 #include "Farming/DAFarmSimulation.h"
 #include "DANpcArchetypePresets.h"
 #include "DANpcSimulation.h"
+#include "DASimRandom.h"
 #include "Items/DAInventory.h"
 #include "Items/DAItemDefinition.h"
 #include "Items/DAItemTags.h"
@@ -73,6 +74,35 @@ FDAFarmRules FDAFarmRules::MakeDefaults()
 	Cabbage.bGrowsInWinter = true;
 	R.Crops.Add(Cabbage);
 
+	// Village workings: the NPC economy's own trickle of ore and timber, so a smith can still forge a pickaxe in a year
+	// with no players (the year test, DA.Simulation.WorldYear, checks it). Deliberately small beside what players bring
+	// to market: about one ore and half a log a day for a settlement, where one iron vein gives a player 5 to 10 ore.
+	FDACropSpec IronSeam;
+	IronSeam.CropId = TEXT("Working_IronSeam");
+	IronSeam.YieldItem = TEXT("Item_IronOre");
+	IronSeam.BaseYield = 5;
+	IronSeam.GrowSimHours = 24.f * 4.f;
+	IronSeam.bWorkedYearRound = true;
+	IronSeam.Working.RequiredTool = TEXT("Item_Pickaxe");
+	IronSeam.Working.SkillId = TEXT("Skill_Mining");
+	// Frozen ground and short days slow the digging; a seam is worked out a little faster than a wood regrows.
+	IronSeam.Working.SeasonPace = FDASeasonScale(1.f, 1.05f, 0.95f, 0.7f);
+	IronSeam.Working.DepletionPerLoad = 0.12f;
+	R.Crops.Add(IronSeam);
+
+	FDACropSpec Woodlot;
+	Woodlot.CropId = TEXT("Working_Woodlot");
+	Woodlot.YieldItem = TEXT("Item_Log");
+	Woodlot.BaseYield = 3;
+	Woodlot.GrowSimHours = 24.f * 4.f;
+	Woodlot.bWorkedYearRound = true;
+	Woodlot.Working.RequiredTool = TEXT("Item_Axe");
+	Woodlot.Working.SkillId = TEXT("Skill_Woodcutting");
+	// Felling is winter work (sap down, fields idle), slower in high summer; axes wear a little less than picks.
+	Woodlot.Working.SeasonPace = FDASeasonScale(0.95f, 0.85f, 1.f, 1.05f);
+	Woodlot.Working.WearPerLoad = 0.1f;
+	R.Crops.Add(Woodlot);
+
 	FDAAnimalSpec Chicken;
 	Chicken.Kind = TEXT("Chicken");
 	Chicken.ProduceItem = TEXT("Item_Egg");
@@ -113,6 +143,65 @@ FDAFarmRules FDAFarmRules::MakeDefaults()
 	R.FeedItems = {FDAFeedItem(TEXT("Item_Grain"), 1.f), FDAFeedItem(TEXT("Item_Turnip"), 1.f), FDAFeedItem(TEXT("Item_Cabbage"), 0.75f)};
 	R.FieldWorkerRoles = {TEXT("Farmer"), TEXT("Labourer")};
 	return R;
+}
+
+// ---- FDAWorkingSpec ----
+
+float FDAWorkingSpec::Learned(float Skill) const
+{
+	const float Curve = FMath::Max(1.f, SkillCurve);
+	const float Full = 1.f - FMath::Exp(-100.f / Curve);
+	return FMath::Clamp((1.f - FMath::Exp(-FMath::Clamp(Skill, 0.f, 100.f) / Curve)) / Full, 0.f, 1.f);
+}
+
+float FDAWorkingSpec::Vigour(float Hunger, float Rest)
+{
+	return FMath::SmoothStep(0.1f, 0.6f, FMath::Clamp(Hunger, 0.f, 1.f)) * FMath::SmoothStep(0.1f, 0.6f, FMath::Clamp(Rest, 0.f, 1.f));
+}
+
+float FDAWorkingSpec::LoadShare(float Skill, float ToolCondition, float WorkerVigour, float Richness) const
+{
+	const float FromSkill = FMath::Lerp(NoviceYield, MasterYield, Learned(Skill));
+	// A tool loses its edge slowly, then all at once near the end.
+	const float FromTool = FMath::Lerp(WornToolYield, 1.f, FMath::Sqrt(FMath::Clamp(ToolCondition, 0.f, 1.f)));
+	const float FromWorker = FMath::Lerp(SpentWorkerYield, 1.f, FMath::Clamp(WorkerVigour, 0.f, 1.f));
+	const float FromRichness = FMath::Lerp(ExhaustedYield, 1.f, FMath::Clamp(Richness, 0.f, 1.f));
+	return FMath::Max(0.f, FromSkill * FromTool * FromWorker * FromRichness);
+}
+
+float FDAWorkingSpec::WearFor(float Skill, float WorkerVigour, float LoadFraction) const
+{
+	const float Handling = FMath::Lerp(1.f, MasterWearShare, Learned(Skill));
+	const float Strain = 1.f + SpentWorkerExtraWear * (1.f - FMath::Clamp(WorkerVigour, 0.f, 1.f));
+	// A bigger load is more swings, but not proportionally: skill is half of why it is bigger.
+	return WearPerLoad * Handling * Strain * FMath::Sqrt(FMath::Max(0.f, LoadFraction));
+}
+
+float FDAWorkingSpec::GainFor(float Skill, float WorkerVigour) const
+{
+	const float Headroom = 1.f - FMath::Clamp(Skill, 0.f, 100.f) / 100.f;
+	return SkillGainPerLoad * Headroom * FMath::Lerp(0.5f, 1.f, FMath::Clamp(WorkerVigour, 0.f, 1.f));
+}
+
+float FDAWorkingSpec::PaceFor(EDASeason Season, float Hardship) const
+{
+	return FMath::Max(0.f, SeasonPace.Get(Season)) * FMath::Lerp(1.f, StormPace, FMath::SmoothStep(0.f, 1.f, FMath::Clamp(Hardship, 0.f, 1.f)));
+}
+
+// ---- FDAFarmWorker ----
+
+const FDAFarmWorkerValue* FDAFarmWorker::Find(const TArray<FDAFarmWorkerValue>& Values, FName Id)
+{
+	return Values.FindByPredicate([Id](const FDAFarmWorkerValue& V) { return V.Id == Id; });
+}
+
+float& FDAFarmWorker::FindOrAdd(TArray<FDAFarmWorkerValue>& Values, FName Id, float Initial)
+{
+	if (FDAFarmWorkerValue* Found = Values.FindByPredicate([Id](const FDAFarmWorkerValue& V) { return V.Id == Id; }))
+	{
+		return Found->Value;
+	}
+	return Values.Emplace_GetRef(Id, Initial).Value;
 }
 
 const FDACropSpec* FDAFarmRules::FindCrop(FName CropId) const
@@ -247,6 +336,13 @@ FDAAnimalPen* FDAFarmSimulation::FindMutablePen(FName Key)
 	return Pens.FindByPredicate([Key](const FDAAnimalPen& P) { return P.Key == Key; });
 }
 
+void FDAFarmSimulation::RestoreSaved(TArray<FDAFarmPlot>&& SavedPlots, TArray<FDAAnimalPen>&& SavedPens, TArray<FDAFarmWorker>&& SavedWorkers)
+{
+	RestoreSaved(MoveTemp(SavedPlots), MoveTemp(SavedPens));
+	Workers = MoveTemp(SavedWorkers);
+	Workers.Sort([](const FDAFarmWorker& A, const FDAFarmWorker& B) { return A.Npc.Value < B.Npc.Value; });
+}
+
 void FDAFarmSimulation::RestoreSaved(TArray<FDAFarmPlot>&& SavedPlots, TArray<FDAAnimalPen>&& SavedPens)
 {
 	for (FDAFarmPlot& Saved : SavedPlots)
@@ -367,13 +463,21 @@ void FDAFarmSimulation::GrowPlots(const FDAFarmStepContext& Context, double Hour
 		{
 			continue;
 		}
+		if (Crop->bWorkedYearRound)
+		{
+			// A seam or wood comes back slowly, whether it is being worked or not.
+			Plot.Richness = FMath::Min(1.f, Plot.Richness + Crop->Working.RecoveryPerSimDay * static_cast<float>(Hours / 24.0));
+		}
 		if (Plot.State == EDACropState::Growing)
 		{
-			if (Context.Season == EDASeason::Winter && !Crop->bGrowsInWinter)
+			if (Context.Season == EDASeason::Winter && !Crop->bGrowsInWinter && !Crop->bWorkedYearRound)
 			{
 				continue; // dormant: no growth, and nobody needs to weed frozen ground
 			}
-			const float CareFactor = FMath::Lerp(Rules.MinCareGrowth, 1.f, FMath::Clamp(Plot.Care, 0.f, 1.f));
+			// A working goes at the pace the season and the weather allow, whatever the weeding; a crop grows faster for care.
+			const float Hardship = Context.WeatherHardshipOf ? Context.WeatherHardshipOf(Plot.Region) : 0.f;
+			const float CareFactor = Crop->bWorkedYearRound ? Crop->Working.PaceFor(Context.Season, Hardship)
+				: FMath::Lerp(Rules.MinCareGrowth, 1.f, FMath::Clamp(Plot.Care, 0.f, 1.f));
 			Plot.CareSum += Plot.Care * Hours;
 			Plot.CareSamples += Hours;
 			Plot.Growth = FMath::Min(1.f, Plot.Growth + static_cast<float>(Hours / Crop->GrowSimHours) * CareFactor);
@@ -387,7 +491,8 @@ void FDAFarmSimulation::GrowPlots(const FDAFarmStepContext& Context, double Hour
 		else if (Plot.State == EDACropState::Ripe)
 		{
 			Plot.RipeHours += static_cast<float>(Hours);
-			if (Plot.RipeHours >= Rules.RipeRotSimHours)
+			// Ore and cut timber keep until they are carried home; only crops rot.
+			if (!Crop->bWorkedYearRound && Plot.RipeHours >= Rules.RipeRotSimHours)
 			{
 				Emit(OutEvents, EDAFarmEventType::CropRotted, FDANpcId(), Plot.Key, Plot.Location, Crop->YieldItem, 0);
 				Plot.State = EDACropState::Fallow;
@@ -659,6 +764,11 @@ void FDAFarmSimulation::RunJobs(const FDAFarmStepContext& Context, TArray<FDAFar
 			It.RemoveCurrent();
 		}
 	}
+	Workers.RemoveAll([&Context](const FDAFarmWorker& W)
+	{
+		const FDANpcRecord* R = Context.Npcs.FindNpc(W.Npc);
+		return !R || !R->IsAlive();
+	});
 }
 
 bool FDAFarmSimulation::DoBestJob(const FDAFarmStepContext& Context, const FDANpcRecord& Npc, TArray<FDAFarmEvent>* OutEvents)
@@ -666,8 +776,8 @@ bool FDAFarmSimulation::DoBestJob(const FDAFarmStepContext& Context, const FDANp
 	using namespace DAFarmSimulationPrivate;
 	const FDAFarmRules& Rules = Context.Rules;
 	const bool bHungry = Npc.Needs.Hunger < HungryBelow;
-	// A craftsman at their bench only leaves it when hungry; farmers and idle hands are free.
-	const bool bFree = Npc.Action == EDANpcAction::Idle;
+	// A craftsman at their bench only leaves it when hungry; farmers and idle hands are free, but not at table or prayer.
+	const bool bFree = Npc.IsFreeForJobs();
 
 	enum class EJob : uint8 { None, Sow, Tend, Harvest, Feed, Collect, Slaughter };
 	EJob BestJob = EJob::None;
@@ -771,19 +881,32 @@ bool FDAFarmSimulation::DoBestJob(const FDAFarmStepContext& Context, const FDANp
 			continue;
 		}
 		const bool bHousehold = Plot.Ownership == EDAFarmOwnership::Household;
+		// Workings come after the food: opening one ranks below sowing a field, and its yield is not a meal.
+		const bool bWorking = Crop->bWorkedYearRound;
+		// A hand still carrying a load from the workings (unsold, because nobody is buying) leaves them be, so ore and logs
+		// never crowd food out of a pack and the workings only run as fast as the smith and carpenter buy.
+		if (bWorking && Npc.Inventory.CountItem(Crop->YieldItem) >= Crop->BaseYield)
+		{
+			continue;
+		}
+		// No pickaxe, no ore: a hand without the tool leaves the working to someone who has one.
+		if (!Crop->Working.RequiredTool.IsNone() && Npc.Inventory.CountItem(Crop->Working.RequiredTool) <= 0)
+		{
+			continue;
+		}
 		switch (Plot.State)
 		{
 		case EDACropState::Ripe:
-			Consider(EJob::Harvest, 3.f, PenCount + i, bHousehold, true);
+			Consider(EJob::Harvest, bWorking ? 2.f : 3.f, PenCount + i, bHousehold, !bWorking);
 			break;
 		case EDACropState::Fallow:
 			if (Crop->CanSowIn(Context.Season))
 			{
-				Consider(EJob::Sow, 1.5f, PenCount + i, bHousehold, false);
+				Consider(EJob::Sow, bWorking ? 1.25f : 1.5f, PenCount + i, bHousehold, false);
 			}
 			break;
 		case EDACropState::Growing:
-			if (Plot.Care < Rules.TendBelowCare && (Context.Season != EDASeason::Winter || Crop->bGrowsInWinter))
+			if (!bWorking && Plot.Care < Rules.TendBelowCare && (Context.Season != EDASeason::Winter || Crop->bGrowsInWinter))
 			{
 				Consider(EJob::Tend, 1.f, PenCount + i, bHousehold, false);
 			}
@@ -905,6 +1028,11 @@ bool FDAFarmSimulation::DoBestJob(const FDAFarmStepContext& Context, const FDANp
 			break;
 		case EJob::Harvest:
 		{
+			if (Crop->bWorkedYearRound)
+			{
+				bDone = WorkLoad(Context, Npc, Plot, *Crop, OutEvents);
+				break;
+			}
 			const float AverageCare = Plot.CareSamples > 0.f ? FMath::Clamp(Plot.CareSum / Plot.CareSamples, 0.f, 1.f) : Plot.Care;
 			const int32 Yield = FMath::Max(1, FMath::RoundToInt(Crop->BaseYield * FMath::Lerp(Rules.MinCareYield, 1.f, AverageCare)));
 			const int32 Placed = GiveToHousehold(Context, Npc.Id, Plot.Owner, Crop->YieldItem, Yield);
@@ -935,4 +1063,92 @@ bool FDAFarmSimulation::DoBestJob(const FDAFarmStepContext& Context, const FDANp
 		Record.Location = SiteLocation;
 	}
 	return bDone;
+}
+
+// ---- Workings ----
+
+FDAFarmWorker& FDAFarmSimulation::FindOrAddWorker(FDANpcId NpcId)
+{
+	// Kept in NPC ID order, so the save is the same for the same world.
+	int32 Index = 0;
+	while (Index < Workers.Num() && Workers[Index].Npc.Value < NpcId.Value)
+	{
+		++Index;
+	}
+	if (Workers.IsValidIndex(Index) && Workers[Index].Npc == NpcId)
+	{
+		return Workers[Index];
+	}
+	FDAFarmWorker Added;
+	Added.Npc = NpcId;
+	Workers.Insert(MoveTemp(Added), Index);
+	return Workers[Index];
+}
+
+const FDAFarmWorker* FDAFarmSimulation::FindWorker(FDANpcId NpcId) const
+{
+	return Workers.FindByPredicate([NpcId](const FDAFarmWorker& W) { return W.Npc == NpcId; });
+}
+
+float FDAFarmSimulation::GetWorkerSkill(const FDACropSpec& Working, FDANpcId NpcId) const
+{
+	const FDAWorkingSpec& Spec = Working.Working;
+	if (const FDAFarmWorker* Worker = FindWorker(NpcId))
+	{
+		if (const FDAFarmWorkerValue* Known = FDAFarmWorker::Find(Worker->Skills, Spec.SkillId))
+		{
+			return Known->Value;
+		}
+	}
+	// Where they start is fixed by who they are and what the work is: a seeded roll, the same on every server.
+	uint64 SkillSeed = 1469598103934665603ull;
+	const FString SkillName = Spec.SkillId.ToString();
+	for (const TCHAR* Char = *SkillName; *Char; ++Char)
+	{
+		SkillSeed = (SkillSeed ^ static_cast<uint64>(*Char)) * 1099511628211ull;
+	}
+	FDASimRandom Roll(FDASimRandom::Seed(static_cast<uint64>(NpcId.Value), SkillSeed));
+	const double Unit = static_cast<double>(Roll.Next() >> 11) / static_cast<double>(1ull << 53);
+	return FMath::Lerp(FMath::Min(Spec.StartSkillMin, Spec.StartSkillMax), FMath::Max(Spec.StartSkillMin, Spec.StartSkillMax), static_cast<float>(Unit));
+}
+
+bool FDAFarmSimulation::WorkLoad(const FDAFarmStepContext& Context, const FDANpcRecord& Npc, FDAFarmPlot& Plot, const FDACropSpec& Crop, TArray<FDAFarmEvent>* OutEvents)
+{
+	const FDAWorkingSpec& Spec = Crop.Working;
+	const float Skill = GetWorkerSkill(Crop, Npc.Id);
+	FDAFarmWorker& Worker = FindOrAddWorker(Npc.Id);
+	float* Condition = Spec.RequiredTool.IsNone() ? nullptr : &FDAFarmWorker::FindOrAdd(Worker.Tools, Spec.RequiredTool, 1.f);
+	const float Vigour = FDAWorkingSpec::Vigour(Npc.Needs.Hunger, Npc.Needs.Rest);
+	const float Share = Spec.LoadShare(Skill, Condition ? *Condition : 1.f, Vigour, Plot.Richness);
+	const int32 Load = FMath::Max(1, FMath::RoundToInt(Crop.BaseYield * Share));
+	const int32 Placed = GiveToHousehold(Context, Npc.Id, Plot.Owner, Crop.YieldItem, Load);
+	if (Placed <= 0)
+	{
+		return false;
+	}
+	Emit(OutEvents, EDAFarmEventType::Harvested, Npc.Id, Plot.Key, Plot.Location, Crop.YieldItem, Placed);
+
+	const float LoadFraction = static_cast<float>(Placed) / static_cast<float>(FMath::Max(1, Crop.BaseYield));
+	Plot.Richness = FMath::Max(0.f, Plot.Richness - Spec.DepletionPerLoad * LoadFraction);
+	FDAFarmWorker::FindOrAdd(Worker.Skills, Spec.SkillId, Skill) = FMath::Min(100.f, Skill + Spec.GainFor(Skill, Vigour));
+	if (Condition)
+	{
+		*Condition -= Spec.WearFor(Skill, Vigour, LoadFraction);
+		FDAInventory* Pack = Context.Npcs.GetMutableInventory(Npc.Id);
+		if (*Condition <= 0.f && Pack && Pack->RemoveItem(Spec.RequiredTool, 1) == EDAInventoryResult::Success)
+		{
+			// Broken and used up; the next one they get is new.
+			const FName Tool = Spec.RequiredTool;
+			Worker.Tools.RemoveAll([Tool](const FDAFarmWorkerValue& V) { return V.Id == Tool; });
+			Emit(OutEvents, EDAFarmEventType::ToolWorn, Npc.Id, Plot.Key, Plot.Location, Tool, 1);
+		}
+	}
+
+	Plot.State = EDACropState::Fallow;
+	Plot.Growth = 0.f;
+	Plot.Care = 0.f;
+	Plot.CareSum = 0.f;
+	Plot.CareSamples = 0.f;
+	Plot.RipeHours = 0.f;
+	return true;
 }

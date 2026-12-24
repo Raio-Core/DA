@@ -750,4 +750,40 @@ bool FDANpcBeliefQueryTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcCountBelieversOfFactTest, "DA.Simulation.Memory.CountsBelieversOfOneKilling", TestFlags)
+bool FDANpcCountBelieversOfFactTest::RunTest(const FString& Parameters)
+{
+	FTestWorldData Data;
+	AddBaker(Data);
+	FDANpcSimulation Sim;
+	FDANpcSocialSystem Social;
+	FDANpcSocialRules Rules = ExactRules();
+	Rules.WitnessRadiusCm = 3000.f;
+
+	AddVillager(Sim, Data, RegionA, FVector(0.0, 0.0, 0.0));
+	AddVillager(Sim, Data, RegionA, FVector(1000.0, 0.0, 0.0));
+	AddVillager(Sim, Data, RegionA, FVector(50000.0, 0.0, 0.0));
+	AddVillager(Sim, Data, RegionB, FVector(0.0, 0.0, 0.0));
+
+	const FDAPersonRef Killer = FDAPersonRef::FromPlayer(7);
+	FDANpcFact Fact;
+	Fact.Kind = EDAFactKind::Killed;
+	Fact.Actor = Killer;
+	Fact.Target = FDAPersonRef::FromPlayer(8);
+	Fact.Region = RegionA;
+	Fact.Location = FVector::ZeroVector;
+	const int64 FactId = Social.ReportIncident(Sim, Rules, Fact);
+
+	TestEqual(TEXT("Two witnesses in range believe it"), FDANpcSocialSystem::CountBelieversOfFact(Sim, RegionA, Killer, FactId, EDAFactKind::Killed, 0.25f), 2);
+	TestEqual(TEXT("Not as another kind"), FDANpcSocialSystem::CountBelieversOfFact(Sim, RegionA, Killer, FactId, EDAFactKind::Assaulted, 0.f), 0);
+	TestEqual(TEXT("Not someone else's deed"), FDANpcSocialSystem::CountBelieversOfFact(Sim, RegionA, FDAPersonRef::FromPlayer(9), FactId,
+		EDAFactKind::Killed, 0.f), 0);
+	TestEqual(TEXT("Not in another region"), FDANpcSocialSystem::CountBelieversOfFact(Sim, RegionB, Killer, FactId, EDAFactKind::Killed, 0.f), 0);
+	TestEqual(TEXT("Not another fact"), FDANpcSocialSystem::CountBelieversOfFact(Sim, RegionA, Killer, FactId + 1, EDAFactKind::Killed, 0.f), 0);
+	TestEqual(TEXT("Fact 0 counts nobody"), FDANpcSocialSystem::CountBelieversOfFact(Sim, RegionA, Killer, 0, EDAFactKind::Killed, 0.f), 0);
+	TestEqual(TEXT("Above every memory's confidence: nobody"), FDANpcSocialSystem::CountBelieversOfFact(Sim, RegionA, Killer, FactId,
+		EDAFactKind::Killed, 1.01f), 0);
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

@@ -4,6 +4,8 @@
 #include "AIController.h"
 #include "AbilitySystemGlobals.h"
 #include "Animation/AnimMontage.h"
+#include "Combat/DACombatFeedback.h"
+#include "Combat/DACombatCues.h"
 #include "Combat/DACombatHit.h"
 #include "Combat/DACombatTuning.h"
 #include "Components/CapsuleComponent.h"
@@ -12,25 +14,33 @@
 #include "DAEncounters.h"
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
+#include "Dungeon/DADungeon.h"
 #include "Economy/DAWalletComponent.h"
 #include "Enemies/DAEnemyDefinition.h"
 #include "Enemies/DAEnemyPresets.h"
 #include "Enemies/DAHerdSubsystem.h"
+#include "Enemies/DASpawnRegionSubsystem.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "HAL/IConsoleManager.h"
 #include "Items/DAInventory.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAWeaponTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Loot/DALootContainer.h"
+#include "Misc/ScopeExit.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "Sound/SoundBase.h"
 #include "Net/UnrealNetwork.h"
 #include "Parties/DAPartySubsystem.h"
+#include "Performance/DAPerformanceSettings.h"
 #include "Sound/SoundBase.h"
 #include "TimerManager.h"
+#include "Weather/DAEnvironmentSenses.h"
 #include "Wildlife/DACreatureBodyComponent.h"
+#include "Wildlife/DAStandingAnimal.h"
 #include "Zones/DAZoneRiskSubsystem.h"
 
 #if !UE_BUILD_SHIPPING
@@ -38,6 +48,35 @@
 #endif
 
 FDAEnemyKilledNative ADAEnemyCharacter::OnEnemyKilledNative;
+
+#if !UE_BUILD_SHIPPING
+static FAutoConsoleCommandWithWorld CmdDAPerfReport(
+	TEXT("da.Perf.Report"),
+	TEXT("Logs how many enemies, wild animals and town animals are awake and asleep. Run it on the server; town animals also sleep on each client."),
+	FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+	{
+		if (const UDASpawnRegionSubsystem* Regions = UDASpawnRegionSubsystem::Get(World))
+		{
+			UE_LOG(LogDAEncounters, Display, TEXT("Enemy regions: %d of %d spawned"), Regions->NumSpawned(), Regions->NumRegions());
+		}
+		int32 Awake = 0;
+		int32 Asleep = 0;
+		for (TActorIterator<ADAEnemyCharacter> It(World); It; ++It)
+		{
+			++(It->IsAsleep() ? Asleep : Awake);
+		}
+		UE_LOG(LogDAEncounters, Display, TEXT("Enemies and animals: %d awake, %d asleep (da.Perf.Enabled %d)"),
+			Awake, Asleep, FDAPerformanceRules::IsEnabled() ? 1 : 0);
+
+		int32 TownAwake = 0;
+		int32 TownAsleep = 0;
+		for (TActorIterator<ADAStandingAnimal> It(World); It; ++It)
+		{
+			++(It->IsAsleep() ? TownAsleep : TownAwake);
+		}
+		UE_LOG(LogDAEncounters, Display, TEXT("Town animals: %d awake, %d asleep"), TownAwake, TownAsleep);
+	}));
+#endif
 
 ADAEnemyCharacter::ADAEnemyCharacter()
 {
@@ -50,6 +89,7 @@ ADAEnemyCharacter::ADAEnemyCharacter()
 	AbilitySystemComponent->SetReplicationMode(EGameplayEffectReplicationMode::Minimal);
 	AttributeSet = CreateDefaultSubobject<UDAAttributeSet>(TEXT("AttributeSet"));
 	CreatureBody = CreateDefaultSubobject<UDACreatureBodyComponent>(TEXT("CreatureBody"));
+	CombatCues = CreateDefaultSubobject<UDACombatCueComponent>(TEXT("CombatCues"));
 
 	AIControllerClass = AAIController::StaticClass();
 	AutoPossessAI = EAutoPossessAI::PlacedInWorldOrSpawned;
@@ -72,6 +112,7 @@ void ADAEnemyCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(ADAEnemyCharacter, Region);
 	DOREPLIFETIME(ADAEnemyCharacter, Telegraph);
 	DOREPLIFETIME(ADAEnemyCharacter, bStaggered);
+	DOREPLIFETIME(ADAEnemyCharacter, bEngaged);
 	DOREPLIFETIME(ADAEnemyCharacter, bButchered);
 	DOREPLIFETIME(ADAEnemyCharacter, LookSeed);
 }
@@ -90,6 +131,14 @@ void ADAEnemyCharacter::BeginPlay()
 	AbilitySystemComponent->InitAbilityActorInfo(this, this);
 	AbilitySystemComponent->RegisterGameplayTagEvent(DAGameplayTags::State_Staggered, EGameplayTagEventType::NewOrRemoved)
 		.AddUObject(this, &ADAEnemyCharacter::OnStaggerTagChanged);
+	if (FDAPerformanceRules::IsEnabled())
+	{
+		// Every machine, before the look: movement smoothing on clients is timed from the update frequency.
+		const FDAEnemyPerformance& Perf = GetDefault<UDAPerformanceSettings>()->Enemies;
+		SetNetUpdateFrequency(Perf.NetUpdateFrequency);
+		SetMinNetUpdateFrequency(FMath::Min(Perf.MinNetUpdateFrequency, Perf.NetUpdateFrequency));
+		SetNetCullDistanceSquared(FMath::Square(Perf.NetCullDistance));
+	}
 	ApplyCreatureLook();
 
 	if (HasAuthority())
@@ -153,12 +202,25 @@ void ADAEnemyCharacter::InitFromDefinition(const UDAEnemyDefinition* Definition,
 	}
 }
 
+void ADAEnemyCharacter::SetDungeon(const ADADungeon* InDungeon)
+{
+	Dungeon = InDungeon;
+}
+
 void ADAEnemyCharacter::ApplyStats()
 {
 	const UDAEnemyDefinition* Definition = GetDefinition();
 	if (!Definition)
 	{
 		return;
+	}
+	if (Definition->bOverrideHitMaterial)
+	{
+		CombatCues->SetBodyMaterial(Definition->HitMaterial);
+	}
+	else if (Definition->IsAnimal())
+	{
+		CombatCues->SetBodyMaterial(EDAImpactMaterial::Flesh); // A bear counts as Mail, but it doesn't clang.
 	}
 	// Init* sets base and current value directly. Max values first, so the starting Health is never clamped to an old max.
 	AttributeSet->InitMaxHealth(Definition->MaxHealth);
@@ -168,11 +230,13 @@ void ADAEnemyCharacter::ApplyStats()
 	AttributeSet->InitMaxPosture(Definition->MaxPosture);
 	AttributeSet->InitPosture(Definition->MaxPosture);
 	AbilitySystemComponent->SetParryStaggerScale(Definition->MaxPosture > 0.f ? Definition->ParryStaggerScale : 0.f);
+	AbilitySystemComponent->SetBodySurface(Definition->BodySurface);
 	AttributeSet->InitDamageReduction(Definition->DamageReduction);
 	AttributeSet->InitCritChance(0.f);
 	AttributeSet->InitCritDamage(0.f);
 	GetCharacterMovement()->MaxWalkSpeed = Definition->ChaseSpeed;
-	// Hide, coat or harness: decides how each weapon's damage type lands (see FDAWeaponRules::ArmourMultiplier).
+	// Hide, coat or harness, and what it is by nature: decide how each damage type lands.
+	AbilitySystemComponent->SetDamageResistances(Definition->GetTotalResistances());
 	if (const FGameplayTag ArmourTag = FDAWeaponRules::ArmourClassTag(Definition->ArmourClass); ArmourTag.IsValid())
 	{
 		AbilitySystemComponent->SetLooseGameplayTagCount(ArmourTag, 1, EGameplayTagReplicationState::TagOnly);
@@ -231,6 +295,24 @@ bool ADAEnemyCharacter::IsLivePlayerPawn(const APawn* Pawn)
 	return ASC && !ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dead) && !ASC->HasMatchingGameplayTag(DAGameplayTags::State_Downed);
 }
 
+bool ADAEnemyCharacter::IsWithinReach(const APawn& Pawn) const
+{
+	if (const ADADungeon* Ground = Dungeon.Get())
+	{
+		return Ground->IsInside(Pawn.GetActorLocation());
+	}
+	// Distances are measured flat, and a party's dungeon hangs in the sky right above its gate.
+	constexpr double MaxHeight = 5000.0;
+	return FMath::Abs(Pawn.GetActorLocation().Z - GetActorLocation().Z) <= MaxHeight;
+}
+
+bool ADAEnemyCharacter::IsWalledOff(const FVector& From, const FVector& To) const
+{
+	const UWorld* World = GetWorld();
+	return World && Dungeon.IsValid()
+		&& World->LineTraceTestByObjectType(From, To, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionQueryParams(SCENE_QUERY_STAT(DAEnemyWall), false, this));
+}
+
 APawn* ADAEnemyCharacter::FindTarget(const FVector& Origin, float MaxDistance) const
 {
 	const UWorld* World = GetWorld();
@@ -238,16 +320,26 @@ APawn* ADAEnemyCharacter::FindTarget(const FVector& Origin, float MaxDistance) c
 	{
 		return nullptr;
 	}
+	const ADADungeon* Ground = Dungeon.Get();
 	APawn* Best = nullptr;
 	double BestDistance = MaxDistance;
 	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
 	{
 		APawn* Pawn = It->IsValid() ? (*It)->GetPawn() : nullptr;
-		if (!IsLivePlayerPawn(Pawn) || !CanTargetPlayer(Pawn))
+		if (!IsLivePlayerPawn(Pawn) || !CanTargetPlayer(Pawn) || !IsWithinReach(*Pawn))
 		{
 			continue;
 		}
-		const double Distance = FVector::Dist2D(Origin, Pawn->GetActorLocation());
+		double Distance = FVector::Dist2D(Origin, Pawn->GetActorLocation());
+		if (Ground && Distance <= BestDistance)
+		{
+			FDADungeonStep Way;
+			if (!Ground->FindWay(Origin, Pawn->GetActorLocation(), Way))
+			{
+				continue;
+			}
+			Distance = Way.Length;
+		}
 		if (Distance <= BestDistance)
 		{
 			BestDistance = Distance;
@@ -265,11 +357,29 @@ void ADAEnemyCharacter::Think()
 		return;
 	}
 
+	if (bAsleep)
+	{
+		if (WantsSleep())
+		{
+			return;
+		}
+		WakeUp();
+	}
+
+	// However this think ends.
+	ON_SCOPE_EXIT { bEngaged = CurrentTarget.IsValid(); };
+
 	OnThink();
 	GetCharacterMovement()->MaxWalkSpeed = Definition->ChaseSpeed * GetSpeedMultiplier();
 
 	// Enemies have no stamina timer, so posture recovers with their thinking.
 	AbilitySystemComponent->StepPostureRegen(ThinkIntervalSeconds);
+
+	if (WantsSleep())
+	{
+		FallAsleep();
+		return;
+	}
 
 	if (bStaggered || IsBusy() || AbilitySystemComponent->HasMatchingGameplayTag(DAGameplayTags::State_Lockout_Attack))
 	{
@@ -286,14 +396,17 @@ void ADAEnemyCharacter::Think()
 	}
 
 	APawn* Target = CurrentTarget.Get();
-	if (!IsLivePlayerPawn(Target) || !CanTargetPlayer(Target))
+	if (!IsLivePlayerPawn(Target) || !CanTargetPlayer(Target) || !IsWithinReach(*Target))
 	{
 		Target = nullptr;
 	}
 	if (!Target && Brain.GetState() != EDAEnemyBrainState::Returning)
 	{
 		APawn* Provoker = ProvokedBy.Get();
-		Target = IsLivePlayerPawn(Provoker) && CanTargetPlayer(Provoker) ? Provoker : FindTarget(Self, Definition->Aggro.AggroRadius);
+		// Fog, rain and snow let players slip by closer. Only noticing: once it has seen someone the usual radius holds.
+		Target = IsLivePlayerPawn(Provoker) && CanTargetPlayer(Provoker) ? Provoker
+			: FindTarget(Self, Definition->Aggro.AggroRadius * UDAEnvironmentSensesSubsystem::GetSenses(this, Self).Notice);
+		Target = IsLivePlayerPawn(Provoker) && CanTargetPlayer(Provoker) && IsWithinReach(*Provoker) ? Provoker : FindTarget(Self, Definition->Aggro.AggroRadius);
 	}
 
 	FDAEnemyBrainInput Input;
@@ -306,10 +419,13 @@ void ADAEnemyCharacter::Think()
 		Input.bHasTarget = true;
 		Input.Target = Target->GetActorLocation();
 
-		TArray<int32> Allowed;
-		GetAllowedAttackIndices(Allowed);
-		Input.StartableAttack = FDAEnemyAttackSelector::Pick(Definition->Attacks, Allowed, AttackReadyAt, Now,
-			FVector::Dist2D(Self, Input.Target), LastAttackIndex, static_cast<uint32>(Random.Next()));
+		if (!IsWalledOff(Self, Input.Target))
+		{
+			TArray<int32> Allowed;
+			GetAllowedAttackIndices(Allowed);
+			Input.StartableAttack = FDAEnemyAttackSelector::Pick(Definition->Attacks, Allowed, AttackReadyAt, Now,
+				FVector::Dist2D(Self, Input.Target), LastAttackIndex, static_cast<uint32>(Random.Next()));
+		}
 	}
 
 	const FDAEnemyBrainDecision Decision = Brain.Think(Definition->Aggro, Input);
@@ -349,6 +465,72 @@ void ADAEnemyCharacter::Think()
 	}
 }
 
+bool ADAEnemyCharacter::WantsSleep() const
+{
+	const FDAEnemyPerformance& Rules = GetDefault<UDAPerformanceSettings>()->Enemies;
+	if (!Rules.bSleepWhenFar || !FDAPerformanceRules::IsEnabled() || !CanSleep())
+	{
+		return false;
+	}
+	// Finish what it is doing first: a chase, the walk home, an attack, a stagger, a fall.
+	if (!bAsleep && (CurrentTarget.IsValid() || Brain.GetState() != EDAEnemyBrainState::Idle || ActiveAttackIndex != INDEX_NONE
+		|| bStaggered || IsBusy() || !GetCharacterMovement()->IsMovingOnGround()
+		|| GetServerNow() - LastHurtTime < Rules.AwakeAfterHurtSeconds))
+	{
+		return false;
+	}
+	double NearestSq = TNumericLimits<double>::Max();
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		if (const APawn* Pawn = It->IsValid() ? (*It)->GetPawn() : nullptr)
+		{
+			NearestSq = FMath::Min(NearestSq, FVector::DistSquared(Pawn->GetActorLocation(), GetActorLocation()));
+		}
+	}
+	return FDAPerformanceRules::FarEnoughToSleep(Rules, bAsleep, NearestSq);
+}
+
+void ADAEnemyCharacter::FallAsleep()
+{
+	bAsleep = true;
+	AsleepSince = GetServerNow();
+	StopMoving();
+	GetCharacterMovement()->StopMovementImmediately();
+	SetBodyTicking(false);
+	SetNetDormancy(DORM_DormantAll);
+	const float Check = FMath::Max(0.1f, GetDefault<UDAPerformanceSettings>()->Enemies.SleepCheckSeconds);
+	// Spread out, so a whole map of sleepers does not check on the same frame.
+	GetWorldTimerManager().SetTimer(ThinkTimer, this, &ADAEnemyCharacter::Think, Check, true, FMath::FRandRange(0.5f, 1.f) * Check);
+}
+
+void ADAEnemyCharacter::WakeUp()
+{
+	if (!bAsleep)
+	{
+		return;
+	}
+	bAsleep = false;
+	SetNetDormancy(DORM_Awake);
+	SetBodyTicking(true);
+	AbilitySystemComponent->StepPostureRegen(static_cast<float>(GetServerNow() - AsleepSince));
+	GetWorldTimerManager().SetTimer(ThinkTimer, this, &ADAEnemyCharacter::Think, ThinkIntervalSeconds, true);
+}
+
+void ADAEnemyCharacter::SetBodyTicking(bool bTick)
+{
+	SetActorTickEnabled(bTick);
+	GetCharacterMovement()->SetComponentTickEnabled(bTick);
+	GetMesh()->SetComponentTickEnabled(bTick);
+	if (AAIController* AI = Cast<AAIController>(GetController()))
+	{
+		AI->SetActorTickEnabled(bTick);
+		if (UPathFollowingComponent* Paths = AI->GetPathFollowingComponent())
+		{
+			Paths->SetComponentTickEnabled(bTick);
+		}
+	}
+}
+
 void ADAEnemyCharacter::MoveTowards(const FVector& Destination, float AcceptRadius)
 {
 	if (AAIController* AI = Cast<AAIController>(GetController()))
@@ -356,15 +538,47 @@ void ADAEnemyCharacter::MoveTowards(const FVector& Destination, float AcceptRadi
 		const EPathFollowingRequestResult::Type Result = AI->MoveToLocation(Destination, AcceptRadius, true, true, true, false);
 		if (Result != EPathFollowingRequestResult::Failed)
 		{
+			DirectMoveUntil = -1.0;
 			return;
 		}
 	}
-	// No navigation (no nav mesh in this level yet, or off it): walk straight at the point.
-	AddMovementInput((Destination - GetActorLocation()).GetSafeNormal2D());
+	// No navigation (no nav mesh in this level yet, or off it): walk straight at the point, or in a dungeon at the next doorway.
+	DirectMoveGoal = Destination;
+	DirectMoveAcceptRadius = AcceptRadius;
+	if (const ADADungeon* Ground = Dungeon.Get())
+	{
+		const FVector Self = GetActorLocation();
+		// Narrower than the body, and off the floor.
+		const FCollisionShape Body = FCollisionShape::MakeCapsule(30.f, 60.f);
+		const bool bInTheWay = GetWorld()->SweepTestByObjectType(Self, Destination, FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), Body,
+			FCollisionQueryParams(SCENE_QUERY_STAT(DAEnemyWay), false, this));
+		FDADungeonStep Way;
+		if (bInTheWay && Ground->FindWay(Self, Destination, Way) && !Way.Next.Equals(Destination, 1.0))
+		{
+			DirectMoveGoal = Way.Next;
+			DirectMoveAcceptRadius = 0.f;
+		}
+	}
+	// A little longer than until the next think, so the walk does not stutter.
+	DirectMoveUntil = GetServerNow() + ThinkIntervalSeconds * 1.5;
+}
+
+void ADAEnemyCharacter::StepDirectMove()
+{
+	if (GetServerNow() >= DirectMoveUntil)
+	{
+		return;
+	}
+	const FVector Ahead = DirectMoveGoal - GetActorLocation();
+	if (Ahead.SizeSquared2D() > FMath::Square(FMath::Max(10.f, DirectMoveAcceptRadius)))
+	{
+		AddMovementInput(Ahead.GetSafeNormal2D());
+	}
 }
 
 void ADAEnemyCharacter::StopMoving()
 {
+	DirectMoveUntil = -1.0;
 	if (AAIController* AI = Cast<AAIController>(GetController()))
 	{
 		AI->StopMovement();
@@ -457,7 +671,7 @@ void ADAEnemyCharacter::ResolveAttackHit()
 	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
 	{
 		APawn* Pawn = It->IsValid() ? (*It)->GetPawn() : nullptr;
-		if (!IsLivePlayerPawn(Pawn) || !CanTargetPlayer(Pawn))
+		if (!IsLivePlayerPawn(Pawn) || !CanTargetPlayer(Pawn) || !IsWithinReach(*Pawn) || IsWalledOff(TelegraphOrigin, Pawn->GetActorLocation()))
 		{
 			continue;
 		}
@@ -483,13 +697,27 @@ void ADAEnemyCharacter::ResolveAttackHit()
 		// The same path as a player's swing: dodge, parry and block all answer it. A parry can stagger this enemy.
 		FDACombatHit Blow;
 		Blow.Damage = Damage;
+		if (FDADamageTypeSettings::Get().bEnemyAttacksHaveTypes)
+		{
+			Blow.DamageType = Attack.DamageType;
+			Blow.MinorDamageType = Attack.MinorDamageType;
+			Blow.MinorDamageShare = Attack.MinorDamageShare;
+		}
 		Blow.bHeavy = Attack.bHeavy;
 		Blow.Origin = TelegraphOrigin;
 		Blow.SourceObject = this;
+		Blow.AttackerName = Definition->DisplayName;
+		Blow.AttackName = FText::FromString(FName::NameToDisplayString(Attack.Name.ToString(), false));
 		if (FDACombatHits::Landed(FDACombatHits::ServerApply(*AbilitySystemComponent, *TargetASC, Blow)))
 		{
 			++NumHit;
 		}
+	}
+	if (Attack.bHeavy && FDACombatFeedbackSettings::Get().bEnemyHeavyHitsGround)
+	{
+		const FVector Centre = Attack.Shape.Kind == EDAAttackShapeKind::Circle ? TelegraphOrigin
+			: TelegraphOrigin + TelegraphForward.GetSafeNormal2D() * (Attack.Shape.Reach * 0.5f);
+		FDACombatFeedback::ServerSendGroundBelow(this, Centre, TOptional<EDAWeaponKind>(), /*bHeavy*/ true, /*bMelee*/ true);
 	}
 	UE_LOG(LogDAEncounters, Verbose, TEXT("%s: %s landed, %d player(s) in the shape"), *GetName(), *Attack.Name.ToString(), NumHit);
 }
@@ -518,6 +746,7 @@ void ADAEnemyCharacter::HandlePostureBroken(AActor* PostureInstigator)
 	{
 		return;
 	}
+	WakeUp();
 	CutAttackShort();
 	SetStaggered(true);
 	GetWorldTimerManager().SetTimer(StaggerTimer, this, &ADAEnemyCharacter::EndStagger,
@@ -554,6 +783,7 @@ void ADAEnemyCharacter::HandleDamageTaken(AActor* Victim, AActor* InstigatorActo
 	{
 		return;
 	}
+	WakeUp();
 	LastHurtTime = GetServerNow();
 	if (ADAPlayerState* Player = UDAZoneRiskSubsystem::ResolvePlayerState(InstigatorActor))
 	{
@@ -572,6 +802,7 @@ void ADAEnemyCharacter::HandleOutOfHealth(AActor* DamageInstigator, float Damage
 	{
 		return;
 	}
+	WakeUp(); // Clients need to be sent the death.
 	bDead = true;
 	DeathTime = GetServerNow();
 	Brain.NotifyDied();
@@ -651,7 +882,7 @@ void ADAEnemyCharacter::PayOutLoot(const TArray<TWeakObjectPtr<ADAPlayerState>>&
 	}
 	// Seeded like a player death drop: unpredictable to players, but logged so a disputed kill can be replayed.
 	const uint64 Seed = (SpawnSeed * 0x9E3779B97F4A7C15ull) ^ (static_cast<uint64>(GFrameCounter) << 17) ^ GetTypeHash(DefinitionId);
-	const FDALootRollResult Roll = FDALootRoll::Roll(Definition->Loot, Seed);
+	const FDALootRollResult Roll = FDALootRoll::Roll(LootOverride.IsSet() ? LootOverride.GetValue() : Definition->Loot, Seed);
 	UE_LOG(LogDAEncounters, Log, TEXT("%s loot: %d stack(s), %lld coin (seed %llu)"), *GetName(), Roll.Items.Num(), Roll.Coins, Seed);
 
 	// Coin goes straight to everyone who helped, split so nothing is lost or created.
@@ -809,6 +1040,10 @@ void ADAEnemyCharacter::OnStaggerTagChanged(const FGameplayTag Tag, int32 NewCou
 void ADAEnemyCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	if (HasAuthority() && !bDead)
+	{
+		StepDirectMove();
+	}
 
 #if !UE_BUILD_SHIPPING
 	if (!bDrawDebugTelegraph || GetNetMode() == NM_DedicatedServer || !Telegraph.IsActive() || TelegraphReceivedTime < 0.0 || !GetWorld())
@@ -869,6 +1104,7 @@ void ADAEnemyCharacter::ReceiveHerdAlarm(const FVector& Threat, double Now)
 	{
 		HerdAlarmTime = Now;
 		HerdThreat = Threat;
+		WakeUp();
 	}
 }
 

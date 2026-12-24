@@ -6,7 +6,7 @@ param(
     [ValidateSet("Editor", "Packaged")]
     [string]$Mode = "Editor",
     [string]$EngineDir = "D:\Game Engines\UE_5.9",
-    [string]$Map = "Lvl_ThirdPerson",
+    [string]$Map = "Lvl_SunderedReach",
     [int]$Port = 17777,
     [int]$TimeoutSeconds = 600,
     [int]$HoldSeconds = 15

@@ -8,10 +8,12 @@ Each site also gets one DASettlement actor (label "SR_Settlement_<id>", region "
 server the first time the world runs; who lives there is the PEOPLE table below. Re-running keeps the region names, so a
 saved world keeps its people.
 """
-import array, json, math, os, random
+import array, json, math, os, random, sys
 import unreal
 
 ROOT = "D:/Work Station/Projects/UE/DA"
+sys.path.insert(0, ROOT + "/scripts/editor")
+import world_level
 MAP = "/Game/DarkAge/Maps/Lvl_SunderedReach"
 SITES = ROOT + "/Data/World/sundered_reach_sites.json"
 LAND = json.load(open(ROOT + "/Data/World/sundered_reach_land.json"))["land"]   # made by survey_land.py
@@ -57,6 +59,8 @@ def put_settlement(s):
         roles.append(r)
     actor.set_editor_property("roles", roles)
     put_land(actor, LAND.get(s["id"]))
+    for name, value in kept_switches.get("Region_" + s["id"], {}).items():
+        actor.set_editor_property(name, value)
     return actor
 
 
@@ -85,11 +89,16 @@ def ground(x, y):
     return (h(i0, j0) * (1 - a) * (1 - b) + h(i0 + 1, j0) * a * (1 - b) + h(i0, j0 + 1) * (1 - a) * b + h(i0 + 1, j0 + 1) * a * b)
 
 
-els = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-els.load_level(MAP)
+if not world_level.open_level(MAP):
+    raise RuntimeError("could not open " + MAP)
+kept_switches = {}   # building switches set by hand on a settlement, kept when it is placed again
 for a in eas.get_all_level_actors():
     if a.get_actor_label().startswith("SR_"):
+        if isinstance(a, unreal.DASettlement):
+            kept_switches[str(a.get_editor_property("region"))] = {
+                "npcs_build": a.get_editor_property("npcs_build"), "max_builds": a.get_editor_property("max_builds"),
+                "build_templates": [str(n) for n in a.get_editor_property("build_templates")]}
         eas.destroy_actor(a)
 
 
@@ -153,6 +162,6 @@ for s in plan["sites"]:
 # Roads are painted into the ground material by dress_world.py.
 
 unreal.log_warning("SR placed %d actors" % count)
-unreal.log_warning("SR save=%s" % els.save_current_level())
+unreal.log_warning("SR save=%s" % world_level.save())
 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
 unreal.SystemLibrary.quit_editor()

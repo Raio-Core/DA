@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Items/DAItemProvenance.h"
 #include "DAMarketTypes.generated.h"
 
 /** Which side of the book an order is on. */
@@ -151,6 +152,14 @@ struct DAGAMEPLAY_API FDAMarketOrder
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, SaveGame, Category = "Market")
 	int64 Sequence = 0;
 
+	/**
+	 * Marks of the crafted copies among the items a sell order holds, at most Remaining of them. The book prices every
+	 * unit alike, so this only makes sure a marked item comes out as the same item: plain units are sold first, then
+	 * these in order. Saved beside the orders (FDASaveCodec), not in the ledger.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, SaveGame, Category = "Market")
+	TArray<FDAItemProvenance> Marks;
+
 	/** Coin a buy order is holding right now. Zero for sell orders. */
 	int64 GetEscrowedCoins() const { return Side == EDAMarketSide::Buy ? UnitPrice * Remaining : 0; }
 };
@@ -201,13 +210,21 @@ struct DAGAMEPLAY_API FDAMarketClaimItem
 	GENERATED_BODY()
 
 	FDAMarketClaimItem() = default;
-	FDAMarketClaimItem(FName InItemId, int64 InCount) : ItemId(InItemId), Count(InCount) {}
+	FDAMarketClaimItem(FName InItemId, int64 InCount, int32 InWear = 0) : ItemId(InItemId), Count(InCount), Wear(InWear) {}
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, SaveGame, Category = "Market")
 	FName ItemId;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, SaveGame, Category = "Market")
 	int64 Count = 0;
+
+	/** Durability each has lost, 0 = as new. Always 0 in the regional markets, which take no worn goods and do not save this. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, SaveGame, Category = "Market")
+	int32 Wear = 0;
+
+	/** Marks of the crafted copies among Count. The rest are plain. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, SaveGame, Category = "Market")
+	TArray<FDAItemProvenance> Marks;
 };
 
 /**
@@ -227,9 +244,14 @@ struct DAGAMEPLAY_API FDAMarketClaims
 	TArray<FDAMarketClaimItem> Items;
 
 	bool IsEmpty() const { return Coins <= 0 && Items.IsEmpty(); }
+	/** Worn or not. */
 	int64 CountItem(FName ItemId) const;
 	void AddCoins(int64 Amount);
-	void AddItem(FName ItemId, int64 Count);
+	/** Only equally worn items share an entry. */
+	void AddItem(FName ItemId, int64 Count, int32 Wear = 0);
+
+	/** Marks belong to that many of the Count items. */
+	void AddItem(FName ItemId, int64 Count, TConstArrayView<FDAItemProvenance> Marks);
 };
 
 /** Region rules, set in data per region. All coin amounts are in the smallest coin. */

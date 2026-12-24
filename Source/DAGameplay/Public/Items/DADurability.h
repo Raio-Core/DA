@@ -19,7 +19,7 @@ enum class EDADurabilityCondition : uint8
 };
 
 /**
- * Pure durability & repair rules for worn gear (testable without a world).
+ * Pure durability rules for worn gear (testable without a world). What a repair costs is in FDARepairRules.
  */
 struct DAGAMEPLAY_API FDADurabilityRules
 {
@@ -28,5 +28,7 @@ public:
 	static float GetEffectivenessMultiplier(int32 Current, int32 Max);
 	static int32 ApplyWear(int32 Current, int32 Max, int32 Amount);
 	static int32 ApplyRepair(int32 Current, int32 Max, int32 Amount);
-	static int32 ComputeRepairCost(int32 Current, int32 Max, int32 CostPerPoint = 2);
+
+	/** Durability left on an item that has lost Wear. Items store what they lost, so a later change to Max just applies. */
+	static int32 Remaining(int32 Wear, int32 Max) { return FMath::Clamp(Max - FMath::Max(0, Wear), 0, FMath::Max(0, Max)); }
 };

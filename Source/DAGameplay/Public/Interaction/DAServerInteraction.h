@@ -31,6 +31,10 @@ enum class EDAInteractResult : uint8
 	MissingRequirement,
 	/** Requests are coming too fast. */
 	TooFrequent,
+	/** The player's skill is too low for this. */
+	NotSkilled,
+	/** The target said no and has told the player why itself. */
+	Refused,
 };
 
 UINTERFACE(MinimalAPI, meta = (CannotImplementInterfaceInBlueprint))
@@ -56,6 +60,12 @@ public:
 
 	/** How close, in cm, the server requires the pawn to be. Keep it a little above the client's prompt range. */
 	virtual float GetServerInteractRange() const { return 350.f; }
+
+	/**
+	 * Server: Player (checked the same way) tries to steal from this actor instead of using it: a villager's purse.
+	 * Most actors have nothing to steal. The actor decides everything, including whether it is a crime.
+	 */
+	virtual EDAInteractResult ServerSteal(ADAPlayerState& Player, APawn& Pawn) { return EDAInteractResult::InvalidTarget; }
 };
 
 /** Fired on the server after an actor answered an interaction. One hook for every world: filter by the player's world. */
@@ -87,12 +97,22 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Interaction")
 	void RequestInteract(AActor* Target);
 
+	/**
+	 * Ask the server to steal from Target (pick a villager's pocket) instead of using it. Same checks as RequestInteract;
+	 * the answer arrives through OnInteractResult. Bind it to its own input; no screen calls it yet.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Interaction")
+	void RequestSteal(AActor* Target);
+
 	/** Ask the server to hold out a dowsing rod where the player stands. The answer comes as a notice. */
 	UFUNCTION(BlueprintCallable, Category = "Interaction")
 	void RequestDowse();
 
 	/** Server: the same checks and call as a client request. For bots and tests. */
 	EDAInteractResult ServerTryInteract(AActor* Target);
+
+	/** Server: the same checks as ServerTryInteract, then the target's ServerSteal. */
+	EDAInteractResult ServerTrySteal(AActor* Target);
 
 	UPROPERTY(BlueprintAssignable, Category = "Interaction")
 	FDAOnInteractResult OnInteractResult;
@@ -114,6 +134,12 @@ private:
 
 	UFUNCTION(Server, Reliable)
 	void Server_Dowse();
+
+	UFUNCTION(Server, Reliable)
+	void Server_Steal(AActor* Target);
+
+	/** Rate limit, liveness and range from the server's pawn, then the target's ServerInteract or ServerSteal. */
+	EDAInteractResult ServerTryUse(AActor* Target, bool bSteal);
 
 	/** Rate limit, rod and liveness, then FDADowsingLogic over everything in reach. */
 	void ServerTryDowse();

@@ -8,6 +8,8 @@
 #include "Season/DASeasonRules.h"
 #include "Zones/DAZoneRiskTypes.h"
 #include "Infamy/DAPowerRating.h"
+#include "Infamy/DAJusticeTypes.h"
+#include "Infamy/DAJusticeOptions.h"
 #include "DAInfamyTypes.generated.h"
 
 class APlayerState;
@@ -74,6 +76,89 @@ struct DAGAMEPLAY_API FDAInfamyZoneRules
 	/** Infamy for any player kill here, weaker victim or not. Use it to make killing illegal (the heartland). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Infamy", meta = (ClampMin = "0.0", UIMin = "0.0"))
 	float FlatInfamyPerKill = 0.f;
+};
+
+/** How a faction lets an outlaw settle their infamy, besides waiting it out or being hunted. */
+UENUM(BlueprintType)
+enum class EDARedemptionPath : uint8
+{
+	/** No way but time and bounties. */
+	None UMETA(DisplayName = "None"),
+	/** Pay a fine to the crown; the coins leave the economy (the Hearthcrown). */
+	Fine UMETA(DisplayName = "Crown fine"),
+	/** Pay blood-price to your victims, split between them (the Barrow Clans). */
+	BloodPrice UMETA(DisplayName = "Blood-price"),
+	/** Work it off with labour for the order (the Order of the Ashen Bell). */
+	Penance UMETA(DisplayName = "Penance labour"),
+};
+
+/**
+ * A sentence an outlaw can serve instead of paying. Only the time spent online counts, whatever the kind. Asking to be
+ * locked up (Jail or Prison) gets whichever the crimes call for: jail for lesser crimes, prison for serious ones
+ * (FDAJusticeRules).
+ */
+UENUM(BlueprintType)
+enum class EDASentenceKind : uint8
+{
+	/** Locked up for lesser crimes: stay inside a town of that faction's land; time away from it doesn't count. Short. */
+	Jail UMETA(DisplayName = "Jail"),
+	/** Go anywhere, but with less stamina and slower stamina recovery. Longer. Not offered for prison crimes by default. */
+	Hindered UMETA(DisplayName = "Hindered"),
+	/**
+	 * Locked up for serious crimes: longer, with far more to do inside, and the way into the underworld. Served in the
+	 * same place as jail until prison sites exist (inside a town of that land).
+	 */
+	Prison UMETA(DisplayName = "Prison"),
+};
+
+/** The answer to a request to settle infamy. */
+UENUM(BlueprintType)
+enum class EDARedemptionResult : uint8
+{
+	Success,
+	/** Settling happens in a town; this player isn't standing in one. */
+	NotInTown,
+	/** This town's faction takes no payment (no path, or penance only). */
+	WrongPath,
+	/** No infamy earned in this faction's land to settle. */
+	NothingToSettle,
+	/** Already serving a sentence; finish it first. */
+	AlreadySentenced,
+	/** Not enough coins for even one point of infamy, or the coins couldn't be taken. */
+	NotEnoughCoins,
+	NoAuthority,
+	/** These crimes call for prison: a hindered sentence isn't offered for them. */
+	TooSeriousForHindered,
+};
+
+/**
+ * Where a kill happened, as the law sees it: whose land, and how close to people. Filled on the server by whoever
+ * installs UDAInfamySubsystem's law location query (the settlements do). The defaults mean "no one's land, not a town",
+ * which is also what a server without settlements gets.
+ */
+USTRUCT(BlueprintType)
+struct DAGAMEPLAY_API FDALawContext
+{
+	GENERATED_BODY()
+
+	/** Region whose people would hear of it (the nearest settlement's region). None out in lawless country. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Law")
+	FName Region;
+
+	/**
+	 * Faction ID holding that land, as settlements spell it (Faction_EmberCrown = the Hearthcrown, Faction_Wyrdkin =
+	 * the Barrow Clans, Faction_GreyCloister = the Order of the Ashen Bell). None when no one holds it.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Law")
+	FName Jurisdiction;
+
+	/** Inside a settlement: someone always sees, so the crime is known at once, and it costs more. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Law")
+	bool bInTown = false;
+
+	/** Inside a settlement on its market day: costs the most. Only counts together with bInTown. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Law")
+	bool bMarketDay = false;
 };
 
 /**
@@ -232,6 +317,125 @@ struct DAGAMEPLAY_API FDAInfamyRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Power")
 	FDAPowerRatingRules PowerRating;
 
+	// ---- Law: witnesses and towns ----
+
+	/**
+	 * Outside towns, a kill nobody saw gives no infamy until word of it reaches the law: a witness tells enough people,
+	 * the victim reports it in a town of that region, or someone else finds the remains. Only applies while a witness
+	 * source is installed (the NPC simulation); without one every kill counts as seen, as before.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law")
+	bool bRequireWitnesses = true;
+
+	/**
+	 * NPCs of the region who must believe the killing before the law acts on it. Witnesses count. 1 = one witness is
+	 * enough at once; 2 = a lone witness has to tell someone first (the next gossip round).
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "1", UIMin = "1"))
+	int32 BelieversToReport = 2;
+
+	/** Weakest NPC memory of the killing that still counts as believing it, 0..1. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
+	float MinRumourConfidence = 0.25f;
+
+	/** Seconds an unreported crime stays reportable. After that the trail is cold and it never counts. 0 = forever. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
+	float UnreportedCrimeExpirySeconds = 7200.f;
+
+	/** Share of the crime's infamy given when the victim (or their party or guild) reports it in town: their word alone. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
+	float VictimReportShare = 0.5f;
+
+	/** Share of the crime's infamy given when someone else finds the remains (the body is the evidence). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
+	float DiscoveryReportShare = 0.75f;
+
+	/** Most unreported crimes kept server-wide; the oldest go first past this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "1", UIMin = "1"))
+	int32 MaxPendingCrimes = 10000;
+
+	/** Extra infamy for any player kill inside a town, weaker victim or not (before the town multipliers). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float TownFlatInfamyPerKill = 15.f;
+
+	/** Scales all infamy from a kill inside a town. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float TownInfamyMultiplier = 1.5f;
+
+	/** Scales all infamy from a kill inside a town on its market day (instead of TownInfamyMultiplier). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Law", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float MarketDayInfamyMultiplier = 2.f;
+
+	// ---- Redemption: settling up with the local faction ----
+
+	/**
+	 * How each faction (by settlement faction ID) lets an outlaw settle up in its towns. Built-in: the Hearthcrown
+	 * (Faction_EmberCrown) fines, the Barrow Clans (Faction_Wyrdkin) take blood-price, the Order of the Ashen Bell
+	 * (Faction_GreyCloister) sets penance labour. Factions not listed use DefaultRedemption.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption")
+	TMap<FName, EDARedemptionPath> FactionRedemption;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption")
+	EDARedemptionPath DefaultRedemption = EDARedemptionPath::Fine;
+
+	/** Coins per point of infamy cleared by a crown fine. The coins are destroyed (a sink). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float FineCoinsPerInfamy = 2.f;
+
+	/** Coins per point of infamy cleared by blood-price, split between the outlaw's recent victims. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float BloodPriceCoinsPerInfamy = 3.f;
+
+	/** Infamy one unit of penance labour clears. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption", meta = (ClampMin = "0.0", UIMin = "0.0"))
+	float PenanceInfamyPerUnit = 10.f;
+
+	/** Seconds online in jail (inside a town of that land) per point of infamy: 100 infamy = 10 minutes. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption|Sentence", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
+	float JailSecondsPerInfamy = 6.f;
+
+	/** Seconds online with hindered stats per point of infamy: 100 infamy = 50 minutes. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption|Sentence", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
+	float HinderedSecondsPerInfamy = 30.f;
+
+	/** Longest sentence of either kind, so a huge record doesn't mean days. 0 = no cap. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption|Sentence", meta = (ClampMin = "0.0", UIMin = "0.0", Units = "s"))
+	float MaxSentenceSeconds = 4.f * 3600.f;
+
+	/** While hindered, max stamina is multiplied by this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption|Sentence", meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
+	float HinderedMaxStaminaScale = 0.75f;
+
+	/** While hindered, stamina recovery is multiplied by this. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption|Sentence", meta = (ClampMin = "0.0", ClampMax = "1.0", UIMin = "0.0", UIMax = "1.0"))
+	float HinderedStaminaRegenScale = 0.5f;
+
+	/** Factions that shut their gates on outlaws at LockoutTier or worse (built-in: the Hearthcrown). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption")
+	TArray<FName> LockoutFactions;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Redemption")
+	EDAInfamyTier LockoutTier = EDAInfamyTier::Notorious;
+
+	// ---- Justice: kinds of crime, jail and prison ----
+
+	/** How crimes are classed (theft, assault, murder), when a locked-up sentence is prison, and what prisoners can do. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Justice")
+	FDAJusticeRules Justice;
+
+	/** Where jails and prisons are (placed sites), and where to hold someone when none fits. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Justice|Options")
+	FDAPrisonSiteRules PrisonSites;
+
+	/** What keepers do with prisoners' gear: policies, and which land uses which. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Justice|Options")
+	FDAGearRules Gear;
+
+	/** When the law arrests instead of killing, bounty terms, surrender and resisting arrest, per land. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Justice|Options")
+	FDAArrestRules Arrest;
+
 	// ---- Helpers ----
 
 	const FDAInfamyZoneRules& GetZoneRules(EDAZoneRiskTier Tier) const;
@@ -374,5 +578,35 @@ struct DAGAMEPLAY_API FDAInfamyRecord
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Infamy")
 	TArray<FDAPlayerKey> RecentVictims;
 
+	/**
+	 * How much of Infamy was earned in each faction's land (by settlement faction ID; None = no one's land, and
+	 * everything from saves made before lands were kept). A faction settles only its own share. Shrinks in proportion
+	 * whenever Infamy goes down for any other reason (decay, a claimed bounty), so the shares never add up to more.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Infamy")
+	TMap<FName, float> InfamyByLand;
+
+	/**
+	 * The most serious kind of crime behind each land's share in InfamyByLand. Decides jail or prison and what the
+	 * sentence is for. A land missing here (saves from before kinds were kept) counts as Unknown. Pruned with the lands.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Infamy")
+	TMap<FName, EDACrimeKind> WorstCrimeByLand;
+
 	void NoteVictim(const FDAPlayerKey& Victim);
+
+	/** The worst crime behind the infamy still owed in Land; Unknown when none is owed or it wasn't kept. */
+	EDACrimeKind GetWorstCrimeInLand(FName Land) const;
+
+	/** A crime of Kind added infamy in Land: keep it if it is the worst there so far. */
+	void NoteCrimeInLand(FName Land, EDACrimeKind Kind, const FDAJusticeRules& Justice);
+
+	/** Forget crime kinds for lands that no longer have a share. */
+	void PruneCrimeKinds();
+
+	/** Infamy earned in Land that is still on the record (never more than Infamy). */
+	float GetInfamyInLand(FName Land) const;
+
+	/** Infamy went from OldInfamy to Infamy for a reason that isn't tied to one land: scale every share to match. */
+	void ScaleLandsFrom(float OldInfamy);
 };

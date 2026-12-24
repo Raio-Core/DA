@@ -8,6 +8,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Misc/PackageName.h"
 #include "Wildlife/DAAmbientBird.h"
+#include "Wildlife/DACrowAttraction.h"
 #include "Wildlife/DACreatureLooks.h"
 #include "Wildlife/DAWildlifeSettings.h"
 
@@ -171,14 +172,54 @@ void UDAAmbientWildlifeSubsystem::Tick(float DeltaTime)
 	}
 
 	// One new flock per check at most, so they arrive over time rather than all at once.
-	if (NumBirds() + Rules.FlockSizeMin <= Rules.MaxBirds && FDACreatureLooks::Get().Birds.Num() > 0)
+	const int32 BirdCap = GetEffectiveMaxBirds(PlayerLocation);
+	if (NumBirds() + Rules.FlockSizeMin <= BirdCap && FDACreatureLooks::Get().Birds.Num() > 0)
 	{
-		const float Distance = FMath::Lerp(Rules.SpawnDistanceMin, FMath::Max(Rules.SpawnDistanceMin, Rules.SpawnDistanceMax), Unit(Roll));
-		SpawnFlock(PlayerLocation + Direction(Roll) * Distance);
+		if (bHasCrowAttractors)
+		{
+			// Distressed settlements nearby draw flocks to themselves (crows over a dying parish, not round the camera).
+			FVector FlockCentre;
+			const float RollDraw = Unit(Roll);
+			const float RollPick = Unit(Roll);
+			const float RollAngle = Unit(Roll);
+			const float RollDistance = Unit(Roll);
+			FDACrowAttraction::PickFlockCentre(CrowAttractors, PlayerLocation, CrowRules, Rules.SpawnDistanceMin, Rules.SpawnDistanceMax,
+				Rules.DespawnDistance * 0.8f, RollDraw, RollPick, RollAngle, RollDistance, FlockCentre);
+			SpawnFlock(FlockCentre, BirdCap);
+		}
+		else
+		{
+			const float Distance = FMath::Lerp(Rules.SpawnDistanceMin, FMath::Max(Rules.SpawnDistanceMin, Rules.SpawnDistanceMax), Unit(Roll));
+			SpawnFlock(PlayerLocation + Direction(Roll) * Distance, BirdCap);
+		}
 	}
 }
 
-void UDAAmbientWildlifeSubsystem::SpawnFlock(const FVector& Around)
+void UDAAmbientWildlifeSubsystem::SetCrowAttractors(const TArray<FDACrowAttractor>& InAttractors, const FDACrowRules& InRules)
+{
+	CrowAttractors = InAttractors;
+	CrowRules = InRules;
+	bHasCrowAttractors = true;
+}
+
+void UDAAmbientWildlifeSubsystem::ClearCrowAttractors()
+{
+	CrowAttractors.Reset();
+	bHasCrowAttractors = false;
+}
+
+int32 UDAAmbientWildlifeSubsystem::GetEffectiveMaxBirds(const FVector& PlayerLocation) const
+{
+	const int32 MaxBirds = GetDefault<UDAWildlifeSettings>()->Birds.MaxBirds;
+	if (!bHasCrowAttractors)
+	{
+		return MaxBirds;
+	}
+	const float Density = FDACrowAttraction::DensityAt(CrowAttractors, PlayerLocation, CrowRules);
+	return FMath::Max(0, FMath::RoundToInt(static_cast<float>(MaxBirds) * Density));
+}
+
+void UDAAmbientWildlifeSubsystem::SpawnFlock(const FVector& Around, int32 BirdCap)
 {
 	using namespace DAAmbientWildlifePrivate;
 	const FDAAmbientBirdRules& Rules = GetDefault<UDAWildlifeSettings>()->Birds;
@@ -192,7 +233,7 @@ void UDAAmbientWildlifeSubsystem::SpawnFlock(const FVector& Around)
 	{
 		return;
 	}
-	const int32 Room = Rules.MaxBirds - NumBirds();
+	const int32 Room = BirdCap - NumBirds();
 	const int32 Size = FMath::Min(Room, FMath::RandRange(Rules.FlockSizeMin, FMath::Max(Rules.FlockSizeMin, Rules.FlockSizeMax)));
 	// They fly in from one side and settle, rather than popping into being.
 	const FVector Arrival = Direction(Roll);

@@ -36,6 +36,8 @@ enum class EDATerritoryResult : uint8
 	NotInTerritory,
 	RateLimited,
 	ServerError,
+	/** The guild has no Keep here that is big enough to claim with. */
+	NoKeep,
 };
 
 /** Where a siege is in its life. */
@@ -50,6 +52,16 @@ enum class EDASiegePhase : uint8
 	DefendersWon,
 	/** Called off before it ended (a guild or the territory went away). */
 	Cancelled,
+};
+
+/** How often a territory's siege window comes round. */
+UENUM(BlueprintType)
+enum class EDASiegeWindowCycle : uint8
+{
+	/** Every day at the owner's hour. Only the hour of the day of a window's hour of the week counts. */
+	Daily,
+	/** Once a week. */
+	Weekly,
 };
 
 UENUM(BlueprintType)
@@ -113,10 +125,13 @@ struct DAGAMEPLAY_API FDATerritoryRules
 
 	// ---- Windows ----
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Windows", meta = (ClampMin = "600", UIMin = "600", Units = "s"))
-	int64 WindowDurationSeconds = 2 * 3600;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Windows")
+	EDASiegeWindowCycle WindowCycle = EDASiegeWindowCycle::Daily;
 
-	/** How often an owner may move their weekly window. A move never changes a siege already scheduled. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Windows", meta = (ClampMin = "600", UIMin = "600", Units = "s"))
+	int64 WindowDurationSeconds = 3600;
+
+	/** How often an owner may move their window. A move never changes a siege already scheduled. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Windows", meta = (ClampMin = "0", UIMin = "0", Units = "s"))
 	int64 WindowChangeCooldownSeconds = 7 * 24 * 3600;
 
@@ -205,6 +220,10 @@ struct DAGAMEPLAY_API FDATerritoryDefinitionData
 	/** The regional market this territory covers, for a future owner's tax share. None = no market. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Territory")
 	FName MarketRegionId;
+
+	/** Towns (their region ids) that pay tax to the owner. Empty = every settlement that stands on the territory. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Territory")
+	TArray<FName> TaxedTowns;
 };
 
 /** A claimable territory designers edit. Territory volumes point at one. */
@@ -347,6 +366,9 @@ enum class EDATerritoryEventType : uint8
 	SiegeWonByAttackers,
 	SiegeWonByDefenders,
 	SiegeCancelled,
+	/** The attackers broke the Keep. SiegeWonByAttackers follows. */
+	KeepBroken,
+	TaxCollected,
 };
 
 /** Something the territory map changed, for logs, replication and UI. Coins are the amount that moved, if any. */

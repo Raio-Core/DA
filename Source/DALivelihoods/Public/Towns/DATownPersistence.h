@@ -13,10 +13,14 @@
 namespace DATownPersistence
 {
 	inline const FName SectionId = TEXT("DATowns");
-	constexpr uint32 SectionVersion = 1;
+	/** 2 adds the town's store. Version 1 still loads, with empty stores. */
+	constexpr uint32 SectionVersion = 2;
 
 	/** Refuse sections claiming more than this many towns. */
 	constexpr int32 MaxTowns = 20000;
+
+	/** Refuse a store with more kinds of item than this. */
+	constexpr int32 MaxStoreItems = 1000;
 
 	DALIVELIHOODS_API void Write(const TArray<FDATownState>& Towns, TArray<uint8>& OutData);
 

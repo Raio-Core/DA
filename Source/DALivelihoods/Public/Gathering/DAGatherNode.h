@@ -40,6 +40,8 @@ public:
 	/** Server/populator setup for runtime-spawned nodes. */
 	void SetKind(EDAGatherNodeKind InKind) { Kind = InKind; }
 
+	EDAGatherNodeKind GetKind() const { return Kind; }
+
 	// IDAInteractable
 	virtual FText GetInteractionPrompt(const APawn* Interactor) const override;
 	virtual void OnInteractLocal(APawn* Interactor) override;
@@ -71,7 +73,7 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gathering", meta = (EditCondition = "bCustomRules"))
 	FDAGatherNodeRules CustomRules;
 
-	/** A dowsing rod can find it when it is an iron vein or a salt deposit. Off = never. */
+	/** A dowsing rod can find it when it is an ore vein (iron, deep iron, pale ore) or a salt deposit. Off = never. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Gathering")
 	bool bCanBeDowsed = true;
 

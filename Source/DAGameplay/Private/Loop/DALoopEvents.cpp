@@ -25,3 +25,9 @@ FDALoopClientEvents::FOnOpen& FDALoopClientEvents::OnOpenBank()
 	static FOnOpen Event;
 	return Event;
 }
+
+FDALoopServerEvents::FOnPlayerSold& FDALoopServerEvents::OnPlayerSold()
+{
+	static FOnPlayerSold Event;
+	return Event;
+}

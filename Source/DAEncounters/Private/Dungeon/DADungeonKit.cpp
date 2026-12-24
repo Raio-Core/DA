@@ -16,6 +16,36 @@ namespace DADungeonKitPrivate
 	/** Under the vault ledge. */
 	constexpr double CorridorTorchHeight = 100.0;
 
+	// ---- Bandit Hideout ----
+
+	/** Brings a torch out from inside the logs. */
+	constexpr double PalisadeTorchOffset = 18.0;
+	constexpr int32 LogsPerWall = 9;
+	constexpr double LogSpacing = FDADungeonKit::CellSize / LogsPerWall;
+	/** Logs this close to the middle of a doorway are left out: 230 stays free, as in a DoorWall. */
+	constexpr double GateHalfWidth = 138.0;
+	/** Middle of the posts beside a way as wide as the cell. */
+	constexpr double WideGateHalfWidth = 178.0;
+	constexpr double GateBeamHeight = 320.0;
+	/** From the corner of a yard to the middle of a tent. */
+	constexpr double TentInset = 135.0;
+	constexpr double TentHalfLength = 115.0;
+	constexpr double TentHalfWidth = 115.0;
+	constexpr double TentHeight = 190.0;
+	constexpr double TowerHalfWidth = 150.0;
+	constexpr double TowerDeckHeight = 450.0;
+
+	// ---- Rootrot Warren ----
+
+	/** Middle of the boulders that narrow a cell-wide opening to a doorway. */
+	constexpr double DoorBoulderOffset = 175.0;
+	constexpr double LintelHeight = 300.0;
+	/** Boulders as tall as the opening. */
+	constexpr double DoorBoulderStretch = 2.2;
+
+	/** From the corner of a room to the middle of goods or a boulder: clear of the path through the middle of the cell. */
+	constexpr double CornerThingInset = 80.0;
+
 	FIntPoint ColumnOf(const FIntVector& Cell)
 	{
 		return FIntPoint(Cell.X, Cell.Y);
@@ -79,7 +109,8 @@ namespace DADungeonKitPrivate
 	class FAssembler
 	{
 	public:
-		FAssembler(const FDADungeonLayout& InLayout, const FDADungeonDressing& InDressing) : Layout(InLayout), Dressing(InDressing), Random(InLayout.DressingSeed)
+		FAssembler(const FDADungeonLayout& InLayout, const FDADungeonDressing& InDressing, EDADungeonKitType InKit)
+			: Layout(InLayout), Dressing(InDressing), Kit(InKit), Random(InLayout.DressingSeed)
 		{
 			for (int32 Index = 0; Index < Layout.Rooms.Num(); ++Index)
 			{
@@ -110,7 +141,18 @@ namespace DADungeonKitPrivate
 				AddWalls(Room, Index);
 				if (Room.Kind == EDADungeonRoomKind::Chamber || Room.Kind == EDADungeonRoomKind::Crypt)
 				{
-					AddFurniture(Room, Index);
+					switch (Kit)
+					{
+					case EDADungeonKitType::BanditHideout:
+						AddCampFurniture(Room, Index);
+						break;
+					case EDADungeonKitType::RootrotWarren:
+						AddWarrenFurniture(Room, Index);
+						break;
+					default:
+						AddFurniture(Room, Index);
+						break;
+					}
 				}
 			}
 			return MoveTemp(Placements);
@@ -128,13 +170,27 @@ namespace DADungeonKitPrivate
 			Add(Piece, Yaw, Middle + FRotator(0.0, Yaw, 0.0).RotateVector(Pivot));
 		}
 
+		void AddScaled(EDADungeonPiece Piece, double Yaw, const FVector& Location, const FVector& Scale)
+		{
+			Placements.Add({ Piece, FTransform(FRotator(0.0, Yaw, 0.0), Location, Scale) });
+		}
+
 		void AddFloorAndCeiling(const FDADungeonRoom& Room)
 		{
 			for (const FIntPoint& Column : ColumnsOf(Room))
 			{
 				const FVector Middle = CellMiddle(Column, Room.Cell.Z);
 				Add(EDADungeonPiece::Floor, 0.0, Middle);
+				if (Kit == EDADungeonKitType::BanditHideout)
+				{
+					continue;
+				}
 				AddTurned(EDADungeonPiece::Ceiling, Middle + FVector(0.0, 0.0, FDADungeonKit::StoreyHeight), 0.0, WallPivot);
+				if (Kit == EDADungeonKitType::RootrotWarren)
+				{
+					AddCellRoots(Middle, Room.Kind == EDADungeonRoomKind::Crypt);
+					continue;
+				}
 				if (Room.Kind != EDADungeonRoomKind::Corridor || !Dressing.bVaultedCorridors)
 				{
 					continue;
@@ -163,6 +219,10 @@ namespace DADungeonKitPrivate
 			AddTurned(EDADungeonPiece::Stairs, CellMiddle(Columns[1], Bottom), YawOf(Room.Turn), StairsPivot);
 			for (const FIntPoint& Column : Columns)
 			{
+				if (Kit == EDADungeonKitType::BanditHideout)
+				{
+					break;
+				}
 				AddTurned(EDADungeonPiece::Ceiling, CellMiddle(Column, Room.Cell.Z + 1), 0.0, WallPivot);
 			}
 			if (!Dressing.bStairTorches)
@@ -206,7 +266,16 @@ namespace DADungeonKitPrivate
 							continue;
 						}
 						const bool bTorch = !bStairs && Dressing.WallsPerTorch > 0 && WallCount++ % Dressing.WallsPerTorch == Dressing.WallsPerTorch / 2;
-						if (Room.Kind == EDADungeonRoomKind::Crypt && Dressing.bBurialNiches && !bTorch && !Neighbour)
+						if (Kit == EDADungeonKitType::BanditHideout)
+						{
+							AddPalisade(Middle, Yaw, 0.0);
+							if (bTorch)
+							{
+								AddTorch(Middle, Yaw, TorchHeight, PalisadeTorchOffset);
+							}
+							continue;
+						}
+						if (Kit == EDADungeonKitType::Barrow && Room.Kind == EDADungeonRoomKind::Crypt && Dressing.bBurialNiches && !bTorch && !Neighbour)
 						{
 							AddCryptWall(Middle, Yaw);
 							continue;
@@ -214,7 +283,11 @@ namespace DADungeonKitPrivate
 						AddTurned(EDADungeonPiece::Wall, Middle, Yaw, WallPivot);
 						if (bTorch)
 						{
-							AddTorch(Middle, Yaw, Room.Kind == EDADungeonRoomKind::Corridor ? CorridorTorchHeight : TorchHeight);
+							AddTorch(Middle, Yaw, Kit == EDADungeonKitType::Barrow && Room.Kind == EDADungeonRoomKind::Corridor ? CorridorTorchHeight : TorchHeight);
+						}
+						else if (Kit == EDADungeonKitType::RootrotWarren && !bStairs && Roll(RootChance(Dressing.WallRootChance, Room.Kind == EDADungeonRoomKind::Crypt)))
+						{
+							AddTurned(EDADungeonPiece::WallRoots, Middle, Yaw, FVector(-195.0, 0.0, 0.0));
 						}
 					}
 				}
@@ -222,13 +295,38 @@ namespace DADungeonKitPrivate
 		}
 
 		/** WallYaw is the way the wall faces. The torch mesh sticks out along its own +Y. */
-		void AddTorch(const FVector& Middle, double WallYaw, double Height)
+		void AddTorch(const FVector& Middle, double WallYaw, double Height, double OffWall = 0.0)
 		{
-			AddTurned(EDADungeonPiece::WallTorch, Middle, WallYaw - 90.0, FVector(0.0, -200.0, Height));
+			AddTurned(EDADungeonPiece::WallTorch, Middle, WallYaw - 90.0, FVector(0.0, OffWall - 200.0, Height));
 		}
 
 		void AddWayThrough(const FVector& Middle, double Yaw, bool bArch)
 		{
+			if (Kit == EDADungeonKitType::BanditHideout)
+			{
+				const double HalfWidth = bArch ? WideGateHalfWidth : GateHalfWidth;
+				AddPalisade(Middle, Yaw, HalfWidth);
+				for (const double Side : { -HalfWidth, HalfWidth })
+				{
+					AddTurned(EDADungeonPiece::PalisadeLog, Middle, Yaw, FVector(-200.0, Side, 0.0));
+				}
+				const FVector Beam = Middle + FRotator(0.0, Yaw, 0.0).RotateVector(FVector(-200.0, 0.0, GateBeamHeight));
+				AddScaled(EDADungeonPiece::GateBeam, Yaw, Beam, FVector(1.0, HalfWidth / GateHalfWidth, 1.0));
+				return;
+			}
+			if (Kit == EDADungeonKitType::RootrotWarren)
+			{
+				AddTurned(EDADungeonPiece::Lintel, Middle, Yaw, FVector(-200.0, 0.0, LintelHeight));
+				if (!bArch)
+				{
+					for (const double Side : { -DoorBoulderOffset, DoorBoulderOffset })
+					{
+						const FVector Spot = Middle + FRotator(0.0, Yaw, 0.0).RotateVector(FVector(-200.0, Side, 0.0));
+						AddScaled(EDADungeonPiece::Boulder, 90.0 * Random.RandRange(0, 3), Spot, FVector(1.0, 1.0, DoorBoulderStretch));
+					}
+				}
+				return;
+			}
 			if (bArch)
 			{
 				const FVector ArchMiddle = Middle + FVector(0.0, 0.0, FDADungeonKit::VaultHeight);
@@ -238,6 +336,193 @@ namespace DADungeonKitPrivate
 			}
 			AddTurned(EDADungeonPiece::DoorWall, Middle, Yaw, WallPivot);
 			AddTurned(EDADungeonPiece::DoorSurround, Middle, Yaw, FVector(-200.0, 0.0, 0.0));
+		}
+
+		/** One side of a cell closed with logs, but for a gap in the middle. */
+		void AddPalisade(const FVector& Middle, double Yaw, double GapHalfWidth)
+		{
+			const FRotator Turn(0.0, Yaw, 0.0);
+			for (int32 Index = 0; Index < LogsPerWall; ++Index)
+			{
+				const double Along = (Index - (LogsPerWall - 1) * 0.5) * LogSpacing;
+				// Rolled for every log, in a fixed order, so a gate does not change the logs of other walls.
+				const double LogYaw = 90.0 * Random.RandRange(0, 3);
+				const double Height = 0.01 * Random.RandRange(95, 107);
+				if (GapHalfWidth <= 0.0 || FMath::Abs(Along) > GapHalfWidth + LogSpacing * 0.25)
+				{
+					AddScaled(EDADungeonPiece::PalisadeLog, LogYaw, Middle + Turn.RotateVector(FVector(-200.0, Along, 0.0)), FVector(1.0, 1.0, Height));
+				}
+			}
+		}
+
+		static int32 RootChance(int32 Chance, bool bDen)
+		{
+			return bDen ? Chance * 2 : Chance;
+		}
+
+		/** Roots and stalactites of one cell. None of them is solid. */
+		void AddCellRoots(const FVector& Middle, bool bDen)
+		{
+			const FVector Top = Middle + FVector(0.0, 0.0, FDADungeonKit::StoreyHeight);
+			if (Roll(RootChance(Dressing.HangingRootChance, bDen)))
+			{
+				const FVector Spot = RandomSpot(130);
+				Add(EDADungeonPiece::HangingRoots, 45.0 * Random.RandRange(0, 7), Top + Spot);
+			}
+			else if (Roll(Dressing.StalactiteChance))
+			{
+				const FVector Spot = RandomSpot(150);
+				Add(EDADungeonPiece::Stalactite, 45.0 * Random.RandRange(0, 7), Top + Spot);
+			}
+			if (Roll(RootChance(Dressing.FloorRootChance, bDen)))
+			{
+				Add(EDADungeonPiece::FloorRoots, 90.0 * Random.RandRange(0, 3), Middle);
+			}
+		}
+
+		/** Two rolls in a fixed order: compilers may evaluate the arguments of one call in any order. */
+		FVector RandomSpot(int32 Range)
+		{
+			FVector Spot = FVector::ZeroVector;
+			Spot.X = Random.RandRange(-Range, Range);
+			Spot.Y = Random.RandRange(-Range, Range);
+			return Spot;
+		}
+
+		bool HasMarker(int32 RoomIndex, EDADungeonMarkerKind Kind) const
+		{
+			return Layout.Markers.ContainsByPredicate([RoomIndex, Kind](const FDADungeonMarker& Marker) { return Marker.Room == RoomIndex && Marker.Kind == Kind; });
+		}
+
+		/** Players arrive, chests stand and bosses wait in the middle of their rooms. */
+		bool IsMiddleFree(int32 RoomIndex) const
+		{
+			return !HasMarker(RoomIndex, EDADungeonMarkerKind::Entrance) && !HasMarker(RoomIndex, EDADungeonMarkerKind::Treasure)
+				&& !HasMarker(RoomIndex, EDADungeonMarkerKind::Boss);
+		}
+
+		/** Corner 0 is the lowest X and Y; they go round from there. Inset is measured from both walls. */
+		static FVector CornerSpot(const FDADungeonRoom& Room, int32 Index, double Inset)
+		{
+			const bool bFarX = Index == 1 || Index == 2;
+			const bool bFarY = Index >= 2;
+			const FVector Corner(Room.Cell.X * FDADungeonKit::CellSize, Room.Cell.Y * FDADungeonKit::CellSize, Room.Cell.Z * FDADungeonKit::StoreyHeight);
+			return Corner + FVector(bFarX ? Room.Size.X * FDADungeonKit::CellSize - Inset : Inset, bFarY ? Room.Size.Y * FDADungeonKit::CellSize - Inset : Inset, 0.0);
+		}
+
+		bool HasWayInCorner(const FDADungeonRoom& Room, int32 Index) const
+		{
+			const FVector Middle = CornerSpot(Room, Index, FDADungeonKit::CellSize * 0.5);
+			const FIntPoint Column(FMath::FloorToInt32(Middle.X / FDADungeonKit::CellSize), FMath::FloorToInt32(Middle.Y / FDADungeonKit::CellSize));
+			for (uint8 Side = 0; Side < 4; ++Side)
+			{
+				if (ArchByEdge.Contains(EdgeKey(Column, Room.Cell.Z, Side)))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		void AddCampFurniture(const FDADungeonRoom& Room, int32 RoomIndex)
+		{
+			const bool bWide = Room.Size.X >= 3 && Room.Size.Y >= 3;
+			const bool bBossYard = HasMarker(RoomIndex, EDADungeonMarkerKind::Boss);
+			// With tents in all four corners, a fire in the middle of nine cells would leave no way across.
+			const bool bRoomForFire = Room.Kind != EDADungeonRoomKind::Crypt || Room.Size.X * Room.Size.Y > 9;
+			if (Dressing.bFirepits && bWide && bRoomForFire && IsMiddleFree(RoomIndex))
+			{
+				Add(EDADungeonPiece::Firepit, 0.0, FDADungeonKit::RoomMiddle(Room));
+			}
+			if (Room.Size.X < 2 || Room.Size.Y < 2)
+			{
+				return;
+			}
+			const int32 TowerCorner = Dressing.bLookoutTower && bBossYard && bWide ? Random.RandRange(0, 3) : INDEX_NONE;
+			for (int32 Index = 0; Index < 4; ++Index)
+			{
+				if (Index == TowerCorner)
+				{
+					AddTower(CornerSpot(Room, Index, FDADungeonKit::CellSize * 0.5), 90.0 * Index);
+				}
+				else if (bBossYard && Dressing.bBossBraziers)
+				{
+					Add(EDADungeonPiece::Brazier, 0.0, CornerSpot(Room, Index, 60.0));
+				}
+				else if (Room.Kind == EDADungeonRoomKind::Crypt && bWide && !HasWayInCorner(Room, Index) && Roll(Dressing.TentChance))
+				{
+					AddTent(CornerSpot(Room, Index, TentInset), 90.0 * Random.RandRange(0, 1));
+				}
+				else if (Roll(Dressing.CampGoodsChance))
+				{
+					const int32 Pick = Random.RandRange(0, 2);
+					Add(Pick == 0 ? EDADungeonPiece::Crate : Pick == 1 ? EDADungeonPiece::Barrel : EDADungeonPiece::Sack,
+						90.0 * Random.RandRange(0, 3), CornerSpot(Room, Index, CornerThingInset));
+				}
+			}
+		}
+
+		/** Open at both ends, with the ridge along local X. */
+		void AddTent(const FVector& Middle, double Yaw)
+		{
+			const FQuat Turn = FRotator(0.0, Yaw, 0.0).Quaternion();
+			// Tilts the sheet's +Y down from the ridge to the ground.
+			const FQuat Slope(FVector::XAxisVector, -FMath::Atan2(TentHeight, TentHalfWidth));
+			const FQuat HalfTurn(FVector::ZAxisVector, UE_DOUBLE_PI);
+			const FVector Ridge = Middle + FVector(0.0, 0.0, TentHeight);
+			Placements.Add({ EDADungeonPiece::TentSheet, FTransform(Turn * Slope, Ridge) });
+			Placements.Add({ EDADungeonPiece::TentSheet, FTransform(Turn * HalfTurn * Slope, Ridge) });
+			for (const double End : { -TentHalfLength + 5.0, TentHalfLength - 5.0 })
+			{
+				Add(EDADungeonPiece::TentPole, Yaw, Middle + Turn.RotateVector(FVector(End, 0.0, 0.0)));
+			}
+		}
+
+		/** Four posts at the corners of a cell, with room to walk below. Yaw 0 puts the ladder on the +X side. */
+		void AddTower(const FVector& Middle, double Yaw)
+		{
+			for (const double X : { -TowerHalfWidth, TowerHalfWidth })
+			{
+				for (const double Y : { -TowerHalfWidth, TowerHalfWidth })
+				{
+					AddTurned(EDADungeonPiece::TowerPost, Middle, Yaw, FVector(X, Y, 0.0));
+				}
+			}
+			AddTurned(EDADungeonPiece::TowerDeck, Middle, Yaw, FVector(0.0, 0.0, TowerDeckHeight));
+			// No rail where the ladder comes up.
+			for (int32 Side = 1; Side < 4; ++Side)
+			{
+				AddTurned(EDADungeonPiece::TowerRail, Middle, Yaw + 90.0 * Side, FVector(TowerHalfWidth, 0.0, TowerDeckHeight));
+			}
+			AddTurned(EDADungeonPiece::TowerLadder, Middle, Yaw, FVector(TowerHalfWidth, 80.0, 0.0));
+		}
+
+		void AddWarrenFurniture(const FDADungeonRoom& Room, int32 RoomIndex)
+		{
+			// Rock left standing one cell in from each corner, like a barrow's pillars.
+			if (Dressing.bPillars && Room.Size.X >= 4 && Room.Size.Y >= 4)
+			{
+				for (int32 Index = 0; Index < 4; ++Index)
+				{
+					Add(EDADungeonPiece::Pillar, 90.0 * Index, CornerSpot(Room, Index, FDADungeonKit::CellSize));
+				}
+			}
+			if (Room.Size.X < 2 || Room.Size.Y < 2)
+			{
+				return;
+			}
+			const bool bBraziers = Dressing.bBossBraziers && HasMarker(RoomIndex, EDADungeonMarkerKind::Boss);
+			for (int32 Index = 0; Index < 4; ++Index)
+			{
+				if (bBraziers)
+				{
+					Add(EDADungeonPiece::Brazier, 0.0, CornerSpot(Room, Index, 60.0));
+				}
+				else if (Roll(Dressing.BoulderChance))
+				{
+					Add(EDADungeonPiece::Boulder, 90.0 * Random.RandRange(0, 3), CornerSpot(Room, Index, CornerThingInset));
+				}
+			}
 		}
 
 		void AddCryptWall(const FVector& Middle, double Yaw)
@@ -318,6 +603,7 @@ namespace DADungeonKitPrivate
 
 		const FDADungeonLayout& Layout;
 		const FDADungeonDressing& Dressing;
+		const EDADungeonKitType Kit;
 		FRandomStream Random;
 		TMap<FIntPoint, int32> RoomByColumn;
 		/** Every door; the value is whether it is an arch. */
@@ -441,13 +727,29 @@ EDADungeonLayoutResult FDADungeonKit::Validate(const FDADungeonLayout& Layout)
 	return Reached.Num() == Layout.Rooms.Num() ? EDADungeonLayoutResult::Ok : EDADungeonLayoutResult::NotConnected;
 }
 
-TArray<FDADungeonPlacement> FDADungeonKit::Assemble(const FDADungeonLayout& Layout, const FDADungeonDressing& Dressing)
+FDADungeonDressing FDADungeonDressing::BanditHideout()
+{
+	FDADungeonDressing Dressing;
+	Dressing.WallsPerTorch = 4;
+	return Dressing;
+}
+
+FDADungeonDressing FDADungeonDressing::RootrotWarren()
+{
+	FDADungeonDressing Dressing;
+	Dressing.WallsPerTorch = 5;
+	Dressing.TorchBrightness = 0.6f;
+	Dressing.bBossBraziers = false;
+	return Dressing;
+}
+
+TArray<FDADungeonPlacement> FDADungeonKit::Assemble(const FDADungeonLayout& Layout, const FDADungeonDressing& Dressing, EDADungeonKitType Kit)
 {
 	if (Validate(Layout) != EDADungeonLayoutResult::Ok)
 	{
 		return {};
 	}
-	return DADungeonKitPrivate::FAssembler(Layout, Dressing).Run();
+	return DADungeonKitPrivate::FAssembler(Layout, Dressing, Kit).Run();
 }
 
 FVector FDADungeonKit::RoomMiddle(const FDADungeonRoom& Room)
@@ -462,6 +764,85 @@ FVector FDADungeonKit::RoomMiddle(const FDADungeonRoom& Room)
 	return First + FVector((Room.Size.X - 1) * CellSize * 0.5, (Room.Size.Y - 1) * CellSize * 0.5, 0.0);
 }
 
+FBox FDADungeonKit::BoundsOf(const FDADungeonLayout& Layout)
+{
+	using namespace DADungeonKitPrivate;
+	const FVector HalfCell(CellSize * 0.5, CellSize * 0.5, 0.0);
+	FBox Bounds(ForceInit);
+	for (const FDADungeonRoom& Room : Layout.Rooms)
+	{
+		const int32 Lowest = Room.Kind == EDADungeonRoomKind::Stairs ? Room.Cell.Z - 1 : Room.Cell.Z;
+		for (const FIntPoint& Column : ColumnsOf(Room))
+		{
+			Bounds += CellMiddle(Column, Lowest) - HalfCell;
+			Bounds += CellMiddle(Column, Room.Cell.Z + 1) + HalfCell;
+		}
+	}
+	return Bounds;
+}
+
+TArray<FDADungeonWayOut> FDADungeonKit::FindWaysOut(const FDADungeonLayout& Layout)
+{
+	using namespace DADungeonKitPrivate;
+	TArray<FDADungeonWayOut> Ways;
+	if (Validate(Layout) != EDADungeonLayoutResult::Ok)
+	{
+		return Ways;
+	}
+	TSet<FIntPoint> Columns;
+	for (const FDADungeonRoom& Room : Layout.Rooms)
+	{
+		Columns.Append(ColumnsOf(Room));
+	}
+	const auto At = [](const FIntPoint& Column, int32 Storey, uint8 Side)
+	{
+		const FIntPoint Step = StepOf(Side);
+		return FTransform(FRotator(0.0, YawOf(Opposite(Side)), 0.0), CellMiddle(Column, Storey) + FVector(Step.X, Step.Y, 0.0) * (CellSize * 0.5));
+	};
+
+	for (const FDADungeonDoor& Door : Layout.Doors)
+	{
+		const FIntPoint Column = ColumnOf(Door.Cell);
+		if (!Columns.Contains(Column + StepOf(Door.Side)))
+		{
+			Ways.Add({ At(Column, Door.Cell.Z, Door.Side), true });
+		}
+	}
+	if (Ways.Num() > 0)
+	{
+		return Ways;
+	}
+
+	const FDADungeonMarker* Entrance = Layout.Markers.FindByPredicate([](const FDADungeonMarker& Marker) { return Marker.Kind == EDADungeonMarkerKind::Entrance; });
+	const FDADungeonRoom& Room = Layout.Rooms[Entrance ? Entrance->Room : 0];
+	// The free wall nearest the middle of the room. Every door has a room behind it here, so a side without one is solid.
+	const FVector Middle = RoomMiddle(Room);
+	FDADungeonWayOut Best;
+	double BestDistance = TNumericLimits<double>::Max();
+	for (const FIntPoint& Column : ColumnsOf(Room))
+	{
+		for (uint8 Side = 0; Side < 4; ++Side)
+		{
+			if (Columns.Contains(Column + StepOf(Side)) || !CanHaveDoor(Room, Column, Room.Cell.Z, Side))
+			{
+				continue;
+			}
+			const FTransform Transform = At(Column, Room.Cell.Z, Side);
+			const double Distance = FVector::DistSquared(Transform.GetLocation(), Middle);
+			if (Distance < BestDistance)
+			{
+				BestDistance = Distance;
+				Best.Transform = Transform;
+			}
+		}
+	}
+	if (BestDistance < TNumericLimits<double>::Max())
+	{
+		Ways.Add(Best);
+	}
+	return Ways;
+}
+
 bool FDADungeonKit::GetFlame(EDADungeonPiece Piece, FVector& OutFlame)
 {
 	switch (Piece)
@@ -471,6 +852,9 @@ bool FDADungeonKit::GetFlame(EDADungeonPiece Piece, FVector& OutFlame)
 		return true;
 	case EDADungeonPiece::Brazier:
 		OutFlame = FVector(0.0, 0.0, 160.0);
+		return true;
+	case EDADungeonPiece::Firepit:
+		OutFlame = FVector(0.0, 0.0, 80.0);
 		return true;
 	default:
 		return false;
@@ -558,6 +942,61 @@ void FDADungeonKit::GetPlaceholder(EDADungeonPiece Piece, TArray<FBox>& OutBoxes
 		break;
 	case EDADungeonPiece::Rubble:
 		Box(-85, -72, 0, 96, 73, 20);
+		break;
+	case EDADungeonPiece::PalisadeLog:
+		// Wider than their spacing, so no light shows between two of them.
+		Box(-23, -23, 0, 23, 23, 420);
+		break;
+	case EDADungeonPiece::GateBeam:
+		Box(-20, -150, 0, 20, 150, 38);
+		break;
+	case EDADungeonPiece::TentSheet:
+		Box(-115, 0, -3, 115, 222, 3);
+		break;
+	case EDADungeonPiece::TentPole:
+		Box(-5, -5, 0, 5, 5, 205);
+		break;
+	case EDADungeonPiece::Firepit:
+		Box(-70, -70, 0, 70, 70, 36);
+		break;
+	case EDADungeonPiece::Crate:
+		Box(-53, -28, 0, 53, 28, 56);
+		break;
+	case EDADungeonPiece::Barrel:
+		Box(-40, -40, 0, 40, 40, 102);
+		break;
+	case EDADungeonPiece::Sack:
+		Box(-30, -20, 0, 30, 20, 91);
+		break;
+	case EDADungeonPiece::TowerPost:
+		Box(-20, -20, 0, 20, 20, 600);
+		break;
+	case EDADungeonPiece::TowerDeck:
+		Box(-180, -180, -18, 180, 180, 12);
+		break;
+	case EDADungeonPiece::TowerRail:
+		Box(-8, -150, 0, 8, 150, 110);
+		break;
+	case EDADungeonPiece::TowerLadder:
+		Box(-5, -36, 0, 5, 36, 450);
+		break;
+	case EDADungeonPiece::Lintel:
+		Box(-20, -200, 0, 20, 200, 100);
+		break;
+	case EDADungeonPiece::Boulder:
+		Box(-60, -60, 0, 60, 60, 140);
+		break;
+	case EDADungeonPiece::HangingRoots:
+		Box(-42, -11, -199, 20, 11, 0);
+		break;
+	case EDADungeonPiece::WallRoots:
+		Box(0, -187, 3, 36, 199, 334);
+		break;
+	case EDADungeonPiece::FloorRoots:
+		Box(-70, -167, -13, 34, 164, 23);
+		break;
+	case EDADungeonPiece::Stalactite:
+		Box(-10, -13, -166, 16, 13, 1);
 		break;
 	default:
 		break;

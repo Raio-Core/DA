@@ -1,0 +1,27 @@
+<Project>
+  <!--
+    UE 5.9 generates Makefile .vcxproj files that delegate the real build to UBT
+    via Build.bat. MSBuild's SetBuildDefaultEnvironmentVariables copies
+    $(IncludePath) into the INCLUDE environment variable, but UE's include list
+    can exceed the 32,767-character environment variable limit, which fails the
+    build before UBT runs. The Makefile build does not consume MSBuild's
+    INCLUDE/LIB/PATH (UBT sets up its own environment), so skip that here.
+
+    When the .vcxproj is built directly instead of through DA.sln, $(SolutionDir)
+    resolves to Intermediate\ProjectFiles, so the generated NMake command points
+    at a nonexistent DA.uproject. Point it at the project root instead.
+  -->
+  <PropertyGroup>
+    <UseEnv Condition="'$(MSBuildProjectName)' == 'DA' and '$(ConfigurationType)' == 'MakeFile'">true</UseEnv>
+  </PropertyGroup>
+
+  <Target Name="FixDANMakeBuildProjectPath"
+          BeforeTargets="Build"
+          Condition="'$(MSBuildProjectName)' == 'DA' and '$(ConfigurationType)' == 'MakeFile'">
+    <PropertyGroup>
+      <NMakeBuildCommandLine>$(NMakeBuildCommandLine.Replace('Intermediate\ProjectFiles\DA.uproject', 'Intermediate\ProjectFiles\..\..\DA.uproject'))</NMakeBuildCommandLine>
+      <NMakeReBuildCommandLine>$(NMakeReBuildCommandLine.Replace('Intermediate\ProjectFiles\DA.uproject', 'Intermediate\ProjectFiles\..\..\DA.uproject'))</NMakeReBuildCommandLine>
+      <NMakeCleanCommandLine>$(NMakeCleanCommandLine.Replace('Intermediate\ProjectFiles\DA.uproject', 'Intermediate\ProjectFiles\..\..\DA.uproject'))</NMakeCleanCommandLine>
+    </PropertyGroup>
+  </Target>
+</Project>

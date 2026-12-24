@@ -16,8 +16,23 @@
 #include "Hire/DAHireComponent.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
+#include "Performance/DAServerStats.h"
 #include "Persistence/DAPersistenceSubsystem.h"
+#include "SimulationNpc/DASimulationNpc.h"
+#include "SimulationNpc/DASimulationNpcProxySubsystem.h"
 #include "TimerManager.h"
+
+DECLARE_CYCLE_STAT(TEXT("Hire: pass"), STAT_DAHirePass, STATGROUP_DAServer);
+
+namespace DAHireSubsystemPerf
+{
+	/** Same answer as GetNpc() + IsAlive(), without copying the whole record (inventory, memories) to ask. */
+	bool IsNpcAlive(const UDANpcSimulationSubsystem& Sim, FDANpcId Id)
+	{
+		const FDANpcRecord* Record = Sim.IsSimulationRunning() ? Sim.GetSimulation().FindNpc(Id) : nullptr;
+		return Record && Record->IsAlive();
+	}
+}
 
 UDAHireSubsystem* UDAHireSubsystem::Get(const UObject* WorldContextObject)
 {
@@ -204,9 +219,18 @@ EDAHireResult UDAHireSubsystem::Hire(ADAPlayerState& Employer, FDANpcId NpcId, E
 		return EDAHireResult::TooManyHirelings;
 	}
 
-	// Deals are struck face to face, at the NPC's home, until NPCs have actors to walk up to.
+	// Deals are struck face to face: by the NPC's body if one is out (in the fields, on an errand), else at their
+	// home, where the body would stand. Same rule as shops.
+	FVector Where = Npc->HomeLocation;
+	if (const UDASimulationNpcProxySubsystem* Proxies = UDASimulationNpcProxySubsystem::Get(this))
+	{
+		if (const ADASimulationNpc* Body = Proxies->GetProxyActor(NpcId))
+		{
+			Where = Body->GetActorLocation();
+		}
+	}
 	const APawn* Pawn = Employer.GetPawn();
-	if (!Pawn || FVector::Dist2D(Pawn->GetActorLocation(), Npc->HomeLocation) > Rules.HireRangeCm)
+	if (!Pawn || FVector::Dist2D(Pawn->GetActorLocation(), Where) > Rules.HireRangeCm)
 	{
 		return EDAHireResult::OutOfRange;
 	}
@@ -304,9 +328,8 @@ TArray<FDANpcId> UDAHireSubsystem::GetActiveGuards(FName EmployerKey) const
 	const double Now = Sim->GetSimTimeSeconds();
 	for (const FDAHireContract& Contract : Contracts)
 	{
-		FDANpcRecord Npc;
 		if (Contract.EmployerKey == EmployerKey && Contract.Task == EDAHireTask::Guard && Contract.IsActive(Now)
-			&& Sim->GetNpc(Contract.Npc, Npc) && Npc.IsAlive())
+			&& DAHireSubsystemPerf::IsNpcAlive(*Sim, Contract.Npc))
 		{
 			Guards.Add(Contract.Npc);
 		}
@@ -316,6 +339,7 @@ TArray<FDANpcId> UDAHireSubsystem::GetActiveGuards(FName EmployerKey) const
 
 void UDAHireSubsystem::Tick()
 {
+	DA_SERVER_SCOPE(STAT_DAHirePass, HirePass);
 	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
 	if (!Sim || !Sim->IsSimulationRunning())
 	{
@@ -327,8 +351,7 @@ void UDAHireSubsystem::Tick()
 	for (int32 Index = Contracts.Num() - 1; Index >= 0; --Index)
 	{
 		FDAHireContract& Contract = Contracts[Index];
-		FDANpcRecord Npc;
-		const bool bAlive = Sim->GetNpc(Contract.Npc, Npc) && Npc.IsAlive();
+		const bool bAlive = DAHireSubsystemPerf::IsNpcAlive(*Sim, Contract.Npc);
 		if (bAlive)
 		{
 			if (const FDAHireRoleTerms* Terms = Rules.FindRole(Contract.Role))

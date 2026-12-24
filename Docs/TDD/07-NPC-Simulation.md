@@ -91,6 +91,47 @@ event into memories (see below).
 
 Safety has no threat model yet. It decays at its archetype rate (0 by default) and recovers by resting at home.
 
+## Daily routines
+
+What an NPC does hour by hour: sleep, work at their trade, eat at home or the tavern, pray, go to town events. Rules are
+data in Project Settings > DarkAge NPCs (`UDANpcRoutineSettings`, `FDANpcRoutineRules` in `Public/DANpcRoutine.h`),
+read every step, so an edit shows in a running game at once. `bEnabled` off brings back shifts and resting when tired.
+
+**Sun-hour grid.** A routine is 24 entries, one per hour. The grid follows the sun: grid hour 6 is sunrise and 18 is
+sunset whatever the season (`GridSunriseHour`, `GridSunsetHour`), so working days are long in summer and short in
+winter. `SunFollow` 0 makes them plain clock hours. A world day is six real hours at 4:1. It reads the world clock, so
+with a separate sky clock (`SkyDayRealSeconds` above 0) hours no longer match the drawn sun.
+
+**Who follows what**, first match wins:
+1. a routine set in play (`SetNpcRoutine`, `DA.Sim.Routine <NpcId> <RoutineId>`, or `RoutineId` on a settlement's role),
+   saved in world section `DANpcRoutines`;
+2. `NpcOverrides`, by NPC ID or full name;
+3. `RoutineId` on the archetype;
+4. `Presets`: faction and trade together, then trade, then faction;
+5. `DefaultRoutineId`.
+
+Shipped: `Townsfolk` (default), `Farmhand` (farmers, labourers), `Watch` (soldiers), `Devout` (Order of the Ashen Bell),
+`Sellsword` (Coinsworn Companies), and `NightWatch`, which nobody has until it is given to them.
+
+**Conflicts.** `PriorityOrder`, top wins: Festival, Pray, meals, Work, Sleep, Tavern, Free. So a feast draws people from
+work, and a night shift keeps them from bed. An archetype's shift hours replace the grid's Work hours unless the
+routine's `bUseShiftHours` is off. An NPC below `ExhaustedBelow` Rest goes home whatever the hour.
+
+**Town events** (`Events`): every N days from a first day, with hours, share of people who come, faction, region and
+exempt trades. Shipped: a season feast every 24 days and seventh-day prayers.
+
+**In the simulation.** `FDANpcRecord::Activity` is worked out each step and never saved. Sleep means `Resting`, Work
+means crafting or a shift block, everything else is `Idle` with the body sent to the right place. A craft on the bench is
+always finished. Mealtimes let an NPC eat before it is hungry, but only what fits, so a town eats no more than before.
+Farm jobs go only to those working or on their own time (`IsFreeForJobs`), unless hungry.
+
+**Detail tiers.** Every NPC with a record (Simulated) follows its routine; bodies near players (Acted) walk it.
+`FDANpcRoutineRules::Resolve` is a pure function of rules, NPC and time, so Dormant and Statistical NPCs can be placed
+with one call when those tiers exist.
+
+Not yet: shops keep their own clock hours, market orders still go in overnight, and events change where people are but
+nothing else (no stalls, music or prices).
+
 ## Death is permanent
 
 - `KillNpc` and starvation are the only ways to die. Nothing in the simulation sets `bAlive` back to true,
@@ -214,9 +255,9 @@ full, and about 0.5 ms per belief query. Profile it in the real server build. If
 Memories and family links live on the records. When world saving lands, also save the social system's
 `NextFactId` (or fact IDs could repeat), `PendingGossipSeconds`, `GossipTicks` and `LastSpeakerId`.
 
-The `DANpcSim` world section is version 2. Version 1 has the same bytes but was written before archetypes gave NPCs
+The `DANpcSim` world section is version 3, which adds the maker's marks on what NPCs carry. Version 1 has the bytes of version 2 but was written before archetypes gave NPCs
 their `StartingItems` at spawn; loading one tops every living NPC up to its archetype's starting items once
-(`FDANpcSimulation::TopUpStartingItems`), and the next save is version 2. Test: `DA.Simulation.Persistence.OldSavesGetStartingItems`.
+(`FDANpcSimulation::TopUpStartingItems`), and the next save is the current version. Test: `DA.Simulation.Persistence.OldSavesGetStartingItems`.
 
 ## Authority
 
@@ -364,7 +405,10 @@ Each body (server) reads its record every `ErrandCheckInterval` and walks where 
 |---|---|---|
 | `Resting` | Home | its home point |
 | `Working` | Work | its own fixed spot in the settlement's work area |
+| any, while a bell calls | Gather | a ring around the bell, facing it (see below) |
 | `Idle`, just traded | Market | a spot in the market square, for `MarketVisitSeconds` |
+| `Idle`, routine at a meal at home | Home | its home point |
+| `Idle`, routine at the tavern, prayer or a town event | Tavern, Pray, Festival | a spot there, facing the middle |
 | `Idle` | Wander | random points around the settlement, pausing `WanderPauseMin`-`WanderPauseMax` at each |
 
 A market visit is noticed when the record's `NextTradeSimTime` moves on, so it needs `bNpcTradingEnabled`.
@@ -372,8 +416,11 @@ Bodies use a plain `AAIController`: through the nav mesh when `bUseNavMesh` and 
 ground. A stalled walk is retried `MaxMoveRetries` times, then the body waits there. The errand replicates and fires
 `OnErrandChanged` on every machine, for work loops and props in a Blueprint body. The body never changes the record.
 
-Places come from the region's `DASettlement` (Settlement > Places: `WorkArea`, `MarketArea` as draggable diamonds,
-radii, `WanderRadiusFraction`). A region with no settlement does everything within `HomelessWanderRadius` of home.
+`UDASimulationNpcProxySubsystem::CallGathering(Region, FDANpcGathering)` calls a region's bodies together for a while:
+where, how close, until when, what share of them, and whether people at work or resting at home come too
+(`FDANpcBodyErrands::AnswerCall`). `ADATownBell` in `DALivelihoods` uses it; see `16-Starting-Town.md`.
+
+Places come from the region's `DASettlement` (Settlement > Places: `WorkArea`, `MarketArea`, `TavernArea`, `PrayerArea`, `FestivalArea` as draggable diamonds, radii, `WanderRadiusFraction`). A region with no settlement does everything within `HomelessWanderRadius` of home.
 Per-body tuning (walk speed, pauses) is on the body class defaults; make a Blueprint child to change it.
 
 ### Glancing and greeting (client look, server greeting)
@@ -446,6 +493,8 @@ objects.
 | `Needs.EatsSharedItemsFromInventory` | Eats only when below threshold and only what it holds; inventory goes down. |
 | `Needs.RestsAtHomeUntilRecovered` | Rests when tired and stops at `RestUntil`. |
 | `Work.CraftsFromSharedRecipes` | Uses the shared recipe, `CraftSeconds × ratio` duration, inputs taken at the end, same result as a player craft. |
+| `Routine.*` | Grid follows sunrise and sunset, festival beats work beats sleep, presets and overrides, overrides save, a five-day life with one sleep a night. |
+| `WorldYear.RoutinesFeedTheWorldForAYear` | The one-year world test with routines on. |
 | `Work.CraftRechecksInputsAtTheEnd` | Inputs removed mid-craft: craft fails, inventory untouched. |
 | `Death.DeadNpcsNeverAct` | No decay, eating, work, events, spawning or inventory access after death; second kill refused; IDs not reused. |
 | `Death.StarvationIsPermanent` | Starves after the allowance and stays dead when conditions improve. |
@@ -566,3 +615,31 @@ Winter tuning (same branch, Dec 22). The year now passes and the survival checks
   test, whose failure line now names the settlements with empty runs.
   The year test fails if the flock drops under 90% of its founding size or over 5% of the hen runs stand empty at any
   season's end.
+
+Ore, timber and tools without players (Dec 24, branch `feature/npc-ore-and-timber`). Hens first: the year test in a
+stand-in build of current master keeps every hen run alive all year (2,660 hens founded, 1,900 at year's end, no run
+empty), so PRs 115 and 144 fixed that. Smiths, though, made 56 tools in spring and none after, because ore and logs came
+only from players. Now:
+- Settlements with five or more labourers and farmers get village workings from `FDASettlementPlanner::PlanWorkings`
+  (`ADASettlement::bPlanWorkings`): an iron seam (`Working_IronSeam`, 4 ore every 4 sim days) if they found a smith and a
+  woodlot (`Working_Woodlot`, 2 logs every 4 sim days) if they found a carpenter. They are farm plots whose
+  `FDACropSpec::bWorkedYearRound` lets them be opened in any season, with no tending, full yield and no rot. Holds and
+  hamlets get none: with the seam taking two of a hold's four field hands, its soldiers starved in winter.
+- Nothing at a working is a fixed rate (`FDAWorkingSpec`, all smooth and tunable). A load is `BaseYield` (seam 5,
+  woodlot 3) times four factors: the worker's skill (`Skill_Mining` / `Skill_Woodcutting`, 0..100, 0.6x for a novice to
+  1.4x for a master, steep early and flat late), their tool's condition (0.6x near breaking), their vigour from Hunger and
+  Rest (0.55x when starving or exhausted) and the site's richness (0.35x worked out). Each load teaches skill (less near
+  100 and when tired), wears the tool (slower in skilled hands, faster in tired ones; at 0 it is used up,
+  `EDAFarmEventType::ToolWorn`) and takes richness out of the site, which comes back about 2% a day. How fast a working
+  comes ready follows the season (frozen ground slows the seam; felling goes best in winter) and the region's weather
+  (rain, snow, wind and lightning, eased in, down to half pace in a storm; only regions that already have weather).
+  Skills start at a seeded 5 to 30 per NPC and, with tool condition, are saved in the farm section (version 2; version 1
+  saves still load). Labourers start with a pickaxe and an axe, buy a new one from the smith (fixed goods, up to 1
+  each), sell ore and logs at what the smith and carpenter pay (price hints 6 and 4), and stop digging while they carry
+  an unsold load. Labourers have 20 slots for it.
+- `UDANpcArchetype::StopWorkAtHeld` (smith 3, carpenter 4): a recipe is skipped while the NPC holds that many of each of
+  its outputs unsold. Without it the smith spent its whole purse on ore for pickaxes nobody bought, coin piled up with the
+  labourers, trade stopped by winter and 16 hen runs of poor households emptied.
+- Year test (stand-in build): tools made 292 / 183 / 46 / 27 by season, ore dug 735 to 951 a season, hens and starving
+  the same as master (12 starving at year's end on both). "Smiths make tools" and "ore is dug" are now failures, not
+  warnings. Players remain the main supply: one iron vein gives a player 5 to 10 ore.

@@ -30,6 +30,10 @@ public:
 	virtual void ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
 		const FGameplayAbilityActivationInfo ActivationInfo, const FGameplayEventData* TriggerEventData) override;
 
+	/** The numbers of the swing in progress, or of the last one. */
+	const FDAWeaponStats& GetActiveWeapon() const { return ActiveWeapon; }
+	bool IsHeavyAttack() const { return bHeavyAttack; }
+
 protected:
 	/** Cosmetic swing. Plays through the ASC so simulated proxies see it too. */
 	UPROPERTY(EditDefaultsOnly, Category = "Melee")
@@ -80,6 +84,9 @@ private:
 
 	/** Server: one hit of ActiveWeapon's damage, tagged with its damage type. */
 	bool ApplyHit(class UAbilitySystemComponent& SourceASC, class UAbilitySystemComponent& TargetASC, const FHitResult& Hit);
+
+	/** Server: the same damage against a wall. Only a Keep under siege minds. */
+	void ApplyToWall(AActor* Wall) const;
 
 	/** The active weapon's damage scaled by the wielder's skill with it. */
 	float GetSkilledDamage() const;

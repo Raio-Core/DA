@@ -9,7 +9,8 @@
  * Every settlement's lasting record, as plain C++: who was founded, what the daily counts found, how each town is doing.
  * No UObject, actor or world. UDATownSubsystem owns one and feeds it a count a day on the server.
  *
- * It only reads the simulation's numbers. Nothing here creates, moves or destroys people, coin or goods.
+ * It only reads the simulation's numbers. Nothing here creates, moves or destroys people, coin or goods; the town's store is
+ * kept here, and changed by whoever gathers for it or builds from it.
  * Determinism: towns are kept in name order and there is no randomness, so the same counts give the same ledger.
  */
 class DALIVELIHOODS_API FDATownLedger
@@ -29,6 +30,9 @@ public:
 	 * saved before the ledger existed pick up their towns on the first count.
 	 */
 	bool ApplyCount(FName TownRegion, int64 Day, double SimSeconds, const FDATownCensus& Census, const FDATownRules& Rules);
+
+	/** Replaces a town's store. Amounts of zero or less are dropped. */
+	bool SetStore(FName TownRegion, const TMap<FName, int32>& Store);
 
 	const FDATownState* Find(FName TownRegion) const;
 	const TArray<FDATownState>& GetTowns() const { return Towns; }

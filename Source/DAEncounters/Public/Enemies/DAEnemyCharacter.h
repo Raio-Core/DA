@@ -8,6 +8,7 @@
 #include "Enemies/DAAnimalBrain.h"
 #include "Enemies/DAEnemyBrain.h"
 #include "Enemies/DAEnemyContribution.h"
+#include "Enemies/DAEnemyLoot.h"
 #include "GameFramework/Character.h"
 #include "GameplayTagContainer.h"
 #include "Interaction/DAInteractable.h"
@@ -15,10 +16,12 @@
 #include "Loot/DADeathDrop.h"
 #include "DAEnemyCharacter.generated.h"
 
+class ADADungeon;
 class ADALootContainer;
 class ADAPlayerState;
 class UDAAbilitySystemComponent;
 class UDAAttributeSet;
+class UDACombatCueComponent;
 class UDACreatureBodyComponent;
 class UDAEnemyDefinition;
 class USoundBase;
@@ -76,6 +79,15 @@ public:
 	 */
 	void InitFromDefinition(const UDAEnemyDefinition* Definition, FName InRegion, const FVector& InHome, uint64 Seed);
 
+	/**
+	 * Server: the enemy lives in this dungeon. It notices players by how far they are on foot and not through rock, chases
+	 * through doorways, never strikes through a wall, and leaves anyone outside alone.
+	 */
+	void SetDungeon(const ADADungeon* InDungeon);
+
+	/** Server: what it drops, in place of its definition's Loot. */
+	void SetLootOverride(const FDALootTable& Table) { LootOverride = Table; }
+
 	/** The definition, loaded on first use (clients load it from the replicated ID). */
 	UFUNCTION(BlueprintPure, Category = "Enemy")
 	const UDAEnemyDefinition* GetDefinition() const;
@@ -101,9 +113,16 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Enemy")
 	bool IsParryStaggered() const;
 
+	/** Hunting a player: chasing or attacking, until it gives up or dies. Replicated, but not whom. */
+	UFUNCTION(BlueprintPure, Category = "Enemy")
+	bool IsEngaged() const { return bEngaged && !IsDead(); }
+
 	/** The telegraph in progress or the last one. */
 	UFUNCTION(BlueprintPure, Category = "Enemy")
 	const FDAAttackTelegraph& GetTelegraph() const { return Telegraph; }
+
+	/** The actor class plays a death sound itself, so nothing else should. */
+	bool HasOwnDeathSound() const { return DeathSound != nullptr; }
 
 	/** Server: fires once per kill, with who gets credit. Listeners must filter by world. */
 	static FDAEnemyKilledNative OnEnemyKilledNative;
@@ -112,6 +131,9 @@ public:
 	FDAEnemyDiedNative OnDiedNative;
 
 	EDAEnemyBrainState GetBrainState() const { return Brain.GetState(); }
+
+	/** Server: too far from every player to bother with (Project Settings > DarkAge Performance > Enemies and Animals). */
+	bool IsAsleep() const { return bAsleep; }
 
 	// ---- Wild animals ----
 
@@ -179,6 +201,8 @@ protected:
 	virtual bool IsBusy() const { return false; }
 	/** Called every think while alive, before the brain, so a boss can react to its health. */
 	virtual void OnThink() {}
+	/** False keeps this enemy awake however far players are. */
+	virtual bool CanSleep() const { return true; }
 	/**
 	 * Whether this enemy may chase and hit Pawn. Default: any live player. A battle soldier narrows it to players
 	 * fighting for the other side. Always called with a live player pawn.
@@ -199,10 +223,22 @@ private:
 	void MulticastOnDeath();
 
 	void Think();
+	/** Idle, unhurt lately, on the ground, and every player far off. */
+	bool WantsSleep() const;
+	void FallAsleep();
+	/** Safe to call when already awake. */
+	void WakeUp();
+	void SetBodyTicking(bool bTick);
 	void ApplyStats();
 	APawn* FindTarget(const FVector& Origin, float MaxDistance) const;
 	static bool IsLivePlayerPawn(const APawn* Pawn);
+	/** Whether Pawn is somewhere this enemy can get to: in its dungeon, or not far above or below it. */
+	bool IsWithinReach(const APawn& Pawn) const;
+	/** In a dungeon, whether stone lies between here and there. */
+	bool IsWalledOff(const FVector& From, const FVector& To) const;
 	void MoveTowards(const FVector& Destination, float AcceptRadius);
+	/** Every frame, while there is no nav mesh to follow. */
+	void StepDirectMove();
 	void StopMoving();
 
 	void StartAttack(int32 AttackIndex, const APawn* Target);
@@ -231,6 +267,10 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Enemy|Cosmetic")
 	TObjectPtr<UDACreatureBodyComponent> CreatureBody;
 
+	/** Lets players nearby hear the blows it takes. Its own attacks are heard from the telegraph. */
+	UPROPERTY(VisibleAnywhere, Category = "Enemy|Cosmetic")
+	TObjectPtr<UDACombatCueComponent> CombatCues;
+
 	/** Picks the creature look (stag or doe...), the same on every machine. */
 	UPROPERTY(Replicated)
 	int32 LookSeed = 0;
@@ -252,6 +292,10 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_Staggered)
 	bool bStaggered = false;
 
+	/** Has a target. For clients' music and the like. */
+	UPROPERTY(Replicated)
+	bool bEngaged = false;
+
 	/** The carcass has been butchered; replicated so the prompt goes away for everyone. */
 	UPROPERTY(Replicated)
 	bool bButchered = false;
@@ -267,6 +311,14 @@ private:
 	uint64 SpawnSeed = 1;
 
 	FVector HomeLocation = FVector::ZeroVector;
+
+	TWeakObjectPtr<const ADADungeon> Dungeon;
+	TOptional<FDALootTable> LootOverride;
+
+	/** Without a nav mesh: walk straight at this until the time runs out. Each think that wants to move sets it again. */
+	FVector DirectMoveGoal = FVector::ZeroVector;
+	float DirectMoveAcceptRadius = 0.f;
+	double DirectMoveUntil = -1.0;
 
 	FDAAnimalBrain AnimalBrain;
 	double HerdAlarmTime = -1.0e9;
@@ -286,6 +338,8 @@ private:
 
 	bool bDead = false;
 	bool bInitialized = false;
+	bool bAsleep = false;
+	double AsleepSince = 0.0;
 
 	FTimerHandle ThinkTimer;
 	FTimerHandle HitTimer;

@@ -16,6 +16,7 @@
 #include "Engine/Texture2D.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
+#include "Items/DARecipeDefinition.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Styling/CoreStyle.h"
 
@@ -326,32 +327,41 @@ namespace DAUIBuild
 		return Button;
 	}
 
-	void SetItemIcon(UImage* Image, const UObject* WorldContext, FName ItemId, float IconSize)
+	namespace
 	{
-		if (!Image)
+		/** Shows Texture in Image at IconSize, or collapses Image when there is none. */
+		void ShowIcon(UImage& Image, UTexture2D* Texture, float IconSize)
 		{
-			return;
-		}
-		UTexture2D* Texture = nullptr;
-		if (!ItemId.IsNone())
-		{
-			if (const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(WorldContext))
+			if (Texture)
 			{
-				if (const UDAItemDefinition* Def = Catalog->FindItemDefinition(ItemId))
-				{
-					Texture = Def->Icon.LoadSynchronous();
-				}
+				Image.SetBrushFromTexture(Texture);
+				Image.SetDesiredSizeOverride(FVector2D(IconSize, IconSize));
+				Image.SetVisibility(ESlateVisibility::HitTestInvisible);
+			}
+			else
+			{
+				Image.SetVisibility(ESlateVisibility::Collapsed);
 			}
 		}
-		if (Texture)
+	}
+
+	void SetItemIcon(UImage* Image, const UObject* WorldContext, FName ItemId, float IconSize)
+	{
+		if (Image)
 		{
-			Image->SetBrushFromTexture(Texture);
-			Image->SetDesiredSizeOverride(FVector2D(IconSize, IconSize));
-			Image->SetVisibility(ESlateVisibility::HitTestInvisible);
+			const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(WorldContext);
+			const UDAItemDefinition* Def = Catalog && !ItemId.IsNone() ? Catalog->FindItemDefinition(ItemId) : nullptr;
+			ShowIcon(*Image, Def ? Def->Icon.LoadSynchronous() : nullptr, IconSize);
 		}
-		else
+	}
+
+	void SetRecipeIcon(UImage* Image, const UObject* WorldContext, FName RecipeId, float IconSize)
+	{
+		if (Image)
 		{
-			Image->SetVisibility(ESlateVisibility::Collapsed);
+			const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(WorldContext);
+			const UDARecipeDefinition* Def = Catalog && !RecipeId.IsNone() ? Catalog->FindRecipeDefinition(RecipeId) : nullptr;
+			ShowIcon(*Image, Def ? Def->Icon.LoadSynchronous() : nullptr, IconSize);
 		}
 	}
 

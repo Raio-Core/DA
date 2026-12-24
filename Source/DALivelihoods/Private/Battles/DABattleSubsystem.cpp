@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Battles/DABattleSubsystem.h"
+#include "Performance/DAServerStats.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "Battles/DABattleSoldier.h"
@@ -23,9 +24,13 @@
 #include "GameFramework/Pawn.h"
 #include "HAL/IConsoleManager.h"
 #include "Hire/DAHireSubsystem.h"
+#include "Infamy/DAInfamySubsystem.h"
 #include "Persistence/DAPersistenceSubsystem.h"
+#include "Renown/DATownGuard.h"
 #include "Settlements/DASettlement.h"
 #include "TimerManager.h"
+
+DECLARE_CYCLE_STAT(TEXT("Battles: pass"), STAT_DABattlePass, STATGROUP_DAServer);
 
 namespace
 {
@@ -110,6 +115,11 @@ void UDABattleSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 	// Kills outside battles still earn standing (outlaws, deserters, Rootrot), so listen even with battles off.
 	KilledHandle = ADAEnemyCharacter::OnEnemyKilledNative.AddUObject(this, &UDABattleSubsystem::HandleEnemyKilled);
+	if (UDAInfamySubsystem* Infamy = UDAInfamySubsystem::Get(this))
+	{
+		CrimeKnownHandle = Infamy->OnCrimeKnownNative.AddUObject(this, &UDABattleSubsystem::HandleCrimeKnown);
+		SentenceEndedHandle = Infamy->OnSentenceEndedNative.AddUObject(this, &UDABattleSubsystem::HandleSentenceEnded);
+	}
 	const UDALivelihoodSettings* Settings = GetDefault<UDALivelihoodSettings>();
 	if (!Settings->bBattlesEnabled)
 	{
@@ -125,6 +135,11 @@ void UDABattleSubsystem::Deinitialize()
 		World->GetTimerManager().ClearTimer(TickTimer);
 	}
 	ADAEnemyCharacter::OnEnemyKilledNative.Remove(KilledHandle);
+	if (UDAInfamySubsystem* Infamy = UDAInfamySubsystem::Get(this))
+	{
+		Infamy->OnCrimeKnownNative.Remove(CrimeKnownHandle);
+		Infamy->OnSentenceEndedNative.Remove(SentenceEndedHandle);
+	}
 	Super::Deinitialize();
 }
 
@@ -299,6 +314,7 @@ int64 UDABattleSubsystem::MusterBattle(FName AttackerFaction, FName DefenderFact
 
 void UDABattleSubsystem::Tick()
 {
+	DA_SERVER_SCOPE(STAT_DABattlePass, BattlePass);
 	UWorld* World = GetWorld();
 	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
 	if (!World || !Sim || !Sim->IsSimulationRunning())
@@ -607,9 +623,9 @@ bool UDABattleSubsystem::IsEnemyOfSide(int64 BattleId, int32 Side, const APawn* 
 void UDABattleSubsystem::ApplyKillStanding(const FDAEnemyKillEvent& Event)
 {
 	const ADAEnemyCharacter* Enemy = Event.Enemy.Get();
-	if (!Enemy || Enemy->GetWorld() != GetWorld() || Cast<ADABattleSoldier>(Enemy))
+	if (!Enemy || Enemy->GetWorld() != GetWorld() || Cast<ADABattleSoldier>(Enemy) || Cast<ADATownGuard>(Enemy))
 	{
-		return; // Battle soldiers are scored by the battle itself.
+		return; // Battle soldiers are scored by the battle itself, town guards by UDARenownSubsystem.
 	}
 	const UDAEnemyDefinition* Def = DAEnemyPresets::FindDefinition(Event.EnemyId);
 	TMap<FName, float> Deltas;
@@ -632,6 +648,42 @@ void UDABattleSubsystem::ApplyKillStanding(const FDAEnemyKillEvent& Event)
 		}
 	}
 	UE_LOG(LogDALivelihoods, Verbose, TEXT("Kill of %s: standing to %d player(s) with %d faction(s)"), *Event.EnemyId.ToString(), Event.Participants.Num(), Deltas.Num());
+}
+
+void UDABattleSubsystem::HandleCrimeKnown(const FDAKnownCrime& Crime)
+{
+	const UDAInfamySubsystem* Infamy = UDAInfamySubsystem::Get(this);
+	// Standing is kept by the player's trader key, which needs the player state: a crime reported while the offender
+	// is offline costs no standing (the infamy still stands).
+	const FName Key = DALivelihoodKeys::PlayerKey(Crime.OffenderState.Get());
+	if (!Infamy || Key.IsNone())
+	{
+		return;
+	}
+	const float Delta = FDACrimeStandingRules::ForCrime(GetDefault<UDALivelihoodSettings>()->CrimeStanding, Crime.Law.Jurisdiction,
+		Infamy->GetRules().Justice.GetSeverity(Crime.Kind), Crime.Law.bInTown);
+	if (Delta != 0.f)
+	{
+		Ledger.AddStanding(Key, Crime.Law.Jurisdiction, Delta);
+		UE_LOG(LogDALivelihoods, Log, TEXT("Crime standing: %s %+.1f with %s for %s"), *Key.ToString(), Delta, *Crime.Law.Jurisdiction.ToString(),
+			*UEnum::GetValueAsString(Crime.Kind));
+	}
+}
+
+void UDABattleSubsystem::HandleSentenceEnded(const FDASentenceNews& News, const FDACriminalHistory& History)
+{
+	const UDAInfamySubsystem* Infamy = UDAInfamySubsystem::Get(this);
+	const FName Key = DALivelihoodKeys::PlayerKey(News.Player.Get());
+	if (!Infamy || Key.IsNone() || !News.Sentence.IsLockedUp())
+	{
+		return;
+	}
+	const float Delta = FDACrimeStandingRules::ForServedSentence(GetDefault<UDALivelihoodSettings>()->CrimeStanding, News.Sentence.Land,
+		Infamy->GetRules().Justice.GetSeverity(News.Sentence.Crime));
+	if (Delta != 0.f)
+	{
+		Ledger.AddStanding(Key, News.Sentence.Land, Delta);
+	}
 }
 
 void UDABattleSubsystem::HandleEnemyKilled(const FDAEnemyKillEvent& Event)

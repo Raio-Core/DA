@@ -103,6 +103,29 @@ enum class EDANpcAction : uint8
 	Working,
 };
 
+/**
+ * What an NPC's daily routine has them doing this hour (see DANpcRoutine.h). It decides which EDANpcAction they pick
+ * and where their body goes. Eating itself still happens through needs and what they carry.
+ */
+UENUM(BlueprintType)
+enum class EDANpcRoutineActivity : uint8
+{
+	/** No routine: needs and shift hours alone decide. */
+	None UMETA(Hidden),
+	Sleep,
+	/** Their trade: crafting, shift work, or free for farm jobs. */
+	Work,
+	EatAtHome,
+	EatAtTavern,
+	/** Drink and company, after the day's work. */
+	Tavern,
+	Pray,
+	/** A feast or gathering the whole town holds. */
+	Festival,
+	/** Their own time: strolling, the market, farm jobs. */
+	Free,
+};
+
 /** Why an NPC died. Death is permanent whatever the cause. */
 UENUM(BlueprintType)
 enum class EDANpcDeathCause : uint8
@@ -230,6 +253,10 @@ enum class EDAFactKind : uint8
 	Helped,
 	/** Actor and Target traded fairly. */
 	Traded,
+	/** Actor was locked up in jail (a lesser crime). Target is empty. */
+	Jailed,
+	/** Actor was sent to prison (a serious crime). Target is empty. */
+	Imprisoned,
 };
 
 /**
@@ -456,6 +483,13 @@ struct DASIMULATION_API FDANpcRecord
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Action")
 	EDANpcAction Action = EDANpcAction::Idle;
 
+	/**
+	 * What their daily routine has them doing now. Worked out again every step from the clock, so it is not saved; None
+	 * for the dead, before the first step, and for NPCs without a routine.
+	 */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Action")
+	EDANpcRoutineActivity Activity = EDANpcRoutineActivity::None;
+
 	/** Recipe being crafted while Working. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "NPC|Action")
 	FName CurrentRecipeId;
@@ -491,6 +525,13 @@ struct DASIMULATION_API FDANpcRecord
 	bool bHasProxyActor = false;
 
 	bool IsAlive() const { return bAlive; }
+
+	/** Idle, and not at a meal, the tavern, prayer or a feast: free to take a farm job. */
+	bool IsFreeForJobs() const
+	{
+		return Action == EDANpcAction::Idle
+			&& (Activity == EDANpcRoutineActivity::None || Activity == EDANpcRoutineActivity::Work || Activity == EDANpcRoutineActivity::Free);
+	}
 };
 
 /** What to create a new NPC with. Anything left empty comes from the archetype. */
@@ -525,6 +566,13 @@ struct DASIMULATION_API FDANpcSpawnParams
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC")
 	FVector HomeLocation = FVector::ZeroVector;
+
+	/**
+	 * A routine of their own from Project Settings > DarkAge NPCs. None = by archetype and preset. Kept by
+	 * UDANpcSimulationSubsystem::AddNpc; the bare FDANpcSimulation ignores it.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC")
+	FName RoutineId;
 
 	/** Added on top of the archetype's starting items. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "NPC")

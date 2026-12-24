@@ -26,4 +26,8 @@ pack's licence file beside them, then create one data asset and fill it in:
 - **Map picture**: a top-down image of the first level, ideally square.
 - Anything for the dodge indicator, compass or interaction prompt can wait; they are plain text for now.
 
+`DA_UITheme` currently uses only our own two white shapes, `T_UI_SolidSquare` and `T_UI_BorderSquare` in
+`Content/DarkAge/UI/Textures`, tinted per field by `scripts/editor/build_ui_theme.py`. This repository is public, so
+textures from a purchased pack must not be committed to it.
+
 Licence reminder: unchanged packs stay in `Content/ThirdParty`; anything reworked goes in `Content/DarkAge`, with the licence file carried along.

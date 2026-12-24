@@ -6,9 +6,13 @@
 #include "Abilities/Tasks/AbilityTask_PlayMontageAndWait.h"
 #include "Abilities/Tasks/AbilityTask_WaitDelay.h"
 #include "Animation/AnimMontage.h"
+#include "Combat/DACombatFeedback.h"
+#include "Combat/DACombatCues.h"
 #include "Combat/DACombatHit.h"
 #include "Combat/DACombatTuning.h"
 #include "Combat/DAProjectile.h"
+#include "Crafting/DAQualityEffects.h"
+#include "Combat/DASiegeTarget.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAGameplay.h"
 #include "DAGameplayTags.h"
@@ -22,6 +26,7 @@
 #include "Items/DAItemDefinition.h"
 #include "Skills/DASkillActivities.h"
 #include "Skills/DASkillComponent.h"
+#include "Weather/DAEnvironmentSenses.h"
 
 UDAGA_MeleeAttack::UDAGA_MeleeAttack()
 {
@@ -60,7 +65,8 @@ FDAWeaponStats UDAGA_MeleeAttack::ResolveWeapon() const
 	// The ASC lives on the player state, and so does the gear.
 	const ADAPlayerState* PlayerState = Cast<ADAPlayerState>(GetOwningActorFromActorInfo());
 	const UDAEquipmentComponent* Equipment = PlayerState ? PlayerState->GetEquipmentComponent() : nullptr;
-	const FName WeaponId = Equipment ? Equipment->GetWieldedWeaponItem() : NAME_None;
+	const int32 WeaponSlot = Equipment ? Equipment->GetWieldedWeaponSlot() : INDEX_NONE;
+	const FName WeaponId = Equipment ? Equipment->GetEquipment().GetItem(WeaponSlot) : NAME_None;
 	if (WeaponId.IsNone())
 	{
 		return Unarmed;
@@ -71,7 +77,10 @@ FDAWeaponStats UDAGA_MeleeAttack::ResolveWeapon() const
 	{
 		return Unarmed;
 	}
-	return Def->Weapon;
+	FDAWeaponStats Weapon = Def->Weapon;
+	const FDAQualityEffects& Quality = FDAQualityEffects::Get();
+	Weapon.BaseDamage *= Quality.Multiplier(Quality.WeaponDamage, Equipment->GetEquipment().GetProvenance(WeaponSlot));
+	return Weapon;
 }
 
 void UDAGA_MeleeAttack::ActivateAbility(const FGameplayAbilitySpecHandle Handle, const FGameplayAbilityActorInfo* ActorInfo,
@@ -155,12 +164,26 @@ float UDAGA_MeleeAttack::GetSkilledDamage() const
 	return ActiveWeapon.BaseDamage * (Skills ? Skills->GetMultiplier(EDASkillEffect::Damage, MakeArrayView(&Activity, 1)) : 1.f);
 }
 
+void UDAGA_MeleeAttack::ApplyToWall(AActor* Wall) const
+{
+	if (IDASiegeTarget* Target = Cast<IDASiegeTarget>(Wall))
+	{
+		FDACombatHit Blow;
+		Blow.Damage = GetSkilledDamage();
+		Blow.DamageType = ActiveWeapon.DamageType;
+		Blow.bHeavy = bHeavyAttack;
+		Blow.bMelee = !ActiveWeapon.bRanged;
+		Target->ServerTakeSiegeHit(GetAvatarActorFromActorInfo(), Blow);
+	}
+}
+
 bool UDAGA_MeleeAttack::ApplyHit(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FHitResult& Hit)
 {
 	const AActor* Avatar = GetAvatarActorFromActorInfo();
 	FDACombatHit Blow;
 	Blow.Damage = GetSkilledDamage();
 	Blow.DamageType = ActiveWeapon.DamageType;
+	Blow.WeaponKind = ActiveWeapon.Kind;
 	Blow.bHeavy = bHeavyAttack;
 	Blow.bMelee = !ActiveWeapon.bRanged;
 	Blow.bCanExecute = bHeavyAttack && Blow.bMelee;
@@ -168,6 +191,8 @@ bool UDAGA_MeleeAttack::ApplyHit(UAbilitySystemComponent& SourceASC, UAbilitySys
 	Blow.HitResult = Hit;
 	Blow.SourceObject = this;
 	Blow.Level = GetAbilityLevel();
+	Blow.MinorDamageType = ActiveWeapon.MinorDamageType;
+	Blow.MinorDamageShare = ActiveWeapon.MinorDamageShare;
 	Blow.DamageEffect = DamageEffect;
 	Blow.Tuning = CombatTuning;
 
@@ -220,6 +245,32 @@ void UDAGA_MeleeAttack::ServerSweepAndApplyDamage()
 			++NumDamaged;
 		}
 	}
+	if (bHeavyAttack && AlreadyHit.IsEmpty() && FDACombatFeedbackSettings::Get().bHeavyMissesHitGround)
+	{
+		FDACombatFeedback::ServerSendGroundBelow(Avatar, End, ActiveWeapon.Kind, /*bHeavy*/ true, /*bMelee*/ true);
+	}
+
+	if (AlreadyHit.IsEmpty())
+	{
+		// Nobody there: a wall or a tree in reach still answers. Sound only.
+		FHitResult Wall;
+		if (Avatar->GetWorld()->LineTraceSingleByObjectType(Wall, Avatar->GetActorLocation(), End, FCollisionObjectQueryParams(ECC_WorldStatic), Params))
+		{
+			UDACombatCueComponent::ServerReportWorldHit(Avatar, Wall, bHeavyAttack);
+		}
+	}
+
+	// Nobody in the way: the swing meets what stands in front, which matters if it is a Keep under siege.
+	if (AlreadyHit.IsEmpty())
+	{
+		FHitResult Wall;
+		const FVector Chest = Avatar->GetActorLocation();
+		if (Avatar->GetWorld()->LineTraceSingleByObjectType(Wall, Chest, Chest + Forward * (ActiveWeapon.Reach + SweepRadius),
+			FCollisionObjectQueryParams(ECC_WorldStatic), Params))
+		{
+			ApplyToWall(Wall.GetActor());
+		}
+	}
 
 	UE_LOG(LogDAGameplay, Log, TEXT("%s %s sweep: %d hit(s), %d damaged"), *Avatar->GetName(),
 		*UEnum::GetValueAsString(ActiveWeapon.Kind), AlreadyHit.Num(), NumDamaged);
@@ -263,8 +314,17 @@ void UDAGA_MeleeAttack::ServerShootAndApplyDamage()
 
 	if (ActiveWeapon.ProjectileSpeed > 0.f)
 	{
-		const FVector AimPoint = Block.bBlockingHit ? Block.ImpactPoint : End;
+		FVector AimPoint = Block.bBlockingHit ? Block.ImpactPoint : End;
 		const FVector MuzzleLocation = EyeLocation + Avatar->GetActorForwardVector() * 60.f;
+
+		// Rain and wind slow the missile and push it off the aim. Rolled here on the server, like everything about a hit.
+		const FDAEnvironmentSenses Senses = UDAEnvironmentSensesSubsystem::GetSenses(Avatar, MuzzleLocation);
+		const float SpreadDegrees = Senses.GetAimSpread(ActiveWeapon.ProjectileSpeed);
+		if (SpreadDegrees > 0.f)
+		{
+			const FVector ToAim = AimPoint - MuzzleLocation;
+			AimPoint = MuzzleLocation + FMath::VRandCone(ToAim, FMath::DegreesToRadians(SpreadDegrees)) * ToAim.Size();
+		}
 		FActorSpawnParameters SpawnParams;
 		SpawnParams.Owner = Avatar;
 		SpawnParams.Instigator = Cast<APawn>(Avatar);
@@ -275,12 +335,15 @@ void UDAGA_MeleeAttack::ServerShootAndApplyDamage()
 			FDACombatHit Shot;
 			Shot.Damage = GetSkilledDamage();
 			Shot.DamageType = ActiveWeapon.DamageType;
+			Shot.WeaponKind = ActiveWeapon.Kind;
 			Shot.bHeavy = bHeavyAttack;
 			Shot.bMelee = false;
 			Shot.Level = GetAbilityLevel();
+			Shot.MinorDamageType = ActiveWeapon.MinorDamageType;
+			Shot.MinorDamageShare = ActiveWeapon.MinorDamageShare;
 			Shot.DamageEffect = DamageEffect;
 			Shot.Tuning = CombatTuning;
-			Projectile->InitializeShot(SourceASC, Shot, DASkillActivities::ForWeapon(ActiveWeapon.Kind), AimPoint, ActiveWeapon.ProjectileSpeed);
+			Projectile->InitializeShot(SourceASC, Shot, DASkillActivities::ForWeapon(ActiveWeapon.Kind), AimPoint, ActiveWeapon.ProjectileSpeed * Senses.ProjectileSpeed);
 			return;
 		}
 	}
@@ -306,6 +369,10 @@ void UDAGA_MeleeAttack::ServerShootAndApplyDamage()
 		ApplyHit(*SourceASC, *TargetASC, Hit);
 		UE_LOG(LogDAGameplay, Log, TEXT("%s shot hit %s at %.0f cm"), *Avatar->GetName(), *Target->GetName(), Hit.Distance);
 		return;
+	}
+	if (Block.bBlockingHit)
+	{
+		ApplyToWall(Block.GetActor());
 	}
 	UE_LOG(LogDAGameplay, Log, TEXT("%s shot missed"), *Avatar->GetName());
 }

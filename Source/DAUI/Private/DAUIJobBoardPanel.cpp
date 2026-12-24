@@ -16,6 +16,7 @@
 #include "DAUIFormat.h"
 #include "DAUIQuestLogic.h"
 #include "GameFramework/PlayerState.h"
+#include "World/DAWorldNames.h"
 
 #define LOCTEXT_NAMESPACE "DAUIJobBoardPanel"
 
@@ -138,7 +139,8 @@ void UDAUIJobBoardPanel::ReceiveBoard(FName Region, const TArray<FDAQuestView>& 
 void UDAUIJobBoardPanel::Redraw()
 {
 	UWidgetTree& Tree = *WidgetTree;
-	const FString Place = BoardRegion.IsNone() ? FString() : BoardRegion.ToString().Replace(TEXT("_"), TEXT(" "));
+	// "the Great Marsh" from World.json, the name the chronicle and dialogue use, never the raw region ID.
+	const FString Place = FDAWorldNames::Get().RegionName(BoardRegion);
 	HeaderText->SetText(!bHaveBoard ? LOCTEXT("NoBoard", "Job board")
 		: Place.IsEmpty() ? LOCTEXT("BoardHere", "Work wanted here")
 		: FText::Format(LOCTEXT("BoardIn", "Work wanted in {0}"), FText::FromString(Place)));

@@ -3,10 +3,13 @@
 #include "DASkyWeatherDriver.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
+#include "DASkySettings.h"
+#include "DASkyShowComponent.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/ExponentialHeightFog.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Performance/DAPerformanceSettings.h"
 #include "World/DAWorldEnvironment.h"
 
 ADASkyWeatherDriver::ADASkyWeatherDriver()
@@ -79,12 +82,26 @@ void ADASkyWeatherDriver::Tick(float DeltaSeconds)
 	FDAWeatherReport Weather;
 	Env->GetWeather(WeatherRegion, Weather);
 
+	const FDASkyLightRules& Rules = GetDefault<UDASkySettings>()->Light;
+	FDASkyLook Look = FDASkyLight::ApplyMood(Rules, Sky.Daylight, FDASkyLight::FromWeather(Rules, Sky, Weather.Look), Mood);
+
+	if (!Show)
+	{
+		Show = NewObject<UDASkyShowComponent>(this, NAME_None, RF_Transient);
+		Show->RegisterComponent();
+	}
+	Show->Show(*Env, Sky, Weather.Look);
+	if (const float Flash = Show->GetLightning(); Flash > 0.f)
+	{
+		Look.LightColor = FMath::Lerp(Look.LightColor, FLinearColor(0.72f, 0.8f, 1.f), Flash);
+		Look.LightIntensity += Flash * Rules.LightningIntensity;
+	}
+
 	if (ADirectionalLight* Light = SunLight.Get())
 	{
 		if (UDirectionalLightComponent* LightComp = Cast<UDirectionalLightComponent>(Light->GetLightComponent()))
 		{
-			const bool bNight = Sky.Daylight <= 0.05f;
-			const FVector LightDir = bNight ? -Sky.MoonDirection : -Sky.SunDirection;
+			const FVector LightDir = -FDASkyLight::TowardsLight(Rules, Sky);
 			if (!LightDir.IsNearlyZero())
 			{
 				if (LightComp->Mobility != EComponentMobility::Movable)
@@ -92,27 +109,16 @@ void ADASkyWeatherDriver::Tick(float DeltaSeconds)
 					LightComp->SetMobility(EComponentMobility::Movable);
 				}
 				const FRotator TargetRot = LightDir.Rotation();
-				if (!Light->GetActorRotation().Equals(TargetRot, 0.01f))
+				// Every turn of the light redraws all of its shadows, so it moves in small steps, not every frame.
+				const float Step = FDAPerformanceRules::IsEnabled() ? GetDefault<UDAPerformanceSettings>()->Sun.StepDegrees : 0.f;
+				if (FDAPerformanceRules::ShouldTurnSun(Light->GetActorRotation(), TargetRot, Step))
 				{
 					Light->SetActorRotation(TargetRot);
 				}
 			}
 
-			const float TargetIntensity = bNight
-				? FMath::Max(0.15f, Sky.MoonIllumination * 1.4f * Weather.Look.Sunlight)
-				: FMath::Max(0.2f, MaxSunIntensity * Sky.Daylight * Weather.Look.Sunlight);
-			LightComp->SetIntensity(TargetIntensity);
-
-			FLinearColor LightColor(1.f, 0.96f, 0.9f);
-			if (bNight)
-			{
-				LightColor = FLinearColor(0.45f, 0.58f, 0.85f);
-			}
-			else if (Sky.Phase == EDADayPhase::Dawn || Sky.Phase == EDADayPhase::Dusk)
-			{
-				LightColor = FLinearColor(1.f, 0.68f, 0.42f);
-			}
-			LightComp->SetLightColor(LightColor);
+			LightComp->SetIntensity(Look.LightIntensity);
+			LightComp->SetLightColor(Look.LightColor);
 		}
 	}
 
@@ -120,7 +126,7 @@ void ADASkyWeatherDriver::Tick(float DeltaSeconds)
 	{
 		if (UExponentialHeightFogComponent* FogComp = FogActor->GetComponent())
 		{
-			FogComp->SetFogDensity(BaseFogDensity + Weather.Look.FogDensity * 0.035f);
+			FogComp->SetFogDensity(Look.FogDensity);
 		}
 	}
 }

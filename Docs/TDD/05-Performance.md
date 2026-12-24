@@ -11,6 +11,81 @@
 
 ---
 
+## 🩺 What Costs Us, December 2026
+
+Read from the code, the editor scripts and the world data. **Nothing here has been measured yet**: gains are estimates for
+the PC the game is played on (i7-10750H, RTX 2080 Super laptop, 1080p) until someone fills in the table at the end.
+
+| # | Finding | Where the cost is | Expected gain | State |
+|---|---------|-------------------|---------------|-------|
+| 1 | Anti-aliasing was off and everything drew at full resolution with Lumen and Virtual Shadow Maps on Epic | GPU | 25 to 45% less GPU time | Done: TSR at 70% screen percentage |
+| 2 | Every enemy and wild animal on the 8 km map, roughly 450 (up to 28 hunting grounds and 30 outlaw camps, counted from their spawn tables), moved, thought five times a second and ticked from the moment the level loaded, however far away | Game thread, server | 4 to 10 ms a frame on a listen server or in PIE | Done: they sleep |
+| 3 | `ADAMoodDirector` (10 times a second) and `ADASkyWeatherDriver` (every frame) both turned the same sun, to slightly different angles; each turn redraws the sun's shadow maps | GPU, render thread | 1 to 4 ms, more among trees | Done: one owner, 0.25 degree steps. Brightness, colour and fog have one owner too (`11-World-Time-and-Weather.md`) |
+| 4 | Grass cast shadows, and wind in the trees redrew theirs every frame | GPU | 1 to 3 ms in meadows and woods | Done, if the packs' materials sway (not checked) |
+| 5 | The minimap rendered the world from above 10 times a second, even standing still | GPU, render thread | 0.5 to 2 ms on average, and steadier frames | Done: only when the view changes |
+| 6 | Enemies were offered to the network 100 times a second, to 150 m | Server, bandwidth | Little for one player, a lot for 50 | Done: 20 a second, 120 m |
+| 7 | Those 450 characters are all spawned as the level starts | Join stall, not frame rate | Seconds at load | Next: spawn a region when a player nears it |
+| 8 | Standing town animals (up to 342 from `place_wildlife.py`) tick their meshes everywhere | Game thread | Under 1 ms | Done: they sleep past 100 m |
+
+Looked at and left alone:
+
+- **HLODs.** They need World Partition, and Sundered Reach is a single level on purpose (`build_sundered_reach.py`: players fell
+  through unloaded ground). The scenery is already instanced, one component per mesh and material, so draw calls are low.
+  Worth it once the map outgrows memory, not for frame rate now.
+- **NPC tiers.** Wired: townsfolk are plain records stepped once a game minute, and only those within 50 m of a player get a
+  body, at most 50. Those bodies already have draw distances, slower far ticks and reduced animation.
+- **Dungeons and buildings.** No ticks, and dormant on the network.
+- **Niagara.** The map's only placed effect is chimney smoke on five houses.
+- **Texture streaming.** On. The pool size decides sharpness and memory, not frame rate.
+
+### Finding 7, done: enemy regions fill on approach
+
+`UDASpawnRegionSubsystem` (server) checks once a second which `ADAEnemySpawnRegion`s have a player within 250 m of their
+**edge**, and fills those, nearest first, two enemies a frame. 30 seconds after the last player left, the region is emptied.
+
+- Every region still plans its enemies at the start, so quests know what lives where before anyone has been there.
+- Killed enemies keep their respawn time while the region is empty: leaving and coming back does not bring a boss back sooner.
+- The living come back as the same individuals (look, starting place), but unhurt.
+- A region is kept while one of its enemies is still near a player, such as a herd that bolted out of it. Corpses stay their own time.
+- New enemies appear beyond the sleep distance (140 m) and the network distance (120 m), so they fall asleep once they stand on the ground
+  and wake as the player closes in.
+- After fast travel straight into a region, its enemies take up to a second or so to appear.
+- `Max Spawned Regions` is 0, no limit. A limit protects the server but leaves the regions over it empty even with players in them.
+- One region can be always spawned, or have its own distance and delay: `Spawn > On Approach` in its details.
+- Dungeon enemies are not in regions and are not affected.
+
+Settings: `Project Settings > DarkAge Performance > Enemy Regions`. `da.Perf.Report` logs how many regions are spawned. To
+measure, time the start of the level with `Spawn On Approach` ticked and unticked.
+
+The decision is `FDASpawnRegionRules`, tested by `DA.Encounters.SpawnRegions`.
+
+### Settings
+
+`Project Settings > DarkAge Performance`: sleep and wake distances (enemies and town animals apart), network rates, scenery draw, detail and wind distances,
+grass shadows, sun step, minimap rates. Other knobs stay where they were: townsfolk under `DarkAge Simulation > NPC Bodies >
+Performance`, animal drawing and its lowest detail level under `DarkAge Wildlife > Performance`, anti-aliasing and
+`Screen Percentage` under `Rendering`. A resolution scale a player has chosen replaces
+the default screen percentage.
+
+### How to measure
+
+1. Play Sundered Reach in a standalone window at 1080p, on Epic. Let it settle for a minute.
+2. `stat unit` and `stat gpu`. Note Frame, Game, Draw and GPU at the overlook, in the town square and in open woods.
+3. `da.Perf.Enabled 0`, wait ten seconds, note them again, then `da.Perf.Enabled 1`. (The network rates and the minimap's
+   lighting only change for things spawned afterwards.)
+4. For finding 1, compare `r.ScreenPercentage 100` with `r.ScreenPercentage 70`, and `r.AntiAliasingMethod 0` with `4`.
+5. `da.Perf.Report` logs how many enemies and town animals are awake; away from camps and towns nearly all should be asleep.
+
+| Place | Frame / Game / Draw / GPU, off | Frame / Game / Draw / GPU, on |
+|-------|--------------------------------|-------------------------------|
+| Overlook | not measured | not measured |
+| Town square | not measured | not measured |
+| Woods | not measured | not measured |
+
+The rest of this page is the original design, not a description of the code.
+
+---
+
 ## 🎯 Performance Targets
 
 ### Frame Budget (60 FPS = 16.67ms)
@@ -75,11 +150,11 @@ ADAPlayerCharacter::ADAPlayerCharacter()
     // Disable tick if not needed
     PrimaryActorTick.bCanEverTick = true;
     PrimaryActorTick.TickInterval = 0.0f; // Every frame
-    
+
     // But components can be more selective
     GetCharacterMovement()->SetComponentTickEnabled(true);
     GetMesh()->SetComponentTickEnabled(true); // Anim needs tick
-    
+
     // Disable on dedicated server for non-local
     if (HasAuthority() && !IsLocallyControlled())
     {
@@ -92,7 +167,7 @@ ADAPlayerCharacter::ADAPlayerCharacter()
 void ADAAIController::Tick(float DeltaTime)
 {
     Super::Tick(DeltaTime);
-    
+
     // Reduce tick rate for distant AI
     float DistSq = (GetPawn()->GetActorLocation() - PlayerLocation).SizeSquared();
     if (DistSq > 25000000.0f) // 5000cm
@@ -113,7 +188,7 @@ void ADAPlayerCharacter::OnVariantChanged(FName NewVariant)
     CombatComponent->SetComponentTickEnabled(NewVariant == "Combat");
     PlatformingComponent->SetComponentTickEnabled(NewVariant == "Platforming");
     StealthComponent->SetComponentTickEnabled(NewVariant == "SideScrolling");
-    
+
     // Movement mode changes
     GetCharacterMovement()->SetMovementMode(
         NewVariant == "SideScrolling" ? MOVE_Flying : MOVE_Walking
@@ -132,7 +207,7 @@ void ADAProgressionSubsystem::CalculateXPRewards()
     {
         // Heavy calculation
         TArray<FXPReward> Rewards = ComputeRewards();
-        
+
         // Back to game thread for application
         AsyncTask(ENamedThreads::GameThread, [this, Rewards]()
         {
@@ -274,7 +349,7 @@ flowchart LR
     Post --> Opt
     VFX --> Opt
     UI --> Opt
-    
+
     Opt --> Inst[Instancing]
     Opt --> Cull[Frustum/Occlusion Culling]
     Opt --> LOD[LOD/HLOD]
@@ -290,14 +365,14 @@ void ADAPlayerController::UpdateDynamicResolution()
 {
     static float FrameTimeHistory[60] = {0};
     static int32 FrameIndex = 0;
-    
+
     FrameTimeHistory[FrameIndex++] = GEngine->GetAverageFrameTime();
     FrameIndex %= 60;
-    
+
     float AvgFrameTime = 0;
     for (int i = 0; i < 60; i++) AvgFrameTime += FrameTimeHistory[i];
     AvgFrameTime /= 60;
-    
+
     // Target 16.67ms (60 FPS)
     if (AvgFrameTime > 18.0f) // Over budget
     {
@@ -307,7 +382,7 @@ void ADAPlayerController::UpdateDynamicResolution()
     {
         CurrentResolutionScale = FMath::Min(1.0f, CurrentResolutionScale + 0.02f);
     }
-    
+
     GEngine->SetGlobalResolutionScale(CurrentResolutionScale);
 }
 ```
@@ -365,7 +440,7 @@ AgentMaxStepHeight=40.0
 void ADAAIController::UpdateAILOD()
 {
     float DistSq = (GetPawn()->GetActorLocation() - PlayerLocation).SizeSquared();
-    
+
     if (DistSq < 1000000.0f) // < 1000cm
     {
         // LOD 0: Full simulation

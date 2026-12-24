@@ -12,9 +12,11 @@
 
 class UDAAbilitySystemComponent;
 class UDAAttributeSet;
+class UAnimMontage;
 class UDACombatTuningDataAsset;
 class UGameplayAbility;
 class UGameplayEffect;
+class USoundBase;
 class USphereComponent;
 
 /** What everyone needs to see of a downed player. */
@@ -125,6 +127,10 @@ protected:
 	UFUNCTION(BlueprintImplementableEvent, Category = "Combat")
 	void OnParryStaggerChanged(bool bStaggered);
 
+	/** Cosmetic, on every machine that draws: this character's guard just broke, or they recovered from it. */
+	UFUNCTION(BlueprintImplementableEvent, Category = "Combat")
+	void OnGuardBrokenChanged(bool bGuardBroken);
+
 	/** Server: Finalize death (State.Dead, zone drop, ragdoll, respawn timer). */
 	void Die(AActor* DamageInstigator);
 
@@ -141,6 +147,10 @@ private:
 
 	/** Every machine: State.Staggered came or went. Plays the montage and sound from the combat tuning. */
 	void OnStaggerTagChanged(const FGameplayTag Tag, int32 NewCount);
+	/** The same for State.GuardBroken. */
+	void OnGuardBrokenTagChanged(const FGameplayTag Tag, int32 NewCount);
+	/** What both share: montage and sound at the start; at the end the montage stops and a guard pressed meanwhile comes up. */
+	void PlayStagger(bool bStarted, const TSoftObjectPtr<UAnimMontage>& MontageAsset, const TSoftObjectPtr<USoundBase>& SoundAsset);
 	void StopListeningForStagger();
 
 	UFUNCTION()
@@ -161,6 +171,10 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Combat")
 	TObjectPtr<USphereComponent> ReviveShape;
 
+	/** Lets players nearby hear this character's swings, rolls and the blows it takes. */
+	UPROPERTY(VisibleAnywhere, Category = "Combat")
+	TObjectPtr<class UDACombatCueComponent> CombatCues;
+
 	/** Server: who is helping, and how it is going. */
 	TWeakObjectPtr<ADACharacterBase> Helper;
 	float ReviveElapsed = 0.f;
@@ -171,6 +185,7 @@ private:
 	FDelegateHandle PostureBrokenHandle;
 	FDelegateHandle ExecutedHandle;
 	FDelegateHandle StaggerTagHandle;
+	FDelegateHandle GuardBrokenTagHandle;
 	FTimerHandle RespawnTimer;
 	FTimerHandle DownedBleedoutTimer;
 	FTimerHandle PostureBreakTimer;

@@ -58,7 +58,12 @@ FDAWeaponStats DAItemDataImport::MakeWeaponStats(const FDAItemDataRow& Row)
 	const float Damage = FMath::Clamp(Row.DamageScale, 0.25f, 3.f);
 	const float Speed = FMath::Clamp(Row.SpeedScale, 0.5f, 2.f);
 	const float Reach = FMath::Clamp(Row.ReachScale, 0.5f, 2.f);
-	Stats.DamageType = Row.DamageType;
+	FDADamageRules::SetWeaponTypes(Stats, FDADamageTypeSettings::Get(), Row.DamageType);
+	if (Row.MinorDamageShare >= 0.f)
+	{
+		Stats.MinorDamageType = Row.MinorDamageType;
+		Stats.MinorDamageShare = Row.MinorDamageType == Row.DamageType ? 0.f : FMath::Min(Row.MinorDamageShare, FDAWeaponStats::MaxMinorDamageShare);
+	}
 	Stats.BaseDamage *= Damage;
 	Stats.HitDelay = FMath::Max(0.05f, Stats.HitDelay * Speed);
 	Stats.SwingDuration = FMath::Max(Stats.HitDelay, Stats.SwingDuration * Speed);
@@ -100,7 +105,9 @@ UDAItemDefinition* DAItemDataImport::CreateItem(const FDAItemDataRow& Row, UObje
 	{
 		Def->Weapon = MakeWeaponStats(Row);
 	}
+	Def->Consumable = FDAConsumables::MakePreset(Row.Id, Def->ItemTags, Def->Weight);
 	Def->ArmourClass = Row.ArmourClass;
+	Def->Resistances = Row.Resistances;
 	Def->SpoilsAfterWorldHours = FMath::Max(0.f, Row.SpoilHours);
 	return Def;
 }

@@ -8,6 +8,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Crafting/DAQualityEffects.h"
 #include "DALivelihoodTestCatalog.h"
 #include "DANpcArchetype.h"
 #include "DANpcTypes.h"
@@ -274,6 +275,30 @@ bool FDAShopHaggleTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAShopSurchargeTest, "DA.Livelihoods.Shop.BadNameCostsMore", DALivelihoodTests::Flags)
+bool FDAShopSurchargeTest::RunTest(const FString& Parameters)
+{
+	// A percent below 0 is a surcharge (renown): dearer to buy, worse to sell, and still no coin made or lost.
+	FShopFixture Shop;
+	const FDANpcShopPolicy& Policy = Shop.Archetype->Shop;
+	const FDANpcTradeGood& Planks = Shop.Archetype->TradePolicy.Goods[0];
+	const FDANpcTradeGood& Logs = Shop.Archetype->TradePolicy.Goods[1];
+	const int64 Plain = FDAShopLogic::QuotePlayerBuys(Policy, Planks, 10, 12, 3, false);
+	const int64 Dear = FDAShopLogic::QuotePlayerBuys(Policy, Planks, 10, 12, 3, false, -25);
+	TestEqual(TEXT("A quarter more, rounded up"), Dear, Plain + (Plain * 25 + 99) / 100);
+	const int64 Offer = FDAShopLogic::QuotePlayerSells(Policy, Logs, 8, 0, 2);
+	const int64 Mean = FDAShopLogic::QuotePlayerSells(Policy, Logs, 8, 0, 2, -25);
+	TestTrue(TEXT("Pays less"), Mean < Offer);
+	TestTrue(TEXT("Never nothing"), FDAShopLogic::QuotePlayerSells(Policy, Logs, 8, 0, 1, -100) >= 1);
+
+	const int64 CoinsBefore = Shop.TotalCoins();
+	int64 Total = 0;
+	TestTrue(TEXT("Buys at the surcharge"), FDAShopLogic::PlayerBuys(Shop.Catalog, *Shop.Archetype, Shop.Npc, Shop.PlayerBag, Shop.PlayerCoins, Plank, 3, 10, false, 0, Total, -25) == EDAShopResult::Ok);
+	TestEqual(TEXT("At the quoted price"), Total, Dear);
+	TestEqual(TEXT("No coin made or lost"), Shop.TotalCoins(), CoinsBefore);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAHaggleBookTest, "DA.Livelihoods.Shop.HaggleBook", DALivelihoodTests::Flags)
 bool FDAHaggleBookTest::RunTest(const FString& Parameters)
 {
@@ -307,6 +332,55 @@ bool FDAHaggleBookTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("A won haggle is a bargain"), Deal && Deal->BuyPercent == Rules.HaggleBuyPercent && Deal->SellPercent == Rules.HaggleSellPercent);
 	TestNull(TEXT("...that runs out"), Book.Find(Bob, Smith, 1500.0));
 	TestEqual(TEXT("What has run out is dropped"), Book.Num(), 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAShopMarkedCopyTest, "DA.Livelihoods.Shop.MarkedCopiesKeepTheirQuality", DALivelihoodTests::Flags)
+bool FDAShopMarkedCopyTest::RunTest(const FString& Parameters)
+{
+	const FName Axe(TEXT("Item_Axe"));
+	FShopFixture F;
+	// Buys axes until it holds one, then sells any above that.
+	F.Archetype->TradePolicy.Goods = { Good(Axe, 0, 1, 40) };
+	FDAInventorySlot Marked(Axe, 1);
+	Marked.Provenance = FDAItemProvenanceRules::MakeCraftStamp(TEXT("Edda"), TEXT("steam_1"), NAME_None, EDACraftQualityTier::Masterwork, 1000);
+	const FGuid Copy = Marked.Provenance.InstanceId;
+	TestEqual(TEXT("The player holds a marked axe"), F.PlayerBag.AddStack(F.Catalog, Marked), EDAInventoryResult::Success);
+
+	TArray<FDAShopEntry> Entries;
+	auto NoMarket = [](FName) { return int64(0); };
+	FDAShopLogic::BuildEntries(*F.Archetype, F.Npc, &F.PlayerBag, false, NoMarket, Entries);
+	if (!TestTrue(TEXT("Offered for sale as a copy, not as plain goods"), Entries.Num() == 1 && Entries[0].PlayerHas == 0 && Entries[0].PlayerCopies.Num() == 1))
+	{
+		return false;
+	}
+	const int64 Pays = Entries[0].PlayerCopies[0].Price;
+	TestEqual(TEXT("Priced for its quality"), Pays, FDAQualityEffects::Get().PriceToPay(Entries[0].BuyPrice, Marked.Provenance));
+	TestTrue(TEXT("The maker's account is not in the view"), Entries[0].PlayerCopies[0].Mark.MakerKey.IsEmpty());
+
+	const int64 Before = F.TotalCoins();
+	int64 Total = 0;
+	TestTrue(TEXT("A plain sale does not take it"), FDAShopLogic::PlayerSells(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, 100000, Axe, 1, 40, 0, Total) == EDAShopResult::MissingItems);
+	TestTrue(TEXT("Sold"), FDAShopLogic::PlayerSells(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, 100000, Axe, 1, 40, Pays, Total, 0, Copy) == EDAShopResult::Ok);
+	TestEqual(TEXT("At the price shown"), Total, Pays);
+	TestTrue(TEXT("The NPC holds the same axe"), F.Npc.Inventory.FindMarkedCopy(Axe, Copy) != INDEX_NONE);
+
+	// A second, plain axe makes one spare: either may be bought.
+	F.Npc.Inventory.AddItem(F.Catalog, Axe, 1);
+	Entries.Reset();
+	FDAShopLogic::BuildEntries(*F.Archetype, F.Npc, &F.PlayerBag, false, NoMarket, Entries);
+	if (!TestTrue(TEXT("Both are on offer"), Entries.Num() == 1 && Entries[0].ForSale == 1 && Entries[0].CopiesForSale.Num() == 1))
+	{
+		return false;
+	}
+	const FDAItemProvenance SoldOn = FDAItemProvenanceRules::SoldOnByTrader(Marked.Provenance);
+	TestTrue(TEXT("Listed under the mark the buyer gets"), Entries[0].CopiesForSale[0].Mark.MakerName == SoldOn.MakerName && Entries[0].CopiesForSale[0].Mark.InstanceId == Copy);
+	const int64 Asks = Entries[0].CopiesForSale[0].Price;
+	TestTrue(TEXT("They ask more than they paid"), Asks > Pays);
+	TestTrue(TEXT("Bought back"), FDAShopLogic::PlayerBuys(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, Axe, 1, 40, false, Asks, Total, 0, Copy) == EDAShopResult::Ok);
+	const int32 Held = F.PlayerBag.FindMarkedCopy(Axe, Copy);
+	TestTrue(TEXT("The same axe, under the mark a trader leaves"), Held != INDEX_NONE && F.PlayerBag.Slots[Held].Provenance == SoldOn);
+	TestEqual(TEXT("Coin only changed hands"), F.TotalCoins(), Before);
 	return true;
 }
 

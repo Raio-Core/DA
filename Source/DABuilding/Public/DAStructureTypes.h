@@ -157,6 +157,13 @@ struct DABUILDING_API FDAStructureView
 
 	UPROPERTY(BlueprintReadOnly, Category = "Structure")
 	double StateChangedAt = 0.0;
+
+	/**
+	 * Player plots: upkeep is paid up to here, UTC unix seconds. 0 = no upkeep. Real time, like guild territory.
+	 * Guild Keeps: the deadline to claim the region, or for a ruin when it is cleared. 0 = none.
+	 */
+	UPROPERTY(BlueprintReadOnly, Category = "Structure")
+	int64 UpkeepPaidUntil = 0;
 };
 
 /** What a building piece is. Saved as a number: add new kinds at the end, never reorder. */

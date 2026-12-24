@@ -40,6 +40,11 @@ FDAInfamyRules::FDAInfamyRules()
 	, PartialZone(1.f, 0.f)
 	, FullZone(0.f, 0.f)
 {
+	// IDs predate the display names (see ADASettlement::FactionId).
+	FactionRedemption.Add(TEXT("Faction_EmberCrown"), EDARedemptionPath::Fine);
+	FactionRedemption.Add(TEXT("Faction_Wyrdkin"), EDARedemptionPath::BloodPrice);
+	FactionRedemption.Add(TEXT("Faction_GreyCloister"), EDARedemptionPath::Penance);
+	LockoutFactions.Add(TEXT("Faction_EmberCrown"));
 }
 
 const FDAInfamyZoneRules& FDAInfamyRules::GetZoneRules(EDAZoneRiskTier Tier) const
@@ -125,7 +130,21 @@ bool FDAInfamyRules::Validate(FString& OutError) const
 		OutError = TEXT("AggressionExpirySeconds must be 0 (self-defence off) or more.");
 		return false;
 	}
+	if (BelieversToReport < 1 || MaxPendingCrimes < 1)
+	{
+		OutError = TEXT("BelieversToReport and MaxPendingCrimes must be at least 1.");
+		return false;
+	}
+	if (!FMath::IsFinite(UnreportedCrimeExpirySeconds) || UnreportedCrimeExpirySeconds < 0.f)
+	{
+		OutError = TEXT("UnreportedCrimeExpirySeconds must be 0 (never) or more.");
+		return false;
+	}
 	if (!PowerRating.Validate(OutError))
+	{
+		return false;
+	}
+	if (!Justice.Validate(OutError))
 	{
 		return false;
 	}
@@ -169,6 +188,68 @@ void FDAInfamyRecord::NoteVictim(const FDAPlayerKey& Victim)
 	while (RecentVictims.Num() > MaxRecentVictims)
 	{
 		RecentVictims.RemoveAt(0);
+	}
+}
+
+float FDAInfamyRecord::GetInfamyInLand(FName Land) const
+{
+	const float* Share = InfamyByLand.Find(Land);
+	return Share && FMath::IsFinite(*Share) ? FMath::Clamp(*Share, 0.f, FMath::Max(0.f, Infamy)) : 0.f;
+}
+
+void FDAInfamyRecord::ScaleLandsFrom(float OldInfamy)
+{
+	if (!FMath::IsFinite(Infamy) || Infamy <= 0.f || !FMath::IsFinite(OldInfamy) || OldInfamy <= 0.f)
+	{
+		InfamyByLand.Reset();
+		WorstCrimeByLand.Reset();
+		return;
+	}
+	if (Infamy >= OldInfamy)
+	{
+		return;
+	}
+	const float Ratio = Infamy / OldInfamy;
+	for (auto It = InfamyByLand.CreateIterator(); It; ++It)
+	{
+		It.Value() *= Ratio;
+		if (!FMath::IsFinite(It.Value()) || It.Value() <= UE_KINDA_SMALL_NUMBER)
+		{
+			It.RemoveCurrent();
+		}
+	}
+	PruneCrimeKinds();
+}
+
+EDACrimeKind FDAInfamyRecord::GetWorstCrimeInLand(FName Land) const
+{
+	if (GetInfamyInLand(Land) <= 0.f)
+	{
+		return EDACrimeKind::Unknown;
+	}
+	const EDACrimeKind* Kind = WorstCrimeByLand.Find(Land);
+	return Kind ? *Kind : EDACrimeKind::Unknown;
+}
+
+void FDAInfamyRecord::NoteCrimeInLand(FName Land, EDACrimeKind Kind, const FDAJusticeRules& Justice)
+{
+	EDACrimeKind* Existing = WorstCrimeByLand.Find(Land);
+	if (!Existing)
+	{
+		WorstCrimeByLand.Add(Land, Kind);
+		return;
+	}
+	*Existing = Justice.Worse(*Existing, Kind);
+}
+
+void FDAInfamyRecord::PruneCrimeKinds()
+{
+	for (auto It = WorstCrimeByLand.CreateIterator(); It; ++It)
+	{
+		if (!InfamyByLand.Contains(It.Key()))
+		{
+			It.RemoveCurrent();
+		}
 	}
 }
 

@@ -89,12 +89,11 @@ namespace DAWorldYearTests
 				Season.AnimalsHeld, Result.AnimalsFounded, Rules.MinFlockShare * 100.0, Season.AnimalsDied, *When));
 			Expect(Season.PensEmpty <= Rules.MaxEmptyPenShare * Result.PensFounded, FString::Printf(TEXT("%d of %d pens stand empty, over %.0f%% (%s): %s"),
 				Season.PensEmpty, Result.PensFounded, Rules.MaxEmptyPenShare * 100.0, *When, *Season.PensEmptyWhere));
-			// Ore comes only from players by design (NPCs cannot mine), so a year with no players runs smiths dry after
-			// spring. Reported, never failed, until NPCs can get ore without players.
-			if (Season.ToolsMade <= 0)
-			{
-				Test.AddWarning(FString::Printf(TEXT("Smiths made no tools (%s): ore comes only from players"), *When));
-			}
+			// With no players, ore comes only from the village iron seams and timber from the woodlots, worked by labourers
+			// whose tools wear out there and are bought anew from the smith. Every season must see ore dug and tools forged.
+			Expect(Season.OreWorked > 0, FString::Printf(TEXT("no ore was dug at the village workings (%s)"), *When));
+			Expect(Season.ToolsMade > 0, FString::Printf(TEXT("smiths made no tools (%s): %lld ore dug, %lld logs cut, %lld tools worn out"),
+				*When, Season.OreWorked, Season.LogsWorked, Season.ToolsWorn));
 			Expect(Season.GrainHeld > 0, FString::Printf(TEXT("no grain is stored anywhere (%s)"), *When));
 		}
 		if (!Result.Seasons.IsEmpty())
@@ -151,6 +150,26 @@ bool FDAWorldYearFoundedTest::RunTest(const FString& Parameters)
 		return false;
 	}
 	const DAWorldYear::FYearResult Result = DAWorldYear::RunYear(DAWorldYear::FConfig(), Sites);
+	AddInfo(Result.Describe());
+	DAWorldYearTests::CheckConservation(*this, Result);
+	DAWorldYearTests::CheckSurvival(*this, Result, DAWorldYearTests::FSurvivalRules());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAWorldYearRoutinesTest, "DA.Simulation.WorldYear.RoutinesFeedTheWorldForAYear", DALivelihoodTests::Flags)
+bool FDAWorldYearRoutinesTest::RunTest(const FString& Parameters)
+{
+	// The same year with everyone sleeping at night, stopping for meals and going to feasts, as the server runs it. The
+	// fields must still be worked enough to feed everyone. If this fails and the year above passes, give the Farmhand
+	// routine more Work hours or lower SunFollow (DANpcRoutine.cpp, MakeDefaults).
+	TArray<DAWorldYear::FSite> Sites;
+	if (!DAWorldYearTests::LoadSitesOrFail(*this, Sites))
+	{
+		return false;
+	}
+	DAWorldYear::FConfig Config;
+	Config.bRoutines = true;
+	const DAWorldYear::FYearResult Result = DAWorldYear::RunYear(Config, Sites);
 	AddInfo(Result.Describe());
 	DAWorldYearTests::CheckConservation(*this, Result);
 	DAWorldYearTests::CheckSurvival(*this, Result, DAWorldYearTests::FSurvivalRules());

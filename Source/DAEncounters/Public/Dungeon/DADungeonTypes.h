@@ -5,7 +5,19 @@
 #include "CoreMinimal.h"
 #include "DADungeonTypes.generated.h"
 
-/** One mesh of a dungeon kit. Sizes, pivots and facing are those of the Modular Dungeon Collection (FDADungeonKit). */
+/** What a dungeon is built of. The same layout can be built with any of them. */
+UENUM(BlueprintType)
+enum class EDADungeonKitType : uint8
+{
+	/** Dressed stone, burial niches and vaults. */
+	Barrow,
+	/** Open to the sky: yards behind palisades, with tents, firepits and a lookout tower. */
+	BanditHideout,
+	/** Rock and earth with the Rootrot growing through it. */
+	RootrotWarren,
+};
+
+/** One mesh of a dungeon kit. Sizes, pivots and facing are written down in FDADungeonKit. */
 UENUM(BlueprintType)
 enum class EDADungeonPiece : uint8
 {
@@ -35,20 +47,53 @@ enum class EDADungeonPiece : uint8
 	SkeletonSprawled,
 	SkeletonSitting,
 	Rubble,
+
+	// ---- Bandit Hideout ----
+
+	/** One upright log. Nine side by side close one side of a cell. */
+	PalisadeLog,
+	/** Beam across the top of a way through a palisade. */
+	GateBeam,
+	/** One of a tent's two sheets. */
+	TentSheet,
+	TentPole,
+	Firepit,
+	Crate,
+	Barrel,
+	Sack,
+	TowerPost,
+	TowerDeck,
+	TowerRail,
+	/** For looks: it cannot be climbed, so nobody sees over the palisade. */
+	TowerLadder,
+
+	// ---- Rootrot Warren ----
+
+	/** Rock over a way through. Nothing below it. */
+	Lintel,
+	Boulder,
+	/** Roots that hang from the ceiling. */
+	HangingRoots,
+	/** Roots spread over a wall. */
+	WallRoots,
+	/** Roots creeping over the floor. */
+	FloorRoots,
+	Stalactite,
+
 	Count UMETA(Hidden),
 };
 
 UENUM(BlueprintType)
 enum class EDADungeonRoomKind : uint8
 {
-	/** Plain stone room. */
-	Chamber,
-	/** One cell wide, vaulted, running along its Turn. */
+	/** Plain room. In a hideout an open yard, in a warren a cave. */
+	Chamber UMETA(DisplayName = "Chamber / Yard / Cave"),
+	/** One cell wide, running along its Turn. Vaulted in a barrow. */
 	Corridor,
 	/** Two cells long. Goes down one storey in the direction of its Turn. Cell is the top end; Size is ignored. */
 	Stairs,
-	/** Room with burial niches in its walls. */
-	Crypt,
+	/** Room with burial niches in its walls. In a hideout a yard with tents, in a warren a den thick with roots. */
+	Crypt UMETA(DisplayName = "Crypt / Tent Yard / Root Den"),
 };
 
 /** A box of cells. A cell is 4 m square and a storey 4 m high. */
@@ -175,6 +220,48 @@ struct DAENCOUNTERS_API FDADungeonDressing
 	/** For each corner of a room. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon", meta = (ClampMin = "0", ClampMax = "100", Units = "%"))
 	int32 CornerSkeletonChance = 17;
+
+	/** For each corner of a tent yard at least 3 by 3 cells, if no way through is in that corner. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon|Bandit Hideout", meta = (ClampMin = "0", ClampMax = "100", Units = "%"))
+	int32 TentChance = 75;
+
+	/** A fire in the middle of yards from 3 by 3 cells without an Entrance, Treasure or Boss marker. Tent yards need more than 3 by 3. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon|Bandit Hideout")
+	bool bFirepits = true;
+
+	/** A lookout tower in one corner of yards with a Boss marker, from 3 by 3 cells. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon|Bandit Hideout")
+	bool bLookoutTower = true;
+
+	/** For each corner of a yard without a tent: a crate, barrel or sack. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon|Bandit Hideout", meta = (ClampMin = "0", ClampMax = "100", Units = "%"))
+	int32 CampGoodsChance = 60;
+
+	/** For each cell of a room or tunnel. Twice as likely in root dens. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon|Rootrot Warren", meta = (ClampMin = "0", ClampMax = "100", Units = "%"))
+	int32 HangingRootChance = 30;
+
+	/** For each wall. Twice as likely in root dens. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon|Rootrot Warren", meta = (ClampMin = "0", ClampMax = "100", Units = "%"))
+	int32 WallRootChance = 30;
+
+	/** For each cell of a room or tunnel. Twice as likely in root dens. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon|Rootrot Warren", meta = (ClampMin = "0", ClampMax = "100", Units = "%"))
+	int32 FloorRootChance = 25;
+
+	/** For each cell of a room or tunnel without hanging roots. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon|Rootrot Warren", meta = (ClampMin = "0", ClampMax = "100", Units = "%"))
+	int32 StalactiteChance = 25;
+
+	/** For each corner of a room. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Dungeon|Rootrot Warren", meta = (ClampMin = "0", ClampMax = "100", Units = "%"))
+	int32 BoulderChance = 60;
+
+	/** Torches, a tower, tents and goods. */
+	static FDADungeonDressing BanditHideout();
+
+	/** Few and dim torches, roots everywhere, no braziers. */
+	static FDADungeonDressing RootrotWarren();
 };
 
 /** Everything needed to build the same dungeon on the server and on every client. */
@@ -218,6 +305,15 @@ enum class EDADungeonLayoutResult : uint8
 	StoreysDiffer,
 	/** Some room cannot be reached from the first one. */
 	NotConnected,
+};
+
+/** Where a way back to the world can stand, relative to the dungeon. */
+struct FDADungeonWayOut
+{
+	/** On the floor in the line of the wall, with +X into the room. */
+	FTransform Transform = FTransform::Identity;
+	/** True in a doorway that leads out of the dungeon, false against a closed wall. */
+	bool bDoor = false;
 };
 
 /** One mesh, relative to the dungeon. */

@@ -9,12 +9,14 @@
 #include "DABankVault.generated.h"
 
 class UDAInventoryComponent;
+struct FDASavedBank;
 class UDAWalletComponent;
 class UStaticMeshComponent;
 
 /**
  * Per-player town bank storage (Stage 2.0 Economy & Storage).
- * Holds safe item slots and stored coin on the server, surviving zone deaths.
+ * Holds safe item slots and stored coin on the server, surviving zone deaths, logout and restarts (DABankPersistence).
+ * One account per player: what is put in at one town's vault can be taken out at any other.
  */
 UCLASS(ClassGroup = (DA), meta = (BlueprintSpawnableComponent))
 class DAGAMEPLAY_API UDABankComponent : public UActorComponent
@@ -28,7 +30,7 @@ public:
 
 	static constexpr int32 DefaultVaultSlots = 40;
 
-	/** Pure, all-or-nothing item deposit between two FDAInventory structs (testable without a world). */
+	/** Pure, all-or-nothing item deposit between two FDAInventory structs (testable without a world). Items keep their wear. */
 	static EDAInventoryResult TransferItem(const FDAItemCatalog& Catalog, FDAInventory& From, FDAInventory& To, FName ItemId, int32 Count);
 
 	/** Server: deposits Count of ItemId from PlayerInv into the player's bank vault. */
@@ -42,6 +44,9 @@ public:
 
 	/** Server: withdraws Amount coins from the bank vault into Wallet. */
 	bool ServerWithdrawCoins(UDAWalletComponent& Wallet, int64 Amount);
+
+	/** Server: replaces the vault and its coin with a loaded save. False (with a reason, and no change) if it can't all be put back. */
+	bool RestoreFromSave(const FDASavedBank& Saved, FString& OutError);
 
 	/** Client -> Server validated bank requests (require an ADABankVault within reach). */
 	UFUNCTION(Server, Reliable, BlueprintCallable, Category = "Bank|Requests")

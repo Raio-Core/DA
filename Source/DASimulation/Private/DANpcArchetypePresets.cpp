@@ -70,8 +70,9 @@ namespace DANpcArchetypePresetsPrivate
 		Trade.bTradeForNeeds = true;
 		Trade.MaxFoodListed = 3;
 		// What farm food is worth to everyone, so a turnip is priced like a turnip and not at the default.
+		// Ore and logs from the village workings too, at what the smith and the carpenter pay, so a field hand's load sells.
 		Trade.PriceHints = {Hint(TEXT("Item_Grain"), 1), Hint(TEXT("Item_Turnip"), 1), Hint(TEXT("Item_Cabbage"), 2), Hint(TEXT("Item_Egg"), 1),
-			Hint(TEXT("Item_GoatMilk"), 2), Hint(TEXT("Item_Bread"), 3)};
+			Hint(TEXT("Item_GoatMilk"), 2), Hint(TEXT("Item_Bread"), 3), Hint(TEXT("Item_IronOre"), 6), Hint(TEXT("Item_Log"), 4)};
 
 		if (Role == TEXT("Carpenter"))
 		{
@@ -79,16 +80,21 @@ namespace DANpcArchetypePresetsPrivate
 			// A day or so of materials to start with; after that they buy inputs at the market like anyone.
 			A.StartingItems.Append({FDAItemAmount(TEXT("Item_Log"), 6), FDAItemAmount(TEXT("Item_Bone"), 3)});
 			A.WorkRecipes = {RecipeAsset(TEXT("Recipe_SawPlanks")), RecipeAsset(TEXT("Recipe_FletchArrows"))};
+			A.StopWorkAtHeld = 4;
 			Trade.Goods.Append({Good(TEXT("Item_Log"), 4, 10, 4), Good(TEXT("Item_Bone"), 2, 6, 2), Good(TEXT("Item_Plank"), 2, 0, 3), Good(TEXT("Item_Arrow"), 0, 0, 1)});
 		}
 		else if (Role == TEXT("Smith"))
 		{
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleSmith", "smith");
+			// A smith knows the worth of what hangs at their belt.
+			A.Vigilance = 0.2f;
 			// A day or so of materials to start with; after that they buy inputs at the market like anyone.
 			A.StartingItems.Append({FDAItemAmount(TEXT("Item_IronOre"), 8)});
 			Trade.StartingCoins = 600;
 			A.WorkRecipes = {RecipeAsset(TEXT("Recipe_SmeltIron")), RecipeAsset(TEXT("Recipe_Pickaxe")), RecipeAsset(TEXT("Recipe_Dagger")),
 				RecipeAsset(TEXT("Recipe_Axe")), RecipeAsset(TEXT("Recipe_Spear")), RecipeAsset(TEXT("Recipe_Sword"))};
+			// Forges to order, not to a heap: a few of each on the rack, then more as they sell.
+			A.StopWorkAtHeld = 3;
 			Trade.Goods.Append({Good(TEXT("Item_IronOre"), 4, 12, 6), Good(TEXT("Item_Plank"), 2, 4, 3), Good(TEXT("Item_Leather"), 1, 3, 12),
 				Good(TEXT("Item_IronIngot"), 3, 0, 14), Good(TEXT("Item_Dagger"), 0, 0, 40), Good(TEXT("Item_Sword"), 0, 0, 110),
 				Good(TEXT("Item_Axe"), 0, 0, 70), Good(TEXT("Item_Spear"), 0, 0, 55), Good(TEXT("Item_Pickaxe"), 0, 0, 60)});
@@ -117,6 +123,7 @@ namespace DANpcArchetypePresetsPrivate
 			A.bWorksShifts = false;
 			// Works village fields and pens (DALivelihoods farming); sells what the household does not eat.
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleFarmer", "farmer");
+			A.Vigilance = -0.2f;
 			Trade.StartingCoins = 80;
 			A.StartingItems.Add(FDAItemAmount(TEXT("Item_Grain"), 6));
 			// Harvests are sold through trading for needs (with PriceHints), so the household keeps a store and lists only
@@ -125,6 +132,8 @@ namespace DANpcArchetypePresetsPrivate
 		else if (Role == TEXT("Soldier"))
 		{
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleSoldier", "soldier");
+			// Watching people is the job.
+			A.Vigilance = 0.8f;
 			// The watch: soldiers stand guard from early morning into the evening.
 			A.ShiftStartHour = 6.f;
 			A.ShiftEndHour = 20.f;
@@ -134,9 +143,15 @@ namespace DANpcArchetypePresetsPrivate
 		else
 		{
 			A.RoleTitle = NSLOCTEXT("DASimulation", "RoleLabourer", "labourer");
+			A.Vigilance = -0.3f;
 			// Labourers are village field hands (FDAFarmRules::FieldWorkerRoles): their work is farm jobs, not shift blocks.
 			A.bWorksShifts = false;
 			Trade.StartingCoins = 60;
+			// They also work the village iron seam and woodlot, which wear their tools out: a new one comes from the smith.
+			A.StartingItems.Append({FDAItemAmount(TEXT("Item_Pickaxe"), 1), FDAItemAmount(TEXT("Item_Axe"), 1)});
+			// Room for the tools and a load of ore and logs on top of the household's food and feed.
+			A.InventorySlots = 20;
+			Trade.Goods.Append({Good(TEXT("Item_Pickaxe"), 1, 1, 60), Good(TEXT("Item_Axe"), 1, 1, 70)});
 		}
 		// Crafters keep a shop: players buy their surplus and sell them their inputs, face to face, at the NPC's own prices.
 		if (Role == TEXT("Carpenter") || Role == TEXT("Smith") || Role == TEXT("Tanner") || Role == TEXT("Cook"))

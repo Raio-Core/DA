@@ -3,10 +3,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Crafting/DACraftQuality.h"
 #include "Components/ActorComponent.h"
 #include "Net/Serialization/FastArraySerializer.h"
-#include "GameplayEffectTypes.h"
-#include "Items/DAConsumableTypes.h"
+#include "Items/DAConsumable.h"
 #include "Items/DAInventory.h"
 #include "DAInventoryComponent.generated.h"
 
@@ -61,8 +61,10 @@ struct TStructOpsTypeTraits<FDAInventoryList> : public TStructOpsTypeTraitsBase2
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnInventorySlotChanged, int32, SlotIndex);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnInventoryRequestRejected, EDAInventoryResult, Reason);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnItemUsed, FName, ItemId);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnCraftStarted, FName, RecipeId, float, Seconds);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnCraftFinished, FName, RecipeId, EDAInventoryResult, Result);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FDAOnCraftQualityRolled, FName, RecipeId, const FDACraftQualityRoll&, Roll);
 
 /**
  * A player's inventory: a thin wrapper around FDAInventory that the server changes and the owning
@@ -98,6 +100,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Inventory")
 	int32 CountItem(FName ItemId) const { return Inventory.CountItem(ItemId); }
 
+	/** How many are as new. Traders and quest givers only take these. */
+	UFUNCTION(BlueprintPure, Category = "Inventory")
+	int32 CountUnwornItem(FName ItemId) const { return Inventory.CountUnwornItem(ItemId); }
+
 	UFUNCTION(BlueprintPure, Category = "Inventory")
 	float GetTotalWeight() const;
 
@@ -113,6 +119,9 @@ public:
 	/** Takes items from this inventory. All or nothing. Server only. */
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Inventory")
 	EDAInventoryResult RemoveItem(FName ItemId, int32 Count);
+
+	/** RemoveItem that only takes items that are as new. Server only. */
+	EDAInventoryResult RemoveUnwornItem(FName ItemId, int32 Count);
 
 	/**
 	 * Server only, C++ only. Replaces the inventory with Updated, a copy another server system (equipment) has
@@ -131,17 +140,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Inventory|Requests")
 	void RequestDiscardFromSlot(int32 SlotIndex, int32 Count);
 
+	/** Eats or applies one of the item in a slot (see UDAItemDefinition::Consumable). Nothing is spent if it would do nothing. */
+	UFUNCTION(BlueprintCallable, Category = "Inventory|Requests")
+	void RequestUseItem(int32 SlotIndex);
+
 	/** Starts a timed craft. The server consumes inputs and produces outputs when the time is up. */
 	UFUNCTION(BlueprintCallable, Category = "Inventory|Requests")
 	void RequestCraft(const FPrimaryAssetId& RecipeId);
-
-	/** Uses one consumable (food, potion, bandage) from InventorySlot. */
-	UFUNCTION(BlueprintCallable, Category = "Inventory|Requests")
-	void RequestUseConsumable(int32 InventorySlot);
-
-	/** Server-only: consumes 1 unit from InventorySlot and applies its restore/buff effects. */
-	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Inventory|Consumable")
-	EDAConsumeResult UseConsumableOnServer(int32 InventorySlot);
 
 	// ---- Events ----
 
@@ -153,6 +158,10 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Inventory")
 	FDAOnInventoryRequestRejected OnRequestRejected;
 
+	/** One of this item was used up. Fires on the owning client. */
+	UPROPERTY(BlueprintAssignable, Category = "Inventory")
+	FDAOnItemUsed OnItemUsed;
+
 	/** Fires on the server and the owning client. */
 	UPROPERTY(BlueprintAssignable, Category = "Inventory")
 	FDAOnCraftStarted OnCraftStarted;
@@ -160,6 +169,13 @@ public:
 	/** Fires on the server and the owning client. */
 	UPROPERTY(BlueprintAssignable, Category = "Inventory")
 	FDAOnCraftFinished OnCraftFinished;
+
+	/**
+	 * How well a finished craft came out. Fires on the server and the owning client, just after OnCraftFinished, for
+	 * crafts that roll (see FDACraftQualityRules). The item itself doesn't record it yet.
+	 */
+	UPROPERTY(BlueprintAssignable, Category = "Inventory")
+	FDAOnCraftQualityRolled OnCraftQualityRolled;
 
 	// ---- Saving (server only, C++ only) ----
 
@@ -190,21 +206,28 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerDiscardFromSlot(int32 SlotIndex, int32 Count);
 
+	/** ItemId is what the client saw in the slot, so a slot that changed on the way is refused, not eaten. */
 	UFUNCTION(Server, Reliable)
-	void ServerRequestCraft(const FPrimaryAssetId& RecipeId);
+	void ServerUseItem(int32 SlotIndex, FName ItemId);
 
 	UFUNCTION(Server, Reliable)
-	void ServerUseConsumable(int32 InventorySlot);
+	void ServerRequestCraft(const FPrimaryAssetId& RecipeId);
 
 	/** Unreliable so a client spamming bad requests cannot fill its own reliable buffer from our side. */
 	UFUNCTION(Client, Unreliable)
 	void ClientRequestRejected(EDAInventoryResult Reason);
+
+	UFUNCTION(Client, Unreliable)
+	void ClientItemUsed(FName ItemId);
 
 	UFUNCTION(Client, Reliable)
 	void ClientCraftStarted(FName RecipeId, float Seconds);
 
 	UFUNCTION(Client, Reliable)
 	void ClientCraftFinished(FName RecipeId, EDAInventoryResult Result);
+
+	UFUNCTION(Client, Reliable)
+	void ClientCraftQualityRolled(FName RecipeId, const FDACraftQualityRoll& Roll);
 
 	bool HasServerAuthority() const;
 	const FDAItemCatalog* GetCatalog() const;
@@ -217,6 +240,12 @@ private:
 
 	/** Server: the craft timer fired. Re-checks everything (station included), then crafts. */
 	void FinishCraft();
+
+	/** The mark for what this player is finishing now, with the tier of Roll. Unset when marks are switched off. */
+	FDAItemProvenance MakeMakersMark(const TOptional<FDACraftQualityRoll>& Roll) const;
+
+	/** Server: checks and uses one of ItemId from a slot. Anything but Success changed nothing. */
+	EDAInventoryResult UseFromSlot(int32 SlotIndex, FName ItemId);
 
 	/** The body whose position decides station recipes: the owning player state's pawn, or null. */
 	const AActor* GetCraftingBody() const;
@@ -238,8 +267,9 @@ private:
 	/** The recipe being crafted, or None. Set on the server, mirrored to the owning client by RPC. */
 	FName ActiveRecipeId;
 	FTimerHandle CraftTimerHandle;
-	bool bServerInitialized = false;
 
-	TMap<EDAConsumableKind, double> ConsumableCooldownEnds;
-	FActiveGameplayEffectHandle ActiveFoodBuffHandle;
+	/** Server: world time at which each kind of consumable may be used again. */
+	TMap<EDAConsumableKind, double> ConsumableReadyTimes;
+
+	bool bServerInitialized = false;
 };

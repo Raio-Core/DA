@@ -11,12 +11,14 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
+#include "Components/WrapBox.h"
 #include "DAPlayerState.h"
 #include "DAUIFormat.h"
 #include "Economy/DACoinPurse.h"
 #include "Economy/DAWalletComponent.h"
 #include "GameFramework/PlayerState.h"
 #include "Infamy/DAInfamyComponent.h"
+#include "World/DAWorldNames.h"
 
 #define LOCTEXT_NAMESPACE "DAUIBountyPanel"
 
@@ -54,7 +56,21 @@ UWidget* UDAUIBountyPanel::BuildLayout(UWidgetTree& Tree)
 
 	Column->AddChildToVerticalBox(DAUIBuild::Text(Tree, LOCTEXT("Standing", "Your standing"), 16, DAUIBuild::AccentColor()));
 	StandingText = DAUIBuild::Text(Tree, FText::GetEmpty(), 18);
-	Column->AddChildToVerticalBox(StandingText)->SetPadding(FMargin(0.f, 4.f, 0.f, 12.f));
+	Column->AddChildToVerticalBox(StandingText)->SetPadding(FMargin(0.f, 4.f, 0.f, 4.f));
+	MoralityText = DAUIBuild::Text(Tree, FText::GetEmpty(), 14);
+	Column->AddChildToVerticalBox(MoralityText)->SetPadding(FMargin(0.f, 0.f, 0.f, 8.f));
+
+	Column->AddChildToVerticalBox(DAUIBuild::Text(Tree, LOCTEXT("Renown", "What the powers think of you"), 16, DAUIBuild::AccentColor()));
+	RenownList = Tree.ConstructWidget<UWrapBox>();
+	RenownList->SetInnerSlotPadding(FVector2D(18.f, 2.f));
+	Column->AddChildToVerticalBox(RenownList)->SetPadding(FMargin(0.f, 4.f, 0.f, 4.f));
+	UHorizontalBox* Fine = Tree.ConstructWidget<UHorizontalBox>();
+	AmnestyText = DAUIBuild::Text(Tree, FText::GetEmpty(), 14);
+	AmnestyText->SetAutoWrapText(true);
+	Fine->AddChildToHorizontalBox(AmnestyText)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+	AmnestyButton = DAUIBuild::TextButton(Tree, LOCTEXT("PayFine", "Pay the fine"));
+	Fine->AddChildToHorizontalBox(AmnestyButton)->SetPadding(FMargin(8.f, 0.f, 0.f, 0.f));
+	Column->AddChildToVerticalBox(Fine)->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
 
 	Column->AddChildToVerticalBox(DAUIBuild::Text(Tree, LOCTEXT("Board", "Bounty board (players online)"), 16, DAUIBuild::AccentColor()));
 	UScrollBox* Scroll = Tree.ConstructWidget<UScrollBox>();
@@ -89,6 +105,7 @@ void UDAUIBountyPanel::NativeConstruct()
 {
 	Super::NativeConstruct();
 	PlaceButton->OnClicked.AddUniqueDynamic(this, &UDAUIBountyPanel::HandlePlaceClicked);
+	AmnestyButton->OnClicked.AddUniqueDynamic(this, &UDAUIBountyPanel::HandleAmnestyClicked);
 	AmountBox->OnTextChanged.AddUniqueDynamic(this, &UDAUIBountyPanel::HandleAmountChanged);
 	Bind();
 	bFormDirty = true;
@@ -143,6 +160,7 @@ void UDAUIBountyPanel::NativeTick(const FGeometry& MyGeometry, float InDeltaTime
 		Bind();
 	}
 	RedrawStanding();
+	RedrawRenown();
 
 	SecondsSinceRefresh += InDeltaTime;
 	if (bShown && SecondsSinceRefresh >= BoardRefreshInterval)
@@ -221,6 +239,63 @@ void UDAUIBountyPanel::RedrawStanding()
 		DAUIFormat::InfamyTier(MyInfamy->GetInfamyTier()),
 		MyInfamy->HasBounty() ? LOCTEXT("MyBounty", "  -  there is a bounty on your head") : FText::GetEmpty()));
 	StandingText->SetColorAndOpacity(FSlateColor(MyInfamy->HasBounty() ? DAUIBuild::BadColor() : TierColor(MyInfamy->GetInfamyTier())));
+}
+
+void UDAUIBountyPanel::HandleAmnestyClicked()
+{
+	const ADAPlayerState* Me = GetDAPlayerState();
+	if (UDARenownComponent* Renown = Me ? Me->FindComponentByClass<UDARenownComponent>() : nullptr)
+	{
+		// The price on screen is the most the player agreed to.
+		Renown->RequestAmnesty(ShownRenown.AmnestyCoins);
+	}
+}
+
+void UDAUIBountyPanel::RedrawRenown()
+{
+	if (!RenownList || !WidgetTree)
+	{
+		return;
+	}
+	const ADAPlayerState* Me = GetDAPlayerState();
+	// Created by the server after login, so it can be missing for a moment.
+	const UDARenownComponent* Renown = Me ? Me->FindComponentByClass<UDARenownComponent>() : nullptr;
+	const FDARenownOwnView View = Renown ? Renown->GetOwnView() : FDARenownOwnView();
+	const FText Title = Renown ? Renown->GetTitle() : FText::GetEmpty();
+	const UDAWalletComponent* Wallet = Me ? Me->GetWalletComponent() : nullptr;
+	AmnestyButton->SetIsEnabled(View.AmnestyCoins > 0 && Wallet && Wallet->CanAfford(View.AmnestyCoins));
+	if (bRenownDrawn && View == ShownRenown && Title.EqualTo(ShownTitle))
+	{
+		return;
+	}
+	bRenownDrawn = true;
+	ShownRenown = View;
+	ShownTitle = Title;
+
+	const FText Heart = View.Morality >= 50 ? LOCTEXT("Kind", "Good-hearted") : View.Morality >= 10 ? LOCTEXT("Decent", "Decent")
+		: View.Morality <= -50 ? LOCTEXT("Cruel", "Cruel") : View.Morality <= -10 ? LOCTEXT("Hard", "Hard-hearted") : LOCTEXT("Plain", "Neither kind nor cruel");
+	MoralityText->SetText(Title.IsEmpty()
+		? FText::Format(LOCTEXT("Morality", "{0} (morality {1})"), Heart, FText::AsNumber(View.Morality))
+		: FText::Format(LOCTEXT("MoralityTitle", "Known as {2}  -  {0} (morality {1})"), Heart, FText::AsNumber(View.Morality), Title));
+
+	RenownList->ClearChildren();
+	for (const FDARenownEntry& Entry : View.Entries)
+	{
+		const FLinearColor Color = Entry.Attitude == EDARenownAttitude::Friendly ? DAUIBuild::GoodColor()
+			: Entry.Attitude == EDARenownAttitude::Hostile ? DAUIBuild::BadColor() : DAUIBuild::TextColor();
+		RenownList->AddChildToWrapBox(DAUIBuild::Text(*WidgetTree, FText::Format(LOCTEXT("RenownRow", "{0} {1}"),
+			FText::FromString(FDAWorldNames::Get().FactionNameAtStart(Entry.Faction)),
+			FText::FromString(FString::Printf(TEXT("%+d"), Entry.Renown))), 14, Color));
+	}
+	if (View.Entries.IsEmpty())
+	{
+		RenownList->AddChildToWrapBox(DAUIBuild::Text(*WidgetTree, LOCTEXT("NoRenown", "Nobody has an opinion of you yet."), 14, DAUIBuild::DimTextColor()));
+	}
+
+	const bool bFine = View.AmnestyCoins > 0;
+	AmnestyText->SetText(bFine ? FText::Format(LOCTEXT("Fine", "{0} would forgive your crimes for {1}."),
+		FText::FromString(FDAWorldNames::Get().FactionNameAtStart(View.AmnestyFaction)), DAUIFormat::Coins(View.AmnestyCoins)) : FText::GetEmpty());
+	AmnestyButton->SetVisibility(bFine ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 }
 
 void UDAUIBountyPanel::RedrawBoard()

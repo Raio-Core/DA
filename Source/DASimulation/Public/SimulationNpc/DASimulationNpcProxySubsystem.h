@@ -74,6 +74,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "NPC Proxy")
 	void DespawnProxy(FDANpcId NpcId);
 
+	/**
+	 * Something else is this NPC's body for now (a guard with weapon drawn): removes the stand-in and keeps it away until
+	 * ReleaseBody. Each hold needs its release.
+	 */
+	void HoldBody(FDANpcId NpcId);
+	void ReleaseBody(FDANpcId NpcId) { HeldBodies.Remove(NpcId); }
+
 	UFUNCTION(BlueprintCallable, Category = "NPC Proxy")
 	TArray<ADASimulationNpc*> GetActiveProxies() const;
 
@@ -83,6 +90,13 @@ public:
 
 	/** Region's places, or places around Home (WanderRadius from Project Settings) if none were set. */
 	FDANpcRegionPlaces GetRegionPlaces(FName Region, const FVector& Home) const;
+
+	/** Server: calls Region's people together. Replaces an earlier call. Only bodies move; the simulation is not touched. */
+	UFUNCTION(BlueprintCallable, Category = "NPC Proxy")
+	void CallGathering(FName Region, const FDANpcGathering& Gathering);
+
+	/** The call now going out to Region's people, or null when there is none or it is over. */
+	const FDANpcGathering* FindGathering(FName Region) const;
 
 	/** The ground under or near Point (two traces, see NPC Bodies settings), or Point itself if there is none. */
 	FVector FindGroundPoint(const FVector& Point) const;
@@ -95,7 +109,11 @@ private:
 
 	TMap<FDANpcId, TWeakObjectPtr<ADASimulationNpc>> ActiveProxies;
 
+	/** NPCs shown by some other actor right now; they get no stand-in. */
+	TSet<FDANpcId> HeldBodies;
+
 	TMap<FName, FDANpcRegionPlaces> RegionPlaces;
+	TMap<FName, FDANpcGathering> Gatherings;
 
 	UPROPERTY(Transient)
 	TSubclassOf<ADASimulationNpc> LoadedClass;

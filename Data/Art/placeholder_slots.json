@@ -1,0 +1,531 @@
+{
+  "about": "What dress_placeholders.py looks for in the packs on this machine. Edit keywords here, not in the script. size_cm is roughly how big the real thing is (width, depth, height); it only ranks candidates. 'pick' is a choice made by hand and beats the scores: the mesh, how it stands, and 'parts', more meshes placed in cm from the middle of the floor (+x is the side people use).",
+  "search": {
+    "roots": ["/Game"],
+    "skip_roots": [
+      "/Game/DarkAge/Maps",
+      "/Game/LevelPrototyping",
+      "/Game/ThirdPerson",
+      "/Game/Variant_Combat",
+      "/Game/Variant_Platforming",
+      "/Game/Variant_SideScrolling",
+      "/Game/Characters",
+      "/Game/Input",
+      "/Game/__ExternalActors__",
+      "/Game/__ExternalObjects__",
+      "/Game/_RC"
+    ],
+    "prefer_roots": ["/Game/ResourcePack", "/Game/DarkMedieval", "/Game/Medieval_Environment", "/Game/MedievalVillage", "/Game/ThirdParty"],
+    "avoid_words": [
+      "lod",
+      "collision",
+      "ucx",
+      "proxy",
+      "broken",
+      "destroyed",
+      "debris",
+      "fragment",
+      "chunk",
+      "piece",
+      "part",
+      "decal",
+      "preview",
+      "test",
+      "dummy",
+      "placeholder",
+      "icon",
+      "ui",
+      "card",
+      "billboard",
+      "impostor",
+      "imposter",
+      "cutout"
+    ],
+    "candidates_per_slot": 6
+  },
+  "made_meshes": {
+    "folder": "/Game/DarkAge/Art/Meshes",
+    "about": "Built by dress_placeholders.py itself when no pack mesh fits. Same box as the engine shape they replace (100 cm, pivot in the middle) except the notice board, which is real size with its pivot on the ground.",
+    "StakeTip": {"replaces": "Cone", "material_words": ["bark", "log", "wood", "timber"]},
+    "Furrow": {"replaces": "Sphere", "material_words": ["soil", "dirt", "mud", "earth", "ground"]},
+    "NoticeBoard": {"replaces": "Cube", "material_words": ["wood", "plank", "timber"], "materials": ["/Game/Windmills/Materials/MI_WoodTileable01"]},
+    "Papers": {"materials": ["/Game/DarkAge/Art/Materials/MI_DA_Paper"]},
+    "Anvil": {"materials": ["/Game/DarkAge/Art/Materials/MI_DA_Iron"]},
+    "AnvilBlock": {"materials": ["/Game/Dungeon_Modular_V1/Materials/M_WoodTrunk_01"]},
+    "AwningFrame": {"materials": ["/Game/Windmills/Materials/MI_WoodTileable01"]},
+    "Awning": {"materials": ["/Game/DarkAge/Art/Materials/MI_DA_Cloth"]},
+    "HideFrame": {"materials": ["/Game/Windmills/Materials/MI_WoodTileable01"]},
+    "Hide": {"materials": ["/Game/DarkAge/Art/Materials/MI_DA_Hide"]}
+  },
+  "actor_slots": [
+    {
+      "slot": "Forge",
+      "class": "/Script/DAGameplay.DACraftingStation",
+      "match_property": "StationTag",
+      "match_value": "Station.Forge",
+      "words": ["forge", "anvil", "furnace", "smelter", "smelting", "smithy", "blacksmith", "bellows"],
+      "size_cm": [180, 120, 150],
+      "pick": {
+        "mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_FirePit_01",
+        "offset": [-55, 0, 0],
+        "parts": [
+          {"mesh": "/Game/DarkAge/Art/Meshes/SM_DA_AnvilBlock", "at": [70, 55, 0], "yaw": 0},
+          {"mesh": "/Game/DarkAge/Art/Meshes/SM_DA_Anvil", "at": [70, 55, 52], "yaw": 70},
+          {"mesh": "/Game/Scene_OldMine/Assets/Megascans/3D_Assets/His_Med_Tools_Hammer_Metal_Old_01/SM_His_Med_Tools_Hammer_Metal_Old_01", "at": [66, 52, 82], "yaw": 35},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_Wood_Barrel_01", "at": [35, -105, 0], "yaw": 0},
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_WoodPile_01", "at": [-60, 125, 0], "yaw": 20},
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_WoodPile_01", "at": [-60, 125, 24], "yaw": 70},
+          {"mesh": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01Poker01", "at": [20, -40, 3], "yaw": 60},
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_Shield_01", "at": [-115, -95, 2], "yaw": 20, "pitch": -14},
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_CrudeShelf_01", "at": [-150, 0, 0], "yaw": 90}
+        ]
+      }
+    },
+    {
+      "slot": "Workbench",
+      "class": "/Script/DAGameplay.DACraftingStation",
+      "match_property": "StationTag",
+      "match_value": "Station.Workbench",
+      "words": ["workbench", "work_bench", "crafting_table", "craftingtable", "carpenter", "carpentry", "sawhorse", "woodwork", "workshop_table"],
+      "size_cm": [200, 90, 100],
+      "pick": {
+        "mesh": "/Game/Medieval_Kitchen_Accesories_01/DemoContent_01/Geometries/SM_Table01",
+        "yaw": 90,
+        "parts": [
+          {"mesh": "/Game/Scene_OldMine/Assets/Megascans/3D_Assets/His_Med_Tools_Hammer_Metal_Old_01/SM_His_Med_Tools_Hammer_Metal_Old_01", "at": [18, 35, 82], "yaw": 20},
+          {"mesh": "/Game/Windmills/Meshes/SM_Board4m_01", "at": [-75, -40, 4], "yaw": 8, "pitch": -12, "scale": 0.55},
+          {"mesh": "/Game/Windmills/Meshes/SM_Board4m_02", "at": [-80, -5, 4], "yaw": -6, "pitch": -12, "scale": 0.55},
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_WoodTrunk_01", "at": [-20, 175, 0], "yaw": 12, "scale": 0.8},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_Wooden_Crate", "at": [-10, -60, 80], "yaw": 70},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_Crate_01", "at": [-30, -165, 0], "yaw": 15}
+        ]
+      }
+    },
+    {
+      "slot": "Tannery",
+      "class": "/Script/DAGameplay.DACraftingStation",
+      "match_property": "StationTag",
+      "match_value": "Station.Tannery",
+      "words": ["tanning", "tannery", "tanningrack", "hide_rack", "hiderack", "leather", "drying_rack", "skin_rack", "pelt"],
+      "size_cm": [200, 80, 200],
+      "pick": {
+        "mesh": "/Game/DarkAge/Art/Meshes/SM_DA_HideFrame",
+        "offset": [-40, 0, 0],
+        "parts": [
+          {"mesh": "/Game/DarkAge/Art/Meshes/SM_DA_Hide", "at": [-40, 0, 0], "yaw": 0},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_Wood_Barrel_01", "at": [25, -130, 0], "yaw": 0},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_Wood_Barrel_01", "at": [-50, -165, 0], "yaw": 40},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_BENCH", "at": [55, 40, 0], "yaw": 90, "scale": 0.8},
+          {"mesh": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01MetalPot01", "at": [55, 65, 40], "yaw": 0},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_DM_Sack01", "at": [-45, 140, 0], "yaw": 70, "material": "/Game/DarkAge/Art/Materials/MI_DA_Cloth"}
+        ]
+      }
+    },
+    {
+      "slot": "Hearth",
+      "class": "/Script/DAGameplay.DACraftingStation",
+      "match_property": "StationTag",
+      "match_value": "Station.Hearth",
+      "words": ["campfire", "camp_fire", "fireplace", "firepit", "fire_pit", "hearth", "cooking", "cauldron", "bonfire", "cookpot"],
+      "size_cm": [120, 120, 100],
+      "pick": {
+        "mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_CookingPot_01",
+        "yaw": 90,
+        "parts": [
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_WoodFire_01", "at": [0, 0, 0], "yaw": 0},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_BENCH", "at": [-120, 0, 0], "yaw": 90},
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_WoodPile_01", "at": [-20, 130, 0], "yaw": 30},
+          {"mesh": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01WoodenBowl02", "at": [-120, 30, 48], "yaw": 0},
+          {"mesh": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01WoodenCup01", "at": [-118, -25, 48], "yaw": 0},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_DM_Sack01", "at": [-60, -130, 0], "yaw": 60, "scale": 0.8, "material": "/Game/DarkAge/Art/Materials/MI_DA_Cloth"}
+        ]
+      }
+    },
+    {
+      "slot": "Alchemy",
+      "class": "/Script/DAGameplay.DACraftingStation",
+      "match_property": "StationTag",
+      "match_value": "Station.Alchemy",
+      "words": ["alchemy", "apothecary", "alchemist"],
+      "size_cm": [200, 90, 100],
+      "pick": {
+        "mesh": "/Game/Medieval_Kitchen_Accesories_01/DemoContent_01/Geometries/SM_Table01",
+        "yaw": 90,
+        "parts": [
+          {"mesh": "/Game/Abandoned_Cathedral/Assets/Bottle/Static_Mesh/SM_bottle_1", "at": [-22, -70, 80], "yaw": 10, "scale": 0.5},
+          {"mesh": "/Game/Abandoned_Cathedral/Assets/Bottle/Static_Mesh/SM_bottle_3", "at": [-26, -52, 80], "yaw": 40, "scale": 0.5},
+          {"mesh": "/Game/Abandoned_Cathedral/Assets/Bottle/Static_Mesh/SM_bottle_5", "at": [-8, -62, 80], "yaw": 0, "scale": 0.55},
+          {"mesh": "/Game/Abandoned_Cathedral/Assets/Bottle/Static_Mesh/SM_bottle_8", "at": [-24, 60, 80], "yaw": 70, "scale": 0.5},
+          {"mesh": "/Game/Abandoned_Cathedral/Assets/Bottle/Static_Mesh/SM_bottle_9", "at": [-6, 74, 80], "yaw": 0, "scale": 0.6},
+          {"mesh": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01WoodenBowl02", "at": [14, -20, 80], "yaw": 0},
+          {"mesh": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01ClayJug03", "at": [-20, 30, 80], "yaw": 120},
+          {
+            "mesh": "/Game/DarkAge/Systems/InspectionSystemPro/ExampleContent/Art/Models/Books/SM_OpenBook",
+            "at": [16, 18, 80],
+            "yaw": 95,
+            "scale": 1.6,
+            "material": "/Game/DarkAge/Art/Materials/MI_DA_Paper"
+          },
+          {
+            "mesh": "/Game/DarkAge/Systems/InspectionSystemPro/ExampleContent/Art/Models/Books/SM_BooksArranged_book_015",
+            "at": [-24, -12, 80],
+            "yaw": 20,
+            "scale": 1.4,
+            "material": "/Game/DarkAge/Art/Materials/MI_DA_Hide"
+          },
+          {
+            "mesh": "/Game/DarkAge/Systems/InspectionSystemPro/ExampleContent/Art/Models/Books/SM_BooksArranged_book_017",
+            "at": [-24, -12, 84.5],
+            "yaw": 55,
+            "scale": 1.4,
+            "material": "/Game/DarkAge/Art/Materials/MI_DA_ClothBlue"
+          },
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_Candle_01", "at": [-22, 6, 80], "yaw": 0, "scale": 0.6},
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_Skeleton_Skull_01", "at": [8, 52, 80], "yaw": -60, "scale": 0.8},
+          {"mesh": "/Game/Medieval_Environment/Real_Landscape/Default/Meshes/Plants/SM_Plant_04_Var04", "at": [18, -48, 80], "yaw": 0, "scale": 0.7},
+          {"mesh": "/Game/Medieval_Environment/Real_Landscape/Default/Meshes/Plants/SM_Plant_04_Var05", "at": [12, -38, 80], "yaw": 80, "scale": 0.8},
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_Shelf_01", "at": [-105, 0, 0], "yaw": 90},
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_Cauldron_01", "at": [10, 165, 0], "yaw": 0, "scale": 0.7},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_DM_Sack01", "at": [-40, -140, 0], "yaw": 60, "scale": 0.7, "material": "/Game/DarkAge/Art/Materials/MI_DA_Cloth"}
+        ]
+      }
+    },
+    {
+      "slot": "AnyStation",
+      "class": "/Script/DAGameplay.DACraftingStation",
+      "words": ["workbench", "crafting", "table"],
+      "size_cm": [200, 90, 100],
+      "pick": {"mesh": "/Game/Medieval_Kitchen_Accesories_01/DemoContent_01/Geometries/SM_Table01", "yaw": 90}
+    },
+    {
+      "slot": "BarrowChest",
+      "class": "/Script/DAGameplay.DABarrowChest",
+      "words": ["chest", "coffer", "trunk", "treasure"],
+      "avoid": ["armor", "armour", "torso", "body"],
+      "size_cm": [100, 60, 60],
+      "pick": {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_Chest_02", "yaw": 90}
+    },
+    {
+      "slot": "BuriedBell",
+      "class": "/Script/DAGameplay.DABuriedBell",
+      "words": ["bell"],
+      "avoid": ["tower", "pepper", "flower"],
+      "size_cm": [100, 100, 100],
+      "pick": {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_Cauldron_01", "roll": 180, "scale": 0.9}
+    },
+    {
+      "slot": "Tree",
+      "class": "/Script/DALivelihoods.DAGatherNode",
+      "match_property": "Kind",
+      "match_value": "Tree",
+      "words": ["tree", "oak", "pine", "birch", "beech", "ash", "spruce", "fir"],
+      "avoid": ["leaf", "leaves", "branch", "stump", "bush", "dead"],
+      "size_cm": [600, 600, 1000]
+    },
+    {
+      "slot": "Rock",
+      "class": "/Script/DALivelihoods.DAGatherNode",
+      "match_property": "Kind",
+      "match_value": "Rock",
+      "words": ["rock", "boulder", "stone"],
+      "avoid": ["cliff", "wall", "floor", "path", "brick", "road", "tile"],
+      "size_cm": [160, 160, 120],
+      "fit": "Footprint"
+    },
+    {
+      "slot": "IronVein",
+      "class": "/Script/DALivelihoods.DAGatherNode",
+      "match_property": "Kind",
+      "match_value": "IronVein",
+      "words": ["iron", "ore", "vein", "mineral", "ironore", "metal_ore"],
+      "avoid": ["ingot", "bar", "sword", "axe", "nail"],
+      "size_cm": [140, 140, 160],
+      "fit": "Footprint",
+      "pick": {
+        "mesh": "/Game/ProceduralNaturePack/Meshes/rocks_boulders/rock_boulder_b2",
+        "fit": "Footprint",
+        "scale": 1.6,
+        "parts": [
+          {
+            "mesh": "/Game/Scene_OldMine/Assets/Megascans/3D_Assets/His_Med_Tools_Pickaxe_Metal_Old_03/SM_His_Med_Tools_Pickaxe_Metal_Old_03",
+            "at": [78, 30, 2],
+            "yaw": 25,
+            "pitch": -20
+          },
+          {
+            "mesh": "/Game/ProceduralNaturePack/Meshes/rocks_boulders/rock_boulder_b1",
+            "at": [82, -30, -2],
+            "yaw": 10,
+            "scale": 0.2,
+            "material": "/Game/DarkAge/Art/Materials/MI_DA_Ore"
+          },
+          {
+            "mesh": "/Game/ProceduralNaturePack/Meshes/rocks_boulders/rock_boulder_b3",
+            "at": [95, -5, -2],
+            "yaw": 80,
+            "scale": 0.13,
+            "material": "/Game/DarkAge/Art/Materials/MI_DA_Ore"
+          },
+          {
+            "mesh": "/Game/ProceduralNaturePack/Meshes/rocks_boulders/rock_boulder_b2",
+            "at": [70, 62, -2],
+            "yaw": 150,
+            "scale": 0.17,
+            "material": "/Game/DarkAge/Art/Materials/MI_DA_Ore"
+          },
+          {
+            "mesh": "/Game/ProceduralNaturePack/Meshes/rocks_boulders/rock_boulder_b1",
+            "at": [-40, 92, -2],
+            "yaw": 200,
+            "scale": 0.16,
+            "material": "/Game/DarkAge/Art/Materials/MI_DA_Ore"
+          },
+          {
+            "mesh": "/Game/ProceduralNaturePack/Meshes/rocks_boulders/rock_boulder_b2",
+            "at": [100, -48, -2],
+            "yaw": 40,
+            "scale": 0.1,
+            "material": "/Game/DarkAge/Art/Materials/MI_DA_Ore"
+          }
+        ]
+      }
+    },
+    {
+      "slot": "HerbPatch",
+      "class": "/Script/DALivelihoods.DAGatherNode",
+      "match_property": "Kind",
+      "match_value": "HerbPatch",
+      "words": ["herb", "herbs", "plant", "flower", "fern", "shrub", "bush", "lavender", "nettle"],
+      "avoid": ["tree", "pot", "vase"],
+      "size_cm": [70, 70, 40],
+      "fit": "Footprint"
+    },
+    {
+      "slot": "SaltDeposit",
+      "class": "/Script/DALivelihoods.DAGatherNode",
+      "match_property": "Kind",
+      "match_value": "SaltDeposit",
+      "words": ["salt", "crystal", "mineral", "quartz"],
+      "avoid": ["shaker", "bag", "sack"],
+      "size_cm": [140, 140, 100],
+      "fit": "Footprint",
+      "pick": {
+        "mesh": "/Game/ProceduralNaturePack/Meshes/rocks_boulders/rock_boulder_b3",
+        "fit": "Footprint",
+        "scale": 1.4,
+        "parts": [
+          {
+            "mesh": "/Game/ProceduralNaturePack/Meshes/rocks_boulders/rock_boulder_b1",
+            "at": [82, -30, -2],
+            "yaw": 45,
+            "scale": 0.2,
+            "material": "/Game/DarkAge/Art/Materials/MI_DA_Salt"
+          },
+          {
+            "mesh": "/Game/ProceduralNaturePack/Meshes/rocks_boulders/rock_boulder_b3",
+            "at": [95, -5, -2],
+            "yaw": 115,
+            "scale": 0.13,
+            "material": "/Game/DarkAge/Art/Materials/MI_DA_Salt"
+          },
+          {
+            "mesh": "/Game/ProceduralNaturePack/Meshes/rocks_boulders/rock_boulder_b2",
+            "at": [70, 62, -2],
+            "yaw": 185,
+            "scale": 0.17,
+            "material": "/Game/DarkAge/Art/Materials/MI_DA_Salt"
+          },
+          {
+            "mesh": "/Game/ProceduralNaturePack/Meshes/rocks_boulders/rock_boulder_b1",
+            "at": [-40, 92, -2],
+            "yaw": 235,
+            "scale": 0.16,
+            "material": "/Game/DarkAge/Art/Materials/MI_DA_Salt"
+          },
+          {
+            "mesh": "/Game/ProceduralNaturePack/Meshes/rocks_boulders/rock_boulder_b2",
+            "at": [100, -48, -2],
+            "yaw": 75,
+            "scale": 0.1,
+            "material": "/Game/DarkAge/Art/Materials/MI_DA_Salt"
+          }
+        ]
+      }
+    },
+    {"slot": "AnyGatherNode", "class": "/Script/DALivelihoods.DAGatherNode", "words": ["rock", "boulder", "ore"], "size_cm": [160, 160, 120], "fit": "Footprint"},
+    {
+      "slot": "Merchant",
+      "class": "/Script/DALivelihoods.DAMerchant",
+      "words": ["stall", "market", "booth", "counter", "shop", "trader", "stand"],
+      "avoid": ["horse", "toilet"],
+      "size_cm": [250, 200, 280],
+      "pick": {
+        "mesh": "/Game/DarkAge/Art/Meshes/SM_DA_AwningFrame",
+        "parts": [
+          {"mesh": "/Game/DarkAge/Art/Meshes/SM_DA_Awning", "at": [0, 0, 0], "yaw": 0},
+          {"mesh": "/Game/Medieval_Kitchen_Accesories_01/DemoContent_01/Geometries/SM_Table01", "at": [40, 0, 0], "yaw": 90},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_DM_Sack01", "at": [-60, -95, 0], "yaw": 20, "material": "/Game/DarkAge/Art/Materials/MI_DA_Cloth"},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_Crate_01", "at": [-55, 90, 0], "yaw": 12},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_Wooden_Crate", "at": [45, -65, 80], "yaw": 80},
+          {"mesh": "/Game/Windmills/Meshes/SM_BasketPicnic", "at": [45, 62, 80], "yaw": 15},
+          {"mesh": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01ClayJug01", "at": [20, 5, 80], "yaw": 0},
+          {"mesh": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01ClayJug03", "at": [55, 22, 80], "yaw": 40},
+          {"mesh": "/Game/Windmills/Meshes/SM_Bread", "at": [55, -18, 80], "yaw": 30},
+          {"mesh": "/Game/Windmills/Meshes/SM_Bread", "at": [40, -28, 80], "yaw": 75},
+          {"mesh": "/Game/Windmills/Meshes/SM_Apple01", "at": [58, -70, 92], "yaw": 0},
+          {"mesh": "/Game/Windmills/Meshes/SM_Apple01", "at": [48, -58, 92], "yaw": 0},
+          {"mesh": "/Game/Windmills/Meshes/SM_Apple01", "at": [44, -78, 92], "yaw": 0}
+        ]
+      }
+    },
+    {
+      "slot": "JobBoard",
+      "class": "/Script/DALivelihoods.DAJobBoard",
+      "words": ["notice", "noticeboard", "notice_board", "bulletin", "board", "quest_board", "signboard"],
+      "avoid": ["floor", "plank", "chess", "skate", "keyboard"],
+      "size_cm": [160, 30, 220],
+      "made_mesh": "NoticeBoard",
+      "pick": {"mesh": "/Game/DarkAge/Art/Meshes/SM_DA_NoticeBoard", "yaw": 90, "parts": [{"mesh": "/Game/DarkAge/Art/Meshes/SM_DA_Papers", "at": [0, 0, 0], "yaw": 90}]}
+    },
+    {
+      "slot": "DiceTable",
+      "class": "/Script/DALivelihoods.DATavernDiceTable",
+      "words": ["table", "tavern_table", "round_table", "dining_table"],
+      "avoid": ["side", "night", "dressing", "work"],
+      "size_cm": [160, 100, 80],
+      "pick": {
+        "mesh": "/Game/Medieval_Kitchen_Accesories_01/DemoContent_01/Geometries/SM_Table02",
+        "parts": [
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_BENCH", "at": [0, -85, 0], "yaw": 0},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_BENCH", "at": [0, 85, 0], "yaw": 0},
+          {"mesh": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01WoodenCup01", "at": [-40, 20, 80], "yaw": 0},
+          {"mesh": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01WoodenCup01", "at": [45, -15, 80], "yaw": 0},
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_Candle_01", "at": [0, 30, 80], "yaw": 0}
+        ]
+      }
+    },
+    {
+      "slot": "MarketStall",
+      "class": "/Script/DALivelihoods.DAMarketStall",
+      "note": "class arrives with PR 160",
+      "words": ["stall", "market", "booth", "tent", "stand"],
+      "size_cm": [250, 200, 280],
+      "pick": {
+        "mesh": "/Game/DarkAge/Art/Meshes/SM_DA_AwningFrame",
+        "parts": [
+          {"mesh": "/Game/DarkAge/Art/Meshes/SM_DA_Awning", "at": [0, 0, 0], "yaw": 0},
+          {"mesh": "/Game/Medieval_Kitchen_Accesories_01/DemoContent_01/Geometries/SM_Table01", "at": [40, 0, 0], "yaw": 90},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_DM_Sack01", "at": [-60, -95, 0], "yaw": 20, "material": "/Game/DarkAge/Art/Materials/MI_DA_Cloth"},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_Crate_01", "at": [-55, 90, 0], "yaw": 12},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_Wooden_Crate", "at": [45, -65, 80], "yaw": 80},
+          {"mesh": "/Game/Windmills/Meshes/SM_BasketPicnic", "at": [45, 62, 80], "yaw": 15},
+          {"mesh": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01ClayJug01", "at": [20, 5, 80], "yaw": 0},
+          {"mesh": "/Game/Medieval_Kitchen_Accesories_01/Geometries/SM_MKA01ClayJug03", "at": [55, 22, 80], "yaw": 40},
+          {"mesh": "/Game/Windmills/Meshes/SM_Bread", "at": [55, -18, 80], "yaw": 30},
+          {"mesh": "/Game/Windmills/Meshes/SM_Bread", "at": [40, -28, 80], "yaw": 75},
+          {"mesh": "/Game/Windmills/Meshes/SM_Apple01", "at": [58, -70, 92], "yaw": 0},
+          {"mesh": "/Game/Windmills/Meshes/SM_Apple01", "at": [48, -58, 92], "yaw": 0},
+          {"mesh": "/Game/Windmills/Meshes/SM_Apple01", "at": [44, -78, 92], "yaw": 0}
+        ]
+      }
+    },
+    {
+      "slot": "DungeonGate",
+      "class": "/Script/DAEncounters.DADungeonGate",
+      "note": "class arrives with PRs 150, 155 and 167",
+      "words": ["gate", "door", "portcullis", "crypt", "entrance", "tomb_door", "cave_entrance", "hatch"],
+      "avoid": ["fence", "garden", "frame"],
+      "size_cm": [300, 80, 350]
+    },
+    {
+      "slot": "DungeonExit",
+      "class": "/Script/DAEncounters.DADungeonExit",
+      "note": "class arrives with PRs 150, 155 and 167",
+      "words": ["ladder", "stairs", "staircase", "rope", "exit", "door"],
+      "size_cm": [100, 60, 300]
+    },
+    {
+      "slot": "BankVault",
+      "class": "/Script/DAGameplay.DABankVault",
+      "words": ["chest", "strongbox"],
+      "avoid": ["armor", "body"],
+      "size_cm": [140, 80, 80],
+      "pick": {
+        "mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_Chest_02",
+        "yaw": 90,
+        "scale": 1.25,
+        "offset": [-10, 0, 0],
+        "parts": [
+          {"mesh": "/Game/DarkAge/Art/Meshes/SM_DA_AwningFrame", "at": [0, 0, 0], "yaw": 0},
+          {"mesh": "/Game/DarkAge/Art/Meshes/SM_DA_Awning", "at": [0, 0, 0], "yaw": 0, "material": "/Game/DarkAge/Art/Materials/MI_DA_ClothBlue"},
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_NestingCrate_01", "at": [-70, -90, 0], "yaw": 80},
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_Chest_02", "at": [-75, 85, 0], "yaw": 100},
+          {"mesh": "/Game/DarkMedieval/Meshes/SM_Table01", "at": [-85, 0, 0], "yaw": 90, "scale": 0.62},
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_Candle_01", "at": [-85, 30, 51], "yaw": 0},
+          {"mesh": "/Game/AncientTreasures/Meshes/SM_Coin_Pile_01f", "at": [-85, -10, 51], "yaw": 0, "scale": 0.22}
+        ]
+      }
+    },
+    {
+      "slot": "Milestone",
+      "class": "/Script/DAGameplay.DALoreMarker",
+      "words": ["milestone", "waystone", "post", "obelisk"],
+      "size_cm": [60, 60, 170],
+      "pick": {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_Railing_Stone_01_Post"}
+    },
+    {
+      "slot": "Shrine",
+      "class": "/Script/DAGameplay.DARespawnShrine",
+      "words": ["shrine", "altar", "brazier"],
+      "size_cm": [160, 160, 200],
+      "pick": {
+        "mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_FireBowl_01",
+        "scale": 0.85,
+        "parts": [
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_Candle_01", "at": [30, -105, 0], "yaw": 40},
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_Candle_01", "at": [-60, 100, 0], "yaw": 0},
+          {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_Candle_01", "at": [-85, 85, 0], "yaw": 0, "scale": 0.8}
+        ]
+      }
+    }
+  ],
+  "discovery_looks": {
+    "about": "Project Settings > Game > DarkAge Exploration > Looks: the markers for places players find.",
+    "Lookout": {"words": ["watchtower", "lookout", "tower", "watch_tower"], "avoid": ["bell", "water", "clock"], "size_cm": [400, 400, 900], "leave": true},
+    "Keep": {"words": ["ruin", "ruins", "keep", "castle", "fort", "wall_ruin"], "size_cm": [800, 800, 800], "leave": true},
+    "Barrow": {"words": ["barrow", "tomb", "grave", "burial", "mound", "crypt", "sarcophagus", "gravestone"], "size_cm": [300, 300, 200]},
+    "Cairn": {"words": ["cairn", "stone_pile", "rockpile", "rock_pile", "standing_stone", "menhir", "monolith"], "size_cm": [150, 150, 180], "leave": true},
+    "Record": {
+      "words": ["signpost", "sign", "plaque", "tablet", "lectern", "scroll", "runestone", "rune_stone"],
+      "avoid": ["sign_language"],
+      "size_cm": [60, 30, 160],
+      "pick": {"mesh": "/Game/Dungeon_Modular_V1/Meshes/SM_Railing_Stone_01_Post"}
+    },
+    "Bell": {"words": ["bell"], "avoid": ["pepper", "flower"], "size_cm": [120, 120, 120]},
+    "Wonder": {
+      "words": ["statue", "monument", "obelisk", "shrine", "altar", "idol", "totem"],
+      "size_cm": [200, 200, 400],
+      "pick": {"mesh": "/Game/Abandoned_Cathedral/Assets/Statue/Static_Mesh/SM_statue_2"}
+    },
+    "Cache": {"words": ["crate", "sack", "barrel", "cache", "supplies", "chest"], "size_cm": [90, 90, 60]},
+    "Built": {
+      "words": ["signpost", "marker", "post", "sign"],
+      "size_cm": [40, 40, 120],
+      "pick": {"mesh": "/Game/Windmills/Meshes/SM_FencePost01"}
+    }
+  },
+  "level_hints": [
+    {"label_starts": "SR_", "skip": "dress_world.py (stage \"houses\") already swaps the grey settlement boxes and walls for the house kit"},
+    {"label_starts": "ST_wall_tips", "made_mesh": "StakeTip", "fit": "Stretch"},
+    {"label_starts": "ST_fields", "made_mesh": "Furrow", "fit": "Stretch"},
+    {"label_starts": "Gather_", "skip": "gather nodes are dressed in play by DarkAge Placeholder Art"},
+    {"label_starts": "Station_", "skip": "stations are dressed in play by DarkAge Placeholder Art"},
+    {"label_starts": "TR_", "skip": "chests and bells are dressed in play by DarkAge Placeholder Art"}
+  ],
+  "not_swapped_here": [
+    "Admin spawn shapes (DAAdminSettings cube, sphere, cylinder, cone, plane): debug tools, meant to be plain.",
+    "Building pieces (DAStructureActor boxes): set Project Settings > Game > DarkAge Building > Kit; collision stays the boxes on purpose.",
+    "Building preview ghost (PRs 141 and 149): a see-through guide, meant to be plain.",
+    "Dungeon walls and floors: Project Settings > Game > DarkAge Dungeons > piece meshes. The loose and solid dressing boxes in DADungeon.cpp still use the cube; that file is in 4 open PRs, so it is left for after they merge."
+  ]
+}

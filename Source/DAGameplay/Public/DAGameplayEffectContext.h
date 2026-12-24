@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameplayEffectTypes.h"
 #include "AbilitySystemGlobals.h"
+#include "Combat/DADamageBreakdown.h"
 #include "DAGameplayEffectContext.generated.h"
 
 /** Effect context that also carries whether the hit was a critical. */
@@ -17,6 +18,13 @@ public:
 	bool IsCriticalHit() const { return bCriticalHit; }
 	void SetIsCriticalHit(bool bInCriticalHit) { bCriticalHit = bInCriticalHit; }
 
+	/** What the critical multiplied the damage by; 1 if it wasn't one. Server only: not sent with the context. */
+	float GetCriticalMultiplier() const { return CriticalMultiplier; }
+	void SetCriticalMultiplier(float InMultiplier) { CriticalMultiplier = InMultiplier; }
+	/** How the damage was worked out. Server only: it is not replicated with the context. */
+	const FDADamageBreakdown& GetBreakdown() const { return Breakdown; }
+	void SetBreakdown(const FDADamageBreakdown& InBreakdown) { Breakdown = InBreakdown; }
+
 	/** Returns the DA context inside Handle, or null if it is a different context type. */
 	static FDAGameplayEffectContext* Get(const FGameplayEffectContextHandle& Handle);
 
@@ -27,6 +35,10 @@ public:
 private:
 	UPROPERTY()
 	bool bCriticalHit = false;
+
+	UPROPERTY()
+	float CriticalMultiplier = 1.f;
+	FDADamageBreakdown Breakdown;
 };
 
 template<>

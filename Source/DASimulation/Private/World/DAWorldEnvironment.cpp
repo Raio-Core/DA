@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "World/DAWorldEnvironment.h"
+#include "Performance/DAServerStats.h"
 #include "DANpcSimulationSubsystem.h"
 #include "DASimulation.h"
 #include "DASimulationSettings.h"
@@ -10,6 +11,8 @@
 #include "Net/UnrealNetwork.h"
 #include "Persistence/DAPersistenceSubsystem.h"
 #include "World/DAWorldEnvironmentSettings.h"
+
+DECLARE_CYCLE_STAT(TEXT("World time and weather: tick"), STAT_DAWorldEnvironmentTick, STATGROUP_DAServer);
 
 ADAWorldEnvironment::ADAWorldEnvironment()
 {
@@ -86,6 +89,7 @@ void ADAWorldEnvironment::Tick(float DeltaSeconds)
 	{
 		return;
 	}
+	DA_SERVER_SCOPE(STAT_DAWorldEnvironmentTick, WorldEnvironmentTick);
 
 	const UDAWorldEnvironmentSettings* Settings = GetDefault<UDAWorldEnvironmentSettings>();
 

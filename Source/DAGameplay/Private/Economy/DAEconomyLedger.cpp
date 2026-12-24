@@ -38,12 +38,13 @@ namespace DAEconomyLedgerPrivate
 FString FDAEconomySnapshot::FormatSummary(int32 TopSources) const
 {
 	return FString::Printf(
-		TEXT("Supply=%lld (wallets=%lld bank=%lld guilds=%lld escrow=%lld) | Faucets=%lld Sinks=%lld Net=%+lld Wages=%lld MarketFees=%lld | TopFaucets=[%s] | TopSinks=[%s]"),
+		TEXT("Supply=%lld (wallets=%lld bank=%lld guilds=%lld escrow=%lld towns=%lld) | Faucets=%lld Sinks=%lld Net=%+lld Wages=%lld MarketFees=%lld | TopFaucets=[%s] | TopSinks=[%s]"),
 		GetTotalCoinSupply(),
 		PlayerWalletSupply,
 		BankVaultSupply,
 		GuildTreasurySupply,
 		MarketEscrowSupply,
+		TownTreasurySupply,
 		TotalFaucets,
 		TotalSinks,
 		GetNetFlow(),

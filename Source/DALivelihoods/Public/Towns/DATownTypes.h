@@ -151,6 +151,9 @@ struct DALIVELIHOODS_API FDATownState
 	FDATownAverages Averages;
 	EDATownMood Mood = EDATownMood::Steady;
 
+	/** The town's own store of building goods, by item. Real goods: what goes in was gathered or given, what leaves was used. */
+	TMap<FName, int32> Store;
+
 	/** Not saved. */
 	FDATownCensus Latest;
 	/** Not saved: set by the settlement at begin play. */

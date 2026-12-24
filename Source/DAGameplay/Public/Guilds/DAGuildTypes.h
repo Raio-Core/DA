@@ -73,6 +73,8 @@ enum class EDAGuildResult : uint8
 	ServerError,
 	/** The player's own save isn't loaded or isn't kept (load failed, second login, session-only ID): no coin moves. */
 	SaveNotReady,
+	/** The guild still holds coin: the leader withdraws it before the guild can disband, so no coin vanishes. */
+	TreasuryNotEmpty,
 };
 
 /** Every tunable number for guilds, as plain data so the rules are testable without a world. Placeholders until playtests. */
@@ -94,7 +96,7 @@ struct DAGAMEPLAY_API FDAGuildRules
 	int32 MaxTagLength = 4;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Membership", meta = (ClampMin = "1", UIMin = "1"))
-	int32 MaxMembers = 100;
+	int32 MaxMembers = 200;
 
 	/** Seconds an invite stays open. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Membership", meta = (ClampMin = "1", UIMin = "1", Units = "s"))

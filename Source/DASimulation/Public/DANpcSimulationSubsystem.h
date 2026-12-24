@@ -4,7 +4,9 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "DANpcJustice.h"
 #include "DANpcMarketEconomy.h"
+#include "Interaction/DAServerInteraction.h"
 #include "DANpcNaming.h"
 #include "DAPlayerPersons.h"
 #include "DANpcSimulation.h"
@@ -14,10 +16,28 @@
 #include "DANpcSimulationSubsystem.generated.h"
 
 class APlayerState;
+class ADAPlayerState;
+class AActor;
+struct FDASentenceNews;
 
 class UDANpcArchetype;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDANpcEventSignature, const FDANpcEvent&, Event);
+
+/** What the simulation cost on the game thread lately. Measured for da.Perf.Budgets and the slow-frame warning only. */
+struct FDANpcSimFrameCost
+{
+	/** Whole simulation frame (step slices, food sharing, market visits) of the last frame that did simulation work. */
+	double LastFrameMs = 0.0;
+	/** Steps that frame finished (0 while a step is spread over frames, more than one after a hitch). */
+	int32 LastSteps = 0;
+	/** NPC records that frame ran. With StepSliceFrames above 1 this is about 1/N of all records. */
+	int32 LastFrameNpcs = 0;
+	/** Mean time of one whole step (needs, actions, gossip), added up over its slices and smoothed over recent steps. */
+	double AverageStepMs = 0.0;
+	/** Frames since the server started whose simulation work went past UDAServerBudgetSettings::NpcSimFrameWarnMs. */
+	int32 FramesOverBudget = 0;
+};
 
 /**
  * Runs the living NPC world on the server. Owns the FDANpcSimulation, feeds it fixed steps from an
@@ -79,6 +99,18 @@ public:
 	int64 ReportIncident(const FDANpcFact& Fact);
 
 	/**
+	 * Server: Player tries to pick Npc's purse, in Scene (what the villager's body sees). The odds come from the
+	 * thief's skills, gear and record, the villager's state and beliefs, and the light, weather and crowd
+	 * (FDAPickpocket). A clean lift moves coins into the player's wallet; a fumble takes nothing; a caught hand is a
+	 * theft for the law and the village. Every try trains Pickpocketing, more against harder marks.
+	 * Called from the body's steal interaction; the client only names the body.
+	 */
+	EDAInteractResult TryPickpocket(ADAPlayerState& Player, FDANpcId Npc, const FDAPickpocketScene& Scene);
+
+	/** Server: the context a try by Player on Npc would be judged on right now (for TryPickpocket, logs and tools). */
+	bool BuildPickpocketContext(ADAPlayerState& Player, FDANpcId Npc, const FDAPickpocketScene& Scene, FDAPickpocketContext& Out);
+
+	/**
 	 * What the living NPCs whose home is in Region believe about Person: the hook for infamy and bounties.
 	 * Reflects rumour, not server truth. Server only; empty on clients.
 	 */
@@ -109,6 +141,21 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Identity")
 	FText GetNpcTitle(FDANpcId Id) const;
+
+	/**
+	 * Gives one NPC a routine from Project Settings > DarkAge NPCs, over every preset. None gives them back their usual
+	 * one. Saved with the world. Server only; false on a client, for an unknown or dead NPC, or for a name no routine has.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Routine")
+	bool SetNpcRoutine(FDANpcId Id, FName RoutineId);
+
+	/** The routine an NPC follows now, or None. Server only. */
+	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Routine")
+	FName GetNpcRoutine(FDANpcId Id) const;
+
+	/** What an NPC's routine has them doing now. Server only. */
+	UFUNCTION(BlueprintCallable, Category = "DA|Simulation|Routine")
+	EDANpcRoutineActivity GetNpcActivity(FDANpcId Id) const;
 
 	/** Copies an NPC's record. Server only. */
 	UFUNCTION(BlueprintCallable, Category = "DA|Simulation")
@@ -179,8 +226,17 @@ public:
 
 	const FDAPlayerPersonRegistry& GetPlayerPersons() const { return PlayerPersons; }
 
+	/** Game-thread cost of recent simulation frames. See Docs/TDD/27-Server-Budgets-and-Profiling.md. */
+	const FDANpcSimFrameCost& GetFrameCost() const { return FrameCost; }
+
 private:
 	void LoadArchetypes();
+	/** Server: gives infamy NPC eyes and gossip (who saw a player kill, how far word has spread). */
+	void InstallCrimeWitnesses();
+	/** A sentence began: the village where it happened remembers who was locked up (jail or prison). */
+	void HandleSentenceStarted(const FDASentenceNews& News);
+	/** Any hit: a player hitting a villager is assault (once per cooldown per pair). */
+	void HandleDamageTaken(AActor* Victim, AActor* InstigatorActor, float Damage);
 	/** Adds DANpcArchetypePresets for every preset ID no asset claimed. */
 	void AddPresetArchetypes();
 	FDANpcSimContext MakeContext(const FDAItemCatalog& Catalog, const FDANpcArchetypeSource& ArchetypeSource) const;
@@ -194,12 +250,28 @@ private:
 	uint64 WorldSeed = 0;
 	TArray<FDANamingProfile> NamingOverrides;
 
+	/** NPC ID -> routine set in play (SetNpcRoutine, a settlement's Roles). Saved as its own world section. */
+	TMap<int64, FName> RoutineOverrides;
+
 	/** See SetWorldClockOffset. */
 	double WorldClockOffsetSeconds = 0.0;
 	FDASimClock Clock;
 	bool bRunning = false;
 	/** Player key -> person number, saved as its own world section. */
 	FDAPlayerPersonRegistry PlayerPersons;
+
+	/** Copied from UDASimulationSettings at Initialize. */
+	FDANpcJusticeRules JusticeRules;
+	/** Villager -> how wary they are after recent tries on their purse (decays). Not saved. */
+	TMap<int64, FDAPickpocketWariness> PurseWariness;
+	/** Player person -> how much talk there is of their recent tries (decays). Not saved. */
+	TMap<int64, FDAPickpocketWariness> ThiefHeat;
+	/** (Villager, player person) -> world time of the last try, for the spam guard. Not saved. */
+	TMap<TPair<int64, int64>, double> LastPickpocketTry;
+	/** (Villager, player person) -> world time more hits stop counting as another assault until. Not saved. */
+	TMap<TPair<int64, int64>, double> AssaultCooldowns;
+	FDelegateHandle SentenceStartedHandle;
+	FDelegateHandle DamageHandle;
 
 	/** Copied from UDASimulationSettings at Initialize. */
 	bool bNpcTrading = false;
@@ -219,6 +291,29 @@ private:
 
 	/** Events from the current frame's steps, broadcast and cleared at the end of Tick. */
 	TArray<FDANpcEvent> PendingEvents;
+
+	/** See GetFrameCost. */
+	FDANpcSimFrameCost FrameCost;
+	/** Real time (FPlatformTime::Seconds) of the last slow-frame warning, so a slow server logs once a minute, not every step. */
+	double LastSlowFrameWarnSeconds = -1.0e9;
+	/** Measures the frame and warns when it is over budget. Changes nothing in the simulation. */
+	void RecordFrameCost(double FrameStartSeconds, double CompletedStepsSeconds, int32 Steps, int32 NpcsRun);
+
+	/** Steps the clock has handed out that have not begun yet. Capped at MaxStepsPerFrame, as the clock caps a hitch. */
+	int32 PendingSteps = 0;
+	/** Copied from UDASimulationSettings at Initialize. */
+	int32 StepSliceFrames = 1;
+	/** Events of the step in progress, kept until the step finishes so memories and gossip see the whole step at once. */
+	TArray<FDANpcEvent> StepEvents;
+	/** Real seconds spent so far on the step in progress, across its slices. */
+	double InProgressStepSeconds = 0.0;
+
+	/** Records to run this frame: all of them when StepSliceFrames is 1, otherwise about 1/StepSliceFrames of them. */
+	int32 GetSliceBudget() const;
+	/** After the last slice of a step: memories and gossip for the step, then its events join this frame's broadcast. */
+	void CompleteStep();
+	/** Runs the rest of a step in progress now, so a save never holds a half-stepped world. Server only. */
+	void FinishStepInProgress();
 
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UDANpcArchetype>> Archetypes;

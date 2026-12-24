@@ -30,9 +30,9 @@ bool FDATerritoryRules::Validate(FString& OutError) const
 		OutError = TEXT("Upkeep interval must be at least a minute and the window at least ten minutes");
 		return false;
 	}
-	if (WindowDurationSeconds >= FDATerritoryMap::SecondsPerWeek)
+	if (WindowDurationSeconds >= (WindowCycle == EDASiegeWindowCycle::Daily ? DATerritoryMapPrivate::SecondsPerDay : FDATerritoryMap::SecondsPerWeek))
 	{
-		OutError = TEXT("A siege window must be shorter than a week");
+		OutError = TEXT("A siege window must be shorter than the time between two windows");
 		return false;
 	}
 	if (MinNoticeSeconds < 0 || RedeclareCooldownSeconds < 0 || WindowChangeCooldownSeconds < 0 || ClaimProtectionSeconds < 0
@@ -65,11 +65,16 @@ int32 FDATerritoryMap::HourOfWeek(int64 UnixSeconds)
 	return int32(Weekday * 24 + SecondOfDay / SecondsPerHour);
 }
 
-int64 FDATerritoryMap::NextWindowStart(int64 UnixSeconds, int32 WindowHourOfWeek)
+int64 FDATerritoryMap::NextWindowStart(int64 UnixSeconds, int32 WindowHourOfWeek, EDASiegeWindowCycle Cycle)
 {
 	using namespace DATerritoryMapPrivate;
 	const int32 Hour = FMath::Clamp(WindowHourOfWeek, 0, 167);
 	const int64 Days = FloorDiv(UnixSeconds, SecondsPerDay);
+	if (Cycle == EDASiegeWindowCycle::Daily)
+	{
+		const int64 Today = Days * SecondsPerDay + int64(Hour % 24) * SecondsPerHour;
+		return Today < UnixSeconds ? Today + SecondsPerDay : Today;
+	}
 	const int64 Weekday = ((Days + 3) % 7 + 7) % 7;
 	const int64 WeekStart = (Days - Weekday) * SecondsPerDay;
 	int64 Start = WeekStart + int64(Hour) * SecondsPerHour;
@@ -385,7 +390,7 @@ EDATerritoryResult FDATerritoryMap::DeclareSiege(const FDAPlayerKey& Player, FNa
 	Siege.Defender = Territory.Owner;
 	Siege.DeclaredBy = Player;
 	Siege.DeclaredAt = Now;
-	Siege.StartsAt = NextWindowStart(Now + Rules.MinNoticeSeconds, Territory.WindowHourOfWeek);
+	Siege.StartsAt = NextWindowStart(Now + Rules.MinNoticeSeconds, Territory.WindowHourOfWeek, Rules.WindowCycle);
 	Siege.EndsAt = Siege.StartsAt + Rules.WindowDurationSeconds;
 	Siege.Phase = EDASiegePhase::Scheduled;
 	Siege.EscrowedCost = Cost;
@@ -402,7 +407,7 @@ EDATerritoryResult FDATerritoryMap::DeclareSiege(const FDAPlayerKey& Player, FNa
 }
 
 EDATerritoryResult FDATerritoryMap::StepSiege(int64 SiegeId, const TArray<FDASiegePresence>& Presence, float DeltaSeconds, int64 Now,
-	FDAGuildRoster& Roster, const FDATerritoryRules& Rules, TArray<FDATerritoryEvent>* OutEvents)
+	FDAGuildRoster& Roster, const FDATerritoryRules& Rules, TArray<FDATerritoryEvent>* OutEvents, bool bHoldingWins)
 {
 	using namespace DATerritoryMapPrivate;
 
@@ -476,10 +481,28 @@ EDATerritoryResult FDATerritoryMap::StepSiege(int64 SiegeId, const TArray<FDASie
 	}
 
 	Siege->AllHeldSeconds = bAllHeld ? Siege->AllHeldSeconds + Step : 0.f;
-	if (bAllHeld && Siege->AllHeldSeconds >= Rules.HoldAllSecondsToWin)
+	if (bHoldingWins && bAllHeld && Siege->AllHeldSeconds >= Rules.HoldAllSecondsToWin)
 	{
 		ResolveSiege(*Siege, EDASiegePhase::AttackersWon, Now, Roster, Rules, OutEvents);
 	}
+	return EDATerritoryResult::Ok;
+}
+
+EDATerritoryResult FDATerritoryMap::BreakKeep(FName TerritoryId, int64 Now, FDAGuildRoster& Roster, const FDATerritoryRules& Rules,
+	TArray<FDATerritoryEvent>* OutEvents)
+{
+	const FDATerritoryState* Territory = Territories.Find(TerritoryId);
+	if (!Territory)
+	{
+		return EDATerritoryResult::UnknownTerritory;
+	}
+	FDASiege* Siege = Territory->SiegeId != 0 ? Sieges.Find(Territory->SiegeId) : nullptr;
+	if (!Siege || Siege->Phase != EDASiegePhase::Active || Now < Siege->StartsAt || Now >= Siege->EndsAt)
+	{
+		return EDATerritoryResult::SiegeNotActive;
+	}
+	Emit(OutEvents, EDATerritoryEventType::KeepBroken, TerritoryId, Siege->Attacker, Siege->Defender, Siege->Id);
+	ResolveSiege(*Siege, EDASiegePhase::AttackersWon, Now, Roster, Rules, OutEvents);
 	return EDATerritoryResult::Ok;
 }
 

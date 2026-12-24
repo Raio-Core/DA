@@ -9,10 +9,13 @@
 
 #include "DAAudioVolumes.h"
 #include "DAMusic.h"
+#include "DAMusicSet.h"
 #include "DASoundLibrary.h"
 #include "DASoundscape.h"
+#include "Dungeon/DADungeonTypes.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Sound/SoundBase.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAAudioPresenceTest, "DA.Audio.Soundscape.Presence",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
@@ -94,12 +97,14 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAAudioMusicMoodTest, "DA.Audio.Music.Mood",
 
 bool FDAAudioMusicMoodTest::RunTest(const FString& Parameters)
 {
-	TestTrue(TEXT("A boss beats everything"), FDAMusicDirector::ChooseMood(true, true, 1.f, 1.f, true) == EDAMusicMood::Boss);
-	TestTrue(TEXT("A fight in town is a fight"), FDAMusicDirector::ChooseMood(false, true, 1.f, 1.f, false) == EDAMusicMood::Combat);
-	TestTrue(TEXT("Town by day"), FDAMusicDirector::ChooseMood(false, false, 1.f, 1.f, false) == EDAMusicMood::Town);
-	TestTrue(TEXT("Town by night"), FDAMusicDirector::ChooseMood(false, false, 1.f, 0.f, false) == EDAMusicMood::TownNight);
-	TestTrue(TEXT("Wilds"), FDAMusicDirector::ChooseMood(false, false, 0.f, 1.f, true) == EDAMusicMood::Wilds);
-	TestTrue(TEXT("Country by night"), FDAMusicDirector::ChooseMood(false, false, 0.f, 0.f, false) == EDAMusicMood::ExploreNight);
+	TestTrue(TEXT("A boss beats everything"), FDAMusicDirector::ChooseMood(true, true, false, 1.f, 1.f, true) == EDAMusicMood::Boss);
+	TestTrue(TEXT("A fight in town is a fight"), FDAMusicDirector::ChooseMood(false, true, false, 1.f, 1.f, false) == EDAMusicMood::Combat);
+	TestTrue(TEXT("Town by day"), FDAMusicDirector::ChooseMood(false, false, false, 1.f, 1.f, false) == EDAMusicMood::Town);
+	TestTrue(TEXT("Town by night"), FDAMusicDirector::ChooseMood(false, false, false, 1.f, 0.f, false) == EDAMusicMood::TownNight);
+	TestTrue(TEXT("A dungeon under a town is a dungeon"), FDAMusicDirector::ChooseMood(false, false, true, 1.f, 1.f, true) == EDAMusicMood::Dungeon);
+	TestTrue(TEXT("A fight in a dungeon is a fight"), FDAMusicDirector::ChooseMood(false, true, true, 0.f, 1.f, false) == EDAMusicMood::Combat);
+	TestTrue(TEXT("Wilds"), FDAMusicDirector::ChooseMood(false, false, false, 0.f, 1.f, true) == EDAMusicMood::Wilds);
+	TestTrue(TEXT("Country by night"), FDAMusicDirector::ChooseMood(false, false, false, 0.f, 0.f, false) == EDAMusicMood::ExploreNight);
 
 	FDASoundLibrary Library;
 	TestNull(TEXT("An empty library has no music"), Library.FindMusic(EDAMusicMood::Boss));
@@ -153,18 +158,29 @@ bool FDAAudioMusicDirectorTest::RunTest(const FString& Parameters)
 	int32 Settled = 0;
 	for (int32 Second = 1; Second <= 20 && Settled == 0; ++Second)
 	{
-		Settled = Director.Update(1.f, EDAMusicMood::Town, true, Rules, Random).bStop ? Second : 0;
+		Order = Director.Update(1.f, EDAMusicMood::Town, true, Rules, Random);
+		Settled = Order.bStop ? Second : 0;
 	}
 	TestTrue(TEXT("Staying in town changes the music"), Settled >= 6 && Settled <= 8);
-	TestTrue(TEXT("Town music starts soon after"), SecondsToStart(EDAMusicMood::Town) <= 5);
+	TestTrue(TEXT("Town music starts as the old track fades"), Order.bStart && Order.Mood == EDAMusicMood::Town);
 
 	Order = Director.Update(0.1f, EDAMusicMood::Combat, true, Rules, Random);
 	TestTrue(TEXT("A fight cuts in at once"), Order.bStop && Order.bStart && Order.Mood == EDAMusicMood::Combat);
 	Order = Director.Update(0.1f, EDAMusicMood::Combat, true, Rules, Random);
 	TestFalse(TEXT("And then plays on"), Order.bStop || Order.bStart);
 	Order = Director.Update(0.1f, EDAMusicMood::Town, true, Rules, Random);
-	TestTrue(TEXT("Fight music stops when the fight is over"), Order.bStop && !Order.bStart);
-	TestTrue(TEXT("Then the world is quiet a while"), SecondsToStart(EDAMusicMood::Town) >= 59);
+	TestTrue(TEXT("After the fight the music crosses back"), Order.bStop && Order.bStart && Order.Mood == EDAMusicMood::Town);
+
+	Rules.SwitchQuiet = 10.f;
+	Director.Update(0.1f, EDAMusicMood::Combat, true, Rules, Random);
+	Order = Director.Update(1.f, EDAMusicMood::Town, true, Rules, Random);
+	TestTrue(TEXT("With a switch quiet the fight music only stops"), Order.bStop && !Order.bStart);
+	TestEqual(TEXT("And the next track waits for it"), SecondsToStart(EDAMusicMood::Town), 9);
+
+	const FDAMusicRules Defaults;
+	TestEqual(TEXT("Calm music crosses in two seconds"), Defaults.FadeSeconds, 2.f);
+	TestEqual(TEXT("So does fight music"), Defaults.FightFadeSeconds, 2.f);
+	TestEqual(TEXT("A fight ends ten seconds after the last threat"), Defaults.FightLingerSeconds, 10.f);
 	return true;
 }
 
@@ -185,6 +201,23 @@ bool FDAAudioFightMemoryTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("An attack is a fight"), Fights.IsFighting(101.0, 10.f));
 	TestTrue(TEXT("It lingers"), Fights.IsFighting(110.0, 10.f));
 	TestFalse(TEXT("Then it is over"), Fights.IsFighting(112.0, 10.f));
+
+	FDAEnemySighting Wolf;
+	Wolf.Id = 4;
+	Wolf.bAnimal = true;
+	Wolf.bEngaged = true;
+	Fights.Observe(Wolf, 150.0);
+	TestTrue(TEXT("Being hunted is a fight from the first sight"), Fights.IsFighting(150.0, 10.f));
+	Fights.Observe(Wolf, 170.0);
+	TestTrue(TEXT("For as long as the hunt goes on"), Fights.IsFighting(170.0, 10.f));
+	Wolf.bEngaged = false;
+	Fights.Observe(Wolf, 175.0);
+	TestTrue(TEXT("Losing it leaves the music on a while"), Fights.IsFighting(179.0, 10.f));
+	TestFalse(TEXT("Ten seconds without a threat end it"), Fights.IsFighting(180.5, 10.f));
+	Wolf.bEngaged = true;
+	Wolf.bDead = true;
+	Fights.Observe(Wolf, 190.0);
+	TestFalse(TEXT("The dead are no threat"), Fights.IsFighting(190.0, 10.f));
 
 	FDAEnemySighting Deer;
 	Deer.Id = 2;
@@ -248,6 +281,64 @@ bool FDAAudioLibraryTest::RunTest(const FString& Parameters)
 	const int32 Dropped = Library.KeepInstalled([](const FSoftObjectPath& Path) { return Path.ToString().Contains(TEXT("Rain")); });
 	TestTrue(TEXT("Missing packs drop out and the rest stays"), Dropped > 0 && Library.Ambience.Num() > 0 && Library.Ambience.Num() < Loops);
 	TestEqual(TEXT("Moods with no installed tracks are gone"), Library.Music.Num(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAAudioMusicSetTest, "DA.Audio.Music.Set",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FDAAudioMusicSetTest::RunTest(const FString& Parameters)
+{
+	const FSoftObjectPath FromJson(TEXT("/Game/A/Json.Json"));
+	const FSoftObjectPath FromSet(TEXT("/Game/A/Set.Set"));
+	FDASoundLibrary Library;
+	for (const EDAMusicMood Mood : { EDAMusicMood::Explore, EDAMusicMood::Town, EDAMusicMood::Dungeon, EDAMusicMood::Combat })
+	{
+		Library.Music.Add(Mood).Tracks.Add(FromJson);
+	}
+
+	UDAMusicSet* Set = NewObject<UDAMusicSet>();
+	FDAMusicStateCues& Town = Set->States.Add(EDAMusicMood::Town);
+	Town.Tracks.Add(TSoftObjectPtr<USoundBase>(FromSet));
+	Town.Volume = 0.5f;
+	Set->States.Add(EDAMusicMood::Combat);
+	Set->States.Add(EDAMusicMood::Dungeon).bSilent = true;
+	Library.ApplyMusicSet(*Set);
+	Library.KeepInstalled([](const FSoftObjectPath&) { return true; });
+
+	const FDAMusicList* List = Library.FindMusic(EDAMusicMood::Town);
+	TestTrue(TEXT("The asset's tracks replace the JSON's"), List && List->Tracks.Num() == 1 && List->Tracks[0] == FromSet && List->Volume == 0.5f);
+	List = Library.FindMusic(EDAMusicMood::Explore);
+	TestTrue(TEXT("A state the asset leaves out keeps its tracks"), List && List->Tracks.Num() == 1 && List->Tracks[0] == FromJson);
+	List = Library.FindMusic(EDAMusicMood::Combat);
+	TestTrue(TEXT("So does one without tracks"), List && List->Tracks.Num() == 1 && List->Tracks[0] == FromJson);
+	TestNull(TEXT("A silent state borrows nothing"), Library.FindMusic(EDAMusicMood::Dungeon));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAAudioDungeonTest, "DA.Audio.Soundscape.Dungeon",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FDAAudioDungeonTest::RunTest(const FString& Parameters)
+{
+	// A hall of 2 by 2 cells, stairs down along +X beside it, and a crypt at the bottom.
+	FDADungeonLayout Layout;
+	TestFalse(TEXT("No rooms, no dungeon"), FDASoundscape::IsInDungeon(Layout, FVector::ZeroVector));
+	FDADungeonRoom& Hall = Layout.Rooms.AddDefaulted_GetRef();
+	Hall.Size = FIntPoint(2, 2);
+	FDADungeonRoom& Stairs = Layout.Rooms.AddDefaulted_GetRef();
+	Stairs.Kind = EDADungeonRoomKind::Stairs;
+	Stairs.Cell = FIntVector(2, 0, 0);
+	FDADungeonRoom& Crypt = Layout.Rooms.AddDefaulted_GetRef();
+	Crypt.Kind = EDADungeonRoomKind::Crypt;
+	Crypt.Cell = FIntVector(4, 0, -1);
+	Crypt.Size = FIntPoint(3, 3);
+
+	TestTrue(TEXT("In the hall"), FDASoundscape::IsInDungeon(Layout, FVector(700.0, 700.0, 160.0)));
+	TestTrue(TEXT("At the foot of the stairs"), FDASoundscape::IsInDungeon(Layout, FVector(1500.0, 200.0, -300.0)));
+	TestTrue(TEXT("In the crypt"), FDASoundscape::IsInDungeon(Layout, FVector(2600.0, 1000.0, -240.0)));
+	TestFalse(TEXT("On the hill above the crypt"), FDASoundscape::IsInDungeon(Layout, FVector(2600.0, 1000.0, 160.0)));
+	TestFalse(TEXT("Outside"), FDASoundscape::IsInDungeon(Layout, FVector(-500.0, 200.0, 160.0)));
 	return true;
 }
 

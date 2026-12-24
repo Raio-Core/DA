@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "DANpcTypes.h"
+#include "Items/DAItemProvenance.h"
 #include "DAShopTypes.generated.h"
 
 /** The answer to a shop request. Anything but Ok left every purse and bag exactly as it was. */
@@ -46,6 +47,23 @@ enum class EDAShopResult : uint8
 	HaggleLost,
 	/** Haggling: already settled or already refused a little while ago. */
 	HaggleTooSoon,
+	/** The customer's renown with the shopkeeper's power is too low (see UDARenownSettings). */
+	NotWelcome,
+};
+
+/** One crafted copy with a maker's mark, traded on its own at a price for its quality. */
+USTRUCT(BlueprintType)
+struct DALIVELIHOODS_API FDAShopCopy
+{
+	GENERATED_BODY()
+
+	/** Its InstanceId names it in a request. */
+	UPROPERTY(BlueprintReadOnly, Category = "Shop")
+	FDAItemProvenance Mark;
+
+	/** What it costs the player, or what the NPC pays. 0 = the NPC does not want it now. */
+	UPROPERTY(BlueprintReadOnly, Category = "Shop")
+	int64 Price = 0;
 };
 
 /** One line of a shop as its customer sees it. Prices are for the next single unit; buying more costs more each unit. */
@@ -60,7 +78,7 @@ struct DALIVELIHOODS_API FDAShopEntry
 	UPROPERTY(BlueprintReadOnly, Category = "Shop")
 	FText DisplayName;
 
-	/** Units the NPC will sell now. 0 = none to spare. */
+	/** Plain units (no maker's mark) the NPC will sell now. 0 = none to spare. */
 	UPROPERTY(BlueprintReadOnly, Category = "Shop")
 	int32 ForSale = 0;
 
@@ -76,9 +94,17 @@ struct DALIVELIHOODS_API FDAShopEntry
 	UPROPERTY(BlueprintReadOnly, Category = "Shop")
 	int64 BuyPrice = 0;
 
-	/** How many the customer carries, so the screen can offer to sell them. */
+	/** How many plain ones, as new, the customer carries, so the screen can offer to sell them. */
 	UPROPERTY(BlueprintReadOnly, Category = "Shop")
 	int32 PlayerHas = 0;
+
+	/** Marked copies the NPC will sell now, any one of them. Empty when it has none to spare. */
+	UPROPERTY(BlueprintReadOnly, Category = "Shop")
+	TArray<FDAShopCopy> CopiesForSale;
+
+	/** Marked copies, as new, the customer carries. */
+	UPROPERTY(BlueprintReadOnly, Category = "Shop")
+	TArray<FDAShopCopy> PlayerCopies;
 };
 
 /** A shop as one customer sees it. Built on the server from the NPC's real stock and purse; carries no authority. */
@@ -106,6 +132,10 @@ struct DALIVELIHOODS_API FDAShopView
 	/** They remember this customer's kindness and take a little off. */
 	UPROPERTY(BlueprintReadOnly, Category = "Shop")
 	bool bFriend = false;
+
+	/** What the customer's renown does to the prices below, in percent: above 0 is a discount, below 0 a surcharge. */
+	UPROPERTY(BlueprintReadOnly, Category = "Shop")
+	int32 RenownPercent = 0;
 
 	/** This customer has won a haggle: the prices below already count it, for this many real seconds more. 0 = no bargain. */
 	UPROPERTY(BlueprintReadOnly, Category = "Shop")

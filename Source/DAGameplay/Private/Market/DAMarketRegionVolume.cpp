@@ -40,8 +40,23 @@ void ADAMarketRegionVolume::NotifyActorEndOverlap(AActor* OtherActor)
 	{
 		return;
 	}
-	if (UDAMarketComponent* Market = DAMarketRegionVolumePrivate::FindMarketComponent(OtherActor))
+	UDAMarketComponent* Market = DAMarketRegionVolumePrivate::FindMarketComponent(OtherActor);
+	if (!Market || Market->GetCurrentRegion() != GetRegionId())
 	{
-		Market->LeaveRegion(GetRegionId());
+		return;
 	}
+	// A town built from several boxes, or a box inside a bigger one: crossing the seam fires this box's end overlap
+	// while the pawn still stands in another region volume. Move to that one instead of dropping out of the market.
+	TArray<AActor*> StillInside;
+	OtherActor->GetOverlappingActors(StillInside, ADAMarketRegionVolume::StaticClass());
+	for (const AActor* Actor : StillInside)
+	{
+		const ADAMarketRegionVolume* Other = Cast<ADAMarketRegionVolume>(Actor);
+		if (Other && Other != this && !Other->GetRegionId().IsNone())
+		{
+			Market->SetCurrentRegion(Other->GetRegionId());
+			return;
+		}
+	}
+	Market->LeaveRegion(GetRegionId());
 }

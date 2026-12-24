@@ -4,6 +4,7 @@
 #include "Boss/DABossDefinition.h"
 #include "Engine/AssetManager.h"
 #include "Enemies/DAEnemyCombatWeight.h"
+#include "Enemies/DAEnemyDamageTypes.h"
 #include "Enemies/DAEnemyDefinition.h"
 #include "Enemies/DAEnemyLorePresets.h"
 #include "Enemies/DAEnemyPresetBuilders.h"
@@ -140,6 +141,7 @@ namespace DAEnemyPresets
 			else if (Id == Skeleton)
 			{
 				Fill(Def, TEXT("Skeleton"), TEXT("Undead"), 2, 60.f, 0.f, 380.f, 3, 20);
+				Def.BodySurface = EDABodySurface::Bone;
 				Def.Attacks.Add(MakeAttack(TEXT("Slash"), EDAAttackShapeKind::Cone, 230.f, 10.f, 0.9f, 1.0f, 1.8f, 210.f, 0.f, 140.f));
 			}
 			else if (Id == Brute)
@@ -222,6 +224,7 @@ namespace DAEnemyPresets
 		UDAEnemyDefinition* Def = NewObject<UDAEnemyDefinition>(DAEnemyPresetBuilders::OuterForPreset(Outer, Id), Class, Id, RF_Transient);
 		Build(*Def, Id);
 		DAEnemyCombatWeight::Apply(*Def, Id);
+		DAEnemyDamageTypes::Apply(*Def);
 		return Def;
 	}
 

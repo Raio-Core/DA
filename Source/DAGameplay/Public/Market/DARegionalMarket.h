@@ -155,7 +155,7 @@ private:
 	EDAMarketResult PlanMatches(const FDATraderId& Trader, const FDAMarketOrderRequest& Request, TArray<FPlannedFill>& OutPlan, int32& OutFilled) const;
 
 	/** Takes the escrow and fee from Account, all or nothing. */
-	static EDAMarketResult TakeEscrow(FDAMarketAccount& Account, const FDAMarketOrderRequest& Request, int64 Fee);
+	static EDAMarketResult TakeEscrow(FDAMarketAccount& Account, const FDAMarketOrderRequest& Request, int64 Fee, TArray<FDAItemProvenance>& OutMarks);
 
 	void InsertIntoBook(const FDAMarketOrder& Order);
 	void RemoveFromBook(const FDAMarketOrder& Order);

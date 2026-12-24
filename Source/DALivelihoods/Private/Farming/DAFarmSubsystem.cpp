@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Farming/DAFarmSubsystem.h"
+#include "Performance/DAServerStats.h"
 #include "DALivelihoodTime.h"
 #include "DALivelihoods.h"
 #include "DANpcSimulationSubsystem.h"
@@ -13,6 +14,8 @@
 #include "World/DAWorldEnvironment.h"
 #include "World/DAWorldEnvironmentSettings.h"
 #include "World/DAWorldTime.h"
+
+DECLARE_CYCLE_STAT(TEXT("Farms: pass"), STAT_DAFarmPass, STATGROUP_DAServer);
 
 namespace DAFarmSubsystemPrivate
 {
@@ -51,7 +54,7 @@ void UDAFarmSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 				{
 					return false;
 				}
-				DAFarmPersistence::Write(Self->Farms.GetPlots(), Self->Farms.GetPens(), OutData);
+				DAFarmPersistence::Write(Self->Farms.GetPlots(), Self->Farms.GetPens(), Self->Farms.GetWorkers(), OutData);
 				return true;
 			},
 			[WeakThis](uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
@@ -59,11 +62,12 @@ void UDAFarmSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 				UDAFarmSubsystem* Self = WeakThis.Get();
 				TArray<FDAFarmPlot> Plots;
 				TArray<FDAAnimalPen> Pens;
-				if (!Self || !DAFarmPersistence::Read(SavedVersion, Data, Plots, Pens, OutError))
+				TArray<FDAFarmWorker> Workers;
+				if (!Self || !DAFarmPersistence::Read(SavedVersion, Data, Plots, Pens, Workers, OutError))
 				{
 					return false;
 				}
-				Self->Farms.RestoreSaved(MoveTemp(Plots), MoveTemp(Pens));
+				Self->Farms.RestoreSaved(MoveTemp(Plots), MoveTemp(Pens), MoveTemp(Workers));
 				return true;
 			});
 	}
@@ -106,6 +110,7 @@ EDASeason UDAFarmSubsystem::GetSeason() const
 
 void UDAFarmSubsystem::RunPass()
 {
+	DA_SERVER_SCOPE(STAT_DAFarmPass, FarmPass);
 	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
 	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
 	if (!Sim || !Sim->IsSimulationRunning() || !Catalog)
@@ -129,6 +134,25 @@ void UDAFarmSubsystem::RunPass()
 	// The farm sim writes NPC inventories through the same server-only access the market visit uses.
 	FDANpcSimulation& Npcs = const_cast<FDANpcSimulation&>(Sim->GetSimulation());
 	FDAFarmStepContext Context(*Catalog, Npcs, Rules, GetSeason());
+	// Work at the seams and woodlots slows in hard weather: rain and wind a little, snow and lightning more.
+	const UDAWorldEnvironmentSubsystem* EnvSubsystem = UDAWorldEnvironmentSubsystem::Get(this);
+	if (ADAWorldEnvironment* Environment = EnvSubsystem ? EnvSubsystem->GetEnvironment() : nullptr)
+	{
+		// Only regions that already have weather: asking about any other would start a new weather region for it.
+		TWeakObjectPtr<ADAWorldEnvironment> WeakEnvironment(Environment);
+		const TArray<FName> WeatherRegions = Environment->GetWeatherRegions();
+		Context.WeatherHardshipOf = [WeakEnvironment, WeatherRegions](FName WeatherRegion)
+		{
+			FDAWeatherReport Report;
+			ADAWorldEnvironment* Env = WeakEnvironment.Get();
+			if (!Env || WeatherRegion.IsNone() || !WeatherRegions.Contains(WeatherRegion) || !Env->GetWeather(WeatherRegion, Report))
+			{
+				return 0.f;
+			}
+			const FDAWeatherLook& Look = Report.Look;
+			return FMath::Clamp(0.5f * Look.Rain + 0.8f * Look.Snow + 0.3f * Look.Wind + 0.5f * Look.Lightning, 0.f, 1.f);
+		};
+	}
 	TArray<FDAFarmEvent> Events;
 	Farms.Step(Context, Hours * 3600.0, &Events);
 

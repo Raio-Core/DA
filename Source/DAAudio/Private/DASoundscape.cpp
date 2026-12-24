@@ -1,6 +1,8 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DASoundscape.h"
+#include "Dungeon/DADungeonKit.h"
+#include "Dungeon/DADungeonTypes.h"
 
 namespace DASoundscapePrivate
 {
@@ -64,6 +66,31 @@ float FDASoundscape::TownPresence(float DistanceFromCentre, float Radius, float 
 		return DistanceFromCentre <= Radius ? 1.f : 0.f;
 	}
 	return 1.f - FMath::SmoothStep(Radius, Radius + FadeDistance, DistanceFromCentre);
+}
+
+bool FDASoundscape::IsInDungeon(const FDADungeonLayout& Layout, const FVector& LocalPoint)
+{
+	// Burial niches are cut 110 cm into the walls.
+	const FVector Margin(120.0, 120.0, 50.0);
+	const FVector Cell(FDADungeonKit::CellSize, FDADungeonKit::CellSize, FDADungeonKit::StoreyHeight);
+	for (const FDADungeonRoom& Room : Layout.Rooms)
+	{
+		FIntVector Low = Room.Cell;
+		FIntVector High = Room.Cell + FIntVector(Room.Size.X - 1, Room.Size.Y - 1, 0);
+		if (Room.Kind == EDADungeonRoomKind::Stairs)
+		{
+			// Two cells in the direction of the turn, down one storey.
+			const FIntPoint Step = FDADungeonKit::StepOf(Room.Turn);
+			Low = Room.Cell + FIntVector(FMath::Min(0, Step.X), FMath::Min(0, Step.Y), -1);
+			High = Room.Cell + FIntVector(FMath::Max(0, Step.X), FMath::Max(0, Step.Y), 0);
+		}
+		const FBox Box(FVector(Low) * Cell - Margin, FVector(High + FIntVector(1, 1, 1)) * Cell + Margin);
+		if (Box.IsInsideOrOn(LocalPoint))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 float FDASoundscape::Envelope(float Age, float Remaining, float FadeIn, float FadeOut)

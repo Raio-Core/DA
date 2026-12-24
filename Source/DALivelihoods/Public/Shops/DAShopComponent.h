@@ -30,13 +30,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Shop")
 	void RequestShop(FDANpcId Npc);
 
-	/** Buy Count of ItemId from Npc, paying no more than MaxTotal in all (0 = whatever it costs now). */
-	UFUNCTION(BlueprintCallable, Category = "Shop")
-	void RequestBuy(FDANpcId Npc, FName ItemId, int32 Count, int64 MaxTotal);
+	/** Buy Count of ItemId from Npc, paying no more than MaxTotal in all (0 = whatever it costs now). Copy names one marked copy (Count 1), an invalid ID plain goods. */
+	UFUNCTION(BlueprintCallable, Category = "Shop", meta = (AutoCreateRefTerm = "Copy"))
+	void RequestBuy(FDANpcId Npc, FName ItemId, int32 Count, int64 MaxTotal, const FGuid& Copy);
 
-	/** Sell Count of ItemId to Npc, for no less than MinTotal in all (0 = whatever they pay now). */
-	UFUNCTION(BlueprintCallable, Category = "Shop")
-	void RequestSell(FDANpcId Npc, FName ItemId, int32 Count, int64 MinTotal);
+	/** Sell Count of ItemId to Npc, for no less than MinTotal in all (0 = whatever they pay now). Copy as in RequestBuy, from the bag. */
+	UFUNCTION(BlueprintCallable, Category = "Shop", meta = (AutoCreateRefTerm = "Copy"))
+	void RequestSell(FDANpcId Npc, FName ItemId, int32 Count, int64 MinTotal, const FGuid& Copy);
 
 	/**
 	 * Try to talk Npc round: one d20 on the Haggling skill. Won, their prices are better for this player for a while
@@ -66,10 +66,10 @@ private:
 	void Server_Shop(FDANpcId Npc);
 
 	UFUNCTION(Server, Reliable)
-	void Server_Buy(FDANpcId Npc, FName ItemId, int32 Count, int64 MaxTotal);
+	void Server_Buy(FDANpcId Npc, FName ItemId, int32 Count, int64 MaxTotal, const FGuid& Copy);
 
 	UFUNCTION(Server, Reliable)
-	void Server_Sell(FDANpcId Npc, FName ItemId, int32 Count, int64 MinTotal);
+	void Server_Sell(FDANpcId Npc, FName ItemId, int32 Count, int64 MinTotal, const FGuid& Copy);
 
 	UFUNCTION(Server, Reliable)
 	void Server_Haggle(FDANpcId Npc);

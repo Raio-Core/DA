@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$EngineDir,
-    [string[]]$Maps = @("Lvl_ThirdPerson"),
+    [string[]]$Maps = @("Lvl_SunderedReach"),
     [ValidateSet("Development", "Test", "Shipping")]
     [string]$Configuration = "Development",
     [switch]$WithClient

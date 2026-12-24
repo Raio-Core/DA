@@ -7,8 +7,8 @@ screens come later.
 ## What a player gets
 
 One character: a unique name, a homeland, a body (female or male), a face, a height (94 to 106 percent, visual only)
-and starting clothes. Humans only, no classes, no stats from looks. A player without a character plays exactly as
-before, so nothing breaks until the screens exist.
+and starting clothes. Humans only, no classes, no stats from looks. A player without a character
+plays as before and is shown as a stranger in plain clothes (`MakeStrangerLook`), the same one on every machine, until the screens exist.
 
 The GDD asks for five homelands but doesn't name them. These are proposals, using the five living regions:
 
@@ -60,7 +60,7 @@ tried in order (the chosen face's first), and the first that is installed and wh
 or marked compatible with it, is used. The project's own Manny and Quinn are last and always work, dressed in the
 pack's mannequin clothes.
 
-**Needed once in the editor** to see faces: add `/Game/Characters/Mannequins/Meshes/SK_Mannequin` to the Compatible
+**Needed once on each PC** to see faces: `scripts/editor/mark_pack_materials.py` does it. By hand: add `/Game/Characters/Mannequins/Meshes/SK_Mannequin` to the Compatible
 Skeletons of each skeleton below, the same way the work-animation skeletons were added for NPCs. All are under
 `/Game/ROG_Modular_Assets/Common/Characters` (not in the repo, so the change stays on the PC).
 

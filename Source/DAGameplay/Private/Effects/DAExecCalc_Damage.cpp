@@ -2,10 +2,14 @@
 
 #include "Effects/DAExecCalc_Damage.h"
 #include "AbilitySystemComponent.h"
+#include "Combat/DADamageTypes.h"
+#include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
 #include "DAGameplayEffectContext.h"
 #include "DAGameplayTags.h"
 #include "Dice/DADiceSubsystem.h"
+#include "GameFramework/Actor.h"
+#include "Items/DAEquipmentComponent.h"
 #include "Items/DAWeaponTypes.h"
 #include "Parties/DAPartySubsystem.h"
 #include "Season/DASeasonSubsystem.h"
@@ -70,6 +74,10 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 	}
 
 	float Damage = FMath::Max(Spec.GetSetByCallerMagnitude(DAGameplayTags::Data_Damage, false, 0.f), 0.f);
+	// Each step's share, kept for the death replay.
+	FDADamageBreakdown Breakdown;
+	auto Ratio = [](float After, float Before) { return Before > 0.f ? After / Before : 1.f; };
+	const float BeforeRoll = Damage;
 
 	float CritChance = 0.f;
 	ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(DamageStatics().CritChanceDef, EvalParams, CritChance);
@@ -78,6 +86,7 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 	float DamageReduction = 0.f;
 	ExecutionParams.AttemptCalculateCapturedAttributeMagnitude(DamageStatics().DamageReductionDef, EvalParams, DamageReduction);
 
+	float CriticalMultiplier = 1.f;
 	bool bCritical = FMath::FRandRange(0.f, 100.f) < FMath::Clamp(CritChance, 0.f, 100.f);
 	if (UDADiceSubsystem* Dice = UDADiceSubsystem::Get(ExecutionParams.GetTargetAbilitySystemComponent()
 		? ExecutionParams.GetTargetAbilitySystemComponent()->GetAvatarActor() : nullptr))
@@ -90,7 +99,7 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 			if (AttackRoll.bCriticalSuccess)
 			{
 				bCritical = true;
-				Damage *= 1.25f;
+				CriticalMultiplier = 1.25f;
 			}
 			else if (AttackRoll.bCriticalFailure)
 			{
@@ -104,31 +113,60 @@ void UDAExecCalc_Damage::Execute_Implementation(const FGameplayEffectCustomExecu
 			}
 		}
 	}
+	Breakdown.Roll = Ratio(Damage, BeforeRoll);
 	if (bCritical)
 	{
-		Damage *= 1.f + FMath::Max(CritDamage, 0.f) / 100.f;
+		CriticalMultiplier *= 1.f + FMath::Max(CritDamage, 0.f) / 100.f;
+		Damage *= CriticalMultiplier;
+		Breakdown.Critical = CriticalMultiplier;
 	}
+	const float BeforeArmour = Damage;
 	if (FDAGameplayEffectContext* Context = FDAGameplayEffectContext::Get(Spec.GetContext()))
 	{
 		Context->SetIsCriticalHit(bCritical);
+		Context->SetCriticalMultiplier(CriticalMultiplier);
 	}
 
-	// Weapon against armour: the blow's damage type (a dynamic asset tag on the spec) against the target's heaviest
-	// armour (an Armour.Class.* tag the server sets from worn gear or the enemy definition). No type tag = no change.
+	// Damage type against resistance: the blow's primary type (a dynamic asset tag on the spec) and minor type (a
+	// magnitude under its type tag) against what the target's gear or enemy definition resists. A target nobody set
+	// resistances on goes by its Armour.Class.* tag. No type tag = no change.
 	EDADamageType DamageType;
 	if (FDAWeaponRules::FindDamageType(Spec.GetDynamicAssetTags(), DamageType))
 	{
+		const FDADamageTypeSettings& TypeSettings = FDADamageTypeSettings::Get();
+		EDADamageType MinorType = DamageType;
+		float MinorShare = 0.f;
+		for (const EDADamageType Type : FDADamageRules::AllTypes())
+		{
+			const float Share = Spec.GetSetByCallerMagnitude(FDAWeaponRules::DamageTypeTag(Type), false, 0.f);
+			if (Share > MinorShare)
+			{
+				MinorType = Type;
+				MinorShare = Share;
+			}
+		}
+		const UDAAbilitySystemComponent* Defender = Cast<UDAAbilitySystemComponent>(ExecutionParams.GetTargetAbilitySystemComponent());
+		const TOptional<FDADamageResistances> Known = Defender ? Defender->GetDamageResistances() : TOptional<FDADamageResistances>();
 		const EDAArmourClass Armour = EvalParams.TargetTags ? FDAWeaponRules::ArmourFromTags(*EvalParams.TargetTags) : EDAArmourClass::None;
-		Damage *= FDAWeaponRules::ArmourMultiplier(DamageType, Armour);
+		Damage *= FDADamageRules::HitMultiplier(DamageType, MinorType, MinorShare,
+			Known.IsSet() ? Known.GetValue() : TypeSettings.GetArmour(Armour), TypeSettings);
 	}
+
+	Breakdown.Armour = Ratio(Damage, BeforeArmour);
 
 	// Seasonal PvP rule: scales player-on-player hits by the zone tier the target stands in. 1 for anything else.
 	const UAbilitySystemComponent* SourceASC = ExecutionParams.GetSourceAbilitySystemComponent();
 	const UAbilitySystemComponent* TargetASC = ExecutionParams.GetTargetAbilitySystemComponent();
-	Damage *= UDASeasonSubsystem::GetPvPDamageMultiplier(SourceASC ? SourceASC->GetAvatarActor() : nullptr,
+	Breakdown.Rules = UDASeasonSubsystem::GetPvPDamageMultiplier(SourceASC ? SourceASC->GetAvatarActor() : nullptr,
 		TargetASC ? TargetASC->GetAvatarActor() : nullptr);
+	Damage *= Breakdown.Rules;
 
-	Damage *= 1.f - FMath::Clamp(DamageReduction, 0.f, 100.f) / 100.f;
+	Breakdown.Reduction = 1.f - FMath::Clamp(DamageReduction, 0.f, 100.f) / 100.f;
+	Damage *= Breakdown.Reduction;
+	if (FDAGameplayEffectContext* Context = FDAGameplayEffectContext::Get(Spec.GetContext()))
+	{
+		Context->SetBreakdown(Breakdown);
+	}
 
 	if (Damage > 0.f)
 	{

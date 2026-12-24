@@ -415,3 +415,23 @@ void FDANpcSocialSystem::QueryBeliefs(const FDANpcSimulation& Sim, FName Region,
 		return A.Kind < B.Kind;
 	});
 }
+
+int32 FDANpcSocialSystem::CountBelieversOfFact(const FDANpcSimulation& Sim, FName Region, const FDAPersonRef& Actor, int64 FactId, EDAFactKind Kind,
+	float MinConfidence)
+{
+	if (FactId <= 0 || !Actor.IsValid() || Region.IsNone())
+	{
+		return 0;
+	}
+	FDAPersonBeliefs Beliefs;
+	QueryBeliefs(Sim, Region, Actor, EDABeliefRole::AsActor, MinConfidence, Beliefs);
+	int32 Believers = 0;
+	for (const FDABelievedFact& Fact : Beliefs.Facts)
+	{
+		if (Fact.FactId == FactId && Fact.Kind == Kind)
+		{
+			Believers += Fact.Believers;
+		}
+	}
+	return Believers;
+}

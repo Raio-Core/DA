@@ -10,20 +10,26 @@ class FDAItemCatalog;
 class UAnimMontage;
 
 /**
- * What a blow does to armour. Each weapon deals one kind; armour takes some kinds better than others
- * (see FDAWeaponRules::ArmourMultiplier). There are no classes: what you carry decides how you fight.
+ * What a blow does. Each weapon deals a primary type and usually some of a minor one; armour and creatures take some
+ * types better than others (FDADamageTypeSettings, Project Settings > DarkAge Combat > Damage Types). There are no classes: what you carry decides how you fight.
  */
 UENUM(BlueprintType)
 enum class EDADamageType : uint8
 {
 	/** Edges: daggers, swords, axes. Bites deep into bare skin and cloth, skids off mail and plate. */
-	Slash,
+	Slash UMETA(DisplayName = "Slashing"),
 	/** Points: spears, arrows. Finds the gaps in leather and mail; turned by plate. */
-	Pierce,
+	Pierce UMETA(DisplayName = "Piercing"),
 	/** Weight: staves, clubs, hooves. Bruises through anything; best against plate. */
-	Blunt,
+	Blunt UMETA(DisplayName = "Bludgeoning"),
 	/** Hollow Art and other workings. Armour does nothing for or against it. */
 	Arcane,
+	/** Torches, pyres, burning pitch. Drives the Rootrot down. */
+	Fire,
+	/** Winter, and the touch of the barrow dead. Wool and leather keep it out; metal does not. */
+	Cold,
+	/** The Rootrot's grey water and whatever else kills living flesh by touching it. */
+	Rot UMETA(DisplayName = "Rot / Necrotic"),
 };
 
 /** The heaviest armour a target wears, from bare skin to plate. Animals' hides count as Leather, bears' as Mail. */
@@ -35,6 +41,20 @@ enum class EDAArmourClass : uint8
 	Leather,
 	Mail,
 	Plate,
+};
+
+/** What a body is made of, which decides what flies off it when it is struck. */
+UENUM(BlueprintType)
+enum class EDABodySurface : uint8
+{
+	/** People. Bleeds; mail and plate throw sparks. */
+	Flesh,
+	/** Animals. Bleeds, and never sparks, however tough the coat. */
+	Hide,
+	/** The dry dead. */
+	Bone,
+	/** Roots and other growing things. */
+	Wood,
 };
 
 /** The family a weapon belongs to. Picks the animation set and the default tuning; the numbers live on the item. */
@@ -67,6 +87,17 @@ struct DAGAMEPLAY_API FDAWeaponStats
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon")
 	EDADamageType DamageType = EDADamageType::Blunt;
+
+	/** Most of a blow is always its primary type. */
+	static constexpr float MaxMinorDamageShare = 0.5f;
+
+	/** A second type dealt by the same blow: a sword's point, an axe's weight. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (EditCondition = "MinorDamageShare > 0"))
+	EDADamageType MinorDamageType = EDADamageType::Pierce;
+
+	/** Share of the damage dealt as the minor type; the rest is DamageType. 0 = no minor type. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0.0", ClampMax = "0.5"))
+	float MinorDamageShare = 0.f;
 
 	/** Damage of one hit before crits, armour and damage reduction. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon", meta = (ClampMin = "0.0"))
@@ -115,17 +146,12 @@ struct DAGAMEPLAY_API FDAWeaponStats
 struct DAGAMEPLAY_API FDAWeaponRules
 {
 	/**
-	 * How much of a blow of Type gets through Armour (1 = all of it). Always > 0, so nothing is immune.
-	 *
-	 *            None  Cloth Leather Mail  Plate
-	 *   Slash    1.15  1.10  1.00    0.70  0.50
-	 *   Pierce   1.00  1.05  1.10    1.00  0.70
-	 *   Blunt    0.90  0.95  1.00    1.10  1.20
-	 *   Arcane   1.00  1.00  1.00    1.00  1.00
+	 * How much of a blow of Type gets through Armour covering the whole body (1 = all of it), from the armour table in
+	 * Project Settings > DarkAge Combat > Damage Types. For a real wearer or creature use FDADamageRules.
 	 */
 	static float ArmourMultiplier(EDADamageType Type, EDAArmourClass Armour);
 
-	/** Starting numbers for a kind of weapon. Designers tune from here on the item. */
+	/** Starting numbers for a kind of weapon, with its damage types from the settings. Designers tune from here on the item. */
 	static FDAWeaponStats MakePreset(EDAWeaponKind Kind);
 
 	/** Empty if the stats are usable, otherwise the first problem. */

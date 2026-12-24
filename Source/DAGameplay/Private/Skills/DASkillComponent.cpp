@@ -12,6 +12,18 @@
 #include "Skills/DASkillActivities.h"
 #include "Skills/DASkillCatalogSubsystem.h"
 #include "Skills/DASkillSettings.h"
+#include "TimerManager.h"
+
+namespace DASkillComponentPrivate
+{
+	/** How often an online player's idle skills are checked for rust. Rust takes days, so this only has to be regular. */
+	constexpr float RustCheckSeconds = 600.f;
+
+	int64 NowUnix()
+	{
+		return FDateTime::UtcNow().ToUnixTimestamp();
+	}
+}
 
 UDASkillComponent::UDASkillComponent()
 {
@@ -57,6 +69,10 @@ void UDASkillComponent::BeginPlay()
 				Inventory->OnCraftFinished.AddDynamic(this, &UDASkillComponent::HandleCraftFinished);
 			}
 		}
+		if (UWorld* World = GetWorld())
+		{
+			World->GetTimerManager().SetTimer(RustTimerHandle, this, &UDASkillComponent::ServerApplyRust, DASkillComponentPrivate::RustCheckSeconds, true);
+		}
 	}
 }
 
@@ -68,6 +84,10 @@ void UDASkillComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		{
 			Inventory->OnCraftFinished.RemoveDynamic(this, &UDASkillComponent::HandleCraftFinished);
 		}
+	}
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(RustTimerHandle);
 	}
 	Super::EndPlay(EndPlayReason);
 }
@@ -82,6 +102,25 @@ bool UDASkillComponent::HasServerAuthority() const
 {
 	const AActor* Owner = GetOwner();
 	return Owner && Owner->HasAuthority();
+}
+
+float UDASkillComponent::GetEffectiveSkillLevel(FName SkillId) const
+{
+	const FDASkillCatalog* Catalog = GetCatalog();
+	const FDASkillSpec* Spec = Catalog ? Catalog->Find(SkillId) : nullptr;
+	return Spec
+		? 1.f + FDASkillLogic::EffectFraction(*Spec, UDASkillSettings::Get().Rules, Skills.GetLevel(SkillId)) * static_cast<float>(Spec->MasteryLevel - 1)
+		: 1.f;
+}
+
+bool UDASkillComponent::MeetsRequirement(const AActor* Actor, FName SkillId, int32 Level)
+{
+	if (SkillId.IsNone() || Level <= 1)
+	{
+		return true;
+	}
+	const UDASkillComponent* Component = FindFor(Actor);
+	return Component && Component->GetSkillLevel(SkillId) >= Level;
 }
 
 float UDASkillComponent::GetSkillProgress(FName SkillId) const
@@ -112,13 +151,13 @@ int32 UDASkillComponent::GetSkillPointCap() const
 float UDASkillComponent::GetMultiplier(EDASkillEffect Effect, TConstArrayView<FName> Activities) const
 {
 	const FDASkillCatalog* Catalog = GetCatalog();
-	return Catalog ? FDASkillLogic::MultiplierForUse(Skills, *Catalog, Activities, Effect) : 1.f;
+	return Catalog ? FDASkillLogic::MultiplierForUse(Skills, *Catalog, UDASkillSettings::Get().Rules, Activities, Effect) : 1.f;
 }
 
 float UDASkillComponent::GetEffect(EDASkillEffect Effect, TConstArrayView<FName> Activities) const
 {
 	const FDASkillCatalog* Catalog = GetCatalog();
-	return Catalog ? FDASkillLogic::EffectForUse(Skills, *Catalog, Activities, Effect) : 0.f;
+	return Catalog ? FDASkillLogic::EffectForUse(Skills, *Catalog, UDASkillSettings::Get().Rules, Activities, Effect) : 0.f;
 }
 
 TArray<FDASkillGain> UDASkillComponent::ServerRecordUse(TConstArrayView<FName> Activities, float Challenge, float Weight, FName SourceKey)
@@ -132,14 +171,20 @@ TArray<FDASkillGain> UDASkillComponent::ServerRecordUse(TConstArrayView<FName> A
 		return Gains;
 	}
 
+	// Rust first, so a use after a long break doesn't wipe out the days before it.
+	ServerApplyRust();
+
 	FDASkillUse Use;
 	Use.Activities = TArray<FName>(Activities.GetData(), Activities.Num());
 	Use.Challenge = Challenge;
 	Use.Weight = Weight;
 	Use.SourceKey = SourceKey;
 	Use.NowSeconds = World->GetTimeSeconds();
+	Use.NowUnix = DASkillComponentPrivate::NowUnix();
 	Gains = FDASkillLogic::RecordUse(Skills, &Tracker, *Catalog, Settings.Rules, Use);
 
+	// TODO(AntiCheat): UDAAntiCheatSubsystem::ScoreAnomaly (SkillGainRate) with the XP gained here. This is the only
+	// place use turns into XP.
 	bool bChanged = false;
 	for (const FDASkillGain& Gain : Gains)
 	{
@@ -171,9 +216,35 @@ void UDASkillComponent::NotifyLevelChanges(const TArray<FDASkillGain>& Gains)
 	}
 	for (const FName SkillId : Changed)
 	{
-		const int32 Level = Skills.GetLevel(SkillId);
-		OnSkillLevelChanged.Broadcast(SkillId, Level);
-		ClientSkillLevelChanged(SkillId, Level);
+		NotifyLevel(SkillId);
+	}
+}
+
+void UDASkillComponent::NotifyLevel(FName SkillId)
+{
+	const int32 Level = Skills.GetLevel(SkillId);
+	OnSkillLevelChanged.Broadcast(SkillId, Level);
+	ClientSkillLevelChanged(SkillId, Level);
+}
+
+void UDASkillComponent::ServerApplyRust()
+{
+	const UDASkillSettings& Settings = UDASkillSettings::Get();
+	const FDASkillCatalog* Catalog = GetCatalog();
+	if (!HasServerAuthority() || !Settings.bSkillGainsEnabled || !Catalog)
+	{
+		return;
+	}
+	const TArray<FName> Fallen = FDASkillLogic::ApplyRust(Skills, *Catalog, Settings.Rules, DASkillComponentPrivate::NowUnix());
+	if (Fallen.IsEmpty())
+	{
+		return; // Experience lost inside a level still replicates with the list.
+	}
+	OnSkillsChanged.Broadcast();
+	for (const FName SkillId : Fallen)
+	{
+		UE_LOG(LogDAGameplay, Log, TEXT("%s: %s rusted to %d"), *GetNameSafe(GetOwner()), *SkillId.ToString(), Skills.GetLevel(SkillId));
+		NotifyLevel(SkillId);
 	}
 }
 
@@ -189,6 +260,7 @@ void UDASkillComponent::ServerSetSkillSet(const FDASkillSet& InSkills)
 		FDASkillLogic::Sanitize(Skills, *Catalog, UDASkillSettings::Get().Rules);
 	}
 	Tracker = FDASkillGainTracker();
+	ServerApplyRust(); // The time since they last logged out.
 	OnSkillsChanged.Broadcast();
 }
 

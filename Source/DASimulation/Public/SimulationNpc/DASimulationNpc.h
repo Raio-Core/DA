@@ -12,6 +12,7 @@
 #include "DASimulationNpc.generated.h"
 
 class ADAPlayerState;
+class APlayerState;
 class UDAAbilitySystemComponent;
 class UDAAttributeSet;
 class UAnimSequenceBase;
@@ -23,6 +24,9 @@ struct FDANpcActivity;
 
 /** Fired on the server when a player talks to a stand-in actor. The quest system answers with dialogue. */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FDAOnNpcTalkNative, ADAPlayerState& /*Player*/, FDANpcId /*Npc*/);
+
+/** Fired on the server when a player kills a townsperson's body, after the record died and the witnesses remember it. */
+DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnNpcMurderedNative, const ADAPlayerState& /*Killer*/, FDANpcId /*Victim*/, const FVector& /*Location*/);
 
 /**
  * A stand-in body for one simulated NPC near players. The FDANpcRecord in UDANpcSimulationSubsystem stays the truth:
@@ -39,6 +43,9 @@ public:
 
 	/** One hook for every world. Filter by the player's world. */
 	static FDAOnNpcTalkNative OnTalkNative;
+
+	/** One hook for every world. Filter by the killer's world. */
+	static FDAOnNpcMurderedNative OnMurderedNative;
 
 	virtual UAbilitySystemComponent* GetAbilitySystemComponent() const override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
@@ -68,8 +75,18 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
 	FText GetTitle() const { return Title; }
 
+	/** Their trade ("Cook", "Soldier"), or the archetype's name for one not made from the code presets. Replicated. */
+	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
+	FName GetTradeRole() const { return LookRole; }
+
 	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
 	bool IsDead() const { return bDead; }
+
+	/** On every machine. Picks the look and the voice. */
+	EDANpcSex GetLookSex() const { return LookSex; }
+
+	/** On every machine: the trade (Smith, Soldier), or the archetype's ID when it is an asset. Picks the clothes. */
+	FName GetLookRole() const { return LookRole; }
 
 	/** Glancing at and greeting players passing by. */
 	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
@@ -99,12 +116,42 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Simulation NPC")
 	bool KeepsShop() const { return bKeepsShop; }
 
+	// ---- Escort (server only; the quest system leads the body) ----
+
+	/**
+	 * Server: Leader is now walking this NPC somewhere (an escort quest), or null when that ends. While escorted the body
+	 * drops its errands and only moves when told to; when it ends the body goes back to whatever the simulation has it
+	 * doing, from wherever it now stands.
+	 */
+	void SetEscortedBy(APlayerState* Leader);
+
+	/** Server, while escorted: walk towards Target at Speed (cm/s), on the nav mesh where there is one, else straight. */
+	void EscortWalkTo(const FVector& Target, float Speed);
+
+	/** Server, while escorted: stand where you are. */
+	void EscortStand();
+
+	/** Server: errands wait this many real seconds (a visitor standing at the door they were walked to). */
+	void HoldErrands(float Seconds);
+
+	/** Server: the NPC moved house. Errands use the record's new home and region from now on. */
+	void RefreshHome(const FDANpcRecord& Record);
+
+	/** Who is escorting this NPC, for nameplates ("escorted by ..."). Null when nobody. Replicated. */
+	UFUNCTION(BlueprintPure, Category = "Simulation NPC|Escort")
+	APlayerState* GetEscortedBy() const { return EscortedBy; }
+
+	/** Server: true while an escort leads this body. */
+	bool IsEscorted() const { return bEscorted; }
+
 	// IDAInteractable (client prompt)
 	virtual FText GetInteractionPrompt(const APawn* Interactor) const override;
 	virtual void OnInteractLocal(APawn* Interactor) override;
 
 	// IDAServerInteractable
 	virtual EDAInteractResult ServerInteract(ADAPlayerState& Player, APawn& Pawn) override;
+	/** Pick this villager's pocket (UDANpcSimulationSubsystem::TryPickpocket). */
+	virtual EDAInteractResult ServerSteal(ADAPlayerState& Player, APawn& Pawn) override;
 
 protected:
 	virtual void BeginPlay() override;
@@ -293,6 +340,8 @@ private:
 	// Server-only errand state.
 	FVector HomeLocation = FVector::ZeroVector;
 	FVector ErrandSpot = FVector::ZeroVector;
+	/** What the body faces while gathered. */
+	FVector GatherCentre = FVector::ZeroVector;
 	bool bArrived = false;
 	int32 MoveRetries = 0;
 	int32 WanderCount = 0;
@@ -303,6 +352,18 @@ private:
 
 	UPROPERTY(Replicated)
 	bool bKeepsShop = false;
+
+	/** The player walking this NPC somewhere, if any. */
+	UPROPERTY(Replicated)
+	TObjectPtr<APlayerState> EscortedBy;
+
+	// Server-only escort state. bEscorted is kept apart from EscortedBy, which empties by itself if the player leaves.
+	bool bEscorted = false;
+	/** Set when an escort ends: the next errand check sends the body back to its errand even if the errand is unchanged. */
+	bool bResumeErrand = false;
+	FVector EscortTarget = FVector::ZeroVector;
+	/** World seconds until which errands wait (HoldErrands). */
+	double ErrandsHeldUntil = 0.0;
 
 	UPROPERTY(ReplicatedUsing = OnRep_Dead)
 	bool bDead = false;

@@ -99,8 +99,10 @@ Then open the project as usual (double-click `DA.uproject`).
 Run tests **by area**, as the project notes ask, not with one `RunTests DA` for everything. Close the editor, then:
 
 ```powershell
-& "D:\Game Engines\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "D:\Work Station\Projects\UE\DA\DA.uproject" -ExecCmds="Automation RunTests DA.Encounters;Quit" -unattended -nullrhi -nosound -log
+& "D:\Game Engines\UE_5.9\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "D:\Work Station\Projects\UE\DA\DA.uproject" /Engine/Maps/Entry -ExecCmds="Automation RunTests DA.Encounters;Quit" -unattended -nullrhi -nosound -log
 ```
+
+`/Engine/Maps/Entry` is an empty engine map. Without it the editor first opens the project's startup map, the whole Sundered Reach.
 
 Swap `DA.Encounters` for any of these filters (several at once: separate them with `+`, for example
 `DA.Encounters+DA.Livelihoods`):

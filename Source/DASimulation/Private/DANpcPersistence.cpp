@@ -2,6 +2,7 @@
 
 #include "DANpcPersistence.h"
 #include "Economy/DACoinPurse.h"
+#include "Items/DAItemProvenancePersistence.h"
 #include "Persistence/DASaveCodec.h"
 
 namespace DANpcPersistenceInternal
@@ -153,7 +154,7 @@ namespace DANpcPersistenceInternal
 		{
 			return false;
 		}
-		if (F.FactId < 1 || FactKind > static_cast<uint8>(EDAFactKind::Traded) || Source > static_cast<uint8>(EDAMemorySource::Rumour)
+		if (F.FactId < 1 || FactKind > static_cast<uint8>(EDAFactKind::Imprisoned) || Source > static_cast<uint8>(EDAMemorySource::Rumour)
 			|| !FMath::IsFinite(F.Severity) || F.Severity < 0.f || M.Hops < 0 || M.ToldBy.Value < 0 || !FiniteUnit(M.Confidence)
 			|| !FiniteUnit(M.Salience) || !FiniteNonNegative(M.TimeUncertaintySeconds) || Flags > 63)
 		{
@@ -225,7 +226,27 @@ void DANpcPersistence::Write(const FWorldState& State, TArray<uint8>& OutData)
 			WriteMemory(W, M);
 		}
 	}
+
+	// Maker's marks, by NPC and slot. Few NPCs carry any, so they are listed apart from the slots.
+	uint32 MarkCount = 0;
+	FDASaveWriter Marks;
+	for (int32 NpcIndex = 0; NpcIndex < State.Npcs.Num(); ++NpcIndex)
+	{
+		const TArray<FDAInventorySlot>& Slots = State.Npcs[NpcIndex].Inventory.Slots;
+		for (int32 SlotIndex = 0; SlotIndex < Slots.Num(); ++SlotIndex)
+		{
+			if (Slots[SlotIndex].Count == 1 && !Slots[SlotIndex].IsEmpty() && Slots[SlotIndex].HasProvenance())
+			{
+				Marks.WriteI32(NpcIndex);
+				Marks.WriteI32(SlotIndex);
+				DAItemProvenancePersistence::Write(Marks, Slots[SlotIndex].Provenance);
+				++MarkCount;
+			}
+		}
+	}
+	W.WriteU32(MarkCount);
 	OutData = W.GetBuffer();
+	OutData.Append(Marks.GetBuffer());
 }
 
 bool DANpcPersistence::ValidateRelations(const TArray<FDANpcRecord>& Npcs, FString& OutError)
@@ -300,8 +321,8 @@ bool DANpcPersistence::ValidateRelations(const TArray<FDANpcRecord>& Npcs, FStri
 bool DANpcPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, FWorldState& OutState, FString& OutError)
 {
 	using namespace DANpcPersistenceInternal;
-	// Version 1 has the same layout; it only predates starting items (see SectionVersion).
-	if (SavedVersion != SectionVersion && SavedVersion != 1)
+	// Versions 1 and 2 have the same layout, without the marks at the end (see SectionVersion).
+	if (SavedVersion < 1 || SavedVersion > SectionVersion)
 	{
 		return Fail(OutError, TEXT("NPC section is a different version and no migration exists"));
 	}
@@ -392,6 +413,28 @@ bool DANpcPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, FWor
 			N.Memories.Add(MoveTemp(Memory));
 		}
 		S.Npcs.Add(MoveTemp(N));
+	}
+
+	if (SavedVersion >= 3)
+	{
+		int32 MarkCount = 0;
+		if (!R.ReadCount(MarkCount, 4 + 4 + DAItemProvenancePersistence::MinBytes))
+		{
+			return Fail(OutError, TEXT("the list of maker's marks is damaged"));
+		}
+		for (int32 m = 0; m < MarkCount; ++m)
+		{
+			int32 NpcIndex = INDEX_NONE;
+			int32 SlotIndex = INDEX_NONE;
+			FDAItemProvenance Mark;
+			if (!R.ReadI32(NpcIndex) || !R.ReadI32(SlotIndex) || !DAItemProvenancePersistence::Read(R, Mark)
+				|| !S.Npcs.IsValidIndex(NpcIndex) || !S.Npcs[NpcIndex].Inventory.Slots.IsValidIndex(SlotIndex)
+				|| S.Npcs[NpcIndex].Inventory.Slots[SlotIndex].Count != 1 || S.Npcs[NpcIndex].Inventory.Slots[SlotIndex].HasProvenance())
+			{
+				return Fail(OutError, TEXT("a maker's mark is damaged or belongs to no item"));
+			}
+			S.Npcs[NpcIndex].Inventory.Slots[SlotIndex].Provenance = MoveTemp(Mark);
+		}
 	}
 
 	if (R.HasFailed() || !R.IsAtEnd())

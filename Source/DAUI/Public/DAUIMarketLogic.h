@@ -75,17 +75,21 @@ namespace DAUIMarketLogic
 
 	// ---- Bags ----
 
-	/** Merges slots holding the same item into one entry each, keeping first-seen order. Empty slots are skipped. */
-	DAUI_API TArray<FDAInventorySlot> AggregateHeld(TConstArrayView<FDAInventorySlot> Slots);
+	/**
+	 * Merges slots holding the same item into one entry each, keeping first-seen order. Empty slots are
+	 * skipped, and so are worn items: the regional market only takes goods that are as new. With bWithWorn they
+	 * are kept, in an entry for each amount of wear.
+	 */
+	DAUI_API TArray<FDAInventorySlot> AggregateHeld(TConstArrayView<FDAInventorySlot> Slots, bool bWithWorn = false);
 
 	// ---- Text ----
 
-	/** "Waiting: 5s, 2 x Item_Wood" or empty text when nothing waits. NameOf turns an item ID into a display name. */
-	DAUI_API FText ClaimsSummary(const FDAMarketClaims& Claims, TFunctionRef<FText(FName)> NameOf);
+	/** "Waiting: 5s, 2 x Item_Wood" or empty text when nothing waits. NameOf words one kind of goods. */
+	DAUI_API FText ClaimsSummary(const FDAMarketClaims& Claims, TFunctionRef<FText(const FDAMarketClaimItem&)> NameOf);
 
 	/** "Order placed: 3 filled, 7 resting (listing fee 2d)". */
 	DAUI_API FText PlacedSummary(const FDAMarketPlaceResult& Result);
 
 	/** "Collected 5s and 2 x Item_Wood" or "Nothing collected". */
-	DAUI_API FText CollectedSummary(const FDAMarketCollectResult& Result, TFunctionRef<FText(FName)> NameOf);
+	DAUI_API FText CollectedSummary(const FDAMarketCollectResult& Result, TFunctionRef<FText(const FDAMarketClaimItem&)> NameOf);
 }

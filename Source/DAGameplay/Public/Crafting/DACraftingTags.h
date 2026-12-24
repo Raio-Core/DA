@@ -17,4 +17,7 @@ namespace DACraftingTags
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Station_Forge);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Station_Tannery);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Station_Hearth);
+	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Station_Alchemy);
+	/** The prison workshop: serves every workbench recipe, and its own prison-only ones for prisoners serving time. */
+	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Station_Workbench_Prison);
 }

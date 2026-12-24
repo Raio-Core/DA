@@ -8,6 +8,8 @@
 #include "DAChatSubsystem.generated.h"
 
 class ADAPlayerState;
+class AGameModeBase;
+class APlayerController;
 
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnChatRoutedNative, const FDAPlayerKey& /*Sender*/, const FDAChatMessage& /*Message*/, int32 /*NumRecipients*/);
 
@@ -20,7 +22,8 @@ DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnChatRoutedNative, const FDAPlayerKey
  * FDAChatRouter holds the rules (cleaning, rate limit, repeats, mutes, ignore lists).
  *
  * Parties: UDAPartySubsystem sets the party resolver at begin play. Without it, everyone is in no party and /p is refused.
- * Not saved yet: ignore lists and mutes live in memory and reset when the server restarts.
+ * Saving: ignore lists are saved with the world checkpoint (DAChatPersistence) and sent back to each player when
+ * they log in. Mutes live in memory here; the admin suite saves them and pushes them back when a muted player joins.
  *
  * Config (DefaultGame.ini), all optional:
  *   [/Script/DAGameplay.DAChatSubsystem]
@@ -42,6 +45,8 @@ public:
 
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	virtual void Deinitialize() override;
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
 
 	// ---- Requests (server; UDAChatComponent calls these) ----
 
@@ -98,9 +103,14 @@ private:
 	TArray<FDAChatParticipant> GatherOnline(TArray<ADAPlayerState*>& OutStates) const;
 	FDAChatParticipant MakeParticipant(const ADAPlayerState& State) const;
 	void RefreshIgnoreView(ADAPlayerState* Owner);
+	/** Sends every online player their own ignore list again (after a save is loaded). */
+	void RefreshAllIgnoreViews();
+	void HandlePostLogin(AGameModeBase* GameMode, APlayerController* NewPlayer);
+	bool ImportSaved(uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError);
 
 	FDAChatRouter Router;
 	TFunction<int64(const FDAPlayerKey&)> PartyResolver;
 	TFunction<FName(const ADAPlayerState&)> RegionResolver;
 	double LastPruneTime = 0.0;
+	FDelegateHandle PostLoginHandle;
 };

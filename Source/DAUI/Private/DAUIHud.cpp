@@ -5,6 +5,7 @@
 #include "AbilitySystemBlueprintLibrary.h"
 #include "AbilitySystemComponent.h"
 #include "Blueprint/WidgetTree.h"
+#include "Combat/DACombatHudSettings.h"
 #include "Combat/DALockOnComponent.h"
 #include "Components/CanvasPanel.h"
 #include "Components/CanvasPanelSlot.h"
@@ -13,9 +14,11 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
+#include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
+#include "DAUIEscortMarker.h"
 #include "DAUIHudLogic.h"
 #include "DAUIQuestLogic.h"
 #include "DAUIUserPrefs.h"
@@ -28,9 +31,12 @@
 #include "DAUIMinimapSettings.h"
 #include "DAUIPartyFrame.h"
 #include "DAUISettings.h"
+#include "DAUIWeatherWidget.h"
 #include "GameFramework/PlayerController.h"
 #include "Guide/DAUIGuideSubsystem.h"
+#include "Items/DAEquipmentComponent.h"
 #include "Items/DAInventoryComponent.h"
+#include "Loop/DAUILoopText.h"
 #include "World/DAWorldEnvironment.h"
 #include "DAUIWidgets.h"
 
@@ -70,6 +76,11 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 		PostureText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 12);
 		Vitals->AddChildToVerticalBox(PostureText);
 		PostureBar = MakeBar(*WidgetTree, Vitals, 320.f, 8.f, DAUIBuild::EBar::Stamina, FLinearColor(0.92f, 0.55f, 0.18f));
+		ShieldDurabilityText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 12);
+		ShieldDurabilityText->SetVisibility(ESlateVisibility::Collapsed);
+		Vitals->AddChildToVerticalBox(ShieldDurabilityText);
+		ShieldDurabilityBar = MakeBar(*WidgetTree, Vitals, 320.f, 8.f, DAUIBuild::EBar::Shield, FDACombatHudSettings::Get().ShieldColor);
+		ShieldDurabilityBar->SetVisibility(ESlateVisibility::Collapsed);
 		ManaBar = MakeBar(*WidgetTree, Vitals, 320.f, 8.f, DAUIBuild::EBar::Mana, FLinearColor(0.4f, 0.35f, 0.85f));
 		ManaBar->SetVisibility(ESlateVisibility::Collapsed);
 		CombatStatusText = DAUIBuild::BoldText(*WidgetTree, FText::GetEmpty(), 14);
@@ -84,6 +95,18 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 		VitalsSlot->SetAlignment(FVector2D(0.f, 1.f));
 		VitalsSlot->SetPosition(FVector2D(24.f, -24.f));
 		VitalsSlot->SetAutoSize(true);
+
+		// Cold, wet and warm signs beside the stamina bar, and frost on the screen edges. Covers the screen, under everything else.
+		WeatherSigns = CreateWidget<UDAUIWeatherWidget>(this, UDAUIWeatherWidget::StaticClass());
+		if (WeatherSigns)
+		{
+			WeatherSigns->SetStaminaBar(StaminaBar);
+			WeatherSigns->SetVisibility(ESlateVisibility::HitTestInvisible);
+			UCanvasPanelSlot* WeatherSlot = Canvas->AddChildToCanvas(WeatherSigns);
+			WeatherSlot->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));
+			WeatherSlot->SetOffsets(FMargin(0.f));
+			WeatherSlot->SetZOrder(-1);
+		}
 
 		// World Clock, Season & Weather, top centre (replaces redundant large compass; minimap has its own compass).
 		WorldClockText = DAUIBuild::BoldText(*WidgetTree, FText::GetEmpty(), 15, DAUIBuild::AccentColor());
@@ -119,6 +142,27 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 		ToastSlot->SetAnchors(FAnchors(0.5f, 0.82f, 0.5f, 0.82f));
 		ToastSlot->SetAlignment(FVector2D(0.5f, 0.5f));
 		ToastSlot->SetAutoSize(true);
+
+		// First-time hint, upper middle, below the discovery banner: one line and the key that puts it away.
+		UBorder* HintPill = WidgetTree->ConstructWidget<UBorder>();
+		HintPill->SetBrushColor(FLinearColor(0.035f, 0.024f, 0.016f, 0.82f));
+		HintPill->SetPadding(FMargin(16.f, 7.f, 10.f, 7.f));
+		UHorizontalBox* HintRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+		HintText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 15);
+		HintRow->AddChildToHorizontalBox(HintText)->SetVerticalAlignment(VAlign_Center);
+		UTextBlock* HintKeyLabel = nullptr;
+		UBorder* HintCap = DAUIBuild::KeyCap(*WidgetTree, FText::GetEmpty(), HintKeyLabel, 11);
+		HintKeyText = HintKeyLabel;
+		UHorizontalBoxSlot* HintCapSlot = HintRow->AddChildToHorizontalBox(HintCap);
+		HintCapSlot->SetVerticalAlignment(VAlign_Center);
+		HintCapSlot->SetPadding(FMargin(14.f, 0.f, 0.f, 0.f));
+		HintPill->AddChild(HintRow);
+		HintPill->SetVisibility(ESlateVisibility::Collapsed);
+		HintBox = HintPill;
+		UCanvasPanelSlot* HintSlot = Canvas->AddChildToCanvas(HintPill);
+		HintSlot->SetAnchors(FAnchors(0.5f, 0.27f, 0.5f, 0.27f));
+		HintSlot->SetAlignment(FVector2D(0.5f, 0.5f));
+		HintSlot->SetAutoSize(true);
 
 		// Compact combat controls legend, bottom right.
 		ControlsText = DAUIBuild::Text(*WidgetTree,
@@ -184,6 +228,18 @@ TSharedRef<SWidget> UDAUIHud::RebuildWidget()
 			{
 				Canvas->AddChildToCanvas(Minimap);
 			}
+		}
+
+		// Escort line, top centre, below the clock and the lock-on banner. The HUD's tick shows, hides and turns it.
+		EscortMarker = WidgetTree->ConstructWidget<UDAUIEscortMarker>(UDAUIEscortMarker::StaticClass());
+		if (EscortMarker)
+		{
+			EscortMarker->SetVisibility(ESlateVisibility::Collapsed);
+			UCanvasPanelSlot* EscortSlot = Canvas->AddChildToCanvas(EscortMarker);
+			EscortSlot->SetAnchors(FAnchors(0.5f, 0.f, 0.5f, 0.f));
+			EscortSlot->SetAlignment(FVector2D(0.5f, 0.f));
+			EscortSlot->SetPosition(GetDefault<UDAUISettings>()->EscortMarkerOffset);
+			EscortSlot->SetAutoSize(true);
 		}
 
 		// Party frame, top left. It hides itself when there is no party and no invite.
@@ -253,7 +309,8 @@ void UDAUIHud::UpdateTracker()
 	}
 	for (const FDAQuestView& Q : Log)
 	{
-		Signature += FString::Printf(TEXT("|%lld:%d:%d:%d"), Q.QuestId, static_cast<int32>(Q.Status), Q.Progress, FMath::FloorToInt(Q.SimHoursLeft));
+		Signature += FString::Printf(TEXT("|%lld:%d:%d:%d:%d"), Q.QuestId, static_cast<int32>(Q.Status), Q.Progress, FMath::FloorToInt(Q.SimHoursLeft),
+			static_cast<int32>(Q.EscortStage));
 	}
 	if (Signature == TrackerSignature)
 	{
@@ -283,7 +340,14 @@ void UDAUIHud::UpdateTracker()
 		Title->SetAutoWrapText(true);
 		TrackerList->AddChildToVerticalBox(Title);
 		FText Detail;
-		if (bReady)
+		if (Q.Kind == EDAQuestKind::Escort)
+		{
+			// On the road the clock no longer matters by default, so only the step is shown.
+			Detail = bReady || Q.EscortStage != EDAEscortStage::NotStarted
+				? DAUIQuestLogic::EscortStep(Q)
+				: FText::Format(LOCTEXT("TrackerEscort", "{0}  -  {1} left"), DAUIQuestLogic::EscortStep(Q), DAUIQuestLogic::TimeLeft(Q.SimHoursLeft));
+		}
+		else if (bReady)
 		{
 			Detail = FText::Format(LOCTEXT("TrackerReady", "Return to {0}"), FText::FromString(Q.GiverName));
 		}
@@ -295,8 +359,56 @@ void UDAUIHud::UpdateTracker()
 		{
 			Detail = FText::Format(LOCTEXT("TrackerHunt", "{0}  -  {1} left"), DAUIQuestLogic::Progress(Q.Progress, Q.Required), DAUIQuestLogic::TimeLeft(Q.SimHoursLeft));
 		}
-		TrackerList->AddChildToVerticalBox(DAUIBuild::Text(*WidgetTree, Detail, 12, DAUIBuild::DimTextColor()))->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
+		UTextBlock* DetailText = DAUIBuild::Text(*WidgetTree, Detail, 12, DAUIBuild::DimTextColor());
+		DetailText->SetAutoWrapText(true);
+		TrackerList->AddChildToVerticalBox(DetailText)->SetPadding(FMargin(0.f, 0.f, 0.f, 6.f));
 	}
+}
+
+void UDAUIHud::UpdateShieldDurability(const ADAPlayerState& PlayerState, const UAbilitySystemComponent& AbilitySystem)
+{
+	if (!ShieldDurabilityBar || !ShieldDurabilityText)
+	{
+		return;
+	}
+	const FDACombatHudSettings& Settings = FDACombatHudSettings::Get();
+	const UDAEquipmentComponent* Equipment = PlayerState.GetEquipmentComponent();
+	const int32 ShieldSlot = Equipment ? Equipment->GetShieldSlot() : INDEX_NONE;
+	const int32 MaxDurability = ShieldSlot == INDEX_NONE ? 0 : Equipment->GetSlotMaxDurability(ShieldSlot);
+	const int32 Durability = ShieldSlot == INDEX_NONE ? 0 : Equipment->GetSlotDurability(ShieldSlot);
+	const bool bLow = DAUIHudLogic::IsShieldLow(Durability, MaxDurability, Settings.ShieldLowFraction);
+	const bool bShow = DAUIHudLogic::ShowShieldDurability(Settings.ShieldDurability, MaxDurability,
+		AbilitySystem.HasMatchingGameplayTag(DAGameplayTags::State_Blocking), bLow);
+
+	ShieldDurabilityBar->SetVisibility(bShow ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	ShieldDurabilityText->SetVisibility(bShow && Settings.bShowShieldNumbers ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	if (!bShow)
+	{
+		return;
+	}
+	ShieldDurabilityBar->SetPercent(DAUIHudLogic::Fraction(static_cast<float>(Durability), static_cast<float>(MaxDurability)));
+	ShieldDurabilityBar->SetFillColorAndOpacity(bLow ? Settings.ShieldLowColor : Settings.ShieldColor);
+	const FText Name = DAUILoopText::ItemName(this, Equipment->GetEquippedItem(ShieldSlot));
+	ShieldDurabilityText->SetText(Durability > 0
+		? FText::Format(LOCTEXT("ShieldDurability", "{0} {1} / {2}"), Name, FText::AsNumber(Durability), FText::AsNumber(MaxDurability))
+		: FText::Format(LOCTEXT("ShieldBroken", "{0} - broken"), Name));
+	ShieldDurabilityText->SetColorAndOpacity(FSlateColor(bLow ? Settings.ShieldLowColor : DAUIBuild::TextColor()));
+}
+
+void UDAUIHud::UpdateHint(float DeltaSeconds)
+{
+	UDAUIGuideSubsystem* Guide = GetWorld() ? GetWorld()->GetSubsystem<UDAUIGuideSubsystem>() : nullptr;
+	if (!Guide || !HintBox || !HintText || !HintKeyText)
+	{
+		return;
+	}
+	const FText Hint = Guide->TickHint(DeltaSeconds);
+	if (!Hint.IsEmpty())
+	{
+		HintText->SetText(Hint);
+		HintKeyText->SetText(UDAUIUserPrefs::Get().GetHotkey(EDAUIHotkey::DismissHint).GetDisplayName());
+	}
+	HintBox->SetVisibility(Hint.IsEmpty() ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
 }
 
 void UDAUIHud::PushToast(const FText& Message, float DurationSeconds)
@@ -327,11 +439,18 @@ void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		}
 	}
 
+	UpdateHint(InDeltaTime);
+
 	SecondsSinceTrackerUpdate += InDeltaTime;
 	if (SecondsSinceTrackerUpdate >= 0.5f)
 	{
 		SecondsSinceTrackerUpdate = 0.f;
 		UpdateTracker();
+	}
+
+	if (EscortMarker)
+	{
+		EscortMarker->Refresh(InDeltaTime);
 	}
 
 	if (WorldClockText)
@@ -419,6 +538,7 @@ void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		PostureBar->SetPercent(DAUIHudLogic::Fraction(Posture, MaxPosture));
 		PostureText->SetText(FText::Format(LOCTEXT("Posture", "Posture {0} / {1}"), FText::AsNumber(FMath::FloorToInt(Posture)), FText::AsNumber(FMath::FloorToInt(MaxPosture))));
 	}
+	UpdateShieldDurability(*PS, *ASC);
 	ManaBar->SetVisibility(MaxMana > 0.f ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	ManaBar->SetPercent(DAUIHudLogic::Fraction(Mana, MaxMana));
 
@@ -432,15 +552,18 @@ void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 			ASC->HasMatchingGameplayTag(DAGameplayTags::State_Blocking),
 			ASC->HasMatchingGameplayTag(DAGameplayTags::State_Healing),
 			ASC->HasMatchingGameplayTag(DAGameplayTags::State_Invulnerable),
-			ASC->HasMatchingGameplayTag(DAGameplayTags::State_Staggered));
+			ASC->HasMatchingGameplayTag(DAGameplayTags::State_Staggered),
+			ASC->HasMatchingGameplayTag(DAGameplayTags::State_GuardBroken));
 		CombatStatusText->SetText(DAUIHudLogic::CombatStatusText(CombatStatus));
 		CombatStatusText->SetColorAndOpacity(FSlateColor(DAUIHudLogic::CombatStatusColor(CombatStatus)));
 	}
 
 	// The owning client's copy of these tags is predicted by the dodge ability and is cosmetic; the server decides hits.
+	const UDAAbilitySystemComponent* DodgeASC = Cast<UDAAbilitySystemComponent>(ASC);
 	const DAUIHudLogic::EDodgeState Dodge = DAUIHudLogic::ResolveDodgeState(
 		ASC->HasMatchingGameplayTag(DAGameplayTags::State_Invulnerable),
-		ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dodging));
+		ASC->HasMatchingGameplayTag(DAGameplayTags::State_Dodging),
+		DodgeASC ? DodgeASC->GetDodgeCooldownRemaining() : 0.f);
 	switch (Dodge)
 	{
 	case DAUIHudLogic::EDodgeState::Invulnerable:
@@ -449,6 +572,10 @@ void UDAUIHud::NativeTick(const FGeometry& MyGeometry, float InDeltaTime)
 		break;
 	case DAUIHudLogic::EDodgeState::Dodging:
 		DodgeText->SetText(LOCTEXT("Dodging", "Dodging..."));
+		DodgeText->SetColorAndOpacity(FSlateColor(DAUIBuild::DimTextColor()));
+		break;
+	case DAUIHudLogic::EDodgeState::Cooldown:
+		DodgeText->SetText(LOCTEXT("DodgeCooldown", "Catching your footing..."));
 		DodgeText->SetColorAndOpacity(FSlateColor(DAUIBuild::DimTextColor()));
 		break;
 	default:

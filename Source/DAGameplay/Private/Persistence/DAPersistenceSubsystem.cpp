@@ -1,6 +1,9 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Persistence/DAPersistenceSubsystem.h"
+#include "Bank/DABankPersistence.h"
+#include "Bank/DABankVault.h"
+#include "Performance/DAServerStats.h"
 #include "DAGameplay.h"
 #include "Economy/DAWalletComponent.h"
 #include "Engine/Engine.h"
@@ -9,6 +12,8 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
 #include "HAL/PlatformTime.h"
+#include "Items/DAEquipmentComponent.h"
+#include "Items/DAEquipmentPersistence.h"
 #include "Items/DAInventoryComponent.h"
 #include "Market/DAMarketComponent.h"
 #include "Market/DAMarketSubsystem.h"
@@ -17,6 +22,8 @@
 #include "Persistence/DAPersistenceCore.h"
 #include "Persistence/DAPersistenceSettings.h"
 #include "TimerManager.h"
+
+DECLARE_CYCLE_STAT(TEXT("Persistence: save"), STAT_DAPersistenceSave, STATGROUP_DAServer);
 
 namespace DAPersistenceSubsystemPrivate
 {
@@ -132,6 +139,8 @@ void UDAPersistenceSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		return;
 	}
 	State = EDAPersistenceState::NotStarted;
+	RegisterWornGear();
+	RegisterTownBank();
 	if (Markets)
 	{
 		Markets->HoldTradingUntilLoaded();
@@ -141,6 +150,10 @@ void UDAPersistenceSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	LogoutHandle = FGameModeEvents::GameModeLogoutEvent.AddUObject(this, &ThisClass::HandleLogout);
 	TearDownHandle = FWorldDelegates::OnWorldBeginTearDown.AddUObject(this, &ThisClass::HandleWorldBeginTearDown);
 	PreExitHandle = FCoreDelegates::OnEnginePreExit.AddUObject(this, &ThisClass::HandleEnginePreExit);
+	if (UWorld* World = GetWorld())
+	{
+		WorldBegunPlayHandle = World->OnWorldBeginPlay.AddUObject(this, &ThisClass::HandleWorldBegunPlay);
+	}
 }
 
 void UDAPersistenceSubsystem::OnWorldBeginPlay(UWorld& InWorld)
@@ -184,6 +197,7 @@ void UDAPersistenceSubsystem::Deinitialize()
 
 	if (UWorld* World = GetWorld())
 	{
+		World->OnWorldBeginPlay.Remove(WorldBegunPlayHandle);
 		World->GetTimerManager().ClearTimer(AutosaveTimer);
 		World->GetTimerManager().ClearTimer(PendingCheckpointTimer);
 	}
@@ -300,10 +314,32 @@ void UDAPersistenceSubsystem::HandlePostLogin(AGameModeBase* GameMode, APlayerCo
 	{
 		return;
 	}
+	if (LoginGate.Hold(NewPlayer->PlayerState.Get()))
+	{
+		// A listen-server or Play In Editor host. Loading now would find most sections unregistered and carry the host's
+		// skills, quests and discoveries along unread. Until HandleWorldBegunPlay they can't trade and are not saved.
+		return;
+	}
+	LoadPlayerIfStarted(*NewPlayer->PlayerState);
+}
+
+void UDAPersistenceSubsystem::HandleWorldBegunPlay()
+{
+	for (const TWeakObjectPtr<APlayerState>& Waiting : LoginGate.Open())
+	{
+		if (APlayerState* PlayerState = Waiting.Get())
+		{
+			LoadPlayerIfStarted(*PlayerState);
+		}
+	}
+}
+
+void UDAPersistenceSubsystem::LoadPlayerIfStarted(APlayerState& PlayerState)
+{
 	EnsureStarted();
 	if (State == EDAPersistenceState::Running || State == EDAPersistenceState::Blocked)
 	{
-		LoadPlayer(*NewPlayer->PlayerState);
+		LoadPlayer(PlayerState);
 	}
 }
 
@@ -453,6 +489,7 @@ void UDAPersistenceSubsystem::HandleLogout(AGameModeBase* GameMode, AController*
 	{
 		return;
 	}
+	LoginGate.Forget(Exiting->PlayerState.Get());
 	const int32 Index = Players.IndexOfByPredicate([PlayerState = Exiting->PlayerState](const FTrackedPlayer& Tracked) { return Tracked.PlayerState.Get() == PlayerState; });
 	if (Index == INDEX_NONE)
 	{
@@ -503,6 +540,7 @@ void UDAPersistenceSubsystem::HandleAutosave()
 
 bool UDAPersistenceSubsystem::SaveNow(const FString& Reason)
 {
+	DA_SERVER_SCOPE(STAT_DAPersistenceSave, PersistenceSave);
 	using namespace DAPersistenceSubsystemPrivate;
 
 	if (State != EDAPersistenceState::Running || !Core.IsValid())
@@ -623,6 +661,70 @@ void UDAPersistenceSubsystem::HandleWorldBeginTearDown(UWorld* InWorld)
 void UDAPersistenceSubsystem::HandleEnginePreExit()
 {
 	SaveForShutdown(TEXT("server exiting"));
+}
+
+// ---- Worn gear ----
+
+void UDAPersistenceSubsystem::RegisterWornGear()
+{
+	// Here rather than at world begin play: a listen server's host logs in before that.
+	RegisterPlayerSection(DAEquipmentPersistence::PlayerSectionId, DAEquipmentPersistence::SectionVersion,
+		[](const APlayerState& Player, TArray<uint8>& OutData)
+		{
+			const UDAPersistenceSettings* Settings = GetDefault<UDAPersistenceSettings>();
+			const UDAEquipmentComponent* Equipment = Player.FindComponentByClass<UDAEquipmentComponent>();
+			if (!Equipment || !Settings->bSaveWornGear)
+			{
+				return false;
+			}
+			const TArray<FDASavedGear> Gear = DAEquipmentPersistence::Capture(Equipment->GetEquipment(), Equipment->GetLayout(), Settings->SavedGearSlots);
+			if (Gear.IsEmpty())
+			{
+				return false;
+			}
+			DAEquipmentPersistence::Write(Gear, OutData);
+			return true;
+		},
+		[](APlayerState& Player, uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+		{
+			UDAEquipmentComponent* Equipment = Player.FindComponentByClass<UDAEquipmentComponent>();
+			if (!Equipment)
+			{
+				OutError = TEXT("equipment: player has no equipment component");
+				return false;
+			}
+			TArray<FDASavedGear> Gear;
+			return DAEquipmentPersistence::Read(SavedVersion, Data, Gear, OutError) && Equipment->RestoreFromSave(Gear, OutError);
+		});
+}
+
+// ---- Town bank ----
+
+void UDAPersistenceSubsystem::RegisterTownBank()
+{
+	// Registered early for the same reason as worn gear.
+	RegisterPlayerSection(DABankPersistence::PlayerSectionId, DABankPersistence::SectionVersion,
+		[](const APlayerState& Player, TArray<uint8>& OutData)
+		{
+			const UDABankComponent* Bank = Player.FindComponentByClass<UDABankComponent>();
+			if (!Bank || !GetDefault<UDAPersistenceSettings>()->bSaveTownBank || DABankPersistence::IsEmpty(Bank->GetVaultInventory(), Bank->GetStoredCoins()))
+			{
+				return false;
+			}
+			DABankPersistence::Write(Bank->GetVaultInventory(), Bank->GetStoredCoins(), OutData);
+			return true;
+		},
+		[](APlayerState& Player, uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError)
+		{
+			UDABankComponent* Bank = Player.FindComponentByClass<UDABankComponent>();
+			if (!Bank)
+			{
+				OutError = TEXT("bank: player has no bank component");
+				return false;
+			}
+			FDASavedBank Saved;
+			return DABankPersistence::Read(SavedVersion, Data, Saved, OutError) && Bank->RestoreFromSave(Saved, OutError);
+		});
 }
 
 // ---- Extension points ----

@@ -45,6 +45,9 @@ struct DAGAMEPLAY_API FDACharacterCreation
 	/** The first open option of every slot, at normal height. */
 	static FDACharacterLook MakeDefaultLook(const FDACharacterCreationData& Data, FName Homeland, EDACharacterSex Sex);
 
+	/** What somebody without a character looks like: homeland and sex follow from the seed, so every machine shows the same person. */
+	static FDACharacterLook MakeStrangerLook(const FDACharacterCreationData& Data, uint32 Seed);
+
 	/** For requests: false if anything is unknown, repeated, out of range or closed to the homeland. */
 	static bool IsLookAllowed(const FDACharacterCreationData& Data, FName Homeland, const FDACharacterLook& Look);
 

@@ -1,0 +1,57 @@
+{
+  "about": "What dress_stations.py looks for in the packs on this machine to bring stations to life (Project Settings > Game > DarkAge Living Stations). Edit words here, not in the script. Lights need no asset and always ship; effects and sounds are added only when a pack has a good match. anchor: Origin, Floor, Middle or Top of the station; offset in cm; every: [min, max] seconds for a sound played now and then, [0, 0] for a loop.",
+  "search": {
+    "roots": ["/Game"],
+    "skip_roots": ["/Game/DarkAge/Maps", "/Game/LevelPrototyping", "/Game/ThirdPerson", "/Game/Variant_Combat", "/Game/Variant_Platforming",
+                   "/Game/Variant_SideScrolling", "/Game/Characters", "/Game/Input", "/Game/__ExternalActors__", "/Game/__ExternalObjects__", "/Game/_RC"],
+    "prefer_roots": ["/Game/ResourcePack", "/Game/DarkMedieval", "/Game/Medieval_Environment", "/Game/MedievalVillage", "/Game/ThirdParty"],
+    "avoid_words": ["ui", "test", "preview", "debug", "explosion", "explode", "magic", "spell", "blood", "water", "rain", "snow", "lightning",
+                    "ice", "poison", "heal", "portal", "aura"],
+    "effect_avoid_words": ["impact", "hit", "projectile", "muzzle", "trail", "beam"],
+    "sound_avoid_words": ["footstep", "voice", "vo", "music", "ui_click", "grunt", "scream"],
+    "candidates_per_slot": 6,
+    "min_score": 10,
+    "effect_classes": ["/Script/Niagara.NiagaraSystem", "/Script/Engine.ParticleSystem"],
+    "sound_classes": ["/Script/Engine.SoundCue", "/Script/Engine.SoundWave", "/Script/MetasoundEngine.MetaSoundSource"],
+    "attenuation_classes": ["/Script/Engine.SoundAttenuation"]
+  },
+  "slots": [
+    {"slot": "Forge", "class": "/Script/DAGameplay.DACraftingStation", "match_property": "StationTag", "match_value": "Station.Forge",
+     "light": {"enabled": true, "color": [1.0, 0.42, 0.12], "intensity": 20, "attenuation_radius": 900, "source_radius": 25, "flicker": 0.3, "flicker_speed": 7, "anchor": "Middle", "offset": [-55, 0, 70]},
+     "effects": [
+       {"role": "fire", "words": ["forge", "coal", "coals", "ember", "embers", "fire", "flame", "flames", "furnace"], "avoid": ["ring", "shield", "candle", "big", "huge", "wildfire", "burning_house"], "anchor": "Middle", "offset": [-55, 0, 25], "scale": 0.6},
+       {"role": "smoke", "words": ["smoke", "chimney", "smolder", "smoulder"], "avoid": ["grenade", "bomb", "signal", "thick", "black_smoke_big"], "anchor": "Top", "offset": [0, 0, 40], "scale": 0.7}
+     ],
+     "sounds": [
+       {"role": "loop", "words": ["forge", "furnace", "bellows", "fire", "fireplace", "crackle", "crackling", "burning"], "bonus": ["loop", "lp", "amb", "ambient"], "volume": 0.8, "falloff_cm": 1600, "every": [0, 0], "anchor": "Middle"},
+       {"role": "accent", "words": ["anvil", "hammer", "smith", "blacksmith", "clang", "forging"], "avoid": ["loop"], "volume": 0.7, "falloff_cm": 2600, "every": [4, 11], "anchor": "Middle"}
+     ],
+     "glow_words": ["emissive", "glow", "ember", "heat", "fire", "intensity"]},
+    {"slot": "Hearth", "class": "/Script/DAGameplay.DACraftingStation", "match_property": "StationTag", "match_value": "Station.Hearth",
+     "light": {"enabled": true, "color": [1.0, 0.5, 0.18], "intensity": 16, "attenuation_radius": 800, "source_radius": 30, "flicker": 0.4, "flicker_speed": 8, "anchor": "Middle", "offset": [0, 0, 7]},
+     "effects": [
+       {"role": "fire", "words": ["campfire", "camp_fire", "bonfire", "fireplace", "fire", "flame", "flames", "hearth"], "avoid": ["dummy", "candle", "huge", "wildfire", "burning_house"], "anchor": "Middle", "offset": [0, 0, -38], "scale": 0.5},
+       {"role": "smoke", "words": ["smoke", "campfire_smoke", "smolder", "smoulder"], "avoid": ["grenade", "bomb", "signal"], "anchor": "Top", "offset": [0, 0, 30], "scale": 0.5}
+     ],
+     "sounds": [
+       {"role": "loop", "words": ["campfire", "fire", "fireplace", "crackle", "crackling", "burning", "hearth"], "bonus": ["loop", "lp", "amb", "ambient"], "volume": 0.7, "falloff_cm": 1300, "every": [0, 0], "anchor": "Middle"},
+       {"role": "accent", "words": ["pot", "cauldron", "stir", "bubble", "boil", "sizzle", "cooking"], "avoid": ["loop"], "volume": 0.5, "falloff_cm": 1200, "every": [9, 22], "anchor": "Middle"}
+     ],
+     "glow_words": ["emissive", "glow", "ember", "heat", "fire", "intensity"]},
+    {"slot": "Workbench", "class": "/Script/DAGameplay.DACraftingStation", "match_property": "StationTag", "match_value": "Station.Workbench",
+     "light": {"enabled": false},
+     "effects": [],
+     "sounds": [
+       {"role": "accent", "words": ["saw", "sawing", "plane", "chisel", "carpentry", "woodwork", "hammer_wood", "nail", "hammering"], "avoid": ["loop", "chainsaw", "metal"], "volume": 0.5, "falloff_cm": 1600, "every": [8, 20], "anchor": "Middle"}
+     ]},
+    {"slot": "Tannery", "class": "/Script/DAGameplay.DACraftingStation", "match_property": "StationTag", "match_value": "Station.Tannery",
+     "light": {"enabled": false},
+     "effects": [
+       {"role": "flies", "words": ["flies", "fly", "insects", "insect", "swarm", "gnats"], "avoid": ["butterfly", "dragonfly", "firefly"], "anchor": "Top", "offset": [0, 0, 10], "scale": 0.6}
+     ],
+     "sounds": [
+       {"role": "loop", "words": ["flies", "fly", "buzz", "buzzing", "insects"], "bonus": ["loop", "lp", "amb"], "avoid": ["dragonfly", "lightbulb"], "volume": 0.35, "falloff_cm": 900, "every": [0, 0], "anchor": "Top"},
+       {"role": "accent", "words": ["scrape", "scraping", "leather", "hide", "stretch"], "avoid": ["loop", "armor", "armour", "footstep"], "volume": 0.4, "falloff_cm": 1100, "every": [10, 25], "anchor": "Middle"}
+     ]}
+  ]
+}

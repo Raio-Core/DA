@@ -7,6 +7,8 @@
 //  - Beasts that graze blighted ground go grey-veined and bitter; dogs will not eat the meat. People who work the roots
 //    longest turn root-touched, and villages that drove their touched into the hills saw what came back in spring.
 //  - Root-cutters, the root-reeves' grandsons, hook roots out for pay behind the blight's edge and die young of it.
+//  - The old kings' barrows stand under ban along the ridge. Twice men opened them for treasure, and twice the villages below
+//    sickened within the year. The treasure keeps its owners.
 //  - Ten powers share the Reach. Each sheds outlaws and deserters in its own fashion.
 //
 // All numbers are first-pass tuning in the same scale as the starter presets (bandit: level 2, 80 health, 12 a swing).
@@ -36,27 +38,39 @@ namespace DAEnemyLorePresetsPrivate
 	const FName RootrotRunner(TEXT("Enemy_Rootrot_Runner"));
 	const FName RootrotRejoined(TEXT("Enemy_Rootrot_Rejoined"));
 
+	// ---- The barrows ----
+	const FName BarrowWarrior(TEXT("Enemy_Barrow_Warrior"));
+	const FName BarrowGhoul(TEXT("Enemy_Barrow_Ghoul"));
+
 	// ---- Bosses ----
 	const FName Warlord(TEXT("Boss_Warlord"));
 	const FName GraftKnot(TEXT("Boss_GraftKnot"));
 	const FName SealEater(TEXT("Boss_SealEater"));
 	const FName PyreWarden(TEXT("Boss_PyreWarden"));
 	const FName HillReturned(TEXT("Boss_HillReturned"));
+	const FName BarrowWight(TEXT("Boss_BarrowWight"));
 
 	// ---- Items these presets drop (all exist as DAItem code presets or world-pack data items) ----
 	const TCHAR* const PaleRoot = TEXT("Item_PaleRoot");
 	const TCHAR* const GreySap = TEXT("Item_GreySap");
 	const TCHAR* const BlightedMeat = TEXT("Item_BlightedMeat");
 	const TCHAR* const BlightedHide = TEXT("Item_BlightedHide");
+	const TCHAR* const BarrowAlloy = TEXT("Item_BarrowAlloy");
+	const TCHAR* const GhoulTalon = TEXT("Item_GhoulTalon");
 
 	TArray<FName> RootrotIds()
 	{
 		return { RootrotCur, RootrotWretch, RootrotWolf, RootrotBoar, RootrotRunner, RootrotStag, RootrotHusk, RootrotRejoined, RootrotBear };
 	}
 
+	TArray<FName> BarrowIds()
+	{
+		return { BarrowWarrior, BarrowGhoul };
+	}
+
 	TArray<FName> LoreBossIds()
 	{
-		return { GraftKnot, SealEater, PyreWarden, HillReturned };
+		return { GraftKnot, SealEater, PyreWarden, HillReturned, BarrowWight };
 	}
 
 	// ---- Outlaws and deserters ----
@@ -268,6 +282,13 @@ namespace DAEnemyLorePresetsPrivate
 
 	// ---- Rootrot ----
 
+	/** Roots, not flesh: an axe into it sounds like an axe into a tree. */
+	void SoundsLikeWood(UDAEnemyDefinition& Def)
+	{
+		Def.bOverrideHitMaterial = true;
+		Def.HitMaterial = EDAImpactMaterial::Wood;
+	}
+
 	void MarkRootrot(UDAEnemyDefinition& Def, const TCHAR* Description)
 	{
 		Def.bRootrotTouched = true;
@@ -357,12 +378,14 @@ namespace DAEnemyLorePresetsPrivate
 		if (Id == RootrotHusk)
 		{
 			Fill(Def, TEXT("Root-Taken Husk"), Rot, 4, 160.f, 10.f, 340.f, 0, 10);
+			Def.BodySurface = EDABodySurface::Wood;
 			Def.ArmourClass = EDAArmourClass::Leather;
 			Def.Aggro.GiveUpSeconds = 14.f;
 			Def.Attacks.Add(MakeAttack(TEXT("Root Fist"), Shape::Cone, 220.f, 16.f, 0.9f, 1.0f, 1.8f, 200.f, 0.f, 100.f));
 			Def.Attacks.Add(MakeAttack(TEXT("Tendril Lash"), Shape::Line, 450.f, 14.f, 0.9f, 1.0f, 4.f, 430.f, 150.f, 90.f, 110.f));
 			Def.Attacks.Add(MakeAttack(TEXT("Burst"), Shape::Circle, 280.f, 20.f, 1.2f, 1.4f, 7.f, 240.f));
 			Def.Loot.Entries = {Yield(PaleRoot, 1, 2, 6000), Yield(GreySap, 1, 1, 4000), Yield(TEXT("Item_RootWardensTally"), 1, 1, 200)};
+			SoundsLikeWood(Def);
 			MarkRootrot(Def, TEXT("Root-taken, the fearful say, and here they are right. More root than man now, and it walks toward the wells."));
 			return true;
 		}
@@ -370,18 +393,21 @@ namespace DAEnemyLorePresetsPrivate
 		{
 			// A severed length of the One Root, creeping back toward its graft-stone. Slow, but it reaches.
 			Fill(Def, TEXT("Severed Runner"), Rot, 3, 110.f, 5.f, 260.f, 0, 0);
+			Def.BodySurface = EDABodySurface::Wood;
 			Def.ArmourClass = EDAArmourClass::Leather;
 			Def.Aggro.AggroRadius = 900.f;
 			Def.Aggro.LeashRadius = 1800.f;
 			Def.Attacks.Add(MakeAttack(TEXT("Lash"), Shape::Line, 500.f, 12.f, 0.9f, 1.0f, 2.f, 480.f, 0.f, 90.f, 100.f));
 			Def.Attacks.Add(MakeAttack(TEXT("Snare"), Shape::Circle, 220.f, 10.f, 1.0f, 1.1f, 5.f, 200.f));
 			Def.Loot.Entries = {Yield(PaleRoot, 1, 3), Yield(GreySap, 1, 1, 5000)};
+			SoundsLikeWood(Def);
 			MarkRootrot(Def, TEXT("Hack a root apart and the pieces creep toward each other through the mud. This is one of the pieces."));
 			return true;
 		}
 		if (Id == RootrotRejoined)
 		{
 			Fill(Def, TEXT("Rejoined Root"), Rot, 6, 380.f, 15.f, 200.f, 0, 0);
+			Def.BodySurface = EDABodySurface::Wood;
 			Def.ArmourClass = EDAArmourClass::Mail;
 			Def.Aggro.AggroRadius = 1200.f;
 			Def.Aggro.LeashRadius = 2200.f;
@@ -391,7 +417,46 @@ namespace DAEnemyLorePresetsPrivate
 			Def.Attacks.Add(MakeAttack(TEXT("Runner Strike"), Shape::Line, 900.f, 22.f, 1.1f, 1.3f, 6.f, 850.f, 300.f, 90.f, 140.f));
 			Def.Loot.Entries = {Yield(PaleRoot, 2, 4), Yield(GreySap, 1, 2), Yield(TEXT("Item_GraftHeartwood"), 1, 1, 1500)};
 			Def.CorpseSeconds = 20.f;
+			SoundsLikeWood(Def);
 			MarkRootrot(Def, TEXT("Where two severed runs touch, they graft, and the join thickens past a man's thigh. The lines are closing."));
+			return true;
+		}
+		return false;
+	}
+
+	// ---- The barrows ----
+
+	/** Close quarters: they notice late, and follow through a few rooms before they turn back to what they guard. */
+	void BarrowAggro(UDAEnemyDefinition& Def, float Notice)
+	{
+		Def.Aggro.AggroRadius = Notice;
+		Def.Aggro.LeashRadius = 4000.f;
+		Def.Aggro.GiveUpSeconds = 12.f;
+	}
+
+	/** The dead carry no coin and no whole gear: bone, and now and then something a crafter can use. */
+	bool BuildBarrow(UDAEnemyDefinition& Def, FName Id)
+	{
+		const FName Undead = DAEnemyPresets::UndeadFaction;
+		if (Id == BarrowWarrior)
+		{
+			Fill(Def, TEXT("Skeletal Warrior"), Undead, 4, 110.f, 10.f, 390.f, 0, 0);
+			Def.ArmourClass = EDAArmourClass::Mail;
+			BarrowAggro(Def, 1000.f);
+			Def.Attacks.Add(MakeAttack(TEXT("Slash"), Shape::Cone, 230.f, 14.f, 0.8f, 0.9f, 1.7f, 210.f, 0.f, 120.f));
+			Def.Attacks.Add(MakeAttack(TEXT("Overhead"), Shape::Line, 260.f, 24.f, 1.1f, 1.3f, 6.f, 240.f, 0.f, 90.f, 120.f));
+			Def.Loot.Entries = {Yield(TEXT("Item_Bone"), 1, 3, 6000), Yield(BarrowAlloy, 1, 1, 400)};
+			Def.Description = FText::FromString(TEXT("One of the servants the oldest kings took into the ground with them. The mail has rusted to the bone, and the oath has not."));
+			return true;
+		}
+		if (Id == BarrowGhoul)
+		{
+			Fill(Def, TEXT("Crypt Ghoul"), Undead, 3, 75.f, 0.f, 560.f, 0, 0);
+			BarrowAggro(Def, 1200.f);
+			Def.Attacks.Add(MakeAttack(TEXT("Rake"), Shape::Cone, 170.f, 11.f, 0.6f, 0.7f, 1.2f, 160.f, 0.f, 90.f));
+			Def.Attacks.Add(MakeAttack(TEXT("Pounce"), Shape::Line, 450.f, 15.f, 0.9f, 1.1f, 5.f, 450.f, 220.f, 90.f, 140.f));
+			Def.Loot.Entries = {Yield(TEXT("Item_Bone"), 1, 2, 4000), Yield(GhoulTalon, 1, 1, 600)};
+			Def.Description = FText::FromString(TEXT("Treasure hunters, by the look of the boots. They got in. They grew hungry. Nobody rolled the stone back for them."));
 			return true;
 		}
 		return false;
@@ -424,7 +489,9 @@ namespace DAEnemyLorePresetsPrivate
 		{
 			// Barely moves: the fight is about its reach. Stay out of the rings, close in after the long strikes.
 			Fill(*Boss, TEXT("The Knot at the Graft-Stone"), DAEnemyPresets::RootrotFaction, 10, 1400.f, 20.f, 120.f, 0, 0);
+			Boss->BodySurface = EDABodySurface::Wood;
 			Boss->bRootrotTouched = true;
+			SoundsLikeWood(*Boss);
 			Boss->ArmourClass = EDAArmourClass::Mail;
 			Boss->Aggro.AggroRadius = 2000.f;
 			Boss->Aggro.LeashRadius = 2600.f;
@@ -512,6 +579,27 @@ namespace DAEnemyLorePresetsPrivate
 			Boss->Description = FText::FromString(TEXT("A Barrow chieftain who took the root-sickness, and whose own clan drove him into the hills in winter. In spring the hills gave him back."));
 			return true;
 		}
+		if (Id == BarrowWight)
+		{
+			// Fought in a chamber 20 m across with pillars to stand behind.
+			Fill(*Boss, TEXT("The Barrow-Wight"), DAEnemyPresets::UndeadFaction, 10, 1100.f, 15.f, 420.f, 0, 0);
+			Boss->ArmourClass = EDAArmourClass::Mail;
+			Boss->Aggro.AggroRadius = 1400.f;
+			Boss->Aggro.LeashRadius = 3500.f;
+			Boss->Attacks.Add(MakeAttack(TEXT("Grave Cleave"), Shape::Cone, 300.f, 25.f, 0.8f, 1.0f, 1.8f, 280.f, 0.f, 120.f));
+			Boss->Attacks.Add(MakeAttack(TEXT("Ground Slam"), Shape::Circle, 400.f, 32.f, 1.3f, 1.5f, 7.f, 360.f));
+			Boss->Attacks.Add(MakeAttack(TEXT("Cold Grasp"), Shape::Line, 800.f, 24.f, 1.0f, 1.2f, 6.f, 750.f, 300.f, 90.f, 180.f));
+			Boss->Attacks.Add(MakeAttack(TEXT("Barrow Wail"), Shape::Circle, 650.f, 22.f, 1.5f, 1.6f, 12.f, 600.f));
+			Boss->Phases = {
+				MakePhase(100.f, {0, 1}),
+				MakePhase(65.f, {0, 1, 2}, 1.1f, 1.05f),
+				MakePhase(30.f, {0, 1, 2, 3}, 1.25f, 1.15f, 0.8f),
+			};
+			Boss->Loot.Entries = {Yield(BarrowAlloy, 1, 2), Yield(GhoulTalon, 1, 1, 3000), Yield(TEXT("Item_Bone"), 3, 6)};
+			AddTrophy(*Boss, TEXT("Item_WightCrown"));
+			Boss->Description = FText::FromString(TEXT("A king from before the old order, buried with his horses, his gold and his household. He has not missed any of them, and he counts them every night."));
+			return true;
+		}
 		return false;
 	}
 }
@@ -524,6 +612,7 @@ TArray<FName> DAEnemyLorePresets::GetIds()
 	{
 		Ids.Add(OutlawId(Spec.Power, Spec.bDeserter));
 	}
+	Ids.Append(BarrowIds());
 	Ids.Append(LoreBossIds());
 	return Ids;
 }
@@ -541,7 +630,7 @@ bool DAEnemyLorePresets::Build(UDAEnemyDefinition& Def, FName Id)
 		BuildOutlaw(Def, *Spec);
 		return true;
 	}
-	return BuildRootrot(Def, Id) || BuildBoss(Def, Id);
+	return BuildRootrot(Def, Id) || BuildBarrow(Def, Id) || BuildBoss(Def, Id);
 }
 
 // ---- Public lookups and spawn tables (declared in DAEnemyPresets.h) ----
@@ -552,6 +641,7 @@ namespace DAEnemyPresets
 
 	const FName RootrotFaction(TEXT("Rootrot"));
 	const FName OutlawFaction(TEXT("Bandits"));
+	const FName UndeadFaction(TEXT("Undead"));
 
 	namespace
 	{
@@ -586,6 +676,11 @@ namespace DAEnemyPresets
 		return DAEnemyLorePresetsPrivate::RootrotIds();
 	}
 
+	TArray<FName> GetBarrowIds()
+	{
+		return DAEnemyLorePresetsPrivate::BarrowIds();
+	}
+
 	TArray<FName> GetOutlawIds(FName OriginFaction)
 	{
 		TArray<FName> Outlaw, Deserter;
@@ -614,6 +709,7 @@ namespace DAEnemyPresets
 		if (BossId == Lore::SealEater) { return TEXT("Item_CompanySeal"); }
 		if (BossId == Lore::PyreWarden) { return TEXT("Item_PyreBell"); }
 		if (BossId == Lore::HillReturned) { return TEXT("Item_RootBoundTorc"); }
+		if (BossId == Lore::BarrowWight) { return TEXT("Item_WightCrown"); }
 		return NAME_None;
 	}
 
@@ -680,6 +776,11 @@ namespace DAEnemyPresets
 		{
 			AddSpawn(*Table, Lore::RootrotWretch, 2, 3, 150.f);
 			AddSpawn(*Table, Lore::RootrotHusk, 1, 2, 240.f);
+		}
+		else if (BossId == Lore::BarrowWight)
+		{
+			AddSpawn(*Table, Lore::BarrowWarrior, 2, 3, 180.f);
+			AddSpawn(*Table, Lore::BarrowGhoul, 1, 3, 150.f);
 		}
 		Table->MinSpacing = 500.f;
 		return Table;

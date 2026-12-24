@@ -40,8 +40,17 @@ namespace DAQuestPersistenceInternal
 		return false;
 	}
 
-	/** Smallest a saved quest can be: every fixed field plus three empty length-prefixed names/lists. */
-	constexpr int32 MinQuestBytes = 79;
+	/** Smallest a version 1 quest can be: every fixed field plus three empty length-prefixed names/lists. */
+	constexpr int32 MinQuestBytesV1 = 79;
+	/** Version 2 adds the escort fields: a name, three doubles and an NPC ID. */
+	constexpr int32 MinQuestBytesV2 = MinQuestBytesV1 + 4 + 3 * 8 + 8;
+
+	/** Version 3 adds one flag. */
+	constexpr int32 MinQuestBytesV3 = MinQuestBytesV2 + 1;
+
+	int32 MinQuestBytes(uint32 Version) { return Version >= 3 ? MinQuestBytesV3 : Version == 2 ? MinQuestBytesV2 : MinQuestBytesV1; }
+
+	bool IsKnownVersion(uint32 Version) { return Version >= 1 && Version <= DAQuestPersistence::SectionVersion; }
 	/** A length prefix: the smallest a saved name can be. */
 	constexpr int32 MinNameBytes = 4;
 
@@ -67,10 +76,18 @@ namespace DAQuestPersistenceInternal
 		W.WriteFloat(Q.Priority);
 		WriteDouble(W, Q.CreatedSimTime);
 		WriteDouble(W, Q.ExpiresSimTime);
+		// Version 2: escort destination.
+		W.WriteName(Q.DestinationRegion);
+		WriteDouble(W, Q.DestinationLocation.X);
+		WriteDouble(W, Q.DestinationLocation.Y);
+		WriteDouble(W, Q.DestinationLocation.Z);
+		W.WriteI64(Q.DestinationNpc.Value);
+		// Version 3: whether the escort has set off.
+		W.WriteU8(Q.bEscortSetOff ? 1 : 0);
 	}
 
-	/** Reads the fields in exactly the order WriteQuest wrote them. */
-	bool ReadQuest(FDASaveReader& R, FDAQuest& Q)
+	/** Reads the fields in exactly the order WriteQuest wrote them. Version 1 has no escort fields (and no escorts). */
+	bool ReadQuest(FDASaveReader& R, FDAQuest& Q, uint32 Version)
 	{
 		uint8 Kind = 0, Reason = 0, Status = 0;
 		int32 TargetCount = 0;
@@ -94,10 +111,40 @@ namespace DAQuestPersistenceInternal
 		{
 			return false;
 		}
+		if (Version >= 2)
+		{
+			double X = 0.0, Y = 0.0, Z = 0.0;
+			if (!R.ReadName(Q.DestinationRegion) || !ReadDouble(R, X) || !ReadDouble(R, Y) || !ReadDouble(R, Z)
+				|| !R.ReadI64(Q.DestinationNpc.Value))
+			{
+				return false;
+			}
+			Q.DestinationLocation = FVector(X, Y, Z);
+		}
+		if (Version >= 3)
+		{
+			uint8 SetOff = 0;
+			if (!R.ReadU8(SetOff) || SetOff > 1)
+			{
+				return false;
+			}
+			Q.bEscortSetOff = SetOff == 1;
+		}
 
-		if (Kind > static_cast<uint8>(EDAQuestKind::Hunt)
-			|| Reason > static_cast<uint8>(EDAQuestReason::Work)
-			|| Status > static_cast<uint8>(EDAQuestStatus::Expired))
+		const uint8 LastKind = static_cast<uint8>(Version >= 2 ? EDAQuestKind::Escort : EDAQuestKind::Hunt);
+		const uint8 LastReason = static_cast<uint8>(Version >= 2 ? EDAQuestReason::Refuge : EDAQuestReason::Work);
+		if (Kind > LastKind || Reason > LastReason || Status > static_cast<uint8>(EDAQuestStatus::Expired))
+		{
+			return false;
+		}
+		// An escort must say where to and to whom; nothing else may.
+		const bool bEscort = Kind == static_cast<uint8>(EDAQuestKind::Escort);
+		if (bEscort != Q.DestinationNpc.IsValid() || Q.DestinationNpc.Value < 0 || (Q.bEscortSetOff && !bEscort))
+		{
+			return false;
+		}
+		const bool bEscortReason = Reason == static_cast<uint8>(EDAQuestReason::Kin) || Reason == static_cast<uint8>(EDAQuestReason::Refuge);
+		if (bEscort != bEscortReason)
 		{
 			return false;
 		}
@@ -140,9 +187,9 @@ void DAQuestPersistence::WriteWorld(const FWorldState& State, TArray<uint8>& Out
 bool DAQuestPersistence::ReadWorld(uint32 SavedVersion, const TArray<uint8>& Data, FWorldState& OutState, FString& OutError)
 {
 	using namespace DAQuestPersistenceInternal;
-	if (SavedVersion != SectionVersion)
+	if (!IsKnownVersion(SavedVersion))
 	{
-		return Fail(OutError, TEXT("Quest world section is a different version and no migration exists"));
+		return Fail(OutError, TEXT("Quest world section is a version this build does not know"));
 	}
 
 	FDASaveReader R(Data);
@@ -159,7 +206,7 @@ bool DAQuestPersistence::ReadWorld(uint32 SavedVersion, const TArray<uint8>& Dat
 	{
 		FName Region;
 		int32 QuestCount = 0;
-		if (!R.ReadName(Region) || !R.ReadCount(QuestCount, MinQuestBytes) || QuestCount > MaxQuestsPerRegion
+		if (!R.ReadName(Region) || !R.ReadCount(QuestCount, MinQuestBytes(SavedVersion)) || QuestCount > MaxQuestsPerRegion
 			|| S.Boards.Contains(Region))
 		{
 			return Fail(OutError, TEXT("a quest board is damaged"));
@@ -168,7 +215,7 @@ bool DAQuestPersistence::ReadWorld(uint32 SavedVersion, const TArray<uint8>& Dat
 		for (int32 q = 0; q < QuestCount; ++q)
 		{
 			FDAQuest Quest;
-			if (!ReadQuest(R, Quest))
+			if (!ReadQuest(R, Quest, SavedVersion))
 			{
 				return Fail(OutError, TEXT("a quest is damaged"));
 			}
@@ -209,15 +256,15 @@ void DAQuestPersistence::WritePlayer(const FPlayerState& State, TArray<uint8>& O
 bool DAQuestPersistence::ReadPlayer(uint32 SavedVersion, const TArray<uint8>& Data, FPlayerState& OutState, FString& OutError)
 {
 	using namespace DAQuestPersistenceInternal;
-	if (SavedVersion != SectionVersion)
+	if (!IsKnownVersion(SavedVersion))
 	{
-		return Fail(OutError, TEXT("Quest player section is a different version and no migration exists"));
+		return Fail(OutError, TEXT("Quest player section is a version this build does not know"));
 	}
 
 	FDASaveReader R(Data);
 	FPlayerState S;
 	int32 QuestCount = 0;
-	if (!R.ReadCount(QuestCount, MinQuestBytes) || QuestCount > MaxQuestsPerPlayer)
+	if (!R.ReadCount(QuestCount, MinQuestBytes(SavedVersion)) || QuestCount > MaxQuestsPerPlayer)
 	{
 		return Fail(OutError, TEXT("Quest player header is damaged"));
 	}
@@ -227,7 +274,7 @@ bool DAQuestPersistence::ReadPlayer(uint32 SavedVersion, const TArray<uint8>& Da
 	for (int32 q = 0; q < QuestCount; ++q)
 	{
 		FDAQuest Quest;
-		if (!ReadQuest(R, Quest))
+		if (!ReadQuest(R, Quest, SavedVersion))
 		{
 			return Fail(OutError, TEXT("a quest is damaged"));
 		}

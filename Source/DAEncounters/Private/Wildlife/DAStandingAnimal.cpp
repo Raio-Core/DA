@@ -6,6 +6,11 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "Performance/DAPerformanceSettings.h"
+#include "TimerManager.h"
 #include "Wildlife/DACreatureLooks.h"
 #include "Wildlife/DAWildlifeSettings.h"
 
@@ -56,8 +61,14 @@ void ADAStandingAnimal::BeginPlay()
 		Blocker->SetRelativeLocation(FVector(0.f, 0.f, HalfHeight));
 		Blocker->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	}
+	// Keeps running while awake, so the settings and da.Perf.Enabled can be changed in play. Spread out, so a whole map of
+	// animals does not check on the same frame.
+	const float Check = FMath::Max(0.1f, GetDefault<UDAPerformanceSettings>()->TownAnimals.CheckSeconds);
+	GetWorldTimerManager().SetTimer(SleepTimer, this, &ADAStandingAnimal::CheckSleep, Check, true, FMath::FRandRange(0.5f, 1.f) * Check);
+
 	if (GetNetMode() == NM_DedicatedServer)
 	{
+		Body->SetComponentTickEnabled(false); // Nobody sees it here.
 		return;
 	}
 	const FDACreaturePerformance& Perf = Settings->Performance;
@@ -77,4 +88,41 @@ void ADAStandingAnimal::BeginPlay()
 	{
 		Anim->SetLocomotion(Set, Seed);
 	}
+}
+
+void ADAStandingAnimal::CheckSleep()
+{
+	bool bWantsSleep = false;
+	const FDATownAnimalPerformance& Rules = GetDefault<UDAPerformanceSettings>()->TownAnimals;
+	if (Rules.bSleepWhenFar && FDAPerformanceRules::IsEnabled())
+	{
+		// A client only knows its own player here, which is all its copy of the animal is for.
+		double NearestSq = TNumericLimits<double>::Max();
+		for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+		{
+			if (const APawn* Pawn = It->IsValid() ? (*It)->GetPawn() : nullptr)
+			{
+				NearestSq = FMath::Min(NearestSq, FVector::DistSquared(Pawn->GetActorLocation(), GetActorLocation()));
+			}
+		}
+		bWantsSleep = FDAPerformanceRules::FarEnoughToSleep(Rules, bAsleep, NearestSq);
+	}
+	if (bWantsSleep != bAsleep)
+	{
+		SetAsleep(bWantsSleep);
+	}
+}
+
+void ADAStandingAnimal::SetAsleep(bool bSleep)
+{
+	bAsleep = bSleep;
+	if (GetNetMode() != NM_DedicatedServer)
+	{
+		// The clip and its time stay in the anim instance, so it wakes in the pose it fell asleep in.
+		Body->SetComponentTickEnabled(!bAsleep);
+	}
+	// Pawns are all the blocker stops. Set on the body, not the component: the component would tell the navigation system,
+	// which rebuilds the ground around the animal (RuntimeGeneration=Dynamic) every time someone walks into or out of town.
+	const bool bSolid = !bAsleep || !GetDefault<UDAPerformanceSettings>()->TownAnimals.bSleepCollision;
+	Blocker->BodyInstance.SetResponseToChannel(ECC_Pawn, bSolid ? ECR_Block : ECR_Ignore);
 }

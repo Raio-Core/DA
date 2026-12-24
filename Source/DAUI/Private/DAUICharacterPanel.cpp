@@ -13,13 +13,16 @@
 #include "Components/UniformGridPanel.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
+#include "Crafting/DAQualityEffects.h"
 #include "DAPlayerState.h"
 #include "DAUICharacterLogic.h"
 #include "DAUIFormat.h"
+#include "Items/DADurability.h"
 #include "Items/DAEquipmentComponent.h"
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
+#include "Loop/DAUILoopText.h"
 
 #define LOCTEXT_NAMESPACE "DAUICharacterPanel"
 
@@ -96,6 +99,7 @@ UWidget* UDAUICharacterPanel::BuildLayout(UWidgetTree& Tree)
 		Out = DAUIBuild::TextButton(Tree, Label);
 		Buttons->AddChildToHorizontalBox(Out)->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
 	};
+	AddButton(UseButton, LOCTEXT("Use", "Use"));
 	AddButton(EquipButton, LOCTEXT("Equip", "Wear"));
 	AddButton(TetherButton, LOCTEXT("Tether", "Tether"));
 	AddButton(UnequipButton, LOCTEXT("Unequip", "Take off"));
@@ -113,6 +117,7 @@ UWidget* UDAUICharacterPanel::BuildLayout(UWidgetTree& Tree)
 void UDAUICharacterPanel::NativeConstruct()
 {
 	Super::NativeConstruct();
+	UseButton->OnClicked.AddUniqueDynamic(this, &UDAUICharacterPanel::HandleUseClicked);
 	EquipButton->OnClicked.AddUniqueDynamic(this, &UDAUICharacterPanel::HandleEquipClicked);
 	TetherButton->OnClicked.AddUniqueDynamic(this, &UDAUICharacterPanel::HandleTetherClicked);
 	UnequipButton->OnClicked.AddUniqueDynamic(this, &UDAUICharacterPanel::HandleUnequipClicked);
@@ -143,6 +148,7 @@ void UDAUICharacterPanel::Bind()
 		Unbind();
 		Inventory->OnSlotChanged.AddUniqueDynamic(this, &UDAUICharacterPanel::HandleInventoryChanged);
 		Inventory->OnRequestRejected.AddUniqueDynamic(this, &UDAUICharacterPanel::HandleInventoryRejected);
+		Inventory->OnItemUsed.AddUniqueDynamic(this, &UDAUICharacterPanel::HandleItemUsed);
 		BoundInventory = Inventory;
 	}
 	UDAEquipmentComponent* Equipment = GetEquipment();
@@ -160,6 +166,7 @@ void UDAUICharacterPanel::Unbind()
 	{
 		Inventory->OnSlotChanged.RemoveDynamic(this, &UDAUICharacterPanel::HandleInventoryChanged);
 		Inventory->OnRequestRejected.RemoveDynamic(this, &UDAUICharacterPanel::HandleInventoryRejected);
+		Inventory->OnItemUsed.RemoveDynamic(this, &UDAUICharacterPanel::HandleItemUsed);
 	}
 	if (UDAEquipmentComponent* Equipment = BoundEquipment.Get())
 	{
@@ -192,6 +199,11 @@ void UDAUICharacterPanel::HandleEquipmentChanged(int32 /*SlotIndex*/) { bDirty =
 void UDAUICharacterPanel::HandleInventoryRejected(EDAInventoryResult Reason)
 {
 	SetFeedback(DAUIFormat::InventoryResult(Reason), true);
+}
+
+void UDAUICharacterPanel::HandleItemUsed(FName ItemId)
+{
+	SetFeedback(FText::Format(LOCTEXT("Used", "Used {0}."), ItemName(this, ItemId)), false);
 }
 
 void UDAUICharacterPanel::HandleEquipmentRejected(EDAEquipmentResult Reason)
@@ -230,7 +242,14 @@ void UDAUICharacterPanel::Redraw()
 		Button->OnSlotClicked.AddDynamic(this, &UDAUICharacterPanel::HandleSlotButton);
 		if (!Slots[i].IsEmpty())
 		{
-			Label->SetText(FText::Format(LOCTEXT("BagSlot", "{0}\nx{1}"), ItemName(this, Slots[i].ItemId), Slots[i].Count));
+			const FDAItemProvenance& Mark = Slots[i].Provenance;
+			Label->SetText(Mark.IsSet() && Mark.bRated
+				? FText::Format(LOCTEXT("BagSlotRated", "{0}\n{1}"), ItemName(this, Slots[i].ItemId), DAUILoopText::QualityTier(Mark.Quality))
+				: FText::Format(LOCTEXT("BagSlot", "{0}\nx{1}"), ItemName(this, Slots[i].ItemId), Slots[i].Count));
+			if (Mark.IsSet())
+			{
+				Button->SetToolTipText(DAUILoopText::MakersMark(Mark));
+			}
 			DAUIBuild::SetItemIcon(Icon, this, Slots[i].ItemId);
 		}
 		BagGrid->AddChildToUniformGrid(Button, i / BagColumns, i % BagColumns);
@@ -256,6 +275,10 @@ void UDAUICharacterPanel::Redraw()
 			? FText::Format(LOCTEXT("GearEmpty", "{0}: -"), SlotName)
 			: FText::Format(LOCTEXT("GearFull", "{0}: {1}"), SlotName, ItemName(this, Item)));
 		DAUIBuild::SetItemIcon(Icon, this, Item, 28.f);
+		if (const FDAItemProvenance& Mark = Equipment->GetEquipment().GetProvenance(i); Mark.IsSet())
+		{
+			Button->SetToolTipText(DAUILoopText::MakersMark(Mark));
+		}
 		if (bTether)
 		{
 			Label->SetColorAndOpacity(FSlateColor(DAUIBuild::AccentColor()));
@@ -303,6 +326,9 @@ void UDAUICharacterPanel::RefreshDetails()
 	// Text for the selection.
 	FName ItemId;
 	int32 Count = 0;
+	int32 Wear = 0;
+	FText Mark;
+	FDAItemProvenance Provenance;
 	if (SelectedGroup == BagGroup)
 	{
 		const UDAInventoryComponent* Inventory = GetInventory();
@@ -311,6 +337,8 @@ void UDAUICharacterPanel::RefreshDetails()
 		{
 			ItemId = (*Slots)[SelectedIndex].ItemId;
 			Count = (*Slots)[SelectedIndex].Count;
+			Wear = (*Slots)[SelectedIndex].Wear;
+			Provenance = (*Slots)[SelectedIndex].Provenance;
 		}
 	}
 	else if (SelectedGroup == GearGroup)
@@ -319,8 +347,11 @@ void UDAUICharacterPanel::RefreshDetails()
 		{
 			ItemId = Equipment->GetEquippedItem(SelectedIndex);
 			Count = ItemId.IsNone() ? 0 : 1;
+			Wear = Equipment->GetEquipment().GetWear(SelectedIndex);
+			Provenance = Equipment->GetEquipment().GetProvenance(SelectedIndex);
 		}
 	}
+	Mark = DAUILoopText::MakersMark(Provenance);
 	if (ItemId.IsNone())
 	{
 		// Selected slot emptied underneath us (a drop, a trade): forget it.
@@ -336,18 +367,30 @@ void UDAUICharacterPanel::RefreshDetails()
 		FText Description;
 		float Weight = 0.f;
 		bool bTetherOk = false;
+		FText Durability;
 		if (const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this))
 		{
 			if (const UDAItemDefinition* Def = Catalog->FindItemDefinition(ItemId))
 			{
 				Description = Def->Description;
+				if (Def->Consumable.IsUsable())
+				{
+					Description = FText::Format(LOCTEXT("UseDetail", "{0}\n{1}"), Description, DAUIFormat::Consumable(Def->Consumable));
+				}
 				Weight = Def->Weight;
 				bTetherOk = Def->bTetherEligible;
+				const int32 MaxDurability = FDAQualityEffects::Get().MaxDurability(Def->MaxDurability, Provenance);
+				if (Def->IsEquippable() && MaxDurability > 0)
+				{
+					Durability = FText::Format(LOCTEXT("Durability", "  - durability {0} / {1}"),
+						FText::AsNumber(FDADurabilityRules::Remaining(Wear, MaxDurability)), FText::AsNumber(MaxDurability));
+				}
 			}
 		}
-		DetailText->SetText(FText::Format(LOCTEXT("Detail", "{0} x{1}  (weight {2} each){3}\n{4}"),
-			ItemName(this, ItemId), Count, FText::AsNumber(Weight),
-			bTetherOk ? LOCTEXT("TetherOk", "  - can be tethered") : FText::GetEmpty(), Description));
+		const FText Details = FText::Format(LOCTEXT("Detail", "{0} x{1}  (weight {2} each){3}{4}\n{5}"),
+			ItemName(this, ItemId), Count, FText::AsNumber(Weight), Durability,
+			bTetherOk ? LOCTEXT("TetherOk", "  - can be tethered") : FText::GetEmpty(), Description);
+		DetailText->SetText(Mark.IsEmpty() ? Details : FText::Format(LOCTEXT("DetailMarked", "{0}\n{1}"), Details, Mark));
 	}
 	RefreshButtonStates();
 }
@@ -357,14 +400,19 @@ void UDAUICharacterPanel::RefreshButtonStates()
 	const bool bBag = SelectedGroup == BagGroup && SelectedIndex != INDEX_NONE;
 	const bool bGear = SelectedGroup == GearGroup && SelectedIndex != INDEX_NONE;
 	int32 Count = 0;
+	bool bUsable = false;
 	if (bBag)
 	{
 		if (const UDAInventoryComponent* Inventory = GetInventory())
 		{
 			const TArray<FDAInventorySlot>& Slots = Inventory->GetInventory().Slots;
 			Count = Slots.IsValidIndex(SelectedIndex) ? Slots[SelectedIndex].Count : 0;
+			const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
+			const UDAItemDefinition* Def = Catalog && Count > 0 ? Catalog->FindItemDefinition(Slots[SelectedIndex].ItemId) : nullptr;
+			bUsable = Def && Def->Consumable.IsUsable();
 		}
 	}
+	UseButton->SetIsEnabled(bUsable);
 	EquipButton->SetIsEnabled(bBag);
 	TetherButton->SetIsEnabled(bBag);
 	SplitButton->SetIsEnabled(bBag && DAUICharacterLogic::SplitCount(Count) > 0);
@@ -431,6 +479,17 @@ void UDAUICharacterPanel::HandleSlotButton(UDAUISlotButton* Button)
 		{
 			Select(GearGroup, Index);
 		}
+	}
+}
+
+void UDAUICharacterPanel::HandleUseClicked()
+{
+	// The stack stays selected, so another one is a single click away.
+	UDAInventoryComponent* Inventory = GetInventory();
+	if (Inventory && SelectedGroup == BagGroup && SelectedIndex != INDEX_NONE)
+	{
+		bDiscardArmed = false;
+		Inventory->RequestUseItem(SelectedIndex);
 	}
 }
 

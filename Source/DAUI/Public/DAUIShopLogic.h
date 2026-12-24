@@ -31,4 +31,7 @@ namespace DAUIShopLogic
 
 	/** The player can press Sell: they carry one, the shop wants one and can pay for it. */
 	DAUI_API bool CanSell(const FDAShopView& View, const FDAShopEntry& Entry);
+
+	/** The same for one marked copy: from CopiesForSale when buying, from PlayerCopies when selling. */
+	DAUI_API bool CanTradeCopy(const FDAShopView& View, const FDAShopCopy& Copy, bool bBuying);
 }

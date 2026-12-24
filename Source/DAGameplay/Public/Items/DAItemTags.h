@@ -23,13 +23,18 @@ namespace DAItemTags
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Ammo);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Gear_Weapon);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Gear_Armour);
+	/** Held in the off hand, this takes the blows a raised guard catches (see UDAEquipmentComponent::GetShieldSlot). */
+	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Gear_Shield);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Spoiled);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Material_Rootrot);
+	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Material_Catalyst);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Trophy);
 	// Tools: a wielded item with one of these may work the matching gathering node.
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Tool);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Tool_Woodcutting);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Tool_Mining);
+	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Contraband);
+	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Item_Tool_Fishing);
 
 	// Put on a damage spec as a dynamic asset tag; UDAExecCalc_Damage reads it.
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Type);
@@ -37,6 +42,9 @@ namespace DAItemTags
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Type_Pierce);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Type_Blunt);
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Type_Arcane);
+	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Type_Fire);
+	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Type_Cold);
+	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Damage_Type_Rot);
 
 	// Loose tags on the wearer's ability system, set by the server from worn gear (or an enemy's definition).
 	DAGAMEPLAY_API UE_DECLARE_GAMEPLAY_TAG_EXTERN(Armour_Class_Cloth);

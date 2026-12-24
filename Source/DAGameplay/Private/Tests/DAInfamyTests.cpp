@@ -772,4 +772,337 @@ bool FDAInfamyPlayerBountyTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Law: witnesses, towns and reports
+// ---------------------------------------------------------------------------------------------------------------------
+
+namespace DAInfamyTests
+{
+	const FName LawRegion(TEXT("Region_Law"));
+	const FName OtherLawRegion(TEXT("Region_Elsewhere"));
+
+	/** Killer (power 20) kills Victim (power 10) in the borderland with nobody watching: 120 infamy, held back. */
+	FDAKillReport UnseenKill(const FDAPlayerKey& Killer, const FDAPlayerKey& Victim, double Time = 0.0)
+	{
+		FDAKillReport Report = Kill(Killer, Victim, EDAZoneRiskTier::Partial, 20.f, 10.f, Time);
+		Report.Law.Region = LawRegion;
+		Report.Witnessing = EDAKillWitnessing::Unwitnessed;
+		return Report;
+	}
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyTownGainTest, "DA.Gameplay.Infamy.Law.TownsAndMarketDayCostMore", DAInfamyTests::TestFlags)
+bool FDAInfamyTownGainTest::RunTest(const FString& Parameters)
+{
+	using DAInfamyTests::Gain;
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	const FDAPlayerKey V = DAInfamyTests::Key(TEXT("Victim"));
+
+	FDAKillReport Weak = DAInfamyTests::Kill(K, V, EDAZoneRiskTier::Partial, 20.f, 10.f);
+	FDAKillReport Even = DAInfamyTests::Kill(K, V, EDAZoneRiskTier::Partial, 10.f, 10.f);
+	// Market day without a town is not a thing: it must change nothing.
+	Weak.Law.bMarketDay = true;
+	TestEqual(TEXT("Outside a town: the plain gain"), Gain(Weak), 120.f, DAInfamyTests::Tolerance);
+
+	Weak.Law.bMarketDay = false;
+	Weak.Law.bInTown = true;
+	Even.Law.bInTown = true;
+	TestEqual(TEXT("In town: +15, then x1.5"), Gain(Weak), (120.f + 15.f) * 1.5f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("An even fight in town is still a crime"), Gain(Even), 15.f * 1.5f, DAInfamyTests::Tolerance);
+	Weak.Law.bMarketDay = true;
+	TestEqual(TEXT("On market day: x2 instead"), Gain(Weak), (120.f + 15.f) * 2.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Killing an outlaw in town is no crime"), Gain(Weak, DAInfamyTests::NeutralSeason, EDAInfamyTier::Wanted), 0.f, DAInfamyTests::Tolerance);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyUnseenKillTest, "DA.Gameplay.Infamy.Law.UnseenKillWaitsForAReport", DAInfamyTests::TestFlags)
+bool FDAInfamyUnseenKillTest::RunTest(const FString& Parameters)
+{
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	const FDAPlayerKey V = DAInfamyTests::Key(TEXT("Victim"));
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+
+	FDAInfamyLedger Ledger;
+	const FDAKillResolution Unseen = Ledger.ResolveKill(DAInfamyTests::UnseenKill(K, V, 10.0), R, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	TestEqual(TEXT("No infamy yet"), Unseen.InfamyGained, 0.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("It is held back in full"), Unseen.PendingInfamy, 120.f, DAInfamyTests::Tolerance);
+	TestTrue(TEXT("As a pending crime"), Unseen.PendingCrimeId != 0 && Ledger.FindPendingCrime(Unseen.PendingCrimeId) != nullptr);
+	TestEqual(TEXT("The killer is clean"), Ledger.GetInfamy(K), 0.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("No bounty"), Ledger.Board.Bounties.Num(), 0);
+
+	FDACrimeReportResult Report;
+	TestTrue(TEXT("Word gets out"), Ledger.ReportCrime(Unseen.PendingCrimeId, EDACrimeReportSource::Rumour, 60.0, R, DAInfamyTests::NeutralSeason, Report));
+	TestEqual(TEXT("Rumour gives all of it"), Report.InfamyGained, 120.f, DAInfamyTests::Tolerance);
+	DAInfamyTests::ExpectTier(*this, TEXT("Which makes them Wanted"), Report.KillerTierAfter, EDAInfamyTier::Wanted);
+	TestTrue(TEXT("And posts their bounty"), Report.PostedOrRaisedBountyId != 0);
+	TestEqual(TEXT("The crime is dealt with"), Ledger.PendingCrimes.Num(), 0);
+	TestFalse(TEXT("It can't be reported twice"), Ledger.ReportCrime(Unseen.PendingCrimeId, EDACrimeReportSource::Victim, 61.0, R, DAInfamyTests::NeutralSeason, Report));
+
+	// Seen, unchecked, in a town, or with the rule off: known at once.
+	FDAKillReport Seen = DAInfamyTests::UnseenKill(K, V);
+	Seen.Witnessing = EDAKillWitnessing::Witnessed;
+	FDAKillReport Unchecked = DAInfamyTests::UnseenKill(K, V);
+	Unchecked.Witnessing = EDAKillWitnessing::NotChecked;
+	FDAKillReport InTown = DAInfamyTests::UnseenKill(K, V);
+	InTown.Law.bInTown = true;
+	for (const FDAKillReport& Known : {Seen, Unchecked, InTown})
+	{
+		FDAInfamyLedger Fresh;
+		const FDAKillResolution Result = Fresh.ResolveKill(Known, R, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+		TestTrue(TEXT("Known at once"), Result.InfamyGained > 0.f && Result.PendingCrimeId == 0 && Fresh.PendingCrimes.IsEmpty());
+	}
+	FDAInfamyRules NoWitnessRule = R;
+	NoWitnessRule.bRequireWitnesses = false;
+	FDAInfamyLedger Fresh;
+	const FDAKillResolution Off = Fresh.ResolveKill(DAInfamyTests::UnseenKill(K, V), NoWitnessRule, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	TestTrue(TEXT("Rule off: known at once"), Off.InfamyGained > 0.f && Fresh.PendingCrimes.IsEmpty());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyReportShareTest, "DA.Gameplay.Infamy.Law.ReportSourceSetsTheShare", DAInfamyTests::TestFlags)
+bool FDAInfamyReportShareTest::RunTest(const FString& Parameters)
+{
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	const FDAPlayerKey V = DAInfamyTests::Key(TEXT("Victim"));
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	auto GainFrom = [&K, &V, &R](EDACrimeReportSource Source)
+	{
+		FDAInfamyLedger Ledger;
+		const FDAKillResolution Kill = Ledger.ResolveKill(DAInfamyTests::UnseenKill(K, V), R, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+		FDACrimeReportResult Report;
+		Ledger.ReportCrime(Kill.PendingCrimeId, Source, 1.0, R, DAInfamyTests::NeutralSeason, Report);
+		return Report.InfamyGained;
+	};
+	TestEqual(TEXT("Witnesses: all"), GainFrom(EDACrimeReportSource::Witnessed), 120.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("The victim's word: half"), GainFrom(EDACrimeReportSource::Victim), 60.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("The remains found: three quarters"), GainFrom(EDACrimeReportSource::Discovered), 90.f, DAInfamyTests::Tolerance);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyPardonTest, "DA.Gameplay.Infamy.Law.PardonForgivesButKeepsPlayerBounties", DAInfamyTests::TestFlags)
+bool FDAInfamyPardonTest::RunTest(const FString& Parameters)
+{
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	const FDAPlayerKey V = DAInfamyTests::Key(TEXT("Victim"));
+	const FDAPlayerKey Funder = DAInfamyTests::Key(TEXT("Funder"));
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	FDAInfamyLedger Ledger;
+	TestEqual(TEXT("Nothing to forgive"), Ledger.Pardon(K, 1.f, R), 0.f, DAInfamyTests::Tolerance);
+
+	DAInfamyTests::StrongKillsWeak(Ledger, K, V, 0.0, R);
+	const float Before = Ledger.GetInfamy(K);
+	TestNotNull(TEXT("The law wants them"), Ledger.Board.FindSystemBounty(K));
+	Ledger.AddPlayerBounty(Funder, K, 100, 0.0, R);
+
+	TestEqual(TEXT("Half forgiven"), Ledger.Pardon(K, 0.5f, R), Before * 0.5f, DAInfamyTests::Tolerance);
+	TestNotNull(TEXT("Still over the clear level: the bounty stays"), Ledger.Board.FindSystemBounty(K));
+
+	TestEqual(TEXT("The rest forgiven"), Ledger.Pardon(K, 5.f, R), Before * 0.5f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Clean"), Ledger.GetInfamy(K), 0.f, DAInfamyTests::Tolerance);
+	TestNull(TEXT("The law's bounty is gone"), Ledger.Board.FindSystemBounty(K));
+	TestEqual(TEXT("A player's own bounty is not the law's to drop"), Ledger.Board.GetBountiesOn(K).Num(), 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyWhoCanReportTest, "DA.Gameplay.Infamy.Law.OnlyTheVictimsSideReports", DAInfamyTests::TestFlags)
+bool FDAInfamyWhoCanReportTest::RunTest(const FString& Parameters)
+{
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	const FDAPlayerKey KFriend = DAInfamyTests::Key(TEXT("KillersFriend"));
+	const FDAPlayerKey V = DAInfamyTests::Key(TEXT("Victim"));
+	const FDAPlayerKey VFriend = DAInfamyTests::Key(TEXT("VictimsFriend"));
+	const FDAPlayerKey Stranger = DAInfamyTests::Key(TEXT("Stranger"));
+	const FDAPlayerAssociationQuery Sides = [K, KFriend, V, VFriend](const FDAPlayerKey& A, const FDAPlayerKey& B)
+	{
+		return (A == K && B == KFriend) || (A == KFriend && B == K) || (A == V && B == VFriend) || (A == VFriend && B == V);
+	};
+
+	FDAInfamyLedger Ledger;
+	Ledger.ResolveKill(DAInfamyTests::UnseenKill(K, V), DAInfamyTests::Rules(), DAInfamyTests::NeutralSeason, Sides);
+	auto Reportable = [&Ledger, &Sides](const FDAPlayerKey& Who, FName Where, bool bAnyRegion = false)
+	{
+		return Ledger.FindCrimesReportableBy(Who, Where, bAnyRegion, Sides).Num();
+	};
+	TestEqual(TEXT("The victim, in that region"), Reportable(V, DAInfamyTests::LawRegion), 1);
+	TestEqual(TEXT("Their friend too"), Reportable(VFriend, DAInfamyTests::LawRegion), 1);
+	TestEqual(TEXT("Not in another region"), Reportable(V, DAInfamyTests::OtherLawRegion), 0);
+	TestEqual(TEXT("Unless regions don't matter"), Reportable(V, NAME_None, true), 1);
+	TestEqual(TEXT("Not a stranger"), Reportable(Stranger, DAInfamyTests::LawRegion), 0);
+	TestEqual(TEXT("Not the killer"), Reportable(K, DAInfamyTests::LawRegion), 0);
+	TestEqual(TEXT("Not the killer's friend"), Reportable(KFriend, DAInfamyTests::LawRegion), 0);
+
+	auto Discoverable = [&Ledger, &Sides, &V](const FDAPlayerKey& Who) { return Ledger.FindCrimesDiscoverableBy(Who, V, Sides).Num(); };
+	TestEqual(TEXT("A stranger can find the remains"), Discoverable(Stranger), 1);
+	TestEqual(TEXT("The victim can't find themselves"), Discoverable(V), 0);
+	TestEqual(TEXT("The killer keeps quiet"), Discoverable(K), 0);
+	TestEqual(TEXT("So does their friend"), Discoverable(KFriend), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyColdCrimeTest, "DA.Gameplay.Infamy.Law.TrailGoesColdAndTheListIsCapped", DAInfamyTests::TestFlags)
+bool FDAInfamyColdCrimeTest::RunTest(const FString& Parameters)
+{
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	const FDAPlayerKey V = DAInfamyTests::Key(TEXT("Victim"));
+	FDAInfamyRules R = DAInfamyTests::Rules();
+	R.UnreportedCrimeExpirySeconds = 100.f;
+
+	FDAInfamyLedger Ledger;
+	Ledger.ResolveKill(DAInfamyTests::UnseenKill(K, V, 50.0), R, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	TArray<FDABounty> Expired;
+	TArray<FDAPendingCrime> Cold;
+	Ledger.Expire(149.0, R, Expired, &Cold);
+	TestEqual(TEXT("Still warm"), Ledger.PendingCrimes.Num(), 1);
+	Ledger.Expire(150.0, R, Expired, &Cold);
+	TestEqual(TEXT("Cold after its time"), Ledger.PendingCrimes.Num(), 0);
+	TestEqual(TEXT("And handed back for the log"), Cold.Num(), 1);
+	TestEqual(TEXT("It never counted"), Ledger.GetInfamy(K), 0.f, DAInfamyTests::Tolerance);
+
+	R.UnreportedCrimeExpirySeconds = 0.f;
+	R.MaxPendingCrimes = 2;
+	FDAInfamyLedger Capped;
+	int64 LastId = 0;
+	for (int32 Index = 0; Index < 3; ++Index)
+	{
+		const FDAPlayerKey Each(FString::Printf(TEXT("Victim%d"), Index));
+		LastId = Capped.ResolveKill(DAInfamyTests::UnseenKill(K, Each, Index), R, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation).PendingCrimeId;
+	}
+	TestEqual(TEXT("At most two are kept"), Capped.PendingCrimes.Num(), 2);
+	TestTrue(TEXT("The newest stays"), Capped.FindPendingCrime(LastId) != nullptr);
+	TestTrue(TEXT("The oldest went"), Capped.FindPendingCrime(LastId - 2) == nullptr);
+	Capped.Expire(1.0e9, R, Expired);
+	TestEqual(TEXT("Expiry 0 never goes cold"), Capped.PendingCrimes.Num(), 2);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyNoCrimeNoPendingTest, "DA.Gameplay.Infamy.Law.SelfDefenceAndSiegesLeaveNoPendingCrime", DAInfamyTests::TestFlags)
+bool FDAInfamyNoCrimeNoPendingTest::RunTest(const FString& Parameters)
+{
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Killer"));
+	const FDAPlayerKey V = DAInfamyTests::Key(TEXT("Victim"));
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+
+	FDAInfamyLedger Defended;
+	Defended.NoteHostileHit(V, K, 1.0, R);
+	const FDAKillResolution SelfDefence = Defended.ResolveKill(DAInfamyTests::UnseenKill(K, V, 2.0), R, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	TestTrue(TEXT("Self-defence"), SelfDefence.bSelfDefence);
+	TestEqual(TEXT("Self-defence leaves nothing to report"), Defended.PendingCrimes.Num(), 0);
+
+	FDAInfamyLedger War;
+	FDAKillReport Siege = DAInfamyTests::UnseenKill(K, V);
+	Siege.bSanctionedWar = true;
+	War.ResolveKill(Siege, R, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	TestEqual(TEXT("A siege leaves nothing to report"), War.PendingCrimes.Num(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamyRedemptionTest, "DA.Gameplay.Infamy.Redemption.FactionsSettleTheirOwnWay", DAInfamyTests::TestFlags)
+bool FDAInfamyRedemptionTest::RunTest(const FString& Parameters)
+{
+	const FDAInfamyRules R = DAInfamyTests::Rules();
+	const FName Crown(TEXT("Faction_EmberCrown"));
+	const FName Clans(TEXT("Faction_Wyrdkin"));
+	const FName Bell(TEXT("Faction_GreyCloister"));
+	const FName Other(TEXT("Faction_SteppeHosts"));
+
+	TestTrue(TEXT("The Hearthcrown fines"), FDAInfamyLedger::GetRedemptionPath(R, Crown) == EDARedemptionPath::Fine);
+	TestTrue(TEXT("The Barrow Clans take blood-price"), FDAInfamyLedger::GetRedemptionPath(R, Clans) == EDARedemptionPath::BloodPrice);
+	TestTrue(TEXT("The Ashen Bell sets penance"), FDAInfamyLedger::GetRedemptionPath(R, Bell) == EDARedemptionPath::Penance);
+	TestTrue(TEXT("Others use the default (a fine)"), FDAInfamyLedger::GetRedemptionPath(R, Other) == EDARedemptionPath::Fine);
+	TestTrue(TEXT("No one's land: no path"), FDAInfamyLedger::GetRedemptionPath(R, NAME_None) == EDARedemptionPath::None);
+
+	TestEqual(TEXT("Fine: 2 coins a point, rounded up"), FDAInfamyLedger::QuoteRedemptionCoins(R, EDARedemptionPath::Fine, 120.5f), int64(241));
+	TestEqual(TEXT("Blood-price: 3 coins a point"), FDAInfamyLedger::QuoteRedemptionCoins(R, EDARedemptionPath::BloodPrice, 100.f), int64(300));
+	TestEqual(TEXT("Penance costs no coins"), FDAInfamyLedger::QuoteRedemptionCoins(R, EDARedemptionPath::Penance, 100.f), int64(0));
+	TestEqual(TEXT("Nothing to clear, nothing to pay"), FDAInfamyLedger::QuoteRedemptionCoins(R, EDARedemptionPath::Fine, 0.f), int64(0));
+	TestEqual(TEXT("50 coins of fine clear 25 points"), FDAInfamyLedger::InfamyCoveredBy(R, EDARedemptionPath::Fine, 50), 25.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Coins buy nothing on penance"), FDAInfamyLedger::InfamyCoveredBy(R, EDARedemptionPath::Penance, 50), 0.f, DAInfamyTests::Tolerance);
+
+	// An outlaw at 360 (Notorious) with an automatic bounty: two kills in Hearthcrown land, one in Barrow land.
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Outlaw"));
+	FDAInfamyLedger Ledger;
+	for (int32 Index = 0; Index < 3; ++Index)
+	{
+		const FDAPlayerKey Victim = DAInfamyTests::Key(Index == 0 ? TEXT("V0") : Index == 1 ? TEXT("V1") : TEXT("V2"));
+		FDAKillReport Report = DAInfamyTests::Kill(K, Victim, EDAZoneRiskTier::Partial, 20.f, 10.f, Index * 10.0);
+		Report.Law.Jurisdiction = Index < 2 ? Crown : Clans;
+		Ledger.ResolveKill(Report, R, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	}
+	DAInfamyTests::ExpectTier(*this, TEXT("Notorious after three"), Ledger.GetTier(K, R), EDAInfamyTier::Notorious);
+	TestEqual(TEXT("240 earned in Hearthcrown land"), Ledger.GetInfamyInLand(K, Crown), 240.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("120 earned in Barrow land"), Ledger.GetInfamyInLand(K, Clans), 120.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("None in Ashen Bell land"), Ledger.GetInfamyInLand(K, Bell), 0.f, DAInfamyTests::Tolerance);
+	TestTrue(TEXT("Hearthcrown gates are shut"), Ledger.IsLockedOut(K, Crown, R));
+	TestFalse(TEXT("Clan gates are not"), Ledger.IsLockedOut(K, Clans, R));
+	TestTrue(TEXT("A bounty stands"), Ledger.Board.FindSystemBounty(K) != nullptr);
+
+	// Own land only: the clans clear the clan share and nothing more.
+	TestEqual(TEXT("The clans clear only their 120"), Ledger.ReduceInfamyInLand(K, Clans, 1000.f, R), 120.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Hearthcrown share untouched"), Ledger.GetInfamyInLand(K, Crown), 240.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Nothing left in Barrow land"), Ledger.ReduceInfamyInLand(K, Clans, 10.f, R), 0.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Ashen Bell can't clear crimes it didn't see"), Ledger.ReduceInfamyInLand(K, Bell, 10.f, R), 0.f, DAInfamyTests::Tolerance);
+	DAInfamyTests::ExpectTier(*this, TEXT("Down to Wanted"), Ledger.GetTier(K, R), EDAInfamyTier::Wanted);
+	TestFalse(TEXT("Gates open again"), Ledger.IsLockedOut(K, Crown, R));
+	TestTrue(TEXT("The bounty stays above the clear level"), Ledger.Board.FindSystemBounty(K) != nullptr);
+
+	// Decay shrinks every share in proportion.
+	Ledger.AdvanceTime(K, R.DecayDelaySeconds + 3600.f * 6.f, R, DAInfamyTests::NeutralSeason);
+	TestEqual(TEXT("Six hours of decay: 240 - 120"), Ledger.GetInfamy(K), 120.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("The land share follows"), Ledger.GetInfamyInLand(K, Crown), 120.f, DAInfamyTests::Tolerance);
+
+	TestEqual(TEXT("The crown clears the rest"), Ledger.ReduceInfamyInLand(K, Crown, 1000.f, R), 120.f, DAInfamyTests::Tolerance);
+	TestNull(TEXT("Paid in full: the bounty is withdrawn"), Ledger.Board.FindSystemBounty(K));
+	TestNull(TEXT("And the record forgotten"), Ledger.FindRecord(K));
+	TestEqual(TEXT("Bad amounts clear nothing"), Ledger.ReduceInfamyInLand(K, Crown, -5.f, R), 0.f, DAInfamyTests::Tolerance);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamySentenceTest, "DA.Gameplay.Infamy.Redemption.SentencesClearTheirOwnLandWhenServed", DAInfamyTests::TestFlags)
+bool FDAInfamySentenceTest::RunTest(const FString& Parameters)
+{
+	// Jail only, every crime at the plain rate: the sentence rules on their own. Prisons and crime kinds have their own
+	// tests (DA.Gameplay.Justice).
+	FDAInfamyRules R = DAInfamyTests::Rules();
+	R.Justice.bEnablePrison = false;
+	R.Justice.Crimes.Add(EDACrimeKind::Murder, FDACrimeKindRules(8, 40.f, 1.f));
+	const FName Crown(TEXT("Faction_EmberCrown"));
+	const FName Clans(TEXT("Faction_Wyrdkin"));
+
+	TestEqual(TEXT("Jail: 6 s a point"), FDAInfamyLedger::GetSentenceSeconds(R, EDASentenceKind::Jail, 100.f), 600.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Hindered: 30 s a point"), FDAInfamyLedger::GetSentenceSeconds(R, EDASentenceKind::Hindered, 100.f), 3000.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("Capped at four hours"), FDAInfamyLedger::GetSentenceSeconds(R, EDASentenceKind::Hindered, 1000.f), 14400.f, DAInfamyTests::Tolerance);
+	TestEqual(TEXT("No infamy, no time"), FDAInfamyLedger::GetSentenceSeconds(R, EDASentenceKind::Jail, 0.f), 0.f, DAInfamyTests::Tolerance);
+
+	const FDAPlayerKey K = DAInfamyTests::Key(TEXT("Outlaw"));
+	FDAInfamyLedger Ledger;
+	FDAKillReport InCrown = DAInfamyTests::Kill(K, DAInfamyTests::Key(TEXT("V0")), EDAZoneRiskTier::Partial, 20.f, 10.f);
+	InCrown.Law.Jurisdiction = Crown;
+	FDAKillReport InClans = DAInfamyTests::Kill(K, DAInfamyTests::Key(TEXT("V1")), EDAZoneRiskTier::Partial, 20.f, 10.f, 5.0);
+	InClans.Law.Jurisdiction = Clans;
+	Ledger.ResolveKill(InCrown, R, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+	Ledger.ResolveKill(InClans, R, DAInfamyTests::NeutralSeason, DAInfamyTests::NoAssociation);
+
+	float Seconds = 0.f;
+	TestTrue(TEXT("Nothing from Ashen Bell land to serve for"), Ledger.StartSentence(K, TEXT("Faction_GreyCloister"), EDASentenceKind::Jail, R, Seconds)
+		== EDARedemptionResult::NothingToSettle);
+	TestTrue(TEXT("Jail for the crown's 120"), Ledger.StartSentence(K, Crown, EDASentenceKind::Jail, R, Seconds) == EDARedemptionResult::Success);
+	TestEqual(TEXT("720 seconds"), Seconds, 720.f, DAInfamyTests::Tolerance);
+	TestTrue(TEXT("One sentence at a time"), Ledger.StartSentence(K, Clans, EDASentenceKind::Hindered, R, Seconds) == EDARedemptionResult::AlreadySentenced);
+
+	bool bEnded = false;
+	TestEqual(TEXT("Time out of town doesn't count"), Ledger.ServeSentence(K, 10000.f, false, R, &bEnded), 0.f, DAInfamyTests::Tolerance);
+	TestFalse(TEXT("Still serving"), bEnded);
+	TestEqual(TEXT("Half served in town"), Ledger.ServeSentence(K, 360.f, true, R, &bEnded), 0.f, DAInfamyTests::Tolerance);
+	const FDASentence* Running = Ledger.FindSentence(K);
+	TestTrue(TEXT("360 seconds left"), Running && FMath::IsNearlyEqual(Running->SecondsLeft, 360.f, 0.01f));
+	TestEqual(TEXT("Served: the crown's share is cleared"), Ledger.ServeSentence(K, 400.f, true, R, &bEnded), 120.f, DAInfamyTests::Tolerance);
+	TestTrue(TEXT("It ended"), bEnded && Ledger.FindSentence(K) == nullptr);
+	TestEqual(TEXT("Barrow share still owed"), Ledger.GetInfamyInLand(K, Clans), 120.f, DAInfamyTests::Tolerance);
+
+	TestTrue(TEXT("Hindered for the clans' share"), Ledger.StartSentence(K, Clans, EDASentenceKind::Hindered, R, Seconds) == EDARedemptionResult::Success);
+	TestEqual(TEXT("Hindered counts anywhere"), Ledger.ServeSentence(K, Seconds, false, R, &bEnded), 120.f, DAInfamyTests::Tolerance);
+	TestNull(TEXT("All settled: forgotten"), Ledger.FindRecord(K));
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

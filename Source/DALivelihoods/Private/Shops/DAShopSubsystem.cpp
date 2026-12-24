@@ -17,7 +17,9 @@
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
+#include "Loop/DALoopEvents.h"
 #include "Market/DAMarketSubsystem.h"
+#include "Renown/DARenownSubsystem.h"
 #include "Shops/DAShopComponent.h"
 #include "Shops/DAShopLogic.h"
 #include "SimulationNpc/DASimulationNpc.h"
@@ -174,6 +176,12 @@ EDAShopResult UDAShopSubsystem::CheckCustomer(ADAPlayerState& Player, const FDAN
 	{
 		return EDAShopResult::Refused;
 	}
+	// What their people think of the customer, whether or not this one ever met them.
+	const UDARenownSubsystem* Renown = UDARenownSubsystem::Get(this);
+	if (Renown && Renown->IsRefusedTrade(&Player, Npc.FactionId))
+	{
+		return EDAShopResult::NotWelcome;
+	}
 	if (bNeedOpen && !FDAShopLogic::IsOpen(Archetype->Shop, WorldHour()))
 	{
 		return EDAShopResult::Closed;
@@ -207,6 +215,10 @@ EDAShopResult UDAShopSubsystem::BuildView(ADAPlayerState& Player, FDANpcId NpcId
 	OutView.bFriend = bFriend;
 	OutView.ShopCoins = Archetype->Shop.bBuysFromPlayers ? FDAShopLogic::SpendableCoins(*Archetype, *Npc) : 0;
 
+	if (const UDARenownSubsystem* Renown = UDARenownSubsystem::Get(this))
+	{
+		OutView.RenownPercent = Renown->GetShopPercent(&Player, Npc->FactionId);
+	}
 	const FDAHaggleDeal* Deal = FindDeal(Player, NpcId);
 	if (Deal && Deal->IsBargain())
 	{
@@ -217,7 +229,7 @@ EDAShopResult UDAShopSubsystem::BuildView(ADAPlayerState& Player, FDANpcId NpcId
 	const FName Region = Npc->HomeRegion;
 	FDAShopLogic::BuildEntries(*Archetype, *Npc, Bag ? &Bag->GetInventory() : nullptr, bFriend,
 		[this, Region](FName ItemId) { return MarketPrice(Region, ItemId); }, OutView.Entries,
-		Deal ? Deal->BuyPercent : 0, Deal ? Deal->SellPercent : 0);
+		BuyPercent(Player, *Npc), SellPercent(Player, *Npc));
 
 	if (const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this))
 	{
@@ -238,6 +250,11 @@ EDAShopResult UDAShopSubsystem::BuildView(ADAPlayerState& Player, FDANpcId NpcId
 			Entry.SellPrice = 0;
 			Entry.Wanted = 0;
 			Entry.BuyPrice = 0;
+			Entry.CopiesForSale.Reset();
+			for (FDAShopCopy& Copy : Entry.PlayerCopies)
+			{
+				Copy.Price = 0;
+			}
 		}
 		OutView.ShopCoins = 0;
 	}
@@ -248,6 +265,20 @@ const FDAHaggleDeal* UDAShopSubsystem::FindDeal(const ADAPlayerState& Player, FD
 {
 	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
 	return Sim ? HaggleBook.Find(Sim->GetPlayerPerson(&Player), Npc, GetWorld()->GetTimeSeconds()) : nullptr;
+}
+
+int32 UDAShopSubsystem::BuyPercent(const ADAPlayerState& Player, const FDANpcRecord& Npc) const
+{
+	const FDAHaggleDeal* Deal = FindDeal(Player, Npc.Id);
+	const UDARenownSubsystem* Renown = UDARenownSubsystem::Get(this);
+	return FMath::Clamp((Deal ? Deal->BuyPercent : 0) + (Renown ? Renown->GetShopPercent(&Player, Npc.FactionId) : 0), -100, 100);
+}
+
+int32 UDAShopSubsystem::SellPercent(const ADAPlayerState& Player, const FDANpcRecord& Npc) const
+{
+	const FDAHaggleDeal* Deal = FindDeal(Player, Npc.Id);
+	const UDARenownSubsystem* Renown = UDARenownSubsystem::Get(this);
+	return FMath::Clamp((Deal ? Deal->SellPercent : 0) + (Renown ? Renown->GetShopPercent(&Player, Npc.FactionId) : 0), -100, 100);
 }
 
 EDAShopResult UDAShopSubsystem::Haggle(ADAPlayerState& Player, FDANpcId NpcId)
@@ -301,7 +332,7 @@ void UDAShopSubsystem::SendFreshView(ADAPlayerState& Player, FDANpcId Npc) const
 	}
 }
 
-EDAShopResult UDAShopSubsystem::Buy(ADAPlayerState& Player, FDANpcId NpcId, FName ItemId, int32 Count, int64 MaxTotal, int64& OutTotal)
+EDAShopResult UDAShopSubsystem::Buy(ADAPlayerState& Player, FDANpcId NpcId, FName ItemId, int32 Count, int64 MaxTotal, const FGuid& Copy, int64& OutTotal)
 {
 	OutTotal = 0;
 	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
@@ -329,13 +360,12 @@ EDAShopResult UDAShopSubsystem::Buy(ADAPlayerState& Player, FDANpcId NpcId, FNam
 	const int64 Ref = Good ? FDAShopLogic::ReferencePrice(*Good, MarketPrice(Npc->HomeRegion, ItemId)) : 0;
 
 	// Run the deal on copies, then commit: wallet, then bag (undoing the wallet if the bag refuses), then the NPC.
-	const FDAHaggleDeal* Deal = FindDeal(Player, NpcId);
 	FDANpcRecord NpcCopy = *Npc;
 	FDAInventory BagCopy = Bag->GetInventory();
 	int64 Coins = Wallet->GetCoins();
 	int64 Total = 0;
 	const EDAShopResult Result = FDAShopLogic::PlayerBuys(*Catalog, *Archetype, NpcCopy, BagCopy, Coins, ItemId, Count, Ref, bFriend, MaxTotal, Total,
-		Deal ? Deal->BuyPercent : 0);
+		BuyPercent(Player, *Npc), Copy);
 	if (Result != EDAShopResult::Ok)
 	{
 		return Result;
@@ -360,7 +390,7 @@ EDAShopResult UDAShopSubsystem::Buy(ADAPlayerState& Player, FDANpcId NpcId, FNam
 	return EDAShopResult::Ok;
 }
 
-EDAShopResult UDAShopSubsystem::Sell(ADAPlayerState& Player, FDANpcId NpcId, FName ItemId, int32 Count, int64 MinTotal, int64& OutTotal)
+EDAShopResult UDAShopSubsystem::Sell(ADAPlayerState& Player, FDANpcId NpcId, FName ItemId, int32 Count, int64 MinTotal, const FGuid& Copy, int64& OutTotal)
 {
 	OutTotal = 0;
 	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
@@ -387,13 +417,12 @@ EDAShopResult UDAShopSubsystem::Sell(ADAPlayerState& Player, FDANpcId NpcId, FNa
 	const FDANpcTradeGood* Good = FDAShopLogic::FindGood(*Archetype, ItemId);
 	const int64 Ref = Good ? FDAShopLogic::ReferencePrice(*Good, MarketPrice(Npc->HomeRegion, ItemId)) : 0;
 
-	const FDAHaggleDeal* Deal = FindDeal(Player, NpcId);
 	FDANpcRecord NpcCopy = *Npc;
 	FDAInventory BagCopy = Bag->GetInventory();
 	int64 Coins = Wallet->GetCoins();
 	int64 Total = 0;
 	const EDAShopResult Result = FDAShopLogic::PlayerSells(*Catalog, *Archetype, NpcCopy, BagCopy, Coins, Wallet->GetPurse().GetRoom(),
-		ItemId, Count, Ref, MinTotal, Total, Deal ? Deal->SellPercent : 0);
+		ItemId, Count, Ref, MinTotal, Total, SellPercent(Player, *Npc), Copy);
 	if (Result != EDAShopResult::Ok)
 	{
 		return Result;
@@ -417,6 +446,7 @@ EDAShopResult UDAShopSubsystem::Sell(ADAPlayerState& Player, FDANpcId NpcId, FNa
 	Ledger.UnitsBoughtFromPlayers += Count;
 	++Ledger.Trades;
 	UE_LOG(LogDALivelihoods, Verbose, TEXT("Shop: %s sold %d %s to NPC %lld for %lld"), *GetNameSafe(&Player), Count, *ItemId.ToString(), NpcId.Value, Total);
+	FDALoopServerEvents::OnPlayerSold().Broadcast(Player);
 	return EDAShopResult::Ok;
 }
 

@@ -8,7 +8,7 @@ class UDAEnemyDefinition;
 
 /**
  * The enemies drawn from the world pack (Docs/Lore): Rootrot-touched beasts and roots, an outlaw and a deserter for each
- * of the ten powers, and four bosses. Private to the module; DAEnemyPresets exposes them with the starter set.
+ * of the ten powers, the dead of the barrows, and five bosses. Private to the module; DAEnemyPresets exposes them with the starter set.
  */
 namespace DAEnemyLorePresets
 {

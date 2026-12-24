@@ -25,6 +25,7 @@ namespace DASkillPresets
 	inline const TCHAR* const WeaponPrefix = TEXT("Weapon");
 	inline const TCHAR* const GatherPrefix = TEXT("Gather");
 	inline const TCHAR* const RecipePrefix = TEXT("Recipe");
+	inline const TCHAR* const RepairPrefix = TEXT("Repair");
 	inline const TCHAR* const MovementPrefix = TEXT("Movement");
 	inline const TCHAR* const CheckPrefix = TEXT("Check");
 }

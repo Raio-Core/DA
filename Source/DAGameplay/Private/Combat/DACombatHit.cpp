@@ -2,18 +2,23 @@
 
 #include "Combat/DACombatHit.h"
 #include "AbilitySystemComponent.h"
+#include "Combat/DACombatFeedback.h"
+#include "Combat/DACombatCues.h"
+#include "Combat/DACombatRecorderSubsystem.h"
 #include "Combat/DACombatTuning.h"
 #include "DAAbilitySystemComponent.h"
 #include "DAAttributeSet.h"
+#include "DAGameplayEffectContext.h"
 #include "DAGameplayTags.h"
 #include "Effects/DAGameplayEffects.h"
 #include "GameFramework/Actor.h"
+#include "Items/DAEquipmentComponent.h"
 #include "Parties/DAPartySubsystem.h"
 #include "Season/DASeasonSubsystem.h"
 #include "Skills/DASkillComponent.h"
 #include "Skills/DASkillSubsystem.h"
 
-EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FDACombatHit& Hit)
+EDACombatHitOutcome FDACombatHits::Resolve(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FDACombatHit& Hit, FDealt& OutDealt)
 {
 	AActor* Target = TargetASC.GetAvatarActor();
 	if (!TargetASC.IsOwnerActorAuthoritative() || !Target
@@ -38,6 +43,8 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 		return EDACombatHitOutcome::Avoided;
 	}
 
+	// TODO(AntiCheat): UDAAntiCheatSubsystem::ValidateHit when the attacker is a player, before anything is spent or
+	// broken. FDACombatHit needs the weapon first. A Reject returns NoTarget.
 	const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(Hit.Tuning);
 	if (bDowned)
 	{
@@ -47,6 +54,8 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 		{
 			return EDACombatHitOutcome::NoTarget;
 		}
+		// TODO(Permadeath): the one hit that kills outright; any other only downs a player. The ward is asked in
+		// ADACharacterBase::Die, which this leads to, because bleeding out and falls end there without passing through here.
 		Victim->OnExecuted.Broadcast(Attacker);
 		return EDACombatHitOutcome::Executed;
 	}
@@ -58,17 +67,31 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 	UDAAbilitySystemComponent* Defender = Cast<UDAAbilitySystemComponent>(&TargetASC);
 	const bool bRiposte = Hit.bMelee && Defender && Defender->IsOpenToRiposte(Attacker, Tuning.bRiposteOnlyByParrier);
 
+	const bool bBlocking = bGuardFacesHit && TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_Blocking);
+	const AActor* TargetOwner = TargetASC.GetOwnerActor(); // The player state for players: that is where gear lives.
+	UDAEquipmentComponent* Gear = bBlocking && TargetOwner ? TargetOwner->FindComponentByClass<UDAEquipmentComponent>() : nullptr;
+	const int32 ShieldSlot = Gear ? Gear->GetShieldSlot() : INDEX_NONE;
+	FDAShieldState Shield;
+	if (ShieldSlot != INDEX_NONE)
+	{
+		Shield.bCarried = true;
+		Shield.bIndestructible = Gear->GetSlotMaxDurability(ShieldSlot) <= 0;
+		Shield.Durability = Gear->GetSlotDurability(ShieldSlot);
+		Shield.WearFromHit = FDACombatRules::ComputeShieldWear(Hit.WeaponKind, Hit.bHeavy, Tuning);
+	}
+
 	const FDADefenseResolution Defense = FDACombatRules::ResolveDefense(
 		Hit.Damage,
 		/*bDefenderInvulnerable*/ false,
 		bGuardFacesHit && TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_Parrying),
-		bGuardFacesHit && TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_Blocking),
+		bBlocking,
 		Hit.bHeavy,
 		TargetAttributes ? TargetAttributes->GetPosture() : 0.f,
 		TargetAttributes ? TargetAttributes->GetStamina() : 0.f,
 		Tuning,
 		TargetASC.HasMatchingGameplayTag(DAGameplayTags::State_PostureBroken),
-		bRiposte);
+		bRiposte,
+		Shield);
 
 	if (Defense.bParried)
 	{
@@ -85,6 +108,10 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 		return EDACombatHitOutcome::Parried;
 	}
 
+	if (Gear && Defense.ShieldWear > 0)
+	{
+		Gear->ApplySlotWear(ShieldSlot, Defense.ShieldWear);
+	}
 	if (Defender)
 	{
 		if (bRiposte && !Defense.bBlocked && Tuning.bRiposteEndsOnHit)
@@ -97,12 +124,15 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 		}
 		if (Defense.bPostureBroken)
 		{
-			// A guard also breaks when stamina runs out, with posture to spare: take whatever is left.
 			Defender->ServerBreakPosture(Attacker);
 		}
 		else if (Defense.DefenderPostureDamage > 0.f)
 		{
 			Defender->ServerDamagePosture(Defense.DefenderPostureDamage, Attacker);
+		}
+		if (Defense.bGuardBroken)
+		{
+			Defender->ServerBreakGuard(Tuning);
 		}
 	}
 
@@ -121,20 +151,42 @@ EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceAS
 		if (Hit.DamageType.IsSet())
 		{
 			Spec.Data->AddDynamicAssetTag(FDAWeaponRules::DamageTypeTag(Hit.DamageType.GetValue()));
+			if (Hit.MinorDamageShare > 0.f)
+			{
+				// The primary type is a tag; the minor type travels as a magnitude under its tag, which is its share.
+				Spec.Data->SetSetByCallerMagnitude(FDAWeaponRules::DamageTypeTag(Hit.MinorDamageType), Hit.MinorDamageShare);
+			}
 		}
+		// Listen for what gets through armour and the rest: health alone would hide shields and overkill.
+		const AActor* Victim = TargetASC.GetOwnerActor();
+		const FDelegateHandle Listener = UDAAttributeSet::OnAnyDamageTakenNative.AddLambda([Victim, &OutDealt](AActor* Hurt, AActor*, float Damage)
+		{
+			OutDealt.Damage += Hurt == Victim ? Damage : 0.f;
+		});
 		SourceASC.ApplyGameplayEffectSpecToTarget(*Spec.Data.Get(), &TargetASC);
+		UDAAttributeSet::OnAnyDamageTakenNative.Remove(Listener);
+		const FDAGameplayEffectContext* Result = FDAGameplayEffectContext::Get(Spec.Data->GetContext());
+		OutDealt.bCritical = Result && Result->IsCriticalHit();
+		OutDealt.CriticalMultiplier = Result ? Result->GetCriticalMultiplier() : 1.f;
+		OutDealt.Maths = Result ? Result->GetBreakdown() : FDADamageBreakdown();
+		OutDealt.Maths.Stance = Hit.Damage > 0.f ? Defense.FinalHealthDamage / Hit.Damage : 1.f;
 	}
 
 	if (Defense.bPostureBroken)
 	{
 		return EDACombatHitOutcome::PostureBroken;
 	}
+	if (Defense.bGuardBroken)
+	{
+		return EDACombatHitOutcome::GuardBroken;
+	}
 	return Defense.bBlocked ? EDACombatHitOutcome::Blocked : EDACombatHitOutcome::Hit;
 }
 
 bool FDACombatHits::Landed(EDACombatHitOutcome Outcome)
 {
-	return Outcome == EDACombatHitOutcome::Hit || Outcome == EDACombatHitOutcome::Blocked || Outcome == EDACombatHitOutcome::PostureBroken;
+	return Outcome == EDACombatHitOutcome::Hit || Outcome == EDACombatHitOutcome::Blocked
+		|| Outcome == EDACombatHitOutcome::GuardBroken || Outcome == EDACombatHitOutcome::PostureBroken;
 }
 
 void FDACombatHits::ServerTrainWeaponSkill(const AActor* Wielder, const AActor* Target, FName Activity)
@@ -149,4 +201,16 @@ void FDACombatHits::ServerTrainWeaponSkill(const AActor* Wielder, const AActor* 
 	const float Challenge = SkillServer ? SkillServer->GetTargetChallenge(Target) : -1.f;
 	const FName SourceKey(*FString::Printf(TEXT("Target_%u"), Target->GetUniqueID()));
 	Skills->ServerRecordUse(MakeArrayView(&Activity, 1), Challenge, 1.f, SourceKey);
+}
+
+EDACombatHitOutcome FDACombatHits::ServerApply(UAbilitySystemComponent& SourceASC, UAbilitySystemComponent& TargetASC, const FDACombatHit& Hit)
+{
+	FDealt Dealt;
+	const FDAFighterVitals Before = FDAFighterVitals::Read(TargetASC);
+	const EDACombatHitOutcome Outcome = Resolve(SourceASC, TargetASC, Hit, Dealt);
+	FDACombatFeedback::ServerSendHit(SourceASC, TargetASC, Hit, Outcome, Dealt.Damage, Dealt.bCritical, Dealt.CriticalMultiplier);
+	UDACombatCueComponent::ServerReportHit(TargetASC, Outcome, Hit);
+	Dealt.Maths.Base = Hit.Damage;
+	UDACombatRecorderSubsystem::ServerReportHit(SourceASC, TargetASC, Hit, Outcome, Before, Dealt.Damage, Dealt.bCritical, Dealt.Maths);
+	return Outcome;
 }

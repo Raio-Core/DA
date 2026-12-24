@@ -8,6 +8,7 @@
 #include "Items/DAInventoryComponent.h"
 #include "Merchant/DAShopperComponent.h"
 #include "Net/UnrealNetwork.h"
+#include "Persistence/DAPersistenceSubsystem.h"
 
 UDAGuideComponent::UDAGuideComponent()
 {
@@ -19,6 +20,8 @@ void UDAGuideComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME_CONDITION(UDAGuideComponent, Progress, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(UDAGuideComponent, Events, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(UDAGuideComponent, Unreachable, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(UDAGuideComponent, bGuiding, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(UDAGuideComponent, bHasPointer, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(UDAGuideComponent, Pointer, COND_OwnerOnly);
@@ -72,12 +75,46 @@ void UDAGuideComponent::HandleCraftFinished(FName RecipeId, EDAInventoryResult R
 	if (Result == EDAInventoryResult::Success)
 	{
 		ServerMarkDone(EDAGuideStep::Craft);
+		ServerNoteEvent(EDAGuideEvent::Crafted);
 	}
 }
 
-void UDAGuideComponent::ServerRestore(uint8 SavedProgress)
+void UDAGuideComponent::ServerRestore(uint8 SavedProgress, uint16 SavedEvents)
 {
 	Progress |= FDAGuideLogic::Sanitize(SavedProgress);
+	Events |= FDAGuideHints::Sanitize(SavedEvents);
+}
+
+void UDAGuideComponent::ServerNoteEvent(EDAGuideEvent Event)
+{
+	const UDAGuideSettings* Settings = GetDefault<UDAGuideSettings>();
+	const AActor* OwnerActor = GetOwner();
+	if (!Settings->bEnabled || !Settings->bEventHints || !OwnerActor || !OwnerActor->HasAuthority() || Event >= EDAGuideEvent::Count
+		|| FDAGuideHints::Has(Events, Event))
+	{
+		return;
+	}
+	// Before the save has loaded, the record is empty and everything would look like the first time. bGuiding comes a check
+	// later than the component, so the client has the component by the time it is called.
+	if (!bGuiding || !UDAPersistenceSubsystem::IsPlayerReadyToTrade(Cast<APlayerState>(OwnerActor)))
+	{
+		return;
+	}
+	Events |= FDAGuideHints::Bit(Event);
+	Client_EventHappened(Event);
+	UE_LOG(LogDALivelihoods, Verbose, TEXT("Guide: first %s for %s"), *UEnum::GetValueAsString(Event), *GetNameSafe(OwnerActor));
+}
+
+void UDAGuideComponent::Client_EventHappened_Implementation(EDAGuideEvent Event)
+{
+	NewEvents.Add(Event);
+}
+
+TArray<EDAGuideEvent> UDAGuideComponent::TakeNewEvents()
+{
+	TArray<EDAGuideEvent> Taken = MoveTemp(NewEvents);
+	NewEvents.Reset();
+	return Taken;
 }
 
 void UDAGuideComponent::ServerMarkDone(EDAGuideStep Step)

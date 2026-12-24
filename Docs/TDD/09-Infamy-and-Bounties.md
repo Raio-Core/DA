@@ -65,6 +65,60 @@ Default tuning (placeholders until playtests):
 With base 40, a 25% gap gives 40, a 100% gap gives 120 (3x). Infamy is capped at `MaxInfamy` (1000).
 Tiers: Wanted 100, Notorious 300, Infamous 600.
 
+## Law: witnesses and towns
+
+Outside towns, a kill that earned infamy counts only once word of it reaches the law. `FDAInfamyRules` holds every number
+below (category Law), and `bRequireWitnesses=False` turns the waiting off.
+
+- **Whose land.** `UDASettlementLawSubsystem` answers from the placed `ADASettlement` actors: inside a settlement's radius
+  is its town; within `JurisdictionRadiusCm` (2.5 km) the nearest settlement gives the region and faction; beyond that it
+  is no one's land.
+- **Who saw.** The NPC simulation records the kill as a fact NPCs nearby witness. When `BelieversToReport` (2) or more
+  of the region believe it, it counts at once. Fewer, and its infamy waits as an `FDAPendingCrime`. With no witness source
+  running, every kill counts as seen.
+- **Word gets out.** Each way gives a share of the held infamy: gossip reaching enough believers 100%, someone else
+  looting the remains 75% (`DiscoveryReportShare`), the victim or their party or guild reporting it in a town of that
+  region 50% (`VictimReportShare`, through `UDAInfamyComponent::RequestReportCrimes`). No screen calls that request yet.
+- **Cold trail.** After `UnreportedCrimeExpirySeconds` (2 hours) an unreported crime is dropped and never counts.
+- **Towns** always see. A kill there adds `TownFlatInfamyPerKill` (15) and is multiplied by 1.5, or by 2 on the
+  settlement's market day (`MarketDayInterval` and `MarketDayOffset` on `ADASettlement`). `OnTownCrimeNative` sets the
+  town's guards on the killer.
+- **Renown and amnesty** build on this: `OnCrimeCommittedNative` says a crime happened and whether it is known, and
+  `Pardon` forgives infamy for a paid fine. Player-funded bounties stay up. See [Renown](16-Renown.md).
+
+Self-defence, sieges and hunting outlaws still leave no crime, seen or not. Pending crimes are saved with the ledger.
+
+## Redemption: settling up with the local faction
+
+Besides waiting it out or being hunted, an outlaw can settle infamy in a town, the way that town's faction does it
+(`FactionRedemption` on `FDAInfamyRules`, category Redemption; factions not listed use `DefaultRedemption`, a fine):
+
+- **The Hearthcrown** (`Faction_EmberCrown`) fines: `FineCoinsPerInfamy` (2) coins a point, destroyed (a coin sink).
+- **The Barrow Clans** (`Faction_Wyrdkin`) take blood-price: `BloodPriceCoinsPerInfamy` (3) coins a point, split between
+  the outlaw's recent victims (kept owed to any the wallet bank can't pay now, and saved).
+- **The Order of the Ashen Bell** (`Faction_GreyCloister`) sets penance: `UDAInfamySubsystem::CreditPenanceLabour` clears
+  `PenanceInfamyPerUnit` (10) a unit while the player stands in one of its towns. Nothing calls it yet: hauling salt or
+  clearing Rootrot should, once those jobs exist.
+
+**Own land only.** Each record keeps how much of its infamy was earned in each faction's land (`InfamyByLand`, from the
+crime's jurisdiction; shares shrink in proportion with decay and claimed bounties). A faction settles only its own share:
+a Hearthcrown fine never clears crimes done in Barrow land. Infamy from no one's land (and from saves older than version 3)
+can be settled only on a server with no towns.
+
+**Sentences** instead of paying, in any town whose faction has a path: **jail** (`JailSecondsPerInfamy`, 6 s a point, so
+100 infamy is 10 minutes; counts only while inside a town of that land) or **hindered** (`HinderedSecondsPerInfamy`, 30 s a
+point, 50 minutes for 100; counts anywhere, with max stamina x`HinderedMaxStaminaScale` 0.75 and stamina recovery
+x`HinderedStaminaRegenScale` 0.5 through an infinite gameplay effect). Both cap at `MaxSentenceSeconds` (4 hours), count only
+online time, are saved (version 3), and when served clear the land's share as it stood at the start. One at a time.
+Serious crimes are served in **prison** instead of jail, and prisoners have things to do inside: see
+[Justice: Crimes, Jail and Prison](26-Justice-Jail-and-Prison.md).
+
+Clients ask through `UDAInfamyComponent::RequestRedemptionQuote` (path, coins to clear all, each sentence's length),
+`RequestSettleInfamy(MaxCoins)` and `RequestServeSentence(Kind)`; the server checks the town, the path, the land and the
+coins. Clearing withdraws the automatic bounty below the clear level, like decay; player-funded bounties stay up.
+`UDAInfamySubsystem::IsLockedOutOf` says when a lockout faction (the Hearthcrown) shuts its gates (Notorious or
+worse); no gate reads it yet. No screen calls the requests yet.
+
 ## Decay
 
 Infamy waits `DecayDelaySeconds` (30 min) after the last gain, then drops `DecayPerHour` (20). Only online
@@ -169,7 +223,7 @@ infamy subsystem with `UDAPersistenceSubsystem`. It goes into the same atomic wo
 players' wallets, so a coin that left a funder for the board is saved on exactly one side of that move.
 
 - **Saved:** every infamy record, the bounty board in board order, recent kills and claims (anti-abuse), owed
-  payments.
+  payments and, from version 2, pending crimes. Version 1 sections still load.
 - **Not saved:** live fights for self-defence. A restart disconnects everyone, so those fights are over.
 - **Times:** world time restarts at zero with every server start, so bounty times and history are saved relative
   to the moment of saving and rebased at load. A bounty with 2 days left still has 2 days left. One that was
@@ -218,7 +272,8 @@ and read at the moment of death, before anything drops.
 - **Gear score** (`FDAPowerRating::GearScore`) sums `EquippedEffectLevel` over the gear that grants stats, using the
   same rule as gear stats (Tether gear counts only while it stands in for an empty regular slot).
 - **Combat skill** (`CombatSkillFraction`, `SkillScore`): the best combat skill's progress (0 at level 1, 1 at its
-  top level) plus `SecondarySkillShare` (0.1) of each other combat skill's progress, capped at 1, then
+  mastery level) plus `SecondarySkillShare` (0.1) of each other combat skill's progress, capped at 1. Only the best
+  skill's own levels above mastery go past 1, in step with the damage they add and never reaching 1.2. Then
   `SkillPowerAtMax` (15) x fraction ^ `SkillCurveExponent` (0.5). Non-combat skills never count.
 
 Why: rated by gear alone, a veteran in cheap gear scored as weak and could prey on newcomers without the gap
@@ -250,6 +305,7 @@ veterans staying peers, zones and seasons, and self-defence.
 `DA.Gameplay.Infamy.Payouts.*` (`DABountyPayoutTests.cpp`) run the coin flow against an in-memory bank: escrow on
 post, insufficient funds changing nothing, claims paying the hunter, the minted reward and forfeit, refunds on
 expiry, refused payments kept owed and paid exactly once, and that coins are conserved throughout.
-`DA.Gameplay.Infamy.WalletBank.*` cover the wallet adapter. `DA.Gameplay.Persistence.Infamy.*`
+`DA.Gameplay.Infamy.WalletBank.*` cover the wallet adapter. `DA.Gameplay.Infamy.Law.*` cover towns, pending crimes, report
+shares, who may report and cold trails; `DA.Livelihoods.Settlements.Law.*` cover whose land a spot is and market days. `DA.Gameplay.Persistence.Infamy.*`
 (`DAInfamyPersistenceTests.cpp`) cover the save: round trip with times rebased, the same bytes for the same
 data, refusal of damaged or impossible data, and escrow surviving a restart and being refunded on time.

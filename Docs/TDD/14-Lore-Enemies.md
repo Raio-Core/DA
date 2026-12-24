@@ -13,6 +13,7 @@ Nothing here has been compiled in Unreal yet.
 | Outlaws | `Enemy_Outlaw_<Power>` (10) | `Bandits` | One per power, e.g. Hearthcrown Poacher, Ward Rolls-Thief. `OriginFaction` says which power. |
 | Deserters | `Enemy_Deserter_<Power>` (10) | `Bandits` | One per power, e.g. Ironhold Gate-Warden Deserter (plate, hammer). |
 | Bosses | `Boss_GraftKnot`, `Boss_SealEater`, `Boss_PyreWarden`, `Boss_HillReturned` | Rootrot or Bandits | Three phases each, five telegraphed attacks, one trophy that always drops. |
+| Barrow dead | `Enemy_Barrow_Warrior`, `Enemy_Barrow_Ghoul`, `Boss_BarrowWight` | `Undead` | Live in barrow dungeons (`16-Barrow-Dungeons.md`). No coin; bone, catalysts and the wight's crown. Unbuilt. |
 
 `<Power>` is the faction ID without `Faction_`: EmberCrown, Wyrdkin, GreyCloister, SteppeHosts, FreeCompanies,
 Netwardens, IronholdClans, Rootwise, LastWard, Wellkeepers. Display names follow `Docs/TDD/13-World-Content.md`.
@@ -133,6 +134,6 @@ Battle soldiers are skipped here; battles score them as before. The kill listene
 - Rumours do not read `OriginFaction` or `bRootrotTouched` yet, and quest dialogue does not mention the enemy's power.
 - No on-screen notice when standing changes.
 - Posture and heavy attacks: set after the combat hit path landed, in one table (`DAEnemyCombatWeight`). Bosses 300 (Warlord,
-  Seal-Eater), 320 (Pyre-Warden), 360 (Hills Gave Back), 450 (Knot); elites 150-220; everyone else keeps 100. Slams,
+  Seal-Eater), 320 (Pyre-Warden), 340 (Barrow-Wight), 360 (Hills Gave Back), 450 (Knot); elites 150-220; barrow warriors 130; everyone else keeps 100. Slams,
   charges, whirls and overheads are heavy, and every heavy attack telegraphs for 0.8s or more. Tuned on paper only.
 - Bosses are tuned on paper only; play them before trusting the numbers.

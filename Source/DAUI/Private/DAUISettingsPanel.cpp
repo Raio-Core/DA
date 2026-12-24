@@ -13,12 +13,15 @@
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
 #include "Components/WidgetSwitcher.h"
+#include "Combat/DACombatFeedbackSubsystem.h"
+#include "DAUIDeathReplayLogic.h"
 #include "DAUIMinimapSettings.h"
 #include "DAUISettings.h"
 #include "DAUISettingsLogic.h"
 #include "Dice/DADiceSubsystem.h"
 #include "DAUISubsystem.h"
 #include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/GameUserSettings.h"
 #include "GameFramework/PlayerController.h"
@@ -34,6 +37,31 @@ namespace
 		const ULocalPlayer* LocalPlayer = PC ? PC->GetLocalPlayer() : nullptr;
 		const UEnhancedInputLocalPlayerSubsystem* Input = LocalPlayer ? LocalPlayer->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
 		return Input ? Input->GetUserSettings() : nullptr;
+	}
+
+	FText UpscalerName(EDAUpscaler Upscaler)
+	{
+		switch (Upscaler)
+		{
+		case EDAUpscaler::Temporal: return LOCTEXT("UpscalerTemporal", "Temporal (fastest)");
+		case EDAUpscaler::FSR:      return LOCTEXT("UpscalerFsr", "AMD FSR");
+		default:                    return LOCTEXT("UpscalerTsr", "TSR (sharper)");
+		}
+	}
+
+	/** Picks the preset for this computer, applies it and saves. */
+	void ApplyDetectedPreset(UGameUserSettings& Settings)
+	{
+		const UDAGraphicsPresets& Presets = UDAGraphicsPresets::Get();
+		const int32 Picked = Presets.PickFor(FDAHardware::Read());
+		if (Picked != INDEX_NONE)
+		{
+			Presets.ChoicesOf(Picked).Apply(Settings);
+		}
+		Settings.ApplySettings(false);
+		UDAUIUserPrefs& Prefs = UDAUIUserPrefs::Get();
+		Prefs.bGraphicsDetected = true;
+		Prefs.SaveConfig();
 	}
 
 	FText OnOff(bool bOn)
@@ -82,6 +110,7 @@ void UDAUISettingsPanel::AddCyclerRow(UWidgetTree& Tree, UVerticalBox* Into, ERo
 
 UWidget* UDAUISettingsPanel::BuildLayout(UWidgetTree& Tree)
 {
+	static_assert(NumLevels == FDAGraphicsLevels::Num, "One row per quality level.");
 	ValueTexts.SetNum(RowCount);
 	UVerticalBox* Column = Tree.ConstructWidget<UVerticalBox>();
 
@@ -108,13 +137,15 @@ UWidget* UDAUISettingsPanel::BuildLayout(UWidgetTree& Tree)
 		UVerticalBox* Box = Tree.ConstructWidget<UVerticalBox>();
 		Scroll->AddChild(Box);
 		AddHeading(Tree, Box, LOCTEXT("Display", "Display"));
+		AddCyclerRow(Tree, Box, RowCard, LOCTEXT("Card", "Graphics card"));
 		AddCyclerRow(Tree, Box, RowWindowMode, LOCTEXT("WindowMode", "Window mode"));
 		AddCyclerRow(Tree, Box, RowResolution, LOCTEXT("Resolution", "Resolution"));
-		AddCyclerRow(Tree, Box, RowResScale, LOCTEXT("ResScale", "Render scale"));
 		AddCyclerRow(Tree, Box, RowVSync, LOCTEXT("VSync", "Vertical sync"));
 		AddCyclerRow(Tree, Box, RowFrameLimit, LOCTEXT("FrameLimit", "Frame limit"));
 		AddHeading(Tree, Box, LOCTEXT("Quality", "Quality"));
 		AddCyclerRow(Tree, Box, RowQuality, LOCTEXT("Overall", "Overall preset"));
+		AddCyclerRow(Tree, Box, RowUpscaler, LOCTEXT("Upscaler", "Upscaling"));
+		AddCyclerRow(Tree, Box, RowResScale, LOCTEXT("ResScale", "Render scale"));
 		AddCyclerRow(Tree, Box, RowViewDistance, LOCTEXT("ViewDistance", "View distance"));
 		AddCyclerRow(Tree, Box, RowShadows, LOCTEXT("Shadows", "Shadows"));
 		AddCyclerRow(Tree, Box, RowTextures, LOCTEXT("Textures", "Textures"));
@@ -161,10 +192,14 @@ UWidget* UDAUISettingsPanel::BuildLayout(UWidgetTree& Tree)
 		AddCyclerRow(Tree, Box, RowMinimap, LOCTEXT("Minimap", "Corner minimap"));
 		AddCyclerRow(Tree, Box, RowNameplates, LOCTEXT("Nameplates", "Names over people"));
 		AddCyclerRow(Tree, Box, RowGreetings, LOCTEXT("Greetings", "Greetings from passers-by"));
+		AddCyclerRow(Tree, Box, RowDamageNumbers, LOCTEXT("DamageNumbers", "Damage numbers"));
+		AddCyclerRow(Tree, Box, RowCameraShake, LOCTEXT("CameraShake", "Camera shake on hits"));
+		AddCyclerRow(Tree, Box, RowDeathReplay, LOCTEXT("DeathReplay", "Replay of your death"));
 		AddHeading(Tree, Box, LOCTEXT("Rules", "Rules"));
 		AddCyclerRow(Tree, Box, RowDice, LOCTEXT("Dice", "d20 rolls on checks"));
 		AddHeading(Tree, Box, LOCTEXT("Accessibility", "Accessibility"));
 		AddCyclerRow(Tree, Box, RowSubtitles, LOCTEXT("Subtitles", "Bark subtitles"));
+		AddCyclerRow(Tree, Box, RowFrost, LOCTEXT("Frost", "Frost on screen when cold"));
 		AddCyclerRow(Tree, Box, RowColorBlind, LOCTEXT("ColorBlind", "Zone & marker palette"));
 		AddCyclerRow(Tree, Box, RowTextScale, LOCTEXT("TextScale", "UI text size"));
 		Sections->AddChild(Scroll);
@@ -241,24 +276,16 @@ void UDAUISettingsPanel::ReadGraphics()
 	{
 		return;
 	}
-	Draft.Overall = Settings->GetOverallScalabilityLevel();
+	Draft.Choices = FDAGraphicsChoices::ReadCurrent(*Settings);
+	Draft.Preset = UDAGraphicsPresets::Get().Find(Draft.Choices);
+	Cards = UDAGraphicsSubsystem::ListCards();
+	const int32 CardIndex = UDAUIUserPrefs::Get().GraphicsCardIndex;
+	Draft.Card = CardIndex == INDEX_NONE ? INDEX_NONE
+		: Cards.IndexOfByPredicate([CardIndex](const FDAGraphicsCard& Card) { return Card.Index == CardIndex; });
 	Draft.WindowMode = Settings->GetFullscreenMode();
 	Draft.Resolution = Settings->GetScreenResolution();
-	float Normalized = 1.f, Current = 100.f, Min = 50.f, Max = 100.f;
-	Settings->GetResolutionScaleInformationEx(Normalized, Current, Min, Max);
-	Draft.ResolutionScale = Current;
 	Draft.bVSync = Settings->IsVSyncEnabled();
 	Draft.FrameLimit = Settings->GetFrameRateLimit();
-	Draft.Levels[0] = Settings->GetViewDistanceQuality();
-	Draft.Levels[1] = Settings->GetShadowQuality();
-	Draft.Levels[2] = Settings->GetTextureQuality();
-	Draft.Levels[3] = Settings->GetVisualEffectQuality();
-	Draft.Levels[4] = Settings->GetAntiAliasingQuality();
-	Draft.Levels[5] = Settings->GetPostProcessingQuality();
-	Draft.Levels[6] = Settings->GetFoliageQuality();
-	Draft.Levels[7] = Settings->GetShadingQuality();
-	Draft.Levels[8] = Settings->GetGlobalIlluminationQuality();
-	Draft.Levels[9] = Settings->GetReflectionQuality();
 
 	Resolutions.Reset();
 	UKismetSystemLibrary::GetSupportedFullscreenResolutions(Resolutions);
@@ -275,10 +302,16 @@ FText UDAUISettingsPanel::ValueFor(ERow Row) const
 	const UDAUIUserPrefs& Prefs = UDAUIUserPrefs::Get();
 	switch (Row)
 	{
-	case RowQuality:     return DAUISettingsLogic::QualityName(Draft.Overall);
+	case RowQuality:
+	{
+		const TArray<FDAGraphicsPreset>& Presets = UDAGraphicsPresets::Get().Presets;
+		return Presets.IsValidIndex(Draft.Preset) ? Presets[Draft.Preset].DisplayName : DAUISettingsLogic::QualityName(INDEX_NONE);
+	}
+	case RowCard:        return Cards.IsValidIndex(Draft.Card) ? FText::FromString(Cards[Draft.Card].Name) : LOCTEXT("CardAuto", "Automatic");
+	case RowUpscaler:    return UpscalerName(Draft.Choices.Upscaler);
 	case RowWindowMode:  return DAUISettingsLogic::WindowModeName(Draft.WindowMode);
 	case RowResolution:  return DAUISettingsLogic::ResolutionName(Draft.Resolution);
-	case RowResScale:    return FText::Format(LOCTEXT("Scale", "{0}%"), FText::AsNumber(FMath::RoundToInt(Draft.ResolutionScale)));
+	case RowResScale:    return FText::Format(LOCTEXT("Scale", "{0}%"), FText::AsNumber(FMath::RoundToInt(Draft.Choices.ScreenPercentage)));
 	case RowVSync:       return OnOff(Draft.bVSync);
 	case RowFrameLimit:  return DAUISettingsLogic::FrameLimitName(Draft.FrameLimit);
 	case RowMaster:      return DAUISettingsLogic::Percent(Prefs.MasterVolume);
@@ -288,9 +321,13 @@ FText UDAUISettingsPanel::ValueFor(ERow Row) const
 	case RowVoice:       return DAUISettingsLogic::Percent(Prefs.VoiceVolume);
 	case RowTracker:     return OnOff(Prefs.bShowQuestTracker);
 	case RowGuide:       return OnOff(Prefs.bShowGuide);
+	case RowFrost:       return OnOff(Prefs.bShowWeatherFrost);
 	case RowNameplates:  return OnOff(GetDefault<UDAUISettings>()->bShowNpcNameplates);
 	case RowGreetings:   return OnOff(GetDefault<UDAUISettings>()->bShowNpcGreetings);
 	case RowMinimap:     return OnOff(GetDefault<UDAUIMinimapSettings>()->bEnabled);
+	case RowDamageNumbers: return OnOff(Prefs.bShowDamageNumbers);
+	case RowCameraShake: return OnOff(Prefs.bCameraShake);
+	case RowDeathReplay: return DAUIDeathReplayLogic::ChoiceName(Prefs.DeathReplay);
 	case RowDice:
 	{
 		const UDADiceSubsystem* Dice = UDADiceSubsystem::Get(this);
@@ -313,7 +350,7 @@ FText UDAUISettingsPanel::ValueFor(ERow Row) const
 	default:
 		if (Row >= FirstLevelRow && Row < FirstLevelRow + NumLevels)
 		{
-			return DAUISettingsLogic::QualityName(Draft.Levels[Row - FirstLevelRow]);
+			return DAUISettingsLogic::QualityName(Draft.Choices.Levels[Row - FirstLevelRow]);
 		}
 		return FText::GetEmpty();
 	}
@@ -342,13 +379,27 @@ void UDAUISettingsPanel::StepRow(ERow Row, int32 Step)
 	{
 	case RowQuality:
 	{
-		const int32 Current = Draft.Overall < 0 ? 2 : Draft.Overall;
-		Draft.Overall = DAUISettingsLogic::Step(Current, Step, DAUISettingsLogic::NumQualityLevels);
-		for (int32& Level : Draft.Levels)
+		const UDAGraphicsPresets& Presets = UDAGraphicsPresets::Get();
+		if (!Presets.Presets.IsEmpty())
 		{
-			Level = Draft.Overall;
+			// From Custom, start in the middle.
+			const int32 Current = Draft.Preset == INDEX_NONE ? Presets.Presets.Num() / 2 : Draft.Preset;
+			Draft.Preset = DAUISettingsLogic::Step(Current, Step, Presets.Presets.Num());
+			Draft.Choices = Presets.ChoicesOf(Draft.Preset);
+			bGraphicsDirty = true;
 		}
+		break;
+	}
+	case RowCard:
+		// Entry 0 is Automatic.
+		Draft.Card = DAUISettingsLogic::Cycle(Draft.Card + 1, Step, Cards.Num() + 1) - 1;
 		bGraphicsDirty = true;
+		break;
+	case RowUpscaler:
+	{
+		const int32 Count = UDAGraphicsPresets::Get().IsUpscalerAvailable(EDAUpscaler::FSR) ? 3 : 2;
+		Draft.Choices.Upscaler = static_cast<EDAUpscaler>(DAUISettingsLogic::Cycle(static_cast<int32>(Draft.Choices.Upscaler), Step, Count));
+		ChoicesChanged();
 		break;
 	}
 	case RowWindowMode:
@@ -368,8 +419,8 @@ void UDAUISettingsPanel::StepRow(ERow Row, int32 Step)
 		}
 		break;
 	case RowResScale:
-		Draft.ResolutionScale = DAUISettingsLogic::StepResolutionScale(Draft.ResolutionScale, Step);
-		bGraphicsDirty = true;
+		Draft.Choices.ScreenPercentage = DAUISettingsLogic::StepResolutionScale(Draft.Choices.ScreenPercentage, Step);
+		ChoicesChanged();
 		break;
 	case RowVSync:
 		Draft.bVSync = !Draft.bVSync;
@@ -377,9 +428,12 @@ void UDAUISettingsPanel::StepRow(ERow Row, int32 Step)
 		break;
 	case RowFrameLimit:
 	{
-		const TArray<float>& Limits = DAUISettingsLogic::FrameLimits();
-		Draft.FrameLimit = Limits[DAUISettingsLogic::Step(DAUISettingsLogic::FrameLimitIndex(Draft.FrameLimit), Step, Limits.Num())];
-		bGraphicsDirty = true;
+		const TArray<float>& Limits = UDAGraphicsPresets::Get().FrameLimits;
+		if (!Limits.IsEmpty())
+		{
+			Draft.FrameLimit = Limits[DAUISettingsLogic::Step(DAUISettingsLogic::FrameLimitIndex(Limits, Draft.FrameLimit), Step, Limits.Num())];
+			bGraphicsDirty = true;
+		}
 		break;
 	}
 	case RowMaster:  Prefs.MasterVolume = DAUISettingsLogic::StepVolume(Prefs.MasterVolume, Step); bAudio = true; break;
@@ -393,6 +447,10 @@ void UDAUISettingsPanel::StepRow(ERow Row, int32 Step)
 		break;
 	case RowGuide:
 		Prefs.bShowGuide = !Prefs.bShowGuide;
+		Prefs.SaveConfig();
+		break;
+	case RowFrost:
+		Prefs.bShowWeatherFrost = !Prefs.bShowWeatherFrost;
 		Prefs.SaveConfig();
 		break;
 	case RowNameplates:
@@ -416,6 +474,23 @@ void UDAUISettingsPanel::StepRow(ERow Row, int32 Step)
 		Settings->SaveConfig();
 		break;
 	}
+	case RowDamageNumbers:
+		Prefs.bShowDamageNumbers = !Prefs.bShowDamageNumbers;
+		Prefs.SaveConfig();
+		break;
+	case RowCameraShake:
+		Prefs.bCameraShake = !Prefs.bCameraShake;
+		Prefs.SaveConfig();
+		if (UDACombatFeedbackSubsystem* Feedback = GetWorld() ? GetWorld()->GetSubsystem<UDACombatFeedbackSubsystem>() : nullptr)
+		{
+			Feedback->SetPlayerShakeScale(Prefs.bCameraShake ? 1.f : 0.f);
+		}
+		break;
+	case RowDeathReplay:
+		Prefs.DeathReplay = static_cast<EDADeathReplayChoice>(DAUISettingsLogic::Cycle(
+			static_cast<int32>(Prefs.DeathReplay), Step, static_cast<int32>(EDADeathReplayChoice::Count)));
+		Prefs.SaveConfig();
+		break;
 	case RowDice:
 		if (UDADiceSubsystem* Dice = UDADiceSubsystem::Get(this))
 		{
@@ -453,19 +528,9 @@ void UDAUISettingsPanel::StepRow(ERow Row, int32 Step)
 	default:
 		if (Row >= FirstLevelRow && Row < FirstLevelRow + NumLevels)
 		{
-			int32& Level = Draft.Levels[Row - FirstLevelRow];
+			int32& Level = Draft.Choices.Levels[Row - FirstLevelRow];
 			Level = DAUISettingsLogic::Step(Level, Step, DAUISettingsLogic::NumQualityLevels);
-			// The preset only names a level when every setting agrees with it.
-			Draft.Overall = Draft.Levels[0];
-			for (const int32 Each : Draft.Levels)
-			{
-				if (Each != Draft.Overall)
-				{
-					Draft.Overall = -1;
-					break;
-				}
-			}
-			bGraphicsDirty = true;
+			ChoicesChanged();
 		}
 		break;
 	}
@@ -474,6 +539,12 @@ void UDAUISettingsPanel::StepRow(ERow Row, int32 Step)
 		SaveAudio();
 	}
 	RefreshValues();
+}
+
+void UDAUISettingsPanel::ChoicesChanged()
+{
+	Draft.Preset = UDAGraphicsPresets::Get().Find(Draft.Choices);
+	bGraphicsDirty = true;
 }
 
 void UDAUISettingsPanel::SaveAudio()
@@ -489,29 +560,23 @@ void UDAUISettingsPanel::HandleApply()
 	{
 		return;
 	}
-	if (Draft.Overall >= 0)
-	{
-		Settings->SetOverallScalabilityLevel(Draft.Overall);
-	}
-	Settings->SetViewDistanceQuality(Draft.Levels[0]);
-	Settings->SetShadowQuality(Draft.Levels[1]);
-	Settings->SetTextureQuality(Draft.Levels[2]);
-	Settings->SetVisualEffectQuality(Draft.Levels[3]);
-	Settings->SetAntiAliasingQuality(Draft.Levels[4]);
-	Settings->SetPostProcessingQuality(Draft.Levels[5]);
-	Settings->SetFoliageQuality(Draft.Levels[6]);
-	Settings->SetShadingQuality(Draft.Levels[7]);
-	Settings->SetGlobalIlluminationQuality(Draft.Levels[8]);
-	Settings->SetReflectionQuality(Draft.Levels[9]);
+	Draft.Choices.Apply(*Settings);
 	Settings->SetFullscreenMode(Draft.WindowMode);
 	Settings->SetScreenResolution(Draft.Resolution);
-	Settings->SetResolutionScaleValueEx(Draft.ResolutionScale);
 	Settings->SetVSyncEnabled(Draft.bVSync);
 	Settings->SetFrameRateLimit(Draft.FrameLimit);
 	Settings->ApplySettings(false); // also saves GameUserSettings.ini
+
+	UDAUIUserPrefs& Prefs = UDAUIUserPrefs::Get();
+	const FDAGraphicsCard Card = Cards.IsValidIndex(Draft.Card) ? Cards[Draft.Card] : FDAGraphicsCard();
+	const bool bNewCard = Card.Index != Prefs.GraphicsCardIndex && UDAGraphicsSubsystem::ChooseCard(Card);
+	Prefs.bGraphicsDetected = true;
+	Prefs.SaveConfig();
 	ReadGraphics();
 	RefreshValues();
-	DAUIBuild::SetFeedback(FeedbackText, LOCTEXT("Applied", "Graphics settings applied and saved."), true);
+	DAUIBuild::SetFeedback(FeedbackText, bNewCard
+		? LOCTEXT("AppliedCard", "Graphics settings applied and saved. Restart the game to change the graphics card.")
+		: LOCTEXT("Applied", "Graphics settings applied and saved."), true);
 }
 
 void UDAUISettingsPanel::HandleDefaults()
@@ -522,7 +587,8 @@ void UDAUISettingsPanel::HandleDefaults()
 		if (UGameUserSettings* Settings = UGameUserSettings::GetGameUserSettings())
 		{
 			Settings->SetToDefaults();
-			Settings->ApplySettings(false);
+			UDAGraphicsSubsystem::ChooseCard(FDAGraphicsCard());
+			ApplyDetectedPreset(*Settings);
 			ReadGraphics();
 			DAUIBuild::SetFeedback(FeedbackText, LOCTEXT("GraphicsReset", "Graphics set back to the defaults."), true);
 		}
@@ -559,8 +625,7 @@ void UDAUISettingsPanel::HandleAutoDetect()
 	{
 		return;
 	}
-	Settings->RunHardwareBenchmark();
-	Settings->ApplyHardwareBenchmarkResults();
+	ApplyDetectedPreset(*Settings);
 	ReadGraphics();
 	RefreshValues();
 	DAUIBuild::SetFeedback(FeedbackText, LOCTEXT("Detected", "Picked settings for this computer and applied them."), true);

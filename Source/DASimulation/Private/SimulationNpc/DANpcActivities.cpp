@@ -24,9 +24,13 @@ namespace DANpcActivitiesPrivate
 	bool ParseErrand(const FString& Text, EDANpcBodyErrand& Out)
 	{
 		if (Text.IsEmpty() || Text.Equals(TEXT("Work"), ESearchCase::IgnoreCase)) { Out = EDANpcBodyErrand::Work; return true; }
+		if (Text.Equals(TEXT("Gather"), ESearchCase::IgnoreCase)) { Out = EDANpcBodyErrand::Gather; return true; }
 		if (Text.Equals(TEXT("Market"), ESearchCase::IgnoreCase)) { Out = EDANpcBodyErrand::Market; return true; }
 		if (Text.Equals(TEXT("Home"), ESearchCase::IgnoreCase)) { Out = EDANpcBodyErrand::Home; return true; }
 		if (Text.Equals(TEXT("Wander"), ESearchCase::IgnoreCase)) { Out = EDANpcBodyErrand::Wander; return true; }
+		if (Text.Equals(TEXT("Tavern"), ESearchCase::IgnoreCase)) { Out = EDANpcBodyErrand::Tavern; return true; }
+		if (Text.Equals(TEXT("Pray"), ESearchCase::IgnoreCase)) { Out = EDANpcBodyErrand::Pray; return true; }
+		if (Text.Equals(TEXT("Festival"), ESearchCase::IgnoreCase)) { Out = EDANpcBodyErrand::Festival; return true; }
 		return false;
 	}
 }
@@ -46,7 +50,7 @@ bool FDANpcActivities::ParseJson(const FString& Json, TArray<FDANpcActivity>& Ou
 		FDANpcActivity Activity;
 		if (!ParseErrand(In.Errand, Activity.Errand))
 		{
-			OutError = FString::Printf(TEXT("Activity for \"%s\" has Errand \"%s\"; use Work, Market, Home or Wander."), *In.Role, *In.Errand);
+OutError = FString::Printf(TEXT("Activity for \"%s\" has Errand \"%s\"; use Work, Gather, Market, Home, Wander, Tavern, Pray or Festival."), *In.Role, *In.Errand);
 			Out.Reset();
 			return false;
 		}

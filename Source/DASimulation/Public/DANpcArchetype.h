@@ -293,6 +293,13 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Identity")
 	FText RoleTitle;
 
+	/**
+	 * How closely NPCs of this kind watch the people around them, -1 (dreamy field hand) to 1 (soldier on watch).
+	 * Pickpockets face it, and a watchful bystander makes every lift nearby harder.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Identity", meta = (ClampMin = "-1.0", ClampMax = "1.0"))
+	float Vigilance = 0.f;
+
 	// ---- Needs ----
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Needs")
@@ -334,6 +341,14 @@ public:
 	TArray<FPrimaryAssetId> WorkRecipes;
 
 	/**
+	 * Skips a work recipe while the NPC holds this many of each of its outputs unsold, so a smith with a rack of
+	 * pickaxes nobody has bought forges no more and keeps its purse instead of spending it all on ore. Selling some (to a
+	 * player at the shop, or a field hand whose tool wore out) starts the work again. 0 = no limit.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Work", meta = (ClampMin = "0", UIMin = "0"))
+	int32 StopWorkAtHeld = 0;
+
+	/**
 	 * Multiplies a recipe's CraftSeconds. 1 = the NPC crafts at a player's real-time pace
 	 * (the simulation converts the time into sim seconds with its time ratio).
 	 */
@@ -358,6 +373,13 @@ public:
 	/** Length of one stretch of shift work before the NPC looks again at its needs and recipes (eats, rests, crafts). */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Work", meta = (EditCondition = "bWorksShifts", ClampMin = "0.1", UIMax = "8.0", Units = "Hours"))
 	float ShiftBlockSimHours = 2.f;
+
+	/**
+	 * A routine from Project Settings > DarkAge NPCs for every NPC of this kind. None = the preset for their faction and
+	 * trade. While a routine is followed, the shift hours above are hours on its sun-hour grid.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "NPC|Routine")
+	FName RoutineId;
 
 	/** True if a world-clock hour (0..24) falls in this archetype's shift. */
 	bool IsShiftHour(float Hour) const;

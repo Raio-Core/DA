@@ -108,7 +108,7 @@ jobs:
         if: matrix.target == 'DAEditor'
         shell: pwsh
         run: |
-          & "$env:UE_ROOT\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$env:GITHUB_WORKSPACE\DA.uproject" `
+          & "$env:UE_ROOT\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "$env:GITHUB_WORKSPACE\DA.uproject" /Engine/Maps/Entry `
             -ExecCmds="Automation RunTests DA.;Quit" -unattended -nopause -nosplash -NullRHI -nosound -stdout `
             -TestExit="Automation Test Queue Empty"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

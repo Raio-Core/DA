@@ -4,6 +4,7 @@
 #include "DANpcPersistence.h"
 #include "DANpcArchetype.h"
 #include "DANpcNaming.h"
+#include "DANpcRoutine.h"
 #include "DASimulation.h"
 #include "UObject/Class.h"
 #include "Items/DARecipeDefinition.h"
@@ -123,11 +124,41 @@ void FDANpcSimulation::Step(const FDANpcSimContext& Context, double StepSimSecon
 	{
 		return;
 	}
-
-	SimTimeSeconds += StepSimSeconds;
-
-	for (FDANpcRecord& Npc : Npcs)
+	// Steps never overlap: finish a sliced one first.
+	ContinueStep(Context, MAX_int32, OutEvents);
+	if (BeginStep(StepSimSeconds))
 	{
+		ContinueStep(Context, MAX_int32, OutEvents);
+	}
+}
+
+bool FDANpcSimulation::BeginStep(double StepSimSeconds)
+{
+	if (!FMath::IsFinite(StepSimSeconds) || StepSimSeconds <= 0.0 || IsStepInProgress())
+	{
+		return false;
+	}
+	SimTimeSeconds += StepSimSeconds;
+	SliceStepSeconds = StepSimSeconds;
+	SliceCursor = 0;
+	SliceEnd = Npcs.Num();
+	return true;
+}
+
+int32 FDANpcSimulation::ContinueStep(const FDANpcSimContext& Context, int32 MaxNpcs, TArray<FDANpcEvent>* OutEvents)
+{
+	const int32 Last = static_cast<int32>(FMath::Min<int64>(SliceEnd, static_cast<int64>(SliceCursor) + FMath::Max(0, MaxNpcs)));
+	const int32 Ran = FMath::Max(0, Last - SliceCursor);
+	// One sun for everyone: sim time stands still while a step is in progress, so every slice gets the same grid time.
+	FDANpcGridTime GridTime;
+	const bool bRoutines = Ran > 0 && Context.Routines && Context.Routines->bEnabled;
+	if (bRoutines)
+	{
+		GridTime = Context.Routines->ToGrid(SimTimeSeconds + Context.CalendarOffsetSeconds, Context.WorldTime);
+	}
+	for (; SliceCursor < Last; ++SliceCursor)
+	{
+		FDANpcRecord& Npc = Npcs[SliceCursor];
 		if (!Npc.IsAlive())
 		{
 			continue; // The dead never act.
@@ -137,15 +168,31 @@ void FDANpcSimulation::Step(const FDANpcSimContext& Context, double StepSimSecon
 		{
 			continue; // Archetype removed or not loaded: freeze the NPC rather than guess its rules.
 		}
-		StepNpc(Context, Npc, *Archetype, StepSimSeconds, OutEvents);
+		StepNpc(Context, bRoutines ? &GridTime : nullptr, Npc, *Archetype, SliceStepSeconds, OutEvents);
 	}
+	return Ran;
 }
 
-void FDANpcSimulation::StepNpc(const FDANpcSimContext& Context, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, double Dt, TArray<FDANpcEvent>* OutEvents)
+void FDANpcSimulation::StepNpc(const FDANpcSimContext& Context, const FDANpcGridTime* GridTime, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, double Dt, TArray<FDANpcEvent>* OutEvents)
 {
-	DecayNeeds(Npc, Archetype, Dt);
+	const FName* Override = GridTime && Context.RoutineOverrides ? Context.RoutineOverrides->Find(Npc.Id.Value) : nullptr;
+	const FDANpcRoutine* Routine = GridTime ? Context.Routines->FindRoutine(Npc, Archetype, Override ? *Override : FName()) : nullptr;
+	if (Routine)
+	{
+		FollowRoutine(*Context.Routines, *Routine, *GridTime, Npc, Archetype, OutEvents);
+	}
+	else
+	{
+		Npc.Activity = EDANpcRoutineActivity::None;
+	}
+
+	DecayNeeds(Context, Npc, Archetype, Dt);
 	ProgressAction(Context, Npc, Archetype, Dt, OutEvents);
 	TryEat(Context, Npc, Archetype, OutEvents);
+	if (Npc.Activity == EDANpcRoutineActivity::EatAtHome || Npc.Activity == EDANpcRoutineActivity::EatAtTavern)
+	{
+		EatMeal(*Context.Routines, Npc, Archetype, OutEvents);
+	}
 
 	// Starvation: Hunger has to stay at zero, even after trying to eat, for the whole allowance.
 	if (Npc.Needs.Hunger <= 0.f)
@@ -169,12 +216,63 @@ void FDANpcSimulation::StepNpc(const FDANpcSimContext& Context, FDANpcRecord& Np
 	}
 }
 
-void FDANpcSimulation::DecayNeeds(FDANpcRecord& Npc, const UDANpcArchetype& Archetype, double Dt) const
+void FDANpcSimulation::FollowRoutine(const FDANpcRoutineRules& Rules, const FDANpcRoutine& Routine, const FDANpcGridTime& GridTime, FDANpcRecord& Npc,
+	const UDANpcArchetype& Archetype, TArray<FDANpcEvent>* OutEvents) const
+{
+	Npc.Activity = Rules.Resolve(Routine, Npc, Archetype, GridTime);
+
+	if (Npc.Action == EDANpcAction::Resting && Npc.Activity != EDANpcRoutineActivity::Sleep)
+	{
+		// Morning, or a feast: up, unless they are still worn out or afraid.
+		if (Npc.Needs.Rest >= FMath::Max(Rules.WakeAbove, Rules.ExhaustedBelow) && Npc.Needs.Safety >= FMath::Max(Rules.WakeAbove, Archetype.Safety.ActBelow))
+		{
+			Npc.Action = EDANpcAction::Idle;
+			DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, EDANpcEventType::FinishedResting, SimTimeSeconds);
+		}
+	}
+	else if (Npc.Action == EDANpcAction::Working && Npc.CurrentRecipeId.IsNone() && Npc.Activity != EDANpcRoutineActivity::Work)
+	{
+		// Shift work stops for a meal, a prayer or the end of the day. Something on the bench is finished first.
+		Npc.Action = EDANpcAction::Idle;
+		Npc.ActionRemainingSeconds = 0.0;
+		DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, EDANpcEventType::FinishedShift, SimTimeSeconds);
+	}
+}
+
+void FDANpcSimulation::EatMeal(const FDANpcRoutineRules& Rules, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, TArray<FDANpcEvent>* OutEvents) const
+{
+	if (Npc.Needs.Hunger >= Rules.MealEatBelow)
+	{
+		return;
+	}
+	for (const FDANpcConsumable& Food : Archetype.Consumables)
+	{
+		const FName ItemId = Food.GetItemId();
+		if (Food.Need != EDANeed::Hunger || Food.Restore <= 0.f || ItemId.IsNone() || Npc.Inventory.CountItem(ItemId) <= 0)
+		{
+			continue;
+		}
+		// Only their best food, and only if they have room for all of it: mealtimes move eating earlier, they don't make a
+		// town eat more, and nobody fills up on raw grain because the bread would not quite fit.
+		if (Npc.Needs.Hunger + Food.Restore <= 1.f && Npc.Inventory.RemoveItem(ItemId, 1) == EDAInventoryResult::Success)
+		{
+			Npc.Needs.Add(EDANeed::Hunger, Food.Restore);
+			DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, EDANpcEventType::Ate, SimTimeSeconds, ItemId);
+		}
+		return;
+	}
+}
+
+void FDANpcSimulation::DecayNeeds(const FDANpcSimContext& Context, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, double Dt) const
 {
 	const double Hours = Dt / DANpcSimulationPrivate::SecondsPerHour;
 	for (const EDANeed Need : DANpcSimulationPrivate::AllNeeds)
 	{
-		const double Decay = FMath::Max(0.0, static_cast<double>(Archetype.GetNeedRule(Need).DecayPerSimHour)) * Hours;
+		double Decay = FMath::Max(0.0, static_cast<double>(Archetype.GetNeedRule(Need).DecayPerSimHour)) * Hours;
+		if (Need == EDANeed::Rest && Npc.Activity != EDANpcRoutineActivity::None)
+		{
+			Decay *= FMath::Max(0.f, Context.Routines->RestDecayScale);
+		}
 		Npc.Needs.Add(Need, static_cast<float>(-Decay));
 	}
 }
@@ -186,9 +284,12 @@ void FDANpcSimulation::ProgressAction(const FDANpcSimContext& Context, FDANpcRec
 	case EDANpcAction::Resting:
 	{
 		const double Hours = Dt / DANpcSimulationPrivate::SecondsPerHour;
-		Npc.Needs.Add(EDANeed::Rest, static_cast<float>(FMath::Max(0.f, Archetype.RestRecoveryPerSimHour) * Hours));
+		const bool bAsleep = Npc.Activity == EDANpcRoutineActivity::Sleep;
+		const float RestScale = bAsleep ? FMath::Max(0.f, Context.Routines->SleepRecoveryScale) : 1.f;
+		Npc.Needs.Add(EDANeed::Rest, static_cast<float>(FMath::Max(0.f, Archetype.RestRecoveryPerSimHour) * RestScale * Hours));
 		Npc.Needs.Add(EDANeed::Safety, static_cast<float>(FMath::Max(0.f, Archetype.SafetyRecoveryPerSimHour) * Hours));
-		if (Npc.Needs.Rest >= Archetype.RestUntil && Npc.Needs.Safety >= Archetype.RestUntil)
+		// In the routine's sleeping hours they sleep on, however rested.
+		if (!bAsleep && Npc.Needs.Rest >= Archetype.RestUntil && Npc.Needs.Safety >= Archetype.RestUntil)
 		{
 			Npc.Action = EDANpcAction::Idle;
 			DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, EDANpcEventType::FinishedResting, SimTimeSeconds);
@@ -255,11 +356,19 @@ void FDANpcSimulation::TryEat(const FDANpcSimContext& Context, FDANpcRecord& Npc
 
 void FDANpcSimulation::ChooseAction(const FDANpcSimContext& Context, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, TArray<FDANpcEvent>* OutEvents) const
 {
-	if (Npc.Needs.Rest < Archetype.Rest.ActBelow || Npc.Needs.Safety < Archetype.Safety.ActBelow)
+	const bool bRoutine = Npc.Activity != EDANpcRoutineActivity::None;
+	// A routine has a night for sleeping, so only the worn out go home before it.
+	const float TiredBelow = bRoutine ? FMath::Min(Archetype.Rest.ActBelow, Context.Routines->ExhaustedBelow) : Archetype.Rest.ActBelow;
+	if (Npc.Activity == EDANpcRoutineActivity::Sleep || Npc.Needs.Rest < TiredBelow || Npc.Needs.Safety < Archetype.Safety.ActBelow)
 	{
 		Npc.Action = EDANpcAction::Resting;
 		DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, EDANpcEventType::StartedResting, SimTimeSeconds);
 		return;
+	}
+
+	if (bRoutine && Npc.Activity != EDANpcRoutineActivity::Work)
+	{
+		return; // A meal, the tavern, a prayer, a feast or their own time. The body goes where Activity says.
 	}
 
 	for (const FPrimaryAssetId& RecipeAssetId : Archetype.WorkRecipes)
@@ -269,10 +378,36 @@ void FDANpcSimulation::ChooseAction(const FDANpcSimContext& Context, FDANpcRecor
 		{
 			continue;
 		}
+		if (Archetype.StopWorkAtHeld > 0 && !Recipe->Outputs.IsEmpty())
+		{
+			bool bStocked = true;
+			for (const FDAItemAmount& Made : Recipe->Outputs)
+			{
+				bStocked &= Npc.Inventory.CountItem(Made.GetItemId()) >= Archetype.StopWorkAtHeld;
+			}
+			if (bStocked)
+			{
+				continue; // enough of it unsold already
+			}
+		}
 		Npc.Action = EDANpcAction::Working;
 		Npc.CurrentRecipeId = RecipeAssetId.PrimaryAssetName;
 		Npc.ActionRemainingSeconds = CraftDurationSimSeconds(Context, Archetype, *Recipe);
 		DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, EDANpcEventType::StartedWork, SimTimeSeconds, Npc.CurrentRecipeId);
+		return;
+	}
+
+	if (bRoutine)
+	{
+		// The routine has already settled that this is a working hour, and FollowRoutine ends the block when it stops
+		// being one. Archetypes without shifts (farmers) stay idle, which leaves them free for farm jobs.
+		if (Archetype.bWorksShifts)
+		{
+			Npc.Action = EDANpcAction::Working;
+			Npc.CurrentRecipeId = NAME_None;
+			Npc.ActionRemainingSeconds = FMath::Max(0.1, static_cast<double>(Archetype.ShiftBlockSimHours)) * DANpcSimulationPrivate::SecondsPerHour;
+			DANpcSimulationPrivate::Emit(OutEvents, Npc.Id, EDANpcEventType::StartedWork, SimTimeSeconds);
+		}
 		return;
 	}
 
@@ -336,6 +471,7 @@ void FDANpcSimulation::Die(FDANpcRecord& Npc, EDANpcDeathCause Cause, TArray<FDA
 	Npc.DeathCause = Cause;
 	Npc.DeathSimTime = SimTimeSeconds;
 	Npc.Action = EDANpcAction::Idle;
+	Npc.Activity = EDANpcRoutineActivity::None;
 	Npc.CurrentRecipeId = NAME_None;
 	Npc.ActionRemainingSeconds = 0.0;
 	if (OutEvents)
@@ -567,6 +703,18 @@ FDAInventory* FDANpcSimulation::GetMutableInventory(FDANpcId Id)
 	return Npc && Npc->IsAlive() ? &Npc->Inventory : nullptr;
 }
 
+int64 FDANpcSimulation::TakeCoins(FDANpcId Id, int64 Amount)
+{
+	FDANpcRecord* Npc = FindMutableNpc(Id);
+	if (!Npc || !Npc->IsAlive() || Amount <= 0)
+	{
+		return 0;
+	}
+	const int64 Taken = FMath::Min(Amount, FMath::Max<int64>(0, Npc->Coins));
+	Npc->Coins -= Taken;
+	return Taken;
+}
+
 bool FDANpcSimulation::RestoreState(TArray<FDANpcRecord>&& Records, double InSimTimeSeconds, int64 InNextNpcId, FString& OutError)
 {
 	if (!Npcs.IsEmpty())
@@ -601,5 +749,7 @@ bool FDANpcSimulation::RestoreState(TArray<FDANpcRecord>&& Records, double InSim
 	}
 	NextId = InNextNpcId;
 	SimTimeSeconds = InSimTimeSeconds;
+	SliceCursor = 0;
+	SliceEnd = 0;
 	return true;
 }

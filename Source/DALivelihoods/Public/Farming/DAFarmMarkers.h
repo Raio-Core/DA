@@ -112,7 +112,7 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming")
 	TArray<FDAPenStock> StartingStock;
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "1", UIMax = "40"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "1", UIMax = "40", ClampMax = "512"))
 	int32 Capacity = 8;
 
 	/** Feed points in the trough in a fresh world, per animal. */

@@ -7,6 +7,7 @@
 #include "Animation/DALocomotionAnimInstance.h"
 #include "Animation/DASmoothBodies.h"
 #include "Components/CapsuleComponent.h"
+#include "Character/DAPeopleLooks.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DAAbilitySystemComponent.h"
@@ -19,6 +20,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Navigation/PathFollowingComponent.h"
@@ -31,6 +33,7 @@
 #include "Zones/DAZoneRiskSubsystem.h"
 
 FDAOnNpcTalkNative ADASimulationNpc::OnTalkNative;
+FDAOnNpcMurderedNative ADASimulationNpc::OnMurderedNative;
 
 ADASimulationNpc::ADASimulationNpc()
 {
@@ -78,6 +81,7 @@ void ADASimulationNpc::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	DOREPLIFETIME(ADASimulationNpc, LookSex);
 	DOREPLIFETIME(ADASimulationNpc, bCanTalk);
 	DOREPLIFETIME(ADASimulationNpc, bKeepsShop);
+	DOREPLIFETIME(ADASimulationNpc, EscortedBy);
 	DOREPLIFETIME(ADASimulationNpc, Errand);
 	DOREPLIFETIME(ADASimulationNpc, bAtSpot);
 	DOREPLIFETIME(ADASimulationNpc, bDead);
@@ -160,6 +164,10 @@ void ADASimulationNpc::Tick(float DeltaSeconds)
 		BeginDeath();
 		return;
 	}
+	if (bEscorted || GetWorld()->GetTimeSeconds() < ErrandsHeldUntil)
+	{
+		return; // The escort leads (or the visitor stands at the door); errands wait until it ends.
+	}
 	SecondsSinceErrandCheck += DeltaSeconds;
 	if (SecondsSinceErrandCheck >= ErrandCheckInterval)
 	{
@@ -179,9 +187,15 @@ void ADASimulationNpc::UpdateErrand(const FDANpcRecord& Record)
 	}
 	LastNextTradeSimTime = Record.NextTradeSimTime;
 
-	const EDANpcBodyErrand Wanted = FDANpcBodyErrands::Choose(Record.Action, Now < MarketUntil);
-	if (Wanted != Errand)
+EDANpcBodyErrand Wanted = FDANpcBodyErrands::Choose(Record.Action, Record.Activity, Now < MarketUntil);
+	const UDASimulationNpcProxySubsystem* Bodies = UDASimulationNpcProxySubsystem::Get(this);
+	if (const FDANpcGathering* Call = Bodies ? Bodies->FindGathering(HomeRegion) : nullptr)
 	{
+		Wanted = FDANpcBodyErrands::AnswerCall(Wanted, *Call, static_cast<uint64>(NpcId.Value));
+	}
+	if (Wanted != Errand || bResumeErrand)
+	{
+		bResumeErrand = false;
 		// Leave the old spot first, so the new errand's work loop never starts on the way there.
 		SetArrived(false);
 		SetErrand(Wanted);
@@ -245,11 +259,26 @@ FVector ADASimulationNpc::PickErrandSpot()
 		Spot = FDANpcBodyErrands::PointInDisc(Places.WorkCentre, Places.WorkRadius, Seed, 1);
 		break;
 	case EDANpcBodyErrand::Market:
-		Spot = FDANpcBodyErrands::PointInDisc(Places.MarketCentre, Places.MarketRadius, Seed, 1000 + static_cast<uint64>(++WanderCount));
+	case EDANpcBodyErrand::Tavern:
+	case EDANpcBodyErrand::Pray:
+	case EDANpcBodyErrand::Festival:
+	{
+		FVector Centre = HomeLocation;
+		float GatherRadius = 0.f;
+		Places.GetGathering(Errand, Centre, GatherRadius);
+		Spot = FDANpcBodyErrands::PointInDisc(Centre, GatherRadius, Seed, 1000 + static_cast<uint64>(++WanderCount));
 		break;
+	}
 	case EDANpcBodyErrand::Wander:
 		Spot = FDANpcBodyErrands::PointInDisc(Places.WanderCentre, Places.WanderRadius, Seed,
 			2000 + static_cast<uint64>(++WanderCount) + static_cast<uint64>(GetWorld()->GetTimeSeconds()));
+		break;
+	case EDANpcBodyErrand::Gather:
+		if (const FDANpcGathering* Call = Bodies->FindGathering(HomeRegion))
+		{
+			GatherCentre = Call->Centre;
+			Spot = FDANpcBodyErrands::PointInRing(Call->Centre, Call->InnerRadius, Call->OuterRadius, Seed, 4000 + static_cast<uint64>(Call->Serial));
+		}
 		break;
 	case EDANpcBodyErrand::Home:
 	default:
@@ -284,6 +313,100 @@ void ADASimulationNpc::WalkToErrandSpot()
 	}
 }
 
+void ADASimulationNpc::SetEscortedBy(APlayerState* Leader)
+{
+	if (!HasAuthority() || bDead)
+	{
+		return;
+	}
+	const bool bWasEscorted = bEscorted;
+	EscortedBy = Leader;
+	bEscorted = Leader != nullptr;
+	if (bEscorted == bWasEscorted)
+	{
+		return;
+	}
+	if (AAIController* AI = Cast<AAIController>(GetController()))
+	{
+		AI->StopMovement();
+	}
+	if (bEscorted)
+	{
+		SetArrived(false); // Put the work down before setting off.
+		EscortTarget = GetActorLocation();
+	}
+	else
+	{
+		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed * GaitSpeedScale;
+		bResumeErrand = true;
+		SecondsSinceErrandCheck = ErrandCheckInterval; // Pick the errand up on the next tick.
+	}
+}
+
+void ADASimulationNpc::EscortWalkTo(const FVector& Target, float Speed)
+{
+	if (!HasAuthority() || bDead || !bEscorted)
+	{
+		return;
+	}
+	GetCharacterMovement()->MaxWalkSpeed = FMath::Max(50.f, Speed);
+	AAIController* AI = Cast<AAIController>(GetController());
+	if (!AI)
+	{
+		return;
+	}
+	// Asking again every step would restart the path each time: only when the target has moved on or the last walk ended.
+	const bool bWalking = AI->GetMoveStatus() != EPathFollowingStatus::Idle;
+	if (bWalking && FVector::DistSquared2D(Target, EscortTarget) < FMath::Square(50.0))
+	{
+		return;
+	}
+	EscortTarget = Target;
+	const float Acceptance = 50.f;
+	EPathFollowingRequestResult::Type Result = EPathFollowingRequestResult::Failed;
+	if (bUseNavMesh)
+	{
+		Result = AI->MoveToLocation(Target, Acceptance, false, /*bUsePathfinding*/ true, /*bProjectDestinationToNavigation*/ true,
+			/*bCanStrafe*/ false, nullptr, /*bAllowPartialPath*/ true);
+	}
+	if (Result == EPathFollowingRequestResult::Failed)
+	{
+		// No nav mesh here: the target is a point on the player's own path, so a straight walk follows them round walls.
+		AI->MoveToLocation(Target, Acceptance, false, /*bUsePathfinding*/ false, /*bProjectDestinationToNavigation*/ false,
+			/*bCanStrafe*/ false, nullptr, true);
+	}
+}
+
+void ADASimulationNpc::HoldErrands(float Seconds)
+{
+	if (HasAuthority())
+	{
+		ErrandsHeldUntil = GetWorld()->GetTimeSeconds() + FMath::Max(0.f, Seconds);
+	}
+}
+
+void ADASimulationNpc::RefreshHome(const FDANpcRecord& Record)
+{
+	if (HasAuthority() && Record.Id == NpcId)
+	{
+		HomeRegion = Record.HomeRegion;
+		HomeLocation = Record.HomeLocation;
+	}
+}
+
+void ADASimulationNpc::EscortStand()
+{
+	if (!HasAuthority() || !bEscorted)
+	{
+		return;
+	}
+	AAIController* AI = Cast<AAIController>(GetController());
+	if (AI && AI->GetMoveStatus() != EPathFollowingStatus::Idle)
+	{
+		AI->StopMovement();
+	}
+}
+
 void ADASimulationNpc::SetErrand(EDANpcBodyErrand NewErrand)
 {
 	const EDANpcBodyErrand Old = Errand;
@@ -300,17 +423,26 @@ void ADASimulationNpc::OnRep_Errand(EDANpcBodyErrand OldErrand)
 void ADASimulationNpc::SetArrived(bool bInArrived)
 {
 	bArrived = bInArrived;
-	if (bInArrived && HasAuthority() && Errand == EDANpcBodyErrand::Market)
+	if (bInArrived && HasAuthority())
 	{
+		// People who gather face the middle of it.
 		if (const UDASimulationNpcProxySubsystem* Bodies = UDASimulationNpcProxySubsystem::Get(this))
 		{
 			const FDANpcRegionPlaces Places = Bodies->GetRegionPlaces(HomeRegion, HomeLocation);
-			const FVector ToMarket = Places.MarketCentre - GetActorLocation();
-			if (ToMarket.SizeSquared2D() > 1.f)
+			FVector Centre = FVector::ZeroVector;
+			float GatherRadius = 0.f;
+			const bool bGathering = Places.GetGathering(Errand, Centre, GatherRadius);
+			const FVector ToCentre = Centre - GetActorLocation();
+			if (bGathering && ToCentre.SizeSquared2D() > 1.f)
 			{
-				SetActorRotation(FRotator(0.f, ToMarket.Rotation().Yaw, 0.f));
+				SetActorRotation(FRotator(0.f, ToCentre.Rotation().Yaw, 0.f));
 			}
 		}
+	}
+	if (bInArrived && HasAuthority() && Errand == EDANpcBodyErrand::Gather)
+	{
+		// Everyone who came looks at what called them.
+		SetActorRotation(FRotator(0.f, (GatherCentre - GetActorLocation()).Rotation().Yaw, 0.f));
 	}
 	if (bAtSpot != bInArrived)
 	{
@@ -413,13 +545,18 @@ void ADASimulationNpc::HandleOutOfHealth(AActor* DamageInstigator, float DamageT
 	if (UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this))
 	{
 		const ADAPlayerState* Killer = UDAZoneRiskSubsystem::ResolvePlayerState(DamageInstigator);
-		Sim->KillNpcBy(NpcId, Sim->GetPlayerPerson(Killer), GetActorLocation());
+		if (Sim->KillNpcBy(NpcId, Sim->GetPlayerPerson(Killer), GetActorLocation()) && Killer)
+		{
+			OnMurderedNative.Broadcast(*Killer, NpcId, GetActorLocation());
+		}
 	}
 	BeginDeath();
 }
 
 void ADASimulationNpc::BeginDeath()
 {
+	bEscorted = false;
+	EscortedBy = nullptr;
 	bDead = true;
 	OnRep_Dead();
 	SetLifeSpan(DeathLingerSeconds);
@@ -480,6 +617,7 @@ void ADASimulationNpc::ApplyVisuals()
 	if (MeshAsset)
 	{
 		Body->SetSkeletalMesh(MeshAsset);
+		FDAPeopleLooks::DressBody(*Body, static_cast<uint32>(NpcId.Value));
 	}
 	if (Look.bSetMeshPlacement)
 	{
@@ -678,6 +816,67 @@ EDAInteractResult ADASimulationNpc::ServerInteract(ADAPlayerState& Player, APawn
 	{
 		return EDAInteractResult::NotAvailable;
 	}
+	// A villager who believes this player is a killer won't talk or trade with them.
+	if (UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this); Sim && Sim->IsSimulationRunning())
+	{
+		const FDANpcRecord* Record = Sim->GetSimulation().FindNpc(NpcId);
+		const FDANpcGreetingTuning& Tuning = GetDefault<UDASimulationSettings>()->Greetings;
+		if (Record && FDANpcGreetingRules::RefusesToTalk(FDANpcGreetingRules::OpinionOf(*Record, Sim->GetPlayerPerson(&Player), Tuning), Tuning))
+		{
+			if (UDAInteractionComponent* Interaction = Player.FindComponentByClass<UDAInteractionComponent>())
+			{
+				Interaction->ServerNotify(FDANpcGreetingRules::GetLine(EDANpcGreeting::Shunning, 0), true);
+			}
+			return EDAInteractResult::NotAvailable;
+		}
+	}
 	OnTalkNative.Broadcast(Player, NpcId);
 	return EDAInteractResult::Ok;
+}
+
+EDAInteractResult ADASimulationNpc::ServerSteal(ADAPlayerState& Player, APawn& Pawn)
+{
+	UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+	if (bDead || !Sim)
+	{
+		return EDAInteractResult::NotAvailable;
+	}
+	// What this body sees, measured here on the server: who stands where, how fast, and who else is about.
+	const FDAPickpocketRules& Rules = GetDefault<UDASimulationSettings>()->Justice.Pickpocket;
+	FDAPickpocketScene Scene;
+	Scene.MarkLocation = GetActorLocation();
+	Scene.MarkForward = GetActorForwardVector();
+	Scene.MarkSpeed = static_cast<float>(GetVelocity().Size2D());
+	Scene.ThiefLocation = Pawn.GetActorLocation();
+	Scene.ThiefSpeed = static_cast<float>(Pawn.GetVelocity().Size2D());
+	if (const ACharacter* Thief = Cast<ACharacter>(&Pawn))
+	{
+		Scene.bThiefCrouched = Thief->bIsCrouched;
+	}
+	const double CrowdRadiusSq = FMath::Square(static_cast<double>(Rules.CrowdRadius));
+	if (const UWorld* World = GetWorld())
+	{
+		for (TActorIterator<APawn> It(World); It; ++It)
+		{
+			const APawn* Other = *It;
+			if (Other == this || Other == &Pawn || FVector::DistSquared(Other->GetActorLocation(), Scene.MarkLocation) > CrowdRadiusSq)
+			{
+				continue;
+			}
+			if (const ADASimulationNpc* Villager = Cast<ADASimulationNpc>(Other))
+			{
+				if (Villager->IsDead())
+				{
+					continue;
+				}
+				const UDANpcArchetype* Kind = Villager->GetArchetype();
+				if (Kind && Kind->Vigilance >= Rules.WatcherVigilance)
+				{
+					++Scene.Watchers;
+				}
+			}
+			++Scene.Bystanders;
+		}
+	}
+	return Sim->TryPickpocket(Player, NpcId, Scene);
 }

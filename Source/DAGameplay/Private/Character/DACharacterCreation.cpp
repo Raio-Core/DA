@@ -216,6 +216,12 @@ FDACharacterLook FDACharacterCreation::MakeDefaultLook(const FDACharacterCreatio
 	return CompleteLook(Data, Homeland, Look);
 }
 
+FDACharacterLook FDACharacterCreation::MakeStrangerLook(const FDACharacterCreationData& Data, uint32 Seed)
+{
+	const FName Homeland = Data.Homelands.IsEmpty() ? NAME_None : Data.Homelands[(Seed / 2) % Data.Homelands.Num()].Id;
+	return MakeDefaultLook(Data, Homeland, Seed % 2 == 0 ? EDACharacterSex::Female : EDACharacterSex::Male);
+}
+
 bool FDACharacterCreation::IsLookAllowed(const FDACharacterCreationData& Data, FName Homeland, const FDACharacterLook& Look)
 {
 	if (Look.Sex != EDACharacterSex::Female && Look.Sex != EDACharacterSex::Male)
@@ -346,7 +352,7 @@ void FDACharacterCreation::ApplyHomelandSkills(const FDACharacterCreationData& D
 			continue;
 		}
 		const int32 OldLevel = InOutSkills.GetLevel(SkillId);
-		int32 Levels = FMath::Min(Data.HomelandSkillLevels, Spec->MaxLevel - OldLevel);
+		int32 Levels = FMath::Min(Data.HomelandSkillLevels, Spec->MasteryLevel - OldLevel);
 		if (Rules.TotalPointCap > 0)
 		{
 			Levels = FMath::Min(Levels, Rules.TotalPointCap - FDASkillLogic::TotalPoints(InOutSkills, Catalog));
