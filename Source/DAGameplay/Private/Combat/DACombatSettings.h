@@ -9,12 +9,13 @@
 #include "Combat/DADamageTypes.h"
 #include "Engine/DeveloperSettings.h"
 #include "Items/DARepair.h"
+#include "Permadeath/DAPermadeathSettings.h"
 #include "DACombatSettings.generated.h"
 
 /**
  * Project Settings > Game > DarkAge Combat. Saved to Config/DefaultGame.ini.
  * Private to DAGameplay (its DeveloperSettings dependency is private); everything else calls FDACombatTuningSettings::Get(),
- * FDARepairTuning::Get() or FDACombatHudSettings::Get().
+ * FDARepairTuning::Get(), FDACombatHudSettings::Get() or UDAPermadeathSettings::Get().
  * Server and clients must ship the same values: the client predicts movement speed and the parry window from them.
  */
 UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "DarkAge Combat"))
@@ -41,4 +42,7 @@ public:
 	/** Effects, sounds, camera shake, hit stop and damage numbers. None of it changes a fight. */
 	UPROPERTY(Config, EditAnywhere, Category = "Feedback", meta = (ShowOnlyInnerProperties))
 	FDACombatFeedbackSettings Feedback;
+	/** Rules of permanent death and deathwards. Empty = the built-in defaults, with permanent death off. Nothing reads it yet. */
+	UPROPERTY(Config, EditAnywhere, Category = "Permadeath")
+	TSoftObjectPtr<UDAPermadeathSettings> Permadeath;
 };
