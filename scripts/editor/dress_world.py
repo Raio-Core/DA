@@ -12,6 +12,7 @@ import unreal
 ROOT = "D:/Work Station/Projects/UE/DA"
 sys.path.insert(0, ROOT + "/scripts/editor")
 import start_town_layout as start_town
+import world_level
 MAP = "/Game/DarkAge/Maps/Lvl_SunderedReach"
 STAGES = {"ground", "foliage", "houses", "mood"}          # add "houses" to swap the grey boxes and walls for the house kit
 MAT_PATH, MAT_NAME = "/Game/DarkAge/World", "M_SR_Ground"
@@ -277,9 +278,9 @@ def build_material():
     return mat
 
 
-els = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-els.load_level(MAP)
+if not world_level.open_level(MAP):
+    raise RuntimeError("SR could not open " + MAP)
 material = build_material()
 for a in eas.get_all_level_actors():
     label = a.get_actor_label()
@@ -578,6 +579,6 @@ for g, items in groups.items():
     unreal.log_warning("SR dress %s: %d instances of %d meshes" % (g, count, len(items)))
 unreal.log_warning("SR dress total %d" % total)
 unreal.log_warning("SR lamp materials %s" % [m.material_interface.get_path_name() if m.material_interface else None for m in unreal.load_asset(LAMP).get_editor_property("static_materials")])
-unreal.log_warning("SR save=%s" % els.save_current_level())
+unreal.log_warning("SR save=%s" % world_level.save())
 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
 unreal.SystemLibrary.quit_editor()

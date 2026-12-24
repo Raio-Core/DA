@@ -27,7 +27,8 @@ if unreal.EditorAssetLibrary.does_asset_exist(MAP):
 elif not os.path.exists(R16):
     unreal.log_error("SR heightmap missing: %s" % R16)
 else:
-    # Not World Partition: streaming cells weren't loaded when the player spawned, so the pawn fell through. One 8 km landscape is fine un-partitioned.
+    # Made without World Partition: in an earlier try the ground had not streamed in when the player spawned, and the pawn fell
+    # through. scripts/partition-world.ps1 converts the finished map and keeps the ground always loaded.
     ok = els.new_level(MAP, False)
     unreal.log_warning("SR new_level=%s" % ok)
     half = (N - 1) * SCALE_XY / 2.0

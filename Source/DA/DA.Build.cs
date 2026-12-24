@@ -21,7 +21,8 @@ public class DA : ModuleRules
 			"DASimulation",
 			"Slate",
 			"GameplayAbilities",
-			"DAGameplay"
+			"DAGameplay",
+			"DeveloperSettings"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] {
@@ -30,6 +31,7 @@ public class DA : ModuleRules
 			"DASimulation",
 			"Json",
 			"JsonUtilities",
+			"AssetRegistry",
 		});
 
 		PublicIncludePaths.AddRange(new string[] {
