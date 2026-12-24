@@ -84,11 +84,16 @@ public:
 	int64 ReportIncident(const FDANpcFact& Fact);
 
 	/**
-	 * Server: Player tries to pick Npc's purse at Location (the villager's body). A clean lift moves coins into the
-	 * player's wallet; a noticed one takes nothing and is a theft for the law and the village (FDAPickpocketRules).
+	 * Server: Player tries to pick Npc's purse, in Scene (what the villager's body sees). The odds come from the
+	 * thief's skills, gear and record, the villager's state and beliefs, and the light, weather and crowd
+	 * (FDAPickpocket). A clean lift moves coins into the player's wallet; a fumble takes nothing; a caught hand is a
+	 * theft for the law and the village. Every try trains Pickpocketing, more against harder marks.
 	 * Called from the body's steal interaction; the client only names the body.
 	 */
-	EDAInteractResult TryPickpocket(ADAPlayerState& Player, FDANpcId Npc, const FVector& Location);
+	EDAInteractResult TryPickpocket(ADAPlayerState& Player, FDANpcId Npc, const FDAPickpocketScene& Scene);
+
+	/** Server: the context a try by Player on Npc would be judged on right now (for TryPickpocket, logs and tools). */
+	bool BuildPickpocketContext(ADAPlayerState& Player, FDANpcId Npc, const FDAPickpocketScene& Scene, FDAPickpocketContext& Out);
 
 	/**
 	 * What the living NPCs whose home is in Region believe about Person: the hook for infamy and bounties.
@@ -221,8 +226,12 @@ private:
 
 	/** Copied from UDASimulationSettings at Initialize. */
 	FDANpcJusticeRules JusticeRules;
-	/** Villager -> world time their hand stays on their purse until (pickpocketing). Not saved. */
-	TMap<int64, double> PurseWaryUntil;
+	/** Villager -> how wary they are after recent tries on their purse (decays). Not saved. */
+	TMap<int64, FDAPickpocketWariness> PurseWariness;
+	/** Player person -> how much talk there is of their recent tries (decays). Not saved. */
+	TMap<int64, FDAPickpocketWariness> ThiefHeat;
+	/** (Villager, player person) -> world time of the last try, for the spam guard. Not saved. */
+	TMap<TPair<int64, int64>, double> LastPickpocketTry;
 	/** (Villager, player person) -> world time more hits stop counting as another assault until. Not saved. */
 	TMap<TPair<int64, int64>, double> AssaultCooldowns;
 	FDelegateHandle SentenceStartedHandle;

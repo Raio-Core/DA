@@ -21,6 +21,15 @@
 #include "Economy/DAWalletComponent.h"
 #include "GameFramework/Pawn.h"
 #include "Infamy/DAInfamySubsystem.h"
+#include "World/DAWorldEnvironment.h"
+#include "SimulationNpc/DANpcGreeting.h"
+#include "Skills/DASkillPresets.h"
+#include "Skills/DASkillLogic.h"
+#include "Skills/DASkillComponent.h"
+#include "Items/DAWeaponTypes.h"
+#include "Items/DAItemDefinition.h"
+#include "Items/DAInventoryComponent.h"
+#include "Items/DAEquipmentComponent.h"
 #include "SimulationNpc/DASimulationNpc.h"
 #include "Zones/DAZoneRiskSubsystem.h"
 #include "Market/DAMarketComponent.h"
@@ -834,17 +843,124 @@ void UDANpcSimulationSubsystem::HandleDamageTaken(AActor* Victim, AActor* Instig
 	}
 }
 
-EDAInteractResult UDANpcSimulationSubsystem::TryPickpocket(ADAPlayerState& Player, FDANpcId Npc, const FVector& Location)
+bool UDANpcSimulationSubsystem::BuildPickpocketContext(ADAPlayerState& Player, FDANpcId Npc, const FDAPickpocketScene& Scene,
+	FDAPickpocketContext& Out)
+{
+	const UWorld* World = GetWorld();
+	const FDANpcRecord* Record = bRunning ? Simulation.FindNpc(Npc) : nullptr;
+	if (!World || !Record || !Record->IsAlive())
+	{
+		return false;
+	}
+	const FDAPickpocketRules& Rules = JusticeRules.Pickpocket;
+	const double Now = World->GetTimeSeconds();
+	const FDAPersonRef Person = GetPlayerPerson(&Player);
+	Out = FDAPickpocketContext();
+
+	// ---- Thief: skills, record, gear, body ----
+	if (const UDASkillComponent* Skills = Player.GetSkillComponent())
+	{
+		Out.PickpocketLevel = Skills->GetSkillLevel(TEXT("Skill_Pickpocketing"));
+		Out.AcrobaticsLevel = Skills->GetSkillLevel(TEXT("Skill_Acrobatics"));
+		Out.HagglingLevel = Skills->GetSkillLevel(TEXT("Skill_Haggling"));
+	}
+	FDALawContext Law;
+	if (const UDAInfamySubsystem* Infamy = UDAInfamySubsystem::Get(this))
+	{
+		Out.Infamy = Infamy->GetInfamyTier(&Player);
+		if (const FDACriminalHistory* History = Infamy->GetCriminalHistory(&Player))
+		{
+			Out.UnderworldStanding = History->UnderworldStanding;
+			Out.KnownThefts = History->CountKnown(EDACrimeKind::Theft);
+		}
+		Law = Infamy->GetLawAt(Scene.MarkLocation);
+	}
+	Out.bMarketDay = Law.bMarketDay;
+	if (const UDAInventoryComponent* Inventory = Player.GetInventoryComponent())
+	{
+		Out.CarriedWeight = Inventory->GetTotalWeight();
+	}
+	if (const UDAEquipmentComponent* Equipment = Player.GetEquipmentComponent())
+	{
+		Out.bWeaponOut = !Equipment->GetWieldedWeaponItem().IsNone();
+		TArray<EDAArmourClass, TInlineAllocator<8>> Worn;
+		if (const UDAItemCatalogSubsystem* Items = UDAItemCatalogSubsystem::Get(this))
+		{
+			for (int32 Slot = 0; Slot < Equipment->NumSlots(); ++Slot)
+			{
+				const UDAItemDefinition* Item = Items->FindItemDefinition(Equipment->GetEquippedItem(Slot));
+				if (Item && Item->ArmourClass != EDAArmourClass::None)
+				{
+					Worn.Add(Item->ArmourClass);
+				}
+			}
+		}
+		Out.GearNoise = FDAPickpocket::GearNoise(Worn, Rules);
+	}
+	Out.bCrouched = Scene.bThiefCrouched;
+	Out.ThiefSpeed = Scene.ThiefSpeed;
+
+	// ---- Scene ----
+	const FVector ToThief = (Scene.ThiefLocation - Scene.MarkLocation).GetSafeNormal2D();
+	Out.FacingCos = ToThief.IsNearlyZero() ? 0.f : static_cast<float>(FVector::DotProduct(Scene.MarkForward.GetSafeNormal2D(), ToThief));
+	Out.Distance = static_cast<float>(FVector::Dist2D(Scene.ThiefLocation, Scene.MarkLocation));
+	Out.MarkSpeed = Scene.MarkSpeed;
+	Out.Bystanders = Scene.Bystanders;
+	Out.Watchers = Scene.Watchers;
+	Out.Light = 1.f;
+	if (const UDAWorldEnvironmentSubsystem* EnvironmentSubsystem = UDAWorldEnvironmentSubsystem::Get(this))
+	{
+		if (ADAWorldEnvironment* Environment = EnvironmentSubsystem->GetEnvironment())
+		{
+			const FDASkyState Sky = Environment->GetSkyState();
+			Out.Light = FDAPickpocket::SceneLight(Sky.Daylight, Sky.MoonIllumination, Sky.MoonElevationDegrees, Law.bInTown, Rules);
+			FDAWeatherReport Weather;
+			const FName Region = Law.Region.IsNone() ? Record->HomeRegion : Law.Region;
+			if (!Region.IsNone() && Environment->GetWeather(Region, Weather))
+			{
+				Out.Weather = Weather.State;
+				Out.NextWeather = Weather.NextState;
+				Out.WeatherBlend = Weather.TransitionAlpha;
+			}
+		}
+	}
+
+	// ---- Mark: who they are, what they are doing, what they believe ----
+	if (const UDANpcArchetype* Archetype = FindArchetype(Record->ArchetypeId))
+	{
+		Out.Vigilance = Archetype->Vigilance;
+		Out.bShopkeeper = Archetype->Shop.bKeepsShop;
+	}
+	Out.Standing = Record->Standing;
+	Out.Coins = Record->Coins;
+	Out.Action = Record->Action;
+	Out.Needs = Record->Needs;
+	const FDANpcGreetingTuning& Tuning = GetDefault<UDASimulationSettings>()->Greetings;
+	Out.bGrieving = FDANpcGreetingRules::IsGrieving(*Record, GetSimTimeSeconds(), Tuning);
+	const FDANpcPlayerOpinion Opinion = FDANpcGreetingRules::OpinionOf(*Record, Person, Tuning);
+	Out.OpinionScore = Opinion.Score;
+	Out.bBelievesThief = Opinion.bBelievesThief;
+	Out.bBelievesViolent = Opinion.bBelievesViolent || Opinion.bBelievesKiller;
+	Out.bBelievesServedTime = Opinion.bBelievesServedTime;
+	Out.bHarmedSelfOrKin = Opinion.bHarmedSelfOrKin;
+	if (const FDAPickpocketWariness* Wary = PurseWariness.Find(Npc.Value))
+	{
+		Out.MarkWariness = Wary->ValueAt(Now, Rules.WaryHalfLifeSeconds);
+	}
+	if (const FDAPickpocketWariness* Heat = Person.IsPlayer() ? ThiefHeat.Find(Person.Id) : nullptr)
+	{
+		Out.ThiefHeat = Heat->ValueAt(Now, Rules.WaryHalfLifeSeconds);
+	}
+	return true;
+}
+
+EDAInteractResult UDANpcSimulationSubsystem::TryPickpocket(ADAPlayerState& Player, FDANpcId Npc, const FDAPickpocketScene& Scene)
 {
 	const UWorld* World = GetWorld();
 	const FDANpcRecord* Record = bRunning ? Simulation.FindNpc(Npc) : nullptr;
 	UDAWalletComponent* Wallet = Player.GetWalletComponent();
-	if (!World || !Record || !Record->IsAlive() || !Wallet || !JusticeRules.Pickpocket.bEnabled)
-	{
-		return EDAInteractResult::NotAvailable;
-	}
-	const double Now = World->GetTimeSeconds();
-	if (const double* Until = PurseWaryUntil.Find(Npc.Value); Until && Now < *Until)
+	const FDAPickpocketRules& Rules = JusticeRules.Pickpocket;
+	if (!World || !Record || !Record->IsAlive() || !Wallet || !Rules.bEnabled)
 	{
 		return EDAInteractResult::NotAvailable;
 	}
@@ -852,16 +968,61 @@ EDAInteractResult UDANpcSimulationSubsystem::TryPickpocket(ADAPlayerState& Playe
 	{
 		return EDAInteractResult::NotAvailable;
 	}
-	PurseWaryUntil.Add(Npc.Value, Now + FMath::Max(0.f, JusticeRules.Pickpocket.WarySeconds));
+	const double Now = World->GetTimeSeconds();
+	const FDAPersonRef Person = GetPlayerPerson(&Player);
+	const TPair<int64, int64> TryKey(Npc.Value, Person.Id);
+	if (const double* Last = LastPickpocketTry.Find(TryKey); Last && Now - *Last < Rules.MinSecondsBetweenTries)
+	{
+		return EDAInteractResult::TooFrequent;
+	}
+	LastPickpocketTry.Add(TryKey, Now);
 
-	const FDAPickpocketOutcome Outcome = FDANpcJustice::Pickpocket(Record->Coins, FMath::FRand(), JusticeRules.Pickpocket);
-	if (Outcome.bNoticed)
+	FDAPickpocketContext Context;
+	if (!BuildPickpocketContext(Player, Npc, Scene, Context))
+	{
+		return EDAInteractResult::NotAvailable;
+	}
+	const FDAPickpocketOutcome Outcome = FDAPickpocket::Resolve(Context, FMath::FRand(), Rules);
+	const FDAPickpocketOdds& Odds = Outcome.Odds;
+	UE_LOG(LogDASimulation, Verbose, TEXT("Pickpocket by %s on NPC %lld: margin %.2f (thief %.2f, mark %.2f), clean %.2f caught %.2f"),
+		*Player.GetPlayerName(), Npc.Value, Odds.Margin, Odds.ThiefTotal, Odds.MarkTotal, Odds.CleanChance, Odds.CaughtChance);
+
+	// The mark's hand stays nearer the purse, and the square talks about this thief.
+	const float Wary = FDAPickpocket::WarinessFrom(Outcome.Result, Rules);
+	PurseWariness.FindOrAdd(Npc.Value).Add(Now, Wary, Rules.WaryHalfLifeSeconds);
+	if (Person.IsPlayer() && Outcome.Result != EDAPickpocketResult::Clean)
+	{
+		ThiefHeat.FindOrAdd(Person.Id).Add(Now, Wary, Rules.WaryHalfLifeSeconds);
+	}
+
+	// Every try trains the skill; a harder mark teaches more (the skill system reads the challenge as a level).
+	if (UDASkillComponent* Skills = Player.GetSkillComponent(); Skills && Outcome.LearnWeight > 0.f)
+	{
+		const FName Activity = FDASkillLogic::MakeActivity(DASkillPresets::CheckPrefix, FString(TEXT("Pickpocket")));
+		Skills->ServerRecordUse(MakeArrayView(&Activity, 1), Odds.Challenge, Outcome.LearnWeight,
+			FName(*FString::Printf(TEXT("Npc%lld"), Npc.Value)));
+	}
+
+	UDAInteractionComponent* Interaction = Player.FindComponentByClass<UDAInteractionComponent>();
+	if (Outcome.IsCaught())
 	{
 		// Caught in the act: the villager (and anyone near) remembers a robbery, and the law hears of it.
 		UE_LOG(LogDASimulation, Log, TEXT("%s was caught picking the pocket of NPC %lld"), *Player.GetPlayerName(), Npc.Value);
 		if (UDAInfamySubsystem* Infamy = UDAInfamySubsystem::Get(this))
 		{
-			Infamy->RecordCrime(&Player, nullptr, Npc.Value, EDACrimeKind::Theft, 1.f, Location);
+			Infamy->RecordCrime(&Player, nullptr, Npc.Value, EDACrimeKind::Theft, 1.f, Scene.MarkLocation);
+		}
+		if (Interaction)
+		{
+			Interaction->ServerNotify(NSLOCTEXT("DASimulation", "PickpocketCaught", "A hand closes on your wrist. You've been caught."), true);
+		}
+		return EDAInteractResult::CheckFailed;
+	}
+	if (Outcome.Result == EDAPickpocketResult::Fumbled)
+	{
+		if (Interaction)
+		{
+			Interaction->ServerNotify(NSLOCTEXT("DASimulation", "PickpocketFumbled", "Your fingers find nothing they can take unseen. You draw back."), true);
 		}
 		return EDAInteractResult::CheckFailed;
 	}
@@ -869,8 +1030,12 @@ EDAInteractResult UDANpcSimulationSubsystem::TryPickpocket(ADAPlayerState& Playe
 	{
 		return EDAInteractResult::NoRoom;
 	}
-	// Checked just above that the purse holds this much, so the coins only move, never appear.
+	// Context.Coins came from this purse a moment ago, so the coins only move, never appear.
 	Simulation.TakeCoins(Npc, Outcome.Taken);
+	if (Interaction)
+	{
+		Interaction->ServerNotify(FText::Format(NSLOCTEXT("DASimulation", "PickpocketClean", "You lift {0} coins unseen."), FText::AsNumber(Outcome.Taken)));
+	}
 	UE_LOG(LogDASimulation, Log, TEXT("%s lifted %lld coins from NPC %lld unseen"), *Player.GetPlayerName(), Outcome.Taken, Npc.Value);
 	return EDAInteractResult::Ok;
 }

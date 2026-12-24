@@ -1,6 +1,6 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
-// Unit tests for how villagers take crimes: what story each crime becomes, picking a purse, and greetings that differ
+// Unit tests for how villagers take crimes: what story each crime becomes and greetings that differ
 // for thieves, killers and those who served time. No world needed.
 // Run: Automation RunTests DA.Simulation.Justice
 //
@@ -61,25 +61,6 @@ bool FDANpcJusticeStoriesTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Jail is news"), FDANpcJustice::FactKindForSentence(EDASentenceKind::Jail) == EDAFactKind::Jailed);
 	TestTrue(TEXT("Prison is other news"), FDANpcJustice::FactKindForSentence(EDASentenceKind::Prison) == EDAFactKind::Imprisoned);
 	TestTrue(TEXT("Hindered is nobody's business"), FDANpcJustice::FactKindForSentence(EDASentenceKind::Hindered) == EDAFactKind::None);
-	return true;
-}
-
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDANpcJusticePickpocketTest, "DA.Simulation.Justice.PickpocketTakesAShareOrGetsCaught", DANpcJusticeTests::JusticeTestFlags)
-bool FDANpcJusticePickpocketTest::RunTest(const FString& Parameters)
-{
-	const FDAPickpocketRules Rules;
-	const FDAPickpocketOutcome Clean = FDANpcJustice::Pickpocket(100, 0.9f, Rules);
-	TestFalse(TEXT("High roll: unnoticed"), Clean.bNoticed);
-	TestEqual(TEXT("A quarter of 100"), Clean.Taken, static_cast<int64>(25));
-	TestEqual(TEXT("Capped at 40"), FDANpcJustice::Pickpocket(1000, 0.9f, Rules).Taken, static_cast<int64>(40));
-	TestEqual(TEXT("At least one coin"), FDANpcJustice::Pickpocket(2, 0.9f, Rules).Taken, static_cast<int64>(1));
-	const FDAPickpocketOutcome Caught = FDANpcJustice::Pickpocket(100, 0.1f, Rules);
-	TestTrue(TEXT("Low roll: caught, nothing taken"), Caught.bNoticed && Caught.Taken == 0);
-	const FDAPickpocketOutcome Empty = FDANpcJustice::Pickpocket(0, 0.9f, Rules);
-	TestTrue(TEXT("Empty purse: nothing, and nobody notices"), !Empty.bNoticed && Empty.Taken == 0);
-	FDAPickpocketRules Off;
-	Off.bEnabled = false;
-	TestEqual(TEXT("Off: nothing"), FDANpcJustice::Pickpocket(100, 0.9f, Off).Taken, static_cast<int64>(0));
 	return true;
 }
 

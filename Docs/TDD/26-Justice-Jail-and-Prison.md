@@ -197,9 +197,25 @@ saves).
 - **Theft from remains in town:** taking from someone else's remains inside a town is theft, a magnitude per stack.
   The victim, the killer's window and either side's party or guild are exempt. `bTheftFromRemainsInTown`.
 - **Pickpocketing villagers:** `UDAInteractionComponent::RequestSteal(Target)` (its own input; no key or screen yet).
-  The server checks range and liveness as for any use, then the villager's purse: a clean lift takes a quarter (at most
-  40 coins) into the wallet; 40% of the time they notice, nothing is taken and it is a theft. A villager keeps a hand on
-  their purse for 10 minutes after any try. `FDAPickpocketRules` in DarkAge Simulation settings.
+  The server checks range and liveness as for any use, then judges the try as a contest (`FDAPickpocket`, rules in
+  `FDAPickpocketRules` under DarkAge Simulation settings, every weight tunable). No flat chances:
+  - **Thief:** the new **Pickpocketing** skill (most of it), Acrobatics, Haggling as patter when the mark faces you,
+    and underworld standing. Gear and body cost points: armour noise by class, a heavy load, running up, a weapon in
+    hand, a long reach. Crouching helps from behind and looks odd from the front.
+  - **Scene (measured by the villager's body):** approach angle (behind best), the mark walking past (a jostle), how
+    many people are about (cover) and how many watchful ones (soldiers), market day, light (daylight, moon, town
+    lamps) and weather (fog and storm hide most, blending as weather turns).
+  - **Mark:** archetype `Vigilance` (soldiers 0.8, labourers -0.3), shopkeepers, standing, how full the purse is,
+    resting or working, tired, hungry, frightened (more alert), grieving, drunk (ready for taverns), and what they
+    believe about this player: thief, brute, served time, hurt their kin, friend or foe, infamy tier, known record.
+  - **Wariness:** each try leaves the mark warier and the thief's name in the square's mouth; both fade with a
+    5-minute half-life. A 3-second spam guard per pair is the only hard limit.
+  - **Outcome:** the margin between the two sides runs through two logistic curves: a clean lift, a fumble (nothing
+    taken, unnoticed) or a caught hand (a theft for the law). The share taken grows smoothly with the margin, and the
+    most one hand holds grows with the skill (15 to 120 coins). Rolls are server side; the pure rules are tested with
+    fixed rolls.
+  - **Learning:** every try trains Pickpocketing (clean fully, caught 75%, fumbled 50%), and the skill system's
+    challenge is the level that would make that try a coin toss, so harder marks teach more and easy ones nothing.
 - **Every crime goes through the witnesses:** the NPC witness source now takes the crime kind, so a theft is
   remembered and gossiped as a robbery, an assault as an attack, a killing as a killing, against a player or an NPC.
   Rumour checks for unreported crimes use the same kind.

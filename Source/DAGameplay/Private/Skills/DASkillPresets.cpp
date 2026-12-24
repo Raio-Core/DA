@@ -96,6 +96,13 @@ TArray<FDASkillSpec> DASkillPresets::MakeAll()
 		All.Add(Spec);
 	}
 	{
+		// Challenge comes from the mark: a dozing labourer teaches little, a soldier on watch teaches a lot.
+		FDASkillSpec Spec = Make(TEXT("Skill_Pickpocketing"), TEXT("Pickpocketing"),
+			TEXT("Lifting purses unseen. Trained by trying, clean, fumbled or caught; harder marks teach more."), EDASkillCategory::Other);
+		AddActivity(Spec, CheckPrefix, TEXT("Pickpocket"), 90.f);
+		All.Add(Spec);
+	}
+	{
 		FDASkillSpec Spec = Make(TEXT("Skill_Haggling"), TEXT("Haggling"), TEXT("Talking a shopkeeper round. Trained by trying, won or lost."), EDASkillCategory::Other);
 		AddActivity(Spec, CheckPrefix, TEXT("Haggle"), 90.f);
 		All.Add(Spec);

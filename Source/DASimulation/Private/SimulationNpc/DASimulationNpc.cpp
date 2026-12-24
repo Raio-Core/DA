@@ -19,6 +19,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Navigation/PathFollowingComponent.h"
@@ -703,5 +704,42 @@ EDAInteractResult ADASimulationNpc::ServerSteal(ADAPlayerState& Player, APawn& P
 	{
 		return EDAInteractResult::NotAvailable;
 	}
-	return Sim->TryPickpocket(Player, NpcId, GetActorLocation());
+	// What this body sees, measured here on the server: who stands where, how fast, and who else is about.
+	const FDAPickpocketRules& Rules = GetDefault<UDASimulationSettings>()->Justice.Pickpocket;
+	FDAPickpocketScene Scene;
+	Scene.MarkLocation = GetActorLocation();
+	Scene.MarkForward = GetActorForwardVector();
+	Scene.MarkSpeed = static_cast<float>(GetVelocity().Size2D());
+	Scene.ThiefLocation = Pawn.GetActorLocation();
+	Scene.ThiefSpeed = static_cast<float>(Pawn.GetVelocity().Size2D());
+	if (const ACharacter* Thief = Cast<ACharacter>(&Pawn))
+	{
+		Scene.bThiefCrouched = Thief->bIsCrouched;
+	}
+	const double CrowdRadiusSq = FMath::Square(static_cast<double>(Rules.CrowdRadius));
+	if (const UWorld* World = GetWorld())
+	{
+		for (TActorIterator<APawn> It(World); It; ++It)
+		{
+			const APawn* Other = *It;
+			if (Other == this || Other == &Pawn || FVector::DistSquared(Other->GetActorLocation(), Scene.MarkLocation) > CrowdRadiusSq)
+			{
+				continue;
+			}
+			if (const ADASimulationNpc* Villager = Cast<ADASimulationNpc>(Other))
+			{
+				if (Villager->IsDead())
+				{
+					continue;
+				}
+				const UDANpcArchetype* Kind = Villager->GetArchetype();
+				if (Kind && Kind->Vigilance >= Rules.WatcherVigilance)
+				{
+					++Scene.Watchers;
+				}
+			}
+			++Scene.Bystanders;
+		}
+	}
+	return Sim->TryPickpocket(Player, NpcId, Scene);
 }
