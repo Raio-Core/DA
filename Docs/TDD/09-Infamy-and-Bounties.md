@@ -88,6 +88,35 @@ below (category Law), and `bRequireWitnesses=False` turns the waiting off.
 
 Self-defence, sieges and hunting outlaws still leave no crime, seen or not. Pending crimes are saved with the ledger.
 
+## Redemption: settling up with the local faction
+
+Besides waiting it out or being hunted, an outlaw can settle infamy in a town, the way that town's faction does it
+(`FactionRedemption` on `FDAInfamyRules`, category Redemption; factions not listed use `DefaultRedemption`, a fine):
+
+- **The Hearthcrown** (`Faction_EmberCrown`) fines: `FineCoinsPerInfamy` (2) coins a point, destroyed (a coin sink).
+- **The Barrow Clans** (`Faction_Wyrdkin`) take blood-price: `BloodPriceCoinsPerInfamy` (3) coins a point, split between
+  the outlaw's recent victims (kept owed to any the wallet bank can't pay now, and saved).
+- **The Order of the Ashen Bell** (`Faction_GreyCloister`) sets penance: `UDAInfamySubsystem::CreditPenanceLabour` clears
+  `PenanceInfamyPerUnit` (10) a unit while the player stands in one of its towns. Nothing calls it yet: hauling salt or
+  clearing Rootrot should, once those jobs exist.
+
+**Own land only.** Each record keeps how much of its infamy was earned in each faction's land (`InfamyByLand`, from the
+crime's jurisdiction; shares shrink in proportion with decay and claimed bounties). A faction settles only its own share:
+a Hearthcrown fine never clears crimes done in Barrow land. Infamy from no one's land (and from saves older than version 3)
+can be settled only on a server with no towns.
+
+**Sentences** instead of paying, in any town whose faction has a path: **jail** (`JailSecondsPerInfamy`, 6 s a point, so
+100 infamy is 10 minutes; counts only while inside a town of that land) or **hindered** (`HinderedSecondsPerInfamy`, 30 s a
+point, 50 minutes for 100; counts anywhere, with max stamina x`HinderedMaxStaminaScale` 0.75 and stamina recovery
+x`HinderedStaminaRegenScale` 0.5 through an infinite gameplay effect). Both cap at `MaxSentenceSeconds` (4 hours), count only
+online time, are saved (version 3), and when served clear the land's share as it stood at the start. One at a time.
+
+Clients ask through `UDAInfamyComponent::RequestRedemptionQuote` (path, coins to clear all, each sentence's length),
+`RequestSettleInfamy(MaxCoins)` and `RequestServeSentence(Kind)`; the server checks the town, the path, the land and the
+coins. Clearing withdraws the automatic bounty below the clear level, like decay; player-funded bounties stay up.
+`UDAInfamySubsystem::IsLockedOutOf` says when a lockout faction (the Hearthcrown) shuts its gates (Notorious or
+worse); no gate reads it yet. No screen calls the requests yet.
+
 ## Decay
 
 Infamy waits `DecayDelaySeconds` (30 min) after the last gain, then drops `DecayPerHour` (20). Only online

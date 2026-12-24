@@ -1,7 +1,9 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Infamy/DAInfamySubsystem.h"
+#include "AbilitySystemComponent.h"
 #include "DAAttributeSet.h"
+#include "GameplayEffect.h"
 #include "DAGameplay.h"
 #include "DAPlayerState.h"
 #include "Economy/DAWalletBountyBank.h"
@@ -229,6 +231,7 @@ void UDAInfamySubsystem::Deinitialize()
 	OnCrimeCommittedNative.Clear();
 	OnCrimeReportedNative.Clear();
 	OnTownCrimeNative.Clear();
+	Hindrances.Reset();
 	OnBountyClaimedNative.Clear();
 	OnBountyPostedNative.Clear();
 	OnInfamyTierChangedNative.Clear();
@@ -532,6 +535,9 @@ void UDAInfamySubsystem::TickInfamy()
 		}
 	}
 
+	// Sentences count online time only, so logging out doesn't serve them.
+	ServeSentences(Online, Delta);
+
 	TArray<FDABounty> Expired;
 	TArray<FDAPendingCrime> ColdCrimes;
 	Ledger.Expire(Now, Rules, Expired, &ColdCrimes);
@@ -754,4 +760,269 @@ void UDAInfamySubsystem::CheckRumours()
 	{
 		ApplyCrimeReport(CrimeId, EDACrimeReportSource::Rumour);
 	}
+}
+
+// ---- Redemption ----
+
+FDALawContext UDAInfamySubsystem::GetLawAtPlayer(const ADAPlayerState* Player) const
+{
+	const APawn* Body = Player ? Player->GetPawn() : nullptr;
+	return Body ? GetLawAt(Body->GetActorLocation()) : FDALawContext();
+}
+
+EDARedemptionPath UDAInfamySubsystem::GetPathAtPlayer(const ADAPlayerState* Player, FName* OutLand) const
+{
+	if (OutLand)
+	{
+		*OutLand = NAME_None;
+	}
+	if (!LawLocationProvider)
+	{
+		// No towns on this server: every crime is in no one's land, and the default path works anywhere.
+		return Rules.DefaultRedemption;
+	}
+	const FDALawContext Here = GetLawAtPlayer(Player);
+	if (!Here.bInTown)
+	{
+		return EDARedemptionPath::None;
+	}
+	if (OutLand)
+	{
+		*OutLand = Here.Jurisdiction;
+	}
+	return FDAInfamyLedger::GetRedemptionPath(Rules, Here.Jurisdiction);
+}
+
+EDARedemptionPath UDAInfamySubsystem::QuoteRedemption(const ADAPlayerState* Player, FDARedemptionQuote& OutQuote) const
+{
+	OutQuote = FDARedemptionQuote();
+	if (!Player || !IsServerWorld())
+	{
+		return EDARedemptionPath::None;
+	}
+	FName Land;
+	const EDARedemptionPath Path = GetPathAtPlayer(Player, &Land);
+	if (Path == EDARedemptionPath::None)
+	{
+		return Path;
+	}
+	// Only what was earned in this faction's land can be settled here.
+	const float Owed = Ledger.GetInfamyInLand(FDAPlayerKey::FromPlayerState(Player), Land);
+	OutQuote.Infamy = Owed;
+	OutQuote.CoinsToClearAll = FDAInfamyLedger::QuoteRedemptionCoins(Rules, Path, Owed);
+	OutQuote.JailSeconds = FDAInfamyLedger::GetSentenceSeconds(Rules, EDASentenceKind::Jail, Owed);
+	OutQuote.HinderedSeconds = FDAInfamyLedger::GetSentenceSeconds(Rules, EDASentenceKind::Hindered, Owed);
+	return Path;
+}
+
+void UDAInfamySubsystem::AfterRedemption(const FDAPlayerKey& Player, EDAInfamyTier Before, float Cleared, const TCHAR* How)
+{
+	if (Cleared <= 0.f)
+	{
+		return;
+	}
+	UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s cleared %.1f infamy by %s (now %.1f)"), *Player.ToString(), Cleared, How, Ledger.GetInfamy(Player));
+	const EDAInfamyTier After = Ledger.GetTier(Player, Rules);
+	if (After != Before)
+	{
+		OnInfamyTierChangedNative.Broadcast(Player, Before, After);
+	}
+	RefreshNameplate(Player);
+}
+
+float UDAInfamySubsystem::ApplyRedemption(const FDAPlayerKey& Player, FName Land, float Amount, const TCHAR* How)
+{
+	const EDAInfamyTier Before = Ledger.GetTier(Player, Rules);
+	const float Cleared = Ledger.ReduceInfamyInLand(Player, Land, Amount, Rules);
+	AfterRedemption(Player, Before, Cleared, How);
+	return Cleared;
+}
+
+EDARedemptionResult UDAInfamySubsystem::SettleInfamy(ADAPlayerState* Player, int64 MaxCoins, int64& OutCoinsPaid)
+{
+	OutCoinsPaid = 0;
+	if (!Player || !Player->HasAuthority() || !IsServerWorld())
+	{
+		return EDARedemptionResult::NoAuthority;
+	}
+	if (LawLocationProvider && !GetLawAtPlayer(Player).bInTown)
+	{
+		return EDARedemptionResult::NotInTown;
+	}
+	FName Land;
+	const EDARedemptionPath Path = GetPathAtPlayer(Player, &Land);
+	if (Path != EDARedemptionPath::Fine && Path != EDARedemptionPath::BloodPrice)
+	{
+		return EDARedemptionResult::WrongPath;
+	}
+	const FDAPlayerKey Key = FDAPlayerKey::FromPlayerState(Player);
+	const float Owed = Ledger.GetInfamyInLand(Key, Land);
+	if (Owed <= 0.f)
+	{
+		return EDARedemptionResult::NothingToSettle;
+	}
+
+	// Pay no more than clears this land's share, than they offered, or than they have.
+	const int64 Needed = FDAInfamyLedger::QuoteRedemptionCoins(Rules, Path, Owed);
+	const int64 Pay = CoinBank ? FMath::Min3(Needed, MaxCoins, CoinBank->GetCoins(Key)) : 0;
+	const float Covered = FMath::Min(Owed, FDAInfamyLedger::InfamyCoveredBy(Rules, Path, Pay));
+	if (Pay <= 0 || Covered <= 0.f)
+	{
+		return EDARedemptionResult::NotEnoughCoins;
+	}
+	const EDABountyCoinReason Reason = Path == EDARedemptionPath::Fine ? EDABountyCoinReason::CrownFine : EDABountyCoinReason::BloodPrice;
+	if (!CoinBank->TakeCoins(Key, Pay, Reason))
+	{
+		return EDARedemptionResult::NotEnoughCoins;
+	}
+	OutCoinsPaid = Pay;
+
+	if (Path == EDARedemptionPath::BloodPrice)
+	{
+		// Split between the recent victims; the first takes the remainder. Anyone the bank can't pay now is kept owed.
+		// With no victim on record (shouldn't happen) the coins go nowhere, like a fine.
+		TArray<FDAPlayerKey> Victims;
+		if (const FDAInfamyRecord* Record = Ledger.FindRecord(Key))
+		{
+			for (const FDAPlayerKey& Victim : Record->RecentVictims)
+			{
+				if (Victim.IsValid() && Victim != Key)
+				{
+					Victims.AddUnique(Victim);
+				}
+			}
+		}
+		if (Victims.Num() > 0)
+		{
+			const int64 Share = Pay / Victims.Num();
+			const int64 Remainder = Pay - Share * Victims.Num();
+			for (int32 Index = 0; Index < Victims.Num(); ++Index)
+			{
+				const int64 Amount = Share + (Index == 0 ? Remainder : 0);
+				if (Amount > 0)
+				{
+					Payouts.Pay(CoinBank.Get(), Victims[Index], Amount, EDABountyCoinReason::BloodPrice);
+				}
+			}
+		}
+	}
+
+	ApplyRedemption(Key, Land, Covered, Path == EDARedemptionPath::Fine ? TEXT("a crown fine") : TEXT("blood-price"));
+	return EDARedemptionResult::Success;
+}
+
+EDARedemptionResult UDAInfamySubsystem::StartSentence(ADAPlayerState* Player, EDASentenceKind Kind, float& OutSeconds)
+{
+	OutSeconds = 0.f;
+	if (!Player || !Player->HasAuthority() || !IsServerWorld())
+	{
+		return EDARedemptionResult::NoAuthority;
+	}
+	if (LawLocationProvider && !GetLawAtPlayer(Player).bInTown)
+	{
+		return EDARedemptionResult::NotInTown;
+	}
+	FName Land;
+	if (GetPathAtPlayer(Player, &Land) == EDARedemptionPath::None)
+	{
+		return EDARedemptionResult::WrongPath;
+	}
+	const FDAPlayerKey Key = FDAPlayerKey::FromPlayerState(Player);
+	const EDARedemptionResult Result = Ledger.StartSentence(Key, Land, Kind, Rules, OutSeconds);
+	if (Result == EDARedemptionResult::Success)
+	{
+		UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s began a %s sentence in %s land: %.0f s"), *Key.ToString(),
+			Kind == EDASentenceKind::Jail ? TEXT("jail") : TEXT("hindered"), *Land.ToString(), OutSeconds);
+		RefreshHindrance(*Player, Key);
+	}
+	return Result;
+}
+
+void UDAInfamySubsystem::ServeSentences(const TArray<TPair<ADAPlayerState*, FDAPlayerKey>>& Online, float Delta)
+{
+	for (const TPair<ADAPlayerState*, FDAPlayerKey>& Entry : Online)
+	{
+		const FDASentence* Sentence = Ledger.FindSentence(Entry.Value);
+		if (!Sentence)
+		{
+			RefreshHindrance(*Entry.Key, Entry.Value);
+			continue;
+		}
+		// Jail counts only inside a town of the sentence's own land (anywhere on a server with no towns).
+		bool bInPlace = true;
+		if (Sentence->Kind == EDASentenceKind::Jail && LawLocationProvider)
+		{
+			const FDALawContext Here = GetLawAtPlayer(Entry.Key);
+			bInPlace = Here.bInTown && Here.Jurisdiction == Sentence->Land;
+		}
+		const EDAInfamyTier Before = Ledger.GetTier(Entry.Value, Rules);
+		bool bEnded = false;
+		const float Cleared = Ledger.ServeSentence(Entry.Value, Delta, bInPlace, Rules, &bEnded);
+		if (bEnded)
+		{
+			UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s finished their sentence"), *Entry.Value.ToString());
+			AfterRedemption(Entry.Value, Before, Cleared, TEXT("serving a sentence"));
+		}
+		RefreshHindrance(*Entry.Key, Entry.Value);
+	}
+}
+
+void UDAInfamySubsystem::RefreshHindrance(ADAPlayerState& Player, const FDAPlayerKey& Key)
+{
+	UAbilitySystemComponent* ASC = Player.GetAbilitySystemComponent();
+	if (!ASC)
+	{
+		return;
+	}
+	const FDASentence* Sentence = Ledger.FindSentence(Key);
+	const bool bWant = Sentence && Sentence->Kind == EDASentenceKind::Hindered;
+	FDAHindranceHandle* Applied = Hindrances.Find(Key);
+	// A reconnect brings a new ability component: the old handle means nothing there.
+	if (Applied && Applied->Component.Get() != ASC)
+	{
+		Hindrances.Remove(Key);
+		Applied = nullptr;
+	}
+	if (bWant && !Applied)
+	{
+		UGameplayEffect* Effect = NewObject<UGameplayEffect>(GetTransientPackage(), NAME_None, RF_Transient);
+		Effect->DurationPolicy = EGameplayEffectDurationType::Infinite;
+		auto AddScale = [Effect](const FGameplayAttribute& Attribute, float Scale)
+		{
+			FGameplayModifierInfo& Modifier = Effect->Modifiers.AddDefaulted_GetRef();
+			Modifier.Attribute = Attribute;
+			Modifier.ModifierOp = EGameplayModOp::Multiplicitive;
+			Modifier.ModifierMagnitude = FGameplayEffectModifierMagnitude(FScalableFloat(FMath::Clamp(Scale, 0.f, 1.f)));
+		};
+		AddScale(UDAAttributeSet::GetMaxStaminaAttribute(), Rules.HinderedMaxStaminaScale);
+		AddScale(UDAAttributeSet::GetStaminaRegenRateAttribute(), Rules.HinderedStaminaRegenScale);
+		FDAHindranceHandle& NewHandle = Hindrances.Add(Key);
+		NewHandle.Component = ASC;
+		NewHandle.Handle = ASC->ApplyGameplayEffectToSelf(Effect, 1.f, ASC->MakeEffectContext());
+	}
+	else if (!bWant && Applied)
+	{
+		ASC->RemoveActiveGameplayEffect(Applied->Handle);
+		Hindrances.Remove(Key);
+	}
+}
+
+float UDAInfamySubsystem::CreditPenanceLabour(const ADAPlayerState* Player, int32 Units)
+{
+	if (!Player || Units <= 0 || !IsServerWorld())
+	{
+		return 0.f;
+	}
+	FName Land;
+	if (GetPathAtPlayer(Player, &Land) != EDARedemptionPath::Penance)
+	{
+		return 0.f;
+	}
+	const float Amount = static_cast<float>(Units) * FMath::Max(0.f, Rules.PenanceInfamyPerUnit);
+	return ApplyRedemption(FDAPlayerKey::FromPlayerState(Player), Land, Amount, TEXT("penance labour"));
+}
+
+bool UDAInfamySubsystem::IsLockedOutOf(const APlayerState* Player, FName Jurisdiction) const
+{
+	return Player && Ledger.IsLockedOut(FDAPlayerKey::FromPlayerState(Player), Jurisdiction, Rules);
 }

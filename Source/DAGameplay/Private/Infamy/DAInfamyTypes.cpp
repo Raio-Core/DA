@@ -40,6 +40,11 @@ FDAInfamyRules::FDAInfamyRules()
 	, PartialZone(1.f, 0.f)
 	, FullZone(0.f, 0.f)
 {
+	// IDs predate the display names (see ADASettlement::FactionId).
+	FactionRedemption.Add(TEXT("Faction_EmberCrown"), EDARedemptionPath::Fine);
+	FactionRedemption.Add(TEXT("Faction_Wyrdkin"), EDARedemptionPath::BloodPrice);
+	FactionRedemption.Add(TEXT("Faction_GreyCloister"), EDARedemptionPath::Penance);
+	LockoutFactions.Add(TEXT("Faction_EmberCrown"));
 }
 
 const FDAInfamyZoneRules& FDAInfamyRules::GetZoneRules(EDAZoneRiskTier Tier) const
@@ -179,6 +184,34 @@ void FDAInfamyRecord::NoteVictim(const FDAPlayerKey& Victim)
 	while (RecentVictims.Num() > MaxRecentVictims)
 	{
 		RecentVictims.RemoveAt(0);
+	}
+}
+
+float FDAInfamyRecord::GetInfamyInLand(FName Land) const
+{
+	const float* Share = InfamyByLand.Find(Land);
+	return Share && FMath::IsFinite(*Share) ? FMath::Clamp(*Share, 0.f, FMath::Max(0.f, Infamy)) : 0.f;
+}
+
+void FDAInfamyRecord::ScaleLandsFrom(float OldInfamy)
+{
+	if (!FMath::IsFinite(Infamy) || Infamy <= 0.f || !FMath::IsFinite(OldInfamy) || OldInfamy <= 0.f)
+	{
+		InfamyByLand.Reset();
+		return;
+	}
+	if (Infamy >= OldInfamy)
+	{
+		return;
+	}
+	const float Ratio = Infamy / OldInfamy;
+	for (auto It = InfamyByLand.CreateIterator(); It; ++It)
+	{
+		It.Value() *= Ratio;
+		if (!FMath::IsFinite(It.Value()) || It.Value() <= UE_KINDA_SMALL_NUMBER)
+		{
+			It.RemoveCurrent();
+		}
 	}
 }
 

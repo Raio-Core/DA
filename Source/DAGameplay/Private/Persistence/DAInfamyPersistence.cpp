@@ -55,6 +55,12 @@ namespace DAInfamyPersistenceInternal
 
 void DAInfamyPersistence::Write(const FDAInfamyLedger& Ledger, const FDABountyPayouts& Payouts, double Now, TArray<uint8>& OutData)
 {
+	WriteAsVersion(Ledger, Payouts, Now, SectionVersion, OutData);
+}
+
+void DAInfamyPersistence::WriteAsVersion(const FDAInfamyLedger& Ledger, const FDABountyPayouts& Payouts, double Now, uint32 Version,
+	TArray<uint8>& OutData)
+{
 	using namespace DAInfamyPersistenceInternal;
 	FDASaveWriter W;
 
@@ -74,6 +80,20 @@ void DAInfamyPersistence::Write(const FDAInfamyLedger& Ledger, const FDABountyPa
 		for (const FDAPlayerKey& Victim : Record.RecentVictims)
 		{
 			W.WriteString(Victim.Id);
+		}
+		// Version 3: infamy per faction land, sorted so the same data gives the same bytes.
+		if (Version < 3)
+		{
+			continue;
+		}
+		TArray<FName> Lands;
+		Record.InfamyByLand.GetKeys(Lands);
+		Lands.Sort([](const FName& A, const FName& B) { return A.ToString() < B.ToString(); });
+		W.WriteU32(Lands.Num());
+		for (const FName& Land : Lands)
+		{
+			W.WriteString(Land.IsNone() ? FString() : Land.ToString());
+			W.WriteFloat(Record.InfamyByLand[Land]);
 		}
 	}
 
@@ -121,6 +141,12 @@ void DAInfamyPersistence::Write(const FDAInfamyLedger& Ledger, const FDABountyPa
 		W.WriteU8(static_cast<uint8>(Payment.Reason));
 	}
 
+	if (Version < 2)
+	{
+		OutData = W.GetBuffer();
+		return;
+	}
+
 	// ---- Pending crimes (version 2; oldest first, which is the order they are dropped in) ----
 	W.WriteI64(Ledger.NextCrimeId);
 	W.WriteU32(Ledger.PendingCrimes.Num());
@@ -143,6 +169,22 @@ void DAInfamyPersistence::Write(const FDAInfamyLedger& Ledger, const FDABountyPa
 		W.WriteI64(Crime.KillerPersonId);
 	}
 
+	// ---- Sentences (version 3) ----
+	if (Version < 3)
+	{
+		OutData = W.GetBuffer();
+		return;
+	}
+	W.WriteU32(Ledger.Sentences.Num());
+	for (const FDASentence& Sentence : Ledger.Sentences)
+	{
+		W.WriteString(Sentence.Player.Id);
+		W.WriteString(Sentence.Land.IsNone() ? FString() : Sentence.Land.ToString());
+		W.WriteU8(static_cast<uint8>(Sentence.Kind));
+		W.WriteFloat(Sentence.InfamyToClear);
+		W.WriteFloat(Sentence.SecondsLeft);
+	}
+
 	OutData = W.GetBuffer();
 }
 
@@ -150,8 +192,9 @@ bool DAInfamyPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, d
 	FDABountyPayouts& OutPayouts, FString& OutError)
 {
 	using namespace DAInfamyPersistenceInternal;
-	// Version 1 had no pending crimes; it reads as a world where every crime so far was seen.
-	if (SavedVersion != 1 && SavedVersion != SectionVersion)
+	// Version 1 had no pending crimes; it reads as a world where every crime so far was seen. Versions 1 and 2 had no
+	// lands or sentences: their infamy reads as earned in no one's land.
+	if (SavedVersion < 1 || SavedVersion > SectionVersion)
 	{
 		return Fail(OutError, TEXT("infamy section is a different version and no migration exists"));
 	}
@@ -199,6 +242,33 @@ bool DAInfamyPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, d
 				return Fail(OutError, TEXT("infamy record has a damaged victim"));
 			}
 			Record.RecentVictims.Add(Victim);
+		}
+		if (SavedVersion >= 3)
+		{
+			int32 LandCount = 0;
+			if (!R.ReadCount(LandCount, 4 + 4) || LandCount > MaxEntries)
+			{
+				return Fail(OutError, TEXT("infamy record's land list is damaged"));
+			}
+			for (int32 l = 0; l < LandCount; ++l)
+			{
+				FString Land;
+				float Share = 0.f;
+				if (!R.ReadString(Land) || !R.ReadFloat(Share) || !FMath::IsFinite(Share) || Share < 0.f)
+				{
+					return Fail(OutError, TEXT("infamy record has a damaged land share"));
+				}
+				const FName LandName = Land.IsEmpty() ? NAME_None : FName(*Land);
+				if (Record.InfamyByLand.Contains(LandName))
+				{
+					return Fail(OutError, TEXT("infamy record names a land twice"));
+				}
+				Record.InfamyByLand.Add(LandName, Share);
+			}
+		}
+		else if (Record.Infamy > 0.f)
+		{
+			Record.InfamyByLand.Add(NAME_None, Record.Infamy);
 		}
 		Ledger.Records.Add(Key, Record);
 	}
@@ -319,7 +389,7 @@ bool DAInfamyPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, d
 		{
 			return Fail(OutError, TEXT("owed payment is damaged"));
 		}
-		if (!Payment.Player.IsValid() || Payment.Amount <= 0 || Reason > static_cast<uint8>(EDABountyCoinReason::TargetForfeit))
+		if (!Payment.Player.IsValid() || Payment.Amount <= 0 || Reason > static_cast<uint8>(EDABountyCoinReason::BloodPrice))
 		{
 			return Fail(OutError, TEXT("owed payment has no player, no coins or an unknown reason"));
 		}
@@ -382,6 +452,36 @@ bool DAInfamyPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, d
 			}
 			SeenCrimes.Add(Crime.CrimeId);
 			Ledger.PendingCrimes.Add(Crime);
+		}
+	}
+
+	// ---- Sentences ----
+	if (SavedVersion >= 3)
+	{
+		int32 SentenceCount = 0;
+		if (!R.ReadCount(SentenceCount, 4 + 4 + 1 + 4 + 4) || SentenceCount > MaxEntries)
+		{
+			return Fail(OutError, TEXT("sentence list is damaged"));
+		}
+		for (int32 i = 0; i < SentenceCount; ++i)
+		{
+			FDASentence Sentence;
+			FString Land;
+			uint8 Kind = 0;
+			if (!ReadKey(R, Sentence.Player) || !R.ReadString(Land) || !R.ReadU8(Kind) || !R.ReadFloat(Sentence.InfamyToClear)
+				|| !R.ReadFloat(Sentence.SecondsLeft))
+			{
+				return Fail(OutError, TEXT("sentence is damaged"));
+			}
+			if (!Sentence.Player.IsValid() || Ledger.FindSentence(Sentence.Player) || Kind > static_cast<uint8>(EDASentenceKind::Hindered)
+				|| !FMath::IsFinite(Sentence.InfamyToClear) || Sentence.InfamyToClear < 0.f || !FMath::IsFinite(Sentence.SecondsLeft)
+				|| Sentence.SecondsLeft < 0.f)
+			{
+				return Fail(OutError, TEXT("sentence has no player, a second sentence, an unknown kind or a bad number"));
+			}
+			Sentence.Land = Land.IsEmpty() ? NAME_None : FName(*Land);
+			Sentence.Kind = static_cast<EDASentenceKind>(Kind);
+			Ledger.Sentences.Add(Sentence);
 		}
 	}
 

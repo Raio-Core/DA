@@ -26,14 +26,21 @@ namespace DAInfamyPersistence
 {
 	/** World section id and layout version. Bump the version and add a migration when the layout changes. */
 	inline const FName SectionId = TEXT("DAInfamy");
-	/** 2 added pending crimes (kills nobody reported yet). Version 1 sections still load, with none. */
-	constexpr uint32 SectionVersion = 2;
+	/**
+	 * 2 added pending crimes (kills nobody reported yet); 3 added infamy per faction land and sentences being served.
+	 * Older sections still load: no pending crimes or sentences, and their infamy counts as earned in no one's land.
+	 */
+	constexpr uint32 SectionVersion = 3;
 
 	/** Longest list accepted when reading, so a damaged count can't cause a huge allocation. */
 	constexpr int32 MaxEntries = 1000000;
 
 	/** Writes Ledger and Payouts.Owed, with times relative to Now. Deterministic: the same data gives the same bytes. */
 	DAGAMEPLAY_API void Write(const FDAInfamyLedger& Ledger, const FDABountyPayouts& Payouts, double Now, TArray<uint8>& OutData);
+
+	/** Writes an older layout (1 or 2) instead of the current one. For tests that older saves still load. */
+	DAGAMEPLAY_API void WriteAsVersion(const FDAInfamyLedger& Ledger, const FDABountyPayouts& Payouts, double Now, uint32 Version,
+		TArray<uint8>& OutData);
 
 	/**
 	 * Reads a section, rebasing saved times onto Now. On success OutLedger and OutPayouts hold the saved state. On
