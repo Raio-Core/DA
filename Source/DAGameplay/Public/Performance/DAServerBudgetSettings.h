@@ -8,7 +8,7 @@
 
 /**
  * Rough server cost targets, so a slow system shows up the week it lands instead of at launch.
- * Project Settings > DarkAge Server Budgets. Why these numbers: Docs/TDD/26-Server-Budgets-and-Profiling.md.
+ * Project Settings > DarkAge Server Budgets. Why these numbers: Docs/TDD/27-Server-Budgets-and-Profiling.md.
  *
  * Nothing here changes gameplay. The numbers are read by the DA.Perf automation tests, by the warning the NPC
  * simulation logs when one frame of it runs long, and by the da.Perf.Budgets console command.

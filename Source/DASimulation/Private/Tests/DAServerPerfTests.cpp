@@ -1,7 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 // DA.Perf: the server cost budgets in Project Settings > DarkAge Server Budgets, checked against the actor-free
-// NPC simulation. See Docs/TDD/26-Server-Budgets-and-Profiling.md.
+// NPC simulation. See Docs/TDD/27-Server-Budgets-and-Profiling.md.
 //
 // Run:  UnrealEditor-Cmd.exe DA.uproject -ExecCmds="Automation RunTests DA.Perf;Quit" -unattended -nullrhi -nosound
 // Skip: add -DANoPerfTests to the command line for one run, or turn off Run Perf Tests in the settings. A skipped

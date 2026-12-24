@@ -7,7 +7,7 @@
 #include "Stats/Stats.h"
 
 /**
- * One place to see what the server spends its frame on. See Docs/TDD/26-Server-Budgets-and-Profiling.md.
+ * One place to see what the server spends its frame on. See Docs/TDD/27-Server-Budgets-and-Profiling.md.
  *
  * - `stat DAServer` in the server console (or `serverexec "stat DAServer"` from a client with admin) shows every scope.
  * - `csvprofile start` / `csvprofile stop` records them to Saved/Profiling/CSV under the DAServer category.

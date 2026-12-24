@@ -192,7 +192,7 @@ public:
 
 	const FDAPlayerPersonRegistry& GetPlayerPersons() const { return PlayerPersons; }
 
-	/** Game-thread cost of recent simulation frames. See Docs/TDD/26-Server-Budgets-and-Profiling.md. */
+	/** Game-thread cost of recent simulation frames. See Docs/TDD/27-Server-Budgets-and-Profiling.md. */
 	const FDANpcSimFrameCost& GetFrameCost() const { return FrameCost; }
 
 private:

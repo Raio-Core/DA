@@ -354,7 +354,7 @@ void UDANpcSimulationSubsystem::RecordFrameCost(double FrameStartSeconds, double
 		LastSlowFrameWarnSeconds = NowSeconds;
 		const int32 Alive = Simulation.NumAlive();
 		UE_LOG(LogDASimulation, Warning,
-			TEXT("NPC simulation frame took %.2f ms (budget %.2f ms): %d step(s) of %.2f ms for %d living NPCs (budget %.2f ms per step). %d slow frame(s) so far. See Docs/TDD/26."),
+			TEXT("NPC simulation frame took %.2f ms (budget %.2f ms): %d step(s) of %.2f ms for %d living NPCs (budget %.2f ms per step). %d slow frame(s) so far. See Docs/TDD/27."),
 			FrameCost.LastFrameMs, Budgets->NpcSimFrameWarnMs, Steps, StepMs, Alive, Budgets->GetNpcSimStepBudgetMs(Alive),
 			FrameCost.FramesOverBudget);
 	}
@@ -694,7 +694,7 @@ namespace DANpcSimulationSubsystemPrivate
 	void LogBudgets(const TArray<FString>& Args, UWorld* World)
 	{
 		const UDAServerBudgetSettings* Budgets = GetDefault<UDAServerBudgetSettings>();
-		UE_LOG(LogDASimulation, Display, TEXT("Server budgets (Project Settings > DarkAge Server Budgets, Docs/TDD/26):"));
+		UE_LOG(LogDASimulation, Display, TEXT("Server budgets (Project Settings > DarkAge Server Budgets, Docs/TDD/27):"));
 		UE_LOG(LogDASimulation, Display, TEXT("  Target load: %d players, %d sim NPCs, %d Hz (frame ceiling %.1f ms, budget %.1f ms)"),
 			Budgets->TargetPlayers, Budgets->TargetSimNpcs, Budgets->ServerTickRate, Budgets->GetServerFrameCeilingMs(), Budgets->ServerFrameBudgetMs);
 		UE_LOG(LogDASimulation, Display, TEXT("  NPC step %.2f ms per 1000 NPCs (%.2f ms at target), sim frame warning %.1f ms, body relevance %.2f ms"),
@@ -710,7 +710,7 @@ namespace DANpcSimulationSubsystemPrivate
 		const int32 Alive = Sim->NumAliveNpcs();
 		UE_LOG(LogDASimulation, Display, TEXT("  Now: %d living NPCs; step %.2f ms on average (budget %.2f ms); last sim frame %.2f ms over %d step(s); %d slow frame(s)."),
 			Alive, Cost.AverageStepMs, Budgets->GetNpcSimStepBudgetMs(Alive), Cost.LastFrameMs, Cost.LastSteps, Cost.FramesOverBudget);
-		UE_LOG(LogDASimulation, Display, TEXT("  Per-system times: stat DAServer. Recording: csvprofile start / stop, or Unreal Insights (Docs/TDD/26)."));
+		UE_LOG(LogDASimulation, Display, TEXT("  Per-system times: stat DAServer. Recording: csvprofile start / stop, or Unreal Insights (Docs/TDD/27)."));
 	}
 
 	FAutoConsoleCommandWithWorldAndArgs BudgetsCommand(
