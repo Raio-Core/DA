@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Bank/DABankVault.h"
+#include "Bank/DABankPersistence.h"
 #include "Components/StaticMeshComponent.h"
 #include "DAPlayerState.h"
 #include "Economy/DACoinPurse.h"
@@ -114,6 +115,22 @@ bool UDABankComponent::ServerWithdrawCoins(UDAWalletComponent& Wallet, int64 Amo
 		return false;
 	}
 	StoredCoins -= Amount;
+	OnBankChanged.Broadcast();
+	return true;
+}
+
+bool UDABankComponent::RestoreFromSave(const FDASavedBank& Saved, FString& OutError)
+{
+	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
+	if (!GetOwner() || !GetOwner()->HasAuthority() || !Catalog)
+	{
+		OutError = TEXT("bank: not on the server, or no item catalog");
+		return false;
+	}
+	if (!DABankPersistence::Restore(Saved, *Catalog, VaultInventory, StoredCoins, OutError))
+	{
+		return false;
+	}
 	OnBankChanged.Broadcast();
 	return true;
 }

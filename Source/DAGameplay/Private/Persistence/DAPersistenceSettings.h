@@ -43,6 +43,13 @@ public:
 	FString PIESaveFolderName = TEXT("DarkAgeServer_PIE");
 
 	/**
+	 * Save what players keep in the town bank, items and coin. Off: a bank is emptied by logout and restart.
+	 * A bank already in a save is still loaded, but is gone after the next save.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Town Bank")
+	bool bSaveTownBank = true;
+
+	/**
 	 * Save what players are wearing. Off: worn gear is lost at logout and restart (bags are still saved).
 	 * Gear already in a save is still put back on.
 	 */
