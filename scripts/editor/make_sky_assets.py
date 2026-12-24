@@ -27,7 +27,7 @@ struct F {
     float3 q = s * cells, id = floor(q), r = h3(id + 17.0);
     float3 at = normalize(id + .5 + (r - .5) * .6);
     float far = length(s - at), lit = step(h1(id + 5.0), share);
-    float bright = pow(r.x, 6.0) * 3.0 + .25;
+    float bright = pow(r.x, 8.0) * 3.0 + .07;
     float twinkle = .8 + .2 * sin(t * (3 + 5 * r.y) + r.z * 40);
     float3 hue = lerp(float3(1, .78, .55), float3(.65, .8, 1), r.z);
     return hue * lit * bright * twinkle * exp(-(far * far) / (size * size)); }
@@ -47,8 +47,8 @@ float up = saturate(d.z * 6.0);
 float band = dot(s, normalize(float3(.48, -.62, .62)));
 float milk = exp(-band * band * 22.0);
 float dust = f.cloudy(s * 5.0 + 3.0);
-float3 stars = f.layer(s, 70, .05, .0017, Time) * 1.5 + f.layer(s, 150, .04 + .10 * milk, .0011, Time) * .55;
-float3 way = lerp(float3(.55, .62, .85), float3(.95, .8, .68), exp(-band * band * 90.0)) * milk * smoothstep(.28, .75, dust) * .085;
+float3 stars = f.layer(s, 70, .035, .0010, Time) * 1.2 + f.layer(s, 150, .025 + .08 * milk, .0008, Time) * .45;
+float3 way = lerp(float3(.55, .62, .85), float3(.95, .8, .68), exp(-band * band * 90.0)) * milk * smoothstep(.28, .75, dust) * .045;
 
 float3 m = normalize(MoonDirection.xyz), side = normalize(cross(m, float3(0, 0, 1)) + 1e-5), top = cross(side, m);
 float2 p = float2(dot(d, side), dot(d, top)) / .021;
@@ -69,11 +69,11 @@ FALL = HASH + """
 float3 p = World - Eye;
 float around = atan2(p.y, p.x) / 6.2831853 + .5;
 float size = lerp(1.0, 2.2, saturate(Radius / 1900.0));
-float lanes = floor(Radius * .9 / size);
+float lanes = floor(Radius * 1.6 / size), wide = max(.3, Radius * .0008) / (3.93 * size);
 float lane = floor(around * lanes), across = frac(around * lanes) - .5;
-float r = f.h1(float3(lane, Radius, 3)), r2 = f.h1(float3(lane, Radius, 11));
+float r = frac(sin(lane * 12.9898 + Radius) * 43758.5453), r2 = frac(sin(lane * 78.233 + Radius) * 24634.6345);
 float fall = World.z / (150.0 * size) + Time * (6.0 + 2.0 * r) / size + r * 37.0;
-float drop = step(f.h1(float3(lane, floor(fall), 7)), Rain * .5) * smoothstep(.0, .3, frac(fall)) * smoothstep(.75, .3, frac(fall)) * smoothstep(.5, .1, abs(across));
+float drop = step(frac(r2 * 7.0 + sin(floor(fall) * 39.425 + lane * 3.17) * 9571.31), Rain * .5) * smoothstep(.0, .3, frac(fall)) * smoothstep(.75, .3, frac(fall)) * smoothstep(wide, wide * .3, abs(across + (r2 - .5) * .7));
 float cells = floor(Radius / (3.6 * size));
 float drift = around * cells + sin(Time * .7 + World.z * .012 + Radius) * .6;
 float2 g = float2(drift, World.z / (22.0 * size) + Time * 4.2 / size);
@@ -81,8 +81,8 @@ float2 id = floor(g), c = frac(g) - .5;
 float2 at = (float2(f.h1(float3(id, 1)), f.h1(float3(id, 2))) - .5) * .6;
 float2 flat_ = (c - at) * float2(22.6, 22.0);
 float flake = step(f.h1(float3(id, 5)), Snow * .55) * smoothstep(1.5, .5, length(flat_));
-float ends = smoothstep(.95, .55, abs(p.z) / (Radius * .5 + 1));
-return saturate(drop * .16 + flake * .8) * ends;
+float ends = smoothstep(.95, .55, abs(p.z) / (Radius * 2.4));
+return saturate(drop * lerp(.10, .17, Rain) * step(.001, Rain) + flake * .6) * ends;
 """
 
 
@@ -157,13 +157,14 @@ def build():
     inputs.update(shared(sky, ["Night"] + [v for v in VECTORS if v != "Seasons"]))
     finish(sky, custom(sky, SKY, unreal.CustomMaterialOutputType.CMOT_FLOAT3, inputs), unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 
-    falling = material("M_DA_Falling", shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True)
+    falling = material("M_DA_Falling", shading_model=unreal.MaterialShadingModel.MSM_UNLIT, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True,
+                       translucency_pass=unreal.MaterialTranslucencyPass.MTP_AFTER_MOTION_BLUR)   # after the frames are blended: thin fast drops would be smeared away
     inputs = {"World": (make(falling, unreal.MaterialExpressionWorldPosition, -300), ""), "Eye": (make(falling, unreal.MaterialExpressionCameraPositionWS, -200), ""),
               "Time": (make(falling, unreal.MaterialExpressionTime, -100), "")}
     for i, name in enumerate(("Radius", "Rain", "Snow")):
         inputs[name] = (make(falling, unreal.MaterialExpressionScalarParameter, 60 * i, parameter_name=name, default_value=700.0 if name == "Radius" else 0.0), "")
-    bright = custom(falling, "return lerp(float3(1.5, 1.6, 1.75), float3(.05, .06, .09), Night) + Lightning * float3(1.6, 1.8, 2.2);",
-                    unreal.CustomMaterialOutputType.CMOT_FLOAT3, shared(falling, ["Night", "Lightning"]))
+    bright = custom(falling, "return lerp(lerp(float3(1.5, 1.6, 1.75), float3(.5, .55, .62), saturate(Rain * 3)), float3(.05, .06, .09), Night) + Lightning * float3(1.6, 1.8, 2.2);",
+                    unreal.CustomMaterialOutputType.CMOT_FLOAT3, {**shared(falling, ["Night", "Lightning"]), "Rain": inputs["Rain"]})
     if not lib.connect_material_property(bright, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR):
         bad.append("M_DA_Falling.emissive")
     finish(falling, custom(falling, FALL, unreal.CustomMaterialOutputType.CMOT_FLOAT1, inputs), unreal.MaterialProperty.MP_OPACITY)

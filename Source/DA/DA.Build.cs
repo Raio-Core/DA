@@ -22,6 +22,7 @@ public class DA : ModuleRules
 			"Slate",
 			"GameplayAbilities",
 			"DAGameplay",
+			// Public: UDASkySettings derives from UDeveloperSettings.
 			"DeveloperSettings"
 		});
 

@@ -64,6 +64,49 @@ fires on the server and on clients when a region's state changes.
 
 `UDAWorldEnvironmentSubsystem` spawns the actor on the server if the level has none.
 
+## Who sets the sun and the fog
+
+`ADASkyWeatherDriver` (spawned by the world populator) is the only one to set the directional light's strength and colour and
+the fog's density. `ADAMoodDirector` (placed in the level) used to set them too, ten times a second to other values. Now it
+hands its night and Rootrot looks to the driver (`SetMood`), which lays them over the weather each frame (`FDASkyLight`):
+
+| Value | With a mood on top |
+|-------|--------------------|
+| Light strength | weather's light x (mood's light / a clear sky's light at that hour) |
+| Light colour | weather's colour moved towards the mood's |
+| Fog density | weather's fog + (mood's fog - clear-weather fog) |
+
+So the numbers on a mood are what is seen in clear weather under a full moon. Clouds and a thin moon dim it, and rain and
+fog thicken it. The mood director still owns the sky light, fog colour, height falloff and start distance, the grade and
+the lanterns, and sets everything itself in a level without a weather driver.
+
+Settings: Project Settings > DarkAge Sky, read every frame. `Weather Shows Through Moods` off uses a mood's light and fog as
+they are. If moonless nights are too dark, raise `Min Moon Intensity`. `da.Mood.Force 1` holds the night mood for tuning.
+Tests: `DA.Sky`.
+
+## What the sky shows
+
+`UDASkyShowComponent` (made by the driver, on clients only) draws the sky from `GetSkyState()` and `GetWeather()`. It decides
+nothing: every player in a region sees the same weather, moon, shooting stars and lightning, because each one is worked out
+from the shared clock. The sums are in `FDASkyShow`, over plain data, so they are tested without a world.
+
+| Part | How |
+|---|---|
+| Clouds | Volumetric clouds. `CloudControls` maps cloud cover, storm and wind to the cloud material's own parameters. |
+| Stars, Milky Way, moon | `M_DA_NightSky` on a dome round the camera. The stars turn with the hour and the season; the moon shows its real phase. |
+| Shooting stars | Two at most at once, with yearly showers that are stronger on moonless nights. |
+| Rain and snow | `M_DA_Falling` on three rings round the camera, tilted by the wind. Under a roof only the farthest ring is drawn. |
+| Lightning | Lights the sun lamp, the sky and the rain for a moment. |
+| Ground | Snow settles and melts, and rain soaks in and dries, over world hours. |
+
+`MPC_DA_Sky` carries the result (`Seasons`, `Snow`, `Wet`, `Night`, `CloudCover`, `Wind`...) to any material that wants it;
+the terrain reads it. The night light never shines from below `MinNightLightElevation`, so a moonless night has starlight.
+
+`scripts/editor/make_sky_assets.py` makes the three assets again. Try it in play with `da time 23:30`, `da weather storm`,
+`da weather snow` and `da skip 20d`. Rain and snow follow the player's camera, not a free editor camera.
+
+Not done: snow on roofs, rocks and plants; leaves turning in autumn; thunder.
+
 ## NPC names
 
 `FDANpcNaming` gives every NPC a given name, family name, sex, faction and standing when `FDANpcSimulation::AddNpc` creates it.
