@@ -233,6 +233,8 @@ EDAInventoryResult UDAInventoryComponent::CommitServerInventory(const FDAInvento
 	}
 	EnsureServerInitialized();
 
+	// TODO(AntiCheat): UDAAntiCheatSubsystem::ValidateTransaction (BagChange). Loot, bank, trade, equip and death drops
+	// all commit here. AddItem, RemoveItem, discards, consumables, FinishCraft and RestoreFromSave change the bag without it.
 	if (Updated.NumSlots() != Inventory.NumSlots() || !FMath::IsNearlyEqual(Updated.MaxWeight, Inventory.MaxWeight))
 	{
 		return EDAInventoryResult::InvalidSlot;

@@ -380,6 +380,8 @@ void ServerMovePacked(FNetPackedMove PackedMove, float Timestamp);
 
 ## 🛡 Anti-Cheat & Validation
 
+The design is in [19-AntiCheat.md](19-AntiCheat.md), which replaces the early sketch below.
+
 ### Server-Side Validation
 
 ```cpp

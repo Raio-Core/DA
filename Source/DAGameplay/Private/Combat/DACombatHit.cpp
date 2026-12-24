@@ -42,6 +42,8 @@ EDACombatHitOutcome FDACombatHits::Resolve(UAbilitySystemComponent& SourceASC, U
 		return EDACombatHitOutcome::Avoided;
 	}
 
+	// TODO(AntiCheat): UDAAntiCheatSubsystem::ValidateHit when the attacker is a player, before anything is spent or
+	// broken. FDACombatHit needs the weapon first. A Reject returns NoTarget.
 	const FDACombatTuningSettings& Tuning = FDACombatTuningSettings::Get(Hit.Tuning);
 	if (bDowned)
 	{
