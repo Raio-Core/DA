@@ -24,6 +24,11 @@ struct FDAFarmStepContext
 	EDASeason Season = EDASeason::Spring;
 	/** Role of an archetype; defaults to DANpcArchetypePresets::GetRole. Tests and custom archetype assets can replace it. */
 	TFunction<FName(FName ArchetypeId)> RoleOf;
+	/**
+	 * How hard the weather is in a region right now, 0 (calm) to 1 (storm, blizzard); it slows work at the workings.
+	 * Unset = calm everywhere (tests, the year test). UDAFarmSubsystem reads it from the region's weather.
+	 */
+	TFunction<float(FName Region)> WeatherHardshipOf;
 };
 
 /**
@@ -69,6 +74,14 @@ public:
 	 * state but keeps the marker's location; the rest are kept as they were saved, for markers that register later.
 	 */
 	void RestoreSaved(TArray<FDAFarmPlot>&& SavedPlots, TArray<FDAAnimalPen>&& SavedPens);
+	/** The same, with the workers' saved skills and tools. */
+	void RestoreSaved(TArray<FDAFarmPlot>&& SavedPlots, TArray<FDAAnimalPen>&& SavedPens, TArray<FDAFarmWorker>&& SavedWorkers);
+
+	/** Every worker's skills and tools at the workings, in NPC ID order, for the save and for inspection. */
+	const TArray<FDAFarmWorker>& GetWorkers() const { return Workers; }
+	const FDAFarmWorker* FindWorker(FDANpcId NpcId) const;
+	/** NpcId's skill (0..100) in SkillId at the workings, or their starting skill if they have not worked yet. */
+	float GetWorkerSkill(const FDACropSpec& Working, FDANpcId NpcId) const;
 
 	/** Sim seconds stepped so far. */
 	double GetSimTimeSeconds() const { return SimTimeSeconds; }
@@ -80,8 +93,6 @@ private:
 		double LastJobSimTime = -1.0;
 		FName Site;
 		FVector Location = FVector::ZeroVector;
-		/** Loads brought home with each tool since it was new (FDACropSpec::ToolWearsOutAfter). */
-		TMap<FName, int32> ToolLoads;
 	};
 
 	void StepChunk(const FDAFarmStepContext& Context, double Dt, TArray<FDAFarmEvent>* OutEvents);
@@ -98,9 +109,14 @@ private:
 	int32 GiveToHousehold(const FDAFarmStepContext& Context, FDANpcId Worker, FDANpcId Owner, FName Item, int32 Count) const;
 	void Emit(TArray<FDAFarmEvent>* OutEvents, EDAFarmEventType Type, FDANpcId Npc, FName Site, const FVector& Location, FName Subject, int32 Count) const;
 	void SortSites();
+	FDAFarmWorker& FindOrAddWorker(FDANpcId NpcId);
+	/** Brings a working's load home: size from skill, tool, vigour and richness; then wear, learning and depletion. */
+	bool WorkLoad(const FDAFarmStepContext& Context, const FDANpcRecord& Npc, FDAFarmPlot& Plot, const FDACropSpec& Crop, TArray<FDAFarmEvent>* OutEvents);
 
 	TArray<FDAFarmPlot> Plots;
 	TArray<FDAAnimalPen> Pens;
 	TMap<FDANpcId, FWorkRecord> Work;
+	/** Saved: skills and tool condition at the workings, sorted by NPC ID. */
+	TArray<FDAFarmWorker> Workers;
 	double SimTimeSeconds = 0.0;
 };

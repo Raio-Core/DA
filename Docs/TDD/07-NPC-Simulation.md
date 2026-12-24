@@ -576,13 +576,21 @@ only from players. Now:
   woodlot (`Working_Woodlot`, 2 logs every 4 sim days) if they found a carpenter. They are farm plots whose
   `FDACropSpec::bWorkedYearRound` lets them be opened in any season, with no tending, full yield and no rot. Holds and
   hamlets get none: with the seam taking two of a hold's four field hands, its soldiers starved in winter.
-- Working one needs `FDACropSpec::RequiredTool` (pickaxe, axe), which wears out after `ToolWearsOutAfter` loads (10) and
-  is used up (`EDAFarmEventType::ToolWorn`). Labourers start with both, buy a new one from the smith (fixed goods, up to
-  1 each), sell their ore and logs at what the smith and carpenter pay (price hints 6 and 4), and stop digging while they
-  still carry an unsold load. Labourers have 20 slots for it.
+- Nothing at a working is a fixed rate (`FDAWorkingSpec`, all smooth and tunable). A load is `BaseYield` (seam 5,
+  woodlot 3) times four factors: the worker's skill (`Skill_Mining` / `Skill_Woodcutting`, 0..100, 0.6x for a novice to
+  1.4x for a master, steep early and flat late), their tool's condition (0.6x near breaking), their vigour from Hunger and
+  Rest (0.55x when starving or exhausted) and the site's richness (0.35x worked out). Each load teaches skill (less near
+  100 and when tired), wears the tool (slower in skilled hands, faster in tired ones; at 0 it is used up,
+  `EDAFarmEventType::ToolWorn`) and takes richness out of the site, which comes back about 2% a day. How fast a working
+  comes ready follows the season (frozen ground slows the seam; felling goes best in winter) and the region's weather
+  (rain, snow, wind and lightning, eased in, down to half pace in a storm; only regions that already have weather).
+  Skills start at a seeded 5 to 30 per NPC and, with tool condition, are saved in the farm section (version 2; version 1
+  saves still load). Labourers start with a pickaxe and an axe, buy a new one from the smith (fixed goods, up to 1
+  each), sell ore and logs at what the smith and carpenter pay (price hints 6 and 4), and stop digging while they carry
+  an unsold load. Labourers have 20 slots for it.
 - `UDANpcArchetype::StopWorkAtHeld` (smith 3, carpenter 4): a recipe is skipped while the NPC holds that many of each of
   its outputs unsold. Without it the smith spent its whole purse on ore for pickaxes nobody bought, coin piled up with the
   labourers, trade stopped by winter and 16 hen runs of poor households emptied.
-- Year test (stand-in build): tools made 302 / 175 / 68 / 45 by season, ore dug 820 to 984 a season, hens and starving
+- Year test (stand-in build): tools made 292 / 183 / 46 / 27 by season, ore dug 735 to 951 a season, hens and starving
   the same as master (12 starving at year's end on both). "Smiths make tools" and "ore is dug" are now failures, not
   warnings. Players remain the main supply: one iron vein gives a player 5 to 10 ore.

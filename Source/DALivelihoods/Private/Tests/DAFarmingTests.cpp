@@ -217,11 +217,24 @@ bool FDAFarmWorkingTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("The labourer opens the seam in winter"), CountEvents(Events, EDAFarmEventType::Sowed, Digger), 1);
 	TestEqual(TEXT("The farmer has no pickaxe and leaves it"), CountEvents(Events, EDAFarmEventType::Sowed, Ploughman), 0);
 
+	// Frozen ground: winter digging goes at the seam's winter pace. The load answers to the labourer's skill (where they
+	// start is seeded per NPC), their new pickaxe, how fed and rested they are, and the seam's richness.
+	const FDAWorkingSpec& Spec = Seam->Working;
+	const float StartSkill = Farms.GetWorkerSkill(*Seam, Digger);
+	TestTrue(TEXT("A starting skill within the spec's range"), StartSkill >= Spec.StartSkillMin && StartSkill <= Spec.StartSkillMax);
+	const FDANpcRecord* DiggerRecord = Npcs.FindNpc(Digger);
+	const int32 Expected = FMath::Max(1, FMath::RoundToInt(Seam->BaseYield
+		* Spec.LoadShare(StartSkill, 1.f, FDAWorkingSpec::Vigour(DiggerRecord->Needs.Hunger, DiggerRecord->Needs.Rest), 1.f)));
 	Events.Reset();
-	Farms.Step(Context, Seam->GrowSimHours * Hour + 3.0 * Hour, &Events);
+	Farms.Step(Context, (Seam->GrowSimHours / Spec.PaceFor(EDASeason::Winter, 0.f) + 3.0) * Hour, &Events);
 	TestEqual(TEXT("A seam needs no tending"), CountEvents(Events, EDAFarmEventType::Tended), 0);
-	TestEqual(TEXT("And gives its full yield to the one who brings it out"), Npcs.FindNpc(Digger)->Inventory.CountItem(SeamOre), Seam->BaseYield);
+	TestEqual(TEXT("The load is what skill, tool, vigour and richness make it"), Npcs.FindNpc(Digger)->Inventory.CountItem(SeamOre), Expected);
 	TestEqual(TEXT("Into the labourer's pack only"), Npcs.FindNpc(Ploughman)->Inventory.CountItem(SeamOre), 0);
+	TestTrue(TEXT("The labourer learned from it"), Farms.GetWorkerSkill(*Seam, Digger) > StartSkill);
+	TestTrue(TEXT("The seam gave some of itself"), Farms.FindPlot(TEXT("Seam"))->Richness < 1.f);
+	const FDAFarmWorker* Worker = Farms.FindWorker(Digger);
+	const FDAFarmWorkerValue* Edge = Worker ? FDAFarmWorker::Find(Worker->Tools, PickaxeItem) : nullptr;
+	TestTrue(TEXT("And the pickaxe lost some of its edge"), Edge && Edge->Value < 1.f && Edge->Value > 0.f);
 
 	// Left ripe, ore waits for someone instead of rotting.
 	FDAFarmSimulation Idle;
@@ -231,23 +244,82 @@ bool FDAFarmWorkingTest::RunTest(const FString& Parameters)
 	FDANpcSimulation Nobody;
 	Events.Reset();
 	Idle.Step(FDAFarmStepContext(World, Nobody, Rules, EDASeason::Summer), (Rules.RipeRotSimHours + 24.0) * Hour, &Events);
-	TestEqual(TEXT("SeamOre never rots"), CountEvents(Events, EDAFarmEventType::CropRotted), 0);
+	TestEqual(TEXT("Ore never rots"), CountEvents(Events, EDAFarmEventType::CropRotted), 0);
 
-	// A pickaxe lasts ToolWearsOutAfter loads, then it is used up and the labourer works the seam no more until they buy one.
+	// Worked until the pickaxe breaks: it is used up, and the labourer digs no more until they buy one.
 	FDAInventory* Pack = Npcs.GetMutableInventory(Digger);
 	Events.Reset();
-	for (int32 Trip = 0; Trip < 3 * Seam->ToolWearsOutAfter && Pack->CountItem(PickaxeItem) > 0; ++Trip)
+	for (int32 Trip = 0; Trip < 60 && Pack->CountItem(PickaxeItem) > 0; ++Trip)
 	{
 		Pack->RemoveItem(SeamOre, Pack->CountItem(SeamOre)); // sold at market
-		Farms.Step(Context, (Seam->GrowSimHours + 6.0) * Hour, &Events);
+		Farms.Step(Context, (Seam->GrowSimHours / Spec.PaceFor(EDASeason::Winter, 0.f) + 6.0) * Hour, &Events);
 	}
-	TestEqual(TEXT("The pickaxe wears out once"), CountEvents(Events, EDAFarmEventType::ToolWorn, Digger), 1);
+	TestEqual(TEXT("The pickaxe breaks once"), CountEvents(Events, EDAFarmEventType::ToolWorn, Digger), 1);
 	TestEqual(TEXT("And is gone"), Pack->CountItem(PickaxeItem), 0);
-	const int32 Opened = CountEvents(Events, EDAFarmEventType::Sowed, Digger);
+	const int32 Loads = CountEvents(Events, EDAFarmEventType::Harvested, Digger);
+	TestTrue(*FString::Printf(TEXT("After a working life of several loads (%d)"), Loads), Loads >= 5 && Loads <= 20);
 	Events.Reset();
 	Farms.Step(Context, 2.0 * Seam->GrowSimHours * Hour, &Events);
 	TestEqual(TEXT("No pickaxe, no more digging"), CountEvents(Events, EDAFarmEventType::Sowed) + CountEvents(Events, EDAFarmEventType::Harvested), 0);
-	TestTrue(TEXT("It was worked until then"), Opened >= Seam->ToolWearsOutAfter - 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAFarmWorkingCurvesTest, "DA.Simulation.Farming.WorkingLoadsAnswerToSkillToolVigourAndRichness", DALivelihoodTests::Flags)
+bool FDAFarmWorkingCurvesTest::RunTest(const FString& Parameters)
+{
+	const FDAFarmRules Rules = FDAFarmRules::MakeDefaults();
+	const FDACropSpec* SeamCrop = Rules.FindCrop(TEXT("Working_IronSeam"));
+	const FDACropSpec* LotCrop = Rules.FindCrop(TEXT("Working_Woodlot"));
+	if (!TestNotNull(TEXT("Seam"), SeamCrop) || !TestNotNull(TEXT("Woodlot"), LotCrop))
+	{
+		return false;
+	}
+	const FDAWorkingSpec& Spec = SeamCrop->Working;
+	TestEqual(TEXT("Skill 0 is a novice"), Spec.Learned(0.f), 0.f);
+	TestTrue(TEXT("Skill 100 is a master"), FMath::IsNearlyEqual(Spec.Learned(100.f), 1.f, 0.001f));
+	TestTrue(TEXT("Learning is quick early and slow late"), Spec.Learned(25.f) - Spec.Learned(0.f) > Spec.Learned(100.f) - Spec.Learned(75.f));
+
+	// Every factor moves the load the way it should, smoothly, with no cliff.
+	const float Base = Spec.LoadShare(30.f, 0.8f, 0.8f, 0.8f);
+	TestTrue(TEXT("More skill, bigger load"), Spec.LoadShare(60.f, 0.8f, 0.8f, 0.8f) > Base);
+	TestTrue(TEXT("A sharper tool, bigger load"), Spec.LoadShare(30.f, 1.f, 0.8f, 0.8f) > Base);
+	TestTrue(TEXT("Fed and rested, bigger load"), Spec.LoadShare(30.f, 0.8f, 1.f, 0.8f) > Base);
+	TestTrue(TEXT("A richer seam, bigger load"), Spec.LoadShare(30.f, 0.8f, 0.8f, 1.f) > Base);
+	TestTrue(TEXT("A master with everything in their favour beats the base yield"), Spec.LoadShare(100.f, 1.f, 1.f, 1.f) > 1.f);
+	TestTrue(TEXT("A spent novice with a worn tool on a worked-out seam still brings something"), Spec.LoadShare(0.f, 0.f, 0.f, 0.f) > 0.f);
+	float Previous = Spec.LoadShare(0.f, 1.f, 1.f, 1.f);
+	bool bSmooth = true;
+	for (int32 Skill = 1; Skill <= 100; ++Skill)
+	{
+		const float Next = Spec.LoadShare(static_cast<float>(Skill), 1.f, 1.f, 1.f);
+		bSmooth &= Next >= Previous && Next - Previous < 0.05f;
+		Previous = Next;
+	}
+	TestTrue(TEXT("The load rises with skill in small steps"), bSmooth);
+
+	TestEqual(TEXT("Vigour is full when fed and rested"), FDAWorkingSpec::Vigour(1.f, 1.f), 1.f);
+	TestTrue(TEXT("And falls with hunger or fatigue"), FDAWorkingSpec::Vigour(0.3f, 1.f) < 1.f && FDAWorkingSpec::Vigour(1.f, 0.3f) < 1.f);
+
+	TestTrue(TEXT("A master wears a pick slower than a novice"), Spec.WearFor(100.f, 1.f, 1.f) < Spec.WearFor(0.f, 1.f, 1.f));
+	TestTrue(TEXT("A tired worker wears it faster"), Spec.WearFor(30.f, 0.2f, 1.f) > Spec.WearFor(30.f, 1.f, 1.f));
+	TestTrue(TEXT("A novice learns more from a load than an expert"), Spec.GainFor(10.f, 1.f) > Spec.GainFor(80.f, 1.f));
+	TestEqual(TEXT("Nothing left to learn at 100"), Spec.GainFor(100.f, 1.f), 0.f);
+
+	TestTrue(TEXT("Frozen ground slows the digging"), Spec.PaceFor(EDASeason::Winter, 0.f) < Spec.PaceFor(EDASeason::Spring, 0.f));
+	TestTrue(TEXT("Felling goes well in winter"), LotCrop->Working.PaceFor(EDASeason::Winter, 0.f) >= LotCrop->Working.PaceFor(EDASeason::Summer, 0.f));
+	TestTrue(TEXT("A storm slows the work"), Spec.PaceFor(EDASeason::Summer, 1.f) < Spec.PaceFor(EDASeason::Summer, 0.3f));
+	TestTrue(TEXT("Light weather barely does"), Spec.PaceFor(EDASeason::Summer, 0.1f) > 0.95f * Spec.PaceFor(EDASeason::Summer, 0.f));
+
+	// A seam worked hard gives less until it rests, then comes back.
+	using namespace DAFarmingTests;
+	FWorld World;
+	FDANpcSimulation Npcs;
+	FDAFarmSimulation Farms;
+	FDAFarmPlot Tired = MakePlot(TEXT("Tired"), SeamCrop->CropId);
+	Tired.Richness = 0.4f;
+	Farms.AddPlot(Tired);
+	Farms.Step(FDAFarmStepContext(World, Npcs, Rules, EDASeason::Summer), 10.0 * Day);
+	TestTrue(TEXT("A resting seam recovers"), FMath::IsNearlyEqual(Farms.FindPlot(TEXT("Tired"))->Richness, 0.4f + 10.f * Spec.RecoveryPerSimDay, 0.001f));
 	return true;
 }
 
@@ -490,14 +562,43 @@ bool FDAFarmSaveTest::RunTest(const FString& Parameters)
 	Pens[0].Stored.Emplace(Egg, 4);
 	Pens[0].Animals[1].StarvingHours = 6.f;
 
+	Plots.Add(MakePlot(TEXT("Seam"), TEXT("Working_IronSeam")));
+	Plots.Last().Richness = 0.45f;
+	FDAFarmWorker Hob;
+	Hob.Npc = FDANpcId(3);
+	Hob.Skills.Emplace(TEXT("Skill_Mining"), 42.5f);
+	Hob.Tools.Emplace(TEXT("Item_Pickaxe"), 0.3f);
+	const TArray<FDAFarmWorker> Workers = {Hob};
+
 	TArray<uint8> Data;
-	DAFarmPersistence::Write(Plots, Pens, Data);
+	DAFarmPersistence::Write(Plots, Pens, Workers, Data);
 	TArray<FDAFarmPlot> LoadedPlots;
 	TArray<FDAAnimalPen> LoadedPens;
+	TArray<FDAFarmWorker> LoadedWorkers;
 	FString Error;
-	TestTrue(TEXT("Reads back"), DAFarmPersistence::Read(DAFarmPersistence::SectionVersion, Data, LoadedPlots, LoadedPens, Error));
-	TestTrue(TEXT("Plots match"), LoadedPlots == Plots);
+	TestTrue(TEXT("Reads back"), DAFarmPersistence::Read(DAFarmPersistence::SectionVersion, Data, LoadedPlots, LoadedPens, LoadedWorkers, Error));
+	TestTrue(TEXT("Plots match, a seam's richness too"), LoadedPlots == Plots);
 	TestTrue(TEXT("Pens match"), LoadedPens == Pens);
+	TestTrue(TEXT("Workers' skills and tools match"), LoadedWorkers == Workers);
+
+	// A version 1 section (before workings) still loads: no richness, no workers.
+	{
+		TArray<uint8> V1;
+		DAFarmPersistence::Write({Plots[0]}, {}, V1);
+		// Version 2 wrote 4 bytes of richness per plot and a 4-byte worker count; version 1 had neither.
+		V1.RemoveAt(V1.Num() - 12, 4);
+		V1.SetNum(V1.Num() - 4);
+		TArray<FDAFarmPlot> OldPlots;
+		TArray<FDAAnimalPen> OldPens;
+		TestTrue(TEXT("A version 1 section loads"), DAFarmPersistence::Read(1, V1, OldPlots, OldPens, Error));
+		TestTrue(TEXT("With full richness"), OldPlots.Num() == 1 && OldPlots[0].Richness == 1.f && OldPlots[0].Growth == Plots[0].Growth);
+	}
+	TArray<FDAFarmWorker> BadWorkers = Workers;
+	BadWorkers[0].Tools[0].Value = 1.5f;
+	TArray<uint8> Bad;
+	DAFarmPersistence::Write(Plots, Pens, BadWorkers, Bad);
+	TestFalse(TEXT("A tool better than new is refused"), DAFarmPersistence::Read(DAFarmPersistence::SectionVersion, Bad, LoadedPlots, LoadedPens, LoadedWorkers, Error));
+	DAFarmPersistence::Read(DAFarmPersistence::SectionVersion, Data, LoadedPlots, LoadedPens, LoadedWorkers, Error);
 
 	TArray<uint8> Short = Data;
 	Short.SetNum(Short.Num() - 3);
@@ -509,7 +610,8 @@ bool FDAFarmSaveTest::RunTest(const FString& Parameters)
 	FDAFarmPlot Fresh = MakePlot(TEXT("Field_A"), TEXT("Crop_Wheat"));
 	Fresh.Location = FVector(1.f, 2.f, 3.f);
 	Farms.AddPlot(Fresh);
-	Farms.RestoreSaved(MoveTemp(LoadedPlots), MoveTemp(LoadedPens));
+	Farms.RestoreSaved(MoveTemp(LoadedPlots), MoveTemp(LoadedPens), MoveTemp(LoadedWorkers));
+	TestTrue(TEXT("The workers come back"), Farms.FindWorker(FDANpcId(3)) && *Farms.FindWorker(FDANpcId(3)) == Hob);
 	TestEqual(TEXT("Saved growth applies"), Farms.FindPlot(TEXT("Field_A"))->Growth, 0.5f);
 	TestTrue(TEXT("The marker's location stays"), Farms.FindPlot(TEXT("Field_A"))->Location == FVector(1.f, 2.f, 3.f));
 	TestNotNull(TEXT("Sites whose marker has not loaded yet are kept"), Farms.FindPen(TEXT("Coop")));

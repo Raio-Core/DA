@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "DANpcTypes.h"
 #include "Items/DAItemTypes.h"
+#include "World/DAWeather.h"
 #include "World/DAWorldTime.h"
 #include "DAFarmTypes.generated.h"
 
@@ -28,6 +29,103 @@ enum class EDACropState : uint8
 	Growing,
 	/** Ready to harvest. Rots back to Fallow if nobody harvests it in time. */
 	Ripe,
+};
+
+/**
+ * How a village working (an ore seam, a woodlot) answers to the people and the world around it. Nothing here is a fixed
+ * rate: a load is BaseYield scaled by the worker's skill, their tool's condition, how fed and rested they are and how much
+ * the seam still holds; the work goes faster or slower with the season and the weather; the tool wears faster in clumsy
+ * or tired hands; the skill grows with every load, quickly at first and slowly near mastery; and a seam worked hard
+ * gives less until it has rested. Every curve is smooth and every number here can be tuned.
+ */
+USTRUCT(BlueprintType)
+struct DALIVELIHOODS_API FDAWorkingSpec
+{
+	GENERATED_BODY()
+
+	/** Item a worker must carry to open or work the site (a pickaxe for a seam, an axe for a woodlot). None = bare hands. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working")
+	FName RequiredTool;
+
+	/** The skill the work uses and trains, by the players' skill IDs (Skill_Mining, Skill_Woodcutting), 0..100. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working")
+	FName SkillId;
+
+	/** A worker's first try: somewhere between these, fixed per NPC and skill (some have swung a pick before). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working", meta = (ClampMin = "0.0", ClampMax = "100.0"))
+	float StartSkillMin = 5.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working", meta = (ClampMin = "0.0", ClampMax = "100.0"))
+	float StartSkillMax = 30.f;
+
+	/** Skill gained by a novice's load. It shrinks as the skill nears 100, and a tired or hungry worker learns less. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working", meta = (ClampMin = "0.0"))
+	float SkillGainPerLoad = 3.f;
+
+	/** Load size, as a share of BaseYield, at skill 0 and at skill 100. Between them it rises quickly, then levels off. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working", meta = (ClampMin = "0.0"))
+	float NoviceYield = 0.6f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working", meta = (ClampMin = "0.0"))
+	float MasterYield = 1.4f;
+
+	/** Skill points over which most of the learning happens: smaller learns faster. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working", meta = (ClampMin = "1.0"))
+	float SkillCurve = 35.f;
+
+	/** Load size, as a share, with a tool about to break. A new tool gives the full load. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float WornToolYield = 0.6f;
+
+	/** Load size, as a share, from a worker who is starving or exhausted. Fed and rested gives the full load. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float SpentWorkerYield = 0.55f;
+
+	/** Load size, as a share, from a seam worked out. A rested seam (richness 1) gives the full load. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float ExhaustedYield = 0.35f;
+
+	/** Richness a full load takes out of the site; a bigger or smaller load takes more or less. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float DepletionPerLoad = 0.1f;
+
+	/** Richness the site gets back per sim day while it rests or is worked (water seeps into new rock, saplings grow). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working", meta = (ClampMin = "0.0"))
+	float RecoveryPerSimDay = 0.02f;
+
+	/** Tool condition (1 new, 0 broken) a novice's load wears off; a master wears it MasterWearShare as fast. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float WearPerLoad = 0.12f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float MasterWearShare = 0.5f;
+
+	/** How much faster a spent worker wears a tool: at 0.5, a starving or exhausted worker wears it half as fast again. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working", meta = (ClampMin = "0.0"))
+	float SpentWorkerExtraWear = 0.5f;
+
+	/** Pace of the work by season (frozen ground, short days). Multiplies how fast the working comes ready. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working")
+	FDASeasonScale SeasonPace;
+
+	/** Pace in the worst weather (a storm, a blizzard): the work slows smoothly towards it as the weather turns hard. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming|Working", meta = (ClampMin = "0.0", ClampMax = "1.0"))
+	float StormPace = 0.5f;
+
+	// ---- The curves (pure, so tests and tools can plot them) ----
+
+	/** Share of the way from novice to master at Skill (0..100): 0 at 0, 1 at 100, steep early and flat late. */
+	float Learned(float Skill) const;
+	/** 0..1 from how fed and rested the worker is (each need eases in between 0.1 and 0.6). */
+	static float Vigour(float Hunger, float Rest);
+	/** Load size as a share of BaseYield. */
+	float LoadShare(float Skill, float ToolCondition, float WorkerVigour, float Richness) const;
+	/** Tool condition one load wears off, for a load of LoadFraction of BaseYield. */
+	float WearFor(float Skill, float WorkerVigour, float LoadFraction) const;
+	/** Skill one load teaches. */
+	float GainFor(float Skill, float WorkerVigour) const;
+	/** How fast the working comes ready in Season under weather of Hardship (0..1), as a share of full pace. */
+	float PaceFor(EDASeason Season, float Hardship) const;
 };
 
 /** One crop the world can grow. Yields are shared item definitions, so NPC and player harvests are the same items. */
@@ -67,22 +165,16 @@ struct DALIVELIHOODS_API FDACropSpec
 
 	/**
 	 * A village working, not a crop: an ore seam or a woodlot that field hands open in any season, winter included.
-	 * Once opened it is worked out over GrowSimHours with no tending, gives its full BaseYield, and waits (it never rots)
-	 * until someone carries the yield home. The NPC economy's own small supply of ore and timber; players remain the main one.
+	 * Once opened it is worked over GrowSimHours (at the pace the season and weather allow) with no tending, and the load
+	 * waits (it never rots) until someone carries it home; how big it is follows Working. The NPC economy's own small
+	 * supply of ore and timber; players remain the main one.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming")
 	bool bWorkedYearRound = false;
 
-	/** Item a worker must carry to open or work the site (a pickaxe for a seam, an axe for a woodlot). None = bare hands. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming")
-	FName RequiredTool;
-
-	/**
-	 * Loads a worker brings home before RequiredTool wears out and is used up, so field hands buy new tools from the smith
-	 * and the coin they earn from ore goes back to the forge. Counted per worker on the server, not saved. 0 = never.
-	 */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (ClampMin = "0"))
-	int32 ToolWearsOutAfter = 0;
+	/** For a working (bWorkedYearRound): the tool, skill, wear and richness rules. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Farming", meta = (EditCondition = "bWorkedYearRound"))
+	FDAWorkingSpec Working;
 
 	bool CanSowIn(EDASeason Season) const
 	{
@@ -307,12 +399,60 @@ struct DALIVELIHOODS_API FDAFarmPlot
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Farming")
 	float RipeHours = 0.f;
 
+	/** Workings: what the seam or woodlot still holds, 0..1. Each load takes some, rest brings it back. */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Farming")
+	float Richness = 1.f;
+
 	bool operator==(const FDAFarmPlot& O) const
 	{
 		return Key == O.Key && Ownership == O.Ownership && Region == O.Region && Location == O.Location && Owner == O.Owner
 			&& CropId == O.CropId && State == O.State && Growth == O.Growth && Care == O.Care && CareSum == O.CareSum
-			&& CareSamples == O.CareSamples && RipeHours == O.RipeHours;
+			&& CareSamples == O.CareSamples && RipeHours == O.RipeHours && Richness == O.Richness;
 	}
+};
+
+/** One named value a worker carries between loads: a skill level or a tool's condition. */
+USTRUCT(BlueprintType)
+struct DALIVELIHOODS_API FDAFarmWorkerValue
+{
+	GENERATED_BODY()
+
+	FDAFarmWorkerValue() = default;
+	FDAFarmWorkerValue(FName InId, float InValue) : Id(InId), Value(InValue) {}
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Farming")
+	FName Id;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Farming")
+	float Value = 0.f;
+
+	bool operator==(const FDAFarmWorkerValue& O) const { return Id == O.Id && Value == O.Value; }
+};
+
+/**
+ * What the farms remember about one NPC's work at the workings, saved with the farms: their skill in each kind of work
+ * (0..100, by the players' skill IDs) and the condition of each tool they work with (1 new, 0 broken).
+ */
+USTRUCT(BlueprintType)
+struct DALIVELIHOODS_API FDAFarmWorker
+{
+	GENERATED_BODY()
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Farming")
+	FDANpcId Npc;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Farming")
+	TArray<FDAFarmWorkerValue> Skills;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Farming")
+	TArray<FDAFarmWorkerValue> Tools;
+
+	/** The value of Id in Values, or nullptr. */
+	static const FDAFarmWorkerValue* Find(const TArray<FDAFarmWorkerValue>& Values, FName Id);
+	/** The value of Id, added with Initial if it is not there yet. */
+	static float& FindOrAdd(TArray<FDAFarmWorkerValue>& Values, FName Id, float Initial);
+
+	bool operator==(const FDAFarmWorker& O) const { return Npc == O.Npc && Skills == O.Skills && Tools == O.Tools; }
 };
 
 /** One farm animal, as data. */

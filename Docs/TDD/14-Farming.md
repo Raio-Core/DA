@@ -16,8 +16,10 @@ world clock; no actor is spawned for crops or animals.
 - **Workings** (`Working_IronSeam`, `Working_Woodlot`, `FDACropSpec::bWorkedYearRound`) are village plots that give ore
   and logs instead of food. `FDASettlementPlanner::PlanWorkings` gives a settlement with five or more field hands a seam
   (if it has a smith) and a woodlot (if it has a carpenter). They open in any season, need no tending, never rot, and are
-  worked only by a hand carrying the `RequiredTool` (labourers start with a pickaxe and an axe), which wears out after
-  `ToolWearsOutAfter` loads. Opening one scores below sowing a field, and a hand with an unsold load leaves them be.
+  worked only by a hand carrying the `FDAWorkingSpec::RequiredTool` (labourers start with a pickaxe and an axe). The load
+  depends on the worker's skill, tool condition, hunger and rest and the site's richness; the pace on season and weather;
+  tool wear on skill and fatigue (see `FDAWorkingSpec`). Skills and tool condition are saved per NPC. Opening one scores
+  below sowing a field, and a hand with an unsold load leaves them be.
 - **Animals** eat feed points from the pen's trough. NPCs top the trough up from their own grain, turnips and cabbages.
   Grown, fed hens lay eggs and goats give milk into the pen; NPCs collect them. Unfed animals die after a few days.
   A fed, grown pair breeds while there is room. Pigs (and other animals without produce) are slaughtered when the
