@@ -72,12 +72,12 @@ namespace DAUISettingsLogic
 		return FText::Format(LOCTEXT("Fps", "{0} fps"), FText::AsNumber(FMath::RoundToInt(Fps)));
 	}
 
-	int32 FrameLimitIndex(float Fps)
+	int32 FrameLimitIndex(const TArray<float>& Limits, float Fps)
 	{
-		const TArray<float>& Limits = FrameLimits();
 		if (Fps <= 0.f)
 		{
-			return Limits.IndexOfByKey(0.f);
+			const int32 Unlimited = Limits.IndexOfByKey(0.f);
+			return Unlimited != INDEX_NONE ? Unlimited : FMath::Max(0, Limits.Num() - 1);
 		}
 		int32 Best = 0;
 		float BestGap = TNumericLimits<float>::Max();

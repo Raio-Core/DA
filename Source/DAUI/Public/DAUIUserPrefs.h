@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "DAGraphicsPresets.h"
 #include "InputCoreTypes.h"
 #include "UObject/Object.h"
 #include "DAUIUserPrefs.generated.h"
@@ -59,6 +60,16 @@ public:
 	/** The chat tips on the first cold and the first soaking have been shown on this machine. */
 	UPROPERTY(Config) bool bSeenColdTip = false;
 	UPROPERTY(Config) bool bSeenWetTip = false;
+	// Graphics choices the engine's own settings have no place for. See UDAGraphicsSubsystem.
+
+	/** Set once a preset was picked for this computer or the player pressed Apply, so auto-detect never overrides a choice. */
+	UPROPERTY(Config) bool bGraphicsDetected = false;
+	UPROPERTY(Config) EDAUpscaler Upscaler = EDAUpscaler::TSR;
+	UPROPERTY(Config) bool bPerformanceSavings = true;
+
+	/** The graphics card to run on, -1 = the engine chooses. The name is kept to notice when another one was used. */
+	UPROPERTY(Config) int32 GraphicsCardIndex = INDEX_NONE;
+	UPROPERTY(Config) FString GraphicsCardName;
 
 	/** Hotkeys, indexed by EDAUIHotkey. Missing or invalid entries fall back to the defaults. */
 	UPROPERTY(Config) TArray<FKey> Hotkeys;
