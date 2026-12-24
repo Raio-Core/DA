@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Interaction/DAInteractable.h"
+#include "Interaction/DAServerInteraction.h"
 #include "Items/DAInventory.h"
 #include "Loot/DALootRules.h"
 #include "Zones/DAZoneRiskTypes.h"
@@ -29,7 +30,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FDAOnLootContentsChanged);
  * what is there. Give a Blueprint subclass a mesh and set it as LootContainerClass in the zone risk config.
  */
 UCLASS(Blueprintable)
-class DAGAMEPLAY_API ADALootContainer : public AActor, public IDAInteractable
+class DAGAMEPLAY_API ADALootContainer : public AActor, public IDAInteractable, public IDAServerInteractable
 {
 	GENERATED_BODY()
 
@@ -85,6 +86,11 @@ public:
 	virtual FText GetInteractionPrompt(const APawn* Interactor) const override;
 	virtual float GetInteractionRange() const override { return LootRange * 0.8f; }
 	virtual void OnInteractLocal(APawn* Interactor) override;
+
+	// IDAServerInteractable: inspecting the remains (how long ago, by what, which way the killer went). Taking items
+	// never goes this way.
+	virtual EDAInteractResult ServerInteract(ADAPlayerState& Player, APawn& Pawn) override;
+	virtual float GetServerInteractRange() const override { return LootRange + 50.f; }
 
 protected:
 	/** Query-only sphere the interaction prompt can find (blocks only the Visibility channel). */

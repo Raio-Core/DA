@@ -9,6 +9,7 @@
 #include "DAGameplayTags.h"
 #include "DAPlayerState.h"
 #include "Engine/World.h"
+#include "Forensics/DADeathSiteSubsystem.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/Pawn.h"
 #include "Items/DAInventoryComponent.h"
@@ -248,4 +249,10 @@ FText ADALootContainer::GetInteractionPrompt(const APawn* Interactor) const
 void ADALootContainer::OnInteractLocal(APawn* Interactor)
 {
 	FDALoopClientEvents::OnOpenLoot().Broadcast(this, Interactor);
+}
+
+EDAInteractResult ADALootContainer::ServerInteract(ADAPlayerState& Player, APawn& Pawn)
+{
+	UDADeathSiteSubsystem* Sites = UDADeathSiteSubsystem::Get(this);
+	return Sites ? Sites->ServerInspect(Player, *this) : EDAInteractResult::NotAvailable;
 }
