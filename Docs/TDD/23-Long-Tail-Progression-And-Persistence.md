@@ -37,7 +37,7 @@ So persistence here has a budget and a limit for each kind of thing from the fir
 | State | Built, uncapped, not merged ([#123], [#124]) | New |
 | Grows by | Doing it | Real time, online or not |
 | Gives | Damage, yield, speed, craft quality | Recipes, gear tiers, techniques, roles |
-| Limit | None; ever slower above 100 | Five ranks a branch, and only so many years |
+| Limit | None; ever slower above 100 | None; ever slower above rank V |
 | Fades | Above 100, when unused | Never |
 | At final death | Lost | Kept by the heir, less the top rank in each |
 
@@ -57,6 +57,9 @@ rank III. The study alone makes nobody good at it; the practice alone doesn't te
 Rank III is the useful one and comes within a week or two. Rank V takes 70% of the time and is for people who want to be *known* for
 something. That is what keeps a newcomer close behind a veteran in any one trade.
 
+**Rank V is not the end.** By Raioix's rule nothing in the game has a ceiling, so ranks go on: VI takes 60 days at ×1, VII 75, and 15 more for each after. They
+widen what rank V gave (another signature, another pattern, one more pupil) and never add strength.
+
 ### Branches
 
 Twenty-seven to start, as data assets like skills are. The weight is the training rate: ×2 takes twice as long.
@@ -73,7 +76,7 @@ Twenty-seven to start, as data assets like skills are. The weight is the trainin
 | One ×1 branch to rank V | 64 days |
 | Rank III in all 27 | 212 days |
 | Rank IV in all 27 | 2.2 years |
-| **Rank V in all 27** | **7.2 years** |
+| **Rank V in all 27** | **7.2 years**, and ranks go on |
 
 New lands bring new branches (one land an era, TDD 21), so the list should keep growing faster than anyone finishes it. New branches must sit beside the
 old, never above them.
@@ -361,7 +364,7 @@ By Raioix's rule (23 December 2026) the game earns from its price and a subscrip
 
 ## Decisions for Raioix
 
-1. **About seven years to learn everything at launch:** right, or longer?
+1. **About seven years to bring every launch branch to rank V:** right, or longer?
 
 ## Tests
 
