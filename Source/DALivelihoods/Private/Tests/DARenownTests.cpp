@@ -7,6 +7,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Misc/DataValidation.h"
 #include "Renown/DARenownSettings.h"
 #include "Renown/DARenownTypes.h"
 
@@ -186,5 +187,29 @@ bool FDARenownSettingsTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Unlisted powers use the default"), &Settings->GetReaction(TEXT("Faction_NoSuchPower")) == &Settings->DefaultReaction);
 	return true;
 }
+
+#if WITH_EDITOR
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDARenownAssetCheckTest, "DA.Livelihoods.Renown.AssetCheck", DARenownTests::Flags)
+bool FDARenownAssetCheckTest::RunTest(const FString& Parameters)
+{
+	auto Check = [](const UDARenownSettings* Asset)
+	{
+		FDataValidationContext Context;
+		return Asset->IsDataValid(Context);
+	};
+	UDARenownSettings* Asset = NewObject<UDARenownSettings>();
+	TestTrue(TEXT("A new asset is valid as it comes"), Check(Asset) == EDataValidationResult::Valid);
+
+	FDARenownReaction& Own = Asset->FactionReactions.Add(DARenownTests::Clans);
+	Own.HostileAt = 0.f;
+	Own.FriendlyAt = 0.f;
+	TestTrue(TEXT("Cutoffs that meet are refused"), Check(Asset) == EDataValidationResult::Invalid);
+
+	Asset->FactionReactions.Reset();
+	Asset->Titles.Emplace(DARenownTests::Clans, 0.f, FText::FromString(TEXT("Nobody")));
+	TestTrue(TEXT("A title nobody can earn is refused"), Check(Asset) == EDataValidationResult::Invalid);
+	return true;
+}
+#endif // WITH_EDITOR
 
 #endif // WITH_DEV_AUTOMATION_TESTS

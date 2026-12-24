@@ -48,7 +48,7 @@ bool UDATownGuardSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 void UDATownGuardSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
-	const UDARenownSettings* Settings = GetDefault<UDARenownSettings>();
+	const UDARenownSettings* Settings = UDARenownSettings::Get();
 	if (!Settings->bRenownEnabled || !Settings->bTownGuardsEnabled)
 	{
 		return;
@@ -114,7 +114,7 @@ void UDATownGuardSubsystem::Look()
 		}
 	}
 
-	const UDARenownSettings* Settings = GetDefault<UDARenownSettings>();
+	const UDARenownSettings* Settings = UDARenownSettings::Get();
 	for (const APawn* Pawn : Players)
 	{
 		if (Soldiers.IsEmpty())
@@ -166,7 +166,7 @@ void UDATownGuardSubsystem::Look()
 
 bool UDATownGuardSubsystem::CanSee(const ADASimulationNpc& Body, const APawn& Pawn) const
 {
-	if (!GetDefault<UDARenownSettings>()->bGuardsNeedLineOfSight)
+	if (!UDARenownSettings::Get()->bGuardsNeedLineOfSight)
 	{
 		return true;
 	}
@@ -181,7 +181,7 @@ bool UDATownGuardSubsystem::DrawWeapon(const ADASimulationNpc& Body, const FDANp
 {
 	UWorld* World = GetWorld();
 	UDASimulationNpcProxySubsystem* Proxies = UDASimulationNpcProxySubsystem::Get(this);
-	const UDARenownSettings* Settings = GetDefault<UDARenownSettings>();
+	const UDARenownSettings* Settings = UDARenownSettings::Get();
 	const UDAEnemyDefinition* Definition = DAEnemyPresets::FindDefinition(Settings->GuardDefinitionId);
 	if (!World || !Proxies || !Definition)
 	{
@@ -221,7 +221,7 @@ bool UDATownGuardSubsystem::DrawWeapon(const ADASimulationNpc& Body, const FDANp
 
 void UDATownGuardSubsystem::StandDown(const TArray<const APawn*>& Players, double Now)
 {
-	const UDARenownSettings* Settings = GetDefault<UDARenownSettings>();
+	const UDARenownSettings* Settings = UDARenownSettings::Get();
 	const UDARenownSubsystem* Renown = UDARenownSubsystem::Get(this);
 	const UDABattleSubsystem* Battles = UDABattleSubsystem::Get(this);
 	const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
