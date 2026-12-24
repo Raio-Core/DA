@@ -71,6 +71,28 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Network", meta = (ClampMin = "100"))
 	int32 ReplicationPeakBytesPerSecondPerPlayer = 16000;
 
+	// --- Player state update rate (UDAPlayerNetRateSubsystem) ---
+
+	/**
+	 * Send the player state less often while nothing happens to its abilities, effects or attributes. The player state
+	 * carries the ability system and fifteen components, so it is the most expensive actor each player has.
+	 * Off: every player state stays at PlayerStateActiveRate.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Network|Player State")
+	bool bAdaptPlayerStateRate = true;
+
+	/** Updates per second while the player is doing something. 30 matches the server's 30 Hz tick, which already capped the old 100. */
+	UPROPERTY(Config, EditAnywhere, Category = "Network|Player State", meta = (ClampMin = "1", Units = "Hz"))
+	float PlayerStateActiveRate = 30.f;
+
+	/** Updates per second while idle. Any ability, effect or attribute change sends at once and goes back to the active rate. */
+	UPROPERTY(Config, EditAnywhere, Category = "Network|Player State", meta = (ClampMin = "1", Units = "Hz"))
+	float PlayerStateIdleRate = 10.f;
+
+	/** Seconds with no ability, effect or attribute change before a player state drops to the idle rate. */
+	UPROPERTY(Config, EditAnywhere, Category = "Network|Player State", meta = (ClampMin = "0.5", Units = "s"))
+	float PlayerStateIdleAfterSeconds = 5.f;
+
 	// --- The DA.Perf automation tests ---
 
 	/** Run the DA.Perf tests in a normal "DA." run. -DANoPerfTests on the command line skips them for one run. */
@@ -94,6 +116,9 @@ public:
 
 	/** Game-thread time one server frame can take before the tick rate drops. */
 	float GetServerFrameCeilingMs() const { return 1000.f / static_cast<float>(FMath::Max(1, ServerTickRate)); }
+
+	/** Update rate for a player state whose last ability, effect or attribute change was SecondsSinceActivity ago. */
+	float GetPlayerStateNetRate(double SecondsSinceActivity) const;
 
 	/** False when bRunPerfTests is off or -DANoPerfTests is on the command line. */
 	bool ShouldRunPerfTests() const;

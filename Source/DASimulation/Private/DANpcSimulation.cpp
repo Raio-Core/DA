@@ -124,19 +124,41 @@ void FDANpcSimulation::Step(const FDANpcSimContext& Context, double StepSimSecon
 	{
 		return;
 	}
+	// Steps never overlap: finish a sliced one first.
+	ContinueStep(Context, MAX_int32, OutEvents);
+	if (BeginStep(StepSimSeconds))
+	{
+		ContinueStep(Context, MAX_int32, OutEvents);
+	}
+}
 
+bool FDANpcSimulation::BeginStep(double StepSimSeconds)
+{
+	if (!FMath::IsFinite(StepSimSeconds) || StepSimSeconds <= 0.0 || IsStepInProgress())
+	{
+		return false;
+	}
 	SimTimeSeconds += StepSimSeconds;
+	SliceStepSeconds = StepSimSeconds;
+	SliceCursor = 0;
+	SliceEnd = Npcs.Num();
+	return true;
+}
 
-	// One sun for everyone: the grid time is worked out once a step.
+int32 FDANpcSimulation::ContinueStep(const FDANpcSimContext& Context, int32 MaxNpcs, TArray<FDANpcEvent>* OutEvents)
+{
+	const int32 Last = static_cast<int32>(FMath::Min<int64>(SliceEnd, static_cast<int64>(SliceCursor) + FMath::Max(0, MaxNpcs)));
+	const int32 Ran = FMath::Max(0, Last - SliceCursor);
+	// One sun for everyone: sim time stands still while a step is in progress, so every slice gets the same grid time.
 	FDANpcGridTime GridTime;
-	const bool bRoutines = Context.Routines && Context.Routines->bEnabled;
+	const bool bRoutines = Ran > 0 && Context.Routines && Context.Routines->bEnabled;
 	if (bRoutines)
 	{
 		GridTime = Context.Routines->ToGrid(SimTimeSeconds + Context.CalendarOffsetSeconds, Context.WorldTime);
 	}
-
-	for (FDANpcRecord& Npc : Npcs)
+	for (; SliceCursor < Last; ++SliceCursor)
 	{
+		FDANpcRecord& Npc = Npcs[SliceCursor];
 		if (!Npc.IsAlive())
 		{
 			continue; // The dead never act.
@@ -146,8 +168,9 @@ void FDANpcSimulation::Step(const FDANpcSimContext& Context, double StepSimSecon
 		{
 			continue; // Archetype removed or not loaded: freeze the NPC rather than guess its rules.
 		}
-		StepNpc(Context, bRoutines ? &GridTime : nullptr, Npc, *Archetype, StepSimSeconds, OutEvents);
+		StepNpc(Context, bRoutines ? &GridTime : nullptr, Npc, *Archetype, SliceStepSeconds, OutEvents);
 	}
+	return Ran;
 }
 
 void FDANpcSimulation::StepNpc(const FDANpcSimContext& Context, const FDANpcGridTime* GridTime, FDANpcRecord& Npc, const UDANpcArchetype& Archetype, double Dt, TArray<FDANpcEvent>* OutEvents)
@@ -714,5 +737,7 @@ bool FDANpcSimulation::RestoreState(TArray<FDANpcRecord>&& Records, double InSim
 	}
 	NextId = InNextNpcId;
 	SimTimeSeconds = InSimTimeSeconds;
+	SliceCursor = 0;
+	SliceEnd = 0;
 	return true;
 }

@@ -65,8 +65,28 @@ public:
 	/** Creates a living NPC from an archetype. Returns an invalid ID if the archetype is unknown. */
 	FDANpcId AddNpc(const FDANpcSimContext& Context, const FDANpcSpawnParams& Params);
 
-	/** Runs one fixed step of StepSimSeconds for every living NPC. Appends what happened to OutEvents if given. */
+	/**
+	 * Runs one fixed step of StepSimSeconds for every living NPC. Appends what happened to OutEvents if given.
+	 * Same as BeginStep then ContinueStep for everyone; a sliced step still in progress is finished first.
+	 */
 	void Step(const FDANpcSimContext& Context, double StepSimSeconds, TArray<FDANpcEvent>* OutEvents = nullptr);
+
+	/**
+	 * Time-sliced stepping, so a large world spreads one step over several server frames (Docs/TDD/27).
+	 * BeginStep moves sim time on and queues the records that exist now; ContinueStep runs the next of them in ID order.
+	 * Each NPC's step reads and writes only its own record, so any split gives exactly the result Step() gives.
+	 * NPCs added while a step is in progress wait for the next step, as they would between whole steps.
+	 * False (and nothing queued) for a bad step length or while another step is still in progress.
+	 */
+	bool BeginStep(double StepSimSeconds);
+
+	/** Runs up to MaxNpcs queued records of the step in progress (dead ones count). Returns how many it ran. */
+	int32 ContinueStep(const FDANpcSimContext& Context, int32 MaxNpcs, TArray<FDANpcEvent>* OutEvents = nullptr);
+
+	bool IsStepInProgress() const { return SliceCursor < SliceEnd; }
+
+	/** Records still to run in the step in progress, 0 if none. */
+	int32 GetStepRecordsLeft() const { return SliceEnd - SliceCursor; }
 
 	/**
 	 * Ends every block of shift work under way (Working with no recipe): those NPCs go idle and choose again on the next
@@ -176,4 +196,9 @@ private:
 	TMap<FDANpcId, int32> IndexById;
 	int64 NextId = 1;
 	double SimTimeSeconds = 0.0;
+
+	/** The step in progress: records [SliceCursor, SliceEnd) still to run, each for SliceStepSeconds. */
+	int32 SliceCursor = 0;
+	int32 SliceEnd = 0;
+	double SliceStepSeconds = 0.0;
 };

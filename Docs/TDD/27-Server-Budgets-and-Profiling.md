@@ -12,7 +12,7 @@ Project Settings > **DarkAge Server Budgets** (`UDAServerBudgetSettings`, `[/Scr
 |---|---|---|
 | Target load | 100 players, 5000 sim NPCs, 30 Hz | One NA server at launch. 5000 NPCs is the whole world's records, not only the ones near players. |
 | Server frame (game thread) | **20 ms** average | 33.3 ms is the hard ceiling at 30 Hz; 20 ms leaves room for spikes, GC and growth. |
-| NPC sim step | **0.8 ms per 1000 NPCs** (4 ms at target) | A step runs every 15 real seconds at 4:1, so this is a spike, not a steady cost. After a hitch up to 8 steps run in one frame. |
+| NPC sim step | **0.8 ms per 1000 NPCs** (4 ms at target) | A step runs every 15 real seconds at 4:1 and is spread over `StepSliceFrames` frames (10), so about 0.4 ms a frame at target. |
 | NPC sim frame warning | **8 ms** | Past this the server logs a warning (once a minute) with the NPC count and step time. |
 | NPC body relevance check | 0.5 ms | Runs every 2 s: who is near which player, spawn and despawn of up to 50 bodies. |
 | Livelihood pass | 2 ms each | Farms, hirelings, perishables, battles. All run on timers, not every frame. |
@@ -34,6 +34,7 @@ Every main server system is timed under one stat group, `STATGROUP_DAServer` (`P
 | World time and weather: tick | `ADAWorldEnvironment::Tick` (authority part) |
 | Farms, Hire, Perishables, Battles: pass | each subsystem's timer callback |
 | Persistence: save | `UDAPersistenceSubsystem::SaveNow` |
+| Player net rate: refresh | `UDAPlayerNetRateSubsystem::Refresh` |
 
 New server code that loops over NPCs, items or players gets a scope too:
 
@@ -53,6 +54,10 @@ Start the stat name with the system (`STAT_DAMySystem...`) so two files in one u
 ### Stress test
 
 `DA.Perf.ServerSimBudget` builds a world of baker villages (default 2000 NPCs in villages of 50, with families, a crime per village and a few deaths), runs 10 warm-up steps, then times 120 server steps exactly as the subsystem runs them: step, memories and gossip, food sharing. It fails if the mean step is over the budget times `PerfTestSlack` (1.5, because the test machine is also running the editor). It logs the mean, the 95th percentile, the worst step and the cost scaled to the target NPC count. It takes a few seconds, so it runs in the normal `DA.` pass.
+
+`DA.Perf.SlicedStepSpreadsWork` times the same world with each step split as the server splits it (`StepSliceFrames`) and fails if the mean slice is over the step budget divided by the number of frames, times the slack, or if a step takes more frames than set. It is skipped the same way as the test above.
+
+`DA.Perf.SlicedStepMatchesWholeStep` (no timing) runs two identical worlds for 90 steps, one whole and one in odd-sized slices, with deaths and a newcomer arriving mid-step, and fails unless every record matches. `DA.Perf.PlayerStateNetRate` checks the active and idle rate rule.
 
 `DA.Perf.BudgetsAreConsistent` checks that the budgets themselves add up (frame budget under the tick ceiling, a step at the target count under the warning, and so on). It does no timing and always runs.
 
@@ -75,6 +80,32 @@ Do this on a **Development** dedicated server, not in the editor. 20 minutes is 
 5. Deep look: open the `.utrace` from `Saved/Profiling` (or the live session) in **Unreal Insights** (`Engine/Binaries/Win64/UnrealInsights.exe`). Timing Insights shows each `DAServer` scope per frame; Networking Insights shows bytes per actor and property.
 6. Write down: server frame average and worst, NPC step mean, bytes per player in town and in a fight, and anything over budget. A number over budget gets an issue with the scope name and the capture.
 
+## Sliced steps
+
+`FDANpcSimulation::Step` still runs one whole step and is what the year tests use. The server instead calls `BeginStep` (sim time moves on, the records that exist now are queued) and then `ContinueStep(Context, N)` each frame for the next N records in ID order, with N = records / `StepSliceFrames`, rounded up. When the last slice is done, memories and gossip see the step's events, then food sharing and market visits run, as they did after a whole step.
+
+Why the result is the same: each NPC's step reads and writes only its own record (needs, action, inventory, its own death). So running records 0 to 499 in one frame and 500 to 999 in the next gives exactly the records a single pass gives. Rules that keep it so:
+
+- An NPC added while a step is in progress waits for the next step, as it would between whole steps.
+- A save finishes the step in progress first (`FinishStepInProgress`), so a save never holds a half-stepped world and the save format is unchanged.
+- A whole `Step()` on top of a half-done sliced one finishes the sliced one first; steps never overlap.
+- After a hitch, up to `MaxStepsPerFrame` steps queue and run on later frames at the same slice size. Time past that is still dropped.
+- Anything another system does between frames (a player kills an NPC, a farm hands out grain) lands on records already stepped or not yet stepped, exactly as it would land between two whole steps.
+- **Rule for future NPC code:** a step must never read or write another NPC's record. Anything between NPCs (gossip, sharing, trade) runs after the step, on the whole world. `DA.Perf.SlicedStepMatchesWholeStep` fails if this breaks.
+
+`StepSliceFrames = 1` brings back the old one-frame step.
+
+## Player state rate
+
+`ADAPlayerState` carries the ability system and fifteen components, so it is the costliest actor each player has. Its constructor still says 100 updates a second, which on a 30 Hz server meant every frame. `UDAPlayerNetRateSubsystem` (server only, `DAGameplay/Performance`) takes over once the player state appears:
+
+- **Active, 30 Hz** (`PlayerStateActiveRate`): every frame, as before.
+- **Idle, 10 Hz** (`PlayerStateIdleRate`) after 5 seconds (`PlayerStateIdleAfterSeconds`) with no ability activated, no effect added or removed and no attribute change. Stamina regenerating counts as a change, so a player in or just out of a fight stays active.
+- **Waking:** the first ability, effect or attribute change after a quiet spell sets the rate back to 30 and calls `ForceNetUpdate`, so the change goes out on the next frame. Hits, heals and stamina never wait for the slow interval.
+- What can wait: a change to a component outside the ability system (an inventory move, a market order, a guild list) while the player is idle can reach the client up to 100 ms later than before. Client RPCs, such as chat, are not affected.
+
+Untick `bAdaptPlayerStateRate` to keep every player state at the active rate.
+
 ## Audit, December 2026
 
 The server mostly does the right things already: livelihood systems run on timers, the NPC simulation is actor-free and steps every 15 s, gossip has a per-tick conversation cap and reuses scratch arrays, NPC bodies and wildlife throttle their own ticks, and ambient birds never run on a dedicated server.
@@ -83,13 +114,14 @@ The server mostly does the right things already: livelihood systems run on timer
 
 - **Hirelings copied whole NPC records to ask if they were alive.** `UDAHireSubsystem::Tick` and `GetActiveGuards` called `GetNpc`, which copies the record with its inventory, memories and family, once per contract per pass. Now a pointer lookup with the same answer (`DAHireSubsystemPerf::IsNpcAlive`).
 - **NPC body relevance allocated a list per player.** `UpdateRelevance` built a new `TArray` for every viewer every 2 s. It now reuses one.
+- **The whole NPC step ran in one frame** (second change, stacked on the first). A step is now spread over `StepSliceFrames` server frames (Project Settings > DarkAge Simulation, default 10): each frame runs about a tenth of the NPC records, so 5000 NPCs cost about 0.4 ms a frame for 10 frames instead of 4 ms in one. See [Sliced steps](#sliced-steps).
+- **The player state was set to 100 updates a second.** On a 30 Hz server that already meant every frame. `UDAPlayerNetRateSubsystem` now sends it at 30 Hz while its ability system is busy and 10 Hz after 5 quiet seconds. See [Player state rate](#player-state-rate).
 
 ### Left for later, worst first
 
 | Hot spot | Where | Cost now | Suggested fix |
 |---|---|---|---|
-| The whole NPC step runs in one frame | `DANpcSimulationSubsystem.cpp:301` (`Simulation.Step`) | O(NPCs) every 15 s; ~4 ms at target, up to 8x after a hitch | Time-slice: step a fixed share of NPCs each frame. Needs care, because events, gossip and determinism assume one pass. Do it when the stress test or a live capture says the spike hurts. |
-| Player state replicates at 100 Hz | `DAPlayerState.cpp:25` | Every component on the player state (inventory, bank, market, guild, party, quests...) is compared up to 100 times a second per player | Turn on push-model replication for the big components, or move to Iris, then lower the frequency. Measure with Networking Insights first: GAS needs fast updates for the ASC. |
+| Player state components without push model | `DAPlayerState.cpp` and its components | Even at 10 Hz idle, every replicated property of fifteen components is compared each send | Push-model replication (`MARK_PROPERTY_DIRTY`) on the busiest components (inventory, equipment, skills), or Iris. A larger change touching every setter. |
 | Enemy actor tick on a dedicated server | `DAEnemyCharacter.cpp:44`, `:809` | Every enemy ticks every frame only to skip a debug drawing | Disable the actor tick on dedicated servers in `BeginPlay`. Left out because PR 164 (sleeping enemies) changes the same lines. |
 | Food sharing rebuilds its maps every frame that steps | `DANpcSharing.cpp:50` | A `TMap` of regions and two arrays sized to all NPCs, plus a full scan counting food | Keep scratch arrays between calls, as `FDANpcSocialSystem` does, or keep a per-region index updated when NPCs are born or die. |
 | Market visits look each NPC up by ID | `DANpcSimulationSubsystem.cpp:758` | A map lookup per NPC per stepping frame though the loop already has the index | Use the record at the index directly (needs a mutable index accessor on `FDANpcSimulation`). Small. |
