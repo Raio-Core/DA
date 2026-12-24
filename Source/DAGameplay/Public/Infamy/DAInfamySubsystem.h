@@ -25,9 +25,32 @@ struct FDARedemptionQuote
 	float Infamy = 0.f;
 	/** Coins a fine or blood-price would cost to clear it all; 0 for other paths. */
 	int64 CoinsToClearAll = 0;
-	/** Seconds online each kind of sentence would take. */
+	/** Seconds online each kind of sentence would take, at the plain rate (no crime multiplier). */
 	float JailSeconds = 0.f;
 	float HinderedSeconds = 0.f;
+	/** The worst crime behind that infamy. */
+	EDACrimeKind Crime = EDACrimeKind::Unknown;
+	/** Where asking to be locked up would put them (jail or prison), and for how long. */
+	EDASentenceKind LockedUpKind = EDASentenceKind::Jail;
+	float LockedUpSeconds = 0.f;
+	/** False when these crimes are too serious for a hindered sentence. */
+	bool bHinderedAllowed = true;
+};
+
+/**
+ * A crime the law now knows of (seen at the time, reported or found out), of any kind. Everything that reacts to what
+ * kind of crime it was listens for this: NPC memory and rumour, faction standing, quests and character arcs.
+ */
+struct FDAKnownCrime
+{
+	FDAPlayerKey Offender;
+	/** Empty when the victim was an NPC or no one in particular. */
+	FDAPlayerKey Victim;
+	EDACrimeKind Kind = EDACrimeKind::Unknown;
+	FDALawContext Law;
+	float Infamy = 0.f;
+	/** How the law heard: Witnessed for crimes seen at the time. */
+	EDACrimeReportSource Source = EDACrimeReportSource::Witnessed;
 };
 
 /** Answers "whose land is this spot, and is it in a town on market day?" (the settlements). May be empty. */
@@ -71,6 +94,12 @@ DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnInfamyTierChangedNative, const FDAPl
 DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnCrimeReportedNative, const FDACrimeReportResult& /*Report*/);
 /** A player killed another inside a town: the hook for guards turning on the killer. */
 DECLARE_MULTICAST_DELEGATE_ThreeParams(FDAOnTownCrimeNative, const FDAPlayerKey& /*Killer*/, const FDALawContext& /*Law*/, const FVector& /*Location*/);
+/** A crime of any kind reached the law. The hook for world reactions by crime type (see FDAKnownCrime). */
+DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnCrimeKnownNative, const FDAKnownCrime& /*Crime*/);
+/** A sentence began: Sentence.Kind says jail, prison or hindered, Sentence.Crime what for. Guards, gossip and quests listen. */
+DECLARE_MULTICAST_DELEGATE_OneParam(FDAOnSentenceStartedNative, const FDASentence& /*Sentence*/);
+/** A sentence was served to the end. History already includes it (release quests, underworld contacts, arcs). */
+DECLARE_MULTICAST_DELEGATE_TwoParams(FDAOnSentenceEndedNative, const FDASentence& /*Served*/, const FDACriminalHistory& /*History*/);
 
 /**
  * Infamy and bounties for one world, on the server only.
@@ -212,6 +241,30 @@ public:
 	 */
 	float CreditPenanceLabour(const ADAPlayerState* Player, int32 Units);
 
+	// ---- Justice (server) ----
+
+	/**
+	 * Server, C++: Offender committed a crime that isn't a kill (theft, assault, trespass) at Location. Systems that
+	 * detect crimes call this; never reachable from a client. Towns always see; elsewhere pass Unwitnessed when nobody
+	 * saw, and the infamy waits for a report like an unseen kill (NotChecked counts as seen). Victim may be empty (an
+	 * NPC or a shop).
+	 */
+	FDACrimeResolution RecordCrime(const APlayerState* Offender, const FDAPlayerKey& Victim, EDACrimeKind Kind, float Magnitude, const FVector& Location,
+		EDAKillWitnessing Witnessing = EDAKillWitnessing::NotChecked);
+
+	/**
+	 * Server: a prisoner starts doing an activity (None stops). The server times it, and it counts only online and in
+	 * place. Clients reach it only through UDAInfamyComponent::RequestSentenceActivity.
+	 */
+	EDASentenceActivityResult SetSentenceActivity(ADAPlayerState* Player, FName ActivityId);
+
+	/** What the law remembers of Player's crimes; null when nothing. Kept after their infamy is gone. */
+	const FDACriminalHistory* GetCriminalHistory(const APlayerState* Player) const;
+
+	/** Server: what Player is known for (theft, murder...), for NPC greetings and quests. Unknown for a clean history. */
+	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Infamy|Justice")
+	EDACrimeKind GetKnownFor(const APlayerState* Player) const;
+
 	/** Server: whether Jurisdiction's gates are shut to Player (one of the lockout factions, and infamous enough). */
 	bool IsLockedOutOf(const APlayerState* Player, FName Jurisdiction) const;
 
@@ -237,6 +290,9 @@ public:
 	FDAOnInfamyTierChangedNative OnInfamyTierChangedNative;
 	FDAOnCrimeReportedNative OnCrimeReportedNative;
 	FDAOnTownCrimeNative OnTownCrimeNative;
+	FDAOnCrimeKnownNative OnCrimeKnownNative;
+	FDAOnSentenceStartedNative OnSentenceStartedNative;
+	FDAOnSentenceEndedNative OnSentenceEndedNative;
 
 protected:
 	/** Tuning. Unset uses the built-in defaults. */

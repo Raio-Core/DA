@@ -431,6 +431,16 @@ void UDAInfamySubsystem::HandlePlayerDied(const FDAPlayerDeathEvent& Event)
 	{
 		OnTownCrimeNative.Broadcast(Report.Killer, Report.Law, Event.Location);
 	}
+	if (Result.InfamyGained > 0.f)
+	{
+		FDAKnownCrime Known;
+		Known.Offender = Report.Killer;
+		Known.Victim = Report.Victim;
+		Known.Kind = EDACrimeKind::Murder;
+		Known.Law = Report.Law;
+		Known.Infamy = Result.InfamyGained;
+		OnCrimeKnownNative.Broadcast(Known);
+	}
 
 	// Pay the claims (escrow, minted reward, and the forfeit with the first automatic bounty). Anything a wallet
 	// refuses is kept owed, never lost.
@@ -643,6 +653,17 @@ bool UDAInfamySubsystem::ApplyCrimeReport(int64 CrimeId, EDACrimeReportSource So
 		*Result.Killer.ToString(), *Result.Victim.ToString(), DAInfamySubsystemPrivate::ReportSourceToString(Source), Result.InfamyGained,
 		Ledger.GetInfamy(Result.Killer));
 	OnCrimeReportedNative.Broadcast(Result);
+	if (Result.InfamyGained > 0.f)
+	{
+		FDAKnownCrime Known;
+		Known.Offender = Result.Killer;
+		Known.Victim = Result.Victim;
+		Known.Kind = Result.Kind;
+		Known.Law = Result.Law;
+		Known.Infamy = Result.InfamyGained;
+		Known.Source = Source;
+		OnCrimeKnownNative.Broadcast(Known);
+	}
 	if (Result.PostedOrRaisedBountyId != 0)
 	{
 		if (const FDABounty* Bounty = Ledger.Board.Find(Result.PostedOrRaisedBountyId))
@@ -785,6 +806,10 @@ EDARedemptionPath UDAInfamySubsystem::QuoteRedemption(const ADAPlayerState* Play
 	OutQuote.CoinsToClearAll = FDAInfamyLedger::QuoteRedemptionCoins(Rules, Path, Owed);
 	OutQuote.JailSeconds = FDAInfamyLedger::GetSentenceSeconds(Rules, EDASentenceKind::Jail, Owed);
 	OutQuote.HinderedSeconds = FDAInfamyLedger::GetSentenceSeconds(Rules, EDASentenceKind::Hindered, Owed);
+	OutQuote.Crime = Ledger.GetWorstCrimeInLand(FDAPlayerKey::FromPlayerState(Player), Land);
+	OutQuote.LockedUpKind = FDAInfamyLedger::ChooseConfinement(Rules, OutQuote.Crime, Owed);
+	OutQuote.LockedUpSeconds = FDAInfamyLedger::GetSentenceSeconds(Rules, OutQuote.LockedUpKind, Owed, OutQuote.Crime);
+	OutQuote.bHinderedAllowed = OutQuote.LockedUpKind != EDASentenceKind::Prison || Rules.Justice.bAllowHinderedForPrisonCrimes;
 	return Path;
 }
 
@@ -904,11 +929,91 @@ EDARedemptionResult UDAInfamySubsystem::StartSentence(ADAPlayerState* Player, ED
 	const EDARedemptionResult Result = Ledger.StartSentence(Key, Land, Kind, Rules, OutSeconds);
 	if (Result == EDARedemptionResult::Success)
 	{
-		UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s began a %s sentence in %s land: %.0f s"), *Key.ToString(),
-			Kind == EDASentenceKind::Jail ? TEXT("jail") : TEXT("hindered"), *Land.ToString(), OutSeconds);
+		if (const FDASentence* Started = Ledger.FindSentence(Key))
+		{
+			UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s began a %s sentence for %s in %s land: %.0f s"), *Key.ToString(),
+				*UEnum::GetValueAsString(Started->Kind), *UEnum::GetValueAsString(Started->Crime), *Land.ToString(), OutSeconds);
+			OnSentenceStartedNative.Broadcast(*Started);
+		}
 		RefreshHindrance(*Player, Key);
 	}
 	return Result;
+}
+
+EDASentenceActivityResult UDAInfamySubsystem::SetSentenceActivity(ADAPlayerState* Player, FName ActivityId)
+{
+	if (!Player || !Player->HasAuthority() || !IsServerWorld())
+	{
+		return EDASentenceActivityResult::NoAuthority;
+	}
+	const FDAPlayerKey Key = FDAPlayerKey::FromPlayerState(Player);
+	const EDASentenceActivityResult Result = Ledger.SetSentenceActivity(Key, ActivityId, Rules);
+	if (Result == EDASentenceActivityResult::Success)
+	{
+		UE_LOG(LogDAGameplay, Verbose, TEXT("Infamy: %s now spends their sentence on %s"), *Key.ToString(),
+			ActivityId.IsNone() ? TEXT("nothing") : *ActivityId.ToString());
+	}
+	return Result;
+}
+
+FDACrimeResolution UDAInfamySubsystem::RecordCrime(const APlayerState* Offender, const FDAPlayerKey& Victim, EDACrimeKind Kind, float Magnitude,
+	const FVector& Location, EDAKillWitnessing Witnessing)
+{
+	const UWorld* World = GetWorld();
+	if (!Offender || !World || !IsServerWorld())
+	{
+		return FDACrimeResolution();
+	}
+	FDACrimeReport Report;
+	Report.Offender = FDAPlayerKey::FromPlayerState(Offender);
+	Report.Victim = Victim;
+	Report.Kind = Kind;
+	Report.Magnitude = Magnitude;
+	Report.Law = GetLawAt(Location);
+	Report.Witnessing = Report.Law.bInTown ? EDAKillWitnessing::Witnessed : Witnessing;
+	Report.Time = World->GetTimeSeconds();
+	const FDACrimeResolution Result = Ledger.ResolveCrime(Report, Rules, Season, MakeAssociationQuery());
+	if (Result.PendingCrimeId != 0)
+	{
+		UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s committed %s unseen; crime %lld (%.1f infamy) waits for a report"), *Report.Offender.ToString(),
+			*UEnum::GetValueAsString(Kind), Result.PendingCrimeId, Result.PendingInfamy);
+	}
+	if (Result.InfamyGained > 0.f)
+	{
+		UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s +%.1f (now %.1f) for %s"), *Report.Offender.ToString(), Result.InfamyGained,
+			Ledger.GetInfamy(Report.Offender), *UEnum::GetValueAsString(Kind));
+		FDAKnownCrime Known;
+		Known.Offender = Report.Offender;
+		Known.Victim = Victim;
+		Known.Kind = Kind;
+		Known.Law = Report.Law;
+		Known.Infamy = Result.InfamyGained;
+		OnCrimeKnownNative.Broadcast(Known);
+	}
+	if (Result.PostedOrRaisedBountyId != 0)
+	{
+		if (const FDABounty* Bounty = Ledger.Board.Find(Result.PostedOrRaisedBountyId))
+		{
+			OnBountyPostedNative.Broadcast(*Bounty);
+		}
+	}
+	if (Result.OffenderTierAfter != Result.OffenderTierBefore)
+	{
+		OnInfamyTierChangedNative.Broadcast(Report.Offender, Result.OffenderTierBefore, Result.OffenderTierAfter);
+	}
+	RefreshNameplate(Report.Offender);
+	return Result;
+}
+
+const FDACriminalHistory* UDAInfamySubsystem::GetCriminalHistory(const APlayerState* Player) const
+{
+	return Player ? Ledger.FindHistory(FDAPlayerKey::FromPlayerState(Player)) : nullptr;
+}
+
+EDACrimeKind UDAInfamySubsystem::GetKnownFor(const APlayerState* Player) const
+{
+	const FDACriminalHistory* History = GetCriminalHistory(Player);
+	return History ? History->GetKnownFor(Rules.Justice) : EDACrimeKind::Unknown;
 }
 
 void UDAInfamySubsystem::ServeSentences(const TArray<TPair<ADAPlayerState*, FDAPlayerKey>>& Online, float Delta)
@@ -921,20 +1026,30 @@ void UDAInfamySubsystem::ServeSentences(const TArray<TPair<ADAPlayerState*, FDAP
 			RefreshHindrance(*Entry.Key, Entry.Value);
 			continue;
 		}
-		// Jail counts only inside a town of the sentence's own land (anywhere on a server with no towns).
+		// Jail and prison count only inside a town of the sentence's own land (anywhere on a server with no towns).
+		// Prison sites will replace the town check for prison once they are placed.
 		bool bInPlace = true;
-		if (Sentence->Kind == EDASentenceKind::Jail && LawLocationProvider)
+		if (Sentence->IsLockedUp() && LawLocationProvider)
 		{
 			const FDALawContext Here = GetLawAtPlayer(Entry.Key);
 			bInPlace = Here.bInTown && Here.Jurisdiction == Sentence->Land;
 		}
 		const EDAInfamyTier Before = Ledger.GetTier(Entry.Value, Rules);
 		bool bEnded = false;
-		const float Cleared = Ledger.ServeSentence(Entry.Value, Delta, bInPlace, Rules, &bEnded);
+		FDASentence Served;
+		const float Cleared = Ledger.ServeSentence(Entry.Value, Delta, bInPlace, Rules, &bEnded, &Served);
 		if (bEnded)
 		{
-			UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s finished their sentence"), *Entry.Value.ToString());
+			UE_LOG(LogDAGameplay, Log, TEXT("Infamy: %s finished their %s sentence"), *Entry.Value.ToString(), *UEnum::GetValueAsString(Served.Kind));
 			AfterRedemption(Entry.Value, Before, Cleared, TEXT("serving a sentence"));
+			if (const FDACriminalHistory* History = Ledger.FindHistory(Entry.Value))
+			{
+				OnSentenceEndedNative.Broadcast(Served, *History);
+			}
+			else
+			{
+				OnSentenceEndedNative.Broadcast(Served, FDACriminalHistory());
+			}
 		}
 		RefreshHindrance(*Entry.Key, Entry.Value);
 	}

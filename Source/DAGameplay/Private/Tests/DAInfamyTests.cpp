@@ -1035,7 +1035,11 @@ bool FDAInfamyRedemptionTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAInfamySentenceTest, "DA.Gameplay.Infamy.Redemption.SentencesClearTheirOwnLandWhenServed", DAInfamyTests::TestFlags)
 bool FDAInfamySentenceTest::RunTest(const FString& Parameters)
 {
-	const FDAInfamyRules R = DAInfamyTests::Rules();
+	// Jail only, every crime at the plain rate: the sentence rules on their own. Prisons and crime kinds have their own
+	// tests (DA.Gameplay.Justice).
+	FDAInfamyRules R = DAInfamyTests::Rules();
+	R.Justice.bEnablePrison = false;
+	R.Justice.Crimes.Add(EDACrimeKind::Murder, FDACrimeKindRules(8, 40.f, 1.f));
 	const FName Crown(TEXT("Faction_EmberCrown"));
 	const FName Clans(TEXT("Faction_Wyrdkin"));
 

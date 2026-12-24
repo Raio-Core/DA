@@ -108,6 +108,8 @@ can be settled only on a server with no towns.
 point, 50 minutes for 100; counts anywhere, with max stamina x`HinderedMaxStaminaScale` 0.75 and stamina recovery
 x`HinderedStaminaRegenScale` 0.5 through an infinite gameplay effect). Both cap at `MaxSentenceSeconds` (4 hours), count only
 online time, are saved (version 3), and when served clear the land's share as it stood at the start. One at a time.
+Serious crimes are served in **prison** instead of jail, and prisoners have things to do inside: see
+[Justice: Crimes, Jail and Prison](17-Justice-Jail-and-Prison.md).
 
 Clients ask through `UDAInfamyComponent::RequestRedemptionQuote` (path, coins to clear all, each sentence's length),
 `RequestSettleInfamy(MaxCoins)` and `RequestServeSentence(Kind)`; the server checks the town, the path, the land and the

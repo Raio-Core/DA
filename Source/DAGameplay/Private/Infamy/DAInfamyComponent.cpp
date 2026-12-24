@@ -225,15 +225,40 @@ void UDAInfamyComponent::ServerServeSentence_Implementation(EDASentenceKind Kind
 	{
 		return;
 	}
-	// Intent only: which kind. A value outside the enum is refused; the subsystem checks the town and the infamy.
-	if (Kind != EDASentenceKind::Jail && Kind != EDASentenceKind::Hindered)
+	// Intent only: locked up or hindered. A value outside the enum is refused; the subsystem checks the town and the
+	// infamy, and the crimes decide whether locked up means jail or prison.
+	if (Kind != EDASentenceKind::Jail && Kind != EDASentenceKind::Hindered && Kind != EDASentenceKind::Prison)
 	{
 		ClientSentenceResult(EDARedemptionResult::WrongPath, EDASentenceKind::Jail, 0.f);
 		return;
 	}
 	float Seconds = 0.f;
 	const EDARedemptionResult Result = Subsystem->StartSentence(Me, Kind, Seconds);
-	ClientSentenceResult(Result, Kind, Seconds);
+	const FDASentence* Started = Result == EDARedemptionResult::Success ? Subsystem->GetLedger().FindSentence(FDAPlayerKey::FromPlayerState(Me)) : nullptr;
+	ClientSentenceResult(Result, Started ? Started->Kind : Kind, Seconds);
+}
+
+void UDAInfamyComponent::RequestSentenceActivity(FName ActivityId)
+{
+	ServerSentenceActivity(ActivityId);
+}
+
+void UDAInfamyComponent::ServerSentenceActivity_Implementation(FName ActivityId)
+{
+	ADAPlayerState* Me = Cast<ADAPlayerState>(GetOwner());
+	UDAInfamySubsystem* Subsystem = UDAInfamySubsystem::Get(this);
+	if (!Me || !Subsystem || !PassRateLimit())
+	{
+		return;
+	}
+	// Intent only: an ID. The subsystem checks it against the rules and the sentence; the time is measured on the server.
+	const EDASentenceActivityResult Result = Subsystem->SetSentenceActivity(Me, ActivityId);
+	ClientSentenceActivityResult(Result, ActivityId);
+}
+
+void UDAInfamyComponent::ClientSentenceActivityResult_Implementation(EDASentenceActivityResult Result, FName ActivityId)
+{
+	OnSentenceActivityResult.Broadcast(Result, ActivityId);
 }
 
 void UDAInfamyComponent::ServerSettleInfamy_Implementation(int64 MaxCoins)

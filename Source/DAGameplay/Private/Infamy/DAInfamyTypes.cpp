@@ -144,6 +144,10 @@ bool FDAInfamyRules::Validate(FString& OutError) const
 	{
 		return false;
 	}
+	if (!Justice.Validate(OutError))
+	{
+		return false;
+	}
 	return true;
 }
 
@@ -198,6 +202,7 @@ void FDAInfamyRecord::ScaleLandsFrom(float OldInfamy)
 	if (!FMath::IsFinite(Infamy) || Infamy <= 0.f || !FMath::IsFinite(OldInfamy) || OldInfamy <= 0.f)
 	{
 		InfamyByLand.Reset();
+		WorstCrimeByLand.Reset();
 		return;
 	}
 	if (Infamy >= OldInfamy)
@@ -209,6 +214,39 @@ void FDAInfamyRecord::ScaleLandsFrom(float OldInfamy)
 	{
 		It.Value() *= Ratio;
 		if (!FMath::IsFinite(It.Value()) || It.Value() <= UE_KINDA_SMALL_NUMBER)
+		{
+			It.RemoveCurrent();
+		}
+	}
+	PruneCrimeKinds();
+}
+
+EDACrimeKind FDAInfamyRecord::GetWorstCrimeInLand(FName Land) const
+{
+	if (GetInfamyInLand(Land) <= 0.f)
+	{
+		return EDACrimeKind::Unknown;
+	}
+	const EDACrimeKind* Kind = WorstCrimeByLand.Find(Land);
+	return Kind ? *Kind : EDACrimeKind::Unknown;
+}
+
+void FDAInfamyRecord::NoteCrimeInLand(FName Land, EDACrimeKind Kind, const FDAJusticeRules& Justice)
+{
+	EDACrimeKind* Existing = WorstCrimeByLand.Find(Land);
+	if (!Existing)
+	{
+		WorstCrimeByLand.Add(Land, Kind);
+		return;
+	}
+	*Existing = Justice.Worse(*Existing, Kind);
+}
+
+void FDAInfamyRecord::PruneCrimeKinds()
+{
+	for (auto It = WorstCrimeByLand.CreateIterator(); It; ++It)
+	{
+		if (!InfamyByLand.Contains(It.Key()))
 		{
 			It.RemoveCurrent();
 		}
