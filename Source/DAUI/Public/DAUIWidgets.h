@@ -8,8 +8,10 @@
 #include "DAUIWidgets.generated.h"
 
 class ADAPlayerState;
+class UMaterialInterface;
 class UPanelWidget;
 class UTextBlock;
+class UTexture2D;
 class UImage;
 class UWidgetTree;
 class UDAUISlotButton;
@@ -82,19 +84,26 @@ protected:
 	ADAPlayerState* GetDAPlayerState() const;
 };
 
-/** Layout helpers shared by the panels. They build ordinary UMG widgets inside a widget tree. */
+/** Layout helpers shared by the panels and HUD. They build ordinary UMG widgets inside a widget tree. */
 namespace DAUIBuild
 {
 	/** The active theme, or null for the plain built-in look. Set by UDAUISubsystem before any screen is built. */
 	DAUI_API void SetTheme(const UDAUITheme* Theme);
 	DAUI_API const UDAUITheme* GetTheme();
 
-	/** Gives Frame the theme's window look, or the plain panel colour when there is none. */
+	/** Gives Frame the theme's ornate 9-slice window look, or the built-in gold-rimmed umber panel when unset. */
 	DAUI_API void StyleWindow(UBorder* Frame);
 
+	/** Gives Banner the theme's dark vignette header plaque with tarnished-gold hairlines. */
+	DAUI_API void StyleBanner(UBorder* Banner);
+
+	/** Safely loads an optional texture or material package only when it exists on disk (never logs missing-package warnings). */
+	DAUI_API UTexture2D* TryLoadOptionalTexture(const TCHAR* PackagePath);
+	DAUI_API UMaterialInterface* TryLoadOptionalMaterial(const TCHAR* PackagePath);
+
 	/** Which HUD bar a progress bar is, so the theme can skin it. */
-	enum class EBar : uint8 { Health, Stamina, Shield, Mana };
-	DAUI_API void StyleBar(UProgressBar* Bar, EBar Kind, const FLinearColor& FallbackFill);
+	enum class EBar : uint8 { Health, Stamina, Shield, Mana, Posture };
+	DAUI_API void StyleBar(UProgressBar* Bar, EBar Kind, const FLinearColor& FallbackFill, bool bWithBackground = true);
 
 	DAUI_API FLinearColor PanelColor();
 	DAUI_API FLinearColor SlotColor();
@@ -109,7 +118,7 @@ namespace DAUIBuild
 	/** Muted green for good news (paid, agreed, done). */
 	DAUI_API FLinearColor GoodColor();
 
-	/** Body text. White (the default) is drawn in TextColor so every screen shares the parchment tone. */
+	/** Body text with subtle dark drop-shadow and accessibility UI text scale. White defaults to parchment TextColor. */
 	DAUI_API UTextBlock* Text(UWidgetTree& Tree, const FText& Content, int32 Size = 14, const FLinearColor& Color = FLinearColor::White);
 
 	/** Bold text in the theme's bold font, for headings and names. */

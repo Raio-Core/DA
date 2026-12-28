@@ -3,21 +3,24 @@
 #include "DAUIWidgets.h"
 
 #include "Blueprint/WidgetTree.h"
+#include "Brushes/SlateRoundedBoxBrush.h"
+#include "Components/Border.h"
 #include "Components/HorizontalBox.h"
 #include "Components/HorizontalBoxSlot.h"
 #include "Components/Image.h"
 #include "Components/PanelWidget.h"
+#include "Components/ProgressBar.h"
 #include "Components/SizeBox.h"
 #include "Components/TextBlock.h"
-#include "Components/Border.h"
-#include "Components/ProgressBar.h"
 #include "DAPlayerState.h"
+#include "DAUISettings.h"
 #include "DAUITheme.h"
 #include "Engine/Texture2D.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
 #include "Items/DARecipeDefinition.h"
-#include "Brushes/SlateRoundedBoxBrush.h"
+#include "Materials/MaterialInterface.h"
+#include "Misc/PackageName.h"
 #include "Styling/CoreStyle.h"
 
 UDAUISlotButton::UDAUISlotButton()
@@ -62,6 +65,24 @@ namespace DAUIBuild
 	void SetTheme(const UDAUITheme* Theme) { ActiveTheme = Theme; }
 	const UDAUITheme* GetTheme() { return ActiveTheme.Get(); }
 
+	UTexture2D* TryLoadOptionalTexture(const TCHAR* PackagePath)
+	{
+		if (!PackagePath || !*PackagePath || !FPackageName::DoesPackageExist(PackagePath))
+		{
+			return nullptr;
+		}
+		return LoadObject<UTexture2D>(nullptr, PackagePath);
+	}
+
+	UMaterialInterface* TryLoadOptionalMaterial(const TCHAR* PackagePath)
+	{
+		if (!PackagePath || !*PackagePath || !FPackageName::DoesPackageExist(PackagePath))
+		{
+			return nullptr;
+		}
+		return LoadObject<UMaterialInterface>(nullptr, PackagePath);
+	}
+
 	void StyleWindow(UBorder* Frame)
 	{
 		if (!Frame)
@@ -76,15 +97,43 @@ namespace DAUIBuild
 		}
 		else
 		{
-			// Built-in look: rounded umber panel with a faint gold edge.
 			FLinearColor Edge = AccentColor();
-			Edge.A = 0.35f;
+			Edge.A = 0.45f;
 			Frame->SetBrush(FSlateRoundedBoxBrush(PanelColor(), 6.f, Edge, 1.5f));
 			Frame->SetBrushColor(FLinearColor::White);
 		}
 	}
 
-	void StyleBar(UProgressBar* Bar, EBar Kind, const FLinearColor& FallbackFill)
+	void StyleBanner(UBorder* Banner)
+	{
+		if (!Banner)
+		{
+			return;
+		}
+		const UDAUITheme* Theme = GetTheme();
+		if (Theme && UDAUITheme::IsSet(Theme->HeaderBanner))
+		{
+			Banner->SetBrush(Theme->HeaderBanner);
+			Banner->SetBrushColor(FLinearColor::White);
+			return;
+		}
+		if (UTexture2D* KitFade = TryLoadOptionalTexture(TEXT("/Game/_rainstoryRPGUI/UI/V1/Textures/T_Fade")))
+		{
+			FSlateBrush Brush;
+			Brush.SetResourceObject(KitFade);
+			Brush.DrawAs = ESlateBrushDrawType::Image;
+			Brush.TintColor = FSlateColor(FLinearColor(0.055f, 0.040f, 0.028f, 0.90f));
+			Banner->SetBrush(Brush);
+			Banner->SetBrushColor(FLinearColor::White);
+			return;
+		}
+		FLinearColor Edge = AccentColor();
+		Edge.A = 0.35f;
+		Banner->SetBrush(FSlateRoundedBoxBrush(FLinearColor(0.040f, 0.028f, 0.019f, 0.88f), 4.f, Edge, 1.f));
+		Banner->SetBrushColor(FLinearColor::White);
+	}
+
+	void StyleBar(UProgressBar* Bar, EBar Kind, const FLinearColor& FallbackFill, bool bWithBackground)
 	{
 		if (!Bar)
 		{
@@ -98,38 +147,54 @@ namespace DAUIBuild
 			{
 			case EBar::Health:  Fill = &Theme->HealthFill; break;
 			case EBar::Stamina: Fill = &Theme->StaminaFill; break;
+			case EBar::Posture: Fill = UDAUITheme::IsSet(Theme->PostureFill) ? &Theme->PostureFill : &Theme->StaminaFill; break;
 			case EBar::Shield:  Fill = &Theme->ShieldFill; break;
 			case EBar::Mana:    Fill = &Theme->ManaFill; break;
 			}
 		}
+
+		FProgressBarStyle Style = FProgressBarStyle::GetDefault();
+		if (!bWithBackground)
+		{
+			FSlateBrush TransparentBrush;
+			TransparentBrush.DrawAs = ESlateBrushDrawType::NoDrawType;
+			TransparentBrush.TintColor = FSlateColor(FLinearColor::Transparent);
+			Style.BackgroundImage = TransparentBrush;
+		}
+		else if (Theme && UDAUITheme::IsSet(Theme->BarBackground))
+		{
+			Style.BackgroundImage = Theme->BarBackground;
+		}
+		else
+		{
+			FLinearColor Rim = AccentColor();
+			Rim.A = 0.25f;
+			Style.BackgroundImage = FSlateRoundedBoxBrush(FLinearColor(0.028f, 0.020f, 0.015f, 0.92f), 2.f, Rim, 1.f);
+		}
+
 		if (Theme && Fill && UDAUITheme::IsSet(*Fill))
 		{
-			FProgressBarStyle Style = FProgressBarStyle::GetDefault();
 			Style.FillImage = *Fill;
-			if (UDAUITheme::IsSet(Theme->BarBackground))
-			{
-				Style.BackgroundImage = Theme->BarBackground;
-			}
 			Bar->SetWidgetStyle(Style);
 			Bar->SetFillColorAndOpacity(FLinearColor::White);
 		}
 		else
 		{
+			Bar->SetWidgetStyle(Style);
 			Bar->SetFillColorAndOpacity(FallbackFill);
 		}
 	}
 
-	// The built-in look: dark umber panels, parchment text, tarnished gold accents. A theme asset replaces the
-	// brushes and fonts; these colours still tint text and mark selection.
-	FLinearColor PanelColor() { return FLinearColor(0.045f, 0.030f, 0.020f, 0.94f); }
-	FLinearColor RowColor() { return FLinearColor(0.090f, 0.062f, 0.040f, 0.95f); }
-	FLinearColor SlotColor() { return FLinearColor(0.140f, 0.095f, 0.060f, 1.f); }
-	FLinearColor SelectedColor() { return FLinearColor(0.55f, 0.38f, 0.10f, 1.f); }
-	FLinearColor AccentColor() { return FLinearColor(0.85f, 0.68f, 0.30f, 1.f); }
-	FLinearColor BadColor() { return FLinearColor(0.85f, 0.30f, 0.22f, 1.f); }
-	FLinearColor GoodColor() { return FLinearColor(0.62f, 0.78f, 0.42f, 1.f); }
-	FLinearColor DimTextColor() { return FLinearColor(0.62f, 0.56f, 0.46f, 1.f); }
-	FLinearColor TextColor() { return FLinearColor(0.93f, 0.88f, 0.76f, 1.f); }
+	// Dark-iron & warm umber panels, parchment text, tarnished gold accents.
+	FLinearColor PanelColor() { return FLinearColor(0.048f, 0.034f, 0.023f, 0.96f); }
+	FLinearColor RowColor() { return FLinearColor(0.092f, 0.064f, 0.043f, 0.96f); }
+	FLinearColor SlotColor() { return FLinearColor(0.135f, 0.095f, 0.062f, 1.f); }
+	FLinearColor SelectedColor() { return FLinearColor(0.58f, 0.41f, 0.12f, 1.f); }
+	FLinearColor AccentColor() { return FLinearColor(0.87f, 0.70f, 0.32f, 1.f); }
+	FLinearColor BadColor() { return FLinearColor(0.86f, 0.28f, 0.20f, 1.f); }
+	FLinearColor GoodColor() { return FLinearColor(0.58f, 0.80f, 0.42f, 1.f); }
+	FLinearColor DimTextColor() { return FLinearColor(0.64f, 0.58f, 0.48f, 1.f); }
+	FLinearColor TextColor() { return FLinearColor(0.94f, 0.89f, 0.78f, 1.f); }
 
 	namespace
 	{
@@ -137,6 +202,10 @@ namespace DAUIBuild
 		{
 			UTextBlock* Block = Tree.ConstructWidget<UTextBlock>();
 			Block->SetText(Content);
+			const UDAUISettings* Settings = GetDefault<UDAUISettings>();
+			const float Scale = Settings ? FMath::Clamp(Settings->UiTextScale, 0.85f, 1.50f) : 1.0f;
+			const int32 ScaledSize = FMath::Max(8, FMath::RoundToInt(static_cast<float>(Size) * Scale));
+
 			const UDAUITheme* Theme = GetTheme();
 			const FSlateFontInfo* ThemeFont = nullptr;
 			if (Theme)
@@ -153,15 +222,16 @@ namespace DAUIBuild
 			if (ThemeFont)
 			{
 				FSlateFontInfo Font = *ThemeFont;
-				Font.Size = Size;
+				Font.Size = ScaledSize;
 				Block->SetFont(Font);
 			}
 			else
 			{
-				Block->SetFont(FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", Size));
+				Block->SetFont(FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", ScaledSize));
 			}
-			// White is the "no colour given" default; draw it as parchment so plain text matches the theme.
 			Block->SetColorAndOpacity(FSlateColor(Color.Equals(FLinearColor::White) ? TextColor() : Color));
+			Block->SetShadowOffset(FVector2D(1.0, 1.0));
+			Block->SetShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.f, 0.74f));
 			return Block;
 		}
 	}
@@ -182,7 +252,7 @@ namespace DAUIBuild
 		Box->SetHeightOverride(Thickness);
 		UBorder* Line = Tree.ConstructWidget<UBorder>();
 		FLinearColor Gold = AccentColor();
-		Gold.A = 0.45f;
+		Gold.A = 0.50f;
 		Line->SetBrushColor(Gold);
 		Box->AddChild(Line);
 		return Box;
@@ -200,7 +270,7 @@ namespace DAUIBuild
 		else
 		{
 			FLinearColor Edge = AccentColor();
-			Edge.A = 0.12f;
+			Edge.A = 0.16f;
 			Frame->SetBrush(FSlateRoundedBoxBrush(RowColor(), 4.f, Edge, 1.f));
 			Frame->SetBrushColor(FLinearColor::White);
 		}
@@ -214,17 +284,14 @@ namespace DAUIBuild
 
 	UBorder* KeyCap(UWidgetTree& Tree, const FText& Key, UTextBlock*& OutLabel, int32 Size)
 	{
-		// Gold edge around a dark face: an outer border in gold with a 1px gap, the inner face in umber.
 		UBorder* Edge = Tree.ConstructWidget<UBorder>();
-		Edge->SetBrushColor(AccentColor());
-		Edge->SetPadding(FMargin(1.f));
-		UBorder* Face = Tree.ConstructWidget<UBorder>();
-		Face->SetBrushColor(FLinearColor(0.07f, 0.045f, 0.03f, 1.f));
-		Face->SetPadding(FMargin(7.f, 2.f));
-		Face->SetHorizontalAlignment(HAlign_Center);
+		FLinearColor Rim = AccentColor();
+		Rim.A = 0.92f;
+		Edge->SetBrush(FSlateRoundedBoxBrush(FLinearColor(0.06f, 0.042f, 0.028f, 0.96f), 3.f, Rim, 1.2f));
+		Edge->SetPadding(FMargin(6.f, 1.5f));
+		Edge->SetHorizontalAlignment(HAlign_Center);
 		OutLabel = BoldText(Tree, Key, Size, AccentColor());
-		Face->AddChild(OutLabel);
-		Edge->AddChild(Face);
+		Edge->AddChild(OutLabel);
 		return Edge;
 	}
 
@@ -243,33 +310,39 @@ namespace DAUIBuild
 		{
 			return;
 		}
-		// With a theme, the colour only says "selected or not": the kit's own brushes do the drawing.
 		const UDAUITheme* Theme = GetTheme();
 		if (Theme && Theme->HasSlotBrushes())
 		{
-			const bool bSelected = Color.Equals(SelectedColor());
+			const bool bSelected = Color.Equals(SelectedColor(), 0.02f);
 			FButtonStyle Style = Button->GetStyle();
 			Style.Normal = (bSelected && UDAUITheme::IsSet(Theme->SlotSelected)) ? Theme->SlotSelected : Theme->SlotNormal;
-			Style.Hovered = UDAUITheme::IsSet(Theme->SlotHovered) ? Theme->SlotHovered : Style.Normal;
+			Style.Hovered = (bSelected && UDAUITheme::IsSet(Theme->SlotSelected))
+				? Theme->SlotSelected
+				: (UDAUITheme::IsSet(Theme->SlotHovered) ? Theme->SlotHovered : Style.Normal);
 			Style.Pressed = UDAUITheme::IsSet(Theme->SlotPressed) ? Theme->SlotPressed : Style.Normal;
+
+			FSlateBrush DisabledBrush = Theme->SlotNormal;
+			DisabledBrush.TintColor = FSlateColor(FLinearColor(0.55f, 0.52f, 0.48f, 0.42f));
+			Style.Disabled = DisabledBrush;
+			Style.NormalPadding = FMargin(10.f, 4.f);
+			Style.PressedPadding = FMargin(10.f, 5.f, 10.f, 3.f);
 			Button->SetStyle(Style);
 			Button->SetBackgroundColor(FLinearColor::White);
 			return;
 		}
-		// Built-in look: rounded fill in Color, lighter with a gold edge on hover, darker when pressed, faded when disabled.
 		const FLinearColor Hover = FLinearColor::LerpUsingHSV(Color, AccentColor(), 0.18f);
 		const FLinearColor Press = Color * FLinearColor(0.75f, 0.75f, 0.75f, 1.f);
 		FLinearColor Edge = AccentColor();
-		Edge.A = 0.25f;
+		Edge.A = 0.28f;
 		FLinearColor Disabled = Color;
-		Disabled.A = 0.45f;
+		Disabled.A = 0.42f;
 		FButtonStyle Style = Button->GetStyle();
 		Style.Normal = FSlateRoundedBoxBrush(Color, 3.f, Edge, 1.f);
 		Style.Hovered = FSlateRoundedBoxBrush(Hover, 3.f, AccentColor(), 1.f);
 		Style.Pressed = FSlateRoundedBoxBrush(Press, 3.f, AccentColor(), 1.f);
 		Style.Disabled = FSlateRoundedBoxBrush(Disabled, 3.f, FLinearColor::Transparent, 0.f);
-		Style.NormalPadding = FMargin(8.f, 3.f);
-		Style.PressedPadding = FMargin(8.f, 4.f, 8.f, 2.f);
+		Style.NormalPadding = FMargin(10.f, 4.f);
+		Style.PressedPadding = FMargin(10.f, 5.f, 10.f, 3.f);
 		Button->SetStyle(Style);
 		Button->SetBackgroundColor(FLinearColor::White);
 	}
@@ -314,7 +387,7 @@ namespace DAUIBuild
 		OutIcon = Tree.ConstructWidget<UImage>();
 		OutIcon->SetDesiredSizeOverride(FVector2D(IconSize, IconSize));
 		OutIcon->SetVisibility(ESlateVisibility::Collapsed);
-		Row->AddChildToHorizontalBox(OutIcon)->SetPadding(FMargin(0.f, 0.f, 4.f, 0.f));
+		Row->AddChildToHorizontalBox(OutIcon)->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
 
 		OutLabel = Text(Tree, FText::GetEmpty(), 12);
 		OutLabel->SetAutoWrapText(true);
@@ -329,7 +402,6 @@ namespace DAUIBuild
 
 	namespace
 	{
-		/** Shows Texture in Image at IconSize, or collapses Image when there is none. */
 		void ShowIcon(UImage& Image, UTexture2D* Texture, float IconSize)
 		{
 			if (Texture)

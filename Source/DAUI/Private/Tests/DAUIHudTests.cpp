@@ -108,4 +108,40 @@ bool FDAUIHudWorldClockTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAUIHudTrailingBarTest, "DA.UI.Hud.TrailingBar", DAUIHudTests::TestFlags)
+bool FDAUIHudTrailingBarTest::RunTest(const FString& Parameters)
+{
+	DAUIHudLogic::FDATrailingBarState State;
+	// Drop from 1.0 to 0.4 holds during HoldSeconds (0.25s)
+	TestTrue(TEXT("Holds on initial hit"), FMath::IsNearlyEqual(DAUIHudLogic::StepTrailingBar(State, 0.4f, 0.10f, 0.25f, 1.0f), 1.0f, 0.001f));
+	TestTrue(TEXT("Still holding at 0.20s"), FMath::IsNearlyEqual(DAUIHudLogic::StepTrailingBar(State, 0.4f, 0.10f, 0.25f, 1.0f), 1.0f, 0.001f));
+	// Next 0.25s consumes remaining 0.05s hold + drains 0.20s * 1.0/s = 0.80
+	TestTrue(TEXT("Drains smoothly after hold"), FMath::IsNearlyEqual(DAUIHudLogic::StepTrailingBar(State, 0.4f, 0.25f, 0.25f, 1.0f), 0.80f, 0.005f));
+	// Settles at target without undershooting
+	TestTrue(TEXT("Clamps cleanly to target"), FMath::IsNearlyEqual(DAUIHudLogic::StepTrailingBar(State, 0.4f, 2.0f, 0.25f, 1.0f), 0.40f, 0.001f));
+	// Healing snaps trail up immediately
+	TestTrue(TEXT("Snaps up on heal"), FMath::IsNearlyEqual(DAUIHudLogic::StepTrailingBar(State, 0.85f, 0.016f, 0.25f, 1.0f), 0.85f, 0.001f));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAUIHudPulseAndSweepTest, "DA.UI.Hud.LowHealthPulseAndCooldownSweep", DAUIHudTests::TestFlags)
+bool FDAUIHudPulseAndSweepTest::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("Healthy does not pulse"), DAUIHudLogic::ComputeLowHealthPulse(0.80f, 1.2f, 0.28f), 0.f);
+	TestEqual(TEXT("Dead does not pulse"), DAUIHudLogic::ComputeLowHealthPulse(0.f, 1.2f, 0.28f), 0.f);
+	const float CriticalPulse = DAUIHudLogic::ComputeLowHealthPulse(0.10f, 0.10f, 0.28f);
+	TestTrue(TEXT("Critical health pulses within 0..1"), CriticalPulse > 0.f && CriticalPulse <= 1.f);
+
+	float Peak = 0.f;
+	TestTrue(TEXT("Cooldown starts at 1.0"), FMath::IsNearlyEqual(DAUIHudLogic::ComputeCooldownSweep(1.2f, Peak), 1.0f, 0.001f));
+	TestTrue(TEXT("Halfway cooldown sweeps to 0.5"), FMath::IsNearlyEqual(DAUIHudLogic::ComputeCooldownSweep(0.6f, Peak), 0.5f, 0.001f));
+	TestEqual(TEXT("Finished cooldown returns 0"), DAUIHudLogic::ComputeCooldownSweep(0.f, Peak), 0.f);
+	TestEqual(TEXT("Finished cooldown resets peak"), Peak, 0.f);
+
+	TestEqual(TEXT("Cleans BP enemy name"), DAUIHudLogic::CleanTargetDisplayName(TEXT("BP_BanditRaider_C_14")), FString(TEXT("Bandit Raider")));
+	TestEqual(TEXT("Cleans C++ enemy name"), DAUIHudLogic::CleanTargetDisplayName(TEXT("DAEnemyCharacter_RootrotHulk_2")), FString(TEXT("Rootrot Hulk")));
+	TestEqual(TEXT("Preserves readable display name"), DAUIHudLogic::CleanTargetDisplayName(TEXT("Mireborn Stag")), FString(TEXT("Mireborn Stag")));
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

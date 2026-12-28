@@ -130,6 +130,7 @@ private:
 	FSlateBrush DotBrush;
 	FSlateBrush RoundBackgroundBrush;
 	FSlateBrush RoundFrameBrush;
+	FSlateBrush KitCircleRingBrush;
 	FSlateBrush MapBrush;
 	FSlateBrush MaterialBrush;
 

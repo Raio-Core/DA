@@ -8,13 +8,15 @@
 #include "Styling/SlateBrush.h"
 #include "DAUITheme.generated.h"
 
+class UMaterialInterface;
+
 /**
- * The look of every screen, as data. Fill one in the editor from the purchased UI kits (frames, slots, buttons,
- * bars, fonts) and point UDAUISubsystem's ThemeAsset at it; nothing in C++ names a pack. Any entry left empty
- * falls back to the plain built-in look, so a half-filled theme works.
+ * The look of every screen, as data. Fill one in the editor from procedural or purchased UI kits (frames, slots,
+ * buttons, bars, orbs, hex slots, fonts) and point UDAUISettings's Theme at it; nothing in C++ hard-requires a pack.
+ * Any entry left empty falls back to the built-in dark-iron and umber look, so a partial theme works cleanly.
  *
- * A brush counts as set when it has a texture (Resource Object). Use Draw As = Box with margins for 9-slice frames.
- * Keep each pack's licence file next to its textures under Content/ThirdParty.
+ * A brush counts as set when it has a texture or material (Resource Object). Use Draw As = Box with margins for
+ * 9-slice frames. Purchased packs stay gitignored under Content/_rainstoryRPGUI or Content/ThirdParty.
  */
 UCLASS(BlueprintType)
 class DAUI_API UDAUITheme : public UDataAsset
@@ -22,7 +24,7 @@ class DAUI_API UDAUITheme : public UDataAsset
 	GENERATED_BODY()
 
 public:
-	/** Behind the whole window. */
+	/** Behind the whole window (9-slice ornate dark-iron & umber frame). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Window")
 	FSlateBrush WindowFrame;
 
@@ -33,7 +35,7 @@ public:
 	FSlateBrush SlotHovered;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Slots")
 	FSlateBrush SlotPressed;
-	/** Used for the selected slot, row or tab. */
+	/** Used for the selected slot, row or active tab. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Slots")
 	FSlateBrush SlotSelected;
 
@@ -43,7 +45,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Fonts")
 	FSlateFontInfo BoldFont;
 
-	/** HUD bars: one background and one fill each. Fill tint comes from the brush. */
+	/** HUD bars: recessed trough, fills, and optional 25% tick notch overlay. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD")
 	FSlateBrush BarBackground;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD")
@@ -51,15 +53,43 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD")
 	FSlateBrush StaminaFill;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD")
+	FSlateBrush PostureFill;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD")
 	FSlateBrush ShieldFill;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD")
 	FSlateBrush ManaFill;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD")
+	FSlateBrush BarTickOverlay;
 
-	/** Minimap (corner of the HUD): behind the map and over its edge. Project Settings > DarkAge UI - Minimap can override both. */
+	/** Dark vignette banner with tarnished-gold hairlines for HUD plaques, clock, lock-on plate and prompts. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD")
+	FSlateBrush HeaderBanner;
+
+	/** Sculpted vitality orb assembly (backplate, specular glass lens, forged iron ring, and optional liquid shader). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD|Orb")
+	FSlateBrush OrbBackplate;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD|Orb")
+	FSlateBrush OrbGlass;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD|Orb")
+	FSlateBrush OrbFrame;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD|Orb")
+	TSoftObjectPtr<UMaterialInterface> VitalityOrbMaterial;
+
+	/** Forged hexagonal tactical quick-action slots and optional radial cooldown sweep shader. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD|HexDock")
+	FSlateBrush HexSlotFrame;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD|HexDock")
+	FSlateBrush HexSlotGlass;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "HUD|HexDock")
+	TSoftObjectPtr<UMaterialInterface> CooldownSweepMaterial;
+
+	/** Minimap (corner of the HUD): behind the map and over its edge (square 9-slice or circular iron ring). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Minimap")
 	FSlateBrush MinimapBackground;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Minimap")
 	FSlateBrush MinimapFrame;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Minimap")
+	FSlateBrush MinimapCircleFrame;
 
 	static bool IsSet(const FSlateBrush& Brush) { return Brush.GetResourceObject() != nullptr; }
 	bool HasSlotBrushes() const { return IsSet(SlotNormal); }
