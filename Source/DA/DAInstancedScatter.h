@@ -43,6 +43,7 @@ private:
 		int32 CullStart = 0;
 		int32 CullEnd = 0;
 		float LodScale = 1.f;
+		float StreamingMultiplier = 1.f;
 		int32 WindDistance = 0;
 		EShadowCacheInvalidationBehavior ShadowCache = EShadowCacheInvalidationBehavior::Auto;
 		bool bCastShadow = true;

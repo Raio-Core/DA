@@ -38,6 +38,9 @@ void ADAInstancedScatter::AddInstances(UStaticMesh* Mesh, const TArray<UMaterial
 	Component->SetCanEverAffectNavigation(bCollision);
 	// Grass, flowers and bushes are what goes without collision: hundreds of thousands of them, too small to bounce light.
 	Component->bAffectDistanceFieldLighting = bCollision;
+	// Scatter components span up to 8 km, so the player is always inside their combined bounds (distance 0 to the texture streamer).
+	// Scale down their streaming distance factor so map-wide scatter never pins max mips across all packs simultaneously.
+	Component->StreamingDistanceMultiplier = bCollision ? 0.35f : 0.18f;
 	if (CullEnd > 0.f)
 	{
 		Component->SetCullDistances(FMath::TruncToInt(CullEnd * 0.8f), FMath::TruncToInt(CullEnd));
@@ -62,6 +65,7 @@ void ADAInstancedScatter::BeginPlay()
 		Entry.CullStart = Component->InstanceStartCullDistance;
 		Entry.CullEnd = Component->InstanceEndCullDistance;
 		Entry.LodScale = Component->InstanceLODDistanceScale;
+		Entry.StreamingMultiplier = Component->StreamingDistanceMultiplier;
 		Entry.WindDistance = Component->WorldPositionOffsetDisableDistance;
 		Entry.ShadowCache = Component->ShadowCacheInvalidationBehavior;
 		Entry.bCastShadow = Component->CastShadow;
@@ -90,6 +94,7 @@ void ADAInstancedScatter::ApplyPerformance()
 		int32 CullStart = Entry.CullStart;
 		int32 CullEnd = Entry.CullEnd;
 		float LodScale = Entry.LodScale;
+		float StreamingMultiplier = Entry.StreamingMultiplier;
 		int32 WindDistance = Entry.WindDistance;
 		EShadowCacheInvalidationBehavior ShadowCache = Entry.ShadowCache;
 		bool bCastShadow = Entry.bCastShadow;
@@ -99,6 +104,8 @@ void ADAInstancedScatter::ApplyPerformance()
 			CullEnd = FMath::TruncToInt(CullEnd * Rules.DrawDistanceScale);
 			LodScale *= Rules.LodDistanceScale;
 			const bool bCollision = Component->GetCollisionEnabled() != ECollisionEnabled::NoCollision;
+			// Map-wide HISM bounds trick the texture streamer into thinking distant instances are at distance 0.
+			StreamingMultiplier = FMath::Min(Entry.StreamingMultiplier, bCollision ? 0.35f : 0.18f);
 			// Scenery that is neither solid nor ever hidden by distance is the town's water: leave its waves alone.
 			if (bCollision || Entry.CullEnd > 0)
 			{
@@ -125,6 +132,11 @@ void ADAInstancedScatter::ApplyPerformance()
 		if (!FMath::IsNearlyEqual(Component->InstanceLODDistanceScale, LodScale))
 		{
 			Component->SetLODDistanceScale(LodScale);
+		}
+		if (!FMath::IsNearlyEqual(Component->StreamingDistanceMultiplier, StreamingMultiplier))
+		{
+			Component->StreamingDistanceMultiplier = StreamingMultiplier;
+			Component->MarkRenderStateDirty();
 		}
 		if (static_cast<bool>(Component->CastShadow) != bCastShadow)
 		{
