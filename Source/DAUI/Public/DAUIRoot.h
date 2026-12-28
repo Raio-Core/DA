@@ -13,7 +13,8 @@ class UTextBlock;
 class UDAUISlotButton;
 
 /**
- * The window that holds the screens: a tab bar, a coin readout and one panel at a time.
+ * The window that holds the screens: an ornate header banner with active screen title and purse plaque,
+ * a tab bar, and one panel at a time.
  * Created and shown by UDAUISubsystem. Which panels exist is the PanelClasses list, so a Blueprint
  * subclass can add, remove or reorder screens without touching C++.
  */
@@ -25,7 +26,7 @@ class DAUI_API UDAUIRoot : public UUserWidget
 public:
 	UDAUIRoot(const FObjectInitializer& ObjectInitializer);
 
-	/** Screens in tab order. The defaults are the character, market and bounty screens. */
+	/** Screens in tab order. The defaults are the 10 DarkAge screens. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "DA|UI")
 	TArray<TSubclassOf<UDAUIPanel>> PanelClasses;
 
@@ -72,6 +73,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UWidgetSwitcher> Switcher;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextBlock> ActiveTitleText;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UTextBlock> CoinText;

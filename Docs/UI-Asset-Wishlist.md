@@ -26,8 +26,13 @@ pack's licence file beside them, then create one data asset and fill it in:
 - **Map picture**: a top-down image of the first level, ideally square.
 - Anything for the dodge indicator, compass or interaction prompt can wait; they are plain text for now.
 
-`DA_UITheme` currently uses only our own two white shapes, `T_UI_SolidSquare` and `T_UI_BorderSquare` in
-`Content/DarkAge/UI/Textures`, tinted per field by `scripts/editor/build_ui_theme.py`. This repository is public, so
-textures from a purchased pack must not be committed to it.
+`DA_UITheme` ships self-contained procedural ornate 9-slice dark-iron & tarnished-gold textures in
+`Content/DarkAge/UI/Textures` (built by `scripts/editor/build_ui_theme.py`), so clean checkouts have zero missing
+pack references. When `BasicRPGUIStarterKit` (`Content/_rainstoryRPGUI`, optimized by
+`scripts/editor/optimize_rpg_ui_kit.py`) is installed on the workstation, `UDAUIHud` and `UDAUIMinimap`
+automatically upgrade to its sculpted 512px iron rings (`T_Frame_04`), forged hex tactical slots (`T_Hex`,
+`T_Hex_Glass`), radial cooldown sweeps (`M_UI_Cooldown`), and DarkAge-tuned liquid vitality orb shader
+(`MI_DA_VitalityOrb` / `M_UI_V3_Orb_01`). This repository is public, so raw textures from purchased packs stay
+gitignored.
 
 Licence reminder: unchanged packs stay in `Content/ThirdParty`; anything reworked goes in `Content/DarkAge`, with the licence file carried along.

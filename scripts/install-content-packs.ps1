@@ -52,6 +52,12 @@ $packs = @(
         Dest   = "Medieval_Kitchen_Accesories_01"
         License = "Purchased on Fab. Not redistributable."
     }
+    @{
+        Name = "BasicRPGUIStarterKit"
+        Source = "D:\Work Station\Projects\UE\BasicRPGUIStarterKit\Content\_rainstoryRPGUI"
+        Dest   = "_rainstoryRPGUI"
+        License = "Purchased on Fab (rainstory.games RPG UI Kit). Not redistributable."
+    }
 )
 
 Write-Host "Content root: $contentRoot" -ForegroundColor Green

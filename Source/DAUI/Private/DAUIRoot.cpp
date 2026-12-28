@@ -58,19 +58,34 @@ TSharedRef<SWidget> UDAUIRoot::RebuildWidget()
 
 		UBorder* Frame = WidgetTree->ConstructWidget<UBorder>();
 		DAUIBuild::StyleWindow(Frame);
-		Frame->SetPadding(FMargin(16.f));
+		Frame->SetPadding(FMargin(22.f, 18.f));
 		Frame->SetHorizontalAlignment(HAlign_Center);
 		Frame->SetVerticalAlignment(VAlign_Center);
 
 		USizeBox* Size = WidgetTree->ConstructWidget<USizeBox>();
-		Size->SetMinDesiredWidth(900.f);
-		Size->SetMinDesiredHeight(560.f);
+		Size->SetMinDesiredWidth(980.f);
+		Size->SetMinDesiredHeight(620.f);
 		Frame->AddChild(Size);
 
 		UVerticalBox* Column = WidgetTree->ConstructWidget<UVerticalBox>();
 		Size->AddChild(Column);
 
-		// Tab bar and coin readout.
+		// Top ornate header banner: active screen title on left, inset purse plaque on right.
+		UBorder* HeaderPlaque = WidgetTree->ConstructWidget<UBorder>();
+		DAUIBuild::StyleBanner(HeaderPlaque);
+		HeaderPlaque->SetPadding(FMargin(14.f, 6.f));
+		UHorizontalBox* TitleRow = WidgetTree->ConstructWidget<UHorizontalBox>();
+		ActiveTitleText = DAUIBuild::BoldText(*WidgetTree, LOCTEXT("DefaultHeader", "DARKAGE"), 18, DAUIBuild::AccentColor());
+		TitleRow->AddChildToHorizontalBox(ActiveTitleText)->SetVerticalAlignment(VAlign_Center);
+		TitleRow->AddChildToHorizontalBox(WidgetTree->ConstructWidget<USpacer>())->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+
+		CoinText = DAUIBuild::BoldText(*WidgetTree, FText::GetEmpty(), 15, DAUIBuild::AccentColor());
+		UBorder* PurseInset = DAUIBuild::Inset(*WidgetTree, CoinText, FMargin(12.f, 4.f));
+		TitleRow->AddChildToHorizontalBox(PurseInset)->SetVerticalAlignment(VAlign_Center);
+		HeaderPlaque->AddChild(TitleRow);
+		Column->AddChildToVerticalBox(HeaderPlaque)->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+
+		// Tab bar across all 10 screens.
 		UHorizontalBox* Bar = WidgetTree->ConstructWidget<UHorizontalBox>();
 		Column->AddChildToVerticalBox(Bar)->SetPadding(FMargin(0.f, 0.f, 0.f, 8.f));
 
@@ -91,35 +106,32 @@ TSharedRef<SWidget> UDAUIRoot::RebuildWidget()
 			Switcher->AddChild(Panel);
 
 			UTextBlock* Label = nullptr;
-			UDAUISlotButton* Tab = DAUIBuild::SlotButton(*WidgetTree, 0, TabIndex, Label, 96.f, 32.f);
+			UDAUISlotButton* Tab = DAUIBuild::SlotButton(*WidgetTree, 0, TabIndex, Label, 86.f, 34.f);
 			Label->SetText(Panel->GetTabTitle());
-			Label->SetFont(FCoreStyle::GetDefaultFontStyle("Bold", 14));
+			Label->SetFont(FCoreStyle::GetDefaultFontStyle("Bold", 13));
 			Label->SetJustification(ETextJustify::Center);
 			if (const UDAUITheme* Theme = DAUIBuild::GetTheme())
 			{
 				if (Theme->HasFont(Theme->BoldFont))
 				{
 					FSlateFontInfo Font = Theme->BoldFont;
-					Font.Size = 14;
+					Font.Size = 13;
 					Label->SetFont(Font);
 				}
 			}
 			Tab->OnSlotClicked.AddDynamic(this, &UDAUIRoot::HandleTabClicked);
 			TabButtons.Add(Tab);
-			Bar->AddChildToHorizontalBox(Tab)->SetPadding(FMargin(0.f, 0.f, 6.f, 0.f));
+			Bar->AddChildToHorizontalBox(Tab)->SetPadding(FMargin(0.f, 0.f, 5.f, 0.f));
 		}
 
-		USpacer* Spacer = WidgetTree->ConstructWidget<USpacer>();
-		Bar->AddChildToHorizontalBox(Spacer)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-
-		CoinText = DAUIBuild::Text(*WidgetTree, FText::GetEmpty(), 16, DAUIBuild::AccentColor());
-		Bar->AddChildToHorizontalBox(CoinText)->SetVerticalAlignment(VAlign_Center);
-
-		Column->AddChildToVerticalBox(DAUIBuild::Divider(*WidgetTree))->SetPadding(FMargin(0.f, 0.f, 0.f, 10.f));
+		Column->AddChildToVerticalBox(DAUIBuild::Divider(*WidgetTree, 1.5f))->SetPadding(FMargin(0.f, 0.f, 0.f, 12.f));
 		Column->AddChildToVerticalBox(Switcher)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
+		Column->AddChildToVerticalBox(DAUIBuild::Divider(*WidgetTree, 1.f))->SetPadding(FMargin(0.f, 10.f, 0.f, 6.f));
+
 		UTextBlock* Hint = DAUIBuild::Text(*WidgetTree,
-			LOCTEXT("Hint", "Esc closes  -  press a screen's key again to close it  -  change keys in Settings"), 11, DAUIBuild::DimTextColor());
-		Column->AddChildToVerticalBox(Hint)->SetPadding(FMargin(0.f, 8.f, 0.f, 0.f));
+			LOCTEXT("Hint", "Esc closes  \u2022  Press a screen's hotkey again to close it  \u2022  Rebind keys in Settings"), 11, DAUIBuild::DimTextColor());
+		Hint->SetJustification(ETextJustify::Center);
+		Column->AddChildToVerticalBox(Hint);
 
 		WidgetTree->RootWidget = Frame;
 	}
@@ -177,6 +189,10 @@ void UDAUIRoot::ShowTab(int32 Index)
 	}
 	CurrentTab = Index;
 	Switcher->SetActiveWidgetIndex(Index);
+	if (ActiveTitleText && Panels.IsValidIndex(Index) && Panels[Index])
+	{
+		ActiveTitleText->SetText(Panels[Index]->GetTabTitle().ToUpper());
+	}
 	for (int32 i = 0; i < TabButtons.Num(); ++i)
 	{
 		DAUIBuild::SetButtonColor(TabButtons[i], i == Index ? DAUIBuild::SelectedColor() : DAUIBuild::SlotColor());

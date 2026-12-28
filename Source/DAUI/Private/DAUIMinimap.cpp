@@ -221,6 +221,13 @@ void UDAUIMinimap::NativeConstruct()
 	DotBrush = MakeRoundBrush(FLinearColor::White, FLinearColor::Transparent, 0.f);
 	RoundBackgroundBrush = MakeRoundBrush(FLinearColor::White, FLinearColor::Transparent, 0.f);
 	RoundFrameBrush = MakeRoundBrush(FLinearColor::Transparent, Settings->BorderColor, Settings->BorderThickness);
+	KitCircleRingBrush = FSlateBrush();
+	if (UTexture2D* KitRing = DAUIBuild::TryLoadOptionalTexture(TEXT("/Game/_rainstoryRPGUI/UI/V2/Textures/T_Frame_04")))
+	{
+		KitCircleRingBrush.DrawAs = ESlateBrushDrawType::Image;
+		KitCircleRingBrush.SetResourceObject(KitRing);
+		KitCircleRingBrush.TintColor = FSlateColor(FLinearColor(0.92f, 0.86f, 0.76f, 1.0f));
+	}
 
 	// The map picture is shared with the M screen.
 	const UDAUISettings* MapSettings = GetDefault<UDAUISettings>();
@@ -1241,7 +1248,24 @@ int32 UDAUIMinimap::NativePaint(const FPaintArgs& Args, const FGeometry& Allotte
 	++Layer;
 	if (bCircle)
 	{
-		DrawBox(FVector2D::ZeroVector, Size, &RoundFrameBrush, FLinearColor::White, Layer);
+		if (UDAUITheme::IsSet(Settings->FrameBrush))
+		{
+			DrawBox(FVector2D::ZeroVector, Size, &Settings->FrameBrush, FLinearColor::White, Layer);
+		}
+		else if (UDAUITheme::IsSet(KitCircleRingBrush))
+		{
+			const FVector2D Overhang = Size * 0.065;
+			DrawBox(-Overhang, Size + Overhang * 2.0, &KitCircleRingBrush, FLinearColor::White, Layer);
+		}
+		else if (Theme && UDAUITheme::IsSet(Theme->MinimapCircleFrame))
+		{
+			const FVector2D Overhang = Size * 0.05;
+			DrawBox(-Overhang, Size + Overhang * 2.0, &Theme->MinimapCircleFrame, FLinearColor::White, Layer);
+		}
+		else
+		{
+			DrawBox(FVector2D::ZeroVector, Size, &RoundFrameBrush, FLinearColor::White, Layer);
+		}
 	}
 	else if (UDAUITheme::IsSet(Settings->FrameBrush))
 	{

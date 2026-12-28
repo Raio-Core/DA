@@ -33,6 +33,126 @@ namespace DAUIHudLogic
 		}
 	}
 
+	float StepTrailingBar(
+		FDATrailingBarState& State,
+		float TargetFraction,
+		float DeltaSeconds,
+		float HoldSeconds,
+		float DrainPerSecond)
+	{
+		const float Target = FMath::IsNaN(TargetFraction) ? 0.f : FMath::Clamp(TargetFraction, 0.f, 1.f);
+		if (Target >= State.Trail)
+		{
+			State.Trail = Target;
+			State.LastTarget = Target;
+			State.HoldRemaining = 0.f;
+			return State.Trail;
+		}
+		if (Target < State.LastTarget - 0.001f)
+		{
+			State.HoldRemaining = FMath::Max(State.HoldRemaining, FMath::Max(0.f, HoldSeconds));
+		}
+		State.LastTarget = Target;
+
+		const float SafeDt = FMath::Max(0.f, DeltaSeconds);
+		const float SafeDrain = FMath::Max(0.01f, DrainPerSecond);
+		if (SafeDt > 0.f)
+		{
+			const float UsedHold = FMath::Min(State.HoldRemaining, SafeDt);
+			State.HoldRemaining -= UsedHold;
+			const float DrainDt = SafeDt - UsedHold;
+			if (DrainDt > 0.f)
+			{
+				State.Trail = FMath::Max(Target, State.Trail - SafeDrain * DrainDt);
+			}
+		}
+		return State.Trail;
+	}
+
+	float ComputeLowHealthPulse(float HealthFraction, float TimeSeconds, float Threshold)
+	{
+		if (FMath::IsNaN(HealthFraction) || HealthFraction <= 0.f || Threshold <= 0.f || HealthFraction >= Threshold)
+		{
+			return 0.f;
+		}
+		const float Severity = FMath::Clamp(1.f - (HealthFraction / Threshold), 0.f, 1.f);
+		// Dual-peak cardiac rhythm (~1.35 Hz)
+		const float Phase = FMath::Fmod(FMath::Max(0.f, TimeSeconds) * 1.35f, 1.f);
+		const float Beat1 = FMath::Exp(-FMath::Square((Phase - 0.14f) / 0.08f));
+		const float Beat2 = 0.65f * FMath::Exp(-FMath::Square((Phase - 0.32f) / 0.10f));
+		const float Wave = FMath::Clamp(0.25f + 0.75f * FMath::Max(Beat1, Beat2), 0.f, 1.f);
+		return FMath::Clamp(Severity * Wave, 0.f, 1.f);
+	}
+
+	float ComputeCooldownSweep(float RemainingSeconds, float& InOutPeakSeconds)
+	{
+		if (FMath::IsNaN(RemainingSeconds) || RemainingSeconds <= 0.f)
+		{
+			InOutPeakSeconds = 0.f;
+			return 0.f;
+		}
+		InOutPeakSeconds = FMath::Max(InOutPeakSeconds, RemainingSeconds);
+		return InOutPeakSeconds > KINDA_SMALL_NUMBER
+			? FMath::Clamp(RemainingSeconds / InOutPeakSeconds, 0.f, 1.f)
+			: 0.f;
+	}
+
+	FString CleanTargetDisplayName(const FString& RawName)
+	{
+		FString Work = RawName.TrimStartAndEnd();
+		if (Work.IsEmpty())
+		{
+			return Work;
+		}
+
+		const TCHAR* Prefixes[] = {
+			TEXT("DAEnemyCharacter_"),
+			TEXT("ADASimulationNpc_"),
+			TEXT("DASimulationNpc_"),
+			TEXT("Enemy_"),
+			TEXT("NPC_"),
+			TEXT("BP_"),
+		};
+		for (const TCHAR* Prefix : Prefixes)
+		{
+			if (Work.StartsWith(Prefix, ESearchCase::CaseSensitive))
+			{
+				Work.RightChopInline(FCString::Strlen(Prefix));
+			}
+		}
+
+		// Strip trailing Unreal instance suffix like "_C_12", "_C", or "_0"
+		int32 ClassSuffixIdx = INDEX_NONE;
+		if (Work.FindLastChar(TEXT('_'), ClassSuffixIdx) && ClassSuffixIdx > 0)
+		{
+			const FString Tail = Work.Mid(ClassSuffixIdx + 1);
+			if (Tail.IsNumeric())
+			{
+				Work.LeftInline(ClassSuffixIdx);
+			}
+		}
+		if (Work.EndsWith(TEXT("_C"), ESearchCase::CaseSensitive) && Work.Len() > 2)
+		{
+			Work.LeftChopInline(2);
+		}
+
+		Work.ReplaceInline(TEXT("_"), TEXT(" "));
+
+		// Split PascalCase words ("BanditRaider" -> "Bandit Raider") when there are no spaces yet
+		FString Out;
+		Out.Reserve(Work.Len() + 6);
+		for (int32 i = 0; i < Work.Len(); ++i)
+		{
+			const TCHAR Ch = Work[i];
+			if (i > 0 && FChar::IsUpper(Ch) && Work[i - 1] != TEXT(' ') && FChar::IsLower(Work[i - 1]))
+			{
+				Out.AppendChar(TEXT(' '));
+			}
+			Out.AppendChar(Ch);
+		}
+		return Out.TrimStartAndEnd();
+	}
+
 	EDodgeState ResolveDodgeState(bool bInvulnerable, bool bDodging, float CooldownRemaining)
 	{
 		if (bInvulnerable)
