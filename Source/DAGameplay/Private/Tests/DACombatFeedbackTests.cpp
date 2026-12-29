@@ -59,6 +59,8 @@ bool FDACombatFeedbackEffectsTest::RunTest(const FString& Parameters)
 	using E = EDAFeedbackEffect;
 	using K = EDAHitFeedbackKind;
 	FDACombatFeedbackSettings Settings;
+	TestFalse(TEXT("DarkAge Audio plays the blows, so these stay quiet"), Settings.bImpactSounds);
+	TestFalse(TEXT("But their sounds are still there to switch on"), Settings.GuardClang.Sound.IsNull());
 
 	FDAHitFeedback Hit = MakeHit(K::Hit);
 	TestTrue(TEXT("Flesh bleeds"), Plays(Hit, Settings, { E::Blood }));

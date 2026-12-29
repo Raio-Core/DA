@@ -133,7 +133,7 @@ to think about effects. The server sends one small unreliable message to each pl
 | Hit | Plays |
 |---|---|
 | Clean hit | Blood (people, animals), bone chips or splinters, by `BodySurface` on the enemy definition; sparks too if metal meets mail or plate |
-| Blocked, parried | Clang and sparks for metal weapons, a thud for the rest. Enemies count as metal unless they are animals or roots |
+| Blocked, parried | Sparks for metal weapons, dust for the rest. Enemies count as metal unless they are animals or roots |
 | Guard broken | Both of the above |
 | Arrow, heavy miss, enemy slam | Dust on the ground |
 
@@ -144,6 +144,8 @@ to think about effects. The server sends one small unreliable message to each pl
 - **Hit stop:** 60 to 120 ms by the weight of the blow, 180 ms for a critical, melee only. Weight is half the weapon's own
   (`LightWeight`, `HeavyWeight`) and half the damage as a share of the target's full health (`DamageShareOfWeight`). It slows both fighters' animation on the viewer's machine and nothing else, so
   movement prediction and the server's timing are untouched.
+- **Sound:** blows are heard through DarkAge Audio (see 15-Audio.md). The clang and thud on these effects are off, so that nothing is
+  heard twice: `bImpactSounds` under Feedback > Sound turns them on.
 - **Damage numbers:** `UDAUIDamageNumbers` in DAUI. The number is what got through armour and everything else. By default the server
   sends it only to the attacker and the one struck. Colour, size and motion come from the damage type's row in the
   `DT_DamageNumbers` table. A critical's number grows with its damage multiplier (x1.5 damage, 1.5 times the size).
