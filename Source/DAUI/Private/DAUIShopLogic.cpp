@@ -90,4 +90,32 @@ namespace DAUIShopLogic
 	}
 }
 
+FText DAUIShopLogic::Intel(const FDAShopEntry& Entry)
+{
+	const FDAShopIntel& I = Entry.Intel;
+	if (I.Depth <= 0 || I.ReferencePrice <= 0)
+	{
+		return FText::GetEmpty();
+	}
+	FText Out = FText::Format(I.bFromMarket ? LOCTEXT("IntelRefMarket", "Worth {0} here, by the market") : LOCTEXT("IntelRefBase", "Worth {0} here, by their own reckoning"),
+		DAUIFormat::Coins(I.ReferencePrice));
+	if (I.Depth >= 2 && Entry.ForSale > 0)
+	{
+		Out = I.UnitsBeforeDearer > 0
+			? FText::Format(LOCTEXT("IntelDearer", "{0}. Dearer after {1} more"), Out, FText::AsNumber(I.UnitsBeforeDearer))
+			: FText::Format(LOCTEXT("IntelDearerNow", "{0}. Getting dearer"), Out);
+	}
+	if (I.Depth >= 2 && I.OfferStepDown > 0)
+	{
+		Out = FText::Format(LOCTEXT("IntelOffer", "{0}. Offer drops {1} a unit"), Out, DAUIFormat::Coins(I.OfferStepDown));
+	}
+	if (I.Depth >= 3 && !I.BestRegion.IsNone())
+	{
+		Out = I.BestBidElsewhere > 0
+			? FText::Format(LOCTEXT("IntelElsewhereBid", "{0}. Fetches {1} in {2}"), Out, DAUIFormat::Coins(I.BestBidElsewhere), FText::FromName(I.BestRegion))
+			: FText::Format(LOCTEXT("IntelElsewhereAsk", "{0}. Sold for {1} in {2}"), Out, DAUIFormat::Coins(I.BestAskElsewhere), FText::FromName(I.BestRegion));
+	}
+	return FText::Format(LOCTEXT("IntelEnd", "{0}."), Out);
+}
+
 #undef LOCTEXT_NAMESPACE

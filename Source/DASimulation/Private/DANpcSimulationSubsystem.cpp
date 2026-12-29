@@ -1,6 +1,8 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DANpcSimulationSubsystem.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "DANpcArchetypePresets.h"
 #include "DANpcArchetype.h"
 #include "DANpcPersistence.h"
@@ -1282,12 +1284,17 @@ EDAInteractResult UDANpcSimulationSubsystem::TryPickpocket(ADAPlayerState& Playe
 		}
 		return EDAInteractResult::CheckFailed;
 	}
+	FDAEconomyReasonScope Why(DAEconomyReasons::Theft);
 	if (Outcome.Taken <= 0 || !Wallet->AddCoins(Outcome.Taken))
 	{
 		return EDAInteractResult::NoRoom;
 	}
 	// Context.Coins came from this purse a moment ago, so the coins only move, never appear.
 	Simulation.TakeCoins(Npc, Outcome.Taken);
+	if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
+	{
+		Economy->PostCoin(DAEconomyHolders::NpcPurses, -Outcome.Taken);
+	}
 	if (Interaction)
 	{
 		Interaction->ServerNotify(FText::Format(NSLOCTEXT("DASimulation", "PickpocketClean", "You lift {0} coins unseen."), FText::AsNumber(Outcome.Taken)));

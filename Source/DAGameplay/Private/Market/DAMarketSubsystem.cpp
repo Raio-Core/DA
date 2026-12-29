@@ -1,6 +1,8 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Market/DAMarketSubsystem.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "DAGameplay.h"
 #include "Engine/AssetManager.h"
 #include "Engine/Engine.h"
@@ -206,7 +208,16 @@ FDAMarketPlaceResult UDAMarketSubsystem::PlaceOrder(FName RegionId, FDAMarketAcc
 
 	// TODO(AntiCheat): UDAAntiCheatSubsystem::ValidateTransaction (MarketOrder) for players only; NPCs trade here too.
 	TArray<FDAMarketFill> Fills;
-	Out = Market->PlaceOrder(*Catalog, Account, Request, &Fills);
+	{
+		// Journal: a player's wallet posts its own side under this reason; the market posts the rest.
+		FDAEconomyReasonScope Why(DAEconomyReasons::Market);
+		const int64 CoinsBefore = Account.GetCoins();
+		const int64 ItemsBefore = Account.CountItem(Request.ItemId);
+		const int64 FeesBefore = Market->GetListingFeesCollected() + Market->GetSalesTaxCollected();
+		Out = Market->PlaceOrder(*Catalog, Account, Request, &Fills);
+		PostMarketLegs(Account, Account.GetCoins() - CoinsBefore, Request.ItemId, Account.CountItem(Request.ItemId) - ItemsBefore,
+			Market->GetListingFeesCollected() + Market->GetSalesTaxCollected() - FeesBefore);
+	}
 
 	// Broadcast only after the market is consistent again, so listeners can collect.
 	for (const FDAMarketFill& Fill : Fills)
@@ -253,5 +264,43 @@ FDAMarketCollectResult UDAMarketSubsystem::Collect(FName RegionId, FDAMarketAcco
 		Out.Result = EDAMarketResult::MarketClosed;
 		return Out;
 	}
-	return Market->Collect(Account);
+	FDAEconomyReasonScope Why(DAEconomyReasons::Market);
+	const int64 CoinsBefore = Account.GetCoins();
+	Out = Market->Collect(Account);
+	PostMarketLegs(Account, Account.GetCoins() - CoinsBefore, NAME_None, 0, 0);
+	if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
+	{
+		const FName Goods = UDAEconomySubsystem::HolderForTrader(Account.GetTraderId(), true);
+		for (const FDAMarketClaimItem& Item : Out.ItemsCollected)
+		{
+			Economy->PostItemAs(DAEconomyReasons::Market, Goods, Item.ItemId, Item.Count);
+			Economy->PostItemAs(DAEconomyReasons::Market, DAEconomyHolders::MarketBooks, Item.ItemId, -Item.Count);
+		}
+	}
+	return Out;
+}
+
+void UDAMarketSubsystem::PostMarketLegs(const FDAMarketAccount& Account, int64 CoinDelta, FName ItemId, int64 ItemDelta, int64 FeesDelta)
+{
+	UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this);
+	if (!Economy)
+	{
+		return;
+	}
+	const FDATraderId Trader = Account.GetTraderId();
+	const FName Purse = UDAEconomySubsystem::HolderForTrader(Trader, false);
+	// Wallets post their own changes (UDAWalletComponent); every other account is posted here.
+	if (Purse != DAEconomyHolders::PlayerWallets)
+	{
+		Economy->PostCoinAs(DAEconomyReasons::Market, Purse, CoinDelta);
+	}
+	// Everything the account paid went onto the books; fees and tax then leave the books for good.
+	Economy->PostCoinAs(DAEconomyReasons::Market, DAEconomyHolders::MarketBooks, -CoinDelta);
+	Economy->PostCoinAs(DAEconomyReasons::MarketFees, DAEconomyHolders::MarketBooks, -FeesDelta);
+	Economy->PostCoinAs(DAEconomyReasons::MarketFees, DAEconomyHolders::World, FeesDelta);
+	if (!ItemId.IsNone() && ItemDelta != 0)
+	{
+		Economy->PostItemAs(DAEconomyReasons::Market, UDAEconomySubsystem::HolderForTrader(Trader, true), ItemId, ItemDelta);
+		Economy->PostItemAs(DAEconomyReasons::Market, DAEconomyHolders::MarketBooks, ItemId, -ItemDelta);
+	}
 }

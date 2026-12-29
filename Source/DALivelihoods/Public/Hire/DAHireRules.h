@@ -84,9 +84,12 @@ struct DALIVELIHOODS_API FDAHireRules
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hire", meta = (ClampMin = "0"))
 	float MaxWealthPremium = 1.f;
 
-	/** Discount for an employer the NPC remembers helping them or theirs. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hire", meta = (ClampMin = "0", ClampMax = "0.9"))
-	float HelpedDiscount = 0.1f;
+	/**
+	 * No longer used: every employer pays the same asking wage, so players can't team up to hire through whoever an NPC
+	 * likes best. Kept so saved settings still load. Kindness still counts: a grudge refuses, and shops talk more freely.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hire|Deprecated", meta = (ClampMin = "0", ClampMax = "0.9"))
+	float HelpedDiscount = 0.f;
 
 	/** Memories of harm by the employer at or above this confidence are a grudge. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Hire", meta = (ClampMin = "0", ClampMax = "1"))
@@ -203,7 +206,7 @@ struct DALIVELIHOODS_API FDAHireLogic
 	static bool WasHelpedBy(const FDANpcRecord& Npc, const FDAPersonRef& Employer);
 
 	/** Coin per day this NPC asks of this employer. */
-	static int64 AskingDailyWage(const FDAHireRules& Rules, const FDAHireRoleTerms& Terms, int64 NpcCoins, bool bHelpedByEmployer);
+	static int64 AskingDailyWage(const FDAHireRules& Rules, const FDAHireRoleTerms& Terms, int64 NpcCoins);
 
 	/** Whether Npc will take Task for Employer at all. Does not look at money, range or existing contracts. */
 	static EDAHireResult Judge(const FDAHireRules& Rules, const FDANpcRecord& Npc, FName Role, EDAHireTask Task, const FDAPersonRef& Employer);

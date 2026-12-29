@@ -3,7 +3,6 @@
 #include "Shops/DAShopLogic.h"
 #include "Crafting/DAQualityEffects.h"
 #include "DANpcTypes.h"
-#include "Dice/DADndWorldInteractions.h"
 #include "Items/DAInventory.h"
 
 namespace DAShopLogicPrivate
@@ -29,12 +28,6 @@ namespace DAShopLogicPrivate
 		}
 	}
 
-	/** Percent (0..100) of Total, rounded up, split so that a price near the purse cap can't overflow. */
-	int64 Share(int64 Total, int32 Percent)
-	{
-		const int64 Pct = FMath::Clamp(Percent, 0, 100);
-		return Total / 100 * Pct + CeilDiv(Total % 100 * Pct, 100);
-	}
 }
 
 bool FDAShopLogic::IsOpen(const FDANpcShopPolicy& Policy, float WorldHour)
@@ -87,7 +80,7 @@ int32 FDAShopLogic::Wanted(const FDANpcTradeGood& Good, int32 Held)
 	return Good.BuyUpTo > 0 ? FMath::Max(0, Good.BuyUpTo - FMath::Max(0, Held)) : 0;
 }
 
-int64 FDAShopLogic::UnitSellPrice(const FDANpcShopPolicy& Policy, int64 RefPrice, int32 SpareBefore, bool bFriend)
+int64 FDAShopLogic::UnitSellPrice(const FDANpcShopPolicy& Policy, int64 RefPrice, int32 SpareBefore)
 {
 	using namespace DAShopLogicPrivate;
 	const int64 Ref = FMath::Clamp<int64>(RefPrice, 1, MaxRefPrice);
@@ -101,9 +94,8 @@ int64 FDAShopLogic::UnitSellPrice(const FDANpcShopPolicy& Policy, int64 RefPrice
 	{
 		ScarcityPct = 100 + (Scarcity - 100) * (Plenty - Spare) / (Plenty - 1);
 	}
-	const int64 Discount = bFriend ? FMath::Clamp(Policy.FriendDiscountPercent, 0, 50) : 0;
-	// Ref <= 1e9, the three percentages <= 1000 * 1000 * 100: fits easily in int64.
-	const int64 Price = CeilDiv(Ref * Markup * ScarcityPct * (100 - Discount), 100LL * 100LL * 100LL);
+	// Ref <= 1e9, the two percentages <= 1000 * 1000: fits easily in int64.
+	const int64 Price = CeilDiv(Ref * Markup * ScarcityPct, 100LL * 100LL);
 	return FMath::Max<int64>(1, Price);
 }
 
@@ -120,7 +112,7 @@ int64 FDAShopLogic::UnitBuyPrice(const FDANpcShopPolicy& Policy, int64 RefPrice,
 	return FMath::Max<int64>(1, Ref * BuyPct * GlutPct / (100LL * 100LL));
 }
 
-int64 FDAShopLogic::QuotePlayerBuys(const FDANpcShopPolicy& Policy, const FDANpcTradeGood& Good, int64 RefPrice, int32 Held, int32 Count, bool bFriend, int32 HagglePercent)
+int64 FDAShopLogic::QuotePlayerBuys(const FDANpcShopPolicy& Policy, const FDANpcTradeGood& Good, int64 RefPrice, int32 Held, int32 Count)
 {
 	const int32 Spare = ForSale(Good, Held);
 	if (Count <= 0 || Count > MaxUnitsPerTrade || Count > Spare)
@@ -130,16 +122,12 @@ int64 FDAShopLogic::QuotePlayerBuys(const FDANpcShopPolicy& Policy, const FDANpc
 	int64 Total = 0;
 	for (int32 Unit = 0; Unit < Count; ++Unit)
 	{
-		Total += UnitSellPrice(Policy, RefPrice, Spare - Unit, bFriend);
+		Total += UnitSellPrice(Policy, RefPrice, Spare - Unit);
 	}
-	if (HagglePercent < 0)
-	{
-		return Total + DAShopLogicPrivate::Share(Total, -HagglePercent);
-	}
-	return HagglePercent > 0 ? FDADndWorldLogic::HagglePrice(Total, FMath::Clamp<int64>(RefPrice, 1, DAShopLogicPrivate::MaxRefPrice) * Count, true, HagglePercent) : Total;
+	return Total;
 }
 
-int64 FDAShopLogic::QuotePlayerSells(const FDANpcShopPolicy& Policy, const FDANpcTradeGood& Good, int64 RefPrice, int32 Held, int32 Count, int32 HagglePercent)
+int64 FDAShopLogic::QuotePlayerSells(const FDANpcShopPolicy& Policy, const FDANpcTradeGood& Good, int64 RefPrice, int32 Held, int32 Count)
 {
 	if (Count <= 0 || Count > MaxUnitsPerTrade || Count > Wanted(Good, Held))
 	{
@@ -150,11 +138,7 @@ int64 FDAShopLogic::QuotePlayerSells(const FDANpcShopPolicy& Policy, const FDANp
 	{
 		Total += UnitBuyPrice(Policy, RefPrice, Held + Unit, Good.BuyUpTo);
 	}
-	if (HagglePercent < 0)
-	{
-		return FMath::Max<int64>(1, Total - DAShopLogicPrivate::Share(Total, -HagglePercent));
-	}
-	return HagglePercent > 0 ? FDADndWorldLogic::HagglePrice(Total, FMath::Clamp<int64>(RefPrice, 1, DAShopLogicPrivate::MaxRefPrice) * Count, false, HagglePercent) : Total;
+	return Total;
 }
 
 int64 FDAShopLogic::SpendableCoins(const UDANpcArchetype& Archetype, const FDANpcRecord& Npc)
@@ -163,8 +147,7 @@ int64 FDAShopLogic::SpendableCoins(const UDANpcArchetype& Archetype, const FDANp
 }
 
 EDAShopResult FDAShopLogic::PlayerBuys(const FDAItemCatalog& Catalog, const UDANpcArchetype& Archetype, FDANpcRecord& Npc,
-	FDAInventory& PlayerBag, int64& PlayerCoins, FName ItemId, int32 Count, int64 RefPrice, bool bFriend, int64 MaxTotal, int64& OutTotal, int32 HagglePercent,
-	const FGuid& Copy)
+	FDAInventory& PlayerBag, int64& PlayerCoins, FName ItemId, int32 Count, int64 RefPrice, int64 MaxTotal, int64& OutTotal, const FGuid& Copy)
 {
 	OutTotal = 0;
 	if (!Npc.IsAlive())
@@ -196,7 +179,7 @@ EDAShopResult FDAShopLogic::PlayerBuys(const FDAItemCatalog& Catalog, const UDAN
 	FDAInventorySlot Goods = CopySlot != INDEX_NONE ? Npc.Inventory.Slots[CopySlot] : FDAInventorySlot(ItemId, Count);
 	Goods.Provenance = FDAItemProvenanceRules::SoldOnByTrader(Goods.Provenance);
 	const int32 Held = Npc.Inventory.CountItem(ItemId);
-	const int64 Quote = QuotePlayerBuys(Archetype.Shop, *Good, RefPrice, Held, Count, bFriend, HagglePercent);
+	const int64 Quote = QuotePlayerBuys(Archetype.Shop, *Good, RefPrice, Held, Count);
 	if (Quote < 0)
 	{
 		return EDAShopResult::NotEnoughStock;
@@ -230,7 +213,7 @@ EDAShopResult FDAShopLogic::PlayerBuys(const FDAItemCatalog& Catalog, const UDAN
 }
 
 EDAShopResult FDAShopLogic::PlayerSells(const FDAItemCatalog& Catalog, const UDANpcArchetype& Archetype, FDANpcRecord& Npc,
-	FDAInventory& PlayerBag, int64& PlayerCoins, int64 PlayerCoinRoom, FName ItemId, int32 Count, int64 RefPrice, int64 MinTotal, int64& OutTotal, int32 HagglePercent,
+	FDAInventory& PlayerBag, int64& PlayerCoins, int64 PlayerCoinRoom, FName ItemId, int32 Count, int64 RefPrice, int64 MinTotal, int64& OutTotal,
 	const FGuid& Copy)
 {
 	OutTotal = 0;
@@ -267,7 +250,7 @@ EDAShopResult FDAShopLogic::PlayerSells(const FDAItemCatalog& Catalog, const UDA
 	}
 	const FDAInventorySlot Goods = CopySlot != INDEX_NONE ? PlayerBag.Slots[CopySlot] : FDAInventorySlot(ItemId, Count);
 	const int32 Held = Npc.Inventory.CountItem(ItemId);
-	const int64 Quote = QuotePlayerSells(Archetype.Shop, *Good, RefPrice, Held, Count, HagglePercent);
+	const int64 Quote = QuotePlayerSells(Archetype.Shop, *Good, RefPrice, Held, Count);
 	if (Quote < 0)
 	{
 		return EDAShopResult::NotWanted;
@@ -303,8 +286,8 @@ EDAShopResult FDAShopLogic::PlayerSells(const FDAItemCatalog& Catalog, const UDA
 	return EDAShopResult::Ok;
 }
 
-void FDAShopLogic::BuildEntries(const UDANpcArchetype& Archetype, const FDANpcRecord& Npc, const FDAInventory* PlayerBag, bool bFriend,
-	TFunctionRef<int64(FName)> MarketPrice, TArray<FDAShopEntry>& OutEntries, int32 HaggleBuyPercent, int32 HaggleSellPercent)
+void FDAShopLogic::BuildEntries(const UDANpcArchetype& Archetype, const FDANpcRecord& Npc, const FDAInventory* PlayerBag,
+	TFunctionRef<int64(FName)> MarketPrice, TArray<FDAShopEntry>& OutEntries)
 {
 	const FDANpcShopPolicy& Policy = Archetype.Shop;
 	for (const FDANpcTradeGood& Good : Archetype.TradePolicy.Goods)
@@ -320,11 +303,11 @@ void FDAShopLogic::BuildEntries(const UDANpcArchetype& Archetype, const FDANpcRe
 		Entry.ItemId = ItemId;
 		Entry.DisplayName = FText::FromName(ItemId);
 		const int32 Spare = ForSale(Good, Held);
-		const int64 NextSellPrice = Spare > 0 ? QuotePlayerBuys(Policy, Good, Ref, Held, 1, bFriend, HaggleBuyPercent) : 0;
+		const int64 NextSellPrice = Spare > 0 ? QuotePlayerBuys(Policy, Good, Ref, Held, 1) : 0;
 		Entry.ForSale = FMath::Min(Spare, Npc.Inventory.CountPlainItem(ItemId));
 		Entry.SellPrice = Entry.ForSale > 0 ? NextSellPrice : 0;
 		Entry.Wanted = Policy.bBuysFromPlayers ? Wanted(Good, Held) : 0;
-		Entry.BuyPrice = Entry.Wanted > 0 ? QuotePlayerSells(Policy, Good, Ref, Held, 1, HaggleSellPercent) : 0;
+		Entry.BuyPrice = Entry.Wanted > 0 ? QuotePlayerSells(Policy, Good, Ref, Held, 1) : 0;
 		Entry.PlayerHas = PlayerBag ? PlayerBag->CountPlainItem(ItemId) : 0;
 
 		const FDAQualityEffects& Quality = FDAQualityEffects::Get();
@@ -342,4 +325,34 @@ void FDAShopLogic::BuildEntries(const UDANpcArchetype& Archetype, const FDANpcRe
 			DAShopLogicPrivate::CollectCopies(*PlayerBag, ItemId, [&Quality, NextBuyPrice](const FDAItemProvenance& Mark) { return Quality.PriceToPay(NextBuyPrice, Mark); }, Entry.PlayerCopies);
 		}
 	}
+}
+
+FDAShopIntel FDAShopLogic::MakeIntel(const UDANpcArchetype& Archetype, const FDANpcRecord& Npc, const FDANpcTradeGood& Good, int64 MarketLastPrice,
+	int32 Depth, TFunctionRef<void(FName, FName&, int64&, int64&)> BestElsewhere)
+{
+	FDAShopIntel Intel;
+	Intel.Depth = FMath::Clamp(Depth, 0, 3);
+	if (Intel.Depth <= 0)
+	{
+		return Intel;
+	}
+	const FName ItemId = Good.GetItemId();
+	Intel.ReferencePrice = ReferencePrice(Good, MarketLastPrice);
+	Intel.bFromMarket = MarketLastPrice > 0;
+	if (Intel.Depth >= 2)
+	{
+		const int32 Held = Npc.Inventory.CountItem(ItemId);
+		Intel.UnitsBeforeDearer = FMath::Max(0, ForSale(Good, Held) - FMath::Max(1, Archetype.Shop.PlentifulUnits) + 1);
+		// The offer is best on the first unit wanted and sinks with each one after it.
+		if (Archetype.Shop.bBuysFromPlayers && Wanted(Good, Held) > 1)
+		{
+			Intel.OfferStepDown = FMath::Max<int64>(0, UnitBuyPrice(Archetype.Shop, Intel.ReferencePrice, Held, Good.BuyUpTo)
+				- UnitBuyPrice(Archetype.Shop, Intel.ReferencePrice, Held + 1, Good.BuyUpTo));
+		}
+	}
+	if (Intel.Depth >= 3)
+	{
+		BestElsewhere(ItemId, Intel.BestRegion, Intel.BestBidElsewhere, Intel.BestAskElsewhere);
+	}
+	return Intel;
 }

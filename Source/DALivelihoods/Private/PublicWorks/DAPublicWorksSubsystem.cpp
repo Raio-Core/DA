@@ -1,6 +1,8 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "PublicWorks/DAPublicWorksSubsystem.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "DALivelihoodTime.h"
 #include "DALivelihoods.h"
 #include "DANpcSimulationSubsystem.h"
@@ -360,6 +362,7 @@ EDAPublicWorksResult UDAPublicWorksSubsystem::ContributeCoins(ADAPlayerState& Pl
 		return Works.FindState(WorkId) && Works.FindState(WorkId)->bRoundOpen ? EDAPublicWorksResult::NotNeeded : EDAPublicWorksResult::NothingNeeded;
 	}
 	const int64 ToTake = FMath::Min(Coins, Needed);
+	FDAEconomyReasonScope Why(DAEconomyReasons::PublicWorks);
 	if (!Wallet->RemoveCoins(ToTake))
 	{
 		return EDAPublicWorksResult::CannotAfford;
@@ -375,6 +378,10 @@ EDAPublicWorksResult UDAPublicWorksSubsystem::ContributeCoins(ADAPlayerState& Pl
 		return Result == EDAPublicWorksResult::Ok ? EDAPublicWorksResult::ServerError : Result;
 	}
 	OutAccepted = Taken;
+	if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
+	{
+		Economy->PostCoin(DAEconomyHolders::PublicWorks, Taken);
+	}
 	UE_LOG(LogDALivelihoods, Log, TEXT("Public works: %s gave %lld coin to %s"), *GetNameSafe(&Player), Taken, *WorkId.ToString());
 	HandleEvents(Events);
 	RefreshSite(WorkId);

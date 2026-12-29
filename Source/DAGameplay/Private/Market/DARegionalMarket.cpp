@@ -616,6 +616,16 @@ int64 FDARegionalMarket::GetEscrowedCoins() const
 	return Total;
 }
 
+int64 FDARegionalMarket::GetClaimedCoins() const
+{
+	int64 Total = 0;
+	for (const TPair<FDATraderId, FDAMarketClaims>& Pair : Claims)
+	{
+		Total += Pair.Value.Coins;
+	}
+	return Total;
+}
+
 int64 FDARegionalMarket::GetEscrowedItems(FName ItemId) const
 {
 	int64 Total = 0;

@@ -12,6 +12,9 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FDAOnCoinsChanged, int64, NewCoins);
 /**
  * A player's coin: a thin wrapper around FDACoinPurse that the server changes and the owning client sees.
  *
+ * Every change is posted to the economy journal (UDAEconomySubsystem) under the reason the caller names with an
+ * FDAEconomyReasonScope; a change with no reason posts as Unspecified, which the economy audit reports.
+ *
  * Authority: only the server adds or removes coin. There is no client entry point; coin moves through
  * server systems (markets, loot, rewards, NPC trade) that validate their own requests.
  * Lives on ADAPlayerState next to the inventory, so it survives death and respawn.
@@ -52,6 +55,8 @@ public:
 
 private:
 	bool HasServerAuthority() const;
+	/** Posts a change to the economy journal under the reason in force (FDAEconomyReasonScope). Not for loads. */
+	void PostToJournal(int64 Delta) const;
 
 	UFUNCTION()
 	void OnRep_Purse();

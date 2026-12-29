@@ -1,6 +1,8 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Tavern/DATavernDiceTable.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "DALivelihoodSettings.h"
@@ -130,11 +132,17 @@ EDAInteractResult ADATavernDiceTable::ServerInteract(ADAPlayerState& Player, APa
 		return EDAInteractResult::NotAvailable;
 	}
 	const int64 Delta = PlayerPurse.GetCoins() - Wallet->GetPurse().GetCoins();
+	// Stakes go between the player and the NPC across the table, both sides in the journal.
+	FDAEconomyReasonScope Why(DAEconomyReasons::Tavern);
 	if ((Delta > 0 && !Wallet->AddCoins(Delta)) || (Delta < 0 && !Wallet->RemoveCoins(-Delta)))
 	{
 		return EDAInteractResult::NotAvailable;
 	}
 	Opponent->Coins -= Delta;
+	if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
+	{
+		Economy->PostCoin(DAEconomyHolders::NpcPurses, -Delta);
+	}
 
 	if (Interaction)
 	{

@@ -12,6 +12,8 @@
 #include "Guilds/DAGuildComponent.h"
 #include "Guilds/DAGuildSettings.h"
 #include "Guilds/DAGuildTreasury.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "HAL/IConsoleManager.h"
 #include "Infamy/DAInfamySubsystem.h"
 #include "Misc/DateTime.h"
@@ -590,7 +592,9 @@ EDATerritoryResult UDAGuildSubsystem::ClaimTerritory(ADAPlayerState* Actor, ADAT
 		return EDATerritoryResult::NoKeep;
 	}
 	TArray<FDATerritoryEvent> Events;
+	const int64 TreasuryBefore = TreasuryTotal();
 	const EDATerritoryResult Result = Map.Claim(KeyOf(Actor), Volume->GetTerritoryId(), GetNow(), Roster, GuildRules, TerritoryRules, &Events);
+	PostTreasuryChange(TreasuryBefore, DAEconomyReasons::Territory, DAEconomyHolders::World);
 	HandleEvents(Events);
 	return Result;
 }
@@ -607,7 +611,9 @@ EDATerritoryResult UDAGuildSubsystem::ReleaseTerritory(ADAPlayerState* Actor, AD
 	}
 	FlushPendingTerritories();
 	TArray<FDATerritoryEvent> Events;
+	const int64 TreasuryBefore = TreasuryTotal();
 	const EDATerritoryResult Result = Map.Release(KeyOf(Actor), Volume->GetTerritoryId(), GetNow(), Roster, GuildRules, &Events);
+	PostTreasuryChange(TreasuryBefore, DAEconomyReasons::Territory, DAEconomyHolders::World);
 	HandleEvents(Events);
 	return Result;
 }
@@ -624,8 +630,10 @@ EDATerritoryResult UDAGuildSubsystem::DeclareSiege(ADAPlayerState* Actor, ADATer
 	}
 	FlushPendingTerritories();
 	TArray<FDATerritoryEvent> Events;
+	const int64 TreasuryBefore = TreasuryTotal();
 	const EDATerritoryResult Result = Map.DeclareSiege(KeyOf(Actor), Volume->GetTerritoryId(), GetNow(), Roster, GuildRules, TerritoryRules,
 		nullptr, &Events);
+	PostTreasuryChange(TreasuryBefore, DAEconomyReasons::Territory, DAEconomyHolders::World);
 	HandleEvents(Events);
 	return Result;
 }
@@ -666,6 +674,8 @@ void UDAGuildSubsystem::TickGuilds()
 	Roster.Expire(Now);
 
 	TArray<FDATerritoryEvent> Events;
+	// Upkeep, siege refunds and siege outcomes move treasury coin in and out of the economy (Territory, in the journal).
+	const int64 TreasuryBefore = TreasuryTotal();
 	Map.Advance(Now, Roster, TerritoryRules, &Events);
 
 	AttackersPresent.Reset();
@@ -693,10 +703,35 @@ void UDAGuildSubsystem::TickGuilds()
 			Map.StepSiege(SiegeId, Presence, Delta, Now, Roster, TerritoryRules, &Events, !bAboutKeep);
 		}
 	}
+	PostTreasuryChange(TreasuryBefore, DAEconomyReasons::Territory, DAEconomyHolders::World);
 	CollectTaxes(Now, Events);
 	HandleEvents(Events);
 	// Cheap when nothing changed (every setter compares first), and catches players who just logged in.
 	RefreshViews();
+}
+
+int64 UDAGuildSubsystem::TreasuryTotal() const
+{
+	int64 Total = 0;
+	for (const TPair<FDAGuildId, FDAGuild>& Pair : Roster.Guilds)
+	{
+		Total += Pair.Value.Treasury;
+	}
+	return Total;
+}
+
+void UDAGuildSubsystem::PostTreasuryChange(int64 TreasuryBefore, FName Reason, FName OtherSide) const
+{
+	const int64 Change = TreasuryTotal() - TreasuryBefore;
+	if (Change == 0)
+	{
+		return;
+	}
+	if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
+	{
+		Economy->PostCoinAs(Reason, DAEconomyHolders::GuildTreasuries, Change);
+		Economy->PostCoinAs(Reason, OtherSide, -Change);
+	}
 }
 
 void UDAGuildSubsystem::CollectTaxes(int64 Now, TArray<FDATerritoryEvent>& OutEvents)
@@ -706,7 +741,10 @@ void UDAGuildSubsystem::CollectTaxes(int64 Now, TArray<FDATerritoryEvent>& OutEv
 	LastTaxPeriod = Period;
 	if (bDue && TaxRules.bTaxes && TaxSource)
 	{
+		// Town treasuries to guild treasuries: both sides posted here, since the town side lives in another module.
+		const int64 TreasuryBefore = TreasuryTotal();
 		FDATerritoryTax::Collect(*TaxSource, Map, Roster, TaxRules, &OutEvents);
+		PostTreasuryChange(TreasuryBefore, DAEconomyReasons::TerritoryTax, DAEconomyHolders::TownTreasuries);
 	}
 }
 
@@ -898,10 +936,12 @@ void UDAGuildSubsystem::RefreshViews()
 bool UDAGuildSubsystem::DevGrantTreasury(const FString& Tag, int64 Coins)
 {
 	const FDAGuild* Guild = Roster.FindGuildByTag(Tag);
+	const int64 TreasuryBefore = TreasuryTotal();
 	if (!Guild || Roster.AddToTreasury(Guild->Id, Coins) != EDAGuildResult::Ok)
 	{
 		return false;
 	}
+	PostTreasuryChange(TreasuryBefore, DAEconomyReasons::Admin, DAEconomyHolders::World);
 	UE_LOG(LogDAGameplay, Warning, TEXT("Guilds: DEV granted %lld coins to [%s]"), Coins, *Guild->Tag);
 	RefreshViews();
 	return true;

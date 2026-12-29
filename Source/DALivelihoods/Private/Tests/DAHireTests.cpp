@@ -30,11 +30,11 @@ bool FDAHireWageTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
-	TestEqual(TEXT("A broke labourer asks the base wage"), FDAHireLogic::AskingDailyWage(Rules, *Labourer, 0, false), static_cast<int64>(8));
-	TestTrue(TEXT("A smith costs more than a labourer"), FDAHireLogic::AskingDailyWage(Rules, *Smith, 0, false) > FDAHireLogic::AskingDailyWage(Rules, *Labourer, 0, false));
-	TestEqual(TEXT("Wealth raises the wage: 400 coin = +20%"), FDAHireLogic::AskingDailyWage(Rules, *Smith, 400, false), static_cast<int64>(24));
-	TestEqual(TEXT("The wealth premium is capped"), FDAHireLogic::AskingDailyWage(Rules, *Smith, 1000000, false), static_cast<int64>(40));
-	TestEqual(TEXT("Past kindness earns a discount"), FDAHireLogic::AskingDailyWage(Rules, *Smith, 0, true), static_cast<int64>(18));
+	TestEqual(TEXT("A broke labourer asks the base wage"), FDAHireLogic::AskingDailyWage(Rules, *Labourer, 0), static_cast<int64>(8));
+	TestTrue(TEXT("A smith costs more than a labourer"), FDAHireLogic::AskingDailyWage(Rules, *Smith, 0) > FDAHireLogic::AskingDailyWage(Rules, *Labourer, 0));
+	TestEqual(TEXT("Wealth raises the wage: 400 coin = +20%"), FDAHireLogic::AskingDailyWage(Rules, *Smith, 400), static_cast<int64>(24));
+	TestEqual(TEXT("The wealth premium is capped"), FDAHireLogic::AskingDailyWage(Rules, *Smith, 1000000), static_cast<int64>(40));
+	TestEqual(TEXT("Every employer pays the same wage"), FDAHireLogic::AskingDailyWage(Rules, *Smith, 0), static_cast<int64>(20));
 	return true;
 }
 

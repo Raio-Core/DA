@@ -35,6 +35,9 @@ public:
 	virtual bool TakeCoins(const FDAPlayerKey& Player, int64 Amount, EDABountyCoinReason Reason) override;
 	virtual bool GiveCoins(const FDAPlayerKey& Player, int64 Amount, EDABountyCoinReason Reason) override;
 
+	/** The connected player's wallet, or null. */
+	UDAWalletComponent* FindWallet(const FDAPlayerKey& Player) const { return Lookup ? Lookup(Player) : nullptr; }
+
 private:
 	FWalletLookup Lookup;
 };

@@ -218,7 +218,7 @@ Births, pairing, ageing and inheritance of a dead NPC's own inventory are not bu
 | Dialogue | `FDADialogueBuilder` (DAQuests) | Accusations and thanks about the listener, then the NPC's top stories |
 | Quests | `FDAQuestGenerator::TryGrievance` (DAQuests) | Unsolved local crimes become hunt quests |
 | Hiring | `FDAHireLogic::HoldsGrudge`, `WasHelpedBy` (DALivelihoods) | Refuses employers it believes harmed someone; discount for kindness |
-| Shops and haggling | DALivelihoods shops | Refuses customers it holds a grudge against; friend discount; advantage on haggling rolls |
+| Shops and haggling | DALivelihoods shops | Refuses customers it holds a grudge against; advantage on haggling rolls (prices are the same for everyone) |
 | Infamy hook | `GetBeliefsAbout` | Region-wide beliefs; not called by infamy code on master yet |
 
 **Greetings.** `FDANpcGreetingRules::ChooseKind` picks, in priority order: hostile (fearful instead if Safety is below 0.3) when opinion is at or below -1.5, or when the NPC believes the player harmed it or its kin and opinion is at or below -0.4; fearful of a Notorious or worse player; wary when opinion is at or below -0.4 or the player is Wanted or worse; grieving if a relative died in the last 72 sim hours and the memory still has salience 0.3 or more; grateful at 1.5 or above; hungry; weary; warm at 0.4 or above; otherwise a nod or a plain hello. Grieving lines include "Forgive me. We buried one of ours." and "The house is too quiet now." Hostile lines include "I know what you did." (`DANpcGreetingLines.cpp`).

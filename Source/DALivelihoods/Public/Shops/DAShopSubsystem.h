@@ -43,7 +43,11 @@ public:
 	EDAShopResult Buy(ADAPlayerState& Player, FDANpcId Npc, FName ItemId, int32 Count, int64 MaxTotal, const FGuid& Copy, int64& OutTotal);
 	EDAShopResult Sell(ADAPlayerState& Player, FDANpcId Npc, FName ItemId, int32 Count, int64 MinTotal, const FGuid& Copy, int64& OutTotal);
 
-	/** Player's one d20 to better Npc's prices. Ok = won; HaggleLost and HaggleTooSoon say why not. The roll goes to the player as a notice. */
+	/**
+	 * Player's one d20 (Haggling) to get Npc talking shop. Never changes a price: a win shows the player where the shop's
+	 * prices come from, how they will move and, on a good roll, what the item fetches in other regions (FDAShopIntel).
+	 * Ok = won; HaggleLost and HaggleTooSoon say why not. The roll goes to the player as a notice.
+	 */
 	EDAShopResult Haggle(ADAPlayerState& Player, FDANpcId Npc);
 
 	/** Sends Player a fresh view of Npc's shop if they may still see it. */
@@ -71,11 +75,13 @@ private:
 	void HandlePostLogin(AGameModeBase* GameMode, APlayerController* Controller);
 	void HandleNpcTalk(ADAPlayerState& Player, FDANpcId Npc);
 
-	/** Percent off what Npc asks (and on top of what it pays): the haggle, if any, plus the customer's renown. Below 0 = a surcharge. */
-	int32 BuyPercent(const ADAPlayerState& Player, const FDANpcRecord& Npc) const;
-	int32 SellPercent(const ADAPlayerState& Player, const FDANpcRecord& Npc) const;
+	/** Posts a trade's journal legs other than the wallet's: the NPC's purse, the NPC's stock and the player's bag. */
+	void PostShopLegs(int64 CoinToNpc, FName ItemId, int64 ItemsToNpc) const;
 
-	/** What Player has settled with Npc: a bargain, a refusal still in force, or null. */
+	/** Best bid and ask for ItemId among regional markets other than Home, and the region with the better of them. */
+	void BestElsewhere(FName Home, FName ItemId, FName& OutRegion, int64& OutBestBid, int64& OutBestAsk) const;
+
+	/** What Player has settled with Npc: what they were told, a refusal still in force, or null. */
 	const FDAHaggleDeal* FindDeal(const ADAPlayerState& Player, FDANpcId Npc) const;
 
 	FDAHaggleBook HaggleBook;

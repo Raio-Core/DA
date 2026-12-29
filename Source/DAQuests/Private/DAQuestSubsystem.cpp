@@ -12,6 +12,8 @@
 #include "DAQuestHostiles.h"
 #include "DAQuestPersistence.h"
 #include "DAQuestPurse.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "DAQuestSettings.h"
 #include "DAQuests.h"
 #include "Economy/DAWalletComponent.h"
@@ -67,9 +69,25 @@ void UDAQuestSubsystem::SetPurse(TSharedPtr<IDAQuestNpcPurse> InPurse)
 
 void UDAQuestSubsystem::RefundEscrow(const FDAQuest& Quest)
 {
-	if (Quest.RewardCoins > 0 && Purse.IsValid() && !Purse->Give(Quest.Giver, Quest.RewardCoins))
+	if (Quest.RewardCoins <= 0 || !Purse.IsValid())
 	{
-		UE_LOG(LogDAQuests, Warning, TEXT("Quest %lld: giver is gone, %lld coin of escrow is lost with them"), Quest.QuestId, Quest.RewardCoins);
+		return;
+	}
+	FDAEconomyReasonScope Why(DAEconomyReasons::QuestEscrow);
+	UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this);
+	if (Purse->Give(Quest.Giver, Quest.RewardCoins))
+	{
+		if (Economy)
+		{
+			Economy->PostCoin(DAEconomyHolders::QuestEscrow, -Quest.RewardCoins);
+		}
+		return;
+	}
+	UE_LOG(LogDAQuests, Warning, TEXT("Quest %lld: giver is gone, %lld coin of escrow is lost with them"), Quest.QuestId, Quest.RewardCoins);
+	if (Economy)
+	{
+		Economy->PostCoinAs(DAEconomyReasons::QuestForfeit, DAEconomyHolders::QuestEscrow, -Quest.RewardCoins);
+		Economy->PostCoinAs(DAEconomyReasons::QuestForfeit, DAEconomyHolders::World, Quest.RewardCoins);
 	}
 }
 
@@ -512,9 +530,16 @@ EDAQuestResult UDAQuestSubsystem::Accept(ADAPlayerState* Player, int64 QuestId)
 	}
 
 	// The giver pays: reserve the reward from their purse now, so it exists when the player turns the quest in.
-	if (Offer->RewardCoins > 0 && (!Purse.IsValid() || !Purse->TryTake(Offer->Giver, Offer->RewardCoins)))
 	{
-		return EDAQuestResult::GiverUnavailable;
+		FDAEconomyReasonScope Why(DAEconomyReasons::QuestEscrow);
+		if (Offer->RewardCoins > 0 && (!Purse.IsValid() || !Purse->TryTake(Offer->Giver, Offer->RewardCoins)))
+		{
+			return EDAQuestResult::GiverUnavailable;
+		}
+		if (UDAEconomySubsystem* Economy = Offer->RewardCoins > 0 ? UDAEconomySubsystem::Get(this) : nullptr)
+		{
+			Economy->PostCoin(DAEconomyHolders::QuestEscrow, Offer->RewardCoins);
+		}
 	}
 
 	FDAQuest Taken = *Offer;
@@ -543,6 +568,7 @@ EDAQuestResult UDAQuestSubsystem::Abandon(ADAPlayerState* Player, int64 QuestId)
 	// Leaving someone on the road costs coin, paid to them. Never more than the player carries; nothing if they can't take it.
 	UDAWalletComponent* Wallet = Player->GetWalletComponent();
 	const int64 Penalty = Wallet ? FMath::Min(FDAQuestLogic::EscortAbandonPenalty(GetRules(), GivenUp), Wallet->GetCoins()) : 0;
+	FDAEconomyReasonScope Why(DAEconomyReasons::QuestPenalty);
 	if (Penalty > 0 && Purse.IsValid() && Wallet->RemoveCoins(Penalty) && !Purse->Give(GivenUp.Giver, Penalty))
 	{
 		Wallet->AddCoins(Penalty);
@@ -646,7 +672,16 @@ EDAQuestResult UDAQuestSubsystem::TurnIn(ADAPlayerState* Player, int64 QuestId)
 	}
 
 	// Paid last, through the wallet's own rules, out of the reward the giver reserved. Room was checked above.
-	if (Quest->RewardCoins > 0 && !Wallet->AddCoins(Quest->RewardCoins))
+	bool bPaid = false;
+	{
+		FDAEconomyReasonScope Why(DAEconomyReasons::QuestReward);
+		bPaid = Quest->RewardCoins > 0 && Wallet->AddCoins(Quest->RewardCoins);
+		if (UDAEconomySubsystem* Economy = bPaid ? UDAEconomySubsystem::Get(this) : nullptr)
+		{
+			Economy->PostCoin(DAEconomyHolders::QuestEscrow, -Quest->RewardCoins);
+		}
+	}
+	if (Quest->RewardCoins > 0 && !bPaid)
 	{
 		UE_LOG(LogDAQuests, Error, TEXT("Quest %lld: wallet refused a checked payout of %lld"), QuestId, Quest->RewardCoins);
 		RefundEscrow(*Quest);

@@ -14,14 +14,12 @@ bool FDAFableRenownAndTitlesTest::RunTest(const FString& Parameters)
 	FDAFableReputation Hero;
 	FDAFableRenownAndCraftLogic::RecordDeed(Hero, 80.f, 350.f, FName("SlayRootrot"));
 	TestEqual(TEXT("Hero earns Beacon of the Reach title"), Hero.EarnedTitle, FString(TEXT("Beacon of the Reach")));
-	TestTrue(TEXT("Hero gets merchant goodwill discount"),
-		FDAFableRenownAndCraftLogic::ComputeMerchantPriceMultiplier(Hero) < 0.95f);
+	TestEqual(TEXT("A hero pays the same as anyone"), FDAFableRenownAndCraftLogic::ComputeMerchantPriceMultiplier(Hero), 1.0f);
 
 	FDAFableReputation Villain;
 	FDAFableRenownAndCraftLogic::RecordDeed(Villain, -80.f, 120.f, FName("RobCaravan"));
 	TestEqual(TEXT("Villain earns Barrow Scourge title"), Villain.EarnedTitle, FString(TEXT("Barrow Scourge")));
-	TestTrue(TEXT("Villain pays merchant surcharge"),
-		FDAFableRenownAndCraftLogic::ComputeMerchantPriceMultiplier(Villain) > 1.05f);
+	TestEqual(TEXT("A villain pays the same as anyone"), FDAFableRenownAndCraftLogic::ComputeMerchantPriceMultiplier(Villain), 1.0f);
 	return true;
 }
 

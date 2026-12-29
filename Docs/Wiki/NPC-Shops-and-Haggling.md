@@ -1,6 +1,6 @@
 # NPC Shops and Haggling
 
-Face-to-face trade with the people of the living world. Carpenters, smiths, tanners and cooks in the NPC simulation keep shops: a player who talks to one can buy the NPC's surplus straight out of the NPC's own stock, paying into the NPC's own purse, or sell the NPC its inputs out of that purse. Nothing is minted and nothing appears from nowhere. Prices start from each trade good's reference price (or the regional market's last trade, held inside the good's band) and move with the NPC's own stock, so a run on a shop makes it dearer and a glut makes it pay less. Once in a while a customer can haggle: one d20 on the Haggling skill buys better prices with that shopkeeper for a few minutes.
+Face-to-face trade with the people of the living world. Carpenters, smiths, tanners and cooks in the NPC simulation keep shops: a player who talks to one can buy the NPC's surplus straight out of the NPC's own stock, paying into the NPC's own purse, or sell the NPC its inputs out of that purse. Nothing is minted and nothing appears from nowhere. Prices start from each trade good's reference price (or the regional market's last trade, held inside the good's band) and move with the NPC's own stock, so a run on a shop makes it dearer and a glut makes it pay less. Every customer pays the same price at the same shop at the same moment, so players can't team up to buy through whoever would get the best one. Once in a while a customer can haggle: one d20 on the Haggling skill gets the shopkeeper talking shop for a few minutes, telling where their prices come from, how they will move and, on a good roll, what the goods fetch in other regions. It never changes a price.
 
 Alongside the NPC shops, the first playable loop has a simpler stand-in, the town **merchant** (`ADAMerchant`), a stall with fixed price lines, a finite saved purse and slow restock. Both are covered here.
 
@@ -13,14 +13,14 @@ Modules: `DALivelihoods` (`Shops/`, `Merchant/`), `DASimulation` (`FDANpcShopPol
 ### NPC shop
 
 1. Walk up to a shopkeeper (a carpenter, smith, tanner or cook) and talk to them (**E**). Talking sends you the shop: a **Trade** section opens in the talk window.
-2. The header shows who they are ("Edda Wainwright, Wyrdkin tanner" style title), their hours ("Open 6:00 to 21:00", "Open day and night", or "Shut. Opens at 6:00"; world hours), whether they count you a friend, any bargain in force and how much coin they can spend on buying.
+2. The header shows who they are ("Edda Wainwright, Wyrdkin tanner" style title), their hours ("Open 6:00 to 21:00", "Open day and night", or "Shut. Opens at 6:00"; world hours), whether they remember your kindness, whether they are talking shop with you and how much coin they can spend on buying.
 3. Each line is one of their trade goods: "12 for sale, 14 each" and "Wants 6, pays 5 each (you have 3)". Prices shown are for the **next single unit**; buying more costs more each unit, selling more pays less each unit.
 4. **Buy** sends the item, a count and the most you will pay in total (the price the screen showed). If the price moved past that (someone else traded first), nothing happens and you are told to look again (`PriceChanged`).
 5. **Sell** sends the item, a count and the least you will take.
 6. Coin and goods move between you and the shopkeeper only. The shop never sells the stock the NPC keeps for itself, and never buys more than it wants.
-7. **Haggle** (a button in the Trade section): one d20 on your Haggling skill. Win, and that shopkeeper's prices are better for you for 5 minutes. Lose, and they will not hear more of it for 5 minutes, or 30 minutes after a natural 1. Every try trains Haggling, won or lost.
+7. **Haggle** (a button in the Trade section): one d20 on your Haggling skill. Win, and for 5 minutes each line shows what they told you (depth 1 on a bare win, 2 at a margin of 5, 3 at a margin of 10 or a natural 20): the price they work from and whether it follows the market; then how many more units before the price climbs and how much the offer drops per unit; then the best price for the item in another region and where. Prices stay the same. Lose, and they will not hear more of it for 5 minutes, or 30 minutes after a natural 1. Every try trains Haggling, won or lost.
 8. When the shop is shut you still see what they deal in and their hours, but nothing to buy or sell.
-9. An NPC who remembers you killing, beating or robbing someone refuses to deal with you. One who remembers you helping someone gives you a friend's discount (and advantage on haggling).
+9. An NPC who remembers you killing, beating or robbing someone refuses to deal with you. One who remembers you helping someone rolls your haggles with advantage. They charge you what they charge everyone.
 
 ### Town merchant (first loop)
 
@@ -48,7 +48,7 @@ Source: [`DASimulation/Public/DANpcArchetype.h`](https://github.com/Raio-Core/DA
 | `GlutPercent` | 50 | 1..100 | ... falling to this share of that on the last unit it still wants. |
 | `OpenHour` | 6.0 | 0..24 | World hour the shop opens. Equal to `CloseHour` = always open. |
 | `CloseHour` | 21.0 | 0..24 | World hour it shuts. Below `OpenHour` = open past midnight. |
-| `FriendDiscountPercent` | 10 | 0..50 | Off the asking price for a customer the NPC remembers helping them or theirs. |
+| `FriendDiscountPercent` | 10 | 0..50 | No longer used: prices are the same for every customer. |
 
 Preset shops (`DANpcArchetypePresets`, for every faction): carpenter, smith, tanner and cook keep shops (`bKeepsShop = true`); soldiers, labourers and farmers do not. The cook keeps the cookhouse open 5:00 to 23:00; the smith uses `MarkupPercent` 140 ("arms are dear and the smith knows it"). Everyone else uses the defaults.
 
@@ -89,13 +89,12 @@ The market price is the `LastTradePrice` of the item in the NPC's **home region*
 
 Each unit is priced on its own; a bulk deal costs the sum of its units.
 
-**Selling to the player** (`UnitSellPrice(Policy, Ref, SpareBefore, bFriend)`):
+**Selling to the player** (`UnitSellPrice(Policy, Ref, SpareBefore)`):
 
 ```
 ScarcityPct = 100                                                   if SpareBefore >= PlentifulUnits
             = 100 + (ScarcityPercent - 100) x (PlentifulUnits - SpareBefore) / (PlentifulUnits - 1)   otherwise
-Discount    = bFriend ? clamp(FriendDiscountPercent, 0, 50) : 0
-Price       = max(1, ceil(Ref x MarkupPercent x ScarcityPct x (100 - Discount) / 1,000,000))
+Price       = max(1, ceil(Ref x MarkupPercent x ScarcityPct / 10,000))
 ```
 
 **Buying from the player** (`UnitBuyPrice(Policy, Ref, HeldBefore, BuyUpTo)`):
@@ -112,7 +111,6 @@ Worked examples with the presets and an empty market:
 |---|---|---|
 | Smith sells a dagger, 10+ spare | Ref 40, markup 140%, scarcity 100% | 56 |
 | Smith sells his last spare dagger | Ref 40, markup 140%, scarcity 175% | 98 |
-| Same, to a friend | 56 x 90% | 51 (rounded up) |
 | Smith buys iron ore, holds none | Ref 6, 70%, glut 100% | 4 |
 | Smith buys iron ore, holds 11 of 12 wanted | Ref 6, 70%, glut 50% | 2 |
 
@@ -148,11 +146,8 @@ Numbers from `FDAWorldDiceRules` (Project Settings > Game > DarkAge World Dice; 
 | Setting | Default | Range | Meaning |
 |---|---|---|---|
 | `HaggleDC` | 13 | 1..35 | What the customer's d20 must reach. A shopkeeper they have helped gives them advantage. |
-| `HaggleBuyPercent` | 8 | 0..50 | Off the asking price after a won haggle. |
-| `HaggleBuyCriticalPercent` | 15 | 0..50 | ... after a natural 20. |
-| `HaggleSellPercent` | 6 | 0..50 | On top of what they pay after a won haggle. |
-| `HaggleSellCriticalPercent` | 12 | 0..50 | ... after a natural 20. |
-| `BargainSeconds` | 300 | >= 10 | Real seconds a bargain holds with that one shopkeeper. |
+| `HaggleBuyPercent` and the other three percents | 8, 15, 6, 12 | 0..50 | No longer used by shops. |
+| `BargainSeconds` | 300 | >= 10 | Real seconds what a shopkeeper told a customer stays on their screen. |
 | `HaggleRetrySeconds` | 300 | >= 10 | Real seconds before a shopkeeper will hear a customer who lost out again. |
 | `HaggleInsultSeconds` | 1800 | >= 10 | ... after a natural 1. |
 | `SkillLevelsPerPoint` | 10 | >= 1 | Skill levels for each +1 on the d20. |
@@ -162,23 +157,15 @@ Numbers from `FDAWorldDiceRules` (Project Settings > Game > DarkAge World Dice; 
 The roll (`UDAShopSubsystem::Haggle`):
 
 1. `CheckCustomer` with the shop open.
-2. If a deal is already in force with this shopkeeper (a bargain or a refusal), `HaggleTooSoon`.
+2. If a deal is already in force with this shopkeeper (talk or a refusal), `HaggleTooSoon`.
 3. `RollD20(Modifier, HaggleDC, Advantage if friend)`. `Modifier = clamp(floor(HagglingLevel / 10), 0, 12)` (`FDAWorldDiceRules::ModifierForLevel`); level 1 adds nothing. A natural 20 always succeeds, a natural 1 always fails.
-4. `FDAHaggleBook::Record`: won (and not a natural 1) = a bargain of `HaggleBuyPercent`/`HaggleSellPercent` (the critical values on a natural 20) until now + `BargainSeconds`; lost = no deal until now + `HaggleRetrySeconds`, or `HaggleInsultSeconds` after a natural 1. Expired deals are dropped whenever a new one is recorded.
+4. `FDAHaggleBook::Record`: won (and not a natural 1) = intel depth `FDAHaggleBook::DepthFor` (1 + margin / 5, up to 3; 3 on a natural 20) until now + `BargainSeconds`; lost = no deal until now + `HaggleRetrySeconds`, or `HaggleInsultSeconds` after a natural 1. Expired deals are dropped whenever a new one is recorded.
 5. `FDASkillChecks::RecordTry(Player, "Check.Haggle", HaggleDC, bSuccess, "HaggleNpc_<id>")` teaches `Skill_Haggling` (90 XP per use; challenge level `(DC - 11) x SkillLevelsPerPoint` = 20 at DC 13; a failed try counts 0.4).
 6. The player gets the roll as a notice: "Haggling: 12 + 3 = 15 against 13". On a win a fresh shop view follows.
 
-**Haggled prices** (`FDADndWorldLogic::HagglePrice(Price, BoundPrice, bBuying, Percent)`), applied to the whole quoted total:
+**What a won haggle shows** (`FDAShopLogic::MakeIntel`, `FDAShopIntel` on each `FDAShopEntry`): depth 1, the reference price and whether it follows the market; depth 2, also units before the price climbs with scarcity and how much the offer drops per unit; depth 3, also the best bid or ask in another regional market and its region. Nothing about the customer goes into a price (`DA.Livelihoods.Shop.OnePriceForEveryone`). See [Docs/TDD/28-Fair-Economy-and-Audits.md](https://github.com/Raio-Core/DA/blob/master/Docs/TDD/28-Fair-Economy-and-Audits.md).
 
-```
-Change = floor(Price / 100) x Pct + ceil((Price mod 100) x Pct / 100)      (rounded the haggler's way, at least 1 on cheap goods)
-Buying from the NPC:  min(Price, max(1, BoundPrice, Price - Change))
-Selling to the NPC:   max(Price, min(BoundPrice, Price + Change))
-```
-
-The bound is the reference price x count. So a haggled purchase never goes below what the goods are worth and a haggled sale never above it, and neither ever ends up worse than the unhaggled price. Two bargains cannot be played against each other. Example: a 56-coin dagger (reference 40) with an 8% bargain costs 51; selling ore quoted at 4 (reference 6) with a 6% bargain pays 5.
-
-The bargain book (`FDAHaggleBook`) is keyed by the player's lasting person number and the NPC ID, so logging out clears nothing; it is kept in memory only, so a server restart wipes the slate for everyone.
+The haggle book (`FDAHaggleBook`) is keyed by the player's lasting person number and the NPC ID, so logging out clears nothing; it is kept in memory only, so a server restart wipes the slate for everyone.
 
 ### Shop settings (`UDALivelihoodSettings`, Project Settings > Game > DarkAge Livelihoods > Shops)
 
@@ -266,7 +253,7 @@ sequenceDiagram
     SC->>SS: Buy(Player, Npc, ItemId, Count, MaxTotal)
     SS->>Sim: living NPC record
     SS->>SS: CheckCustomer (enabled, alive, shop, range, grudge, open)
-    SS->>SS: reference price (good + home-region market), bargain if any
+    SS->>SS: reference price (good + home-region market), the same for every customer
     SS->>SS: FDAShopLogic::PlayerBuys on copies of NPC, bag, coin
     SS->>SS: commit: wallet RemoveCoins, bag CommitServerInventory (undo wallet if refused), NPC inventory and coins
     SS-->>C: Client_Result(Npc, ItemId, Ok, Total)
@@ -275,7 +262,7 @@ sequenceDiagram
 
 Commit order for a player **buying**: take the wallet coin, commit the bag (giving the coin back if the bag refuses), then write the NPC's inventory and coins. For a player **selling**: commit the bag first (the player must really hand the goods over), then add wallet coin (restoring the bag if the purse refuses), then write the NPC. Both log at Verbose: `Shop: <player> bought N item from NPC id for total`.
 
-`BuildView` builds an `FDAShopView` for one customer from the NPC's real stock and purse: title, open flag and hours, friend flag, seconds left on a bargain, `ShopCoins` (spendable coin, 0 if the NPC does not buy) and one `FDAShopEntry` per good (item, display name from the catalog, for-sale count and next-unit price with any bargain, wanted count and next-unit price, and how many the customer carries). When shut, every count and price is zeroed.
+`BuildView` builds an `FDAShopView` for one customer from the NPC's real stock and purse: title, open flag and hours, friend flag, seconds left on what a won haggle told them, `ShopCoins` (spendable coin, 0 if the NPC does not buy) and one `FDAShopEntry` per good (item, display name from the catalog, for-sale count and next-unit price (the same for everyone), what a won haggle told them (`Intel`), wanted count and next-unit price, and how many the customer carries). When shut, every count and price is zeroed.
 
 Talking to a shopkeeper's body: `ADASimulationNpc::OnTalkNative` fires on the server; the subsystem ensures the player has a shop component and sends a fresh view. Non-shopkeepers just talk (the quest system answers that).
 
@@ -326,7 +313,7 @@ The comments in `ADAMerchant` and `FDAMerchantLogic` call it a stand-in for "the
 | What | Saved? | How |
 |---|---|---|
 | NPC shop stock and coin | Yes | They are the NPC record, saved in the `DANpcSim` world section. |
-| Haggle bargains and refusals | No | In memory; a restart clears them. |
+| Haggle talk and refusals | No | In memory; a restart clears them. |
 | Shop ledger | No | Logged only. |
 | Merchant stock, restock progress and purse | Yes | `DAMerchants` world section (`UDALoopSubsystem`), keyed by the merchant's path in its level (`GetSaveKey`). On load, `FDAMerchantLogic::ApplySaved` keeps prices, shelf limits and restock from the placed actor (a designer may have retuned them) and stock, restock progress and purse from the save; saved stock above `MaxStock` is kept (nothing is destroyed); lines added since keep their configured stock; items no longer on the list are dropped and counted. |
 
@@ -369,9 +356,9 @@ The same `FDAWorldDiceRules` and `FDADndWorldLogic` drive other everyday rolls, 
 
 - Shops deal only in `TradePolicy.Goods`. Farm food and other goods an NPC trades "for needs" on the market never show up in its shop.
 - Market-following prices need a market region whose ID equals the NPC's `HomeRegion`; with no `DAMarketRegion` assets on master, shops always use `BasePrice`.
-- Bargains are not saved; a restart clears every haggle and refusal.
+- What haggles told and refusals are not saved; a restart clears every haggle and refusal.
 - Shop range falls back to the NPC's **home** location when it has no body out, so a player can trade at a shopkeeper's home while the shopkeeper is elsewhere in the simulation.
-- `UDAFableRenownSubsystem::GetMerchantPriceMultiplier` (up to 10% off for heroes, up to 15% extra for villains) exists but no shop or merchant uses it.
+- `UDAFableRenownSubsystem::GetMerchantPriceMultiplier` returns 1 for everyone: renown changes who deals with you, not prices.
 - The town merchant and the NPC shops are separate systems with separate rules; the merchant's comments still describe the NPC shops as a paused branch.
 - TDD 12 still labels shops "(unbuilt)"; they are on master (see CHANGELOG).
 

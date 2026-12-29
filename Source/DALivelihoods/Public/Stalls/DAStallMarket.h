@@ -37,6 +37,7 @@ struct DALIVELIHOODS_API FDAStallSale
 {
 	FName Town;
 	FDATraderId Seller;
+	FDATraderId Buyer;
 	FName ItemId;
 	int32 Quantity = 0;
 	/** What the buyer paid. Price = Takings + Tax, always. */

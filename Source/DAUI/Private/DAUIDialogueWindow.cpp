@@ -446,21 +446,13 @@ void UDAUIDialogueWindow::RebuildShop()
 	Header->AddChildToHorizontalBox(Hours)->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
 	if (ShopView.bFriend)
 	{
-		Header->AddChildToHorizontalBox(DAUIBuild::Text(Tree, LOCTEXT("Friend", "A friend's price"), 13, DAUIBuild::AccentColor()))
-			->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
-	}
-	if (ShopView.RenownPercent != 0)
-	{
-		const bool bGood = ShopView.RenownPercent > 0;
-		Header->AddChildToHorizontalBox(DAUIBuild::Text(Tree,
-			FText::Format(bGood ? LOCTEXT("RenownGood", "Your good name: {0}% better") : LOCTEXT("RenownBad", "Your bad name: {0}% worse"),
-				FText::AsNumber(FMath::Abs(ShopView.RenownPercent))), 13, bGood ? DAUIBuild::AccentColor() : DAUIBuild::BadColor()))
+		Header->AddChildToHorizontalBox(DAUIBuild::Text(Tree, LOCTEXT("Friend", "They remember your kindness"), 13, DAUIBuild::AccentColor()))
 			->SetPadding(FMargin(10.f, 0.f, 0.f, 0.f));
 	}
 	Header->AddChildToHorizontalBox(Tree.ConstructWidget<USpacer>())->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
-	if (ShopView.BargainSecondsLeft > 0.f)
+	if (ShopView.IntelSecondsLeft > 0.f)
 	{
-		Header->AddChildToHorizontalBox(DAUIBuild::Text(Tree, LOCTEXT("Bargain", "Your bargain holds for now"), 13, DAUIBuild::AccentColor()))
+		Header->AddChildToHorizontalBox(DAUIBuild::Text(Tree, LOCTEXT("Intel", "They are talking shop"), 13, DAUIBuild::AccentColor()))
 			->SetVerticalAlignment(VAlign_Center);
 	}
 	else if (ShopView.bOpen)
@@ -520,10 +512,12 @@ void UDAUIDialogueWindow::RebuildShop()
 		const FDAShopEntry& Entry = ShopView.Entries[i];
 		const FText SaleText = DAUIShopLogic::ForSale(Entry);
 		const FText WantText = DAUIShopLogic::Wanted(Entry);
+		const FText IntelText = DAUIShopLogic::Intel(Entry);
 		if (!SaleText.IsEmpty() || !WantText.IsEmpty())
 		{
 			const bool bSells = !SaleText.IsEmpty();
-			AddShopRow(Entry, bSells ? SaleText : WantText, bSells ? GroupShopBuy : GroupShopSell, i, bSells ? LOCTEXT("BuyOne", "Buy 1") : LOCTEXT("SellOne", "Sell 1"),
+			const FText RowText = bSells ? SaleText : WantText;
+			AddShopRow(Entry, IntelText.IsEmpty() ? RowText : FText::Format(LOCTEXT("RowWithIntel", "{0}\n{1}"), RowText, IntelText), bSells ? GroupShopBuy : GroupShopSell, i, bSells ? LOCTEXT("BuyOne", "Buy 1") : LOCTEXT("SellOne", "Sell 1"),
 				bSells ? DAUIShopLogic::CanBuy(ShopView, Entry) : DAUIShopLogic::CanSell(ShopView, Entry));
 		}
 		AddCopyRows(Entry, Entry.CopiesForSale, true);
@@ -756,7 +750,7 @@ void UDAUIDialogueWindow::HandleShopResult(FDANpcId Npc, FName ItemId, EDAShopRe
 	{
 		bHaggling = false;
 		DAUIBuild::SetFeedback(FeedbackText,
-			Result == EDAShopResult::Ok ? LOCTEXT("HaggleWon", "They give a little. Better prices, for a while.") : DAUIShopLogic::Result(Result),
+			Result == EDAShopResult::Ok ? LOCTEXT("HaggleWon", "They talk shop for a while: where their prices come from, and where the goods go for more.") : DAUIShopLogic::Result(Result),
 			Result == EDAShopResult::Ok);
 		return;
 	}

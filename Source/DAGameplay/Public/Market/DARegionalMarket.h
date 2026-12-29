@@ -102,6 +102,8 @@ struct DAGAMEPLAY_API FDARegionalMarket
 
 	/** Coin held in escrow by open buy orders. */
 	int64 GetEscrowedCoins() const;
+	/** Coin waiting in every trader's claims (proceeds and refunds not yet collected). */
+	int64 GetClaimedCoins() const;
 	/** Items of ItemId held in escrow by open sell orders. */
 	int64 GetEscrowedItems(FName ItemId) const;
 

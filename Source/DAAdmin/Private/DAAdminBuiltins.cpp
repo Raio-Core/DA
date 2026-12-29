@@ -10,6 +10,8 @@
 #include "AbilitySystemGlobals.h"
 #include "DAAdmin.h"
 #include "DAAdminCommands.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "DAAdminComponent.h"
 #include "DAAdminSettings.h"
 #include "DAAdminSubsystem.h"
@@ -615,10 +617,16 @@ namespace DAAdminBuiltins
 		{
 			return FDAAdminResult::Fail(Error);
 		}
+		FDAEconomyReasonScope Why(DAEconomyReasons::Admin);
 		const bool bDone = bGive ? Wallet->AddCoins(Pence) : Wallet->RemoveCoins(Pence);
 		if (!bDone)
 		{
 			return FDAAdminResult::Fail(bGive ? TEXT("Purse is full.") : TEXT("They do not have that much."));
+		}
+		// An admin's hand makes or destroys coin: Admin is a named faucet-or-sink, so the audit sees it and lets it pass.
+		if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(Wallet))
+		{
+			Economy->PostCoin(DAEconomyHolders::World, bGive ? -Pence : Pence);
 		}
 		return FDAAdminResult::Ok(FString::Printf(TEXT("%s %lld pence %s %s. Purse now %lld."),
 			bGive ? TEXT("Gave") : TEXT("Took"), Pence, bGive ? TEXT("to") : TEXT("from"),

@@ -42,17 +42,8 @@ FString FDAFableRenownAndCraftLogic::ComputeEarnedTitle(const FDAFableReputation
 
 float FDAFableRenownAndCraftLogic::ComputeMerchantPriceMultiplier(const FDAFableReputation& Rep)
 {
-	// Beloved heroes earn up to a 10% goodwill discount; dreaded villains pay a 15% fear/risk surcharge.
-	if (Rep.Morality >= 20.f)
-	{
-		const float GoodFactor = FMath::Clamp((Rep.Morality - 20.f) / 80.f, 0.f, 1.0f);
-		return 1.0f - (0.10f * GoodFactor);
-	}
-	if (Rep.Morality <= -20.f)
-	{
-		const float BadFactor = FMath::Clamp((-Rep.Morality - 20.f) / 80.f, 0.f, 1.0f);
-		return 1.0f + (0.15f * BadFactor);
-	}
+	// One price for everyone (Docs/TDD/28-Fair-Economy-and-Audits.md): a hero and a villain pay the same at the same stall,
+	// so nobody can buy through the best-liked friend. Renown changes who will deal with you and what they say, not prices.
 	return 1.0f;
 }
 
