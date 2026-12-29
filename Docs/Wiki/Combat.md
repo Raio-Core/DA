@@ -4,6 +4,9 @@ DarkAge combat is server-authoritative action combat built on Unreal's Gameplay 
 
 This page describes what is on `master`. Stamina, sprint and the dodge roll have their own page: [Stamina, Sprint and Dodge](Stamina-Sprint-and-Dodge). The optional d20 attack roll inside the damage calculation is described here and in [Dice and Checks](Dice-and-Checks).
 
+
+> **Since 2026-12-24:** blocking drains stamina and wears shields, the dodge is a timed roll with a cooldown, hits have feedback (hit stop, shake, numbers), damage has types and resistances, and a death replay shows the last fight. See the [Changelog](Project-Changelog); some sections below still describe the earlier state.
+
 ---
 
 ## How it plays

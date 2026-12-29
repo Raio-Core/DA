@@ -4,6 +4,9 @@ Preying on players who are meaningfully weaker than you earns **infamy**. Infamy
 
 Everything runs on the server. Clients only ever see each player's tier and whether a bounty is on them; raw infamy, bounty amounts per funder and anti-abuse history never leave the server. The code is in the `DAGameplay` module under `Infamy/`, with the wallet adapter in `Economy/` and saving in `Persistence/`. All the rules live in a plain-data ledger (`FDAInfamyLedger`) that touches no world, actor or coin, so every rule is covered by fast automation tests.
 
+
+> **Since 2026-12-24:** infamy is witness-driven and crimes have kinds (trespass, theft, assault, murder) with jail or prison sentences, arrests, escapes and pickpocketing. See [Justice, Jail and Prison](Justice-Jail-and-Prison) and [Morality and Renown](Morality-and-Renown); parts of this page describe the kill rules from before that.
+
 ---
 
 ## How it plays

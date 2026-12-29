@@ -6,6 +6,9 @@ Everything runs on the server; clients send requests and see results. The rules 
 
 Guild alliances do not exist on master: there is no alliance type, and two guilds are either the same guild or strangers.
 
+
+> **Since 2026-12-24:** guilds hold up to 200 members, build a Keep to claim a region, fight daily one-hour sieges over it and set region taxes, and can't disband while the treasury holds coin. See the [Changelog](Project-Changelog); parts of this page describe the weekly siege rules from before that.
+
 ---
 
 ## How it plays
