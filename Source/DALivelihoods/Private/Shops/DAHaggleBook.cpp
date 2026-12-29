@@ -20,10 +20,9 @@ void FDAHaggleBook::Record(const FDAPersonRef& Customer, FDANpcId Npc, double No
 	}
 
 	FDAHaggleDeal Deal;
-	if (Roll.bSuccess && !Roll.bCriticalFailure)
+	Deal.IntelDepth = DepthFor(Roll);
+	if (Deal.IntelDepth > 0)
 	{
-		Deal.BuyPercent = Rules.HagglePercent(true, Roll.bCriticalSuccess);
-		Deal.SellPercent = Rules.HagglePercent(false, Roll.bCriticalSuccess);
 		Deal.Until = Now + Rules.BargainSeconds;
 	}
 	else
@@ -31,4 +30,18 @@ void FDAHaggleBook::Record(const FDAPersonRef& Customer, FDANpcId Npc, double No
 		Deal.Until = Now + (Roll.bCriticalFailure ? Rules.HaggleInsultSeconds : Rules.HaggleRetrySeconds);
 	}
 	Deals.Add(TPair<FDAPersonRef, FDANpcId>(Customer, Npc), Deal);
+}
+
+int32 FDAHaggleBook::DepthFor(const FDADiceRollResult& Roll)
+{
+	if (!Roll.bSuccess || Roll.bCriticalFailure)
+	{
+		return 0;
+	}
+	if (Roll.bCriticalSuccess)
+	{
+		return 3;
+	}
+	const int32 Margin = FMath::Max(0, Roll.Total - Roll.DifficultyClass);
+	return FMath::Clamp(1 + Margin / 5, 1, 3);
 }

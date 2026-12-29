@@ -1,6 +1,8 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Merchant/DAMerchant.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "UObject/ConstructorHelpers.h"
@@ -215,6 +217,7 @@ EDAMerchantResult ADAMerchant::ServerTrade(ADAPlayerState& Player, int32 LineInd
 		return EDAMerchantResult::NoRoom;
 	}
 	const int64 Delta = Coins - CoinsBefore;
+	FDAEconomyReasonScope Why(DAEconomyReasons::MerchantTrade);
 	const bool bCoinOk = Delta >= 0 ? Wallet->AddCoins(Delta) : Wallet->RemoveCoins(-Delta);
 	if (!bCoinOk)
 	{
@@ -224,6 +227,11 @@ EDAMerchantResult ADAMerchant::ServerTrade(ADAPlayerState& Player, int32 LineInd
 		return bPlayerBuys ? EDAMerchantResult::CannotAfford : EDAMerchantResult::PurseFull;
 	}
 	CommitState(MoveTemp(Merchant));
+	// The merchant's purse is the other side of the wallet's change.
+	if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
+	{
+		Economy->PostCoin(DAEconomyHolders::NpcPurses, -Delta);
+	}
 	return EDAMerchantResult::Ok;
 }
 

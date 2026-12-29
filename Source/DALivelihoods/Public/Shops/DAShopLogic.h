@@ -22,14 +22,14 @@ struct FDANpcRecord;
  *  - Every unit is priced on its own from a reference price: the good's BasePrice, or the regional market's last trade
  *    held inside the good's MinSell..MaxBuy band. Selling, the price climbs as the NPC's spare stock runs down;
  *    buying, the price falls as the NPC's stock fills up. A bulk deal costs the sum of its units.
- *  - A won haggle takes a share off the total, but never past the reference price: haggled goods never sell below what
- *    they are worth nor are bought above it, so two bargains can't be played against each other.
+ *  - One price for everyone: nothing about the customer (skill, renown, friendship, guild, infamy) changes what a unit
+ *    costs or pays. At one shop at one moment every customer sees the same numbers, so players can't team up to buy
+ *    through whoever gets the best price. Prices move only with the NPC's stock, the regional market and quality.
+ *    Haggling and friendship give information and other non-price help instead (UDAShopSubsystem).
  *  - A crafted copy with a maker's mark trades one at a time, named by its mark's InstanceId (the Copy argument), at the
  *    next unit's price for its quality (FDAQualityEffects::Price), and keeps its mark in the NPC's bag until it is sold on
  *    (FDAItemProvenanceRules::SoldOnByTrader). It counts towards
  *    what the NPC holds like any other. A request without a Copy never takes a marked one, from either side.
- *  - The same percentage carries the customer's renown. Below zero it is a surcharge: they ask more and pay less, with
- *    no bound at the reference price, since that only ever costs the customer.
  *  - Coin and goods only move between the two sides: player coin into the NPC's purse, NPC coin (above its
  *    CoinReserve) to the player. Nothing is minted or destroyed.
  */
@@ -56,16 +56,16 @@ struct DALIVELIHOODS_API FDAShopLogic
 	static int32 Wanted(const FDANpcTradeGood& Good, int32 Held);
 
 	/** What the NPC asks for one unit when it has SpareBefore units for sale (SpareBefore >= 1). Never below 1. */
-	static int64 UnitSellPrice(const FDANpcShopPolicy& Policy, int64 RefPrice, int32 SpareBefore, bool bFriend);
+	static int64 UnitSellPrice(const FDANpcShopPolicy& Policy, int64 RefPrice, int32 SpareBefore);
 
 	/** What the NPC pays for one unit when it holds HeldBefore and wants up to BuyUpTo (HeldBefore < BuyUpTo). Never below 1. */
 	static int64 UnitBuyPrice(const FDANpcShopPolicy& Policy, int64 RefPrice, int32 HeldBefore, int32 BuyUpTo);
 
-	/** Total for the player buying Count units, HagglePercent off, or -1 if the NPC does not have that many to spare. */
-	static int64 QuotePlayerBuys(const FDANpcShopPolicy& Policy, const FDANpcTradeGood& Good, int64 RefPrice, int32 Held, int32 Count, bool bFriend, int32 HagglePercent = 0);
+	/** Total for a customer buying Count units, or -1 if the NPC does not have that many to spare. */
+	static int64 QuotePlayerBuys(const FDANpcShopPolicy& Policy, const FDANpcTradeGood& Good, int64 RefPrice, int32 Held, int32 Count);
 
-	/** Total the NPC pays for Count units, HagglePercent on top, or -1 if it does not want that many. */
-	static int64 QuotePlayerSells(const FDANpcShopPolicy& Policy, const FDANpcTradeGood& Good, int64 RefPrice, int32 Held, int32 Count, int32 HagglePercent = 0);
+	/** Total the NPC pays for Count units, or -1 if it does not want that many. */
+	static int64 QuotePlayerSells(const FDANpcShopPolicy& Policy, const FDANpcTradeGood& Good, int64 RefPrice, int32 Held, int32 Count);
 
 	/** Coin the NPC may spend buying from players: everything above its trade CoinReserve. */
 	static int64 SpendableCoins(const UDANpcArchetype& Archetype, const FDANpcRecord& Npc);
@@ -76,8 +76,7 @@ struct DALIVELIHOODS_API FDAShopLogic
 	 * total above it. Does not check hours, range or grudges: the caller does.
 	 */
 	static EDAShopResult PlayerBuys(const FDAItemCatalog& Catalog, const UDANpcArchetype& Archetype, FDANpcRecord& Npc,
-		FDAInventory& PlayerBag, int64& PlayerCoins, FName ItemId, int32 Count, int64 RefPrice, bool bFriend, int64 MaxTotal, int64& OutTotal, int32 HagglePercent = 0,
-		const FGuid& Copy = FGuid());
+		FDAInventory& PlayerBag, int64& PlayerCoins, FName ItemId, int32 Count, int64 RefPrice, int64 MaxTotal, int64& OutTotal, const FGuid& Copy = FGuid());
 
 	/**
 	 * The player sells Count of ItemId to Npc. On Ok: the items move from PlayerBag to Npc, and OutTotal coin moves from
@@ -85,13 +84,22 @@ struct DALIVELIHOODS_API FDAShopLogic
 	 * player's purse can take.
 	 */
 	static EDAShopResult PlayerSells(const FDAItemCatalog& Catalog, const UDANpcArchetype& Archetype, FDANpcRecord& Npc,
-		FDAInventory& PlayerBag, int64& PlayerCoins, int64 PlayerCoinRoom, FName ItemId, int32 Count, int64 RefPrice, int64 MinTotal, int64& OutTotal, int32 HagglePercent = 0,
+		FDAInventory& PlayerBag, int64& PlayerCoins, int64 PlayerCoinRoom, FName ItemId, int32 Count, int64 RefPrice, int64 MinTotal, int64& OutTotal,
 		const FGuid& Copy = FGuid());
 
 	/**
-	 * The shop's lines for one customer, in the archetype's order. PlayerBag may be null. MarketPrice gives the regional
-	 * market's last price for an item (0 if none) and may be empty. The percentages are the customer's bargain, if any.
+	 * The shop's lines for one customer, in the archetype's order. PlayerBag may be null (it only fills what the customer
+	 * carries; prices never depend on who is asking). MarketPrice gives the regional market's last price for an item
+	 * (0 if none).
 	 */
-	static void BuildEntries(const UDANpcArchetype& Archetype, const FDANpcRecord& Npc, const FDAInventory* PlayerBag, bool bFriend,
-		TFunctionRef<int64(FName)> MarketPrice, TArray<FDAShopEntry>& OutEntries, int32 HaggleBuyPercent = 0, int32 HaggleSellPercent = 0);
+	static void BuildEntries(const UDANpcArchetype& Archetype, const FDANpcRecord& Npc, const FDAInventory* PlayerBag,
+		TFunctionRef<int64(FName)> MarketPrice, TArray<FDAShopEntry>& OutEntries);
+
+	/**
+	 * What a won haggle tells the customer about one line, by how well it went (Depth 1..3): the price the shop works
+	 * from and where it comes from; then how many units before its price climbs or its offer sinks; then the best
+	 * price for the item in the other regions (BestElsewhere gives region and price, both empty when unknown).
+	 */
+	static FDAShopIntel MakeIntel(const UDANpcArchetype& Archetype, const FDANpcRecord& Npc, const FDANpcTradeGood& Good, int64 MarketLastPrice,
+		int32 Depth, TFunctionRef<void(FName /*ItemId*/, FName& /*OutRegion*/, int64& /*OutBestBid*/, int64& /*OutBestAsk*/)> BestElsewhere);
 };

@@ -1,6 +1,8 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Enemies/DAEnemyCharacter.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "AIController.h"
 #include "AbilitySystemGlobals.h"
 #include "Animation/AnimMontage.h"
@@ -888,6 +890,9 @@ void ADAEnemyCharacter::PayOutLoot(const TArray<TWeakObjectPtr<ADAPlayerState>>&
 	// Coin goes straight to everyone who helped, split so nothing is lost or created.
 	if (Roll.Coins > 0)
 	{
+		// Coin a creature drops is new coin: a named faucet, both sides in the journal.
+		FDAEconomyReasonScope Why(DAEconomyReasons::CreatureLoot);
+		UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this);
 		for (int32 Index = 0; Index < Participants.Num(); ++Index)
 		{
 			const ADAPlayerState* Player = Participants[Index].Get();
@@ -896,6 +901,10 @@ void ADAEnemyCharacter::PayOutLoot(const TArray<TWeakObjectPtr<ADAPlayerState>>&
 			if (Wallet && Share > 0 && !Wallet->AddCoins(Share))
 			{
 				UE_LOG(LogDAEncounters, Warning, TEXT("%s: could not pay %lld coin to %s (purse full?)"), *GetName(), Share, *GetNameSafe(Player));
+			}
+			else if (Wallet && Share > 0 && Economy)
+			{
+				Economy->PostCoin(DAEconomyHolders::World, -Share);
 			}
 		}
 	}

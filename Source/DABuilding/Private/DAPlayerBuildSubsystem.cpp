@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DAPlayerBuildSubsystem.h"
+#include "Economy/DAEconomyJournal.h"
 #include "AbilitySystemComponent.h"
 #include "DABuildLand.h"
 #include "DABuilding.h"
@@ -353,6 +354,7 @@ EDABuildResult UDAPlayerBuildSubsystem::StakePlot(ADAPlayerState& Player, FName 
 	}
 	if (Price > 0)
 	{
+		FDAEconomyReasonScope Why(DAEconomyReasons::PlotClaim);
 		if (!Wallet->RemoveCoins(Price))
 		{
 			Structures->ClearStructure(Id);
@@ -362,6 +364,7 @@ EDABuildResult UDAPlayerBuildSubsystem::StakePlot(ADAPlayerState& Player, FName 
 		if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
 		{
 			Economy->RecordSink(TEXT("PlotClaim"), Price);
+			Economy->PostCoin(DAEconomyHolders::World, Price);
 		}
 	}
 	if (Rules.HasUpkeep(*Kind))
@@ -511,6 +514,7 @@ EDABuildResult UDAPlayerBuildSubsystem::Pay(ADAPlayerState& Player, const FDAStr
 		return EDABuildResult::NothingToPay;
 	}
 	const int64 Price = Kind->WeeklyUpkeep * Weeks;
+	FDAEconomyReasonScope Why(DAEconomyReasons::PlotUpkeep);
 	if (!Wallet || !Wallet->RemoveCoins(Price))
 	{
 		return EDABuildResult::CannotAfford;
@@ -518,6 +522,7 @@ EDABuildResult UDAPlayerBuildSubsystem::Pay(ADAPlayerState& Player, const FDAStr
 	if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
 	{
 		Economy->RecordSink(TEXT("PlotUpkeep"), Price);
+		Economy->PostCoin(DAEconomyHolders::World, Price);
 	}
 	Structures->SetUpkeepPaidUntil(View.Id, View.UpkeepPaidUntil + Weeks * Rules.Upkeep.GetWeekSeconds());
 	if (View.State == EDAStructureState::Derelict)

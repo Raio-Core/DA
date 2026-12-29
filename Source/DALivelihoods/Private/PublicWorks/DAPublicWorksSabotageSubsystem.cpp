@@ -1,6 +1,8 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "PublicWorks/DAPublicWorksSabotageSubsystem.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "Battles/DABattleSubsystem.h"
 #include "DALivelihoodPersistence.h"
 #include "DALivelihoodTime.h"
@@ -670,11 +672,16 @@ void UDAPublicWorksSabotageSubsystem::ApplyOutcome(ADAPlayerState& Player, ADAPu
 		{
 			UDAWalletComponent* Wallet = Player.GetWalletComponent();
 			int64 Taken = 0;
+			FDAEconomyReasonScope Why(DAEconomyReasons::Sabotage);
 			if (Wallet && WorksSystem->TakeFromRound(WorkId, NAME_None, Count, Taken) == EDAPublicWorksResult::Ok)
 			{
 				if (Wallet->AddCoins(Taken))
 				{
 					Coins = Taken;
+					if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
+					{
+						Economy->PostCoin(DAEconomyHolders::PublicWorks, -Taken);
+					}
 				}
 				else
 				{

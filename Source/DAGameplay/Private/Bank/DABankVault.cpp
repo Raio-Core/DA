@@ -7,6 +7,8 @@
 #include "UObject/ConstructorHelpers.h"
 #include "DAPlayerState.h"
 #include "Economy/DACoinPurse.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "Economy/DAWalletComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -97,11 +99,16 @@ bool UDABankComponent::ServerDepositCoins(UDAWalletComponent& Wallet, int64 Amou
 	{
 		return false;
 	}
+	FDAEconomyReasonScope Why(DAEconomyReasons::Bank);
 	if (!Wallet.RemoveCoins(Amount))
 	{
 		return false;
 	}
 	StoredCoins += Amount;
+	if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
+	{
+		Economy->PostCoin(DAEconomyHolders::PlayerBanks, Amount);
+	}
 	OnBankChanged.Broadcast();
 	return true;
 }
@@ -112,11 +119,16 @@ bool UDABankComponent::ServerWithdrawCoins(UDAWalletComponent& Wallet, int64 Amo
 	{
 		return false;
 	}
+	FDAEconomyReasonScope Why(DAEconomyReasons::Bank);
 	if (!Wallet.AddCoins(Amount))
 	{
 		return false;
 	}
 	StoredCoins -= Amount;
+	if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
+	{
+		Economy->PostCoin(DAEconomyHolders::PlayerBanks, -Amount);
+	}
 	OnBankChanged.Broadcast();
 	return true;
 }

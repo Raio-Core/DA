@@ -97,22 +97,21 @@ bool FDAShopPricesTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("A crashed market is held at the floor"), FDAShopLogic::ReferencePrice(Planks, 1), int64(6));
 	TestEqual(TEXT("A spiked market is held at the ceiling"), FDAShopLogic::ReferencePrice(Planks, 999), int64(15));
 
-	const int64 Plenty = FDAShopLogic::UnitSellPrice(Policy, 10, Policy.PlentifulUnits, false);
-	const int64 LastOne = FDAShopLogic::UnitSellPrice(Policy, 10, 1, false);
+	const int64 Plenty = FDAShopLogic::UnitSellPrice(Policy, 10, Policy.PlentifulUnits);
+	const int64 LastOne = FDAShopLogic::UnitSellPrice(Policy, 10, 1);
 	TestTrue(TEXT("The last unit costs more than one from a full shelf"), LastOne > Plenty);
-	TestTrue(TEXT("A friend pays less"), FDAShopLogic::UnitSellPrice(Policy, 10, Policy.PlentifulUnits, true) < Plenty);
 	TestTrue(TEXT("Asking price is above the reference"), Plenty > 10);
 
 	const int64 FirstBought = FDAShopLogic::UnitBuyPrice(Policy, 10, 0, 10);
 	const int64 LastBought = FDAShopLogic::UnitBuyPrice(Policy, 10, 9, 10);
 	TestTrue(TEXT("They pay less as they fill up"), LastBought < FirstBought);
 	TestTrue(TEXT("They pay below the reference"), FirstBought < 10);
-	TestTrue(TEXT("Never a free unit"), FDAShopLogic::UnitBuyPrice(Policy, 1, 9, 10) >= 1 && FDAShopLogic::UnitSellPrice(Policy, 1, 99, true) >= 1);
+	TestTrue(TEXT("Never a free unit"), FDAShopLogic::UnitBuyPrice(Policy, 1, 9, 10) >= 1 && FDAShopLogic::UnitSellPrice(Policy, 1, 99) >= 1);
 
-	const int64 Three = FDAShopLogic::QuotePlayerBuys(Policy, Planks, 10, 12, 3, false);
+	const int64 Three = FDAShopLogic::QuotePlayerBuys(Policy, Planks, 10, 12, 3);
 	TestEqual(TEXT("A bulk deal is the sum of its units"), Three,
-		FDAShopLogic::UnitSellPrice(Policy, 10, 10, false) + FDAShopLogic::UnitSellPrice(Policy, 10, 9, false) + FDAShopLogic::UnitSellPrice(Policy, 10, 8, false));
-	TestEqual(TEXT("They keep their own stock back"), FDAShopLogic::QuotePlayerBuys(Policy, Planks, 10, 12, 11, false), int64(-1));
+		FDAShopLogic::UnitSellPrice(Policy, 10, 10) + FDAShopLogic::UnitSellPrice(Policy, 10, 9) + FDAShopLogic::UnitSellPrice(Policy, 10, 8));
+	TestEqual(TEXT("They keep their own stock back"), FDAShopLogic::QuotePlayerBuys(Policy, Planks, 10, 12, 11), int64(-1));
 	return true;
 }
 
@@ -139,7 +138,7 @@ bool FDAShopPlayerBuysTest::RunTest(const FString& Parameters)
 	const int32 Planks = F.TotalItems(Plank);
 
 	int64 Total = 0;
-	const EDAShopResult Ok = FDAShopLogic::PlayerBuys(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, Plank, 3, 10, false, 0, Total);
+	const EDAShopResult Ok = FDAShopLogic::PlayerBuys(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, Plank, 3, 10, 0, Total);
 	TestTrue(TEXT("Bought"), Ok == EDAShopResult::Ok);
 	TestTrue(TEXT("Paid something"), Total > 0);
 	TestEqual(TEXT("Planks moved to the player"), F.PlayerBag.CountItem(Plank), 3);
@@ -153,7 +152,7 @@ bool FDAShopPlayerBuysTest::RunTest(const FString& Parameters)
 		const int64 NpcBefore = F.Npc.Coins;
 		const int32 BagBefore = F.PlayerBag.CountItem(Plank);
 		int64 Out = 123;
-		const EDAShopResult Result = FDAShopLogic::PlayerBuys(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, Item, Count, 10, false, MaxTotal, Out);
+		const EDAShopResult Result = FDAShopLogic::PlayerBuys(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, Item, Count, 10, MaxTotal, Out);
 		TestTrue(*FString::Printf(TEXT("%s: refused as expected"), What), Result == Expected);
 		TestEqual(*FString::Printf(TEXT("%s: player coin unchanged"), What), F.PlayerCoins, PlayerBefore);
 		TestEqual(*FString::Printf(TEXT("%s: NPC coin unchanged"), What), F.Npc.Coins, NpcBefore);
@@ -220,7 +219,7 @@ bool FDAShopRoundTripTest::RunTest(const FString& Parameters)
 	const int64 Start = F.PlayerCoins;
 
 	int64 Paid = 0;
-	TestTrue(TEXT("Bought the spare logs"), FDAShopLogic::PlayerBuys(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, Log, 4, 8, false, 0, Paid) == EDAShopResult::Ok);
+	TestTrue(TEXT("Bought the spare logs"), FDAShopLogic::PlayerBuys(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, Log, 4, 8, 0, Paid) == EDAShopResult::Ok);
 	int64 Got = 0;
 	const EDAShopResult Back = FDAShopLogic::PlayerSells(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, 100000, Log, 4, 8, 0, Got);
 	TestTrue(TEXT("At their keep line they want none back"), Back == EDAShopResult::NotWanted);
@@ -234,7 +233,7 @@ bool FDAShopEntriesTest::RunTest(const FString& Parameters)
 	FShopFixture F;
 	F.PlayerBag.AddItem(F.Catalog, Log, 3);
 	TArray<FDAShopEntry> Entries;
-	FDAShopLogic::BuildEntries(*F.Archetype, F.Npc, &F.PlayerBag, false, [](FName) { return int64(0); }, Entries);
+	FDAShopLogic::BuildEntries(*F.Archetype, F.Npc, &F.PlayerBag, [](FName) { return int64(0); }, Entries);
 	if (!TestEqual(TEXT("One line per trade good"), Entries.Num(), 2))
 	{
 		return true;
@@ -250,52 +249,65 @@ bool FDAShopEntriesTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAShopHaggleTest, "DA.Livelihoods.Shop.Haggle", DALivelihoodTests::Flags)
-bool FDAShopHaggleTest::RunTest(const FString& Parameters)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAShopOnePriceTest, "DA.Livelihoods.Shop.OnePriceForEveryone", DALivelihoodTests::Flags)
+bool FDAShopOnePriceTest::RunTest(const FString& Parameters)
 {
-	// A bargain moves the price, never the sum of coin, and never past what the goods are worth.
-	FShopFixture Plain;
-	FShopFixture Won;
-	const int64 CoinsBefore = Won.TotalCoins();
-	int64 PlainTotal = 0;
-	int64 WonTotal = 0;
-	TestTrue(TEXT("Plain buy"), FDAShopLogic::PlayerBuys(Plain.Catalog, *Plain.Archetype, Plain.Npc, Plain.PlayerBag, Plain.PlayerCoins, Plank, 3, 10, false, 0, PlainTotal) == EDAShopResult::Ok);
-	TestTrue(TEXT("Haggled buy"), FDAShopLogic::PlayerBuys(Won.Catalog, *Won.Archetype, Won.Npc, Won.PlayerBag, Won.PlayerCoins, Plank, 3, 10, false, 0, WonTotal, 8) == EDAShopResult::Ok);
-	TestTrue(TEXT("Cheaper"), WonTotal < PlainTotal);
-	TestTrue(TEXT("Not below the goods' worth"), WonTotal >= 30);
-	TestEqual(TEXT("No coin made or lost buying"), Won.TotalCoins(), CoinsBefore);
+	// Two customers at the same shop in the same state pay and are paid exactly the same. Nothing about who they are
+	// goes into a price, so players can't team up to buy through whoever would get the best one.
+	FShopFixture First;
+	FShopFixture Second;
+	int64 FirstTotal = 0;
+	int64 SecondTotal = 0;
+	TestTrue(TEXT("First buys"), FDAShopLogic::PlayerBuys(First.Catalog, *First.Archetype, First.Npc, First.PlayerBag, First.PlayerCoins, Plank, 3, 10, 0, FirstTotal) == EDAShopResult::Ok);
+	TestTrue(TEXT("Second buys"), FDAShopLogic::PlayerBuys(Second.Catalog, *Second.Archetype, Second.Npc, Second.PlayerBag, Second.PlayerCoins, Plank, 3, 10, 0, SecondTotal) == EDAShopResult::Ok);
+	TestEqual(TEXT("Same goods, same shop, same moment: same price"), FirstTotal, SecondTotal);
 
-	Won.PlayerBag.AddItem(Won.Catalog, Log, 2);
-	const int64 PlainOffer = FDAShopLogic::QuotePlayerSells(Won.Archetype->Shop, Won.Archetype->TradePolicy.Goods[1], 8, 0, 2);
-	int64 SoldFor = 0;
-	TestTrue(TEXT("Haggled sale"), FDAShopLogic::PlayerSells(Won.Catalog, *Won.Archetype, Won.Npc, Won.PlayerBag, Won.PlayerCoins, FDACoinPurse::MaxCoins, Log, 2, 8, 0, SoldFor, 12) == EDAShopResult::Ok);
-	TestTrue(TEXT("Pays more"), SoldFor > PlainOffer);
-	TestTrue(TEXT("Not above the goods' worth"), SoldFor <= 16);
-	TestEqual(TEXT("No coin made or lost selling"), Won.TotalCoins(), CoinsBefore);
+	TArray<FDAShopEntry> WithBag;
+	TArray<FDAShopEntry> WithoutBag;
+	FDAShopLogic::BuildEntries(*First.Archetype, First.Npc, &First.PlayerBag, [](FName) { return int64(0); }, WithBag);
+	FDAShopLogic::BuildEntries(*First.Archetype, First.Npc, nullptr, [](FName) { return int64(0); }, WithoutBag);
+	TestEqual(TEXT("Same lines"), WithBag.Num(), WithoutBag.Num());
+	for (int32 i = 0; i < FMath::Min(WithBag.Num(), WithoutBag.Num()); ++i)
+	{
+		TestEqual(TEXT("Asking price does not depend on who looks"), WithBag[i].SellPrice, WithoutBag[i].SellPrice);
+		TestEqual(TEXT("Offer does not depend on who looks"), WithBag[i].BuyPrice, WithoutBag[i].BuyPrice);
+	}
 	return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAShopSurchargeTest, "DA.Livelihoods.Shop.BadNameCostsMore", DALivelihoodTests::Flags)
-bool FDAShopSurchargeTest::RunTest(const FString& Parameters)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAShopIntelTest, "DA.Livelihoods.Shop.HaggleTellsNotCheapens", DALivelihoodTests::Flags)
+bool FDAShopIntelTest::RunTest(const FString& Parameters)
 {
-	// A percent below 0 is a surcharge (renown): dearer to buy, worse to sell, and still no coin made or lost.
-	FShopFixture Shop;
-	const FDANpcShopPolicy& Policy = Shop.Archetype->Shop;
-	const FDANpcTradeGood& Planks = Shop.Archetype->TradePolicy.Goods[0];
-	const FDANpcTradeGood& Logs = Shop.Archetype->TradePolicy.Goods[1];
-	const int64 Plain = FDAShopLogic::QuotePlayerBuys(Policy, Planks, 10, 12, 3, false);
-	const int64 Dear = FDAShopLogic::QuotePlayerBuys(Policy, Planks, 10, 12, 3, false, -25);
-	TestEqual(TEXT("A quarter more, rounded up"), Dear, Plain + (Plain * 25 + 99) / 100);
-	const int64 Offer = FDAShopLogic::QuotePlayerSells(Policy, Logs, 8, 0, 2);
-	const int64 Mean = FDAShopLogic::QuotePlayerSells(Policy, Logs, 8, 0, 2, -25);
-	TestTrue(TEXT("Pays less"), Mean < Offer);
-	TestTrue(TEXT("Never nothing"), FDAShopLogic::QuotePlayerSells(Policy, Logs, 8, 0, 1, -100) >= 1);
+	FShopFixture F;
+	const FDANpcTradeGood& Planks = F.Archetype->TradePolicy.Goods[0];
+	const FDANpcTradeGood& Logs = F.Archetype->TradePolicy.Goods[1];
+	auto Nowhere = [](FName, FName& Region, int64& Bid, int64& Ask) { Region = NAME_None; Bid = 0; Ask = 0; };
+	auto Highmoor = [](FName, FName& Region, int64& Bid, int64& Ask) { Region = TEXT("Highmoor"); Bid = 18; Ask = 0; };
 
-	const int64 CoinsBefore = Shop.TotalCoins();
-	int64 Total = 0;
-	TestTrue(TEXT("Buys at the surcharge"), FDAShopLogic::PlayerBuys(Shop.Catalog, *Shop.Archetype, Shop.Npc, Shop.PlayerBag, Shop.PlayerCoins, Plank, 3, 10, false, 0, Total, -25) == EDAShopResult::Ok);
-	TestEqual(TEXT("At the quoted price"), Total, Dear);
-	TestEqual(TEXT("No coin made or lost"), Shop.TotalCoins(), CoinsBefore);
+	TestEqual(TEXT("A lost haggle tells nothing"), FDAShopLogic::MakeIntel(*F.Archetype, F.Npc, Planks, 0, 0, Nowhere).Depth, 0);
+	const FDAShopIntel Shallow = FDAShopLogic::MakeIntel(*F.Archetype, F.Npc, Planks, 12, 1, Highmoor);
+	TestEqual(TEXT("Depth 1: the price they work from"), Shallow.ReferencePrice, int64(12));
+	TestTrue(TEXT("...and that it follows the market"), Shallow.bFromMarket);
+	TestTrue(TEXT("...but not where it goes for more"), Shallow.BestRegion.IsNone());
+	const FDAShopIntel Deep = FDAShopLogic::MakeIntel(*F.Archetype, F.Npc, Planks, 0, 3, Highmoor);
+	TestFalse(TEXT("Base price when the market is quiet"), Deep.bFromMarket);
+	TestEqual(TEXT("Depth 3: the best price elsewhere"), Deep.BestBidElsewhere, int64(18));
+	TestEqual(TEXT("...and where"), Deep.BestRegion, FName(TEXT("Highmoor")));
+	TestTrue(TEXT("Depth 3 on a shop that buys: how fast its offer sinks"), FDAShopLogic::MakeIntel(*F.Archetype, F.Npc, Logs, 0, 3, Nowhere).OfferStepDown >= 0);
+
+	FDADiceRollResult Bare;
+	Bare.bSuccess = true;
+	Bare.Total = 13;
+	Bare.DifficultyClass = 13;
+	FDADiceRollResult Wide = Bare;
+	Wide.Total = 23;
+	FDADiceRollResult Twenty = Bare;
+	Twenty.bCriticalSuccess = true;
+	FDADiceRollResult Lost;
+	TestEqual(TEXT("A bare win tells a little"), FDAHaggleBook::DepthFor(Bare), 1);
+	TestEqual(TEXT("A wide margin tells the most"), FDAHaggleBook::DepthFor(Wide), 3);
+	TestEqual(TEXT("A natural 20 tells the most"), FDAHaggleBook::DepthFor(Twenty), 3);
+	TestEqual(TEXT("A loss tells nothing"), FDAHaggleBook::DepthFor(Lost), 0);
 	return true;
 }
 
@@ -315,7 +327,7 @@ bool FDAHaggleBookTest::RunTest(const FString& Parameters)
 	FDADiceRollResult Lost;
 	Book.Record(Ann, Smith, 0.0, Lost, Rules);
 	const FDAHaggleDeal* Deal = Book.Find(Ann, Smith, 100.0);
-	TestTrue(TEXT("A lost haggle can't be tried again at once"), Deal && !Deal->IsBargain());
+	TestTrue(TEXT("A lost haggle can't be tried again at once"), Deal && !Deal->HasIntel());
 	TestNull(TEXT("Another customer may"), Book.Find(Bob, Smith, 100.0));
 	TestNull(TEXT("Another shopkeeper will"), Book.Find(Ann, Cook, 100.0));
 	TestNull(TEXT("Later they will hear it again"), Book.Find(Ann, Smith, 200.0));
@@ -329,7 +341,7 @@ bool FDAHaggleBookTest::RunTest(const FString& Parameters)
 	Won.bSuccess = true;
 	Book.Record(Bob, Smith, 1200.0, Won, Rules);
 	Deal = Book.Find(Bob, Smith, 1400.0);
-	TestTrue(TEXT("A won haggle is a bargain"), Deal && Deal->BuyPercent == Rules.HaggleBuyPercent && Deal->SellPercent == Rules.HaggleSellPercent);
+	TestTrue(TEXT("A won haggle gets them talking"), Deal && Deal->HasIntel());
 	TestNull(TEXT("...that runs out"), Book.Find(Bob, Smith, 1500.0));
 	TestEqual(TEXT("What has run out is dropped"), Book.Num(), 1);
 	return true;
@@ -349,7 +361,7 @@ bool FDAShopMarkedCopyTest::RunTest(const FString& Parameters)
 
 	TArray<FDAShopEntry> Entries;
 	auto NoMarket = [](FName) { return int64(0); };
-	FDAShopLogic::BuildEntries(*F.Archetype, F.Npc, &F.PlayerBag, false, NoMarket, Entries);
+	FDAShopLogic::BuildEntries(*F.Archetype, F.Npc, &F.PlayerBag, NoMarket, Entries);
 	if (!TestTrue(TEXT("Offered for sale as a copy, not as plain goods"), Entries.Num() == 1 && Entries[0].PlayerHas == 0 && Entries[0].PlayerCopies.Num() == 1))
 	{
 		return false;
@@ -361,14 +373,14 @@ bool FDAShopMarkedCopyTest::RunTest(const FString& Parameters)
 	const int64 Before = F.TotalCoins();
 	int64 Total = 0;
 	TestTrue(TEXT("A plain sale does not take it"), FDAShopLogic::PlayerSells(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, 100000, Axe, 1, 40, 0, Total) == EDAShopResult::MissingItems);
-	TestTrue(TEXT("Sold"), FDAShopLogic::PlayerSells(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, 100000, Axe, 1, 40, Pays, Total, 0, Copy) == EDAShopResult::Ok);
+	TestTrue(TEXT("Sold"), FDAShopLogic::PlayerSells(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, 100000, Axe, 1, 40, Pays, Total, Copy) == EDAShopResult::Ok);
 	TestEqual(TEXT("At the price shown"), Total, Pays);
 	TestTrue(TEXT("The NPC holds the same axe"), F.Npc.Inventory.FindMarkedCopy(Axe, Copy) != INDEX_NONE);
 
 	// A second, plain axe makes one spare: either may be bought.
 	F.Npc.Inventory.AddItem(F.Catalog, Axe, 1);
 	Entries.Reset();
-	FDAShopLogic::BuildEntries(*F.Archetype, F.Npc, &F.PlayerBag, false, NoMarket, Entries);
+	FDAShopLogic::BuildEntries(*F.Archetype, F.Npc, &F.PlayerBag, NoMarket, Entries);
 	if (!TestTrue(TEXT("Both are on offer"), Entries.Num() == 1 && Entries[0].ForSale == 1 && Entries[0].CopiesForSale.Num() == 1))
 	{
 		return false;
@@ -377,7 +389,7 @@ bool FDAShopMarkedCopyTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Listed under the mark the buyer gets"), Entries[0].CopiesForSale[0].Mark.MakerName == SoldOn.MakerName && Entries[0].CopiesForSale[0].Mark.InstanceId == Copy);
 	const int64 Asks = Entries[0].CopiesForSale[0].Price;
 	TestTrue(TEXT("They ask more than they paid"), Asks > Pays);
-	TestTrue(TEXT("Bought back"), FDAShopLogic::PlayerBuys(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, Axe, 1, 40, false, Asks, Total, 0, Copy) == EDAShopResult::Ok);
+	TestTrue(TEXT("Bought back"), FDAShopLogic::PlayerBuys(F.Catalog, *F.Archetype, F.Npc, F.PlayerBag, F.PlayerCoins, Axe, 1, 40, Asks, Total, Copy) == EDAShopResult::Ok);
 	const int32 Held = F.PlayerBag.FindMarkedCopy(Axe, Copy);
 	TestTrue(TEXT("The same axe, under the mark a trader leaves"), Held != INDEX_NONE && F.PlayerBag.Slots[Held].Provenance == SoldOn);
 	TestEqual(TEXT("Coin only changed hands"), F.TotalCoins(), Before);

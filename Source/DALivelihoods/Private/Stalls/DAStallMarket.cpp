@@ -356,6 +356,7 @@ EDAStallResult FDAStallMarket::Buy(const FDAStallRules& Rules, FDATownTreasury& 
 	// Paid and delivered. Nothing below can fail. Tax the treasury has no room for stays with the seller.
 	OutSale.Town = Town;
 	OutSale.Seller = Listing->Seller;
+	OutSale.Buyer = Trader;
 	OutSale.ItemId = Listing->ItemId;
 	OutSale.Quantity = Quantity;
 	OutSale.Price = Price;

@@ -81,6 +81,8 @@ private:
 	UDAStallComponent* EnsureComponent(APlayerState* PlayerState);
 	void HandlePostLogin(AGameModeBase* GameMode, APlayerController* Controller);
 	void HandleGatherSupply(FDAEconomySnapshot& Snapshot) const;
+	/** Adds the stall books and town treasuries to the economy watch's reconciliation. */
+	void HandleGatherHoldings(TMap<FName, int64>& Holdings) const;
 	/** One line on the screen of the player trading as Trader, if they are online. */
 	void Notify(const FDATraderId& Trader, const FText& Text, bool bBad) const;
 	FText ItemName(FName ItemId) const;
@@ -97,4 +99,5 @@ private:
 	FTimerHandle CheckTimer;
 	FDelegateHandle PostLoginHandle;
 	FDelegateHandle SupplyHandle;
+	FDelegateHandle HoldingsHandle;
 };

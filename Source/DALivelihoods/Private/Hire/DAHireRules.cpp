@@ -82,14 +82,11 @@ bool FDAHireLogic::WasHelpedBy(const FDANpcRecord& Npc, const FDAPersonRef& Empl
 	return false;
 }
 
-int64 FDAHireLogic::AskingDailyWage(const FDAHireRules& Rules, const FDAHireRoleTerms& Terms, int64 NpcCoins, bool bHelpedByEmployer)
+int64 FDAHireLogic::AskingDailyWage(const FDAHireRules& Rules, const FDAHireRoleTerms& Terms, int64 NpcCoins)
 {
+	// The same for every employer: it moves only with the role and how much the NPC already has.
 	const double Premium = FMath::Min<double>(Rules.MaxWealthPremium, Rules.WealthPremiumPer100Coins * (FMath::Max<int64>(0, NpcCoins) / 100.0));
-	double Wage = static_cast<double>(Terms.DailyWage) * (1.0 + Premium);
-	if (bHelpedByEmployer)
-	{
-		Wage *= 1.0 - FMath::Clamp<double>(Rules.HelpedDiscount, 0.0, 0.9);
-	}
+	const double Wage = static_cast<double>(Terms.DailyWage) * (1.0 + Premium);
 	return FMath::Max<int64>(1, FMath::RoundToInt64(Wage));
 }
 

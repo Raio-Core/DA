@@ -167,6 +167,10 @@ private:
 	void FlushPendingTerritories();
 	TArray<FDASiegePresence> CountPresence(const FDASiege& Siege, const TMap<FDAPlayerKey, ADAPlayerState*>& Online);
 	void CollectTaxes(int64 Now, TArray<FDATerritoryEvent>& OutEvents);
+	/** Every guild's treasury added up, for posting territory flows to the economy journal. */
+	int64 TreasuryTotal() const;
+	/** Posts the change since TreasuryBefore: guild treasuries on one side, OtherSide on the other, under Reason. */
+	void PostTreasuryChange(int64 TreasuryBefore, FName Reason, FName OtherSide) const;
 	void HandleEvents(const TArray<FDATerritoryEvent>& Events);
 	void RefreshViews();
 	TMap<FDAPlayerKey, ADAPlayerState*> GatherOnlinePlayers();

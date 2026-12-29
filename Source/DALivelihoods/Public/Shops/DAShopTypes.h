@@ -66,6 +66,46 @@ struct DALIVELIHOODS_API FDAShopCopy
 	int64 Price = 0;
 };
 
+/**
+ * What a won haggle tells a customer about one line. It changes no price: the shopkeeper talks shop, and a better
+ * haggler hears more (Depth). Everyone pays the same; a haggler just knows more about whether to buy here or elsewhere.
+ */
+USTRUCT(BlueprintType)
+struct DALIVELIHOODS_API FDAShopIntel
+{
+	GENERATED_BODY()
+
+	/** 0 = nothing told; 1 = where the price comes from; 2 = also how it will move; 3 = also prices in other regions. */
+	UPROPERTY(BlueprintReadOnly, Category = "Shop")
+	int32 Depth = 0;
+
+	/** The price the shop works from before its markup and stock. */
+	UPROPERTY(BlueprintReadOnly, Category = "Shop")
+	int64 ReferencePrice = 0;
+
+	/** True when ReferencePrice follows the regional market's last trade; false when it is the shop's own base price. */
+	UPROPERTY(BlueprintReadOnly, Category = "Shop")
+	bool bFromMarket = false;
+
+	/** Depth 2: units the shop can still sell before its price starts to climb with scarcity (0 = already climbing). */
+	UPROPERTY(BlueprintReadOnly, Category = "Shop")
+	int32 UnitsBeforeDearer = 0;
+
+	/** Depth 2: how much less the shop will offer for each further unit it buys now (0 = it buys none, or the offer holds). */
+	UPROPERTY(BlueprintReadOnly, Category = "Shop")
+	int64 OfferStepDown = 0;
+
+	/** Depth 3: the other region with the best price for this item, and its best bid and ask there (0 = none). */
+	UPROPERTY(BlueprintReadOnly, Category = "Shop")
+	FName BestRegion;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Shop")
+	int64 BestBidElsewhere = 0;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Shop")
+	int64 BestAskElsewhere = 0;
+};
+
 /** One line of a shop as its customer sees it. Prices are for the next single unit; buying more costs more each unit. */
 USTRUCT(BlueprintType)
 struct DALIVELIHOODS_API FDAShopEntry
@@ -105,6 +145,10 @@ struct DALIVELIHOODS_API FDAShopEntry
 	/** Marked copies, as new, the customer carries. */
 	UPROPERTY(BlueprintReadOnly, Category = "Shop")
 	TArray<FDAShopCopy> PlayerCopies;
+
+	/** What this customer has learned by haggling here. Depth 0 when they have learned nothing. Prices above are the same for all. */
+	UPROPERTY(BlueprintReadOnly, Category = "Shop")
+	FDAShopIntel Intel;
 };
 
 /** A shop as one customer sees it. Built on the server from the NPC's real stock and purse; carries no authority. */
@@ -129,17 +173,13 @@ struct DALIVELIHOODS_API FDAShopView
 	UPROPERTY(BlueprintReadOnly, Category = "Shop")
 	float CloseHour = 0.f;
 
-	/** They remember this customer's kindness and take a little off. */
+	/** They remember this customer's kindness: they talk more freely (haggles are rolled with advantage). Prices are unchanged. */
 	UPROPERTY(BlueprintReadOnly, Category = "Shop")
 	bool bFriend = false;
 
-	/** What the customer's renown does to the prices below, in percent: above 0 is a discount, below 0 a surcharge. */
+	/** This customer won a haggle here: the lines carry what they were told, for this many real seconds more. 0 = nothing. */
 	UPROPERTY(BlueprintReadOnly, Category = "Shop")
-	int32 RenownPercent = 0;
-
-	/** This customer has won a haggle: the prices below already count it, for this many real seconds more. 0 = no bargain. */
-	UPROPERTY(BlueprintReadOnly, Category = "Shop")
-	float BargainSecondsLeft = 0.f;
+	float IntelSecondsLeft = 0.f;
 
 	/** Coin the NPC can spend on buying from the customer right now. */
 	UPROPERTY(BlueprintReadOnly, Category = "Shop")

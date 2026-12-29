@@ -2,6 +2,8 @@
 
 #include "Economy/DAWalletBountyBank.h"
 #include "DAPlayerState.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "Economy/DAWalletComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
@@ -24,6 +26,59 @@ namespace DAWalletBountyBankPrivate
 		}
 		const UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(&PlayerState);
 		return bKeyIsStable || !Persistence || Persistence->GetState() != EDAPersistenceState::Running;
+	}
+
+	/** The journal reason for a bounty coin move, and where its other side is held. */
+	void JournalSides(EDABountyCoinReason Reason, FName& OutWhy, FName& OutOtherSide)
+	{
+		switch (Reason)
+		{
+		case EDABountyCoinReason::BountyRewardMinted:
+			OutWhy = DAEconomyReasons::BountyMinted;
+			OutOtherSide = DAEconomyHolders::World;
+			return;
+		case EDABountyCoinReason::PrisonWinnings:
+			OutWhy = DAEconomyReasons::PrisonWinnings;
+			OutOtherSide = DAEconomyHolders::World;
+			return;
+		case EDABountyCoinReason::CrownFine:
+		case EDABountyCoinReason::PrisonWager:
+		case EDABountyCoinReason::GearFee:
+		case EDABountyCoinReason::GearBribe:
+			OutWhy = DAEconomyReasons::JusticeSink;
+			OutOtherSide = DAEconomyHolders::World;
+			return;
+		case EDABountyCoinReason::TargetForfeit:
+		case EDABountyCoinReason::BloodPrice:
+			// Taken from one player and paid to another, sometimes later (an offline hunter is paid when back): the coin
+			// sits with the bounty board between the two.
+			OutWhy = DAEconomyReasons::BountyForfeit;
+			OutOtherSide = DAEconomyHolders::BountyPots;
+			return;
+		default:
+			OutWhy = DAEconomyReasons::BountyEscrow;
+			OutOtherSide = DAEconomyHolders::BountyPots;
+			return;
+		}
+	}
+
+	/** Moves Delta coin into (or out of, below 0) Wallet under Why, posting the other side at OtherSide. */
+	bool Move(UDAWalletComponent* Wallet, int64 Delta, FName Why, FName OtherSide)
+	{
+		if (!Wallet)
+		{
+			return false;
+		}
+		FDAEconomyReasonScope Scope(Why);
+		const bool bOk = Delta >= 0 ? Wallet->AddCoins(Delta) : Wallet->RemoveCoins(-Delta);
+		if (bOk && Delta != 0)
+		{
+			if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(Wallet))
+			{
+				Economy->PostCoin(OtherSide, -Delta);
+			}
+		}
+		return bOk;
 	}
 }
 
@@ -72,7 +127,10 @@ bool FDAWalletBountyBank::TakeCoins(const FDAPlayerKey& Player, int64 Amount, ED
 	}
 	UDAWalletComponent* Wallet = Lookup ? Lookup(Player) : nullptr;
 	// RemoveCoins refuses (and changes nothing) when the wallet can't cover Amount.
-	return Wallet && Wallet->RemoveCoins(Amount);
+	FName Why;
+	FName OtherSide;
+	DAWalletBountyBankPrivate::JournalSides(Reason, Why, OtherSide);
+	return DAWalletBountyBankPrivate::Move(Wallet, -Amount, Why, OtherSide);
 }
 
 bool FDAWalletBountyBank::GiveCoins(const FDAPlayerKey& Player, int64 Amount, EDABountyCoinReason Reason)
@@ -83,7 +141,10 @@ bool FDAWalletBountyBank::GiveCoins(const FDAPlayerKey& Player, int64 Amount, ED
 	}
 	UDAWalletComponent* Wallet = Lookup ? Lookup(Player) : nullptr;
 	// AddCoins refuses (and changes nothing) past the purse cap. Offline players return false: the reward stays owed.
-	return Wallet && Wallet->AddCoins(Amount);
+	FName Why;
+	FName OtherSide;
+	DAWalletBountyBankPrivate::JournalSides(Reason, Why, OtherSide);
+	return DAWalletBountyBankPrivate::Move(Wallet, Amount, Why, OtherSide);
 }
 
 FDAWalletGuildBank::FDAWalletGuildBank(FWalletLookup InLookup, TFunction<bool()> InIsSafe)
@@ -100,11 +161,13 @@ FDAWalletGuildBank::FDAWalletGuildBank(UWorld* InWorld, TFunction<bool()> InIsSa
 
 bool FDAWalletGuildBank::TakeFromPlayer(const FDAPlayerKey& Player, int64 Amount)
 {
-	return IsSafe && IsSafe() && Wallets.TakeCoins(Player, Amount, EDABountyCoinReason::PlayerBountyEscrow);
+	return IsSafe && IsSafe() && Amount >= 0
+		&& DAWalletBountyBankPrivate::Move(Wallets.FindWallet(Player), -Amount, DAEconomyReasons::Guild, DAEconomyHolders::GuildTreasuries);
 }
 
 bool FDAWalletGuildBank::GiveToPlayer(const FDAPlayerKey& Player, int64 Amount)
 {
-	return IsSafe && IsSafe() && Wallets.GiveCoins(Player, Amount, EDABountyCoinReason::BountyRewardMinted);
+	return IsSafe && IsSafe() && Amount >= 0
+		&& DAWalletBountyBankPrivate::Move(Wallets.FindWallet(Player), Amount, DAEconomyReasons::Guild, DAEconomyHolders::GuildTreasuries);
 }
 

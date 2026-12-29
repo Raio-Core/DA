@@ -1,6 +1,8 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "DAQuestPurse.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "DANpcSimulationSubsystem.h"
 #include "Economy/DACoinPurse.h"
 
@@ -24,6 +26,10 @@ bool FDAQuestSimPurse::TryTake(FDANpcId Npc, int64 Amount)
 		return false;
 	}
 	Record->Coins -= Amount;
+	if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(Subsystem))
+	{
+		Economy->PostCoin(DAEconomyHolders::NpcPurses, -Amount);
+	}
 	return true;
 }
 
@@ -40,5 +46,9 @@ bool FDAQuestSimPurse::Give(FDANpcId Npc, int64 Amount)
 		return false;
 	}
 	Record->Coins += Amount;
+	if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(Subsystem))
+	{
+		Economy->PostCoin(DAEconomyHolders::NpcPurses, Amount);
+	}
 	return true;
 }

@@ -1,6 +1,8 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Renown/DARenownSubsystem.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "AbilitySystemComponent.h"
 #include "Battles/DABattleSubsystem.h"
 #include "DAGameplayTags.h"
@@ -520,10 +522,16 @@ bool UDARenownSubsystem::PayAmnesty(ADAPlayerState& Player, int64 MaxCoins)
 		return false;
 	}
 	UDAWalletComponent* Wallet = Player.GetWalletComponent();
+	FDAEconomyReasonScope Why(DAEconomyReasons::RenownAmends);
 	if (!Wallet || !Wallet->RemoveCoins(Coins))
 	{
 		DARenownPrivate::Notify(&Player, LOCTEXT("AmnestyPoor", "You can't afford the fine."), true);
 		return false;
+	}
+	// A fine paid to the faction leaves the economy.
+	if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
+	{
+		Economy->PostCoin(DAEconomyHolders::World, Coins);
 	}
 
 	// The coin leaves the world: a fine is a sink, like the bounty mint is a source.

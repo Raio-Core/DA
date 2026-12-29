@@ -1,6 +1,8 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Economy/DAWalletComponent.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "GameFramework/Actor.h"
 #include "Net/UnrealNetwork.h"
 
@@ -31,6 +33,7 @@ bool UDAWalletComponent::AddCoins(int64 Amount)
 	}
 	if (Amount != 0)
 	{
+		PostToJournal(Amount);
 		OnCoinsChanged.Broadcast(Purse.GetCoins());
 	}
 	return true;
@@ -44,9 +47,19 @@ bool UDAWalletComponent::RemoveCoins(int64 Amount)
 	}
 	if (Amount != 0)
 	{
+		PostToJournal(-Amount);
 		OnCoinsChanged.Broadcast(Purse.GetCoins());
 	}
 	return true;
+}
+
+void UDAWalletComponent::PostToJournal(int64 Delta) const
+{
+	// Under whatever reason the caller named (FDAEconomyReasonScope), or Unspecified, which the audit reports.
+	if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
+	{
+		Economy->PostCoin(DAEconomyHolders::PlayerWallets, Delta);
+	}
 }
 
 bool UDAWalletComponent::RestoreFromSave(int64 SavedCoins)

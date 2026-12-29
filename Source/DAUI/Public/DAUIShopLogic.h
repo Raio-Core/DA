@@ -26,6 +26,12 @@ namespace DAUIShopLogic
 	/** The line for what they buy: "Wants 6, pays 5 each (you have 3)", or empty when they want none. */
 	DAUI_API FText Wanted(const FDAShopEntry& Entry);
 
+	/**
+	 * What a won haggle told the player about this line, or empty: "Worth 12 here (market). Dearer after 3 more. Fetches
+	 * 18 in Highmoor." Information only: the prices on the line are the same for every customer.
+	 */
+	DAUI_API FText Intel(const FDAShopEntry& Entry);
+
 	/** The player can press Buy: something for sale, the shop open, and a price to cap the request at. */
 	DAUI_API bool CanBuy(const FDAShopView& View, const FDAShopEntry& Entry);
 

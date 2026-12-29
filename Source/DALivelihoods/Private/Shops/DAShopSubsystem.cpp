@@ -6,6 +6,8 @@
 #include "DANpcArchetype.h"
 #include "DANpcSimulationSubsystem.h"
 #include "DAPlayerState.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "Economy/DAWalletComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/GameModeBase.h"
@@ -215,21 +217,28 @@ EDAShopResult UDAShopSubsystem::BuildView(ADAPlayerState& Player, FDANpcId NpcId
 	OutView.bFriend = bFriend;
 	OutView.ShopCoins = Archetype->Shop.bBuysFromPlayers ? FDAShopLogic::SpendableCoins(*Archetype, *Npc) : 0;
 
-	if (const UDARenownSubsystem* Renown = UDARenownSubsystem::Get(this))
-	{
-		OutView.RenownPercent = Renown->GetShopPercent(&Player, Npc->FactionId);
-	}
+	// Renown decides only whether they deal with the customer at all (CheckCustomer), never the price.
 	const FDAHaggleDeal* Deal = FindDeal(Player, NpcId);
-	if (Deal && Deal->IsBargain())
+	if (Deal && Deal->HasIntel())
 	{
-		OutView.BargainSecondsLeft = static_cast<float>(Deal->Until - GetWorld()->GetTimeSeconds());
+		OutView.IntelSecondsLeft = static_cast<float>(Deal->Until - GetWorld()->GetTimeSeconds());
 	}
 
 	const UDAInventoryComponent* Bag = Player.GetInventoryComponent();
 	const FName Region = Npc->HomeRegion;
-	FDAShopLogic::BuildEntries(*Archetype, *Npc, Bag ? &Bag->GetInventory() : nullptr, bFriend,
-		[this, Region](FName ItemId) { return MarketPrice(Region, ItemId); }, OutView.Entries,
-		BuyPercent(Player, *Npc), SellPercent(Player, *Npc));
+	FDAShopLogic::BuildEntries(*Archetype, *Npc, Bag ? &Bag->GetInventory() : nullptr,
+		[this, Region](FName ItemId) { return MarketPrice(Region, ItemId); }, OutView.Entries);
+	if (Deal && Deal->HasIntel())
+	{
+		for (FDAShopEntry& Entry : OutView.Entries)
+		{
+			if (const FDANpcTradeGood* Good = FDAShopLogic::FindGood(*Archetype, Entry.ItemId))
+			{
+				Entry.Intel = FDAShopLogic::MakeIntel(*Archetype, *Npc, *Good, MarketPrice(Region, Entry.ItemId), Deal->IntelDepth,
+					[this, Region](FName ItemId, FName& OutRegion, int64& OutBid, int64& OutAsk) { BestElsewhere(Region, ItemId, OutRegion, OutBid, OutAsk); });
+			}
+		}
+	}
 
 	if (const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this))
 	{
@@ -267,18 +276,39 @@ const FDAHaggleDeal* UDAShopSubsystem::FindDeal(const ADAPlayerState& Player, FD
 	return Sim ? HaggleBook.Find(Sim->GetPlayerPerson(&Player), Npc, GetWorld()->GetTimeSeconds()) : nullptr;
 }
 
-int32 UDAShopSubsystem::BuyPercent(const ADAPlayerState& Player, const FDANpcRecord& Npc) const
+void UDAShopSubsystem::BestElsewhere(FName Home, FName ItemId, FName& OutRegion, int64& OutBestBid, int64& OutBestAsk) const
 {
-	const FDAHaggleDeal* Deal = FindDeal(Player, Npc.Id);
-	const UDARenownSubsystem* Renown = UDARenownSubsystem::Get(this);
-	return FMath::Clamp((Deal ? Deal->BuyPercent : 0) + (Renown ? Renown->GetShopPercent(&Player, Npc.FactionId) : 0), -100, 100);
-}
-
-int32 UDAShopSubsystem::SellPercent(const ADAPlayerState& Player, const FDANpcRecord& Npc) const
-{
-	const FDAHaggleDeal* Deal = FindDeal(Player, Npc.Id);
-	const UDARenownSubsystem* Renown = UDARenownSubsystem::Get(this);
-	return FMath::Clamp((Deal ? Deal->SellPercent : 0) + (Renown ? Renown->GetShopPercent(&Player, Npc.FactionId) : 0), -100, 100);
+	OutRegion = NAME_None;
+	OutBestBid = 0;
+	OutBestAsk = 0;
+	const UDAMarketSubsystem* Markets = UDAMarketSubsystem::GetServer(this);
+	if (!Markets)
+	{
+		return;
+	}
+	FName BidRegion;
+	FName AskRegion;
+	for (const FName RegionId : Markets->GetRegionIds())
+	{
+		const FDARegionalMarket* Market = RegionId != Home ? Markets->FindMarket(RegionId) : nullptr;
+		if (!Market)
+		{
+			continue;
+		}
+		const FDAMarketItemSummary Summary = Market->GetItemSummary(ItemId, 1);
+		if (Summary.Bids.Num() > 0 && Summary.Bids[0].UnitPrice > OutBestBid)
+		{
+			OutBestBid = Summary.Bids[0].UnitPrice;
+			BidRegion = RegionId;
+		}
+		if (Summary.Asks.Num() > 0 && (OutBestAsk == 0 || Summary.Asks[0].UnitPrice < OutBestAsk))
+		{
+			OutBestAsk = Summary.Asks[0].UnitPrice;
+			AskRegion = RegionId;
+		}
+	}
+	// Where it sells best if anyone is buying, else where it is cheapest to buy.
+	OutRegion = !BidRegion.IsNone() ? BidRegion : AskRegion;
 }
 
 EDAShopResult UDAShopSubsystem::Haggle(ADAPlayerState& Player, FDANpcId NpcId)
@@ -301,6 +331,7 @@ EDAShopResult UDAShopSubsystem::Haggle(ADAPlayerState& Player, FDANpcId NpcId)
 		return EDAShopResult::HaggleTooSoon;
 	}
 
+	// Skill, friendship (advantage) and the dice together decide how much they tell; nothing here touches a price.
 	const FDAWorldDiceRules& Rules = FDAWorldDiceRules::Get();
 	const FDADiceRollResult Roll = UDADiceSubsystem::RollD20(FDASkillChecks::ModifierFor(Player, TEXT("Skill_Haggling")), Rules.HaggleDC,
 		bFriend ? EDADiceRollMode::Advantage : EDADiceRollMode::Normal, TEXT("Haggle"));
@@ -364,12 +395,13 @@ EDAShopResult UDAShopSubsystem::Buy(ADAPlayerState& Player, FDANpcId NpcId, FNam
 	FDAInventory BagCopy = Bag->GetInventory();
 	int64 Coins = Wallet->GetCoins();
 	int64 Total = 0;
-	const EDAShopResult Result = FDAShopLogic::PlayerBuys(*Catalog, *Archetype, NpcCopy, BagCopy, Coins, ItemId, Count, Ref, bFriend, MaxTotal, Total,
-		BuyPercent(Player, *Npc), Copy);
+	// The same price for every customer: nothing about who is buying goes in.
+	const EDAShopResult Result = FDAShopLogic::PlayerBuys(*Catalog, *Archetype, NpcCopy, BagCopy, Coins, ItemId, Count, Ref, MaxTotal, Total, Copy);
 	if (Result != EDAShopResult::Ok)
 	{
 		return Result;
 	}
+	FDAEconomyReasonScope Why(DAEconomyReasons::ShopTrade);
 	if (!Wallet->RemoveCoins(Total))
 	{
 		return EDAShopResult::CannotAfford;
@@ -381,6 +413,7 @@ EDAShopResult UDAShopSubsystem::Buy(ADAPlayerState& Player, FDANpcId NpcId, FNam
 	}
 	Npc->Inventory = MoveTemp(NpcCopy.Inventory);
 	Npc->Coins = NpcCopy.Coins; // Player coin enters the NPC economy here.
+	PostShopLegs(Total, ItemId, -Count);
 
 	OutTotal = Total;
 	Ledger.CoinToNpcs += Total;
@@ -422,11 +455,12 @@ EDAShopResult UDAShopSubsystem::Sell(ADAPlayerState& Player, FDANpcId NpcId, FNa
 	int64 Coins = Wallet->GetCoins();
 	int64 Total = 0;
 	const EDAShopResult Result = FDAShopLogic::PlayerSells(*Catalog, *Archetype, NpcCopy, BagCopy, Coins, Wallet->GetPurse().GetRoom(),
-		ItemId, Count, Ref, MinTotal, Total, SellPercent(Player, *Npc), Copy);
+		ItemId, Count, Ref, MinTotal, Total, Copy);
 	if (Result != EDAShopResult::Ok)
 	{
 		return Result;
 	}
+	FDAEconomyReasonScope Why(DAEconomyReasons::ShopTrade);
 	// Goods first (the player must really hand them over), then the coin, undoing the goods if the wallet refuses.
 	const FDAInventory Before = Bag->GetInventory();
 	if (Bag->CommitServerInventory(BagCopy) != EDAInventoryResult::Success)
@@ -440,6 +474,7 @@ EDAShopResult UDAShopSubsystem::Sell(ADAPlayerState& Player, FDANpcId NpcId, FNa
 	}
 	Npc->Inventory = MoveTemp(NpcCopy.Inventory);
 	Npc->Coins = NpcCopy.Coins; // NPC coin goes back to a player here.
+	PostShopLegs(-Total, ItemId, Count);
 
 	OutTotal = Total;
 	Ledger.CoinToPlayers += Total;
@@ -448,6 +483,17 @@ EDAShopResult UDAShopSubsystem::Sell(ADAPlayerState& Player, FDANpcId NpcId, FNa
 	UE_LOG(LogDALivelihoods, Verbose, TEXT("Shop: %s sold %d %s to NPC %lld for %lld"), *GetNameSafe(&Player), Count, *ItemId.ToString(), NpcId.Value, Total);
 	FDALoopServerEvents::OnPlayerSold().Broadcast(Player);
 	return EDAShopResult::Ok;
+}
+
+void UDAShopSubsystem::PostShopLegs(int64 CoinToNpc, FName ItemId, int64 ItemsToNpc) const
+{
+	// The wallet posts its own side; the NPC's purse and both sides of the goods are posted here.
+	if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
+	{
+		Economy->PostCoinAs(DAEconomyReasons::ShopTrade, DAEconomyHolders::NpcPurses, CoinToNpc);
+		Economy->PostItemAs(DAEconomyReasons::ShopTrade, DAEconomyHolders::NpcStores, ItemId, ItemsToNpc);
+		Economy->PostItemAs(DAEconomyReasons::ShopTrade, DAEconomyHolders::PlayerBags, ItemId, -ItemsToNpc);
+	}
 }
 
 void UDAShopSubsystem::LogLedger() const

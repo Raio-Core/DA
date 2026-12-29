@@ -1,6 +1,7 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Stalls/DAStallSubsystem.h"
+#include "Economy/DAEconomyJournal.h"
 #include "AbilitySystemComponent.h"
 #include "CollisionQueryParams.h"
 #include "CollisionShape.h"
@@ -37,6 +38,42 @@
 
 namespace DAStallSubsystemPrivate
 {
+	/**
+	 * The economy journal's side of one stall action. The player's wallet posts its own change under Stall; this posts
+	 * what the stall books (coin waiting for sellers) and town treasuries gained or lost, and any fee that left the
+	 * economy, so the Stall reason always sums to zero.
+	 */
+	struct FStallJournal
+	{
+		FStallJournal(const UDAStallSubsystem& InOwner, const FDAStallMarket& InMarket)
+			: Owner(InOwner), StallMarket(InMarket), Why(DAEconomyReasons::Stall)
+		{
+			BooksBefore = StallMarket.GetWaitingCoins();
+			const UDATownSubsystem* Towns = UDATownSubsystem::Get(&Owner);
+			TreasuryBefore = Towns ? Towns->GetTreasury().GetTotal() : 0;
+		}
+
+		void Finish(int64 Sink) const
+		{
+			UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(&Owner);
+			if (!Economy)
+			{
+				return;
+			}
+			const UDATownSubsystem* Towns = UDATownSubsystem::Get(&Owner);
+			const int64 Treasury = Towns ? Towns->GetTreasury().GetTotal() : TreasuryBefore;
+			Economy->PostCoinAs(DAEconomyReasons::Stall, DAEconomyHolders::StallBooks, StallMarket.GetWaitingCoins() - BooksBefore + Sink);
+			Economy->PostCoinAs(DAEconomyReasons::Stall, DAEconomyHolders::TownTreasuries, Treasury - TreasuryBefore);
+			Economy->PostCoinAs(DAEconomyReasons::StallFees, DAEconomyHolders::StallBooks, -Sink);
+			Economy->PostCoinAs(DAEconomyReasons::StallFees, DAEconomyHolders::World, Sink);
+		}
+
+		const UDAStallSubsystem& Owner;
+		const FDAStallMarket& StallMarket;
+		FDAEconomyReasonScope Why;
+		int64 BooksBefore = 0;
+		int64 TreasuryBefore = 0;
+	};
 	/** Room a stall takes up, from its middle: 3 m wide, 3 m deep, 2 m of clear height above the ground's bumps. */
 	const FVector StallHalfExtent(150.0, 150.0, 100.0);
 	constexpr double ClearanceAboveGround = 40.0;
@@ -190,6 +227,7 @@ void UDAStallSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
 	{
 		SupplyHandle = Economy->OnGatherCoinSupply.AddUObject(this, &UDAStallSubsystem::HandleGatherSupply);
+		HoldingsHandle = Economy->OnGatherHoldings.AddUObject(this, &UDAStallSubsystem::HandleGatherHoldings);
 	}
 	PostLoginHandle = FGameModeEvents::OnGameModePostLoginEvent().AddUObject(this, &UDAStallSubsystem::HandlePostLogin);
 	if (const AGameStateBase* GameState = InWorld.GetGameState())
@@ -212,6 +250,7 @@ void UDAStallSubsystem::Deinitialize()
 	if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
 	{
 		Economy->OnGatherCoinSupply.Remove(SupplyHandle);
+		Economy->OnGatherHoldings.Remove(HoldingsHandle);
 	}
 	FGameModeEvents::OnGameModePostLoginEvent().Remove(PostLoginHandle);
 	Super::Deinitialize();
@@ -238,6 +277,16 @@ void UDAStallSubsystem::HandlePostLogin(AGameModeBase* GameMode, APlayerControll
 	if (GameMode && GameMode->GetWorld() == GetWorld())
 	{
 		EnsureComponent(Controller ? Controller->PlayerState.Get() : nullptr);
+	}
+}
+
+void UDAStallSubsystem::HandleGatherHoldings(TMap<FName, int64>& Holdings) const
+{
+	// Both measured in full: every listing's waiting coin, and every town's treasury, online or not.
+	Holdings.Add(DAEconomyHolders::StallBooks, Market.GetWaitingCoins());
+	if (const UDATownSubsystem* Towns = UDATownSubsystem::Get(this))
+	{
+		Holdings.Add(DAEconomyHolders::TownTreasuries, Towns->GetTreasury().GetTotal());
 	}
 }
 
@@ -601,8 +650,10 @@ FDAStallReceipt UDAStallSubsystem::Post(ADAPlayerState& Player, FName ItemId, in
 	DAStallSubsystemPrivate::FStallPlayerAccount Account(UDAMarketComponent::MakeTraderId(&Player), *Bags, *Wallet, *Catalog);
 	int64 ListingId = 0;
 	int64 Sink = 0;
+	const DAStallSubsystemPrivate::FStallJournal Journal(*this, Market);
 	Receipt.Result = Market.Post(*Catalog, Goods, GetDefault<UDAEconomySettings>()->Stalls, Towns->GetMutableTreasury(), Account, Player.GetPlayerName(),
 		Town, ItemId, Quantity, UnitPrice, Wear, ListingId, Receipt.Coins, Sink);
+	Journal.Finish(Receipt.Result == EDAStallResult::Ok ? Sink : 0);
 	if (Receipt.Result == EDAStallResult::Ok)
 	{
 		if (UDAEconomySubsystem* Economy = Sink > 0 ? UDAEconomySubsystem::Get(this) : nullptr)
@@ -638,9 +689,23 @@ FDAStallReceipt UDAStallSubsystem::Buy(ADAPlayerState& Player, int64 ListingId, 
 	}
 	DAStallSubsystemPrivate::FStallPlayerAccount Account(UDAMarketComponent::MakeTraderId(&Player), *Bags, *Wallet, *Catalog);
 	FDAStallSale Sale;
+	const DAStallSubsystemPrivate::FStallJournal Journal(*this, Market);
 	Receipt.Result = Market.Buy(GetDefault<UDAEconomySettings>()->Stalls, Towns->GetMutableTreasury(), Account, Town, ListingId, Quantity, Sale);
+	Journal.Finish(0);
 	if (Receipt.Result == EDAStallResult::Ok)
 	{
+		if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
+		{
+			// The stall price is the seller's asking price, the same for every buyer; the watch looks at who sells to whom.
+			FDATradeObservation Trade;
+			Trade.Venue = Town;
+			Trade.ItemId = Sale.ItemId;
+			Trade.Buyer = FName(*FString::Printf(TEXT("Player:%s"), *Sale.Buyer.Key.ToString()));
+			Trade.Seller = FName(*FString::Printf(TEXT("Player:%s"), *Sale.Seller.Key.ToString()));
+			Trade.Quantity = Sale.Quantity;
+			Trade.UnitPrice = Sale.Quantity > 0 ? Sale.Price / Sale.Quantity : 0;
+			Economy->ObserveTrade(Trade);
+		}
 		Receipt.ItemId = Sale.ItemId;
 		Receipt.Coins = Sale.Price;
 		if (Sale.bSoldOut)
@@ -697,7 +762,9 @@ FDAStallReceipt UDAStallSubsystem::Collect(ADAPlayerState& Player)
 	}
 	DAStallSubsystemPrivate::FStallPlayerAccount Account(UDAMarketComponent::MakeTraderId(&Player), *Bags, *Wallet, *Catalog);
 	FDAMarketCollectResult Collected;
+	const DAStallSubsystemPrivate::FStallJournal Journal(*this, Market);
 	Receipt.Result = Market.Collect(Account, Town, Collected);
+	Journal.Finish(0);
 	Receipt.Coins = Collected.CoinsCollected;
 	Receipt.bSomethingLeft = Collected.bSomethingLeft;
 	int64 NumItems = 0;

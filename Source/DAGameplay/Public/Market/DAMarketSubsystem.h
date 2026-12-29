@@ -83,6 +83,8 @@ public:
 private:
 	bool IsServerWorld() const;
 	void LoadRegionDefinitions();
+	/** Posts a placement's or collect's journal legs: the account's side (unless a wallet posted it), the books, fees. */
+	void PostMarketLegs(const FDAMarketAccount& Account, int64 CoinDelta, FName ItemId, int64 ItemDelta, int64 FeesDelta);
 
 	TMap<FName, FDARegionalMarket> Markets;
 

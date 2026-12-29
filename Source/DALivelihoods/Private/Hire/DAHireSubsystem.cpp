@@ -7,6 +7,8 @@
 #include "DANpcArchetypePresets.h"
 #include "DANpcSimulationSubsystem.h"
 #include "DAPlayerState.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "Economy/DAWalletComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/GameModeBase.h"
@@ -186,7 +188,7 @@ EDAHireResult UDAHireSubsystem::Quote(ADAPlayerState& Employer, FDANpcId NpcId, 
 	{
 		return Verdict;
 	}
-	OutDailyWage = FDAHireLogic::AskingDailyWage(Rules, *Rules.FindRole(Role), Npc.Coins, FDAHireLogic::WasHelpedBy(Npc, Who));
+	OutDailyWage = FDAHireLogic::AskingDailyWage(Rules, *Rules.FindRole(Role), Npc.Coins);
 	return IsHired(NpcId) ? EDAHireResult::AlreadyHired : EDAHireResult::Ok;
 }
 
@@ -241,11 +243,16 @@ EDAHireResult UDAHireSubsystem::Hire(ADAPlayerState& Employer, FDANpcId NpcId, E
 	{
 		return EDAHireResult::CannotAfford;
 	}
+	FDAEconomyReasonScope Why(DAEconomyReasons::HireWage);
 	if (!Wallet->RemoveCoins(Total))
 	{
 		return EDAHireResult::CannotAfford;
 	}
 	Npc->Coins += Total; // Player coin enters the NPC economy here.
+	if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
+	{
+		Economy->PostCoin(DAEconomyHolders::NpcPurses, Total);
+	}
 
 	FDAHireContract& Contract = Contracts.AddDefaulted_GetRef();
 	Contract.ContractId = NextContractId++;

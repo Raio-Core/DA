@@ -1,6 +1,8 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Loop/DALoopSubsystem.h"
+#include "Economy/DAEconomyJournal.h"
+#include "Economy/DAEconomySubsystem.h"
 #include "DALivelihoods.h"
 #include "DAPlayerState.h"
 #include "Economy/DAWalletComponent.h"
@@ -266,9 +268,14 @@ bool UDALoopSubsystem::TryGiveStarterKit(APlayerState* Player)
 		return false;
 	}
 	const int64 Added = Coins - Wallet->GetCoins();
-	if (Added > 0)
+	FDAEconomyReasonScope Why(DAEconomyReasons::LoopReward);
+	if (Added > 0 && Wallet->AddCoins(Added))
 	{
-		Wallet->AddCoins(Added);
+		// Starter coin is new coin: a named faucet.
+		if (UDAEconomySubsystem* Economy = UDAEconomySubsystem::Get(this))
+		{
+			Economy->PostCoin(DAEconomyHolders::World, -Added);
+		}
 	}
 	KitGiven.Add(DAPlayer);
 
