@@ -19,8 +19,10 @@ namespace DAVillageHealthPrivate
 		case EDAVillageMarkerKind::SaltRing:     return 0;
 		case EDAVillageMarkerKind::FouledWell:   return 1;
 		case EDAVillageMarkerKind::BlightedPlot: return 2;
+		case EDAVillageMarkerKind::PleaBanner:   return 3;
+		case EDAVillageMarkerKind::Scorched:     return 4;
 		}
-		return 3;
+		return 5;
 	}
 
 	bool IsCrime(EDAFactKind Kind)

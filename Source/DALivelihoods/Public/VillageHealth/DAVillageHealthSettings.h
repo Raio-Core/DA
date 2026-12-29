@@ -58,6 +58,14 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Client|Markers")
 	TSoftObjectPtr<UStaticMesh> SaltRingMesh;
 
+	/** TODO(art): a rag or banner tied to a pole at the gate, for a village asking for help (village plight). */
+	UPROPERTY(Config, EditAnywhere, Category = "Client|Markers")
+	TSoftObjectPtr<UStaticMesh> PleaBannerMesh;
+
+	/** TODO(art): a scorched patch and charred timbers where raiders burnt a house (village plight). */
+	UPROPERTY(Config, EditAnywhere, Category = "Client|Markers")
+	TSoftObjectPtr<UStaticMesh> ScorchMesh;
+
 	/** Crows: settlements at or above this distress draw flocks. */
 	UPROPERTY(Config, EditAnywhere, Category = "Client|Crows", meta = (ClampMin = "0.0", ClampMax = "1.0"))
 	float CrowDistressThreshold = 0.2f;

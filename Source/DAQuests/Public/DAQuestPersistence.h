@@ -19,7 +19,8 @@ namespace DAQuestPersistence
 	inline const FName WorldSectionId = TEXT("DAQuests");
 	inline const FName PlayerSectionId = TEXT("DAQuestLog");
 	/** 2 added escort destinations, 3 whether an escort has set off. Older sections still load. */
-	constexpr uint32 SectionVersion = 3;
+	/** 4 allows village plight quests (EDAQuestReason::Plight); the layout is unchanged, so versions 1 to 3 still load. */
+	constexpr uint32 SectionVersion = 4;
 
 	/** Hard caps so a damaged count can't ask for huge allocations. */
 	constexpr int32 MaxRegions = 100000;

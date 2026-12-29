@@ -34,6 +34,8 @@ enum class EDAQuestReason : uint8
 	Kin,
 	/** An NPC is frightened enough to leave home for good and move in with kin elsewhere (Escort). */
 	Refuge,
+	/** A village below healthy asks for help with what ails it (village plight, DALivelihoods): food, remedies, timber, a cull. */
+	Plight,
 };
 
 UENUM(BlueprintType)
@@ -76,6 +78,8 @@ enum class EDAQuestResult : uint8
 	EscortUnavailable,
 	/** An escort can't start until the player is standing with the NPC. */
 	TooFarFromEscort,
+	/** The village won't trust this player with that plea (its standing with them is too low). */
+	NotTrusted,
 	/** The NPC stopped following: they were left behind too long, or their body was lost. Talk to them to set off again. */
 	EscortStopped,
 	/** The NPC arrived safely. The reward follows, or waits in the log if the purse is full. */

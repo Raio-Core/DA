@@ -257,6 +257,10 @@ enum class EDAFactKind : uint8
 	Jailed,
 	/** Actor was sent to prison (a serious crime). Target is empty. */
 	Imprisoned,
+	/** Actor left Target's village to its trouble: walked past its pleas, or took one and dropped it. Target may be empty. */
+	Abandoned,
+	/** Actor sold Target's village what it needed in its trouble, at a gouging price. Target may be empty. */
+	Profiteered,
 };
 
 /**

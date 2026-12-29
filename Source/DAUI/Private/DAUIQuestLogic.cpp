@@ -42,6 +42,7 @@ namespace DAUIQuestLogic
 		case EDAQuestResult::TooFarFromEscort: return LOCTEXT("QEscortFar", "Stand with them to set off.");
 		case EDAQuestResult::EscortStopped:    return LOCTEXT("QEscortStopped", "You lost them. Find them and talk to them to go on.");
 		case EDAQuestResult::EscortArrived:    return LOCTEXT("QEscortArrived", "They made it there safely, and pay what they promised.");
+		case EDAQuestResult::NotTrusted:       return LOCTEXT("QNotTrusted", "They won't trust you with this. Help them first, and they may.");
 		}
 		return FText::GetEmpty();
 	}

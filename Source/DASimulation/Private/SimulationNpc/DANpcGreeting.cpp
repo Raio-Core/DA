@@ -27,6 +27,8 @@ namespace DANpcGreetingPrivate
 		case EDAFactKind::Traded:    return Tuning.TradedWeight;
 		case EDAFactKind::Jailed:    return Tuning.JailedWeight;
 		case EDAFactKind::Imprisoned: return Tuning.ImprisonedWeight;
+		case EDAFactKind::Abandoned: return Tuning.AbandonedWeight;
+		case EDAFactKind::Profiteered: return Tuning.ProfiteeredWeight;
 		default:                     return 0.f;
 		}
 	}

@@ -30,6 +30,7 @@ namespace DAQuestPremiseHelpers
 		case EDAQuestReason::Work: return TEXT("Work");
 		case EDAQuestReason::Kin: return TEXT("Kin");
 		case EDAQuestReason::Refuge: return TEXT("Refuge");
+		case EDAQuestReason::Plight: return TEXT("Plight");
 		default: return TEXT("None");
 		}
 	}

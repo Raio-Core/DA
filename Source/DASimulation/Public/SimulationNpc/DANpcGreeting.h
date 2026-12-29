@@ -160,6 +160,13 @@ struct DASIMULATION_API FDANpcGreetingTuning
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Greetings|Opinion")
 	float ImprisonedWeight = -0.5f;
 
+	/** Weight of hearing the player left a village in need to its trouble, or sold to it at a gouging price (village plight). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Greetings|Opinion")
+	float AbandonedWeight = -0.8f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Greetings|Opinion")
+	float ProfiteeredWeight = -1.2f;
+
 	/**
 	 * Villagers who believe the player killed someone (anyone, not only kin) won't talk or trade with them, unless
 	 * they think well of them overall. Off = only greetings change.

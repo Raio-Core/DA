@@ -56,3 +56,11 @@ No settlement gives its founders family links, so nobody in the game world has k
 Gaps: the arrow points straight at the destination, not along the road; enemies are not sent after the traveller; a visitor walks home on
 their own once nobody is near (their body is respawned at home); the escort has no marker on the map or minimap.
 Tests: `DA.Quests.Escort.*`, `DA.Quests.Saving.EscortsAndVersionOne`, `DA.UI.Escort.*`.
+
+## Offer sources (village plight)
+`IDAQuestOfferSource` (`DAQuestOfferSource.h`) lets another system put quests on the boards: `UDAQuestSubsystem::AddOfferSource`.
+After its own generator, `Refresh` asks each source for offers in the room left on a region's board; `IsStillNeeded` defers to the
+source for its quests (after the dead-giver and expiry checks); `Accept` asks `CanAccept` (a refusal such as `NotTrusted` leaves
+the offer up for others); accept, abandon, expiry and turn-in are reported back with `EDAQuestEnd`. Rewards, escrow, the log,
+turn-in and saving are unchanged. Village plight (`DALivelihoods/Plight`) is the first source, with `EDAQuestReason::Plight`;
+the quest save section is v4 for it (layout unchanged). See `Docs/TDD/28-Village-Plight.md`.

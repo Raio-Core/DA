@@ -83,6 +83,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Settlement")
 	float GetRadius() const { return Radius; }
 
+	/** Who the settlement was founded with, by role. */
+	const TArray<FDASettlementRole>& GetRoles() const { return Roles; }
+
 	UFUNCTION(BlueprintPure, Category = "Settlement|Law")
 	int32 GetMarketDayInterval() const { return MarketDayInterval; }
 

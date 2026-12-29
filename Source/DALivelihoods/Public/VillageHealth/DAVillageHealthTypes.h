@@ -22,6 +22,10 @@ enum class EDAVillageMarkerKind : uint8
 	BlightedPlot,
 	/** A ring of salt on the settlement's edge, on the side the Rootrot is pressing from. */
 	SaltRing,
+	/** A rag tied to a pole at the gate: the village is asking passers-by for help (village plight). */
+	PleaBanner,
+	/** A scorched house where raiders struck lately (village plight). */
+	Scorched,
 };
 
 /** One marker, as clients see it. */

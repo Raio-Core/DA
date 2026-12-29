@@ -12,6 +12,8 @@
 #include "HAL/PlatformTime.h"
 #include "Items/DAInventory.h"
 #include "Market/DARegionalMarket.h"
+#include "Plight/DAPlight.h"
+#include "VillageHealth/DAVillageHealth.h"
 
 namespace DAWorldYearHarnessPrivate
 {
@@ -160,12 +162,44 @@ namespace DAWorldYearHarnessPrivate
 		return TEXT("?");
 	}
 
-	/** One founded settlement: its region and centre. */
+	/** One founded settlement: its region and centre, and what its plight reads. */
 	struct FSiteFounding
 	{
 		FName Region;
+		FName Faction;
+		FName Kind;
 		FVector Centre = FVector::ZeroVector;
+		int32 Founded = 0;
+		int32 Soldiers = 0;
+		float IsolationKm = 0.f;
 	};
+
+	/** Per settlement, over the year: for the plight story line. */
+	struct FPlightTrack
+	{
+		int32 FirstDipDay = -1;
+		int32 DistressDays = 0;
+		int32 LongestRun = 0;
+		int32 Run = 0;
+		float Lowest = 1.f;
+		int32 LowestDay = 0;
+		EDAPlightCause WorstAtLowest = EDAPlightCause::Famine;
+	};
+
+	bool IsBigSettlement(FName Kind)
+	{
+		return Kind == TEXT("town") || Kind == TEXT("hold") || Kind == TEXT("city");
+	}
+
+	/** Which of the living are sick today: stable per NPC and day, so the same people stay abed through a day. */
+	bool IsSickToday(int64 NpcId, int64 Day, float SickShare)
+	{
+		uint64 X = static_cast<uint64>(NpcId) * 0x9E3779B97F4A7C15ull ^ static_cast<uint64>(Day / 3) * 0xC2B2AE3D27D4EB4Full;
+		X ^= X >> 29;
+		X *= 0xBF58476D1CE4E5B9ull;
+		X ^= X >> 32;
+		return static_cast<float>(X & 0xFFFFFF) / 16777216.f < SickShare;
+	}
 }
 
 // ---- Founding table (mirrors Scripts/editor/place_settlements.py) ----
@@ -227,6 +261,14 @@ FString DAWorldYear::FYearResult::Describe() const
 			DAWorldYearHarnessPrivate::SeasonName(S.Season), S.Day, S.Alive, S.Dead, S.Starving, S.RegionsEmpty, S.RegionsMostlyStarving,
 			S.MealsPerNpcDay(), S.FoodFarmed, S.FarmJobs, S.CropsRotted, S.AnimalsHeld, S.AnimalsDied, S.PensEmpty, S.OreWorked, S.LogsWorked, S.ToolsWorn, S.ToolsMade, S.WeaponsMade, S.FoodHeld, S.GrainHeld, S.ToolsHeld, S.UnitsTraded, S.UnitsShared);
 	}
+	for (const FSeasonReport& S : Seasons)
+	{
+		Out += FString::Printf(TEXT("  Plight %-6s: below healthy at the end %d, fell %d, recovered %d, lowest wellbeing %.2f, outbreaks %d, raids %d (food carried off %lld), beast attacks %d, plea parts open %d\n"),
+			DAWorldYearHarnessPrivate::SeasonName(S.Season), S.VillagesDistressed, S.FellIntoDistress, S.Recovered, S.LowestWellbeing, S.Outbreaks, S.Raids, S.FoodRaided, S.BeastAttacks, S.PleasOpen);
+	}
+	Out += FString::Printf(TEXT("  Plight year: %d of %d settlements fell below healthy, %d recovered, %d still below at the end, at most %d at once, longest spell %d days, lowest %.2f (%s)\n"),
+		VillagesDipped, Sites, VillagesRecovered, VillagesDistressedAtEnd, MostDistressedAtOnce, LongestDistressDays, LowestWellbeing, *LowestWellbeingWhere.ToString());
+	Out += PlightStory;
 	if (!bCoinConserved || !bItemsConserved)
 	{
 		Out += TEXT("  Conservation: ") + ConservationError + TEXT("\n");
@@ -262,6 +304,8 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 		const FSite& Site = Sites[SiteIndex];
 		P::FSiteFounding& Founding = Foundings.AddDefaulted_GetRef();
 		Founding.Region = MakeRegion(Site.Id);
+		Founding.Faction = Site.FactionId;
+		Founding.Kind = Site.Kind;
 		Founding.Centre = Site.Location;
 
 		const TArray<FDASettlementRole> Roles = GetFoundingRoles(Site.Kind);
@@ -269,7 +313,9 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 		for (const FDASettlementRole& Entry : Roles)
 		{
 			Total += FMath::Max(0, Entry.Count);
+			Founding.Soldiers += Entry.Role == TEXT("Soldier") ? FMath::Max(0, Entry.Count) : 0;
 		}
+		Founding.Founded = Total;
 		const TArray<FVector> Homes = FDASettlementPlanner::PlanHomes(Site.Location, GetSettlementRadius(Site.Kind), Total,
 			FDASettlementPlanner::HomeSeed(Founding.Region, Site.FactionId));
 		int32 HomeIndex = 0;
@@ -313,6 +359,36 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 		}
 		Markets.FindOrAdd(Founding.Region).Initialize(Founding.Region, FDAMarketTuning());
 	}
+	// Plight: each settlement's troubles, and how far it is from a town, hold or city (where help and the watch are).
+	for (P::FSiteFounding& Founding : Foundings)
+	{
+		if (P::IsBigSettlement(Founding.Kind))
+		{
+			continue;
+		}
+		double Nearest = -1.0;
+		for (const P::FSiteFounding& Other : Foundings)
+		{
+			if (&Other != &Founding && P::IsBigSettlement(Other.Kind))
+			{
+				const double Km = FVector::Dist2D(Founding.Centre, Other.Centre) / 100000.0;
+				Nearest = Nearest < 0.0 ? Km : FMath::Min(Nearest, Km);
+			}
+		}
+		Founding.IsolationKm = static_cast<float>(Nearest < 0.0 ? 5.0 : Nearest);
+	}
+	TMap<FName, FDAVillagePlight> Plights;
+	TMap<FName, P::FPlightTrack> PlightTracks;
+	TMap<FName, TArray<double>> RottedAt;
+	if (Config.bPlight)
+	{
+		for (const P::FSiteFounding& Founding : Foundings)
+		{
+			FDAPlightMath::Found(Plights.Add(Founding.Region), Founding.Region, Founding.Faction, Founding.Centre, Context.WorldSeed, Config.PlightRules);
+			PlightTracks.Add(Founding.Region);
+		}
+	}
+
 	Result.Sites = NumSites;
 	Result.Founded = Npcs.NumNpcs();
 	Result.PensFounded = Farms.GetPens().Num();
@@ -384,6 +460,149 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 	TArray<FDANpcEvent> NpcEvents;
 	TArray<FDAFarmEvent> FarmEvents;
 
+	// One sim day of plight for every settlement: read what the simulation holds, step, apply what the day did to the world
+	// (raiders carry food off, the sick lie abed, beasts frighten people) and keep the books straight for the checks.
+	const FDAVillageHealthRules HealthRules;
+	auto StepPlight = [&](int32 Day, EDASeason Season)
+	{
+		const double Now = Npcs.GetSimTimeSeconds();
+		const int32 SeasonIndex = static_cast<int32>(Season);
+		TMap<FName, FDAVillageHealthInputs> Counts;
+		for (const P::FSiteFounding& Place : Foundings)
+		{
+			Counts.Add(Place.Region);
+		}
+		FDAVillageHealthMath::GatherNpcs(Npcs, GrainItems, HealthRules, [](FName ArchetypeId) { return DANpcArchetypePresets::GetRole(ArchetypeId); }, Counts);
+		FDAVillageHealthMath::GatherPlots(Farms.GetPlots(), Counts);
+		TMap<FName, int64> FoodByRegion;
+		for (const FDANpcRecord& Holder : Npcs.GetNpcs())
+		{
+			if (Holder.IsAlive())
+			{
+				int64& Food = FoodByRegion.FindOrAdd(Holder.HomeRegion);
+				for (const FName Item : FoodItems)
+				{
+					Food += Holder.Inventory.CountItem(Item);
+				}
+			}
+		}
+		const float Weather = FDAPlightMath::SeasonalWeather(Config.PlightRules.Seed, Day, SeasonIndex);
+		int32 Distressed = 0;
+		for (const P::FSiteFounding& Place : Foundings)
+		{
+			FDAVillagePlight& Plight = Plights.FindChecked(Place.Region);
+			FDAPlightInputs In;
+			In.Health = Counts.FindChecked(Place.Region);
+			In.Levels = FDAVillageHealthMath::Compute(Place.Region, In.Health, HealthRules);
+			In.Founded = Place.Founded;
+			In.Homes = Place.Founded;
+			In.Soldiers = 0;
+			In.FoodHeld = FoodByRegion.FindRef(Place.Region);
+			TArray<double>& Rotted = RottedAt.FindOrAdd(Place.Region);
+			Rotted.RemoveAll([Now](double When) { return Now - When > 72.0 * P::SecondsPerHour; });
+			In.RottedPlots = Rotted.Num();
+			In.SeasonIndex = SeasonIndex;
+			In.WeatherSeverity = Weather;
+			In.IsolationKm = Place.IsolationKm;
+			// Soldiers still alive.
+			for (const FDANpcRecord& Person : Npcs.GetNpcs())
+			{
+				if (Person.IsAlive() && Person.HomeRegion == Place.Region && DANpcArchetypePresets::GetRole(Person.ArchetypeId) == TEXT("Soldier"))
+				{
+					++In.Soldiers;
+				}
+			}
+			const FDAPlightDayResult DayResult = FDAPlightMath::Step(Plight, In, Config.PlightRules, 1.0, Now);
+			Current.Outbreaks += DayResult.bOutbreak ? 1 : 0;
+			Current.Raids += DayResult.bRaid ? 1 : 0;
+			Current.BeastAttacks += DayResult.bBeastAttack ? 1 : 0;
+			Current.FellIntoDistress += DayResult.bFellIntoDistress ? 1 : 0;
+			Current.Recovered += DayResult.bRecovered ? 1 : 0;
+			Current.LowestWellbeing = FMath::Min(Current.LowestWellbeing, Plight.Wellbeing);
+
+			// The world feels it.
+			for (int32 Index = 0; Index < Npcs.GetNpcs().Num(); ++Index)
+			{
+				FDANpcRecord* Villager = Npcs.GetMutableLivingNpc(Npcs.GetNpcs()[Index].Id);
+				if (!Villager || Villager->HomeRegion != Place.Region)
+				{
+					continue;
+				}
+				if (DayResult.FoodTakenShare > 0.f)
+				{
+					for (const FName Item : FoodItems)
+					{
+						const int32 Held = Villager->Inventory.CountItem(Item);
+						const int32 Taken = FMath::Min(Held, FMath::FloorToInt(static_cast<double>(Held) * DayResult.FoodTakenShare + 0.5));
+						if (Taken > 0 && Villager->Inventory.RemoveItem(Item, Taken) == EDAInventoryResult::Success)
+						{
+							ExpectedDelta.FindOrAdd(Item) -= Taken;
+							Current.FoodRaided += Taken;
+						}
+					}
+				}
+				if (DayResult.RestDrain > 0.f && P::IsSickToday(Villager->Id.Value, Day, Plight.SickShare))
+				{
+					Villager->Needs.Rest = FMath::Max(0.f, Villager->Needs.Rest - DayResult.RestDrain);
+				}
+				if (DayResult.FearDrop > 0.f)
+				{
+					Villager->Needs.Safety = FMath::Max(0.f, Villager->Needs.Safety - DayResult.FearDrop);
+				}
+			}
+
+			P::FPlightTrack& Track = PlightTracks.FindChecked(Place.Region);
+			if (Plight.bDistressed)
+			{
+				++Distressed;
+				++Track.DistressDays;
+				Track.Run += 1;
+				Track.LongestRun = FMath::Max(Track.LongestRun, Track.Run);
+				Track.FirstDipDay = Track.FirstDipDay < 0 ? Day : Track.FirstDipDay;
+			}
+			else
+			{
+				Track.Run = 0;
+			}
+			if (Plight.Wellbeing < Track.Lowest)
+			{
+				Track.Lowest = Plight.Wellbeing;
+				Track.LowestDay = Day;
+				Track.WorstAtLowest = Plight.GetWorstCause();
+			}
+			if (Plight.Wellbeing < Result.LowestWellbeing)
+			{
+				Result.LowestWellbeing = Plight.Wellbeing;
+				Result.LowestWellbeingWhere = Place.Region;
+			}
+		}
+		Result.MostDistressedAtOnce = FMath::Max(Result.MostDistressedAtOnce, Distressed);
+	};
+
+	// The plight half of a report: who is below healthy now, and how many pleas they have out.
+	auto SnapshotPlight = [&](FSeasonReport& Report)
+	{
+		Report.VillagesDistressed = Report.PleasOpen = 0;
+		if (!Config.bPlight)
+		{
+			return;
+		}
+		TMap<FName, int32> LivingByRegion;
+		for (const FDANpcRecord& Record : Npcs.GetNpcs())
+		{
+			LivingByRegion.FindOrAdd(Record.HomeRegion) += Record.IsAlive() ? 1 : 0;
+		}
+		for (const TPair<FName, FDAVillagePlight>& Entry : Plights)
+		{
+			Report.VillagesDistressed += Entry.Value.bDistressed ? 1 : 0;
+			TArray<FDAPlightPlea> Pleas;
+			FDAPlightMath::BuildPleas(Entry.Value, LivingByRegion.FindRef(Entry.Key), TEXT("Item_Bread"), Config.PlightRules,
+				[&World](FName ItemId) { return World.FindItemDefinition(ItemId) != nullptr; }, Pleas);
+			Report.PleasOpen += Pleas.Num();
+		}
+	};
+
+
 	// The state half of a report: who is alive or starving, which regions are empty, what is held.
 	auto Snapshot = [&](FSeasonReport& Report, int32 Day)
 	{
@@ -440,7 +659,9 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 	};
 	auto TakeReport = [&](int32 Day)
 	{
-		Snapshot(Result.Seasons.Add_GetRef(Current), Day);
+		FSeasonReport& Report = Result.Seasons.Add_GetRef(Current);
+		Snapshot(Report, Day);
+		SnapshotPlight(Report);
 		Current = FSeasonReport();
 	};
 
@@ -511,6 +732,13 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 		{
 			Current.FarmJobs += Event.Npc.IsValid() && Event.Type != EDAFarmEventType::OwnerChanged ? 1 : 0;
 			Current.CropsRotted += Event.Type == EDAFarmEventType::CropRotted ? 1 : 0;
+			if (Config.bPlight && Event.Type == EDAFarmEventType::CropRotted)
+			{
+				if (const FDAFarmPlot* Plot = Farms.FindPlot(Event.Site))
+				{
+					RottedAt.FindOrAdd(Plot->Region).Add(Npcs.GetSimTimeSeconds());
+				}
+			}
 			Current.AnimalsDied += Event.Type == EDAFarmEventType::AnimalDied ? 1 : 0;
 			switch (Event.Type)
 			{
@@ -597,10 +825,14 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 			Result.HalfStarvingDay = DayNow;
 		}
 
-		// Once a sim day: coin and items add up.
+		// Once a sim day: village plight, then coin and items add up.
 		if ((StepIndex + 1) % StepsPerDay == 0 || StepIndex + 1 == TotalSteps)
 		{
 			const int32 Day = static_cast<int32>(DayNow + 0.5);
+			if (Config.bPlight)
+			{
+				StepPlight(Day, Season);
+			}
 			const int64 Coins = Counter.CountCoins();
 			if (Coins != CoinsAtStart)
 			{
@@ -649,11 +881,41 @@ DAWorldYear::FYearResult DAWorldYear::RunYear(const FConfig& Config, const TArra
 		Last.WeaponsMade += Current.WeaponsMade;
 		Last.UnitsTraded += Current.UnitsTraded;
 		Last.UnitsShared += Current.UnitsShared;
+		Last.Outbreaks += Current.Outbreaks;
+		Last.Raids += Current.Raids;
+		Last.BeastAttacks += Current.BeastAttacks;
+		Last.FellIntoDistress += Current.FellIntoDistress;
+		Last.Recovered += Current.Recovered;
+		Last.FoodRaided += Current.FoodRaided;
+		Last.LowestWellbeing = FMath::Min(Last.LowestWellbeing, Current.LowestWellbeing);
 		Snapshot(Last, Days);
+		SnapshotPlight(Last);
 	}
 	else
 	{
 		TakeReport(Days);
+	}
+
+	// The year's plight, settlement by settlement.
+	for (const P::FSiteFounding& Place : Foundings)
+	{
+		const FDAVillagePlight* Plight = Plights.Find(Place.Region);
+		const P::FPlightTrack* Track = PlightTracks.Find(Place.Region);
+		if (!Plight || !Track)
+		{
+			continue;
+		}
+		Result.VillagesDipped += Plight->Episodes > 0 ? 1 : 0;
+		Result.VillagesRecovered += Plight->Recoveries > 0 ? 1 : 0;
+		Result.VillagesDistressedAtEnd += Plight->bDistressed ? 1 : 0;
+		Result.LongestDistressDays = FMath::Max(Result.LongestDistressDays, Track->LongestRun);
+		if (Plight->Episodes > 0)
+		{
+			Result.PlightStory += FString::Printf(TEXT("    %s (%s): first below healthy day %d, %d time(s), %d day(s) in all (longest %d), lowest %.2f on day %d (%s), %s\n"),
+				*Place.Region.ToString(), *Place.Kind.ToString(), Track->FirstDipDay, Plight->Episodes, Track->DistressDays, Track->LongestRun,
+				Track->Lowest, Track->LowestDay, FDAPlightMath::CauseName(Track->WorstAtLowest),
+				Plight->bDistressed ? *FString::Printf(TEXT("still %s at the end"), FDAPlightMath::BandName(Plight->GetBand(Config.PlightRules.Wellbeing))) : TEXT("recovered"));
+		}
 	}
 
 	Result.StateHash = P::HashNpcs(Npcs);
