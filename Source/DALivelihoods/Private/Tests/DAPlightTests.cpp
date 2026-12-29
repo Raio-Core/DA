@@ -45,10 +45,10 @@ namespace DAPlightTests
 		In.Levels = FDAVillageHealthMath::Compute(TEXT("Region_Test"), In.Health, FDAVillageHealthRules());
 	}
 
-	FDAVillagePlight Found(const FDAPlightRules& Rules, FName Region = TEXT("Region_Test"))
+	FDAVillagePlight Found(const FDAPlightRules& Rules, FName Home = TEXT("Region_Test"))
 	{
 		FDAVillagePlight State;
-		FDAPlightMath::Found(State, Region, TEXT("Faction_EmberCrown"), FVector::ZeroVector, 7, Rules);
+		FDAPlightMath::Found(State, Home, TEXT("Faction_EmberCrown"), FVector::ZeroVector, 7, Rules);
 		State.WorksCondition = 1.f;
 		return State;
 	}
@@ -388,18 +388,18 @@ bool FDAPlightLedgerTest::RunTest(const FString& Parameters)
 {
 	FDAPlightStandingRules Rules;
 	FDAPlightStandingLedger Ledger;
-	const FName Player(TEXT("Player_A")), Region(TEXT("Region_A")), Other(TEXT("Region_B")), Faction(TEXT("Faction_EmberCrown"));
-	Ledger.Add(Player, Region, Faction, 40.f, Rules);
-	TestEqual(TEXT("The village remembers it all"), Ledger.GetVillage(Player, Region), 40.f);
+	const FName Player(TEXT("Player_A")), Village(TEXT("Region_A")), Other(TEXT("Region_B")), Faction(TEXT("Faction_EmberCrown"));
+	Ledger.Add(Player, Village, Faction, 40.f, Rules);
+	TestEqual(TEXT("The village remembers it all"), Ledger.GetVillage(Player, Village), 40.f);
 	TestEqual(TEXT("Its faction a share"), Ledger.GetFaction(Player, Faction), 40.f * Rules.FactionShare, 1e-3f);
-	TestEqual(TEXT("They trust the player"), Ledger.GetWelcome(Player, Region, Faction, Rules), EDAPlightWelcome::Trusted);
+	TestEqual(TEXT("They trust the player"), Ledger.GetWelcome(Player, Village, Faction, Rules), EDAPlightWelcome::Trusted);
 	TestTrue(TEXT("A village of the same faction that never met them leans warm"), Ledger.GetCombined(Player, Other, Faction, Rules) > 0.f);
 	Ledger.Fade(Rules.HalfLifeDays, Rules);
-	TestEqual(TEXT("Half forgotten after the half-life"), Ledger.GetVillage(Player, Region), 20.f, 0.05f);
-	Ledger.Add(Player, Region, Faction, -200.f, Rules);
-	TestEqual(TEXT("Never past the floor"), Ledger.GetVillage(Player, Region), -100.f);
-	TestEqual(TEXT("A hated player is shunned"), Ledger.GetWelcome(Player, Region, Faction, Rules), EDAPlightWelcome::Shunned);
-	TestEqual(TEXT("Strangers are neutral"), Ledger.GetWelcome(TEXT("Player_B"), Region, Faction, Rules), EDAPlightWelcome::Neutral);
+	TestEqual(TEXT("Half forgotten after the half-life"), Ledger.GetVillage(Player, Village), 20.f, 0.05f);
+	Ledger.Add(Player, Village, Faction, -200.f, Rules);
+	TestEqual(TEXT("Never past the floor"), Ledger.GetVillage(Player, Village), -100.f);
+	TestEqual(TEXT("A hated player is shunned"), Ledger.GetWelcome(Player, Village, Faction, Rules), EDAPlightWelcome::Shunned);
+	TestEqual(TEXT("Strangers are neutral"), Ledger.GetWelcome(TEXT("Player_B"), Village, Faction, Rules), EDAPlightWelcome::Neutral);
 	return true;
 }
 
@@ -409,10 +409,10 @@ bool FDAPlightGossipTest::RunTest(const FString& Parameters)
 	using namespace DAPlightTests;
 	FDAPlightGossipRules Rules;
 	TArray<FDAPlightPlace> Places;
-	auto Place = [&Places](const TCHAR* Region, const TCHAR* Faction, double Km)
+	auto Place = [&Places](const TCHAR* Where, const TCHAR* Faction, double Km)
 	{
 		FDAPlightPlace& P = Places.AddDefaulted_GetRef();
-		P.Region = Region;
+		P.Region = Where;
 		P.Faction = Faction;
 		P.Centre = FVector(Km * 100000.0, 0.0, 0.0);
 	};
