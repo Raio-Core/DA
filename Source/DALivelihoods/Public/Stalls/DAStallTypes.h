@@ -208,12 +208,17 @@ struct DALIVELIHOODS_API FDAStallListing
 	int32 Quantity = 0;
 	/** Durability each has lost, 0 = as new. All goods in a listing are equally worn. */
 	int32 Wear = 0;
+	/** The maker's mark and quality of the one crafted copy for sale (Quantity is 1 then). Unset for plain goods. */
+	FDAItemProvenance Mark;
 	/** In pence. */
 	int64 UnitPrice = 0;
 	/** World hours left. Counts down only while the server runs, so nobody's goods run out while it is off. */
 	double HoursLeft = 0.0;
 	/** What is left at the end has gone off. */
 	bool bSpoilsAtEnd = false;
+
+	/** Mark as a list of one, or an empty list. */
+	TConstArrayView<FDAItemProvenance> GetMarks() const { return TConstArrayView<FDAItemProvenance>(&Mark, Mark.IsSet() ? 1 : 0); }
 };
 
 /** A search. Every field narrows it. */
@@ -270,6 +275,10 @@ struct DALIVELIHOODS_API FDAStallRow
 	UPROPERTY(BlueprintReadOnly, Category = "Stalls")
 	int32 Wear = 0;
 
+	/** Who made it, where and how well, for a crafted copy. Its history is left out to keep pages small; the item keeps it. */
+	UPROPERTY(BlueprintReadOnly, Category = "Stalls")
+	FDAItemProvenance Mark;
+
 	UPROPERTY(BlueprintReadOnly, Category = "Stalls")
 	int64 UnitPrice = 0;
 
@@ -323,7 +332,7 @@ struct DALIVELIHOODS_API FDAStallOwnerView
 	UPROPERTY(BlueprintReadOnly, Category = "Stalls")
 	int32 MaxListings = 0;
 
-	/** Takings and unsold goods waiting in this town. */
+	/** Takings and unsold goods waiting in this town. Counts only: marks stay on the server until the goods are collected. */
 	UPROPERTY(BlueprintReadOnly, Category = "Stalls")
 	FDAMarketClaims Waiting;
 

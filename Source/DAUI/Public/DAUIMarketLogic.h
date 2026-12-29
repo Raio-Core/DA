@@ -78,7 +78,7 @@ namespace DAUIMarketLogic
 	/**
 	 * Merges slots holding the same item into one entry each, keeping first-seen order. Empty slots are
 	 * skipped, and so are worn items: the regional market only takes goods that are as new. With bWithWorn they
-	 * are kept, in an entry for each amount of wear.
+	 * are kept, in an entry for each amount of wear, and every copy with a maker's mark has an entry of its own.
 	 */
 	DAUI_API TArray<FDAInventorySlot> AggregateHeld(TConstArrayView<FDAInventorySlot> Slots, bool bWithWorn = false);
 

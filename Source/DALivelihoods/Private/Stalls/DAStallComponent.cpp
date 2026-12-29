@@ -46,7 +46,15 @@ void UDAStallComponent::RequestBrowse(const FDAStallQuery& Query)
 
 void UDAStallComponent::RequestPost(FName ItemId, int32 Quantity, int64 UnitPrice, int32 Wear)
 {
-	Server_Post(ItemId, Quantity, UnitPrice, Wear);
+	Server_Post(ItemId, Quantity, UnitPrice, Wear, FGuid());
+}
+
+void UDAStallComponent::RequestPostCopy(FName ItemId, int64 UnitPrice, const FGuid& Copy)
+{
+	if (Copy.IsValid())
+	{
+		Server_Post(ItemId, 1, UnitPrice, 0, Copy);
+	}
 }
 
 void UDAStallComponent::RequestBuy(int64 ListingId, int32 Quantity)
@@ -111,13 +119,13 @@ void UDAStallComponent::Server_Browse_Implementation(const FDAStallQuery& Query)
 	Client_Receipt(Receipt);
 }
 
-void UDAStallComponent::Server_Post_Implementation(FName ItemId, int32 Quantity, int64 UnitPrice, int32 Wear)
+void UDAStallComponent::Server_Post_Implementation(FName ItemId, int32 Quantity, int64 UnitPrice, int32 Wear, const FGuid& Copy)
 {
 	ADAPlayerState* Player = Cast<ADAPlayerState>(GetOwner());
 	UDAStallSubsystem* Stalls = UDAStallSubsystem::Get(this);
 	if (Player && Stalls && PassRateLimit(EDAStallAction::Post))
 	{
-		Answer(Stalls->Post(*Player, ItemId, Quantity, UnitPrice, Wear));
+		Answer(Stalls->Post(*Player, ItemId, Quantity, UnitPrice, Wear, Copy));
 	}
 }
 

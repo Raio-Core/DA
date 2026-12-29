@@ -1,10 +1,12 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 #include "Stalls/DAStallMarket.h"
+#include "Crafting/DAQualityEffects.h"
 #include "Economy/DACoinPurse.h"
 #include "Items/DADurability.h"
 #include "Items/DAInventory.h"
 #include "Items/DAItemDefinition.h"
+#include "Items/DAItemProvenancePersistence.h"
 #include "Items/DAItemTags.h"
 #include "Items/DARecipeDefinition.h"
 #include "Market/DAMarketAccount.h"
@@ -43,6 +45,14 @@ namespace DAStallMarketPrivate
 			}
 		}
 		return Low;
+	}
+
+	/** One crafted copy as it sits in a bag. */
+	FDAInventorySlot MakeCopy(FName ItemId, int32 Wear, const FDAItemProvenance& Mark)
+	{
+		FDAInventorySlot Item(ItemId, 1, Wear);
+		Item.Provenance = Mark;
+		return Item;
 	}
 
 	void WriteTrader(FDASaveWriter& W, const FDATraderId& Trader)
@@ -173,10 +183,11 @@ EDAStallCategory FDAStallGoods::GetCategory(const UDAItemDefinition& Item)
 	return EDAStallCategory::Other;
 }
 
-float FDAStallGoods::GetConditionPercent(const UDAItemDefinition& Item, int32 Wear)
+float FDAStallGoods::GetConditionPercent(const UDAItemDefinition& Item, int32 Wear, const FDAItemProvenance& Mark)
 {
+	const int32 Full = FDAQualityEffects::Get().MaxDurability(Item.MaxDurability, Mark);
 	// The share first, so that something as new is exactly 100 whatever its durability.
-	return Item.MaxDurability > 0 ? 100.f * (static_cast<float>(FDADurabilityRules::Remaining(Wear, Item.MaxDurability)) / static_cast<float>(Item.MaxDurability)) : 100.f;
+	return Full > 0 ? 100.f * (static_cast<float>(FDADurabilityRules::Remaining(Wear, Full)) / static_cast<float>(Full)) : 100.f;
 }
 
 // ---- Trading ----
@@ -214,7 +225,7 @@ int32 FDAStallMarket::PickStall(const FDAStallRules& Rules, const FDATraderId& S
 
 EDAStallResult FDAStallMarket::Post(const FDAItemCatalog& Catalog, const FDAStallGoods& Goods, const FDAStallRules& Rules, FDATownTreasury& Treasury,
 	FDAMarketAccount& Seller, const FString& SellerName, FName Town, FName ItemId, int32 Quantity, int64 UnitPrice, int32 Wear,
-	int64& OutListingId, int64& OutFee, int64& OutSink)
+	int64& OutListingId, int64& OutFee, int64& OutSink, const FGuid& Copy)
 {
 	OutListingId = 0;
 	OutFee = 0;
@@ -237,7 +248,17 @@ EDAStallResult FDAStallMarket::Post(const FDAItemCatalog& Catalog, const FDAStal
 	{
 		return EDAStallResult::PerishableRefused;
 	}
-	if (FDAStallGoods::GetConditionPercent(*Item, Wear) < Rules.MinConditionPercent)
+	const bool bCopy = Copy.IsValid();
+	FDAInventorySlot Held;
+	if (bCopy)
+	{
+		if (!Seller.FindCopy(ItemId, Copy, Held))
+		{
+			return EDAStallResult::NotEnoughItems;
+		}
+		Wear = FMath::Max(0, Held.Wear);
+	}
+	if (FDAStallGoods::GetConditionPercent(*Item, Wear, Held.Provenance) < Rules.MinConditionPercent)
 	{
 		return EDAStallResult::TooWorn;
 	}
@@ -245,7 +266,7 @@ EDAStallResult FDAStallMarket::Post(const FDAItemCatalog& Catalog, const FDAStal
 	{
 		return EDAStallResult::BadPrice;
 	}
-	if (Quantity <= 0 || Quantity > FMath::Min(Rules.MaxQuantity, FDAStallRules::HardMaxQuantity))
+	if (Quantity <= 0 || Quantity > FMath::Min(Rules.MaxQuantity, FDAStallRules::HardMaxQuantity) || (bCopy && Quantity != 1))
 	{
 		return EDAStallResult::BadQuantity;
 	}
@@ -258,7 +279,7 @@ EDAStallResult FDAStallMarket::Post(const FDAItemCatalog& Catalog, const FDAStal
 	{
 		return EDAStallResult::NoStallFree;
 	}
-	if (Seller.CountWornItem(ItemId, Wear) < Quantity)
+	if (!bCopy && Seller.CountWornItem(ItemId, Wear) < Quantity)
 	{
 		return EDAStallResult::NotEnoughItems;
 	}
@@ -269,7 +290,8 @@ EDAStallResult FDAStallMarket::Post(const FDAItemCatalog& Catalog, const FDAStal
 	{
 		return EDAStallResult::CannotAfford;
 	}
-	if (Seller.RemoveWornItem(ItemId, Quantity, Wear) != EDAInventoryResult::Success)
+	const EDAInventoryResult Taken = bCopy ? Seller.RemoveCopy(ItemId, Copy) : Seller.RemoveWornItem(ItemId, Quantity, Wear);
+	if (Taken != EDAInventoryResult::Success)
 	{
 		if (Fee > 0)
 		{
@@ -288,6 +310,7 @@ EDAStallResult FDAStallMarket::Post(const FDAItemCatalog& Catalog, const FDAStal
 	Listing.ItemId = ItemId;
 	Listing.Quantity = Quantity;
 	Listing.Wear = Wear;
+	Listing.Mark = Held.Provenance;
 	Listing.UnitPrice = UnitPrice;
 	Listing.HoursLeft = FMath::Max(1.0, static_cast<double>(Rules.ListingWorldHours));
 	if (Item->IsPerishable() && Item->SpoilsAfterWorldHours <= Listing.HoursLeft)
@@ -346,7 +369,10 @@ EDAStallResult FDAStallMarket::Buy(const FDAStallRules& Rules, FDATownTreasury& 
 	{
 		return EDAStallResult::CannotAfford;
 	}
-	if (Buyer.AddWornItem(Listing->ItemId, Quantity, Listing->Wear) != EDAInventoryResult::Success)
+	const EDAInventoryResult Given = Listing->Mark.IsSet()
+		? Buyer.AddCopy(DAStallMarketPrivate::MakeCopy(Listing->ItemId, Listing->Wear, Listing->Mark))
+		: Buyer.AddWornItem(Listing->ItemId, Quantity, Listing->Wear);
+	if (Given != EDAInventoryResult::Success)
 	{
 		const bool bRefunded = Buyer.AddCoins(Price);
 		ensure(bRefunded);
@@ -383,7 +409,7 @@ EDAStallResult FDAStallMarket::Cancel(const FDATraderId& Trader, int64 ListingId
 		return EDAStallResult::NotYours;
 	}
 	OutListing = *Listing;
-	WaitingFor(Trader, OutListing.Town).AddItem(OutListing.ItemId, OutListing.Quantity, OutListing.Wear);
+	WaitingFor(Trader, OutListing.Town).AddItem(OutListing.ItemId, OutListing.Quantity, OutListing.GetMarks(), OutListing.Wear);
 	Listings.Remove(ListingId);
 	return EDAStallResult::Ok;
 }
@@ -408,11 +434,21 @@ EDAStallResult FDAStallMarket::Collect(FDAMarketAccount& Trader, FName Town, FDA
 	}
 	for (FDAMarketClaimItem& Item : Mine->Items)
 	{
-		// In rounds, because one request moves at most FDAInventory::MaxRequestCount.
-		int64 Moved = 0;
-		while (Item.Count > 0)
+		// Crafted copies one by one, each with its own mark.
+		int32 MarksMoved = 0;
+		while (MarksMoved < Item.Marks.Num()
+			&& Trader.AddCopy(DAStallMarketPrivate::MakeCopy(Item.ItemId, Item.Wear, Item.Marks[MarksMoved])) == EDAInventoryResult::Success)
 		{
-			const int32 Count = DAStallMarketPrivate::CountThatFits(Trader, Item.ItemId, Item.Count, Item.Wear);
+			++MarksMoved;
+		}
+		const TArray<FDAItemProvenance> MovedMarks(Item.Marks.GetData(), MarksMoved);
+		Item.Marks.RemoveAt(0, MarksMoved);
+		Item.Count -= MarksMoved;
+		int64 Moved = MarksMoved;
+		// The plain ones in rounds, because one request moves at most FDAInventory::MaxRequestCount.
+		while (Item.Count > Item.Marks.Num())
+		{
+			const int32 Count = DAStallMarketPrivate::CountThatFits(Trader, Item.ItemId, Item.Count - Item.Marks.Num(), Item.Wear);
 			if (Count <= 0 || Trader.AddWornItem(Item.ItemId, Count, Item.Wear) != EDAInventoryResult::Success)
 			{
 				break;
@@ -422,7 +458,7 @@ EDAStallResult FDAStallMarket::Collect(FDAMarketAccount& Trader, FName Town, FDA
 		}
 		if (Moved > 0)
 		{
-			OutCollected.ItemsCollected.Emplace(Item.ItemId, Moved, Item.Wear);
+			OutCollected.ItemsCollected.Emplace_GetRef(Item.ItemId, Moved, Item.Wear).Marks = MovedMarks;
 		}
 	}
 	Mine->Items.RemoveAll([](const FDAMarketClaimItem& Item) { return Item.Count <= 0; });
@@ -460,16 +496,18 @@ TArray<FDAStallListing> FDAStallMarket::AdvanceTime(const FDAItemCatalog& Catalo
 	{
 		FName Leftover = Listing.ItemId;
 		int32 Wear = Listing.Wear;
+		TConstArrayView<FDAItemProvenance> Marks = Listing.GetMarks();
 		if (Listing.bSpoilsAtEnd)
 		{
-			// Another item now, so the old one's wear means nothing to it.
+			// Another item now, so the old one's wear and mark mean nothing to it.
 			Wear = 0;
+			Marks = TConstArrayView<FDAItemProvenance>();
 			const UDAItemDefinition* Item = Catalog.FindItemDefinition(Listing.ItemId);
 			Leftover = Item ? Item->SpoilsInto : NAME_None;
 		}
 		if (!Leftover.IsNone())
 		{
-			WaitingFor(Listing.Seller, Listing.Town).AddItem(Leftover, Listing.Quantity, Wear);
+			WaitingFor(Listing.Seller, Listing.Town).AddItem(Leftover, Listing.Quantity, Marks, Wear);
 		}
 	}
 	return Ended;
@@ -487,6 +525,10 @@ FDAStallRow FDAStallMarket::MakeRow(const FDAStallListing& Listing, const FDATra
 	Row.ItemId = Listing.ItemId;
 	Row.Quantity = Listing.Quantity;
 	Row.Wear = Listing.Wear;
+	Row.Mark = Listing.Mark;
+	// The key names an account, so players never see it.
+	Row.Mark.MakerKey.Reset();
+	Row.Mark.History.Reset();
 	Row.UnitPrice = Listing.UnitPrice;
 	Row.HoursLeft = static_cast<float>(Listing.HoursLeft);
 	Row.bMine = Viewer.IsValid() && Listing.Seller == Viewer;
@@ -593,6 +635,11 @@ FDAStallOwnerView FDAStallMarket::GetOwnerView(const FDAStallRules& Rules, const
 		if (Pair.Key == Town)
 		{
 			View.Waiting = *Mine;
+			// Any number of copies can wait here, too many for one message with their marks.
+			for (FDAMarketClaimItem& Item : View.Waiting.Items)
+			{
+				Item.Marks.Reset();
+			}
 		}
 		else
 		{
@@ -733,6 +780,11 @@ void FDAStallMarket::Write(TArray<uint8>& OutData) const
 		W.WriteName(Listing->ItemId);
 		W.WriteI32(Listing->Quantity);
 		W.WriteI32(Listing->Wear);
+		W.WriteBool(Listing->Mark.IsSet());
+		if (Listing->Mark.IsSet())
+		{
+			DAItemProvenancePersistence::Write(W, Listing->Mark);
+		}
 		W.WriteI64(Listing->UnitPrice);
 		W.WriteU64(ToBits(Listing->HoursLeft));
 		W.WriteBool(Listing->bSpoilsAtEnd);
@@ -749,6 +801,11 @@ void FDAStallMarket::Write(TArray<uint8>& OutData) const
 			W.WriteName(Item.ItemId);
 			W.WriteI64(Item.Count);
 			W.WriteI32(Item.Wear);
+			W.WriteI32(Item.Marks.Num());
+			for (const FDAItemProvenance& Mark : Item.Marks)
+			{
+				DAItemProvenancePersistence::Write(W, Mark);
+			}
 		}
 	}
 	OutData = W.GetBuffer();
@@ -766,8 +823,9 @@ bool FDAStallMarket::Read(uint32 SavedVersion, const TArray<uint8>& Data, FStrin
 	{
 		return Fail(TEXT("stall section is from an unknown version"));
 	}
-	// Version 1 is from before items had wear: everything in it is as new.
+	// Version 1 is from before items had wear: everything in it is as new. Up to version 2 nothing has a mark.
 	const bool bHasWear = SavedVersion >= 2;
+	const bool bHasMarks = SavedVersion >= 3;
 	const int32 WearBytes = bHasWear ? 4 : 0;
 	FDASaveReader R(Data);
 	auto ReadWear = [&R, bHasWear](int32& OutWear)
@@ -775,10 +833,31 @@ bool FDAStallMarket::Read(uint32 SavedVersion, const TArray<uint8>& Data, FStrin
 		OutWear = 0;
 		return !bHasWear || R.ReadI32(OutWear);
 	};
+	auto ReadMark = [&R, bHasMarks](FDAItemProvenance& OutMark)
+	{
+		bool bMarked = false;
+		return !bHasMarks || (R.ReadBool(bMarked) && (!bMarked || DAItemProvenancePersistence::Read(R, OutMark)));
+	};
+	auto ReadMarks = [&R, bHasMarks](TArray<FDAItemProvenance>& OutMarks)
+	{
+		int32 NumMarks = 0;
+		if (bHasMarks && !R.ReadCount(NumMarks, DAItemProvenancePersistence::MinBytes))
+		{
+			return false;
+		}
+		for (int32 MarkIndex = 0; MarkIndex < NumMarks; ++MarkIndex)
+		{
+			if (!DAItemProvenancePersistence::Read(R, OutMarks.AddDefaulted_GetRef()))
+			{
+				return false;
+			}
+		}
+		return true;
+	};
 	int64 SavedNextId = 0;
 	int32 NumSaved = 0;
 	// Smallest listing: three names, a kind and a string (4-byte lengths), and the numbers.
-	if (!R.ReadI64(SavedNextId) || SavedNextId < 1 || !R.ReadCount(NumSaved, 8 + 4 + 1 + 4 + 4 + 4 + 4 + 4 + 8 + 8 + 1 + WearBytes) || NumSaved > MaxSavedListings)
+	if (!R.ReadI64(SavedNextId) || SavedNextId < 1 || !R.ReadCount(NumSaved, 8 + 4 + 1 + 4 + 4 + 4 + 4 + 4 + 8 + 8 + 1 + WearBytes + (bHasMarks ? 1 : 0)) || NumSaved > MaxSavedListings)
 	{
 		return Fail(TEXT("stall section header is bad"));
 	}
@@ -788,13 +867,13 @@ bool FDAStallMarket::Read(uint32 SavedVersion, const TArray<uint8>& Data, FStrin
 		FDAStallListing L;
 		uint64 HourBits = 0;
 		if (!R.ReadI64(L.ListingId) || !R.ReadName(L.Town) || !ReadTrader(R, L.Seller) || !R.ReadString(L.SellerName) || !R.ReadI32(L.Stall)
-			|| !R.ReadName(L.ItemId) || !R.ReadI32(L.Quantity) || !ReadWear(L.Wear) || !R.ReadI64(L.UnitPrice) || !R.ReadU64(HourBits) || !R.ReadBool(L.bSpoilsAtEnd))
+			|| !R.ReadName(L.ItemId) || !R.ReadI32(L.Quantity) || !ReadWear(L.Wear) || !ReadMark(L.Mark) || !R.ReadI64(L.UnitPrice) || !R.ReadU64(HourBits) || !R.ReadBool(L.bSpoilsAtEnd))
 		{
-			return Fail(TEXT("a stall listing is cut short or has a bad seller"));
+			return Fail(TEXT("a stall listing is cut short or has a bad seller or mark"));
 		}
 		L.HoursLeft = FromBits(HourBits);
 		if (L.ListingId < 1 || L.ListingId >= SavedNextId || ReadListings.Contains(L.ListingId) || L.Town.IsNone() || L.ItemId.IsNone()
-			|| L.Stall < 0 || L.Stall > MaxStallNumber || L.Quantity <= 0 || L.Quantity > FDAStallRules::HardMaxQuantity || L.Wear < 0
+			|| L.Stall < 0 || L.Stall > MaxStallNumber || L.Quantity <= 0 || L.Quantity > FDAStallRules::HardMaxQuantity || L.Wear < 0 || (L.Mark.IsSet() && L.Quantity != 1)
 			|| L.UnitPrice <= 0 || L.UnitPrice > FDAStallRules::HardMaxUnitPrice || !FMath::IsFinite(L.HoursLeft) || L.HoursLeft < 0.0
 			|| L.SellerName.Len() > MaxSellerNameLength)
 		{
@@ -814,7 +893,7 @@ bool FDAStallMarket::Read(uint32 SavedVersion, const TArray<uint8>& Data, FStrin
 		FDATraderId Trader;
 		FDAMarketClaims Claims;
 		int32 NumItems = 0;
-		if (!R.ReadName(Town) || !ReadTrader(R, Trader) || !R.ReadI64(Claims.Coins) || !R.ReadCount(NumItems, 4 + 8 + WearBytes) || NumItems > MaxSavedItemsPerClaim)
+		if (!R.ReadName(Town) || !ReadTrader(R, Trader) || !R.ReadI64(Claims.Coins) || !R.ReadCount(NumItems, 4 + 8 + WearBytes + (bHasMarks ? 4 : 0)) || NumItems > MaxSavedItemsPerClaim)
 		{
 			return Fail(TEXT("waiting goods are cut short or have a bad owner"));
 		}
@@ -828,11 +907,12 @@ bool FDAStallMarket::Read(uint32 SavedVersion, const TArray<uint8>& Data, FStrin
 			FName ItemId;
 			int64 Count = 0;
 			int32 Wear = 0;
-			if (!R.ReadName(ItemId) || !R.ReadI64(Count) || !ReadWear(Wear) || ItemId.IsNone() || Count <= 0 || Wear < 0)
+			TArray<FDAItemProvenance> Marks;
+			if (!R.ReadName(ItemId) || !R.ReadI64(Count) || !ReadWear(Wear) || !ReadMarks(Marks) || ItemId.IsNone() || Count <= 0 || Wear < 0 || Marks.Num() > Count)
 			{
 				return Fail(TEXT("waiting goods hold a bad item"));
 			}
-			Claims.AddItem(ItemId, Count, Wear);
+			Claims.AddItem(ItemId, Count, Marks, Wear);
 		}
 		Here.Add(Trader, MoveTemp(Claims));
 	}

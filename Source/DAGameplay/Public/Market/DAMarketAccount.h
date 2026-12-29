@@ -3,11 +3,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Items/DAInventory.h"
 #include "Items/DAItemTypes.h"
 #include "Market/DAMarketTypes.h"
 
 struct FDACoinPurse;
-struct FDAInventory;
 
 /**
  * The goods and coin a trader brings to the market. The market only touches a trader through this, so a
@@ -33,18 +33,21 @@ public:
 	virtual EDAInventoryResult RemoveItem(FName ItemId, int32 Count, TArray<FDAItemProvenance>& OutMarks) = 0;
 
 	/**
-	 * The same four for goods worn by exactly Wear, used by markets that keep the wear (town stalls). The plain calls
-	 * above deal only in goods that are as new. An account that does not override these has no worn goods and takes none.
+	 * The same four for unmarked goods worn by exactly Wear, used by markets that keep the wear (town stalls). The plain
+	 * calls above deal only in goods that are as new. An account that does not override these sells nothing this way.
 	 */
-	virtual int32 CountWornItem(FName ItemId, int32 Wear) const { return Wear == 0 ? CountItem(ItemId) : 0; }
+	virtual int32 CountWornItem(FName ItemId, int32 Wear) const { return 0; }
 	virtual EDAInventoryResult CanAddWornItem(FName ItemId, int32 Count, int32 Wear) const { return Wear == 0 ? CanAddItem(ItemId, Count) : EDAInventoryResult::NotEnoughSpace; }
 	virtual EDAInventoryResult AddWornItem(FName ItemId, int32 Count, int32 Wear) { return Wear == 0 ? AddItem(ItemId, Count) : EDAInventoryResult::NotEnoughSpace; }
-	/** The caller gets no marks back: stalls do not keep them yet. */
-	virtual EDAInventoryResult RemoveWornItem(FName ItemId, int32 Count, int32 Wear)
-	{
-		TArray<FDAItemProvenance> UnusedMarks;
-		return Wear == 0 ? RemoveItem(ItemId, Count, UnusedMarks) : EDAInventoryResult::NotEnoughItems;
-	}
+	virtual EDAInventoryResult RemoveWornItem(FName ItemId, int32 Count, int32 Wear) { return EDAInventoryResult::NotEnoughItems; }
+
+	/**
+	 * One crafted copy, named by its mark's InstanceId, with its wear and whole mark: for the same markets. An account that
+	 * does not override these has none and takes none.
+	 */
+	virtual bool FindCopy(FName ItemId, const FGuid& Copy, FDAInventorySlot& OutItem) const { return false; }
+	virtual EDAInventoryResult RemoveCopy(FName ItemId, const FGuid& Copy) { return EDAInventoryResult::NotEnoughItems; }
+	virtual EDAInventoryResult AddCopy(const FDAInventorySlot& Item) { return EDAInventoryResult::NotEnoughSpace; }
 
 	virtual int64 GetCoins() const = 0;
 	/** How much more coin the account can hold. */
@@ -77,6 +80,10 @@ public:
 	virtual EDAInventoryResult CanAddWornItem(FName ItemId, int32 Count, int32 Wear) const override;
 	virtual EDAInventoryResult AddWornItem(FName ItemId, int32 Count, int32 Wear) override;
 	virtual EDAInventoryResult RemoveWornItem(FName ItemId, int32 Count, int32 Wear) override;
+
+	virtual bool FindCopy(FName ItemId, const FGuid& Copy, FDAInventorySlot& OutItem) const override;
+	virtual EDAInventoryResult RemoveCopy(FName ItemId, const FGuid& Copy) override;
+	virtual EDAInventoryResult AddCopy(const FDAInventorySlot& Item) override;
 
 	virtual int64 GetCoins() const override;
 	virtual int64 GetCoinRoom() const override;

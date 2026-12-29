@@ -24,8 +24,8 @@ public:
 
 	static EDAStallCategory GetCategory(const UDAItemDefinition& Item);
 
-	/** Durability left on an item that has lost Wear, 0 to 100. 100 for things that never wear. */
-	static float GetConditionPercent(const UDAItemDefinition& Item, int32 Wear);
+	/** Durability left on an item of Mark's quality that has lost Wear, 0 to 100. 100 for things that never wear. */
+	static float GetConditionPercent(const UDAItemDefinition& Item, int32 Wear, const FDAItemProvenance& Mark = FDAItemProvenance());
 
 private:
 	/** Every crafted item. The value is None when no skill is trained by making it. */
@@ -53,6 +53,8 @@ struct DALIVELIHOODS_API FDAStallSale
  *  - A buyer pays the asking price and gets the goods at once. The tax goes to the town's treasury and the rest waits for
  *    the seller in that town, so a sale never needs the seller to be online or to have room.
  *  - Worn gear is sold as it is: its wear is in the listing, buyers see it, and it goes with the goods wherever they end up.
+ *  - So do the maker's mark and quality of crafted gear. Each marked copy is a listing of its own, so buyers know exactly
+ *    which one they get, and a plain listing never takes a marked copy.
  *  - Goods taken down or run out wait in the town they were listed in. Nothing is ever carried between towns: hauling
  *    goods to where they sell is part of the game.
  *  - No coin is made or lost: what the buyer pays is the seller's takings plus the tax.
@@ -64,11 +66,12 @@ class DALIVELIHOODS_API FDAStallMarket
 public:
 	/**
 	 * Lists goods in Town at the first stall with room (or the seller's own). Only goods worn by exactly Wear are taken, so
-	 * the seller never lists a better or worse one than they picked. OutSink is the part of the fee that left the game.
+	 * the seller never lists a better or worse one than they picked. A crafted copy is named by its mark's InstanceId in Copy,
+	 * with Quantity 1; its wear is read from the item and Wear is ignored. Without Copy only unmarked goods are taken. OutSink is the part of the fee that left the game.
 	 */
 	EDAStallResult Post(const FDAItemCatalog& Catalog, const FDAStallGoods& Goods, const FDAStallRules& Rules, FDATownTreasury& Treasury,
 		FDAMarketAccount& Seller, const FString& SellerName, FName Town, FName ItemId, int32 Quantity, int64 UnitPrice, int32 Wear,
-		int64& OutListingId, int64& OutFee, int64& OutSink);
+		int64& OutListingId, int64& OutFee, int64& OutSink, const FGuid& Copy = FGuid());
 
 	/** Buys from a listing in Town, where the buyer stands. */
 	EDAStallResult Buy(const FDAStallRules& Rules, FDATownTreasury& Treasury, FDAMarketAccount& Buyer, FName Town, int64 ListingId,
@@ -112,8 +115,8 @@ public:
 	bool Read(uint32 SavedVersion, const TArray<uint8>& Data, FString& OutError);
 
 	static const FName SectionId;
-	/** 2: listings and waiting goods have wear. */
-	static constexpr uint32 SectionVersion = 2;
+	/** 2: listings and waiting goods have wear. 3: and maker's marks. */
+	static constexpr uint32 SectionVersion = 3;
 
 private:
 	/** The seller's own stall in Town, else the one with fewest sellers, or INDEX_NONE when all are full. */

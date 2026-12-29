@@ -93,6 +93,30 @@ namespace DAStallSubsystemPrivate
 			return Result == EDAInventoryResult::Success ? Bags.CommitServerInventory(Updated) : Result;
 		}
 
+		virtual bool FindCopy(FName ItemId, const FGuid& Copy, FDAInventorySlot& OutItem) const override
+		{
+			const int32 SlotIndex = Bags.GetInventory().FindMarkedCopy(ItemId, Copy);
+			if (SlotIndex == INDEX_NONE)
+			{
+				return false;
+			}
+			OutItem = Bags.GetInventory().Slots[SlotIndex];
+			return true;
+		}
+		virtual EDAInventoryResult RemoveCopy(FName ItemId, const FGuid& Copy) override
+		{
+			FDAInventory Updated = Bags.GetInventory();
+			const int32 SlotIndex = Updated.FindMarkedCopy(ItemId, Copy);
+			const EDAInventoryResult Result = SlotIndex != INDEX_NONE ? Updated.RemoveFromSlot(SlotIndex, 1) : EDAInventoryResult::NotEnoughItems;
+			return Result == EDAInventoryResult::Success ? Bags.CommitServerInventory(Updated) : Result;
+		}
+		virtual EDAInventoryResult AddCopy(const FDAInventorySlot& Item) override
+		{
+			FDAInventory Updated = Bags.GetInventory();
+			const EDAInventoryResult Result = Updated.AddStack(Catalog, Item);
+			return Result == EDAInventoryResult::Success ? Bags.CommitServerInventory(Updated) : Result;
+		}
+
 		virtual int64 GetCoins() const override { return Wallet.GetCoins(); }
 		virtual int64 GetCoinRoom() const override { return Wallet.GetPurse().GetRoom(); }
 		virtual bool AddCoins(int64 Amount) override { return Wallet.AddCoins(Amount); }
@@ -576,7 +600,7 @@ EDAStallResult UDAStallSubsystem::BuildViews(ADAPlayerState& Player, const FDASt
 	return EDAStallResult::Ok;
 }
 
-FDAStallReceipt UDAStallSubsystem::Post(ADAPlayerState& Player, FName ItemId, int32 Quantity, int64 UnitPrice, int32 Wear)
+FDAStallReceipt UDAStallSubsystem::Post(ADAPlayerState& Player, FName ItemId, int32 Quantity, int64 UnitPrice, int32 Wear, const FGuid& Copy)
 {
 	FDAStallReceipt Receipt;
 	Receipt.Action = EDAStallAction::Post;
@@ -602,7 +626,7 @@ FDAStallReceipt UDAStallSubsystem::Post(ADAPlayerState& Player, FName ItemId, in
 	int64 ListingId = 0;
 	int64 Sink = 0;
 	Receipt.Result = Market.Post(*Catalog, Goods, GetDefault<UDAEconomySettings>()->Stalls, Towns->GetMutableTreasury(), Account, Player.GetPlayerName(),
-		Town, ItemId, Quantity, UnitPrice, Wear, ListingId, Receipt.Coins, Sink);
+		Town, ItemId, Quantity, UnitPrice, Wear, ListingId, Receipt.Coins, Sink, Copy);
 	if (Receipt.Result == EDAStallResult::Ok)
 	{
 		if (UDAEconomySubsystem* Economy = Sink > 0 ? UDAEconomySubsystem::Get(this) : nullptr)
@@ -610,8 +634,8 @@ FDAStallReceipt UDAStallSubsystem::Post(ADAPlayerState& Player, FName ItemId, in
 			Economy->RecordSink(TEXT("StallFees"), Sink);
 		}
 		RefreshKeepers(Town);
-		UE_LOG(LogDALivelihoods, Verbose, TEXT("Market stalls: %s listed %d %s (wear %d) at %lld in %s (listing %lld, fee %lld)"), *Player.GetPlayerName(), Quantity,
-			*ItemId.ToString(), Wear, UnitPrice, *Town.ToString(), ListingId, Receipt.Coins);
+		UE_LOG(LogDALivelihoods, Verbose, TEXT("Market stalls: %s listed %d %s (wear %d%s) at %lld in %s (listing %lld, fee %lld)"), *Player.GetPlayerName(), Quantity,
+			*ItemId.ToString(), Wear, Copy.IsValid() ? TEXT(", marked") : TEXT(""), UnitPrice, *Town.ToString(), ListingId, Receipt.Coins);
 	}
 	return Receipt;
 }

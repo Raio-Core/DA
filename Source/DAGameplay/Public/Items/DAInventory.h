@@ -85,7 +85,10 @@ struct DAGAMEPLAY_API FDAInventory
 	/** Total of ItemId that is as new. For anything that keeps goods by ID, which would forget the wear. */
 	int32 CountUnwornItem(FName ItemId) const { return CountMatching(ItemId, TOptional<int32>(0)); }
 
-	/** Total of ItemId worn by exactly Wear (0 = as new). For trade that keeps the wear and shows it. */
+	/**
+	 * Total of ItemId worn by exactly Wear (0 = as new) that carries no maker's mark. For trade that keeps the wear and
+	 * shows it. Marked copies are traded one by one, see FindMarkedCopy.
+	 */
 	int32 CountWornItem(FName ItemId, int32 Wear) const { return CountMatching(ItemId, Wear); }
 
 	/** Total of ItemId that is as new and carries no maker's mark. Marked copies are traded one by one, see FindMarkedCopy. */
@@ -127,7 +130,7 @@ struct DAGAMEPLAY_API FDAInventory
 	/** RemoveItem that only takes items that are as new and carry no maker's mark. */
 	EDAInventoryResult RemovePlainItem(FName ItemId, int32 Count) { return RemoveMatching(ItemId, Count, EFilter::Plain); }
 
-	/** RemoveItem that only takes items worn by exactly Wear. The caller must keep Wear with them. */
+	/** RemoveItem that only takes unmarked items worn by exactly Wear. The caller must keep Wear with them. */
 	EDAInventoryResult RemoveWornItem(FName ItemId, int32 Count, int32 Wear) { return RemoveMatching(ItemId, Count, Wear); }
 
 	/** Moves Count of ItemId from one inventory to another, last slots first, each keeping its wear and maker's mark. All or nothing across both. */
@@ -169,7 +172,7 @@ struct DAGAMEPLAY_API FDAInventory
 	bool RecordProvenanceEvent(int32 SlotIndex, const FDAProvenanceEvent& Event);
 
 private:
-	/** Wear unset = any. */
+	/** Wear unset = any copy, marked or not. Set = unmarked copies worn by exactly that. */
 	int32 CountMatching(FName ItemId, TOptional<int32> Wear) const;
 	EDAInventoryResult RemoveMatching(FName ItemId, int32 Count, TOptional<int32> Wear);
 

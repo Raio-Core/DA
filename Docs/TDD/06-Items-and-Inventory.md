@@ -70,7 +70,7 @@ Crafted gear carries its maker, place, quality and history in `FDAInventorySlot:
 - Regional markets, merchants, NPC shops and delivery quests keep goods as an ID and a count, which would forget the wear. They
   use `CountUnwornItem` and `RemoveUnwornItem`: **only items that are as new can be sold or delivered.**
 - Town market stalls take worn gear, show its durability and keep its wear (`17-Market-Stalls.md`). They use `CountWornItem` and
-  `RemoveWornItem`, which take only items worn by exactly the amount given.
+  `RemoveWornItem`, which take only unmarked items worn by exactly the amount given, and move marked copies one by one.
 - Regional markets, merchants, NPC shops and delivery quests keep goods without their wear, so **only items that are as new can
   be sold or delivered** (`CountUnwornItem`, `RemoveUnwornItem`). Merchants and shops take marked copies one by one and the rest
   through `CountPlainItem` and `RemovePlainItem`.

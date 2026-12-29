@@ -62,6 +62,10 @@ The default meshes are the Medieval Castle pack's market stalls. Without the pac
 - One seller's goods in a town are all at one stall.
 - Gear is sold as worn as it is. A listing holds goods of one item and one amount of wear, and the seller picks which.
   The wear stays with the goods when they are bought, taken down or run out, and in saves, so a stall never mends anything.
+- Crafted gear keeps its maker's mark, quality and history the same way ([Maker's Marks](18-Makers-Marks.md)). Each marked copy
+  is a listing of its own, named by its `InstanceId` (`RequestPostCopy`), so a buyer knows exactly which one they get. It counts
+  towards Max Listings Per Player like any other. A plain listing never takes a marked copy. Buyers see maker, place and
+  quality; the history comes with the item.
 - Food comes down when it would have gone off, and what is left has spoiled.
 
 ## Server and network
@@ -78,7 +82,8 @@ has. The economy dashboard counts treasuries (`towns=`) and waiting takings (`es
 
 ## Saving
 
-World sections `DAMarketStalls` (version 2; version 1, from before wear, still loads with its goods as new) and `DATownTreasuries`. If the saved market can't be read it is kept as it was and the
+World sections `DAMarketStalls` (version 3; version 1, from before wear, still loads with its goods as new, and version 2, from
+before maker's marks, with its goods unmarked) and `DATownTreasuries`. If the saved market can't be read it is kept as it was and the
 market stays shut, so nothing is lost by trading over it. Goods of players with no lasting ID (offline play) are not
 saved, like their bags.
 
@@ -89,9 +94,9 @@ region is set up in the world today. Stalls are fixed prices from named sellers.
 
 ## Known gaps
 
-- Craft quality and maker's marks are not on items yet. Once they are, listings and waiting goods must keep them the way
-  they keep wear (`FDAStallListing`, `FDAMarketClaimItem`), or a sale loses them.
-- Goods can't be sorted or narrowed by wear.
+- Goods waiting to be collected are shown without their quality. It is there once they are collected.
+- Gear listed before version 3 lost its mark when it was put up; that can't be brought back.
+- Goods can't be sorted or narrowed by wear or quality.
 - Food bought or taken down comes back fresh, because a listing doesn't keep the age of what is in it.
 - Bandages and poultices show under Materials until their items are marked as consumable.
 - The skill filter reads the recipes and skills in the catalogue. Designer skill overrides (PR #156) are not read.

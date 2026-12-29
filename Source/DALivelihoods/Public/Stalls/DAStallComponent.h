@@ -32,10 +32,14 @@ public:
 
 	/**
 	 * Puts Quantity of ItemId from the player's bags up for sale at UnitPrice each, in the town they stand in. Wear says
-	 * which ones: only those that have lost exactly that much durability (0 = as new).
+	 * which ones: only unmarked ones that have lost exactly that much durability (0 = as new).
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Market Stalls")
 	void RequestPost(FName ItemId, int32 Quantity, int64 UnitPrice, int32 Wear = 0);
+
+	/** Puts one crafted copy up for sale, named by its maker's mark (FDAItemProvenance::InstanceId). It keeps its mark, quality and wear. */
+	UFUNCTION(BlueprintCallable, Category = "Market Stalls")
+	void RequestPostCopy(FName ItemId, int64 UnitPrice, const FGuid& Copy);
 
 	UFUNCTION(BlueprintCallable, Category = "Market Stalls")
 	void RequestBuy(int64 ListingId, int32 Quantity);
@@ -78,7 +82,7 @@ private:
 	UFUNCTION(Server, Reliable)
 	void Server_Browse(const FDAStallQuery& Query);
 	UFUNCTION(Server, Reliable)
-	void Server_Post(FName ItemId, int32 Quantity, int64 UnitPrice, int32 Wear);
+	void Server_Post(FName ItemId, int32 Quantity, int64 UnitPrice, int32 Wear, const FGuid& Copy);
 	UFUNCTION(Server, Reliable)
 	void Server_Buy(int64 ListingId, int32 Quantity);
 	UFUNCTION(Server, Reliable)
