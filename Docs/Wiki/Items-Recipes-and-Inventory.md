@@ -423,12 +423,11 @@ UnrealEditor-Cmd.exe "<your project folder>\DA.uproject" -ExecCmds="Automation R
 ## Known gaps and open work
 
 - `UDARecipeDefinition::RecipeTags` is commented "Not enforced yet", but the first `Station.*` tag in it **is** enforced by `FDACraftingRules`, and the other tags feed skill activities. The comment is out of date.
-- No preset item is consumable, Tether eligible, or has gear stats (`EquippedEffects`). Those need assets.
+- No preset item is Tether eligible or has gear stats (`EquippedEffects`); those need assets. Bandages, poultices, salves and food are consumable now.
 - `Items.json` tags 124 items `Item.Tool` but only one carries `Item.Tool.Woodcutting` and none carries `Item.Tool.Mining`, so almost none of the world-content tools can work gathering nodes.
 - Untradeable or bound items (quest items, bound gear) have no flag yet; the market TDD lists it as a follow-up.
 - The icon pack has no art for bread, eggs, pies or cheese; gear, tools and household goods are not mapped.
 - JSON items cannot set `SpoilsInto`, `bTetherEligible`, `EquippedEffects`, `MaxDurability` or consumable stats.
-- The CHANGELOG marks several of these pieces "(unbuilt)", meaning written before a local compile; see CHANGELOG for history.
 
 ---
 

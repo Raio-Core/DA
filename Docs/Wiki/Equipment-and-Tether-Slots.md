@@ -268,9 +268,9 @@ Failed requests are checked to leave both equipment and inventory unchanged. Fil
 
 ## Known gaps and open work
 
-- **Equipment and Tether slots are not persisted** (see Saving). This is the biggest gap: Tether gear is protected from death but not from a server restart.
+- Worn gear, Tether slots and wear are saved across logout and restart as the `DAEquipment` player section, with a switch per slot. Craft quality and maker's marks on gear sold at market stalls are lost (a known bug, see [Player Market Stalls](Player-Market-Stalls)).
 - No code preset is Tether eligible and none has `EquippedEffects`, so out of the box the Tether stand-in rule and gear stats only come into play with designer-made assets. Weapon and armour behaviour comes from `Weapon` and `ArmourClass` on the item instead.
-- Durability resets to the item's `MaxDurability` whenever a slot's item changes (`CommitEquipment` sets it), so taking gear off and putting it back restores it fully. Nothing applies wear in gameplay yet. See [Gathering, Crafting and Quality](Gathering-Crafting-and-Quality#durability-and-repair).
+- Wear is kept on the item itself and follows it through bags, bank, remains and saves; taking gear off no longer mends it.
 - NPCs can hold `FDAEquipment` but the simulation does not apply gear stats to NPCs.
 - Two-handed weapons do not block the off hand; the Greataxe is a normal main-hand item.
 

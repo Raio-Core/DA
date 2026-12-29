@@ -1,17 +1,18 @@
 # World Map and Terrain
 
-DarkAge's open world is the Sundered Reach, an 8 km by 8 km landscape in one persistent level, `Lvl_SunderedReach`. Its ground, rivers, settlements, roads, resources and the starting town are all data under `Data/World`, worked out by plain Python scripts and put into the map by editor scripts, so the level file never has to be merged by hand. At run time the server reads the same data: `UDAWorldPopulatorSubsystem` spawns each settlement's shrine, bank, crafting stations, gather nodes, merchant, job board, lore marker and safe zone, plus enemy spawn regions and the sky driver. This page covers the levels, the map, the settlements and roads, the terrain pipeline, the starting town, and the runtime populator.
+DarkAge's open world is the Sundered Reach, an 8 km by 8 km landscape in one persistent level, `Lvl_SunderedReach`, which is the default map for the editor, the game and the dedicated server. Its ground, rivers, settlements, roads, resources and the starting town are all data under `Data/World`, worked out by plain Python scripts and put into the map by editor scripts, so the level file never has to be merged by hand. The map on master has real water (sea, lakes, rivers and the town moat) with natural shores and swimming, forests, ruins, farms and windmills, fuller settlements, jetties with fishing spots, and the rebuilt starting town with its houses, palisade and the Ashen Bell. At run time the server reads the same data: `UDAWorldPopulatorSubsystem` spawns each settlement's shrine, bank, crafting stations, gather nodes, merchant, job board, lore marker and safe zone, plus enemy spawn regions and the sky driver. Tools to stream the map in chunks with World Partition are on master, but the map has not been converted yet. This page covers the levels, the map, the settlements and roads, water and swimming, the terrain pipeline, world streaming, the starting town, and the runtime populator.
 
 ---
 
 ## How it plays
 
 1. New players appear on an overlook above Lower Brant, a palisaded village on a river island, looking down at it in the dawn light (when `build_start_town.py` has been run; 120 player starts are placed there).
-2. They walk down a winding road, over a timber bridge and through a gate into the town square, where a respawn shrine, a bank vault, four crafting stations, four gather nodes, a merchant, a job board and a milestone stand.
+2. They walk down a winding road, over a timber bridge and through a gate in the closed palisade into the town square. A respawn shrine stands in the middle; around it, on a ring 7 m out and facing it, stand a merchant, a hearth, an alchemy bench, the bank vault, the milestone, a workbench, a forge, a tannery and the job board. Market stalls make an outer ring from about 13 m. Four gather nodes lie beyond. When a new player first comes near, the Ashen Bell in the square tolls three times and the townsfolk gather round it.
 3. Every larger settlement (city, hold, town, village) has the same kit and a safe zone around it. Outside, the whole Sundered Reach is a partial-loot zone (see [Zone Risk Tiers and Death Loot](Zone-Risk-Tiers-and-Death-Loot)).
-4. 75 settlements of ten powers are joined by 94 roads. Settled NPCs live and work in them (see [NPC Simulation](NPC-Simulation)).
-5. Between them lie hunting grounds (see [Wildlife and Animals](Wildlife-and-Animals)), outlaw camps (see [Enemies, Bosses and Spawns](Enemies-Bosses-and-Spawns)), barrow chests and buried bells (see [Barrow Dungeons and Treasure](Barrow-Dungeons-and-Treasure)) and 53 places to discover (see [Exploration and Discoveries](Exploration-and-Discoveries)).
-6. The map screen (M) and the corner minimap draw the roads and settlements from the same site file.
+4. Rivers, lakes and the sea are deep enough to swim in, while road fords stay wadeable. Jetties stand by every settlement with water near, each with a fishing spot at its end.
+5. 75 settlements of ten powers are joined by 94 roads. Settled NPCs live and work in them (see [NPC Simulation](NPC-Simulation)).
+6. Between them lie forests, farms and windmills, ruined keeps and chapels, hunting grounds (see [Wildlife and Animals](Wildlife-and-Animals)), outlaw camps (see [Enemies, Bosses and Spawns](Enemies-Bosses-and-Spawns)), barrow chests and buried bells (see [Barrow Dungeons and Treasure](Barrow-Dungeons-and-Treasure)) and 53 places to discover (see [Exploration and Discoveries](Exploration-and-Discoveries)).
+7. The map screen (M) and the corner minimap draw the roads and settlements from the same site file.
 
 ---
 
@@ -19,16 +20,16 @@ DarkAge's open world is the Sundered Reach, an 8 km by 8 km landscape in one per
 
 | Level | Path | What it is |
 |---|---|---|
-| `Lvl_SunderedReach` | `/Game/DarkAge/Maps/Lvl_SunderedReach` | The open world: one persistent 8 km landscape, populated at run time by `UDAWorldPopulatorSubsystem` |
-| `Lvl_Hollow` | `/Game/DarkAge/Maps/Lvl_Hollow` | The first grey-box level, built by `scripts/editor/build_hollow_level.py`: a 120 m square floor inside an 8 m ring wall, a small village of six box houses and a well, a ruined keep, cover blocks, enemy spawn regions, a raised circular boss platform with a ring of pillars, a nav mesh, and a gate back to the test map. The populator adds a combat-arena kit |
-| `Lvl_ThirdPerson` | `/Game/ThirdPerson/Lvl_ThirdPerson` | The Unreal template test map. `scripts/editor/place_gate_in_test_map.py` puts an `ADALevelGate` (module `DACharacters`) in front of its player start, pointing at `Lvl_Hollow` |
+| `Lvl_SunderedReach` | `/Game/DarkAge/Maps/Lvl_SunderedReach` | The open world and the default map: one persistent 8 km landscape, populated at run time by `UDAWorldPopulatorSubsystem` |
+| `Lvl_Hollow` | `/Game/DarkAge/Maps/Lvl_Hollow` | The first grey-box level, a small combat arena, built by `scripts/editor/build_hollow_level.py`: a 120 m square floor inside an 8 m ring wall, a small village of six box houses and a well, a ruined keep, cover blocks, enemy spawn regions, a raised circular boss platform with a ring of pillars, a nav mesh, and an exit gate. The script now points the gate at the Sundered Reach (the saved level keeps its old gate until the script is run again). The populator adds a combat-arena kit |
+| `Lvl_ThirdPerson` | `/Game/ThirdPerson/Lvl_ThirdPerson` | The Unreal template test map, no longer a default. `scripts/editor/place_gate_in_test_map.py` puts an `ADALevelGate` (module `DACharacters`) in front of its player start, pointing at `Lvl_Hollow` |
 | `Lvl_Combat`, `Lvl_Platforming`, `Lvl_SideScrolling` | `/Game/Variant_*` | Template variant maps from the starter project; not part of DarkAge's world |
 
-`Config/DefaultEngine.ini` still sets `GameDefaultMap`, `ServerDefaultMap` and `EditorStartupMap` to `/Game/ThirdPerson/Lvl_ThirdPerson`, with `BP_ThirdPersonGameMode` as the global default game mode. The server scripts choose the map instead: `scripts/host-server.ps1` and `scripts/host-server.sh` default to `Lvl_SunderedReach`, `scripts/server-common.ps1` maps `Lvl_SunderedReach` and `Lvl_Hollow` to their paths, and `scripts/server-gui.ps1` offers both in its map list.
+`Config/DefaultEngine.ini` sets `GameDefaultMap`, `ServerDefaultMap` and `EditorStartupMap` to `/Game/DarkAge/Maps/Lvl_SunderedReach`. `GlobalDefaultGameMode` is still `BP_ThirdPersonGameMode`, and `TransitionMap` is unset (nothing uses seamless travel). `scripts/smoke-server.ps1` and `scripts/package-server.ps1` default to `Lvl_SunderedReach`, `scripts/server-common.ps1` maps `Lvl_SunderedReach` and `Lvl_Hollow` to their paths, and `scripts/server-gui.ps1` lists only the Sundered Reach. Because a packaged client opens the game default map first, the Sundered Reach has to be cooked. Test runs (`build-and-test`, CI) open the empty engine map `/Engine/Maps/Entry` instead, so a test run does not load the whole world first.
 
-### World Partition
+### Level gates (`ADALevelGate`)
 
-The Sundered Reach is not a World Partition map. `build_sundered_reach.py` says why: streaming cells were not loaded when the player spawned, so the pawn fell through. One 8 km landscape is fine un-partitioned.
+A level gate (`DACharacters`) sends the server to its `DestinationLevel` with `ServerTravel` when a player walks into its box. If the travel cannot start (for example the map is not in the packaged maps list, or travel is already under way), the gate stays armed and logs an error naming the map, so it works on the next try instead of going dead until a restart.
 
 ---
 
@@ -97,7 +98,7 @@ Settlements by power (faction IDs; display names in `Docs/TDD/13-World-Content.m
 | river | 4 | the River Longwater, the River Brant, the Mere Water, Salt Creek (each a `points` list of x, y, surface z and half width) |
 | pan | 39 | two sets of salt pans |
 
-The beds are cut into the ground, but **the water is not drawn yet**: nothing reads `sundered_reach_water.json` to place water surfaces, except the starting town, which builds its own river (see below). `shape_world.py` names a `place_water.py` for that job; no such script is in `scripts/editor` yet.
+The water is drawn (see [Water, shores and swimming](#water-shores-and-swimming) below): `place_water.py` reads this file to place the sea, lakes, rivers and pans, and `deepen_water.py` cuts the beds deep enough to swim in.
 
 `sundered_reach_lands.json` holds thirteen named lands with a biome and a climate, "for planting, weather and mood" (X and Y of the centre and the half extents, in km):
 
@@ -117,7 +118,7 @@ The beds are cut into the ground, but **the water is not drawn yet**: nothing re
 | Region_BellwardMoor | the Bellward Moor | moor | moor | 0.50, 0.70 | 1.00 x 1.20 |
 | Region_SaltgrassSteppe | the Saltgrass Steppe | steppe | steppe | 2.90, -0.30 | 1.90 x 2.30 |
 
-No C++ reads this file yet. The mood director's single Rootrot area (placed by `dress_world.py`) sits on the Ashen Waste.
+The weather effects carry the same thirteen lands, copied into `UDAWeatherEffectsSettings::Lands`, to decide which biome's cold, wet and aim rules apply (see [World Time and Weather](World-Time-and-Weather)); no C++ reads the file itself. `place_rich_nodes.py` uses it, when present, to place seasoned and master gathering stands. The mood director's single Rootrot area (placed by `dress_world.py`) sits on the Ashen Waste.
 
 `sundered_reach_resources.json` holds 14 deposits (6 ore, 3 salt, 3 stone, 2 clay):
 
@@ -138,7 +139,7 @@ No C++ reads this file yet. The mood director's single Rootrot area (placed by `
 | clay_13 | clay | the Eelford clay banks | -2.60, 0.20 | 120 m | 0.8 |
 | clay_14 | clay | the Reedhollow clay | -1.90, -0.76 | 90 m | 0.6 |
 
-No C++ reads the resources file yet either; ore, stone and salt shares per settlement come from `survey_land.py` instead (next section).
+No C++ reads the resources file; `place_rich_nodes.py` uses its ore deposits when present, and ore, stone and salt shares per settlement come from `survey_land.py` (next section).
 
 ### Land survey per settlement (`sundered_reach_land.json`)
 
@@ -449,15 +450,14 @@ There are no map-specific `da` commands. Useful neighbours: `da gotosite <place>
 
 ## Known gaps and open work
 
-- Water is not drawn: river, lake and sea beds are dry except the starting town's own river.
-- The lands and resources files are not read by any C++ yet (no biome-based planting, weather or mood).
+- Water is drawn and swimmable since the world refresh, but water surfaces and shores were checked by eye on the PC only; a dedicated server and several swimmers have not been tried.
+- The lands file is copied into the weather effects settings by hand; nothing reads it or the resources file directly at run time (no biome-based planting or mood).
 - The site file has no `ruin` kind, so `PopulateSunderedReach` never makes a `BossLair` or a `Full` zone in the Sundered Reach; the four lore bosses do not spawn there on their own.
 - Every site that is not a city, hold, town or village becomes an enemy spawn region. All 30 hamlets have a faction, so each hamlet site gets an `OutlawCamp` spawn region on top of its settlement, its NPCs and no safe zone.
 - Region names differ between sources: `place_settlements.py` names a settlement's region `Region_<site id>`, `site_names.json` lists `Region_<Name>`, and a settlement the populator spawns itself (none within 65 m) uses the bare site ID.
 - `Hollow_Outlaws` in `Lvl_Hollow` asks for an `OutlawCamp` without a `StarterFaction`, so `CreateOutlawCampTable` returns no table and that region stays empty (the log warns).
-- `DefaultEngine.ini` still starts the game and the dedicated server on the template map `Lvl_ThirdPerson`.
 - Grey-box houses remain wherever the house kit is not on the machine.
-- No World Partition; one persistent level.
+- World Partition streaming settings and `scripts/partition-world.ps1` exist, but the conversion has not been run on the current map, so the Sundered Reach is still one persistent level.
 
 ---
 

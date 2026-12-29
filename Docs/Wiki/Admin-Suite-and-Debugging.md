@@ -530,7 +530,7 @@ Filter `DA.Admin` (15 tests in `Source/DAAdmin/Private/Tests`, 1 in `Source/DAAd
 
 ## Known gaps and open work
 
-- **Mutes do not reach chat.** `da mute` saves the mute and `UDAAdminSubsystem::IsMuted` answers for it, but nothing in chat calls it. Chat has its own `UDAChatSubsystem::MutePlayer` / `IsPlayerMuted` (in `DAGameplay`), which nothing in the admin suite calls. The command's help text still says "chat will check it once chat exists".
+- Mutes now reach chat: the admin subsystem tells chat how long a player stays muted, on mute, unmute and join. `da ban` and `da mute` refuse a player with no platform ID.
 - Moderation is one JSON file per game server; the TDD plans to move it to a backend database once one is chosen.
 - Later items listed in the TDD: AI paths, settlement and region bounds and per-class actor counts in overlays; NPC memories and relationship edges and the player quest list in the inspect sheet; a gizmo-style mouse drag and exporting props to a level; force-completing a quest (needs a referee hook in DAQuests).
 - Player IDs come from the `NULL` online service, so a grant or ban follows a machine or session, not a person, until an account service exists.

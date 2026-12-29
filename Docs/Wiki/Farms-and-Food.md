@@ -342,7 +342,7 @@ From the CHANGELOG and `Docs/TDD/07-NPC-Simulation.md`:
 - **Harvest overflow is lost** when both the worker's and the owner's packs are full.
 - **Town land (fertility, field room) does not affect yields yet.**
 - **Players cannot farm.** Sites are NPC-only.
-- **Hen survival through the year** was changed after the last recorded year-test numbers; check the latest local run.
+- Hens: the year test on master keeps every hen run alive all year (2,660 hens founded, 1,900 at year's end, as reported on the iron seam pull request, #213, from a stand-in build). Confirm with a run in Unreal on the 75-site world.
 
 ## Related pages
 

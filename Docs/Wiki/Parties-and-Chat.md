@@ -356,10 +356,9 @@ Filters `DA.Gameplay.Party` and `DA.Gameplay.Chat`; the whole suite runs with `D
 
 ## Known gaps and open work
 
-- **No in-game way to send a party invite.** The party frame shows invites with Accept and Decline, and Leave, but there is no invite button or `/invite` command on master; invites come from Blueprint calls to `RequestInvite` or the dev command `DA.Party.Invite`.
+- Party invites are sent with chat commands (`/invite <name>`, `/accept`, `/decline`, `/leaveparty`); there is still no invite button in the party frame.
 - **Party events are not shown in chat.** `OnPartyEventNative` has no listener on master; events are logged only.
-- **Admin mutes do not reach chat** (see above).
-- **Nothing is saved:** parties, ignore lists and chat mutes reset on restart.
+- **Parties are not saved** and reset on restart. Chat ignore lists are saved (`DAChat` world section) and admin mutes now stop chat, also after a rejoin or restart.
 - **No party loot rules** (round robin, need or greed) beyond the shared loot window and creature kill credit.
 - **No chat profanity filter**; cleaning only removes invisible and control characters.
 

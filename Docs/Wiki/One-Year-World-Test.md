@@ -184,7 +184,7 @@ The CHANGELOG's own entry for the test still says the survival checks are report
 
 - **The site count moved.** The test now founds 75 sites (718 founders), not 43; every recorded result is from the 43-site file. A fresh local run on master is needed to know whether the expanded world (39 Saltgrass sites, new holds and cities) passes the survival checks.
 - **The hen fixes are unconfirmed** by a recorded year-test run.
-- **Tools made is warning-only** because NPCs cannot get ore without players.
+- No ore dug and no tools made are now failures, not warnings: settlements have village iron seams and woodlots, so smiths can make tools without players.
 - **Not covered:** spoilage (NPC stock does not spoil by default), bodies, quests, town growth, battles, and anything players bring or take.
 - **Project Settings are not read**, so server overrides of farm, market or sharing settings are not tested here.
 - **Keep the founding table in step** with `place_settlements.py` by hand; nothing checks that the two agree.

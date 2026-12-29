@@ -421,7 +421,7 @@ No automation test on master covers `DAUIQuestLogic` (the UI words for quests) d
 
 ## Known gaps and open work
 
-- **Escort quests are not on master.** `EDAQuestKind` has only `Deliver` and `Hunt`; the header notes Escort needs NPCs that can walk a route, and `HANDOFF.md` lists escort quests as undesigned "later" work. There is no escort groundwork in master's code.
+- Escort quests are on master: talk to the NPC whose escort you accepted to set off, lead them there and be paid at the door, with a HUD arrow. They have not yet been tried in a running game with real paths.
 - `TurnInRadiusCm` is 0 by default, so there is no distance check at turn-in unless it is set.
 - `TooFarFromGiver` has no sentence in `DAUIQuestLogic::QuestResult`, so the UI shows an empty message for it.
 - `RequestBoard` and `RequestTalk` RPCs do not check that the player is near a board or the NPC. The in-world paths (`ADAJobBoard`, `ADASimulationNpc` interaction) are range-checked by the interaction channel, but a client could ask for any region's board or talk to any NPC ID directly. Accept and turn-in are still fully checked.
@@ -444,4 +444,4 @@ No automation test on master covers `DAUIQuestLogic` (the UI words for quests) d
 - [First Playable Loop](First-Playable-Loop): where quests fit in a new player's first session.
 - [Server Persistence](Server-Persistence): the checkpoint that holds `DAQuests` and `DAQuestLog`.
 - [Architecture and Modules](Architecture-and-Modules)
-- [Roadmap and Open Pull Requests](Roadmap-and-Open-Pull-Requests)
+- [Roadmap](Roadmap)

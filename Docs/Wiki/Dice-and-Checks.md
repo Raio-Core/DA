@@ -326,7 +326,7 @@ Build status of individual features: see CHANGELOG.
 - **The switch is local.** `bDnDRollsEnabled` lives on each game instance and the Settings row toggles the local one. On a dedicated server, a player's toggle does not change the server's attack rolls; on a listen server the host's toggle changes them for everyone. There is no server-side or per-player rule for it yet.
 - **`da.DnDRolls` is one-way.** The console variable is set from the flag, but nothing reads it back, so typing `da.DnDRolls 0` does not change the flag.
 - **World checks ignore the switch.** Bandaging, haggling, dowsing, treasure and tavern dice always roll; their own settings (`bBandageRolls`, `bDowsing`) turn them off instead.
-- **The fine-roll family is not used** by any gameplay yet, nor are the craft quality, catalyst and salvage rolls.
+- **The fine-roll family is not used** by any gameplay yet, nor are the catalyst and salvage rolls. Craft quality does roll now: the server rolls a d20 for quality when gear is finished at a crafting station.
 - **No `/roll` chat command**, despite the header comment.
 - **Low check challenges.** Bandaging and dowsing rate as challenge 1, so they stop teaching past skill level 25 (see [Skills and Progression](Skills-and-Progression)).
 - **No tavern table is placed** in a map yet.

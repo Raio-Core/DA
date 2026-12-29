@@ -14,7 +14,7 @@
 [![Last merge into master](https://img.shields.io/github/last-commit/Raio-Core/DA/master?label=last%20merge%20into%20master)](https://github.com/Raio-Core/DA/commits/master)
 [![Open pull requests](https://img.shields.io/github/issues-pr/Raio-Core/DA?label=open%20pull%20requests)](https://github.com/Raio-Core/DA/pulls)
 
-[Wiki](https://github.com/Raio-Core/DA/wiki) · [All documents](https://github.com/Raio-Core/DA/wiki/All-Documents) · [Screenshots](https://raiocore.raioix.com/docs/gallery.html) · [Roadmap and open work](https://github.com/Raio-Core/DA/wiki/Roadmap-and-Open-Pull-Requests) · [Version history](https://github.com/Raio-Core/DA/wiki/Version-History) · [Changelog](https://github.com/Raio-Core/DA/wiki/Project-Changelog) · [Build guide](https://github.com/Raio-Core/DA/wiki/Guide-Compiling-on-Windows)
+[Wiki](https://github.com/Raio-Core/DA/wiki) · [All documents](https://github.com/Raio-Core/DA/wiki/All-Documents) · [Screenshots](https://raiocore.raioix.com/docs/gallery.html) · [Roadmap](https://github.com/Raio-Core/DA/wiki/Roadmap) · [Version history](https://github.com/Raio-Core/DA/wiki/Version-History) · [Changelog](https://github.com/Raio-Core/DA/wiki/Project-Changelog) · [Build guide](https://github.com/Raio-Core/DA/wiki/Guide-Compiling-on-Windows)
 
 </div>
 
@@ -26,55 +26,55 @@
 | [![The Milky Way over the Sundered Reach](https://raiocore.raioix.com/images/darkage/thumb/57_stars_and_milky_way.jpg)](https://raiocore.raioix.com/images/darkage/full/57_stars_and_milky_way.jpg) | [![The market square of Lower Brant](https://raiocore.raioix.com/images/darkage/thumb/61_market_square.jpg)](https://raiocore.raioix.com/images/darkage/full/61_market_square.jpg) | [![The River Brant through oak woods](https://raiocore.raioix.com/images/darkage/thumb/31_river_brant.jpg)](https://raiocore.raioix.com/images/darkage/full/31_river_brant.jpg) |
 | Stars that turn with the hour and season | Lower Brant market square | The River Brant |
 
-*Screenshots from the development build. The map refresh, living sky and fishing shown here are in review as [pull requests 217 to 220](https://github.com/Raio-Core/DA/pulls) and not on `master` yet.*
+*Screenshots from the development build.*
 
 ## About
 
 DarkAge is designed and led by Shane Bennett ([RaioCore Studio](https://raiocore.raioix.com)), using AI coding tools to build at this scale. It is a server-authoritative multiplayer game: the dedicated server owns every item, coin, hit and death, and clients only send requests.
 
-- **No classes.** Seventeen skills grow by use. Gear decides your role; skill decides how well you use it.
+- **No classes.** Twenty-two skills grow by use, with no cap. Gear decides your role; skill decides how well you use it.
 - **Action combat with stamina.** Light and heavy attacks, blocking with a guard arc, timed parries with a riposte, posture breaks, a dodge window, downed players who can be helped up or finished off.
 - **Risk you choose.** Safe, partial-loot and full-loot zones. Three Tether slots never drop. Killing people earns infamy and bounties. A seasonal rule changes PvP for everyone.
+- **A law that remembers.** Witnesses, crime kinds, jail and prison served online, pickpocketing, escapes and the underworld, renown and titles with each power.
 - **A world that runs without you.** Hundreds of simulated townspeople with needs, jobs, shops, farms, families, memories and rumours, who die for good. The simulation runs at four world hours to one real hour.
-- **Player economy and society.** Regional markets, NPC shops paid purse to purse, town banks, parties, chat channels, guilds with territory and sieges.
+- **Player economy and society.** Regional markets, player market stalls, NPC shops paid purse to purse, town banks, crafted gear with maker's marks and quality, player building, parties, chat channels, guilds with keeps, territory and sieges.
 - **The Sundered Reach.** 75 settlements and 94 roads across ten powers, with barrow dungeons, wildlife, Rootrot enemies, bosses and 53 places to discover.
 
 The full design is in [Vision and Design Pillars](https://github.com/Raio-Core/DA/wiki/Vision-and-Design-Pillars).
 
 ## Status
 
-| | On `master` (2026-12-23) |
+| | On `master` (2026-12-29) |
 |---|---|
 | Game modules | 13 C++ modules |
-| Automation tests | 571 under `DA.`; all passed in the last local run (2026-12-23, recorded on [#146](https://github.com/Raio-Core/DA/pull/146)) |
-| World | Sundered Reach map data (75 settlements) and the `Lvl_Hollow` test arena |
-| Admin tools | F10 panel and 81 `da` commands |
-| Development build | Every open pull request combined: [893 of 893 tests passed](https://raiocore.raioix.com/docs/automated-tests.html) on 2026-12-24 |
-| Open work | [Pull requests](https://github.com/Raio-Core/DA/pulls), listed by area in the [roadmap](https://github.com/Raio-Core/DA/wiki/Roadmap-and-Open-Pull-Requests) |
+| Automation tests | Last reported run: 895 of 895 `DA.` tests passed (2026-12-28, on [#225](https://github.com/Raio-Core/DA/pull/225)'s build) |
+| World | Time, sun, moon, seasons, living sky and weather that affects players, water and swimming, wildlife and horses, enemies and bosses, barrow dungeons, hideouts and warrens, exploration | [World Map and Terrain](https://github.com/Raio-Core/DA/wiki/World-Map-and-Terrain) |
+| Admin tools | F10 panel and the `da` commands |
+| Open work | [Roadmap](https://github.com/Raio-Core/DA/wiki/Roadmap) |
 
-The game is in active development and is not yet released. Many [changelog](https://github.com/Raio-Core/DA/wiki/Project-Changelog) entries are marked "(unbuilt)", which means they were written before a local Unreal compile; the owner builds `master` on Windows and runs the tests after merges.
-
-New work reaches `master` only when a pull request is merged, so the newest changes are on the [branches](https://github.com/Raio-Core/DA/branches).
+The game is in active development and is not yet released. On 2026-12-24 [#221](https://github.com/Raio-Core/DA/pull/221) brought every open pull request onto `master` in one merge that was built on Windows and passed all 893 tests at the time. It has not yet been tried as a packaged dedicated server with several players. The [roadmap](https://github.com/Raio-Core/DA/wiki/Roadmap) lists known bugs, editor steps still to do on the PC, and open work.
 
 ## Systems
 
 | Area | What is on `master` | Wiki page |
 |---|---|---|
-| Combat | GAS abilities, one server hit path, block, parry and riposte, posture, downed, revive, execute, respawn shrines, arrows, lock-on | [Combat](https://github.com/Raio-Core/DA/wiki/Combat) |
-| Movement | Stamina, sprint and jump costs, dodge window | [Stamina, Sprint and Dodge](https://github.com/Raio-Core/DA/wiki/Stamina-Sprint-and-Dodge) |
-| Skills | 17 use-based skills, skill cap with raise, lock and lower, power rating | [Skills and Progression](https://github.com/Raio-Core/DA/wiki/Skills-and-Progression) |
-| Items | Shared item and recipe data, actor-free inventory, equipment and three Tether slots | [Items, Recipes and Inventory](https://github.com/Raio-Core/DA/wiki/Items-Recipes-and-Inventory) |
-| Crafting | Gathering nodes, crafting stations, recipes tied to a station and a skill | [Gathering, Crafting and Quality](https://github.com/Raio-Core/DA/wiki/Gathering-Crafting-and-Quality) |
-| Economy | Coin wallet, regional markets, NPC shops and haggling, town banks | [Regional Markets and Coin](https://github.com/Raio-Core/DA/wiki/Regional-Markets-and-Coin) |
-| PvP and law | Zone risk tiers, death loot, infamy, bounties, seasonal rules | [Infamy and Bounties](https://github.com/Raio-Core/DA/wiki/Infamy-and-Bounties) |
-| Society | Parties, chat channels, guilds, territory and sieges, the living chronicle | [Guild Territory and Sieges](https://github.com/Raio-Core/DA/wiki/Guild-Territory-and-Sieges) |
-| Living world | NPC simulation, memory and rumour, farms and food sharing, town ledger and growth, jobs | [NPC Simulation](https://github.com/Raio-Core/DA/wiki/NPC-Simulation) |
-| World | Time, sun, moon, seasons and weather, wildlife and horses, enemies and bosses, barrow dungeons, exploration | [World Map and Terrain](https://github.com/Raio-Core/DA/wiki/World-Map-and-Terrain) |
-| Quests | Quests from NPC needs, paid from the asking NPC's purse | [Quests](https://github.com/Raio-Core/DA/wiki/Quests) |
-| Building | One record for every structure, piece-by-piece drawing, towns that grow and shrink | [Building](https://github.com/Raio-Core/DA/wiki/Building) |
-| UI and audio | Character, market, bounties, map, journal, chat, minimap, ambience and music | [UI, HUD and Minimap](https://github.com/Raio-Core/DA/wiki/UI-HUD-and-Minimap) |
+| Combat | GAS abilities, one server hit path, blocking with stamina and shield wear, parry and riposte, posture, damage types and resistances, hit feedback, downed, revive, execute, death replay, respawn shrines, arrows, lock-on | [Combat](https://github.com/Raio-Core/DA/wiki/Combat) |
+| Movement | Stamina, sprint and jump costs, dodge roll with i-frames and armour scaling | [Stamina, Sprint and Dodge](https://github.com/Raio-Core/DA/wiki/Stamina-Sprint-and-Dodge) |
+| Skills | 22 use-based skills with no cap (gains shrink past 100), power rating | [Skills and Progression](https://github.com/Raio-Core/DA/wiki/Skills-and-Progression) |
+| Items | Shared item and recipe data, actor-free inventory, equipment and three Tether slots, item wear and repair, usable food and salves, saved worn gear | [Items, Recipes and Inventory](https://github.com/Raio-Core/DA/wiki/Items-Recipes-and-Inventory) |
+| Crafting | Gathering nodes, fishing, crafting stations and screen, d20 quality that changes stats and price, maker's marks | [Gathering, Crafting and Quality](https://github.com/Raio-Core/DA/wiki/Gathering-Crafting-and-Quality) |
+| Economy | Coin wallet, regional markets, player market stalls, NPC shops and haggling, town banks (saved), trade hearsay and survey maps | [Regional Markets and Coin](https://github.com/Raio-Core/DA/wiki/Regional-Markets-and-Coin) |
+| PvP and law | Zone risk tiers, death loot, infamy, bounties, seasonal rules, witness law, crime kinds, jail and prison, pickpocketing, escapes, arrest, renown, forensics and tracking | [Justice, Jail and Prison](https://github.com/Raio-Core/DA/wiki/Justice-Jail-and-Prison) |
+| Society | Parties and party commands, chat channels, guilds of up to 200, keeps, territory, daily sieges and region taxes, the living chronicle | [Guild Territory and Sieges](https://github.com/Raio-Core/DA/wiki/Guild-Territory-and-Sieges) |
+| Living world | NPC simulation with daily routines, memory and rumour, farms, food sharing, iron seams and woodlots, NPCs building houses, town ledger and growth, village health tells, public works and sabotage, jobs | [NPC Simulation](https://github.com/Raio-Core/DA/wiki/NPC-Simulation) |
+| World | Time, sun, moon, seasons, living sky and weather that affects players, water and swimming, wildlife and horses, enemies and bosses, barrow dungeons, hideouts and warrens, exploration | [World Map and Terrain](https://github.com/Raio-Core/DA/wiki/World-Map-and-Terrain) |
+| Quests | Quests from NPC needs, paid from the asking NPC's purse, hunts near the town, escorts, first-hour guide and hints | [Quests](https://github.com/Raio-Core/DA/wiki/Quests) |
+| Building | One record for every structure, player building piece by piece with upkeep, NPCs building their own houses, towns that grow and shrink | [Building](https://github.com/Raio-Core/DA/wiki/Building) |
+| UI and audio | HUD with vitality orb and action dock, character, crafting, market, stalls, bounties, map, journal, chat, minimap, graphics presets, accessibility, ambience, music states, combat sounds | [UI, HUD and Minimap](https://github.com/Raio-Core/DA/wiki/UI-HUD-and-Minimap) |
 | Saving | Atomic server checkpoints with world and player sections | [Server Persistence](https://github.com/Raio-Core/DA/wiki/Server-Persistence) |
-| Admin | F10 panel, spawn, world, inspect, overlays, bans | [Admin Suite and Debugging](https://github.com/Raio-Core/DA/wiki/Admin-Suite-and-Debugging) |
+| Admin | F10 panel, spawn, world, inspect, overlays, bans and mutes | [Admin Suite and Debugging](https://github.com/Raio-Core/DA/wiki/Admin-Suite-and-Debugging) |
+| Performance | Server budgets, `stat DAServer`, NPC steps spread over frames, sleeping far actors, enemies spawned on approach, VRAM limits for 8 GB cards | [Server Performance and Budgets](https://github.com/Raio-Core/DA/wiki/Server-Performance-and-Budgets) |
+| Art | Placeholder swaps to pack meshes, living stations, spent-state art, screenshot tour | [Placeholder and Living Art](https://github.com/Raio-Core/DA/wiki/Placeholder-and-Living-Art) |
 
 ## Architecture
 
@@ -124,12 +124,12 @@ Main public dependencies only; the full graph, with private dependencies, is in 
 |---|---|---|
 | `DA` | Runtime | Game mode, player controller, world populator, sky and weather driver, mood director |
 | `DACharacters` | Runtime | Player and base characters, movement, stamina costs, cameras, input |
-| `DAGameplay` | Runtime | GAS, combat, items, inventory, equipment, skills, wallet, markets, bank, zone risk, infamy, seasons, guilds, parties, chat, treasure sites, persistence |
+| `DAGameplay` | Runtime | GAS, combat, items, inventory, equipment, skills, wallet, markets, bank, zone risk, infamy and justice, forensics, seasons, guilds, parties, chat, treasure sites, placeholder art, performance, anti-cheat stubs, persistence |
 | `DASimulation` | Runtime | NPC records and needs, the 4:1 world clock, weather, memory and rumour, naming, NPC bodies, chronicle |
-| `DAEncounters` | Runtime | Enemies, bosses, spawn regions, wildlife, barrow dungeons |
+| `DAEncounters` | Runtime | Enemies, bosses, spawn regions, wildlife, barrow dungeons, hideouts and warrens |
 | `DAQuests` | Runtime | Quest generation, board, dialogue, turn-in |
 | `DABuilding` | Runtime | Structure records, plots, pieces and their drawing |
-| `DALivelihoods` | Runtime | Shops, farms, town ledger and growth, jobs, hirelings, faction battles |
+| `DALivelihoods` | Runtime | Shops, market stalls, farms, town ledger and growth, village health, public works, hearsay and survey maps, renown, weather effects, guide, jobs, hirelings, faction battles |
 | `DAExploration` | Runtime | Discoveries, riddles, lookouts |
 | `DAAdmin` | Runtime | Admin commands, roles, moderation |
 | `DAAdminUI` | Client | F10 admin panel and overlays |

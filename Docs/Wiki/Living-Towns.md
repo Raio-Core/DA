@@ -284,7 +284,7 @@ Filter `DA.Livelihoods.Towns` (in `DATownTests.cpp` and `DATownPlotTests.cpp`):
 
 ## Known gaps and open work
 
-- **No materials.** Building uses no wood or stone; towns have no stores or purses of their own.
+- **Town growth uses no materials.** NPCs building their own houses draw logs, planks and stone from the town's new store, but the older growth pass (staking and boarding up houses) still uses none, and towns have no purses of their own.
 - **Land is recorded but unused.** Fertility, field room and resources do not affect farms, growth or upgrades yet. Choosing upgrades per town is planned as a separate function (site, census and rules in; ranked choices out).
 - **Rivers and lakes are not checked** when staking plots, and roads are straight lines from the site plan (absent in packaged builds).
 - **NPCs do not move between towns**, and there are no births, so an emptied town can only be re-founded by `da refound` or `bRefillEmptyTowns`.

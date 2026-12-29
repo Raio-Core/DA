@@ -349,7 +349,7 @@ Filter `DA.Livelihoods` (in `Source/DALivelihoods/Private/Tests/`):
 ## Known gaps and open work
 
 - **A battle in progress is lost on restart.**
-- **Hirelings have no body.** Deals are struck within `HireRangeCm` of the NPC's home; a guard only counts in battles.
+- **Hirelings have no body.** Hire range is measured from the NPC's body when one is out, otherwise from their home; a guard only counts in battles.
 - **Only the enemy side gets bodies.** A player's own side fights as dice; friendly soldiers never stand next to them.
 - **No friendly-fire rule** for battle soldiers of a hostile faction hit by players on their own side.
 - **Plain C++ banner, soldier and job board have no mesh** until a Blueprint child adds one.

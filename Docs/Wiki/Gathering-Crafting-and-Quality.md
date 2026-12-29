@@ -185,7 +185,7 @@ No salt deposit is spawned by the kit; place one by hand.
 
 ## Consumables
 
-`FDAConsumableStats` on the item ([DAConsumableTypes.h](https://github.com/Raio-Core/DA/blob/master/Source/DAGameplay/Public/Items/DAConsumableTypes.h)), used when `bIsConsumable` is true.
+`FDAConsumableStats` on the item ([DAConsumableTypes.h](https://github.com/Raio-Core/DA/blob/master/Source/DAGameplay/Public/Items/DAConsumable.h)), used when `bIsConsumable` is true.
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -383,10 +383,9 @@ NPCs craft from the same recipes in the server simulation, with no station check
 
 ## Known gaps and open work
 
-- **Craft quality, catalysts and salvage are not wired in.** Crafted items have no quality, maker's mark, trait or provenance; no enemy drops catalysts; nothing salvages gear. Items have no per-instance data to hold a quality yet (inventory slots are just ID and count).
-- **Durability never wears down in play.** Nothing calls `ApplySlotWear`, and `GetSlotEffectiveness` is not read by combat. Repair works and costs coin, from anywhere, without a smith.
-- Durability resets to full whenever an item goes into a gear slot.
-- No code preset is consumable, so food, potions and bandages in the bag do nothing until an asset sets `bIsConsumable`. The bandage ability (`UDAGA_Heal`) heals without spending an `Item_Bandage`.
+- **Catalysts and salvage are not wired in.** Craft quality now rolls on the crafting screen, scales damage, armour, durability and price, and crafted gear keeps its maker's mark; but no enemy drops catalysts and nothing salvages outlaw gear yet. Stall listings lose the mark and quality (a known bug).
+- Blocking wears shields and a forge repairs worn gear for part of its recipe; other gear does not wear in combat yet.
+- Food, bandages, poultices and salves can be used from the bag. The bandage ability (`UDAGA_Heal`) is separate from using a bandage item.
 - NPC crafting ignores stations.
 - Gathering node state is not saved.
 - Almost no world-content tools (`Items.json`) carry `Item.Tool.Woodcutting` or `Item.Tool.Mining`, so only the axe and pickaxe presets gather.

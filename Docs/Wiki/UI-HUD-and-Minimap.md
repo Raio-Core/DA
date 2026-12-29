@@ -572,7 +572,7 @@ Run with the filter `DA.UI` (or `DA.` for everything; see [Build and Test Guide]
 ## Known gaps and open work
 
 - **Death summary screen**: `FDADeathSummary` replicates to the owner and `OnDeathSummaryUpdated` fires, but no `DAUI` widget shows it; the player gets only the loop subsystem's feed line.
-- **Damage numbers**: none on master.
+- **Damage numbers** are on master with hit feedback; their look per damage type comes from the `DT_DamageNumbers` table once `build_combat_feedback.py` has made it.
 - **UI text size**: `UiTextScale` is saved by the Settings screen but nothing else reads it yet, so text does not change size.
 - **Colour-blind palette**: applied to the M map's zone patches only. `UDAUISettings::GetEnemyMarkerColor` exists but is not called; minimap rows keep their own colours.
 - **Bark subtitles**: the toggle also flips greetings under nameplates; there is no separate subtitle widget.

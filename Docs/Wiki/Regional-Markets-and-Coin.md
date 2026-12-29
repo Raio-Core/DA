@@ -362,9 +362,8 @@ Amounts are pence (`250`) or `3l4s2d` (quote it if you use spaces).
 - **Nothing records faucets or sinks.** `RecordFaucet`, `RecordSink` and `RecordWage` exist but no gameplay code calls them, so the dashboard's flow numbers stay at zero; only the supply lines and market fees are live. `MarketEscrowSupply` is never filled in (always 0), and wallet and bank supply count online players only.
 - **Order expiry** (returning escrow to claims after a set time) is not built.
 - **Untradeable items** (quest items, bound gear) have no flag.
-- **Guild territory taxes** (a region's tax set by the guild holding it and paid to it) are a design idea only.
+- Guild region taxes now exist with Guild Keeps (see [Guild Territory and Sieges](Guild-Territory-and-Sieges)); how they meet regional market trades is worth checking in play.
 - An NPC that dies keeps its orders and claims; the TDD says the simulation should cancel them and hand on its claims (inheritance is a design question).
-- The CHANGELOG still says the Market screen opens with M; the hotkey on master is **B** (M is the map).
 
 ---
 

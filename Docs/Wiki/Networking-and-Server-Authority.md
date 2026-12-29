@@ -361,7 +361,7 @@ Most network rules are tested through their pure cores, with no network:
 - **No lag compensation.** Melee sweeps run on the server's current positions. ADR-008's "lag compensation for shooting/melee" is not in code.
 - **Seamless travel is not handled** by saving: `PostLogin` does not fire for travelling players, and DarkAge uses hard travel ([09-Server-Persistence](https://github.com/Raio-Core/DA/blob/master/Docs/TDD/09-Server-Persistence.md)).
 - **Single server.** One process owns the world and the save folder. No sharding.
-- **Default maps** in `DefaultEngine.ini` are still the template's `Lvl_ThirdPerson`. Pass `-Map Lvl_SunderedReach` (or use `host-server.ps1`'s default) for the real world.
+- The player state's update rate now follows activity (see [Server Performance and Budgets](Server-Performance-and-Budgets)); other actors still use fixed rates.
 - **`WithValidation` is not used.** Checks live in each `_Implementation`, so a malformed request is refused but does not disconnect the client.
 
 ---

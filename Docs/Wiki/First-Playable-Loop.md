@@ -208,10 +208,10 @@ From the TDD, the CHANGELOG and the code on master:
 - **No character creation screen**: use `da.Character.Create`. The guide's homeland step is off until a screen exists.
 - **Merchant prices are fixed per line.** NPC shopkeepers with live prices exist alongside; the TDD says to retire `ADAMerchant` or make it the fallback once those carry the load.
 - A player who dies with the loop window open just has it close; there is **no corpse-run marker** on the map.
-- **No save section for bank vault contents or worn gear was found in master's code**: the core player record holds bag slots and wallet coins, and the persistence TDD's planned `Equipment` section was never registered. Treat banked items and worn gear as not surviving a server restart until this is checked.
+- Bank vault contents and worn gear are saved now (`DATownBank` and `DAEquipment` player sections).
 - **`Lvl_Hollow` has no job board**: the populator only places boards on Sundered Reach sites, so jobs there come from talking to NPCs.
 - Job boards and gathering nodes use engine shapes until they get real meshes.
-- Many pieces are marked "(unbuilt)" in the CHANGELOG (written before a local compile). The TDD says the loop was not built or played in the editor when written; the owner has since compiled master and run the `DA.` tests, but this page does not claim that each step has been played.
+- The loop was built with the rest of master on 2026-12-24 (893 of 893 tests), but has not been played end to end with several players since.
 - Packaged builds: meshes named only in JSON (character and creature looks) are not cooked by themselves, and `Data/World` must be staged.
 
 ---
@@ -228,5 +228,5 @@ From the TDD, the CHANGELOG and the code on master:
 - [Items, Recipes and Inventory](Items-Recipes-and-Inventory)
 - [Skills](Skills-and-Progression)
 - [Server Persistence](Server-Persistence)
-- [Roadmap and Open Pull Requests](Roadmap-and-Open-Pull-Requests)
+- [Roadmap](Roadmap)
 - [Build and Test Guide](Build-and-Test-Guide)
