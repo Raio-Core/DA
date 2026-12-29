@@ -51,6 +51,28 @@ EDAInventoryResult FDAInventoryMarketAccount::RemoveWornItem(FName ItemId, int32
 	return Inventory.RemoveWornItem(ItemId, Count, Wear);
 }
 
+bool FDAInventoryMarketAccount::FindCopy(FName ItemId, const FGuid& Copy, FDAInventorySlot& OutItem) const
+{
+	const int32 SlotIndex = Inventory.FindMarkedCopy(ItemId, Copy);
+	if (SlotIndex == INDEX_NONE)
+	{
+		return false;
+	}
+	OutItem = Inventory.Slots[SlotIndex];
+	return true;
+}
+
+EDAInventoryResult FDAInventoryMarketAccount::RemoveCopy(FName ItemId, const FGuid& Copy)
+{
+	const int32 SlotIndex = Inventory.FindMarkedCopy(ItemId, Copy);
+	return SlotIndex != INDEX_NONE ? Inventory.RemoveFromSlot(SlotIndex, 1) : EDAInventoryResult::NotEnoughItems;
+}
+
+EDAInventoryResult FDAInventoryMarketAccount::AddCopy(const FDAInventorySlot& Item)
+{
+	return Inventory.AddStack(Catalog, Item);
+}
+
 int64 FDAInventoryMarketAccount::GetCoins() const
 {
 	return Purse.GetCoins();

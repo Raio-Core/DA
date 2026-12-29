@@ -68,6 +68,7 @@ kept on the item, so a change applies to gear already made. Server and clients m
 - **Regional markets** price every unit of an item alike, so quality doesn't change the price there. The mark is held with the
   order (`FDAMarketOrder::Marks`) and the claim, and comes out with the item. Plain units are sold first.
 - Worn gear still can't be sold to any of them.
+- **Market stalls** list each marked copy by itself, worn or not, and hand on the whole mark (`17-Market-Stalls.md`).
 
 ## Where players see it
 
@@ -81,6 +82,7 @@ panel's details include the mark, and loot rows spell it out.
 
 - Merchants: `DAMerchants` is now version 2, NPCs: `DANpcSim` version 3. Older versions still read; an older build can't read
   these.
+- Market stalls: `DAMarketStalls` is now version 3. Versions 1 and 2 still read; an older build can't read version 3.
 - Regional markets: the world section `DAMarketMarks` (version 1), written by the codec only when a market holds something marked.
 
 ## Tests
@@ -100,7 +102,6 @@ lookup and the tooltips need a running world, so they are not covered.
 ## Not done
 
 - `FDAItemProvenance::Soul` is empty on every item, and not saved: see [Soul of the Maker](18-Soul-Of-The-Maker.md).
-- Player stalls (PRs 160 and 163) aren't on this branch: they need the mark in their listings, or a sold item loses it.
 - The regional market's book doesn't show quality, so a buyer can't tell what they will get until they collect.
 - Quality doesn't scale the `EquippedEffects` of gear, and tooltips don't list the changed numbers (durability excepted).
 - The bank moves items by ID, so with several copies the one that moves may not be the one clicked. The bank itself isn't

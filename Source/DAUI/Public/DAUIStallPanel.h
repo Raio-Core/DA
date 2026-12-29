@@ -67,12 +67,12 @@ private:
 	void RedrawOwn();
 
 	const FDAStallRow* FindPicked() const;
-	/** How many the player carries that are worn by exactly Wear. */
-	int32 CountHeld(FName ItemId, int32 Wear) const;
+	/** How many the player carries of what is picked in the bags. */
+	int32 CountPicked() const;
 	int64 GetPurseCoins() const;
 	FText NameOf(FName ItemId) const;
-	/** NameOf, with the durability left when it is gear. */
-	FText NameOf(FName ItemId, int32 Wear) const;
+	/** NameOf, with the durability left when it is gear. Mark's quality changes the full durability. */
+	FText NameOf(FName ItemId, int32 Wear, const FDAItemProvenance& Mark = FDAItemProvenance()) const;
 	/** What is picked in the bags is more worn than stalls here take. */
 	bool IsPickedTooWorn() const;
 
@@ -114,6 +114,8 @@ private:
 	FName PickedItem;
 	/** Which of them: those that have lost exactly this much durability. */
 	int32 PickedWear = 0;
+	/** The picked crafted copy, with its maker's mark. Unset when plain goods are picked. */
+	FDAItemProvenance PickedMark;
 
 	bool bShown = false;
 	/** True while the filters are filled in by code, so that does not count as the player choosing. */

@@ -150,7 +150,10 @@ namespace DAUIMarketLogic
 			{
 				continue;
 			}
-			FDAInventorySlot* Existing = Out.FindByPredicate([&Slot](const FDAInventorySlot& Candidate) { return Candidate.ItemId == Slot.ItemId && Candidate.Wear == Slot.Wear; });
+			FDAInventorySlot* Existing = Out.FindByPredicate([&Slot, bWithWorn](const FDAInventorySlot& Candidate)
+			{
+				return Candidate.ItemId == Slot.ItemId && Candidate.Wear == Slot.Wear && (!bWithWorn || (!Slot.HasProvenance() && !Candidate.HasProvenance()));
+			});
 			if (Existing)
 			{
 				Existing->Count = static_cast<int32>(FMath::Min<int64>(static_cast<int64>(Existing->Count) + Slot.Count, MAX_int32));

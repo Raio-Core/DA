@@ -58,7 +58,7 @@ void FDAMarketClaims::AddItem(FName ItemId, int64 Count, int32 Wear)
 	Items.Emplace(ItemId, Count, Wear);
 }
 
-void FDAMarketClaims::AddItem(FName ItemId, int64 Count, TConstArrayView<FDAItemProvenance> Marks)
+void FDAMarketClaims::AddItem(FName ItemId, int64 Count, TConstArrayView<FDAItemProvenance> Marks, int32 Wear)
 {
 	if (Count <= 0 || ItemId.IsNone())
 	{
@@ -66,12 +66,12 @@ void FDAMarketClaims::AddItem(FName ItemId, int64 Count, TConstArrayView<FDAItem
 	}
 	for (FDAMarketClaimItem& Item : Items)
 	{
-		if (Item.ItemId == ItemId)
+		if (Item.ItemId == ItemId && Item.Wear == Wear)
 		{
 			Item.Count = (Item.Count > MAX_int64 - Count) ? MAX_int64 : Item.Count + Count;
 			Item.Marks.Append(Marks.GetData(), Marks.Num());
 			return;
 		}
 	}
-	Items.Emplace_GetRef(ItemId, Count).Marks.Append(Marks.GetData(), Marks.Num());
+	Items.Emplace_GetRef(ItemId, Count, Wear).Marks.Append(Marks.GetData(), Marks.Num());
 }

@@ -15,10 +15,11 @@ namespace DAInventoryPrivate
 		return Slot.HasProvenance() ? 1 + static_cast<int32>(Slot.Provenance.Quality) : 0;
 	}
 	constexpr int32 MaxSpendRank = 1 + static_cast<int32>(EDACraftQualityTier::Masterwork);
-	/** Slot holds ItemId, worn by exactly Wear when that is set. */
+	/** Slot holds ItemId; when Wear is set, only unmarked copies worn by exactly that. */
 	bool Matches(const FDAInventorySlot& Slot, FName ItemId, const TOptional<int32>& Wear)
 	{
-		return !Slot.IsEmpty() && Slot.ItemId == ItemId && (!Wear.IsSet() || FMath::Max(0, Slot.Wear) == Wear.GetValue());
+		return !Slot.IsEmpty() && Slot.ItemId == ItemId
+			&& (!Wear.IsSet() || (FMath::Max(0, Slot.Wear) == Wear.GetValue() && !Slot.HasProvenance()));
 	}
 }
 
@@ -228,11 +229,7 @@ EDAInventoryResult FDAInventory::RemoveMatching(FName ItemId, int32 Count, TOpti
 		for (int32 Index = Slots.Num() - 1; Index >= 0 && Remaining > 0; --Index)
 		{
 			FDAInventorySlot& Slot = Slots[Index];
-			if (Slot.IsEmpty() || Slot.ItemId != ItemId || DAInventoryPrivate::SpendRank(Slot) != Rank )
-			{
-				continue;
-			}
-			if (Wear.IsSet() && Slot.Wear != Wear.GetValue())
+			if (!DAInventoryPrivate::Matches(Slot, ItemId, Wear) || DAInventoryPrivate::SpendRank(Slot) != Rank)
 			{
 				continue;
 			}

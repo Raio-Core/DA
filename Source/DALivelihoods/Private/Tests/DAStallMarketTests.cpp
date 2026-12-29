@@ -5,9 +5,11 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Crafting/DAQualityEffects.h"
 #include "Economy/DACoinPurse.h"
 #include "Items/DAInventory.h"
 #include "Items/DAItemDefinition.h"
+#include "Items/DAItemProvenance.h"
 #include "Market/DAMarketAccount.h"
 #include "Misc/AutomationTest.h"
 #include "Persistence/DASaveCodec.h"
@@ -56,9 +58,9 @@ namespace DAStallMarketTests
 			Goods.Build(Catalog, DAItemPresets::GetRecipeIds(), &Skills);
 		}
 
-		EDAStallResult Post(FTrader& Seller, FName Town, FName ItemId, int32 Quantity, int64 UnitPrice, int32 Wear = 0)
+		EDAStallResult Post(FTrader& Seller, FName Town, FName ItemId, int32 Quantity, int64 UnitPrice, int32 Wear = 0, const FGuid& Copy = FGuid())
 		{
-			return Market.Post(Catalog, Goods, Rules, Treasury, Seller.Account, Seller.Id.Key.ToString(), Town, ItemId, Quantity, UnitPrice, Wear, LastId, LastFee, LastSink);
+			return Market.Post(Catalog, Goods, Rules, Treasury, Seller.Account, Seller.Id.Key.ToString(), Town, ItemId, Quantity, UnitPrice, Wear, LastId, LastFee, LastSink, Copy);
 		}
 
 		EDAStallResult Buy(FTrader& Buyer, FName Town, int64 ListingId, int32 Quantity)
@@ -83,6 +85,26 @@ namespace DAStallMarketTests
 		FDAStallSale LastSale;
 		FDAMarketCollectResult LastCollected;
 	};
+
+	/** Puts one crafted ItemId in Trader's bags and returns it as it lies there. */
+	FDAInventorySlot GiveCrafted(FTrader& Trader, const FDAItemCatalog& Catalog, FName ItemId, EDACraftQualityTier Tier, int32 Wear = 0)
+	{
+		FDAInventorySlot Item(ItemId, 1, Wear);
+		Item.Provenance = FDAItemProvenanceRules::MakeCraftStamp(TEXT("Edda"), TEXT("steam_1"), Mill, Tier, 1000);
+		FDAProvenanceEvent Event;
+		Event.Kind = EDAProvenanceEventKind::TakenFromFallen;
+		Event.ActorName = TEXT("Wulf");
+		Event.SubjectName = TEXT("Bram");
+		FDAItemProvenanceRules::RecordEvent(Item.Provenance, Event);
+		Trader.Bags.AddStack(Catalog, Item);
+		return Item;
+	}
+
+	/** Trader holds exactly this crafted item: same mark, quality, history and wear. */
+	bool Holds(const FTrader& Trader, const FDAInventorySlot& Item)
+	{
+		return Trader.Bags.Slots.Contains(Item);
+	}
 
 	void ExpectResult(FAutomationTestBase& Test, const TCHAR* What, EDAStallResult Actual, EDAStallResult Expected)
 	{
@@ -432,6 +454,140 @@ bool FDAStallWearTest::RunTest(const FString& Parameters)
 	ExpectResult(*this, TEXT("Not broken: worn"), Day.Post(Smith, Mill, Sword, 1, 100, 30), EDAStallResult::Ok);
 	Day.Rules.MinConditionPercent = 0.f;
 	ExpectResult(*this, TEXT("Anything: broken"), Day.Post(Smith, Mill, Sword, 1, 100, Full), EDAStallResult::Ok);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStallMarksTest, "DA.Livelihoods.Stalls.CraftedGearKeepsItsMark", DALivelihoodTests::Flags)
+
+bool FDAStallMarksTest::RunTest(const FString& Parameters)
+{
+	using namespace DAStallMarketTests;
+	FMarketDay Day;
+	FTrader Smith(TEXT("Smith"), Day.Catalog, 1000);
+	FTrader Buyer(TEXT("Buyer"), Day.Catalog, 5000);
+	const FDAInventorySlot Master = GiveCrafted(Smith, Day.Catalog, Sword, EDACraftQualityTier::Masterwork, 30);
+	const FDAInventorySlot Fine = GiveCrafted(Smith, Day.Catalog, Sword, EDACraftQualityTier::Fine);
+	const FDAInventorySlot Crude = GiveCrafted(Smith, Day.Catalog, Sword, EDACraftQualityTier::Crude);
+	Smith.Bags.AddItem(Day.Catalog, Sword, 1);
+
+	// Plain listings leave crafted copies alone, and a copy has to be the seller's.
+	ExpectResult(*this, TEXT("Only one plain sword"), Day.Post(Smith, Mill, Sword, 2, 100), EDAStallResult::NotEnoughItems);
+	ExpectResult(*this, TEXT("No plain sword worn like the masterwork"), Day.Post(Smith, Mill, Sword, 1, 100, 30), EDAStallResult::NotEnoughItems);
+	ExpectResult(*this, TEXT("A copy is one item"), Day.Post(Smith, Mill, Sword, 2, 100, 0, Fine.Provenance.InstanceId), EDAStallResult::BadQuantity);
+	ExpectResult(*this, TEXT("A copy nobody holds"), Day.Post(Smith, Mill, Sword, 1, 100, 0, FGuid::NewGuid()), EDAStallResult::NotEnoughItems);
+	ExpectResult(*this, TEXT("Someone else's copy"), Day.Post(Buyer, Mill, Sword, 1, 100, 0, Fine.Provenance.InstanceId), EDAStallResult::NotEnoughItems);
+	TestEqual(TEXT("Refusals take no goods"), Smith.Bags.CountItem(Sword), 4);
+	TestEqual(TEXT("Refusals take no coin"), Smith.Purse.GetCoins(), 1000LL);
+	ExpectResult(*this, TEXT("The plain one listed"), Day.Post(Smith, Mill, Sword, 1, 500), EDAStallResult::Ok);
+	TestTrue(TEXT("Every crafted one stays"), Holds(Smith, Master) && Holds(Smith, Fine) && Holds(Smith, Crude));
+
+	// Sold: the buyer sees what it is, and gets that very item. Its wear is read from the item, not from the request.
+	ExpectResult(*this, TEXT("Masterwork listed"), Day.Post(Smith, Mill, Sword, 1, 100, 0, Master.Provenance.InstanceId), EDAStallResult::Ok);
+	const int64 MasterId = Day.LastId;
+	TestFalse(TEXT("It left the bags"), Holds(Smith, Master));
+	const FDAStallPage Page = Day.Market.Browse(Day.Catalog, Day.Goods, FDAStallQuery(), Buyer.Id, 10);
+	if (TestEqual(TEXT("Two for sale"), Page.Rows.Num(), 2))
+	{
+		const FDAStallRow& Row = Page.Rows[0];
+		TestTrue(TEXT("Buyers see maker, quality and wear"), Row.Mark.MakerName == TEXT("Edda") && Row.Mark.bRated
+			&& Row.Mark.Quality == EDACraftQualityTier::Masterwork && Row.Wear == 30);
+		TestTrue(TEXT("but not the maker's account"), Row.Mark.MakerKey.IsEmpty());
+		TestFalse(TEXT("The plain one has no mark"), Page.Rows[1].Mark.IsSet());
+	}
+	ExpectResult(*this, TEXT("Masterwork bought"), Day.Buy(Buyer, Mill, MasterId, 1), EDAStallResult::Ok);
+	TestTrue(TEXT("The very same item"), Holds(Buyer, Master));
+
+	// Taken down and run out, through a save while listed and another while waiting.
+	ExpectResult(*this, TEXT("Fine one listed"), Day.Post(Smith, Mill, Sword, 1, 100, 0, Fine.Provenance.InstanceId), EDAStallResult::Ok);
+	const int64 FineId = Day.LastId;
+	ExpectResult(*this, TEXT("Crude one listed"), Day.Post(Smith, Mill, Sword, 1, 100, 0, Crude.Provenance.InstanceId), EDAStallResult::Ok);
+	FString Error;
+	auto SaveAndLoad = [this, &Day, &Error]()
+	{
+		TArray<uint8> Data;
+		Day.Market.Write(Data);
+		int32 Accepted = 0;
+		for (int32 Length = 0; Length < Data.Num(); ++Length)
+		{
+			FDAStallMarket Scratch;
+			Accepted += Scratch.Read(FDAStallMarket::SectionVersion, TArray<uint8>(Data.GetData(), Length), Error) ? 1 : 0;
+		}
+		TestEqual(TEXT("Cut saves refused"), Accepted, 0);
+		FDAStallMarket Loaded;
+		TestTrue(TEXT("Reads back"), Loaded.Read(FDAStallMarket::SectionVersion, Data, Error));
+		Day.Market = MoveTemp(Loaded);
+	};
+	SaveAndLoad();
+	FDAStallListing Taken;
+	ExpectResult(*this, TEXT("Taken down"), Day.Market.Cancel(Smith.Id, FineId, Taken), EDAStallResult::Ok);
+	TestEqual(TEXT("The others run out"), Day.Market.AdvanceTime(Day.Catalog, 1000.0).Num(), 2);
+	SaveAndLoad();
+	TestEqual(TEXT("All three wait"), Day.Market.CountGoods(Sword), 3LL);
+
+	// Room for one at a time: nothing may lose its mark by waiting longer.
+	Smith.Bags.Initialize(1);
+	ExpectResult(*this, TEXT("One fits"), Day.Collect(Smith, Mill), EDAStallResult::Ok);
+	TestTrue(TEXT("The rest waits"), Day.LastCollected.bSomethingLeft && Day.Market.CountGoods(Sword) == 2);
+	const FDAInventorySlot First = Smith.Bags.Slots[0];
+	Smith.Bags.Initialize(3);
+	Smith.Bags.AddStack(Day.Catalog, First);
+	ExpectResult(*this, TEXT("The rest fits"), Day.Collect(Smith, Mill), EDAStallResult::Ok);
+	TestTrue(TEXT("Both crafted ones came back as they were"), Holds(Smith, Fine) && Holds(Smith, Crude));
+	TestEqual(TEXT("and one plain one"), Smith.Bags.CountWornItem(Sword, 0), 1);
+
+	// Quality changes how much durability is full, so also how worn an item counts as.
+	const UDAItemDefinition* Item = Day.Catalog.FindItemDefinition(Sword);
+	const int32 Full = FDAQualityEffects::Get().MaxDurability(Item->MaxDurability, Master.Provenance);
+	TestEqual(TEXT("Worn right through"), FDAStallGoods::GetConditionPercent(*Item, Full, Master.Provenance), 0.f);
+	TestEqual(TEXT("As new"), FDAStallGoods::GetConditionPercent(*Item, 0, Master.Provenance), 100.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDAStallVersion2SaveTest, "DA.Livelihoods.Stalls.ReadsSavesFromBeforeMarks", DALivelihoodTests::Flags)
+
+bool FDAStallVersion2SaveTest::RunTest(const FString& Parameters)
+{
+	using namespace DAStallMarketTests;
+	const FDATraderId Smith = FDATraderId::Player(TEXT("Smith"));
+	// Version 2, byte for byte: one worn listing, then one worn sword waiting.
+	FDASaveWriter W;
+	W.WriteI64(8);
+	W.WriteI32(1);
+	W.WriteI64(7);
+	W.WriteName(Mill);
+	W.WriteU8(static_cast<uint8>(Smith.Kind));
+	W.WriteName(Smith.Key);
+	W.WriteString(TEXT("Smith"));
+	W.WriteI32(0);
+	W.WriteName(Sword);
+	W.WriteI32(2);
+	W.WriteI32(30);
+	W.WriteI64(100);
+	W.WriteU64(0x4024000000000000ULL); // 10.0 hours.
+	W.WriteBool(false);
+	W.WriteI32(1);
+	W.WriteName(Mill);
+	W.WriteU8(static_cast<uint8>(Smith.Kind));
+	W.WriteName(Smith.Key);
+	W.WriteI64(50);
+	W.WriteI32(1);
+	W.WriteName(Sword);
+	W.WriteI64(1);
+	W.WriteI32(60);
+
+	FDAStallMarket Market;
+	FString Error;
+	if (!TestTrue(TEXT("A version 2 save reads"), Market.Read(2, W.GetBuffer(), Error)))
+	{
+		AddError(Error);
+		return false;
+	}
+	const FDAStallListing* Listing = Market.Find(7);
+	TestTrue(TEXT("Its listing is kept, unmarked"), Listing && Listing->Quantity == 2 && Listing->Wear == 30 && Listing->UnitPrice == 100
+		&& Listing->HoursLeft == 10.0 && !Listing->Mark.IsSet());
+	const FDAMarketClaims* Waiting = Market.FindWaiting(Smith, Mill);
+	TestTrue(TEXT("So are its waiting goods"), Waiting && Waiting->Coins == 50 && Waiting->Items.Num() == 1 && Waiting->Items[0].Count == 1
+		&& Waiting->Items[0].Wear == 60 && Waiting->Items[0].Marks.IsEmpty());
 	return true;
 }
 

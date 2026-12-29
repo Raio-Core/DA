@@ -175,6 +175,13 @@ bool FDAUIMarketAggregateHeldTest::RunTest(const FString& Parameters)
 	const TArray<FDAInventorySlot> WithWorn = DAUIMarketLogic::AggregateHeld(Slots, true);
 	TestEqual(TEXT("Worn goods get an entry of their own"), WithWorn.Num(), 3);
 	TestTrue(TEXT("and keep their wear"), WithWorn.Num() == 3 && WithWorn[0].Count == 15 && WithWorn[2] == FDAInventorySlot(DAUIMarketTests::Wood, 1, 30));
+	FDAInventorySlot Marked(DAUIMarketTests::Wood, 1);
+	Marked.Provenance.InstanceId = FGuid(1, 2, 3, 4);
+	Slots.Insert(Marked, 0);
+	Marked.Provenance.InstanceId = FGuid(5, 6, 7, 8);
+	Slots.Add(Marked);
+	const TArray<FDAInventorySlot> WithMarks = DAUIMarketLogic::AggregateHeld(Slots, true);
+	TestTrue(TEXT("Every marked copy gets an entry of its own"), WithMarks.Num() == 5 && WithMarks[0].Count == 1 && WithMarks[1].Count == 15 && WithMarks[4] == Marked);
 	TestTrue(TEXT("No slots, no rows"), DAUIMarketLogic::AggregateHeld(TArray<FDAInventorySlot>()).IsEmpty());
 	return true;
 }

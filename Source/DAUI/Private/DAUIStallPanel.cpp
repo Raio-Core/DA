@@ -12,6 +12,7 @@
 #include "Components/TextBlock.h"
 #include "Components/VerticalBox.h"
 #include "Components/VerticalBoxSlot.h"
+#include "Crafting/DAQualityEffects.h"
 #include "DAPlayerState.h"
 #include "DAUIFormat.h"
 #include "DAUIMarketLogic.h"
@@ -21,6 +22,7 @@
 #include "Items/DAInventoryComponent.h"
 #include "Items/DAItemCatalogSubsystem.h"
 #include "Items/DAItemDefinition.h"
+#include "Loop/DAUILoopText.h"
 #include "Skills/DASkillCatalogSubsystem.h"
 #include "Stalls/DAStallComponent.h"
 #include "World/DAWorldNames.h"
@@ -32,6 +34,12 @@ namespace DAUIStallPanelPrivate
 	FText TownName(FName Town)
 	{
 		return FText::FromString(FDAWorldNames::Get().RegionName(Town));
+	}
+
+	/** Words, then a crafted copy's maker, quality and history on lines of their own. Just Words without a mark. */
+	FText WithMark(const FText& Words, const FDAItemProvenance& Mark)
+	{
+		return Mark.IsSet() ? FText::Format(LOCTEXT("WithMark", "{0}\n{1}"), Words, DAUILoopText::MakersMark(Mark)) : Words;
 	}
 
 	UVerticalBox* AddColumn(UWidgetTree& Tree, UHorizontalBox* Row, float Share)
@@ -370,6 +378,7 @@ void UDAUIStallPanel::HandleButton(UDAUISlotButton* Button)
 			PickedListing = 0;
 			PickedItem = ShownBags[Button->Index].ItemId;
 			PickedWear = ShownBags[Button->Index].Wear;
+			PickedMark = ShownBags[Button->Index].Provenance;
 			QuantityBox->SetText(FText::FromString(FString::FromInt(ShownBags[Button->Index].Count)));
 			bDataDirty = bBagsDirty = bFormDirty = true;
 		}
@@ -435,9 +444,16 @@ void UDAUIStallPanel::Trade()
 		{
 			Problem = DAUIStallLogic::ResultText(EDAStallResult::TooWorn);
 		}
-		else if (DAUIStallLogic::ParseSale(PriceBox->GetText().ToString(), QuantityTyped, CountHeld(PickedItem, PickedWear), Coins, Quantity, Problem))
+		else if (DAUIStallLogic::ParseSale(PriceBox->GetText().ToString(), QuantityTyped, CountPicked(), Coins, Quantity, Problem))
 		{
-			StallSide->RequestPost(PickedItem, Quantity, Coins, PickedWear);
+			if (PickedMark.IsSet())
+			{
+				StallSide->RequestPostCopy(PickedItem, Coins, PickedMark.InstanceId);
+			}
+			else
+			{
+				StallSide->RequestPost(PickedItem, Quantity, Coins, PickedWear);
+			}
 		}
 	}
 	if (!Problem.IsEmpty())
@@ -456,11 +472,15 @@ const FDAStallRow* UDAUIStallPanel::FindPicked() const
 		: nullptr;
 }
 
-int32 UDAUIStallPanel::CountHeld(FName ItemId, int32 Wear) const
+int32 UDAUIStallPanel::CountPicked() const
 {
 	const ADAPlayerState* PlayerState = GetDAPlayerState();
 	const UDAInventoryComponent* Bags = PlayerState ? PlayerState->GetInventoryComponent() : nullptr;
-	return Bags ? Bags->GetInventory().CountWornItem(ItemId, Wear) : 0;
+	if (Bags && PickedMark.IsSet())
+	{
+		return Bags->GetInventory().FindMarkedCopy(PickedItem, PickedMark.InstanceId) != INDEX_NONE ? 1 : 0;
+	}
+	return Bags ? Bags->GetInventory().CountWornItem(PickedItem, PickedWear) : 0;
 }
 
 int64 UDAUIStallPanel::GetPurseCoins() const
@@ -477,11 +497,11 @@ FText UDAUIStallPanel::NameOf(FName ItemId) const
 	return Item && !Item->DisplayName.IsEmpty() ? Item->DisplayName : FText::FromName(ItemId);
 }
 
-FText UDAUIStallPanel::NameOf(FName ItemId, int32 Wear) const
+FText UDAUIStallPanel::NameOf(FName ItemId, int32 Wear, const FDAItemProvenance& Mark) const
 {
 	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
 	const UDAItemDefinition* Item = Catalog ? Catalog->FindItemDefinition(ItemId) : nullptr;
-	return DAUIStallLogic::NameWithWear(NameOf(ItemId), Wear, Item && Item->IsEquippable() ? Item->MaxDurability : 0);
+	return DAUIStallLogic::NameWithWear(NameOf(ItemId), Wear, Item && Item->IsEquippable() ? FDAQualityEffects::Get().MaxDurability(Item->MaxDurability, Mark) : 0);
 }
 
 bool UDAUIStallPanel::IsPickedTooWorn() const
@@ -489,7 +509,7 @@ bool UDAUIStallPanel::IsPickedTooWorn() const
 	const UDAStallComponent* StallSide = BoundStalls.Get();
 	const UDAItemCatalogSubsystem* Catalog = UDAItemCatalogSubsystem::Get(this);
 	const UDAItemDefinition* Item = Catalog ? Catalog->FindItemDefinition(PickedItem) : nullptr;
-	return StallSide && Item && FDAStallGoods::GetConditionPercent(*Item, PickedWear) < StallSide->GetOwnerView().MinConditionPercent;
+	return StallSide && Item && FDAStallGoods::GetConditionPercent(*Item, PickedWear, PickedMark) < StallSide->GetOwnerView().MinConditionPercent;
 }
 
 void UDAUIStallPanel::EnsureGoods()
@@ -593,10 +613,10 @@ void UDAUIStallPanel::RedrawListings()
 		const FDAStallRow& Row = Page.Rows[Index];
 		UTextBlock* Label = nullptr;
 		UDAUISlotButton* Button = DAUIBuild::SlotButton(Tree, GroupListing, Index, Label, 260.f, 44.f);
-		Label->SetText(FText::Format(LOCTEXT("ListingRow", "{0} x {1}  -  {2} each\n{3}, {4}, stall {5}, {6} left"),
-			FText::AsNumber(Row.Quantity), NameOf(Row.ItemId, Row.Wear), DAUIFormat::Coins(Row.UnitPrice),
+		Label->SetText(WithMark(FText::Format(LOCTEXT("ListingRow", "{0} x {1}  -  {2} each\n{3}, {4}, stall {5}, {6} left"),
+			FText::AsNumber(Row.Quantity), NameOf(Row.ItemId, Row.Wear, Row.Mark), DAUIFormat::Coins(Row.UnitPrice),
 			Row.bMine ? LOCTEXT("You", "You") : FText::FromString(Row.SellerName), TownName(Row.Town), FText::AsNumber(Row.Stall + 1),
-			DAUIQuestLogic::TimeLeft(Row.HoursLeft)));
+			DAUIQuestLogic::TimeLeft(Row.HoursLeft)), Row.Mark));
 		DAUIBuild::SetButtonColor(Button, Row.ListingId == PickedListing ? DAUIBuild::SelectedColor() : DAUIBuild::SlotColor());
 		Button->OnSlotClicked.AddDynamic(this, &UDAUIStallPanel::HandleButton);
 		ListingsBox->AddChildToVerticalBox(Button)->SetPadding(FMargin(0.f, 0.f, 0.f, 3.f));
@@ -626,8 +646,11 @@ void UDAUIStallPanel::RedrawBags()
 	{
 		UTextBlock* Label = nullptr;
 		UDAUISlotButton* Button = DAUIBuild::SlotButton(Tree, GroupBag, Index, Label, 180.f, 28.f);
-		Label->SetText(FText::Format(LOCTEXT("BagRow", "{0} x {1}"), FText::AsNumber(ShownBags[Index].Count), NameOf(ShownBags[Index].ItemId, ShownBags[Index].Wear)));
-		DAUIBuild::SetButtonColor(Button, ShownBags[Index].ItemId == PickedItem && ShownBags[Index].Wear == PickedWear ? DAUIBuild::SelectedColor() : DAUIBuild::SlotColor());
+		const FDAInventorySlot& Held = ShownBags[Index];
+		Label->SetText(DAUIStallPanelPrivate::WithMark(FText::Format(LOCTEXT("BagRow", "{0} x {1}"), FText::AsNumber(Held.Count),
+			NameOf(Held.ItemId, Held.Wear, Held.Provenance)), Held.Provenance));
+		const bool bPicked = Held.ItemId == PickedItem && Held.Wear == PickedWear && Held.Provenance.InstanceId == PickedMark.InstanceId;
+		DAUIBuild::SetButtonColor(Button, bPicked ? DAUIBuild::SelectedColor() : DAUIBuild::SlotColor());
 		Button->OnSlotClicked.AddDynamic(this, &UDAUIStallPanel::HandleButton);
 		BagsBox->AddChildToVerticalBox(Button)->SetPadding(FMargin(0.f, 0.f, 0.f, 3.f));
 	}
@@ -646,7 +669,8 @@ void UDAUIStallPanel::RedrawForm()
 	if (Row)
 	{
 		TradeLabel->SetText(LOCTEXT("Buy", "Buy"));
-		PickedText->SetText(FText::Format(LOCTEXT("BuyPicked", "Buy {0} from {1}"), NameOf(Row->ItemId, Row->Wear), FText::FromString(Row->SellerName)));
+		PickedText->SetText(DAUIStallPanelPrivate::WithMark(FText::Format(LOCTEXT("BuyPicked", "Buy {0} from {1}"),
+			NameOf(Row->ItemId, Row->Wear, Row->Mark), FText::FromString(Row->SellerName)), Row->Mark));
 		if (Row->bMine)
 		{
 			Problem = DAUIStallLogic::ResultText(EDAStallResult::OwnListing);
@@ -664,14 +688,15 @@ void UDAUIStallPanel::RedrawForm()
 	else if (!PickedItem.IsNone() && StallSide)
 	{
 		TradeLabel->SetText(LOCTEXT("PutUp", "Put up for sale"));
-		PickedText->SetText(FText::Format(LOCTEXT("SellPicked", "Sell {0}"), NameOf(PickedItem, PickedWear)));
+		PickedText->SetText(DAUIStallPanelPrivate::WithMark(FText::Format(LOCTEXT("SellPicked", "Sell {0}"),
+			NameOf(PickedItem, PickedWear, PickedMark)), PickedMark));
 		if (IsPickedTooWorn())
 		{
 			Problem = DAUIStallLogic::ResultText(EDAStallResult::TooWorn);
 		}
 		else
 		{
-			bReady = DAUIStallLogic::ParseSale(PriceBox->GetText().ToString(), QuantityTyped, CountHeld(PickedItem, PickedWear), Coins, Quantity, Problem);
+			bReady = DAUIStallLogic::ParseSale(PriceBox->GetText().ToString(), QuantityTyped, CountPicked(), Coins, Quantity, Problem);
 		}
 		if (bReady)
 		{
@@ -707,8 +732,8 @@ void UDAUIStallPanel::RedrawOwn()
 	{
 		const FDAStallRow& Row = Own.Listings[Index];
 		UHorizontalBox* Line = Tree.ConstructWidget<UHorizontalBox>();
-		UTextBlock* Words = DAUIBuild::Text(Tree, FText::Format(LOCTEXT("OwnRow", "{0} x {1}\n{2} each, {3}, {4} left"), FText::AsNumber(Row.Quantity),
-			NameOf(Row.ItemId, Row.Wear), DAUIFormat::Coins(Row.UnitPrice), TownName(Row.Town), DAUIQuestLogic::TimeLeft(Row.HoursLeft)), 12);
+		UTextBlock* Words = DAUIBuild::Text(Tree, WithMark(FText::Format(LOCTEXT("OwnRow", "{0} x {1}\n{2} each, {3}, {4} left"), FText::AsNumber(Row.Quantity),
+			NameOf(Row.ItemId, Row.Wear, Row.Mark), DAUIFormat::Coins(Row.UnitPrice), TownName(Row.Town), DAUIQuestLogic::TimeLeft(Row.HoursLeft)), Row.Mark), 12);
 		Words->SetAutoWrapText(true);
 		Line->AddChildToHorizontalBox(Words)->SetSize(FSlateChildSize(ESlateSizeRule::Fill));
 		UTextBlock* Label = nullptr;
