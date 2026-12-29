@@ -307,6 +307,13 @@ struct DAGAMEPLAY_API FDACombatFeedbackSettings
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Effects")
 	FDAFeedbackEffect GroundDust;
 
+	/**
+	 * On = the effects above also play their own Sound. Off by default, because DarkAge Audio > Impacts already plays
+	 * every blow by what it hits: with both on, metal and blunt blows are heard twice.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Sound")
+	bool bImpactSounds = false;
+
 	/** Impact sounds fade to nothing over this distance from the camera. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Feedback|Sound", meta = (ClampMin = "100.0", Units = "cm"))
 	float SoundRange = 3000.f;

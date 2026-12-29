@@ -54,7 +54,10 @@ void UDACombatFeedbackSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		const FDAFeedbackEffect& Effect = Settings.GetEffect(Which);
 		Wanted.Add(Effect.Effect.ToSoftObjectPath());
-		Wanted.Add(Effect.Sound.ToSoftObjectPath());
+		if (Settings.bImpactSounds)
+		{
+			Wanted.Add(Effect.Sound.ToSoftObjectPath());
+		}
 	}
 	for (const EDAShakeTier Tier : { EDAShakeTier::Light, EDAShakeTier::Medium, EDAShakeTier::Heavy })
 	{
@@ -158,7 +161,7 @@ void UDACombatFeedbackSubsystem::PlayEffect(EDAFeedbackEffect Which, const FDAHi
 		}
 	}
 
-	if (USoundBase* Sound = Slot.Sound.Get())
+	if (USoundBase* Sound = Settings.bImpactSounds ? Slot.Sound.Get() : nullptr)
 	{
 		// Pack sounds may carry no attenuation of their own, so distance is worked out here.
 		const float Near = 1.f - static_cast<float>(FVector::Dist(Listener, Location)) / FMath::Max(1.f, Settings.SoundRange);

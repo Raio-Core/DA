@@ -69,11 +69,12 @@ else will sound wrong: change the material, or take that number out of `Physical
 A slot left empty uses the entry of the same meaning under `Effects` in `Audio.json` (`Swing.Heavy`, `Impact.Metal`,
 `Step.Grass.Walk`, `Armour.Mail`, `Voice.MaleB.Hurt`). Enemy definitions have `DeathSounds` of their own.
 
-### Next to the hit effects (PR 175)
+### Next to the hit effects
 
-The combat feedback in DarkAge Combat has a few impact sounds of its own (a pickaxe clang and a thud). With both in, clear its
-sound slots or switch off `bImpactsEnabled` here, or metal and blunt blows are heard twice. Only the ones here know wood,
-stone and ground apart and follow the Effects slider.
+The combat feedback in DarkAge Combat has a few impact sounds of its own (a pickaxe clang and a thud). They are off
+(`bImpactSounds` under Feedback > Sound), because with both on, metal and blunt blows are heard twice. To use those instead,
+switch them on and switch off `bImpactsEnabled` here. Only the ones here know wood, stone and ground apart and follow the
+Effects slider.
 
 ### Stand-ins
 
