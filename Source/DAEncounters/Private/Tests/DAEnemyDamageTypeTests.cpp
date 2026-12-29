@@ -60,12 +60,15 @@ bool FDAEnemyResistancesTest::RunTest(const FString& Parameters)
 			TestTrue(*FString::Printf(TEXT("%s fears fire"), *Id.ToString()), Resist(*Def).Fire < 0.f);
 		}
 	}
-	const UDAEnemyDefinition* Skeleton = DAEnemyPresets::FindPreset(TEXT("Enemy_Skeleton"));
-	if (TestNotNull(TEXT("Skeleton"), Skeleton))
+	for (const TCHAR* Id : {TEXT("Enemy_Skeleton"), TEXT("Enemy_Barrow_Warrior")})
 	{
-		const FDADamageResistances Bones = Resist(*Skeleton);
-		TestTrue(TEXT("Skeletons resist piercing"), Bones.Pierce >= 40.f);
-		TestTrue(TEXT("and break under weight"), Bones.Blunt < 0.f);
+		const UDAEnemyDefinition* Skeleton = DAEnemyPresets::FindPreset(Id);
+		if (TestNotNull(Id, Skeleton))
+		{
+			const FDADamageResistances Bones = Resist(*Skeleton);
+			TestTrue(*FString::Printf(TEXT("%s resists piercing"), Id), Bones.Pierce >= 40.f);
+			TestTrue(*FString::Printf(TEXT("%s breaks under weight"), Id), Bones.Blunt < 0.f);
+		}
 	}
 	return true;
 }

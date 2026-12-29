@@ -175,6 +175,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Zone risk volumes spawned at runtime now have bounds (`FallbackBoxHalfExtents`, `ContainsPoint`, `GetZoneBounds`); the world populator places a map-wide partial-loot zone, safe zones around settlements and full-loot zones around ruins; missing creature meshes no longer spam the log; market NPCs face the right way (#125)
 - The sun's directional light is set to Movable before the sky driver rotates it, which stops a log line every frame (#131)
+- Skeletal Warriors in the barrows are now made of bone (`BodySurface`), so they resist like skeletons and shed bone chips instead of blood (unbuilt)
 - Build warnings: `NewCentre` in `UDAAmbientWildlifeSubsystem::Scatter` now starts at the fly-off point, so it is always set (C4701), and `DASmoothBodies` uses `OverrideMinLOD` instead of the deprecated `SetMinLOD` (C4996). Behaviour is unchanged
 - `DA.Encounters.Lore.IdsUniqueAndBuild` crashed the editor (`ObjectItem->GetRefCount() == 0` assert): `DAEnemyPresets::Create` made a preset with the same name and outer as one the `FindPreset` cache still held. Enemy presets and code spawn tables now go in a fresh transient package when their name is taken, so IDs stay the same and nothing held is replaced
 - Compilation error: `AddMappingContext` not a member of `UEnhancedInputComponent`
