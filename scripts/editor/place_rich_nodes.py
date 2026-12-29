@@ -19,6 +19,9 @@ ROOT = "D:/Work Station/Projects/UE/DA"
 if unreal is None and len(sys.argv) > 2:
     ROOT = sys.argv[2]
 MAP = "/Game/DarkAge/Maps/Lvl_SunderedReach"
+if unreal is not None:
+    sys.path.insert(0, ROOT + "/scripts/editor")
+    import world_level
 N, SCALE_XY, SCALE_Z = 1009, 800.0, 200.0
 HALF = (N - 1) * SCALE_XY / 2.0
 SEED = 83
@@ -186,9 +189,8 @@ def make_plan():
 
 
 def place(stands):
-    els = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-    if not els.load_level(MAP):
+    if not world_level.open_level(MAP):
         unreal.log_error("RN could not load %s; nothing placed" % MAP)
         return
     for a in eas.get_all_level_actors():
@@ -221,7 +223,7 @@ def place(stands):
             guard.set_editor_property("layout_seed", SEED + guards)
             guards += 1
     unreal.log_warning("RN placed %d nodes in %d stands, %d of them guarded" % (count, len(stands), guards))
-    unreal.log_warning("RN save=%s" % els.save_current_level())
+    unreal.log_warning("RN save=%s" % world_level.save())
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
 
 
