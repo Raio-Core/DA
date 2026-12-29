@@ -281,8 +281,8 @@ bool FDAShopIntelTest::RunTest(const FString& Parameters)
 	FShopFixture F;
 	const FDANpcTradeGood& Planks = F.Archetype->TradePolicy.Goods[0];
 	const FDANpcTradeGood& Logs = F.Archetype->TradePolicy.Goods[1];
-	auto Nowhere = [](FName, FName& Region, int64& Bid, int64& Ask) { Region = NAME_None; Bid = 0; Ask = 0; };
-	auto Highmoor = [](FName, FName& Region, int64& Bid, int64& Ask) { Region = TEXT("Highmoor"); Bid = 18; Ask = 0; };
+	auto Nowhere = [](FName, FName& OutRegion, int64& OutBid, int64& OutAsk) { OutRegion = NAME_None; OutBid = 0; OutAsk = 0; };
+	auto Highmoor = [](FName, FName& OutRegion, int64& OutBid, int64& OutAsk) { OutRegion = TEXT("Highmoor"); OutBid = 18; OutAsk = 0; };
 
 	TestEqual(TEXT("A lost haggle tells nothing"), FDAShopLogic::MakeIntel(*F.Archetype, F.Npc, Planks, 0, 0, Nowhere).Depth, 0);
 	const FDAShopIntel Shallow = FDAShopLogic::MakeIntel(*F.Archetype, F.Npc, Planks, 12, 1, Highmoor);
