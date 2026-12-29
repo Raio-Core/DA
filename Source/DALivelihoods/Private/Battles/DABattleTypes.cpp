@@ -34,7 +34,15 @@ void FDAFactionLedger::AddStanding(FName PlayerKey, FName FactionId, float Delta
 		return;
 	}
 	float& Value = Standing.FindOrAdd(PlayerKey).FindOrAdd(FactionId);
-	Value = FMath::Clamp(Value + Delta, -100.f, 100.f);
+	Value = StandingCurve.Apply(Value, Delta);
+}
+
+void FDAFactionLedger::SetStanding(FName PlayerKey, FName FactionId, float Value)
+{
+	if (!PlayerKey.IsNone() && !FactionId.IsNone() && FMath::IsFinite(Value))
+	{
+		Standing.FindOrAdd(PlayerKey).Add(FactionId, Value);
+	}
 }
 
 float FDAFactionLedger::GetInfluence(FName Region, FName FactionId) const

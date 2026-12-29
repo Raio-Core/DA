@@ -159,8 +159,8 @@ This is the devotion engine: a player's work stays in the world and other people
 
 ### Ceilings still in the design
 
-- **Renown stops at 100 with each power.** A veteran fills it and the number dies. Keep the scale, because prices and guards read
-  it, and count *deeds* separately without a limit. Titles above the last gate should come from deeds.
+- **Renown stopped at 100 with each power. Fixed (unbuilt):** it goes on without a limit, with shrinking gains past 100, see
+  [16-Renown](16-Renown.md#no-ceiling). Still to do: titles above the last gate.
 - **Rust punishes a break.** Levels above 100 halve every 30 days after a week away, so someone back after half a year has
   lost nearly all of them. Remember the highest level reached and let lost levels return much faster (try 3 times) until there.
 - **Homes vanish in six weeks.** In [#141] upkeep is only taken while the owner is online, and an unpaid home is boarded up after 2 weeks, a

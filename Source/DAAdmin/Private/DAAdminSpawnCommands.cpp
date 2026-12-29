@@ -497,7 +497,7 @@ namespace DAAdminBuiltins
 			}});
 
 		R.Register({TEXT("standing"), {TEXT("rep")}, TEXT("[faction] [value | +n | -n] [player]"),
-			TEXT("Shows a player's faction standing (-100 to 100), or sets or changes it."), CatFactions, EDAAdminRole::Developer, false,
+			TEXT("Shows a player's faction standing (no limit either way), or sets or changes it."), CatFactions, EDAAdminRole::Developer, false,
 			[](FDAAdminContext& Ctx)
 			{
 				UDABattleSubsystem* Battles = UDABattleSubsystem::Get(Ctx.World);
@@ -543,8 +543,9 @@ namespace DAAdminBuiltins
 				if (bHasValue)
 				{
 					const bool bRelative = ValueWord.StartsWith(TEXT("+")) || ValueWord.StartsWith(TEXT("-"));
-					const float Delta = bRelative ? static_cast<float>(Number) : static_cast<float>(Number) - Before;
-					Battles->GetLedger().AddStanding(Key, Faction, Delta);
+					// Exactly what was typed: the shrinking gains are for play.
+					const float Value = static_cast<float>(bRelative ? Before + Number : Number);
+					Battles->GetLedger().SetStanding(Key, Faction, Value);
 				}
 				const float After = Battles->GetStanding(Target->PlayerState, Faction);
 				return FDAAdminResult::Ok(FString::Printf(TEXT("%s with %s: %+.0f%s"), *Target->PlayerState->GetPlayerName(),

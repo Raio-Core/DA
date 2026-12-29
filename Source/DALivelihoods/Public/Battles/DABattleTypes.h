@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "DANpcTypes.h"
 #include "Math/RandomStream.h"
+#include "Renown/DAEndlessScore.h"
 #include "DABattleTypes.generated.h"
 
 /** Two factions at war. Order does not matter. */
@@ -206,14 +207,18 @@ struct DALIVELIHOODS_API FDABattle
 };
 
 /**
- * Faction standing per player and faction influence per region. Standing runs -100..100 (0 = unknown); influence runs
- * 0..100. Pressure on a region for a faction is the summed influence there of everyone at war with it.
+ * Faction standing per player and faction influence per region. Standing (0 = unknown) has no limit either way,
+ * but gains shrink past StandingCurve's full-gain point; influence runs 0..100. Pressure on a region for a faction is
+ * the summed influence there of everyone at war with it.
  * Server only. Saved in the world checkpoint (section DAFactions); players without a stable online ID are left out.
  */
 struct DALIVELIHOODS_API FDAFactionLedger
 {
 	float GetStanding(FName PlayerKey, FName FactionId) const;
+	/** Adds Delta through StandingCurve. */
 	void AddStanding(FName PlayerKey, FName FactionId, float Delta);
+	/** Puts standing at exactly Value, past the curve. For admin tools. */
+	void SetStanding(FName PlayerKey, FName FactionId, float Value);
 
 	float GetInfluence(FName Region, FName FactionId) const;
 	void AddInfluence(FName Region, FName FactionId, float Delta);
@@ -226,6 +231,9 @@ struct DALIVELIHOODS_API FDAFactionLedger
 	/** Raw tables, for saving. Standing by player key then faction; influence by region then faction. */
 	TMap<FName, TMap<FName, float>> Standing;
 	TMap<FName, TMap<FName, float>> Influence;
+
+	/** How standing grows. Tuning, not saved; loading a save keeps it. */
+	FDAEndlessScoreCurve StandingCurve;
 };
 
 /** Pure battle rules, for the subsystem and tests. */

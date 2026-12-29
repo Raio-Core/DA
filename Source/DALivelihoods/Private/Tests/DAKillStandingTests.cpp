@@ -53,13 +53,17 @@ bool FDAKillStandingTest::RunTest(const FString& Parameters)
 	FDAKillStandingRules::Compute(Off, Hearth, true, 5, true, D);
 	TestTrue(TEXT("Off gives nothing"), D.IsEmpty());
 
-	// Through the shared ledger, standing stays in -100..100.
+	// Through the shared ledger, standing never stops, but counts for less past 100.
 	FDAFactionLedger Ledger;
-	for (int32 I = 0; I < 50; ++I)
+	int32 Kills = 0;
+	while (Kills * Rules.MaxPerKill < 300.f)
 	{
 		Ledger.AddStanding(TEXT("Steam_1"), Order, Rules.MaxPerKill);
+		++Kills;
 	}
-	TestTrue(TEXT("Ledger clamps"), Ledger.GetStanding(TEXT("Steam_1"), Order) <= 100.f);
+	const float Reached = Ledger.GetStanding(TEXT("Steam_1"), Order);
+	TestTrue(TEXT("Past 100"), Reached > 100.f);
+	TestTrue(TEXT("...with shrinking gains"), Reached < Kills * Rules.MaxPerKill);
 	return true;
 }
 

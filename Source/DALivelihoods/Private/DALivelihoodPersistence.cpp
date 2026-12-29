@@ -283,7 +283,8 @@ bool DALivelihoodPersistence::ReadFactions(uint32 SavedVersion, const TArray<uin
 	}
 	FDASaveReader R(Data);
 	FDAFactionLedger Ledger;
-	if (!ReadFloatTable(R, MaxPlayers, -100.f, 100.f, Ledger.Standing))
+	Ledger.StandingCurve = OutLedger.StandingCurve;
+	if (!ReadFloatTable(R, MaxPlayers, TNumericLimits<float>::Lowest(), TNumericLimits<float>::Max(), Ledger.Standing))
 	{
 		return Fail(OutError, TEXT("faction standing is bad"));
 	}

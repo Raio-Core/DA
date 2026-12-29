@@ -13,7 +13,7 @@ void FDARenownLedger::AddMorality(FName Player, float Delta)
 		return;
 	}
 	float& Value = Morality.FindOrAdd(Player);
-	Value = FMath::Clamp(Value + Delta, -100.f, 100.f);
+	Value = MoralityCurve.Apply(Value, Delta);
 }
 
 void FDARenownLedger::AddHiddenCrime(const FDAHiddenCrime& Crime, int32 MaxCrimes)
@@ -63,7 +63,7 @@ int32 FDARenownLogic::ShopPercent(float Renown, const FDARenownReaction& Reactio
 {
 	if (GetAttitude(Renown, Reaction) == EDARenownAttitude::Friendly)
 	{
-		const float Span = 100.f - Reaction.FriendlyAt;
+		const float Span = Reaction.BestDiscountAt - Reaction.FriendlyAt;
 		const float Alpha = Span > KINDA_SMALL_NUMBER ? FMath::Clamp((Renown - Reaction.FriendlyAt) / Span, 0.f, 1.f) : 1.f;
 		const float Best = static_cast<float>(FMath::Max(Reaction.FriendlyDiscountPercent, Reaction.BestDiscountPercent));
 		return FMath::RoundToInt32(FMath::Lerp(static_cast<float>(Reaction.FriendlyDiscountPercent), Best, Alpha));
@@ -97,7 +97,7 @@ const FDARenownTitle* FDARenownLogic::PickTitle(const TArray<FDARenownTitle>& Ti
 
 int64 FDARenownLogic::AmnestyCost(float Renown, float Infamy, const FDAAmnestyRules& Rules)
 {
-	const double Below = FMath::Clamp(-static_cast<double>(Renown), 0.0, 100.0);
+	const double Below = FMath::Max(0.0, -static_cast<double>(Renown));
 	const double Crimes = FMath::Max(0.0, static_cast<double>(Infamy));
 	if (!Rules.bEnabled || (Below <= 0.0 && Crimes <= 0.0))
 	{
@@ -174,6 +174,7 @@ bool DARenownPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, F
 	}
 	FDASaveReader R(Data);
 	FDARenownLedger Loaded;
+	Loaded.MoralityCurve = OutLedger.MoralityCurve;
 	int32 PlayerCount = 0;
 	if (!R.ReadCount(PlayerCount, SmallestName + 4) || PlayerCount > MaxMoralityEntries)
 	{
@@ -184,7 +185,7 @@ bool DARenownPersistence::Read(uint32 SavedVersion, const TArray<uint8>& Data, F
 		FName Player;
 		float Value = 0.f;
 		if (!R.ReadName(Player) || !R.ReadFloat(Value) || Player.IsNone() || Loaded.Morality.Contains(Player)
-			|| !FMath::IsFinite(Value) || Value < -100.f || Value > 100.f)
+			|| !FMath::IsFinite(Value))
 		{
 			return Refuse(OutError, TEXT("morality entry is bad"));
 		}

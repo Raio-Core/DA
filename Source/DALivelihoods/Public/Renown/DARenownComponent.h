@@ -19,7 +19,7 @@ struct DALIVELIHOODS_API FDARenownOwnView
 	UPROPERTY(BlueprintReadOnly, Category = "Renown")
 	TArray<FDARenownEntry> Entries;
 
-	/** -100 (cruel) .. 100 (kind). */
+	/** Below 0 cruel, above 0 kind. No limit either way. */
 	UPROPERTY(BlueprintReadOnly, Category = "Renown")
 	int32 Morality = 0;
 

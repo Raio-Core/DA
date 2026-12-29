@@ -6,15 +6,25 @@ Status: written, not compiled or played. Every number is a starting proposal.
 
 ## What it is
 
-- **Renown** is what one power thinks of one player, -100 to 100. It is the faction standing `UDABattleSubsystem` already
+- **Renown** is what one power thinks of one player, good above 0 and bad below, with no limit either way. It is the faction standing `UDABattleSubsystem` already
   kept (`FDAFactionLedger`, saved as `DAFactions`), so battles, outlaw kills and deeds all move one number, and the
   admin command `da standing` edits it.
-- **Morality** is the player's own, -100 (cruel) to 100 (kind). It moves the moment they act, seen or not. Nothing reads
+- **Morality** is the player's own, kind above 0 and cruel below, also without a limit. It moves the moment they act, seen or not. Nothing reads
   it yet except the J screen.
 - **Infamy** (09) is separate: the law's record of preying on weaker players. Amnesty clears both.
 
 `UDARenownSubsystem` (server) turns events into deeds. `UDARenownComponent` on the player state shows the owner their
 numbers and everyone the title.
+
+## No ceiling
+
+Points count in full until a score is 100 from 0. Past that each point counts for less: half at 200, a third at 300, a
+quarter at 400, never nothing. Points back towards 0 always count in full, so a great name is slow to build and quick to
+lose. `RenownCurve` and `MoralityCurve` in the settings asset hold both numbers (`FullGainUpTo`, `HalfGainAfter`). They
+are read when the world starts. `da standing` sets the exact number typed.
+
+Title gates and cutoffs can be set past 100 too. The merchant discount stops at `BestDiscountPercent`, reached at
+`BestDiscountAt` (100), because goods never sell below their worth.
 
 ## Tuning
 
@@ -49,7 +59,7 @@ apply at once in a running PIE session; the on/off switches and the timer interv
 
 `DefaultReaction`, or a power's own entry in `FactionReactions`: friendly from 25, hostile from -50.
 
-- **Merchants** of a friendly power take 5% off, up to 15% at 100. Below 0 they charge more, up to 25% at the hostile
+- **Merchants** of a friendly power take 5% off, up to 15% at 100 renown. Below 0 they charge more, up to 25% at the hostile
   cutoff, and a hostile power's merchants refuse to trade. It adds to a haggled bargain. A discount never goes past
   what the goods are worth.
 - **Guards** (`UDATownGuardSubsystem`): living Soldier NPCs of the town who can see a wanted player swap their body for

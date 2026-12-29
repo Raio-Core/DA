@@ -83,6 +83,11 @@ EDataValidationResult UDARenownSettings::IsDataValid(FDataValidationContext& Con
 			Context.AddError(FText::Format(LOCTEXT("BadCutoffs", "{0}: HostileAt must be below FriendlyAt."), Who));
 			Result = EDataValidationResult::Invalid;
 		}
+		if (Reaction.BestDiscountAt < Reaction.FriendlyAt)
+		{
+			Context.AddError(FText::Format(LOCTEXT("BadDiscountAt", "{0}: BestDiscountAt is below FriendlyAt."), Who));
+			Result = EDataValidationResult::Invalid;
+		}
 		if (Reaction.BestDiscountPercent < Reaction.FriendlyDiscountPercent)
 		{
 			Context.AddError(FText::Format(LOCTEXT("BadDiscounts", "{0}: BestDiscountPercent is less than FriendlyDiscountPercent."), Who));

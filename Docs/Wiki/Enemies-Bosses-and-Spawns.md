@@ -275,7 +275,7 @@ Code presets added for the lore (`DAItemPresets`): `Item_PaleRoot`, `Item_GreySa
 
 ### Kill standing (`FDAKillStandingRules`, livelihood settings, under Battles)
 
-Outside battles, every participant of a kill gets faction standing (the same battle ledger, -100..100):
+Outside battles, every participant of a kill gets faction standing (the same battle ledger; no limit, gains shrink past 100):
 
 | Field | Default | Meaning |
 |---|---|---|

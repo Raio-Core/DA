@@ -173,7 +173,7 @@ How a battle runs (`UDABattleSubsystem`):
 
 ### Faction standing and kill standing (`FDAKillStandingRules`)
 
-Standing runs -100..100 per player per faction (0 = unknown), in the same `FDAFactionLedger` battles use. Outside battles, the powers notice who clears their roads (`Battles/DAKillStanding.h`):
+Standing is per player per faction (0 = unknown), has no limit either way and grows more slowly past 100, in the same `FDAFactionLedger` battles use. Outside battles, the powers notice who clears their roads (`Battles/DAKillStanding.h`):
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -324,7 +324,7 @@ All times are on the world clock, which is saved too (`DAWorldClock`), so food k
 |---|---|
 | `DA.Battle.Muster <AttackerFaction> <DefenderFaction>` | Fields both war parties now (server only) |
 | `da factions` | Lists faction IDs |
-| `da standing [faction] [value \| +n \| -n] [player]` | Shows or sets a player's faction standing (-100 to 100) |
+| `da standing [faction] [value \| +n \| -n] [player]` | Shows or sets a player's faction standing (no limit either way) |
 | `da quests`, `da quest` | Quest and board views (see [Admin Suite and Debugging](Admin-Suite-and-Debugging)) |
 | `da npcset <target \| id> <food \| rest \| safety \| coin> <value>` | Changes an NPC's need or coin, to test hires, shops and work orders |
 | `da timescale` | World speed for everything, spoilage included |

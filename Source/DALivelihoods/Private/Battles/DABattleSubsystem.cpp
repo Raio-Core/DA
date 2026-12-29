@@ -26,6 +26,7 @@
 #include "Hire/DAHireSubsystem.h"
 #include "Infamy/DAInfamySubsystem.h"
 #include "Persistence/DAPersistenceSubsystem.h"
+#include "Renown/DARenownSettings.h"
 #include "Renown/DATownGuard.h"
 #include "Settlements/DASettlement.h"
 #include "TimerManager.h"
@@ -82,6 +83,7 @@ void UDABattleSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	const UDALivelihoodSettings* LivelihoodSettings = GetDefault<UDALivelihoodSettings>();
 	BattleRules = LivelihoodSettings->Battle;
 	BattleRules.Wars = LivelihoodSettings->FactionWars;
+	Ledger.StandingCurve = UDARenownSettings::Get()->RenownCurve;
 	SeedInfluenceFromSettlements();
 
 	// Standing, influence and the war schedule are saved with the world checkpoint. Battles in progress are not:
