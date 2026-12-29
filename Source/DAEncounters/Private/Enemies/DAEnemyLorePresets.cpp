@@ -441,6 +441,7 @@ namespace DAEnemyLorePresetsPrivate
 		if (Id == BarrowWarrior)
 		{
 			Fill(Def, TEXT("Skeletal Warrior"), Undead, 4, 110.f, 10.f, 390.f, 0, 0);
+			Def.BodySurface = EDABodySurface::Bone;
 			Def.ArmourClass = EDAArmourClass::Mail;
 			BarrowAggro(Def, 1000.f);
 			Def.Attacks.Add(MakeAttack(TEXT("Slash"), Shape::Cone, 230.f, 14.f, 0.8f, 0.9f, 1.7f, 210.f, 0.f, 120.f));
