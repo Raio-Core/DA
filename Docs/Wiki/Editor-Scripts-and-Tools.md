@@ -297,7 +297,7 @@ python scripts/generate_badges.py
 
 ## Known gaps
 
-- `shape_world.py` writes water surfaces "for `place_water.py`", but there is no `place_water.py` in `scripts/editor` on master.
+- `place_water.py` and `deepen_water.py` now draw and deepen the water that `shape_world.py` plans. Newer scripts (placeholder and living art, screenshot tour, combat feedback, renown and music set builders, pack material marking, texture memory) are described on [Placeholder and Living Art](Placeholder-and-Living-Art) and in each script's own header.
 - Hard-coded `ROOT` paths in several editor scripts must be edited on another machine.
 - Most world scripts need local-only packs, so on a fresh clone they place grey boxes or log missing meshes.
 

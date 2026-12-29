@@ -705,11 +705,11 @@ Build status of individual features: see CHANGELOG.
 - **No hit reactions.** There are no flinch or hit-react animations; only stagger, posture break, downed and ragdoll.
 - **No stagger, revive, execution or riposte art.** `ParryStaggerMontage` and `ParryStaggerSound` are empty; animals have no stagger clip in `CreatureLooks.json` (their swing just stops). A riposte has no animation, sound or number of its own.
 - **Downed HUD.** The downed player's HUD says only "DOWNED - bleedout"; `ADACharacterBase::GetDownedState` has the seconds and revive progress for a richer widget.
-- **Shields.** Any weapon can guard; shields give no extra protection yet.
+- **Shields.** Holding the guard drains stamina and blocked hits wear the shield down by the attacker's weapon class; when stamina or the shield runs out the guard breaks. Shield art and per-shield block values beyond that are still to come.
 - **Respawn choice is not used.** `PreferredRespawn` can be set and `FDARespawnResolver` can resolve a guild hall or keep, but `ADACharacterBase::ServerRespawn` always uses the nearest shrine. No death screen widget reads `FDADeathSummary` yet.
 - **Bandages are free.** `UDAGA_Heal` does not consume `Item_Bandage` or `Item_HealingPoultice` (the HUD shows their counts), and `BandageOutOfCombatDelaySeconds` is not enforced: only taking damage or acting during the channel stops it.
 - **Unarmed numbers.** With no weapon, the ability's own defaults (20 damage, 10 stamina, sword timing) replace the Unarmed preset's 8 damage and 6 stamina.
-- **Dodge cooldown.** The GDD's 1.0 s dodge cooldown and the perfect dodge are not built.
+- **Perfect dodge.** The dodge now has a cooldown (`DodgeCooldownSeconds`, 0.8 s, in DarkAge Combat), but the GDD's perfect dodge is not built.
 - **Enemies do not block or dodge.**
 - **Unused tags.** `Data.PostureDamage`, `Data.Heal` and the `IncomingPostureDamage` meta attribute exist but nothing applies them; posture changes go through `ServerDamagePosture`.
 - **Template code.** `Source/DA/Variant_Combat` (`CombatCharacter`, `CombatEnemy` and friends) is Unreal template code from the project's start, separate from the DarkAge combat system described here.

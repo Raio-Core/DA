@@ -370,10 +370,9 @@ The same `FDAWorldDiceRules` and `FDADndWorldLogic` drive other everyday rolls, 
 - Shops deal only in `TradePolicy.Goods`. Farm food and other goods an NPC trades "for needs" on the market never show up in its shop.
 - Market-following prices need a market region whose ID equals the NPC's `HomeRegion`; with no `DAMarketRegion` assets on master, shops always use `BasePrice`.
 - Bargains are not saved; a restart clears every haggle and refusal.
-- Shop range falls back to the NPC's **home** location when it has no body out, so a player can trade at a shopkeeper's home while the shopkeeper is elsewhere in the simulation.
+- Shop range falls back to the NPC's home location when it has no body out. Hiring now does the same (it used to measure only from home).
 - `UDAFableRenownSubsystem::GetMerchantPriceMultiplier` (up to 10% off for heroes, up to 15% extra for villains) exists but no shop or merchant uses it.
 - The town merchant and the NPC shops are separate systems with separate rules; the merchant's comments still describe the NPC shops as a paused branch.
-- TDD 12 still labels shops "(unbuilt)"; they are on master (see CHANGELOG).
 
 ---
 

@@ -266,7 +266,7 @@ Run `Automation RunTests DA.Gameplay.Character` (or `DA.`). File: [DACharacterCr
 ## Known gaps and open work
 
 - **No creation or character select screen.** Use `da.Character.Create`. The first-hour guide's "Choose your homeland" step stays off (`bAskForHomeland`) until the screen exists (see [First-Hour Guide](First-Hour-Guide)).
-- **Hair, beards, scars, tattoos, skin tone and face or body sliders**: no meshes or materials for them were found in the ROG pack. A slot and its options in the data file cover meshes; sliders and skin tone need code and art.
+- **Beards, scars, tattoos and face or body sliders** are not there. Players and townsfolk now get a skin tone, cropped hair, brows and eyes from their seed (`FDAPeopleLooks`), but players can't choose them yet.
 - The origin quest line of each homeland.
 - Worn gear on the body.
 - More than one character per account.

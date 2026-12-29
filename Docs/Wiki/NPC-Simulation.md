@@ -499,9 +499,9 @@ Memory, rumour, family, body, glance and greeting tests are listed on their own 
 
 - **Safety has no threat model.** It decays at 0 and recovers only by resting.
 - **Starvation death is off** on every archetype (`StarvationDeathSimHours` 0).
-- **NPCs cannot gather, fell, mine or hunt.** Ore, logs and hides come only from players (and hides and meat from farm slaughter), so smiths run out of ore when no players supply it.
+- **NPCs gather only at village workings.** Settlements with five or more field hands have an iron seam and a woodlot, where labourers dig ore and cut logs with tools that wear out, so smiths make tools all year. NPCs still don't hunt, and players remain the main supply of ore and the only one of rarer goods.
 - **No births, ageing or inheritance of inventories.** `EDANpcDeathCause::OldAge` is reserved. Family links exist, but no new NPCs are born.
-- **`ReportIncident` has no gameplay callers yet.** Killings are reported through `KillNpcBy`; theft, assault and help are not reported by combat or trade code.
+- Killings, assaults and thefts now reach NPC memory through the justice system, each remembered and gossiped as its own kind of crime ([Justice, Jail and Prison](Justice-Jail-and-Prison)). Help and fair trade are not reported yet.
 - **Looting the dead** has no API yet.
 - **Consumable data lives on the archetype**, not the item: "what this item restores" is planned to move onto the item definition so players and NPCs eat by the same data.
 - **Some help text lags the roles.** The `da npc` help, the `FDANpcLookRule::Role` tooltip and the `FDASettlementRole::Role` tooltip list six roles; Farmer exists as a seventh preset role.

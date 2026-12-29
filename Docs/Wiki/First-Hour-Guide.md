@@ -218,7 +218,7 @@ Editor checks listed in the TDD:
 - Turn on `bAskForHomeland` when the character creation screen exists (see [Character Creation](Character-Creation)).
 - Mark the current step on the minimap and map.
 - Real meshes for job boards and gathering nodes.
-- Not yet built or played in the editor (TDD and CHANGELOG).
+- Built with the rest of master; not yet played through in a running game.
 - `Lvl_Hollow` gets no job board from the populator (it only places them on Sundered Reach sites), so the "Take a job" pointer finds nothing there; jobs can still be taken by talking to NPCs.
 
 ---
@@ -229,4 +229,4 @@ Editor checks listed in the TDD:
 - [First Playable Loop](First-Playable-Loop): gathering, crafting and merchants the guide points at.
 - [Character Creation](Character-Creation): the homeland step.
 - [Server Persistence](Server-Persistence)
-- [Roadmap and Open Pull Requests](Roadmap-and-Open-Pull-Requests)
+- [Roadmap](Roadmap)

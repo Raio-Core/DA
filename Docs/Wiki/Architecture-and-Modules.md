@@ -506,7 +506,6 @@ flowchart LR
 - The `DA` module has no automation tests.
 - `DA.Build.cs` lists `DASimulation` as both public and private.
 - `EnhancedInput` is used as a module but not listed as a plugin in `DA.uproject`.
-- The README's module graph and counts ("10 modular C++ subsystems", "DAUI → DACharacters", a `DAEditor` module) do not match the build files.
 
 ---
 

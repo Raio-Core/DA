@@ -396,7 +396,7 @@ Build status of individual features: see CHANGELOG.
 - **NPCs do not carry skills.** Adding them needs a field on the NPC record, an NPC save codec version bump and a `RecordUse` call where NPCs craft.
 - **No target challenge provider** is set, so enemies are rated by max health, not by their definition's `Level`.
 - **Open design questions** (from `Docs/TDD/14-Skills.md`): every number; the preset list; how much gear should count in a player target's challenge; whether hits on a dodging (invulnerable) target should teach (on master they do not, since they are `Avoided`); the combat skill weight in the infamy power rating.
-- There is no uncapped mastery on master: every skill stops at its `MaxLevel` (at most 1000), and the d20 bonus stops at +12.
+- Uncapped mastery is on master: the 600-point total and the per-skill limit of 100 are gone, and gains shrink above 100. Balancing high-level gains and the high-tier nodes and recipes still needs playtesting.
 
 ---
 

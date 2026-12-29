@@ -4,19 +4,18 @@
 
 The system pages below are written from the code on `master`. The design, technical and lore documents are here too, listed in [All Documents](All-Documents). Everything is published from [`Docs/`](https://github.com/Raio-Core/DA/tree/master/Docs) on each merge, so changes go through pull requests like code.
 
-## At a glance (master, 2026-12-23)
+## At a glance (master, 2026-12-29)
 
 | | |
 |---|---|
 | Engine | Unreal Engine 5.9, C++20, Gameplay Ability System, StateTree |
 | Game modules | 13 C++ modules under `Source/` ([Architecture and Modules](Architecture-and-Modules)) |
-| Automation tests | 571 `DA.` tests; all passed in the last local run on 2026-12-23 (run with the filter `DA.`, with the dot) |
-| World | The Sundered Reach: 75 settlements and 94 roads in the site data, plus the `Lvl_Hollow` test arena |
-| Skills | 17 use-based skill presets, no classes or character level |
-| Admin tools | 81 `da` admin commands and the F10 admin panel |
-| Saving | 17 world sections and 7 player sections in the server save |
-| Development build | Every open pull request combined: [893 of 893 tests passed](https://raiocore.raioix.com/docs/automated-tests.html) on 2026-12-24 |
-| Open work | [Roadmap and Open Pull Requests](Roadmap-and-Open-Pull-Requests) |
+| Automation tests | Last reported run: 895 of 895 `DA.` tests passed on 2026-12-28 (run with the filter `DA.`, with the dot) |
+| World | The Sundered Reach: 75 settlements and 94 roads, the default map for editor, game and server, plus the `Lvl_Hollow` test arena |
+| Skills | 22 use-based skills, no classes, no character level and no cap |
+| Admin tools | `da` admin commands and the F10 admin panel |
+| Saving | World and player sections in one atomic server save ([Server Persistence](Server-Persistence)) |
+| Open work | [Roadmap](Roadmap): known bugs, editor steps and open design questions |
 
 ## Start here
 
@@ -31,7 +30,7 @@ The system pages below are written from the code on `master`. The design, techni
 **Character and combat**
 - [Combat](Combat): GAS, the server hit path, blocking, parry, posture, downed, revive, execute, respawn
 - [Stamina, Sprint and Dodge](Stamina-Sprint-and-Dodge)
-- [Skills and Progression](Skills-and-Progression): use-based skills, caps, power rating
+- [Skills and Progression](Skills-and-Progression): use-based skills, uncapped mastery, power rating
 - [Dice and Checks](Dice-and-Checks): d20 rolls, world checks, tavern dice
 - [Character Creation](Character-Creation)
 
@@ -42,10 +41,15 @@ The system pages below are written from the code on `master`. The design, techni
 - [Town Bank](Town-Bank)
 - [Regional Markets and Coin](Regional-Markets-and-Coin)
 - [NPC Shops and Haggling](NPC-Shops-and-Haggling)
+- [Player Market Stalls](Player-Market-Stalls): players sell crafted goods at their own price
+- [Trade Hearsay and Survey Maps](Trade-Hearsay-and-Survey-Maps): prices that travel, maps that go stale
 
 **Risk, law and society**
 - [Zone Risk Tiers and Death Loot](Zone-Risk-Tiers-and-Death-Loot)
 - [Infamy and Bounties](Infamy-and-Bounties)
+- [Justice, Jail and Prison](Justice-Jail-and-Prison): witnesses, crime kinds, sentences served online, pickpocketing, escapes, arrest
+- [Morality and Renown](Morality-and-Renown): how each power sees you, prices, guards, titles, amnesty
+- [Forensics and Tracking](Forensics-and-Tracking): reading death sites and following tracks
 - [Seasonal PvP Rules](Seasonal-PvP-Rules)
 - [Guild Territory and Sieges](Guild-Territory-and-Sieges)
 - [Parties and Chat](Parties-and-Chat)
@@ -57,6 +61,8 @@ The system pages below are written from the code on `master`. The design, techni
 - [NPC Bodies and Animation](NPC-Bodies-and-Animation)
 - [Farms and Food](Farms-and-Food)
 - [Living Towns](Living-Towns)
+- [Village Health Tells](Village-Health-Tells): smoke, mills, bells, crosses and crows that show how a village is doing
+- [Public Works and Sabotage](Public-Works-and-Sabotage): bridges, fords, mills, wells and salt trenches anyone can mend or ruin
 - [Livelihoods and Jobs](Livelihoods-and-Jobs)
 - [One-Year World Test](One-Year-World-Test)
 
@@ -78,6 +84,8 @@ The system pages below are written from the code on `master`. The design, techni
 - [Server Persistence](Server-Persistence)
 - [UI, HUD and Minimap](UI-HUD-and-Minimap)
 - [Audio](Audio)
+- [Server Performance and Budgets](Server-Performance-and-Budgets)
+- [Placeholder and Living Art](Placeholder-and-Living-Art)
 - [Admin Suite and Debugging](Admin-Suite-and-Debugging)
 - [Dedicated Server and Hosting](Dedicated-Server-and-Hosting)
 - [Editor Scripts and Tools](Editor-Scripts-and-Tools)
@@ -85,7 +93,7 @@ The system pages below are written from the code on `master`. The design, techni
 
 ## Project
 
-- [Roadmap and Open Pull Requests](Roadmap-and-Open-Pull-Requests)
+- [Roadmap](Roadmap)
 - [Version History](Version-History)
 - [Changelog](Project-Changelog)
 - [All documents: guides, game design, technical design, decisions and lore](All-Documents)
@@ -93,4 +101,4 @@ The system pages below are written from the code on `master`. The design, techni
 
 ## A note on status
 
-Many changelog entries say "(unbuilt)". That means the change was written before a local Unreal compile. The owner builds `master` on Windows and runs the `DA.` tests after merges. Pages describe what the code does; where a feature is written but not yet connected to the game, its page says so under "Known gaps".
+On 2026-12-24 every open pull request reached `master` in one merge ([#221](https://github.com/Raio-Core/DA/pull/221)), built on Windows with all 893 tests passing at the time. Older changelog entries were written before a local compile and used to say "(unbuilt)"; that label is gone now that the code has been built. Much of it has not yet been tried in a running game with several players. Pages describe what the code on `master` does, and each page's "Known gaps and open work" says what is still missing.

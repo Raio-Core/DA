@@ -347,10 +347,10 @@ Filter `DA.` (with the dot).
 
 ## Known gaps and open work
 
-- Barrows have no enemies, chests, boss or way in from the world yet. The `Enemies`, `Treasure` and `Boss` markers are ready for spawn regions, chests, a boss lair and an instance gate.
+- Barrows are held by skeletal warriors, crypt ghouls and the Barrow-Wight, a party enters through a barrow gate, and a boss kill locks that party out for a while; bandit hideouts and Rootrot warrens follow the same pattern. Chests inside generated barrows still come from the treasure markers only.
 - Generated barrows have no way out until a gate is placed (unless `bOpenEntrance`).
 - No barrow is placed in `Lvl_SunderedReach`.
-- Chests and bells use engine shapes until pack meshes are picked (`CHEST_SHAPE`, `BELL_SHAPE` in the script, or a Blueprint).
+- Chests and bells are dressed by placeholder art where the packs are present; opened chests and dug bells show their spent look only once `dress_spent.py make` has been run ([Placeholder and Living Art](Placeholder-and-Living-Art)).
 - No chest is set to need picks (`RequiredItemId` None by default).
 - Exploration also has `Bell` and `Barrow` places; they are separate from these actors (see [Exploration and Discoveries](Exploration-and-Discoveries)).
 

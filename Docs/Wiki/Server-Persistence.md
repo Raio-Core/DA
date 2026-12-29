@@ -411,8 +411,8 @@ UnrealEditor-Cmd.exe "<your project folder>\DA.uproject" -ExecCmds="Automation R
 
 ## Known gaps and open work
 
-- **Equipment and the bank vault are not saved.** Tether slots never drop on death, but they are not written to disk either, so worn gear is lost on a server restart. This is the largest gap.
-- **Player sections that register at begin play are not applied to a listen-server host** (`DASkills`, `DAQuestLog`, `DADiscoveries`, `DAPerishables`, `DALoopStarter`). The saved bytes are carried unchanged, and the host's live data for those sections is not saved that session. Dedicated servers are unaffected. Moving those registrations to `Initialize` (as `DACharacter` and `DAGuide` do) would fix it.
+- Worn gear (`DAEquipment`) and the town bank (`DATownBank`) are saved as player sections now. Chat ignore lists (`DAChat`), justice (`DAInfamy` version 6), public works, sabotage, death sites, survey maps and renown have their own sections; see each system's page.
+- A listen-server or Play In Editor host's save is now loaded after the world begins play, so sections that register at begin play (skills, quests, discoveries and others) reach the host too.
 - **Saving runs on the game thread** and writes the whole checkpoint each time. "Fine for a test server; a large world wants the encode moved off the frame and a database backend."
 - **Startup reads every player file** to check revisions. A large player count wants an index or a database.
 - **Seamless travel is not handled.** `PostLogin` does not fire for travelling players. DarkAge uses hard travel.

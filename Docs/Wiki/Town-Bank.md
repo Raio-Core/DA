@@ -166,12 +166,11 @@ No admin command reads or edits a bank directly. `da inspect` and `da economy` (
 
 ## Known gaps and open work
 
-- **Not persisted.** The biggest gap: everything in the bank is lost on a server restart.
+- Bank items and coin are saved across logout and restart as the `DATownBank` player section (`bSaveTownBank` in DarkAge Server Saving).
 - **No feedback for server refusals.** The request RPCs return nothing to the client; a refused deposit (bag full, vault full, purse full, out of reach) only shows as nothing changing. The panel's client-side reach check covers the most common case.
 - **No rate limit** on bank requests, unlike market, merchant and shop requests.
-- `ADABankVault` has no placeholder mesh, so a code-spawned vault (the settlement kit) is invisible until a Blueprint gives it one, and may not be found by the interaction trace.
+- A code-spawned vault now has a cube underneath, so the E prompt can find it; its look comes from placeholder art.
 - The screen moves one item or 10 coin per click and shows item IDs rather than display names or icons.
-- The bank reserve is not part of the persistence coin ledger that markets use, so coin conservation across restarts does not cover it (because it is not saved at all).
 - No bank fees, no per-town vaults, no shared guild bank.
 
 ---

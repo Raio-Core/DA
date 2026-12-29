@@ -237,7 +237,7 @@ Filter `DA.` (with the dot). Tests are in [DAStaminaTests.cpp](https://github.co
 
 ## Known gaps and open work
 
-- **No dodge cooldown** (the GDD asks for 1.0 s) and **no perfect dodge**.
+- **No perfect dodge.** The roll has a 0.8 s cooldown (`DodgeCooldownSeconds` in DarkAge Combat) and turns the body to face the roll, but the GDD's perfect dodge is not built.
 - **No dodge animation**: `Montage` is empty.
 - **Acrobatics' stamina effect does nothing yet.** The Acrobatics preset has a StaminaCost effect of -0.35, but no stamina cost asks for it: sprint, jump and dodge costs are not skill-scaled, and the activity `Movement.Dash` is never reported.
 - **Sprint does not use `State.Stamina.RegenBlocked`** (the tag's comment says it would); the regen delay restarting on every drain has the same effect.

@@ -426,13 +426,13 @@ Town plot tests are under `DA.Livelihoods.Towns.Plots`.
 
 From the TDD and code:
 
-- **No player building**, generated NPC building plans, castles or sieges yet.
+- Player building (stake a homestead, build piece by piece, upkeep), NPCs building their own houses from templates and the town store, and Guild Keeps with daily sieges are on master. Castles beyond the test castle are not designed yet.
 - Structures without pieces are still flat-coloured boxes (the plain house). Towns get kit houses when something gives them piece lists.
 - Wall corners: walls end at the corner of the cell, so thick stone walls leave a small notch outside. Gable ends are open.
 - Every change to a structure with pieces rebuilds all of it. Fine for slow building; damage to single pieces needs better. Piece `Health` is saved and validated but nothing changes it yet.
 - The existing houses on the map are not structures, so plots do not avoid them (towns work around this with collision checks in `FindBuildingGround`).
 - `FDAPartRules::Costs` is empty by default, so every piece costs `DefaultCostCount` (2) of its material's default item.
-- Towns use no materials yet: their houses have no bill.
+- NPC-built houses draw logs, planks and stone from the town store; houses raised by the older town growth pass still have no bill.
 - Limits are starting guesses until a full town and a castle have been measured.
 
 ---

@@ -21,10 +21,15 @@
 - [Town Bank](Town-Bank)
 - [Markets and Coin](Regional-Markets-and-Coin)
 - [NPC Shops](NPC-Shops-and-Haggling)
+- [Market Stalls](Player-Market-Stalls)
+- [Hearsay and Maps](Trade-Hearsay-and-Survey-Maps)
 
 **Risk and society**
 - [Zone Risk and Death Loot](Zone-Risk-Tiers-and-Death-Loot)
 - [Infamy and Bounties](Infamy-and-Bounties)
+- [Justice and Prison](Justice-Jail-and-Prison)
+- [Morality and Renown](Morality-and-Renown)
+- [Forensics and Tracking](Forensics-and-Tracking)
 - [Seasonal PvP](Seasonal-PvP-Rules)
 - [Guilds and Sieges](Guild-Territory-and-Sieges)
 - [Parties and Chat](Parties-and-Chat)
@@ -36,6 +41,8 @@
 - [NPC Bodies](NPC-Bodies-and-Animation)
 - [Farms and Food](Farms-and-Food)
 - [Living Towns](Living-Towns)
+- [Village Tells](Village-Health-Tells)
+- [Public Works](Public-Works-and-Sabotage)
 - [Livelihoods and Jobs](Livelihoods-and-Jobs)
 - [One-Year Test](One-Year-World-Test)
 
@@ -56,13 +63,15 @@
 - [Persistence](Server-Persistence)
 - [UI and Minimap](UI-HUD-and-Minimap)
 - [Audio](Audio)
+- [Performance](Server-Performance-and-Budgets)
+- [Placeholder Art](Placeholder-and-Living-Art)
 - [Admin Suite](Admin-Suite-and-Debugging)
 - [Dedicated Server](Dedicated-Server-and-Hosting)
 - [Editor Scripts](Editor-Scripts-and-Tools)
 - [CI](CI-and-Automation)
 
 **Project**
-- [Roadmap and Open PRs](Roadmap-and-Open-Pull-Requests)
+- [Roadmap](Roadmap)
 - [Version History](Version-History)
 - [Changelog](Project-Changelog)
 

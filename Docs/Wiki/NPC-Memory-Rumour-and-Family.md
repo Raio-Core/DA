@@ -282,10 +282,10 @@ Filter `DA.Simulation` (in `DANpcSocialTests.cpp`, `DANpcSimulationTests.cpp` an
 
 ## Known gaps and open work
 
-- **`ReportIncident` has no gameplay callers.** Only killings (through `KillNpcBy`) reach NPC memory on master. Robbery, assault, help and fair trades are not reported by combat, theft or trade code yet.
+- Killings, assaults and thefts reach NPC memory, each as its own kind of crime, and sentences become village news ([Justice, Jail and Prison](Justice-Jail-and-Prison)). Help and fair trade are not reported yet.
 - **Witnessing uses home locations**, not where NPC bodies actually stand.
 - **Rumour does not cross regions.** Travellers and market towns carrying stories are planned.
-- **`GetBeliefsAbout` is not used by infamy yet.** It is the intended hook for witness-based infamy and bounties.
+- Witness-driven infamy now waits for NPC witnesses and gossip outside towns; greetings read what villagers believe about a player's crimes (watchful, wary, shunning, released).
 - **Families are not created by the world.** No pairing, births, ageing (`EDANpcDeathCause::OldAge` is reserved) or inheritance of a dead NPC's inventory. Founded settlements have no family links, so grief and household inheritance happen only where links exist.
 - **Safety has no threat model**, so the "fearful because unsafe" branch of greetings depends on Safety values set by other code or `da npcset`.
 
