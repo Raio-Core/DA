@@ -53,6 +53,8 @@ FDADialogueTemplates::FDADialogueTemplates()
 	Died = { TEXT("{Target} died {Place}, {When}."), TEXT("{Target} is dead. It happened {Place}, {When}.") };
 	Jailed = { TEXT("{Actor} was thrown in the cells {Place}, {When}."), TEXT("They locked {Actor} up {Place}, {When}.") };
 	Imprisoned = { TEXT("{Actor} was sent to prison {Place}, {When}."), TEXT("They put {Actor} away {Place}, {When}. Prison, not the cells.") };
+	Abandoned = { TEXT("{Actor} turned away when {Target} begged for help {Place}, {When}."), TEXT("{Target} asked {Actor} for help {Place}, {When}, and got none.") };
+	Profiteered = { TEXT("{Actor} sold to {Target} at a robber's price in the hard days {Place}, {When}."), TEXT("{Actor} made {Target} pay through the nose {Place}, {When}, while folk went without.") };
 
 	Unsure = TEXT(" I wouldn't swear to it.");
 	SeverityLow = TEXT(" It was hardly more than a scuffle.");
@@ -64,6 +66,8 @@ FDADialogueTemplates::FDADialogueTemplates()
 	ThanksHelped = { TEXT("You helped {Target}. I won't forget that."), TEXT("They say you helped {Target}. Thank you.") };
 	KnowsJailed = { TEXT("Out of the cells already? Keep your hands to yourself."), TEXT("I know you've seen the inside of a cell. Mind yourself here.") };
 	KnowsImprisoned = { TEXT("I heard where you've been. Prison leaves a mark."), TEXT("You did your time in prison, they say. I'll be watching all the same.") };
+	ReproachAbandoned = { TEXT("You're the one who turned your back on {Target} when they needed you."), TEXT("{Target} asked you for help, they say. You walked on.") };
+	ReproachProfiteered = { TEXT("You sold to {Target} at a robber's price when they were going hungry. I know about you."), TEXT("They say you got rich on {Target}'s bad luck.") };
 
 	AskDeliver = {
 		TEXT("Could you bring me {Count} {Item}? I'll pay {Reward} coin."),
@@ -182,6 +186,8 @@ namespace
 		case EDAFactKind::Traded:    return T.Traded;
 		case EDAFactKind::Jailed:    return T.Jailed;
 		case EDAFactKind::Imprisoned: return T.Imprisoned;
+		case EDAFactKind::Abandoned: return T.Abandoned;
+		case EDAFactKind::Profiteered: return T.Profiteered;
 		default:                     return T.Died;
 		}
 	}
@@ -285,6 +291,7 @@ void FDADialogueBuilder::Build(const FDADialogueContext& Context, const FDADialo
 	const FDANpcMemory* Accuse = nullptr;
 	const FDANpcMemory* Thank = nullptr;
 	const FDANpcMemory* LockedUpMemory = nullptr;
+	const FDANpcMemory* Reproach = nullptr;
 	for (const FDANpcMemory& Memory : Npc->Memories)
 	{
 		if (!Memory.BelievesActor(Context.Listener))
@@ -299,6 +306,16 @@ void FDADialogueBuilder::Build(const FDADialogueContext& Context, const FDADialo
 				|| (Memory.Fact.Kind == LockedUpMemory->Fact.Kind && Rank(Memory) > Rank(*LockedUpMemory)))
 			{
 				LockedUpMemory = &Memory;
+			}
+			continue;
+		}
+		if (Memory.Fact.Kind == EDAFactKind::Abandoned || Memory.Fact.Kind == EDAFactKind::Profiteered)
+		{
+			// Gouging the hungry outranks walking past them.
+			if (!Reproach || (Memory.Fact.Kind == EDAFactKind::Profiteered && Reproach->Fact.Kind != EDAFactKind::Profiteered)
+				|| (Memory.Fact.Kind == Reproach->Fact.Kind && Rank(Memory) > Rank(*Reproach)))
+			{
+				Reproach = &Memory;
 			}
 			continue;
 		}
@@ -322,6 +339,11 @@ void FDADialogueBuilder::Build(const FDADialogueContext& Context, const FDADialo
 		const TArray<FString>& Options = Accuse->Fact.Kind == EDAFactKind::Killed ? T.AccuseKilled
 			: Accuse->Fact.Kind == EDAFactKind::Assaulted ? T.AccuseAssaulted : T.AccuseRobbed;
 		SayAboutListener(*Accuse, EDADialogueTopic::Accusation, Options);
+	}
+	else if (Reproach)
+	{
+		// Nothing worse believed of them: the village remembers how they treated it in its trouble.
+		SayAboutListener(*Reproach, EDADialogueTopic::Accusation, Reproach->Fact.Kind == EDAFactKind::Profiteered ? T.ReproachProfiteered : T.ReproachAbandoned);
 	}
 	else if (LockedUpMemory)
 	{

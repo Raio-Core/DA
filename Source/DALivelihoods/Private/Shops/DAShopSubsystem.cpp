@@ -19,6 +19,7 @@
 #include "Items/DAItemDefinition.h"
 #include "Loop/DALoopEvents.h"
 #include "Market/DAMarketSubsystem.h"
+#include "Plight/DAVillagePlightSubsystem.h"
 #include "Renown/DARenownSubsystem.h"
 #include "Shops/DAShopComponent.h"
 #include "Shops/DAShopLogic.h"
@@ -179,6 +180,13 @@ EDAShopResult UDAShopSubsystem::CheckCustomer(ADAPlayerState& Player, const FDAN
 	// What their people think of the customer, whether or not this one ever met them.
 	const UDARenownSubsystem* Renown = UDARenownSubsystem::Get(this);
 	if (Renown && Renown->IsRefusedTrade(&Player, Npc.FactionId))
+	{
+		return EDAShopResult::NotWelcome;
+	}
+	// What their own village thinks of how the customer treated it in hard times (village plight). Never a price: whoever
+	// may trade here pays what everyone pays.
+	const UDAVillagePlightSubsystem* Plight = UDAVillagePlightSubsystem::Get(this);
+	if (Plight && !Plight->WillTradeWith(&Player, Npc.HomeRegion))
 	{
 		return EDAShopResult::NotWelcome;
 	}

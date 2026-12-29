@@ -6,6 +6,7 @@
 #include "DADialogue.h"
 #include "DAEscort.h"
 #include "DAQuestTypes.h"
+#include "DAQuestOfferSource.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "DAQuestSubsystem.generated.h"
 
@@ -97,6 +98,14 @@ public:
 
 	const TMap<FName, TArray<FDAQuest>>& GetBoards() const { return Boards; }
 
+	/**
+	 * Server: another system's quests go on the boards beside the simulation's own (village plight, for one). The source
+	 * decides what it offers, whether its quests are still needed and who may take them; rewards, escrow, turn-in and saving
+	 * work exactly as for every other quest.
+	 */
+	void AddOfferSource(TSharedPtr<IDAQuestOfferSource> Source);
+	void RemoveOfferSource(const TSharedPtr<IDAQuestOfferSource>& Source);
+
 private:
 	const FDAQuestRules& GetRules() const;
 	UDAQuestComponent* EnsureComponent(APlayerState* PlayerState);
@@ -122,6 +131,13 @@ private:
 	/** Gives the reserved reward back to the giver. */
 	void RefundEscrow(const FDAQuest& Quest);
 
+	/** The registered source that made Quest, or null for the simulation's own quests. */
+	IDAQuestOfferSource* FindSource(const FDAQuest& Quest) const;
+
+	/** Tells Quest's source, if any, how it left a player's log. */
+	void NotifyEnded(APlayerState* Owner, const FDAQuest& Quest, EDAQuestEnd How) const;
+
+	TArray<TSharedPtr<IDAQuestOfferSource>> OfferSources;
 	TSharedPtr<IDAQuestNpcPurse> Purse;
 	TMap<FName, TArray<FDAQuest>> Boards;
 	int64 NextQuestId = 1;

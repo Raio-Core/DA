@@ -102,6 +102,9 @@ struct DAQUESTS_API FDADialogueTemplates
 	UPROPERTY(EditAnywhere, Category = "Memory|Body") TArray<FString> Died;
 	UPROPERTY(EditAnywhere, Category = "Memory|Body") TArray<FString> Jailed;
 	UPROPERTY(EditAnywhere, Category = "Memory|Body") TArray<FString> Imprisoned;
+	/** Village plight: someone walked past a village's pleas or dropped one; someone sold to it at a gouging price. */
+	UPROPERTY(EditAnywhere, Category = "Memory|Body") TArray<FString> Abandoned;
+	UPROPERTY(EditAnywhere, Category = "Memory|Body") TArray<FString> Profiteered;
 
 	UPROPERTY(EditAnywhere, Category = "Memory|Outro") FString Unsure;
 	UPROPERTY(EditAnywhere, Category = "Memory|Outro") FString SeverityLow;
@@ -115,6 +118,9 @@ struct DAQUESTS_API FDADialogueTemplates
 	/** The NPC heard the listener was locked up (and believes nothing worse of them). */
 	UPROPERTY(EditAnywhere, Category = "Listener") TArray<FString> KnowsJailed;
 	UPROPERTY(EditAnywhere, Category = "Listener") TArray<FString> KnowsImprisoned;
+	/** The NPC heard the listener left a village in need to its trouble, or gouged it (and believes nothing worse of them). */
+	UPROPERTY(EditAnywhere, Category = "Listener") TArray<FString> ReproachAbandoned;
+	UPROPERTY(EditAnywhere, Category = "Listener") TArray<FString> ReproachProfiteered;
 
 	UPROPERTY(EditAnywhere, Category = "Quest") TArray<FString> AskDeliver;
 	UPROPERTY(EditAnywhere, Category = "Quest") TArray<FString> AskHunt;

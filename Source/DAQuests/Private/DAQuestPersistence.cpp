@@ -132,7 +132,7 @@ namespace DAQuestPersistenceInternal
 		}
 
 		const uint8 LastKind = static_cast<uint8>(Version >= 2 ? EDAQuestKind::Escort : EDAQuestKind::Hunt);
-		const uint8 LastReason = static_cast<uint8>(Version >= 2 ? EDAQuestReason::Refuge : EDAQuestReason::Work);
+		const uint8 LastReason = static_cast<uint8>(Version >= 4 ? EDAQuestReason::Plight : Version >= 2 ? EDAQuestReason::Refuge : EDAQuestReason::Work);
 		if (Kind > LastKind || Reason > LastReason || Status > static_cast<uint8>(EDAQuestStatus::Expired))
 		{
 			return false;

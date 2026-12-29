@@ -10,6 +10,7 @@
 #include "DANpcMarketEconomy.h"
 #include "DANpcRoutine.h"
 #include "Farming/DAFarmTypes.h"
+#include "Plight/DAPlightTypes.h"
 #include "Settlements/DASettlement.h"
 #include "Tests/DALivelihoodTestCatalog.h"
 #include "World/DAWorldTime.h"
@@ -100,6 +101,15 @@ namespace DAWorldYear
 
 		/** Only the first N sites (0 = all), for quick runs. */
 		int32 MaxSites = 0;
+
+		/**
+		 * Village plight stepped once a sim day (FDAPlightMath): settlements fall below healthy from famine, sickness,
+		 * blight, broken works, raiders, beasts or lost hands, put out pleas nobody answers (there are no players) and
+		 * recover or worsen on their own. With bEffectsOnWorld, raids carry food off, the sick take to bed and beasts frighten
+		 * people, so the year's other checks see it. As the server runs it.
+		 */
+		bool bPlight = true;
+		FDAPlightRules PlightRules;
 	};
 
 	/** The world at the end of one season (or at the end of the run, if it stops mid-season). */
@@ -147,6 +157,19 @@ namespace DAWorldYear
 		/** Food units neighbours gave the hungry this season. */
 		int64 UnitsShared = 0;
 
+		/** Plight: settlements below healthy at the report, the lowest wellbeing any reached this season, and what happened. */
+		int32 VillagesDistressed = 0;
+		float LowestWellbeing = 1.f;
+		int32 Outbreaks = 0;
+		int32 Raids = 0;
+		int32 BeastAttacks = 0;
+		int32 FellIntoDistress = 0;
+		int32 Recovered = 0;
+		/** Food units raiders carried off this season. */
+		int64 FoodRaided = 0;
+		/** Plea parts open at the report (nobody answers them in the year test). */
+		int32 PleasOpen = 0;
+
 		double MealsPerNpcDay() const { return NpcDays > 0.0 ? static_cast<double>(FoodEaten) / NpcDays : 0.0; }
 	};
 
@@ -174,6 +197,19 @@ namespace DAWorldYear
 		uint64 StateHash = 0;
 		/** Real seconds the run took. */
 		double WallSeconds = 0.0;
+
+		/** Plight over the year: settlements that ever fell below healthy, climbed back, are still below at the end. */
+		int32 VillagesDipped = 0;
+		int32 VillagesRecovered = 0;
+		int32 VillagesDistressedAtEnd = 0;
+		/** Most settlements below healthy on any one day, and the lowest wellbeing any reached (and where). */
+		int32 MostDistressedAtOnce = 0;
+		float LowestWellbeing = 1.f;
+		FName LowestWellbeingWhere;
+		/** Settlements below healthy for this many days in a row at most. */
+		int32 LongestDistressDays = 0;
+		/** One line per settlement that dipped: when, how low, what hurt most, whether it came back. */
+		FString PlightStory;
 
 		/** One line per season, for the test log and the PR. */
 		FString Describe() const;

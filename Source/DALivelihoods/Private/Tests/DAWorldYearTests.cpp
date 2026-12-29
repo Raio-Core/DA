@@ -1,8 +1,9 @@
 // Copyright Raioix & Raiocore. All Rights Reserved 2026.
 
 // A year of the whole Sundered Reach, headless: every settlement founded as the map founds it, the NPC simulation,
-// farms, food sharing and NPC market trading stepped together for four seasons, then checked for famine, extinction, dead trades,
-// empty grain stores and coin or item leaks. See DAWorldYearHarness.h and Docs/TDD/07-NPC-Simulation.md.
+// farms, food sharing, NPC market trading and village plight stepped together for four seasons, then checked for famine,
+// extinction, dead trades, empty grain stores, coin or item leaks, and settlements that fall below healthy and recover.
+// See DAWorldYearHarness.h, Docs/TDD/07-NPC-Simulation.md and Docs/TDD/28-Village-Plight.md.
 // Run: Automation RunTests DA.Simulation.WorldYear
 
 #include "Misc/AutomationTest.h"
@@ -32,6 +33,34 @@ namespace DAWorldYearTests
 		 */
 		bool bReportOnly = false;
 	};
+
+	/**
+	 * What a living world's plight must look like after a year with nobody answering its pleas: some settlements fall below
+	 * healthy and some of those climb back on their own, but trouble never takes most of the map at once.
+	 */
+	struct FPlightRules
+	{
+		/** Share of settlements that must fall below healthy at least once: a world where nothing ever goes wrong asks nothing of players. */
+		double MinDippedShare = 0.1;
+		/** Share of those that must recover on their own within the year. */
+		double MinRecoveredShare = 0.25;
+		/** Most of the settlements below healthy on any one day. */
+		double MaxDistressedShare = 0.4;
+	};
+
+	void CheckPlight(FAutomationTestBase& Test, const DAWorldYear::FYearResult& Result, const FPlightRules& Rules)
+	{
+		if (Result.Sites <= 0)
+		{
+			return;
+		}
+		Test.TestTrue(*FString::Printf(TEXT("Plight: %d of %d settlements fell below healthy, at least %.0f%%"), Result.VillagesDipped, Result.Sites,
+			Rules.MinDippedShare * 100.0), Result.VillagesDipped >= Rules.MinDippedShare * Result.Sites);
+		Test.TestTrue(*FString::Printf(TEXT("Plight: %d of the %d that fell recovered on their own, at least %.0f%%"), Result.VillagesRecovered,
+			Result.VillagesDipped, Rules.MinRecoveredShare * 100.0), Result.VillagesRecovered >= Rules.MinRecoveredShare * Result.VillagesDipped);
+		Test.TestTrue(*FString::Printf(TEXT("Plight: at most %d settlements below healthy at once, at most %.0f%%"), Result.MostDistressedAtOnce,
+			Rules.MaxDistressedShare * 100.0), Result.MostDistressedAtOnce <= Rules.MaxDistressedShare * Result.Sites);
+	}
 
 	bool LoadSitesOrFail(FAutomationTestBase& Test, TArray<DAWorldYear::FSite>& OutSites)
 	{
@@ -153,6 +182,7 @@ bool FDAWorldYearFoundedTest::RunTest(const FString& Parameters)
 	AddInfo(Result.Describe());
 	DAWorldYearTests::CheckConservation(*this, Result);
 	DAWorldYearTests::CheckSurvival(*this, Result, DAWorldYearTests::FSurvivalRules());
+	DAWorldYearTests::CheckPlight(*this, Result, DAWorldYearTests::FPlightRules());
 	return true;
 }
 
@@ -173,6 +203,7 @@ bool FDAWorldYearRoutinesTest::RunTest(const FString& Parameters)
 	AddInfo(Result.Describe());
 	DAWorldYearTests::CheckConservation(*this, Result);
 	DAWorldYearTests::CheckSurvival(*this, Result, DAWorldYearTests::FSurvivalRules());
+	DAWorldYearTests::CheckPlight(*this, Result, DAWorldYearTests::FPlightRules());
 	return true;
 }
 
@@ -197,7 +228,8 @@ bool FDAWorldYearDeterminismTest::RunTest(const FString& Parameters)
 		const DAWorldYear::FSeasonReport& A = First.Seasons[Index];
 		const DAWorldYear::FSeasonReport& B = Second.Seasons[Index];
 		bSameSeasons = A.Day == B.Day && A.Alive == B.Alive && A.Starving == B.Starving && A.FoodEaten == B.FoodEaten
-			&& A.ToolsMade == B.ToolsMade && A.FoodHeld == B.FoodHeld && A.GrainHeld == B.GrainHeld && A.UnitsTraded == B.UnitsTraded;
+			&& A.ToolsMade == B.ToolsMade && A.FoodHeld == B.FoodHeld && A.GrainHeld == B.GrainHeld && A.UnitsTraded == B.UnitsTraded
+			&& A.Raids == B.Raids && A.Outbreaks == B.Outbreaks && A.VillagesDistressed == B.VillagesDistressed && A.LowestWellbeing == B.LowestWellbeing;
 	}
 	TestTrue(TEXT("And report the same seasons"), bSameSeasons);
 	return true;

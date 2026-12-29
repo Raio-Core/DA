@@ -51,6 +51,36 @@ void ADAVillageMarkerActor::InitMarker(EDAVillageMarkerKind InKind)
 		return;
 	}
 
+	if (InKind == EDAVillageMarkerKind::PleaBanner)
+	{
+		UStaticMesh* BannerMesh = Settings->PleaBannerMesh.LoadSynchronous();
+		if (BannerMesh)
+		{
+			MainMesh->SetStaticMesh(BannerMesh);
+			MainMesh->SetRelativeScale3D(FVector::OneVector);
+			BarMesh->SetVisibility(false);
+			return;
+		}
+		// Grey-box: a 3 m pole with a rag hanging near the top.
+		MainMesh->SetStaticMesh(FallbackCube.Get());
+		MainMesh->SetRelativeScale3D(FVector(0.08f, 0.08f, 3.f));
+		BarMesh->SetStaticMesh(FallbackCube.Get());
+		BarMesh->SetUsingAbsoluteScale(true);
+		BarMesh->SetRelativeScale3D(FVector(0.02f, 0.6f, 0.45f));
+		BarMesh->SetRelativeLocation(FVector(0.f, 30.f, 40.f));
+		BarMesh->SetVisibility(true);
+		return;
+	}
+	if (InKind == EDAVillageMarkerKind::Scorched)
+	{
+		UStaticMesh* Scorch = Settings->ScorchMesh.LoadSynchronous();
+		MainMesh->SetStaticMesh(Scorch ? Scorch : FallbackCube.Get());
+		// Grey-box: a flat 3 m patch of ash.
+		MainMesh->SetRelativeScale3D(Scorch ? FVector::OneVector : FVector(3.f, 3.f, 0.03f));
+		BarMesh->SetVisibility(false);
+		return;
+	}
+
 	UStaticMesh* CrossMesh = Settings->CrossMesh.LoadSynchronous();
 	if (CrossMesh)
 	{

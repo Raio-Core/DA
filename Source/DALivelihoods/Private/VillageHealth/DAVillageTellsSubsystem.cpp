@@ -167,8 +167,10 @@ void UDAVillageTellsSubsystem::UpdateMarkers(const TArray<FDAVillageHealth>& Vil
 			{
 				continue;
 			}
-			// Crosses stand on the ground (the grey-box cube is centred, so lift it half its height); rings lie flat.
-			const float Lift = Marker.Kind == EDAVillageMarkerKind::SaltRing ? 2.f : 70.f;
+			// Crosses stand on the ground (the grey-box cube is centred, so lift it half its height); rings and ash lie flat;
+			// the plea pole is 3 m tall.
+			const float Lift = Marker.Kind == EDAVillageMarkerKind::SaltRing || Marker.Kind == EDAVillageMarkerKind::Scorched ? 2.f
+				: Marker.Kind == EDAVillageMarkerKind::PleaBanner ? 150.f : 70.f;
 			const FVector Spot = GroundAt(Marker.Location) + FVector(0.f, 0.f, Lift);
 			if (Existing && Existing->Actor.IsValid())
 			{

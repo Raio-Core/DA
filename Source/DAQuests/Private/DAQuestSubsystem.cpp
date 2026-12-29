@@ -65,6 +65,40 @@ void UDAQuestSubsystem::SetPurse(TSharedPtr<IDAQuestNpcPurse> InPurse)
 	Purse = InPurse;
 }
 
+void UDAQuestSubsystem::AddOfferSource(TSharedPtr<IDAQuestOfferSource> Source)
+{
+	if (Source.IsValid() && !OfferSources.Contains(Source))
+	{
+		OfferSources.Add(Source);
+	}
+}
+
+void UDAQuestSubsystem::RemoveOfferSource(const TSharedPtr<IDAQuestOfferSource>& Source)
+{
+	OfferSources.Remove(Source);
+}
+
+IDAQuestOfferSource* UDAQuestSubsystem::FindSource(const FDAQuest& Quest) const
+{
+	for (const TSharedPtr<IDAQuestOfferSource>& Source : OfferSources)
+	{
+		if (Source.IsValid() && Source->OwnsQuest(Quest))
+		{
+			return Source.Get();
+		}
+	}
+	return nullptr;
+}
+
+void UDAQuestSubsystem::NotifyEnded(APlayerState* Owner, const FDAQuest& Quest, EDAQuestEnd How) const
+{
+	if (IDAQuestOfferSource* Source = FindSource(Quest))
+	{
+		const UDANpcSimulationSubsystem* Sim = UDANpcSimulationSubsystem::Get(this);
+		Source->OnQuestEnded(Cast<ADAPlayerState>(Owner), Quest, How, Sim ? Sim->GetSimTimeSeconds() : 0.0);
+	}
+}
+
 void UDAQuestSubsystem::RefundEscrow(const FDAQuest& Quest)
 {
 	if (Quest.RewardCoins > 0 && Purse.IsValid() && !Purse->Give(Quest.Giver, Quest.RewardCoins))
@@ -330,6 +364,10 @@ bool UDAQuestSubsystem::IsStillNeeded(const FDAQuest& Quest) const
 	{
 		return false;
 	}
+	if (const IDAQuestOfferSource* Source = FindSource(Quest))
+	{
+		return Source->IsStillNeeded(Quest, Sim->GetSimTimeSeconds());
+	}
 	if (Quest.Kind == EDAQuestKind::Escort)
 	{
 		if (Quest.Status == EDAQuestStatus::Offered && !GetRules().bEscorts)
@@ -368,6 +406,7 @@ bool UDAQuestSubsystem::DropUnneededQuests(UDAQuestComponent& Component)
 			Component.SendResult(Active[Index].QuestId, bExpired ? EDAQuestResult::Expired : EDAQuestResult::GiverUnavailable);
 			StopEscort(Active[Index].QuestId);
 			RefundEscrow(Active[Index]);
+			NotifyEnded(Cast<APlayerState>(Component.GetOwner()), Active[Index], bExpired ? EDAQuestEnd::Expired : EDAQuestEnd::NoLongerNeeded);
 			Active.RemoveAt(Index);
 			bChanged = true;
 		}
@@ -464,6 +503,30 @@ void UDAQuestSubsystem::Refresh()
 			Busy.Add(Offer.Giver);
 			Board.Add(MoveTemp(Offer));
 		}
+		// Then what other systems ask for (village plight), in the room that is left.
+		for (const TSharedPtr<IDAQuestOfferSource>& Source : OfferSources)
+		{
+			const int32 Room = Rules.MaxOffersPerRegion - Board.Num();
+			if (!Source.IsValid() || Room <= 0)
+			{
+				continue;
+			}
+			TArray<FDAQuest> Proposed;
+			Source->ProposeOffers(Region, Busy, Room, Sim->GetSimTimeSeconds(), Proposed);
+			for (int32 Index = 0; Index < Proposed.Num() && Index < Room; ++Index)
+			{
+				FDAQuest& Asked = Proposed[Index];
+				if (!Source->OwnsQuest(Asked) || Busy.Contains(Asked.Giver))
+				{
+					continue;
+				}
+				Asked.QuestId = NextQuestId++;
+				Asked.Status = EDAQuestStatus::Offered;
+				Busy.Add(Asked.Giver);
+				Source->OnOfferPosted(Asked);
+				Board.Add(MoveTemp(Asked));
+			}
+		}
 	}
 }
 
@@ -510,6 +573,15 @@ EDAQuestResult UDAQuestSubsystem::Accept(ADAPlayerState* Player, int64 QuestId)
 	{
 		return EDAQuestResult::TooManyActive;
 	}
+	IDAQuestOfferSource* Source = FindSource(*Offer);
+	if (Source)
+	{
+		const EDAQuestResult Allowed = Source->CanAccept(*Player, *Offer);
+		if (Allowed != EDAQuestResult::Ok)
+		{
+			return Allowed;
+		}
+	}
 
 	// The giver pays: reserve the reward from their purse now, so it exists when the player turns the quest in.
 	if (Offer->RewardCoins > 0 && (!Purse.IsValid() || !Purse->TryTake(Offer->Giver, Offer->RewardCoins)))
@@ -527,6 +599,10 @@ EDAQuestResult UDAQuestSubsystem::Accept(ADAPlayerState* Player, int64 QuestId)
 		Boards[Region].RemoveAll([QuestId](const FDAQuest& Quest) { return Quest.QuestId == QuestId; });
 	}
 	RebuildView(*Component);
+	if (Source)
+	{
+		Source->OnQuestAccepted(*Player, Taken);
+	}
 	return EDAQuestResult::Ok;
 }
 
@@ -549,6 +625,7 @@ EDAQuestResult UDAQuestSubsystem::Abandon(ADAPlayerState* Player, int64 QuestId)
 	}
 	Component->GetServerQuests().RemoveAll([QuestId](const FDAQuest& Quest) { return Quest.QuestId == QuestId; });
 	RebuildView(*Component);
+	NotifyEnded(Player, GivenUp, EDAQuestEnd::Abandoned);
 	return EDAQuestResult::Ok;
 }
 
@@ -657,6 +734,7 @@ EDAQuestResult UDAQuestSubsystem::TurnIn(ADAPlayerState* Player, int64 QuestId)
 	Component->GetServerQuests().RemoveAll([QuestId](const FDAQuest& Q) { return Q.QuestId == QuestId; });
 	RebuildView(*Component);
 	OnQuestCompletedNative.Broadcast(*Player, Completed, GiverFaction);
+	NotifyEnded(Player, Completed, EDAQuestEnd::TurnedIn);
 	return EDAQuestResult::Ok;
 }
 
