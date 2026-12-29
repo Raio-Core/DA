@@ -50,6 +50,7 @@ bool FDARenownReactionTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Liked but no friend"), FDARenownLogic::ShopPercent(20.f, R), 0);
 	TestEqual(TEXT("A new friend"), FDARenownLogic::ShopPercent(25.f, R), 5);
 	TestEqual(TEXT("A champion"), FDARenownLogic::ShopPercent(100.f, R), 15);
+	TestEqual(TEXT("Best discount already reached"), FDARenownLogic::ShopPercent(400.f, R), 15);
 	TestEqual(TEXT("Halfway to hostile"), FDARenownLogic::ShopPercent(-20.f, R), -10);
 	TestEqual(TEXT("Hostile"), FDARenownLogic::ShopPercent(-50.f, R), -25);
 	TestEqual(TEXT("No worse than the worst"), FDARenownLogic::ShopPercent(-100.f, R), -25);
@@ -59,6 +60,37 @@ bool FDARenownReactionTest::RunTest(const FString& Parameters)
 	R.HostileAt = 0.f;
 	TestTrue(TEXT("A stranger stays neutral"), FDARenownLogic::GetAttitude(0.f, R) == EDARenownAttitude::Neutral);
 	TestEqual(TEXT("...at the plain price"), FDARenownLogic::ShopPercent(0.f, R), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FDARenownNoCeilingTest, "DA.Livelihoods.Renown.NoCeiling", DARenownTests::Flags)
+bool FDARenownNoCeilingTest::RunTest(const FString& Parameters)
+{
+	FDAEndlessScoreCurve C;
+	C.FullGainUpTo = 100.f;
+	C.HalfGainAfter = 100.f;
+	TestEqual(TEXT("In full up to 100"), C.Apply(60.f, 40.f), 100.f, 0.001f);
+	TestEqual(TEXT("150 points past 100 are worth 100"), C.Apply(100.f, 150.f), 200.f, 0.01f);
+	TestEqual(TEXT("Across the line"), C.Apply(50.f, 200.f), 200.f, 0.01f);
+	TestEqual(TEXT("The same downwards"), C.Apply(-50.f, -200.f), -200.f, 0.01f);
+	TestEqual(TEXT("At 200 a point is worth about half"), C.Apply(200.f, 1.f), 200.5f, 0.01f);
+	TestEqual(TEXT("Falling back counts in full"), C.Apply(200.f, -30.f), 170.f, 0.001f);
+	TestEqual(TEXT("From one side to far on the other"), C.Apply(200.f, -450.f), -200.f, 0.01f);
+	TestEqual(TEXT("No points, no change"), C.Apply(321.f, 0.f), 321.f);
+
+	float Steps = 0.f;
+	for (int32 I = 0; I < 250; ++I)
+	{
+		Steps = C.Apply(Steps, 1.f);
+	}
+	TestEqual(TEXT("Small steps end where one big one does"), Steps, 200.f, 0.05f);
+	TestTrue(TEXT("Still rising far up"), C.Apply(5000.f, 4.f) > 5000.f);
+
+	// Values a designer should not enter must still be safe.
+	C.FullGainUpTo = -5.f;
+	C.HalfGainAfter = 0.f;
+	const float Odd = C.Apply(0.f, 10.f);
+	TestTrue(TEXT("Bad tuning still gives a sane gain"), FMath::IsFinite(Odd) && Odd > 0.f && Odd <= 10.f);
 	return true;
 }
 
@@ -96,6 +128,7 @@ bool FDARenownAmnestyTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Renown only"), FDARenownLogic::AmnestyCost(-60.f, 0.f, A), int64(290));
 	TestEqual(TEXT("Infamy only"), FDARenownLogic::AmnestyCost(20.f, 100.f, A), int64(150));
 	TestEqual(TEXT("Both"), FDARenownLogic::AmnestyCost(-60.f, 100.f, A), int64(390));
+	TestEqual(TEXT("A worse name than -100 costs more"), FDARenownLogic::AmnestyCost(-300.f, 0.f, A), int64(1250));
 
 	const FDARenownReaction R;
 	TestEqual(TEXT("From the bottom: clear of hostile"), FDARenownLogic::RenownAfterAmnesty(-100.f, 10.f, R, A), R.HostileAt + 10.f, 0.001f);
@@ -134,7 +167,7 @@ bool FDARenownHiddenCrimeTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Capped, oldest dropped"), Ledger.HiddenCrimes.Num() == 3 && Ledger.HiddenCrimes[0].FactId == 3);
 
 	Ledger.AddMorality(Player, -300.f);
-	TestEqual(TEXT("Morality has a floor"), Ledger.GetMorality(Player), -100.f, 0.001f);
+	TestTrue(TEXT("Morality has no floor, only shrinking losses"), Ledger.GetMorality(Player) < -100.f && Ledger.GetMorality(Player) > -300.f);
 	return true;
 }
 
@@ -145,17 +178,21 @@ bool FDARenownSaveTest::RunTest(const FString& Parameters)
 	FDARenownLedger Ledger;
 	Ledger.AddMorality(Player, -12.5f);
 	Ledger.AddMorality(TEXT("Steam_2"), 40.f);
+	Ledger.Morality.Add(TEXT("Steam_3"), 750.f);
 	Ledger.AddHiddenCrime(Crime(9, 55.f), 10);
 	TArray<uint8> Data;
 	DARenownPersistence::Write(Ledger, Data);
 
 	FDARenownLedger Loaded;
+	Loaded.MoralityCurve.HalfGainAfter = 33.f;
 	FString Error;
 	TestTrue(TEXT("Reads back"), DARenownPersistence::Read(DARenownPersistence::SectionVersion, Data, Loaded, Error));
 	TestEqual(TEXT("Morality"), Loaded.GetMorality(Player), -12.5f, 0.001f);
-	TestEqual(TEXT("Everyone's"), Loaded.Morality.Num(), 2);
+	TestEqual(TEXT("Everyone's"), Loaded.Morality.Num(), 3);
+	TestEqual(TEXT("Past 100"), Loaded.GetMorality(TEXT("Steam_3")), 750.f, 0.001f);
 	TestTrue(TEXT("The hidden crime"), Loaded.HiddenCrimes.Num() == 1 && Loaded.HiddenCrimes[0].FactId == 9
 		&& Loaded.HiddenCrimes[0].Faction == Hearth && Loaded.HiddenCrimes[0].KillerPersonId == 7);
+	TestEqual(TEXT("Loading keeps the tuning"), Loaded.MoralityCurve.HalfGainAfter, 33.f, 0.001f);
 	TArray<uint8> Again;
 	DARenownPersistence::Write(Loaded, Again);
 	TestTrue(TEXT("Same bytes again"), Again == Data);

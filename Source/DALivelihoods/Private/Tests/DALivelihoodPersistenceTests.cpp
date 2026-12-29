@@ -76,6 +76,8 @@ bool FDALivelihoodSaveFactionsTest::RunTest(const FString& Parameters)
 	Ledger.AddStanding(TEXT("Steam_7"), TEXT("Faction_EmberCrown"), 30.f);
 	Ledger.AddStanding(TEXT("Steam_7"), TEXT("Faction_SteppeHosts"), -16.f);
 	Ledger.AddStanding(TEXT("Session_2"), TEXT("Faction_EmberCrown"), 10.f);
+	Ledger.SetStanding(TEXT("Steam_8"), TEXT("Faction_EmberCrown"), 512.5f);
+	Ledger.SetStanding(TEXT("Steam_8"), TEXT("Faction_SteppeHosts"), -640.f);
 	Ledger.AddInfluence(TEXT("Region_Vale"), TEXT("Faction_EmberCrown"), 35.f);
 	Ledger.AddInfluence(TEXT("Region_Vale"), TEXT("Faction_SteppeHosts"), 15.f);
 	TMap<FString, double> Schedule = {{TEXT("Faction_EmberCrown|Faction_SteppeHosts"), 36.5}};
@@ -92,6 +94,8 @@ bool FDALivelihoodSaveFactionsTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("Standing kept"), Loaded.GetStanding(TEXT("Steam_7"), TEXT("Faction_EmberCrown")), 30.f);
 	TestEqual(TEXT("Negative standing kept"), Loaded.GetStanding(TEXT("Steam_7"), TEXT("Faction_SteppeHosts")), -16.f);
+	TestEqual(TEXT("Standing past 100 kept"), Loaded.GetStanding(TEXT("Steam_8"), TEXT("Faction_EmberCrown")), 512.5f);
+	TestEqual(TEXT("...and far below"), Loaded.GetStanding(TEXT("Steam_8"), TEXT("Faction_SteppeHosts")), -640.f);
 	TestEqual(TEXT("Per-session standing is not saved"), Loaded.GetStanding(TEXT("Session_2"), TEXT("Faction_EmberCrown")), 0.f);
 	TestEqual(TEXT("Influence kept"), Loaded.GetInfluence(TEXT("Region_Vale"), TEXT("Faction_SteppeHosts")), 15.f);
 	TestTrue(TEXT("Dominant faction kept"), Loaded.GetDominantFaction(TEXT("Region_Vale")) == FName(TEXT("Faction_EmberCrown")));

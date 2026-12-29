@@ -91,6 +91,7 @@ const UDARenownSettings& UDARenownSubsystem::GetSettings() const
 void UDARenownSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
+	Ledger.MoralityCurve = GetSettings().MoralityCurve;
 
 	// Registered even when renown is off, so switching it off never loses what was saved.
 	if (UDAPersistenceSubsystem* Persistence = UDAPersistenceSubsystem::GetServer(this))

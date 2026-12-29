@@ -9,7 +9,7 @@
  * Standing earned for killing the enemies a power cares about. Outside battles, the powers notice who clears their
  * roads: an outlaw or deserter a power shed counts with that power, and the Rootrot's creatures count with the powers
  * that fight it. Deltas grow with the enemy's level, so a deserter (a level or two above his power's outlaw) counts
- * for more, and a boss counts BossMultiplier times over. Standing runs -100..100 like battle standing (same ledger).
+ * for more, and a boss counts BossMultiplier times over. It is the same standing battles move (one ledger, no limit).
  */
 USTRUCT(BlueprintType)
 struct DALIVELIHOODS_API FDAKillStandingRules
@@ -49,7 +49,7 @@ struct DALIVELIHOODS_API FDAKillStandingRules
 /**
  * Standing lost with the faction whose land a crime was done in, once the law knows of it, and part of it won back by
  * serving a locked-up sentence there. Scales with the crime's severity (FDAJusticeRules), so a theft costs a little
- * and a murder a lot. Same -100..100 standing as battles.
+ * and a murder a lot. Same standing as battles.
  */
 USTRUCT(BlueprintType)
 struct DALIVELIHOODS_API FDACrimeStandingRules

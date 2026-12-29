@@ -127,8 +127,8 @@ Last Ward and Wellkeepers each have one.
 In the lore the lords agreed on one thing: that none of them should sit on the empty throne. The council meets around it. A good name
 in the game would be **the High Hall**.
 
-- One seat for each power, held by a player with renown 75 or more there. Renown stops at 100, so ties go to who earned the most
-  with that power during the last term. That needs a tally which isn't kept today.
+- One seat for each power, held by a player with renown 75 or more there. Ties go to who earned the most with that power
+  during the last term. That needs a tally which isn't kept today.
 - Stewards may stand, but nobody holds two offices of the realm at once.
 - Everyone who may vote for a steward may vote here, for their own power's seat.
 - **One law a term:** 6 of 10 votes, at least 7 present. It is published 72 hours before it starts.

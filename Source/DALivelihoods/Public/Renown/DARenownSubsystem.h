@@ -21,7 +21,7 @@ struct FDACrimeReportResult;
 struct FDAQuest;
 
 /**
- * Renown and morality on the server. Renown with a power is the standing UDABattleSubsystem already keeps (-100..100, saved
+ * Renown and morality on the server. Renown with a power is the standing UDABattleSubsystem already keeps (no limit, saved
  * as DAFactions), so battles, hunting and deeds all move one number. This adds deeds, what people know, reactions,
  * titles and amnesty, and keeps morality and hidden crimes (saved as DARenown).
  *

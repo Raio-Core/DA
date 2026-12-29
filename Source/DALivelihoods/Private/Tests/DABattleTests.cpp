@@ -174,7 +174,7 @@ bool FDABattleOutcomeTest::RunTest(const FString& Parameters)
 		Ledger.AddStanding(P9, Steppe, 10.f);
 		Ledger.AddInfluence(Region, Steppe, 10.f);
 	}
-	TestEqual(TEXT("Standing caps at 100"), Ledger.GetStanding(P9, Steppe), 100.f);
+	TestTrue(TEXT("Standing goes on past 100"), Ledger.GetStanding(P9, Steppe) > 100.f);
 	TestEqual(TEXT("Influence caps at 100"), Ledger.GetInfluence(Region, Steppe), 100.f);
 	TestTrue(TEXT("Steppe now holds the region"), Ledger.GetDominantFaction(Region) == Steppe);
 	return true;

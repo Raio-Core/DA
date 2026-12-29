@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Renown/DAEndlessScore.h"
 #include "Templates/Function.h"
 #include "DARenownTypes.generated.h"
 
@@ -46,11 +47,11 @@ struct DALIVELIHOODS_API FDARenownDeedRule
 	FDARenownDeedRule() = default;
 	FDARenownDeedRule(float InRenown, float InMorality) : Renown(InRenown), Morality(InMorality) {}
 
-	/** Renown gained or lost with the power concerned (-100..100 scale). A crime costs it only once people know. */
+	/** Renown gained or lost with the power concerned. Counts for less past the renown curve's full-gain point. A crime costs it only once people know. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Renown", meta = (ClampMin = "-200.0", ClampMax = "200.0"))
 	float Renown = 0.f;
 
-	/** Morality gained or lost (-100..100 scale). Moves at once, seen or not: the player knows what they did. */
+	/** Morality gained or lost. Moves at once, seen or not: the player knows what they did. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Renown", meta = (ClampMin = "-200.0", ClampMax = "200.0"))
 	float Morality = 0.f;
 };
@@ -62,20 +63,24 @@ struct DALIVELIHOODS_API FDARenownReaction
 	GENERATED_BODY()
 
 	/** Friendly from this renown up. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Renown", meta = (ClampMin = "0.0", ClampMax = "100.0"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Renown", meta = (ClampMin = "0.0", UIMax = "200.0"))
 	float FriendlyAt = 25.f;
 
 	/** Hostile from this renown down. Between the two they are neutral. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Renown", meta = (ClampMin = "-100.0", ClampMax = "0.0"))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Renown", meta = (UIMin = "-200.0", ClampMax = "0.0"))
 	float HostileAt = -50.f;
 
 	/** Discount in percent the moment the player counts as friendly... */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Merchants", meta = (ClampMin = "0", ClampMax = "90"))
 	int32 FriendlyDiscountPercent = 5;
 
-	/** ...growing to this at 100 renown. Prices never pass what the goods are worth, so it can't be traded back and forth. */
+	/** ...growing to this at BestDiscountAt renown. Prices never pass what the goods are worth, so it can't be traded back and forth. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Merchants", meta = (ClampMin = "0", ClampMax = "90"))
 	int32 BestDiscountPercent = 15;
+
+	/** Renown where the discount is at its best. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Merchants", meta = (ClampMin = "0.0", UIMax = "500.0"))
+	float BestDiscountAt = 100.f;
 
 	/** Surcharge in percent at the hostile cutoff. It grows from nothing at 0 renown. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Merchants", meta = (ClampMin = "0", ClampMax = "90"))
@@ -103,8 +108,8 @@ struct DALIVELIHOODS_API FDARenownTitle
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Renown")
 	FName Faction;
 
-	/** Above 0: earned at this renown or more. Below 0: earned at this renown or less. 0 is never given. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Renown", meta = (ClampMin = "-100.0", ClampMax = "100.0"))
+	/** Above 0: earned at this renown or more. Below 0: earned at this renown or less. 0 is never given. Renown has no limit, so neither do gates. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Renown", meta = (UIMin = "-500.0", UIMax = "500.0"))
 	float Renown = 0.f;
 
 	/** {Faction} becomes the power's name, as in "Friend of the Hearthcrown". */
@@ -156,7 +161,7 @@ struct DALIVELIHOODS_API FDARenownEntry
 	UPROPERTY(BlueprintReadOnly, Category = "Renown")
 	FName Faction;
 
-	/** Whole points, -100..100. */
+	/** Whole points; below 0 is a bad name. No limit either way. */
 	UPROPERTY(BlueprintReadOnly, Category = "Renown")
 	int32 Renown = 0;
 
@@ -189,10 +194,12 @@ struct DALIVELIHOODS_API FDAHiddenCrime
 /** Morality and hidden crimes. Renown itself is the standing in FDAFactionLedger, shared with battles and hunting. */
 struct DALIVELIHOODS_API FDARenownLedger
 {
-	/** -100 (cruel) .. 100 (kind) by player key. */
+	/** Below 0 cruel, above 0 kind, by player key. No limit either way. */
 	TMap<FName, float> Morality;
 	/** Oldest first. */
 	TArray<FDAHiddenCrime> HiddenCrimes;
+	/** How morality grows. Tuning, not saved; loading a save keeps it. */
+	FDAEndlessScoreCurve MoralityCurve;
 
 	float GetMorality(FName Player) const { return Morality.FindRef(Player); }
 	void AddMorality(FName Player, float Delta);

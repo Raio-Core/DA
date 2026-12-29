@@ -44,6 +44,14 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Renown", meta = (ForceInlineRow))
 	TMap<EDARenownDeed, FDARenownDeedRule> Deeds;
 
+	/** How renown grows: battles, hunting and deeds alike. There is no most or least; gains shrink past the full-gain point. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Renown")
+	FDAEndlessScoreCurve RenownCurve;
+
+	/** The same for morality. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Renown")
+	FDAEndlessScoreCurve MoralityCurve;
+
 	/** Tell the player when a deed changes a power's opinion of them. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Renown")
 	bool bNotifyPlayers = true;
